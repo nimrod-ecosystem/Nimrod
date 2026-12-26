@@ -199,7 +199,7 @@ SETTINGS_ROW = "settings"
 # links.py keeps for `see_progress`.
 GAMES = frozenset({
     "adventure", "beanstalk", "brickbreaker", "brickbuilder", "brickdrop", "brickmosaic", "bricks", "card_box", "comet", "crossword", "dressup",
-    "escape_room", "fill_plate", "lamplighter", "lighthouse", "name_that", "paint_pots", "pond", "postcard_train", "pressgame", "quests", "quick_change", "quilt", "quiz_mix", "relay_run", "rhythm", "scoreboard", "solitaire", "sortbricks",
+    "escape_maker", "escape_room", "fill_plate", "lamplighter", "lighthouse", "name_that", "paint_pots", "pond", "postcard_train", "pressgame", "quests", "quick_change", "quilt", "quiz_mix", "relay_run", "rhythm", "scoreboard", "solitaire", "sortbricks",
     "sprint", "stackline", "switchboard", "town", "trivia", "village", "whodunit", "whoswho", "word_builder", "word_games", "word_hands", "word_trellis",
     "wordforge",
 })

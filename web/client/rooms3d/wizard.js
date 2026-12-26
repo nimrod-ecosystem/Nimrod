@@ -55,11 +55,11 @@ const room = {
   },
   notes: {
     tapestry: { title: 'The tapestry', text: 'Four beasts, from left to right: {beasts}.' },
-    heads: { title: 'The stone heads', text: 'A bear, a ram, an owl and a fox. They turn when you press them, and beside them is a stone box with no lock.' },
-    signs: { title: 'The star cabinet', text: 'Three pictures that turn, and small letters: "As they stand in the sky tonight, from left to right."' },
+    heads: { title: 'The stone heads', text: 'A bear, a ram, an owl and a fox. They turn when you press them, and beside them is a stone box with no lock.', used: ['solved:gaze'] },
+    signs: { title: 'The star cabinet', text: 'Three pictures that turn, and small letters: "As they stand in the sky tonight, from left to right."', used: ['solved:signs'] },
     sky: { title: 'Through the telescope', text: 'Three signs made of stars, from left to right: {signs.1}, {signs.2}, {signs.3}.' },
     recipe: { title: 'The page in the big book', text: '"A cordial for a cold dragon. Into a hot pot, in this order: {brew.1}, {brew.2}, {brew.3}, {brew.4}. Serve in a cup."' },
-    pot: { title: 'The pot', text: 'Six bottles stand over it, each with a picture: a leaf, a drop, a crown, a star, a sun and a moon.' },
+    pot: { title: 'The pot', text: 'Six bottles stand over it, each with a picture: a leaf, a drop, a crown, a star, a sun and a moon.', used: ['solved:brew'] },
   },
   puzzles: {
     weigh: { kind: 'balance', total: EGG, start: [0, 0, 0],

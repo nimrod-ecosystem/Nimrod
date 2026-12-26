@@ -36,6 +36,7 @@ export const SHELL_MEDIA_TRACK_NEXT = 'shell/media-track-next';
 // `barButtons()` ([{ key, label, on }], or null for none now) lends them to the placed bar while it is the only thing on
 // the screen. The panel says CHANGED `{ id }` when they change; SHELL_STATE carries `gameBar: { id, name, items } | null`; the
 // bar says PRESS `{ id, key }` and SHOWN `{ id | null }`: whose buttons can be seen on it now. kiosk.js tells the module
+// (a game whose picture goes under the bar says `barOver: true`; row 2.786)
 // (`barPress(key)`, `barCarries(on)`), which draws its own buttons whenever the bar is not showing them. So a bar put
 // away, a bar that fails, or a screen with no such bar leaves the game exactly as it was before this.
 export const SHELL_GAME_BAR_CHANGED = 'shell/game-bar-changed';

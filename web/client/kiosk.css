@@ -382,6 +382,12 @@
      its row is given back to the game. `!important`: view.js docks a bar over a dashboard with inline styles. */
   .view.v-docked > .v-dock-bottom.v-game{position:relative !important;grid-row:3;left:auto;right:auto;bottom:auto;pointer-events:auto !important}
   .view.v-docked > .v-dock-bottom.v-game > .v-chrome{pointer-events:auto !important}
+  /* ...unless the game is a picture that asks to go on under it (`barOver`; row 2.786, Mike, 2026-12-25: "I would like the picture to fill
+     the full screen, and then like the buttons on it"). Then it floats, and --game-bar-room says how tall it is, so the game keeps its
+     words clear of it. Only the bar itself takes presses. */
+  .view.v-docked > .v-dock-bottom.v-game.v-game-over{position:absolute !important;left:0;right:0;bottom:0;pointer-events:none !important}
+  .view.v-docked > .v-dock-bottom.v-game.v-game-over > .v-chrome{pointer-events:none !important;height:auto}
+  .view.v-docked > .v-dock-bottom.v-game.v-game-over > .v-chrome > .tb-bar{pointer-events:auto}
   .view.v-docked > .v-dock-bottom.v-game-away{position:absolute;left:0;right:0;bottom:0;pointer-events:none}
   .tb-bar[data-game="folded"] > :not(.tb-game){display:none}
   .tb-bar[data-game="folded"],.tb-bar[data-game="open"]{padding:6px 8px}

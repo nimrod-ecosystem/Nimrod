@@ -33,7 +33,7 @@ export function door(o = {}) {
   for (const [y, tall] of [[0.52, 0.72], [1.48, 0.86]]) for (const x of [0.27, 0.73]) {
     leaf.push(part(box(w * 0.34, tall, 0.03, 0.014), m, [w * x, y, 0.03]), part(box(w * 0.26, tall - 0.1, 0.03, 0.014), f, [w * x, y, 0.034]));
   }
-  leaf.push(part(ball(0.035, 18), 'brass', [w - 0.09, 1.02, 0.09]), part(rod(0.012, 0.07), 'brass', [w - 0.09, 1.02, 0.02], [90, 0, 0]), part(box(0.07, 0.2, 0.012, 0.004), 'brass', [w - 0.09, 1.0, 0.034]));
+  leaf.push(part(ball(0.032, 18), 'brass', [w - 0.05, 1.02, 0.09]), part(rod(0.012, 0.07), 'brass', [w - 0.05, 1.02, 0.02], [90, 0, 0]), part(box(0.055, 0.2, 0.012, 0.004), 'brass', [w - 0.05, 1.0, 0.034]));
   for (const y of [0.35, 1.75]) leaf.push(part(box(0.16, 0.05, 0.01, 0.003), 'iron', [0.08, y, 0.036]));
   const parts = [part(box(0.12, h + 0.12, 0.16, 0.015), f, [-w / 2 - 0.06, (h + 0.12) / 2, 0.06]), part(box(0.12, h + 0.12, 0.16, 0.015), f, [w / 2 + 0.06, (h + 0.12) / 2, 0.06]),
     part(box(w + 0.3, 0.14, 0.18, 0.02), f, [0, h + 0.07, 0.07])];
@@ -44,13 +44,13 @@ export function door(o = {}) {
 }
 /** A window. `draw(ctx, w, h)` paints what is outside. Curtains when `curtains` names a cloth. */
 export function windowed(o = {}) {
-  const w = o.w || 1.2, h = o.h || 1.3, f = o.frame || 'cream', parts = [];
+  const w = o.w || 1.2, h = o.h || 1.3, f = o.frame || 'cream', drop = o.drop ?? 0.3, parts = [];      // drop: how far the curtains hang below it
   for (const x of [-w / 2, 0, w / 2]) parts.push(part(box(x ? 0.08 : 0.035, h, 0.08, 0.01), f, [x, 0, 0.04]));
   for (const y of [-h / 2, 0, h / 2]) parts.push(part(box(w + 0.08, y ? 0.08 : 0.035, 0.08, 0.01), f, [0, y, 0.04]));
-  parts.push(part(box(w + 0.3, 0.05, 0.2, 0.012), f, [0, -h / 2 - 0.05, 0.1]));
+  parts.push(part(box(w + (o.curtains ? 0.12 : 0.3), 0.05, 0.2, 0.012), f, [0, -h / 2 - 0.05, 0.1]));
   if (o.curtains) {
-    parts.push(part(rod(0.015, w + 0.8), 'brass', [-(w + 0.8) / 2, h / 2 + 0.14, 0.08], [0, 0, -90]));
-    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) parts.push(part(rod(0.05, h + 0.45, 10, 0.035), o.curtains, [s * (w / 2 + 0.02 + i * 0.068), -h / 2 - 0.3, 0.07 + (i % 2) * 0.02]));
+    parts.push(part(rod(0.015, w + 0.94), 'brass', [-(w + 0.94) / 2, h / 2 + 0.14, 0.08], [0, 0, -90]));
+    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) parts.push(part(rod(0.05, h + 0.15 + drop, 10, 0.035), o.curtains, [s * (w / 2 + 0.12 + i * 0.068), -h / 2 - drop, 0.07 + (i % 2) * 0.02]));
   }
   return node(o.name, { ...place(o), parts, pictures: [{ w, h, at: [0, 0, 0.012], draw: o.draw || (() => {}), glow: o.glow ?? 1.6, px: 512 }] });
 }
@@ -145,11 +145,11 @@ export function cupboard(o = {}) {
 export function chest(o = {}) {
   const w = o.w || 0.5, h = o.h || 0.26, d = o.d || 0.3, m = o.material || 'oak', b = o.band || 'brass', t = Math.min(0.02, d * 0.08), parts = [];
   parts.push(part(box(w, h, t, 0.004), m, [0, h / 2, d / 2 - t / 2]), part(box(w, h, t, 0.004), m, [0, h / 2, -d / 2 + t / 2]), part(box(t, h, d, 0.004), m, [-w / 2 + t / 2, h / 2, 0]),
-    part(box(t, h, d, 0.004), m, [w / 2 - t / 2, h / 2, 0]), part(box(w, t, d, 0), o.lining || 'redcloth', [0, t, 0]));
-  for (const x of [-0.36, 0.36]) parts.push(part(box(w * 0.05, h + 0.004, d + 0.008, 0.002), b, [x * w, h / 2, 0]));
+    part(box(t, h, d, 0.004), m, [w / 2 - t / 2, h / 2, 0]), part(box(w - 2 * t, t, d - 2 * t, 0), o.lining || 'redcloth', [0, t, 0]));
+  for (const x of [-0.36, 0.36]) for (const s of [-1, 1]) parts.push(part(box(w * 0.05, h + 0.004, 0.008, 0.002), b, [x * w, h / 2, s * d / 2]));   // on the outside only: it is seen open
   const lid = o.round
     ? [part(slab([...Array.from({ length: 13 }, (_, i) => [Math.cos((i / 12) * Math.PI) * d / 2, Math.sin((i / 12) * Math.PI) * d * 0.32])], w), m, [0, 0, d / 2], [0, 90, 0]),
-      ...[-0.36, 0.36].map((x) => part(slab([...Array.from({ length: 13 }, (_, i) => [Math.cos((i / 12) * Math.PI) * (d / 2 + 0.005), Math.sin((i / 12) * Math.PI) * (d * 0.32 + 0.005)])], w * 0.05), b, [x * w, 0, d / 2], [0, 90, 0]))]
+      ...[-0.36, 0.36].map((x) => part(slab([...Array.from({ length: 13 }, (_, i) => [Math.cos((i / 12) * Math.PI) * (d / 2 + 0.005), Math.sin((i / 12) * Math.PI) * (d * 0.32 + 0.005)])], w * 0.05), b, [x * w, 0.002, d / 2], [0, 90, 0]))]
     : [part(box(w + 0.012, h * 0.16, d + 0.012, 0.006), m, [0, h * 0.08, d / 2]), ...[-0.36, 0.36].map((x) => part(box(w * 0.05, h * 0.16 + 0.006, d + 0.02, 0.002), b, [x * w, h * 0.08, d / 2]))];
   return node(o.name, { ...place(o), parts, kids: [node(`${o.name}.lid`, { at: [0, h, -d / 2], parts: lid, kids: o.onLid || [] }), ...(o.kids || [])] });
 }

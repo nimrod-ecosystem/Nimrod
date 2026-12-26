@@ -112,6 +112,7 @@ export const HEALTH_EXPECT = {
   music_box:   { idle: true },   // round two of the jam, 2026-12-25: Peg Music Box stands still until somebody plays it
   switchboard: { idle: true },   // game jam: with nobody pressing, the board rests
   escape_room: { idle: true },   // row 2.786: a puzzle waits for as long as it takes
+  escape_maker: { idle: true },  // row 2.786: a room nobody is building is a room, not a stall
   postcard_train: { idle: true },   // row 2.767: the train waits for as long as it takes
   sleeps: { idle: true },   // jam round two (2026-12-25): How Many Sleeps? rests on the nearest day and waits on nobody
   quick_change: { idle: true },   // game jam (2026-12-24): Quick change waits for an answer; its light rests

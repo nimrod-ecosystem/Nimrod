@@ -9,6 +9,7 @@
 //   s.camera({ eye: [x,y,z], look: [x,y,z], fov: 50, wide: 4.5 })   metres, y is up, north is -z
 //   s.node('lid').turn = [-70, 0, 0]; s.render();                move a named part, then draw. NOTHING DRAWS BY ITSELF.
 //   s.rectOf('lid' or { at, size })      { x, y, w, h, far } where it is on the canvas, in CSS px, or null when it is out of sight
+//   s.replace(root)      everything in it is taken out and something else put in
 //   s.repaint('note')    a picture drawn with a 2D canvas is drawn again
 //
 // WHAT A THING IS: data. A node: { name, at: [x,y,z], turn: [x,y,z] degrees, scale, show, glow, parts, pictures, kids }.
@@ -442,6 +443,10 @@ export function createScene3d(canvas, { root, light = {}, room = null, dots = 2,
     fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, map, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    fill();
+  }
+  /** The shapes and pictures of everything in the list, handed to the graphics card; and taken back from it. */
+  function fill() {
     for (const it of list) {
       it.mesh = it.src.parts?.length ? mesh(it.src.parts) : null;
       it.pics = (it.src.pictures || []).map((p) => {
@@ -450,6 +455,11 @@ export function createScene3d(canvas, { root, light = {}, room = null, dots = 2,
         return q;
       });
     }
+  }
+  function empty() {
+    for (const it of list) for (const m of [it.mesh, ...it.pics.map((q) => q.mesh)]) if (m) { gl.deleteBuffer(m.buf); gl.deleteVertexArray(m.vao); }
+    for (const it of list) for (const q of it.pics) gl.deleteTexture(q.tex);
+    list = []; byName.clear();
   }
   function worlds() {
     for (const it of list) {                        // parents come before their kids
@@ -561,6 +571,8 @@ export function createScene3d(canvas, { root, light = {}, room = null, dots = 2,
     names: () => [...byName.keys()],
     repaint(name) { const it = byName.get(name); if (it) for (const q of it.pics) paintPicture(q); },
     ready: () => ready,
+    /** Other things in the same picture (somebody is building a room): the drawing program is kept, so it is quick. */
+    replace(next, size = room) { if (dead) return; empty(); room = size; add(next, null); if (!gl.isContextLost()) fill(); },
     render, spotOf, rectOf,
     counts: () => ({ nodes: list.length, triangles: list.reduce((t, it) => t + (it.mesh ? it.mesh.count / 3 : 0), 0) }),
     destroy() {
@@ -568,11 +580,9 @@ export function createScene3d(canvas, { root, light = {}, room = null, dots = 2,
       dead = gone = true;
       clearTimeout(wait);
       canvas.removeEventListener('webglcontextlost', lost); canvas.removeEventListener('webglcontextrestored', back);
-      for (const it of list) for (const m of [it.mesh, ...it.pics.map((q) => q.mesh)]) if (m) { gl.deleteBuffer(m.buf); gl.deleteVertexArray(m.vao); }
-      for (const it of list) for (const q of it.pics) gl.deleteTexture(q.tex);
+      empty();
       gl.deleteTexture(map); gl.deleteFramebuffer(fbo); gl.deleteProgram(draw.p); gl.deleteProgram(shade.p);
       gl.getExtension('WEBGL_lose_context')?.loseContext();     // browsers keep only about 16 of these: give it back now
-      list = []; byName.clear();
     },
   };
 }
