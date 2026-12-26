@@ -215,10 +215,14 @@ export function rowFromServer(e, { source, panel = '', screen = null } = {}) {
 // a whole device's records to a person's folder takes theirs and never another person's on a shared browser.
 const objOr = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const emptyRecord = (panel) => ({ k: panel, rows: [], moved: {}, sent: {} });
+// `gone` (row 2.805): { source: ISO }, when somebody had a source's plays removed (`forget`). Rows up to then are dropped
+// here, wherever they come from, so a copy read back from the person's second place does not bring them back.
+const stays = (gone, e) => !(String(e?.created_at || '') <= String(gone?.[e?.data?.source] || ''));
 const asRecord = (panel, r) => (r && Array.isArray(r.rows)
-  ? { k: panel, rows: r.rows, moved: objOr(r.moved), sent: objOr(r.sent), ...(r.restored ? { restored: true } : {}),
+  ? { k: panel, rows: r.gone ? r.rows.filter((e) => stays(r.gone, e)) : r.rows, moved: objOr(r.moved), sent: objOr(r.sent), ...(r.restored ? { restored: true } : {}),
     ...(typeof r.who === 'string' && r.who ? { who: r.who } : {}),
-    ...(r.counts && typeof r.counts === 'object' ? { counts: r.counts } : {}) }
+    ...(r.counts && typeof r.counts === 'object' ? { counts: r.counts } : {}),
+    ...(r.gone && typeof r.gone === 'object' ? { gone: r.gone } : {}) }
   : emptyRecord(panel));
 export { asRecord as playRecord };
 
@@ -389,6 +393,27 @@ export function createPlays({ store = memoryPlayStore(), bus = null, keepText = 
     return data;
   }
 
+  /** Remove one source's plays and counts from this device, for good ("Disconnect Spotify"). `who`: only that person's
+   *  records, and ones with no name on them. Copies in the person's Nimrod folder are their files and are left there. */
+  async function forget(source, { who = null } = {}) {
+    const at = new Date(now()).toISOString();
+    let kept = [];
+    try { kept = await store.all(); } catch (e) { console.error('plays: forget', e); }
+    let ok = true;
+    for (const key of new Set([...kept.map((r) => r.k), ...records.keys()])) {
+      const whose = (kept.find((r) => r.k === key) || records.get(key))?.who;
+      if (who && whose && whose !== who) continue;
+      const without = (r) => {
+        const counts = { ...objOr(r.counts) };
+        delete counts[source];
+        return { ...r, counts, gone: { ...objOr(r.gone), [source]: at } };
+      };
+      if (records.has(key)) remember(key, without(records.get(key)));
+      try { remember(key, await store.update(key, without)); } catch (e) { ok = false; console.error('plays: forget', e); }
+    }
+    return ok;
+  }
+
   function moveFromServer({ events = null, source, panel = '', screen = null } = {}) {
     const key = String(panel || '');
     const src = String(source || '');
@@ -432,6 +457,8 @@ export function createPlays({ store = memoryPlayStore(), bus = null, keepText = 
     loadAll,
     keep: cap,
     moveFromServer,
+    forget,
+    goneAt: (panel, source) => records.get(String(panel || ''))?.gone?.[source] || '',
     subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
     get: () => ({ events: all() }),
     plays: (filter) => playsOf(all(), filter),
@@ -562,6 +589,8 @@ export function panelPlays(ctx = {}, source) {
   };
   const off = log.subscribe((p) => {
     if (p != null && p !== panel) return;
+    const at = log.goneAt?.(panel, source);
+    if (at && fromAll.length) fromAll = fromAll.filter((e) => stays({ [source]: at }, e));
     tell();
   });
   // WHERE THE HISTORY IS ALSO KEPT (2026-10-07, history_place.js): the device record is always the working copy
@@ -585,7 +614,8 @@ export function panelPlays(ctx = {}, source) {
     if (dead || !allHistory) return;
     const rows = await folderPlays(allHistory, { now: Date.now() });
     if (dead) return;
-    const next = rows ? acrossRows(rows, { source, person: personNow() }) : [];
+    const gone = { [source]: log.goneAt?.(panel, source) };
+    const next = rows ? acrossRows(rows, { source, person: personNow() }).filter((e) => stays(gone, e)) : [];
     if (next.length === fromAll.length && (!next.length || next[next.length - 1] === fromAll[fromAll.length - 1])) return;
     fromAll = next;
     tell();

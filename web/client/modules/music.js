@@ -89,7 +89,7 @@ import { connectHelperHtml, copyText, CONNECT_WORDS } from '../spotify_connect.j
 import { createSearchKeyClient, KEY_LEVEL_WORDS } from '../search_key.js';
 import { themeQrColours, hasBrowserWindow } from '../page_links.js';
 import { createMusicPicker } from '../music_pick.js';
-import { panelPlays } from '../plays.js';
+import { panelPlays, devicePlays } from '../plays.js';
 import { spotifyRef, thumbOk, PREVIEW_URL } from '../recommend.js';
 import { authHeaders } from '../auth.js';
 import { createMusicRouter, NEAR_MATCH_MODES, YOUTUBE_WHERE, messageFor, SHUFFLE_MINUTES, SHUFFLE_MINUTES_DEFAULT,
@@ -896,6 +896,7 @@ registerModule(
             ? (more.length || renew?.due ? btn('spotify-connect', 'Connect again') : '') + btn('spotify-devices', 'Find speakers') + btn('spotify-disconnect', 'Disconnect Spotify')
             : btn('spotify-connect', 'Connect Spotify')}${btn('sp-change-id', 'Change the Client ID')}</div>
           <p class="mu-hint" data-sp-where>${where}</p>
+          ${connected ? '<p class="mu-hint">Disconnecting also removes the Spotify plays counted on this device.</p>' : ''}
           ${spNote ? `<p class="mu-hint" data-sp-note role="status">${esc(spNote)}</p>` : ''}
           ${spotifyNote ? `<p class="mu-hint" role="status">${esc(spotifyNote)}</p>` : ''}
           ${devices}
@@ -1002,7 +1003,14 @@ registerModule(
         const r = await sp.beginLogin({ returnTo: here });
         if (!r.ok) { spotifyNote = SPOTIFY_MESSAGES[r.reason] || SPOTIFY_MESSAGES.failed; render(); }
       } else if (what === 'disconnect') {
+        // (row 2.805) The plays go with the sign-in: Spotify's developer policy wants a person's data gone after they
+        // disconnect (I.1.2, within five days; read 2026-12-26).
         sp.disconnect(); spotifyDevices = null; spotifyNote = 'Spotify is disconnected on this device.'; render();
+        const gone = await (ctx.plays || devicePlays()).forget('spotify', { who: ctx.personId || null });
+        if (dead) return;
+        spotifyNote = gone ? 'Spotify is disconnected on this device, and the Spotify plays counted here are removed.'
+          : 'Spotify is disconnected on this device. The Spotify plays counted here could not all be removed: try again later.';
+        render();
       } else if (what === 'devices') {
         spotifyNote = 'Looking…'; render();
         const r = await sp.devices();

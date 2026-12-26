@@ -224,6 +224,21 @@ check('*** a play keeps whose screen it played on (the person id), when the scre
       const again = createPlays({ store: big.store, keep: 5 });
       await again.load('mu-2');
       check('...and the counts are there after a reload', J(again.stats({ panel: 'mu-2', source: 'spotify' })) === J(st));
+      const fs = memoryPlayStore();
+      const fp = createPlays({ now: () => (t += 1000), store: fs, keep: 5 });
+      for (let i = 0; i < 8; i++) await fp.log({ source: 'spotify', id: `f${i}`, panel: 'mu-3' });
+      const copied = fp.plays({ panel: 'mu-3', source: 'spotify' });
+      await fp.log({ source: 'youtube', id: 'yt1', panel: 'mu-3' });
+      await fp.log({ source: 'spotify', id: 'x1', panel: 'mu-4' });
+      await fs.update('mu-4', (r) => ({ ...r, who: 'someone-else' }));
+      await fp.forget('spotify', { who: 'me' });
+      const left = await fs.get('mu-3');
+      check('*** disconnecting removes the Spotify plays and counts, here and in the store, and nothing else ***',
+        J(fp.stats({ panel: 'mu-3', source: 'spotify' })) === '{}' && !left.counts?.spotify && J(left.rows.map((r) => r.data.id)) === '["yt1"]', J(left));
+      check('...another person\'s record on the same browser is left alone', (await fs.get('mu-4')).rows.length === 1);
+      await fs.update('mu-3', (r) => ({ ...r, rows: [...copied, ...r.rows] }));
+      await fp.log({ source: 'spotify', id: 'new', panel: 'mu-3' });
+      check('...a copy read back does not bring them back, and a song played later counts', J(Object.keys(fp.stats({ panel: 'mu-3', source: 'spotify' }))) === '["new"]');
     }
 
     section('*** the one-time move: a panel\'s old server rows come down once, then the server is not read for plays ***');
