@@ -36,6 +36,7 @@
 
 import { boardBuild, boardWords } from '../brick_board.js';
 import { dungeonBuild } from '../brick_dungeon.js';
+import { mixTiles, layoutBuild } from '../brick_tiles.js';
 import { SETS, SET_IDS, setBuild, buildSteps, stepPictures, stepsText } from '../brick_sets.js';
 import { registerModule } from '../module.js';
 import {
@@ -126,6 +127,7 @@ registerModule(
     let holes = false;          // the joined holes are shown, to place dowels by hand
     let holeAt = 0;             // the one the buttons act on
     let printed = { key: '', plan: null, inv: null };
+    let mixed = null;      // the last tile dungeon: { id, sig }
     let listed = '', stepAt = 0, stepFor = '', stepDrawn = '';
     let lastSaved = '';
     const ours = modelsFor();   // the models anybody can start from (brick_models.js)
@@ -182,6 +184,7 @@ registerModule(
       + `${btn('modelDelete', 'Delete this model')}</div>`
       + `<div class="bb-row" data-group="sets"><p class="bb-lab">Sets to print</p>${SET_IDS.map((k) => btn(`set:${k}`, esc(SETS[k].label))).join('')}</div>`
       + `<div class="bb-row" data-group="start"><p class="bb-lab">Start from</p>${Object.entries(EXAMPLE_LABELS).map(([k, v]) => btn(`example:${k}`, esc(v))).join('')}${btn('example:board', 'A game board')}${btn('example:dungeon', 'A dungeon')}<p data-board-note style="flex-basis:100%;margin:0"></p></div>`
+      + `<div class="bb-row" data-group="tiles"><p class="bb-lab">A new dungeon from tiles</p>${btn('tiles:both', 'Outdoors, then in')}${btn('tiles:indoor', 'All indoors')}${btn('tiles:outdoor', 'All outdoors')}</div>`
       + `<div class="bb-row" data-group="ours"><p class="bb-lab">Our models</p><div data-ours style="flex:0 0 140px;height:120px"></div>`
       + `${btn('oursPrev', '◀ Previous')}${btn('oursNext', 'Next ▶')}${btn('oursUse', 'Start from this one')}</div>`
       + '<div class="bb-row" data-group="ask"><p class="bb-lab">Let an AI build it</p>'
@@ -511,6 +514,15 @@ registerModule(
         if (!b) return false;
         openBuild({ ...b, name: b.name }, { isNew: true });
         view.tell(`${b.name}${/board|dungeon/.test(act) ? '' : ', from big pieces'}: ${b.parts.length} parts. It is your own model now.`);
+        return true;
+      }
+      if (act.startsWith('tiles:')) {
+        // Pressing again to see another one takes the place of the last, if nobody changed it: a list of forty nearly alike is no use.
+        const again = mixed && mixed.id === open && mixed.sig === sigOf(view.editor.get());
+        const b = layoutBuild(mixTiles({ place: act.slice(6) }), again ? { id: open } : {});
+        openBuild(b, { isNew: true });
+        mixed = { id: open, sig: sigOf(view.editor.get()) };
+        view.tell(`${b.name}: 9 tiles, ${count(b.parts.length, 'piece')}. Nothing joins one tile to the next, so you can move them. Press again for another.`);
         return true;
       }
       if (act === 'oursPrev' || act === 'oursNext') {

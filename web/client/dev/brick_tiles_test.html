@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>brick_tiles — dungeon tiles to lay out any way</title>
+<link rel="stylesheet" href="../modules.css"><link rel="stylesheet" href="../settings.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #show{display:grid;grid-template-columns:1fr 1fr;gap:8px} #show svg{width:100%;height:420px}
+</style>
+</head>
+<body>
+<h1>brick_tiles — dungeon tiles to lay out any way</h1>
+<p>Mike, 2026-12-25: <i>"you could sort of rearrange them yourself and make your own"</i></p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="show"></div>
+
+<script type="module">
+import { settle, normalizeBuild } from '../brick_builder.js';
+import { dowelPlan, inventory, piecesHeld } from '../brick_joints.js';
+import { modelSvg } from '../brick_models.js';
+import { readDungeon, walkable } from '../brick_dungeon.js';
+import { SHAPES, SHAPE_IDS, PLACES, TILE, tileRows, openSides, tileFor, layoutMap, layoutBuild, mixTiles } from '../brick_tiles.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+import '../modules/brickbuilder.js';
+
+const out = document.getElementById('results');
+let done = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? done++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => check('uncaught', false, e.error?.stack || e.message));
+window.addEventListener('unhandledrejection', (e) => check('unhandled', false, e.reason?.stack || String(e.reason)));
+const J = JSON.stringify;
+
+// The same "chance" each time, so a failure can be looked at again (a common small generator; not for anything but this).
+const seeded = (n) => () => { n = (n * 1664525 + 1013904223) % 4294967296; return n / 4294967296; };
+try {
+  section('*** any two fit ***');
+  {
+    const side = (rows, s) => (s === 0 ? rows[0] : s === 2 ? rows[3] : rows.map((r) => r[s === 1 ? 3 : 0]).join(''));
+    const all = SHAPE_IDS.flatMap((shape) => [0, 1, 2, 3].map((rot) => ({ shape, rot })));
+    check('every side of every tile, turned every way, is shut or open in its middle two', all.every((t) => [0, 1, 2, 3].every((s) => side(tileRows(t.shape, t.rot), s) === (openSides(t).includes(s) ? '#..#' : '####'))));
+    const sets = Array.from({ length: 15 }, (_, i) => [0, 1, 2, 3].filter((s) => (i + 1) & (1 << s)));
+    check('*** there is a tile for every way of being open ***', sets.every((s) => { const t = tileFor(s); return t && openSides(t).join() === s.join(); }) && tileFor([]) === null);
+    check('turned four times it is as it was', SHAPE_IDS.every((s) => J(tileRows(s, 4)) === J(tileRows(s, 0)) && J(tileRows(s, -1)) === J(tileRows(s, 3))));
+  }
+  section('*** to print ***');
+  for (const place of Object.keys(PLACES)) {
+    const builds = SHAPE_IDS.map((shape) => layoutBuild([[{ shape, rot: 0, place }]], { name: SHAPES[shape].label }));
+    check(`${PLACES[place].label}: each tile is one thing with its dowels, and stands`, builds.every((b) => { const p = dowelPlan(b); return piecesHeld(b, p) === 1 && !p.bare && J(settle(b.parts)) === J(b.parts); }), J(builds.map((b) => [piecesHeld(b, dowelPlan(b)), dowelPlan(b).bare])));
+    check('...from base plates and bricks that fit a 180 mm printer', builds.every((b) => !inventory(b, { bed: 180 }).tooBig && b.parts.every((p) => ['baseplate', 'brick'].includes(p.part))));
+  }
+  section('*** laid out by chance ***');
+  {
+    const N = 200; const bad = []; let loops = 0, big = 0; const flat = [];
+    for (let i = 0; i < N; i++) {
+      const lay = mixTiles({ rand: seeded(i + 1), place: ['both', 'indoor', 'outdoor'][i % 3], w: 2 + (i % 3), d: 2 + ((i >> 2) % 3) });
+      const r = readDungeon(layoutMap(lay));
+      const meets = lay.every((row, z) => row.every((t, x) => openSides(t).every((s) => { const [dx, dz] = [[0, -1], [1, 0], [0, 1], [-1, 0]][s]; const n = lay[z + dz]?.[x + dx]; return n ? openSides(n).includes((s + 2) % 4) : s === 2 && t.mark?.letter === '>'; })));
+      if (r.problems.length || !r.prize || !meets) bad.push([i, r.problems, meets]);
+      const ways = lay.flat().reduce((n, t) => n + openSides(t).length, -1) / 2;
+      const loop = ways > lay.flat().length - 1;
+      if (lay.length > 2 && lay[0].length > 2) { big += 1; if (loop) loops += 1; } else if (!loop) flat.push(`${lay[0].length}x${lay.length}`);
+    }
+    check(`*** ${N} dungeons: every space can be walked to, every opening meets one, and only the way in leads outside ***`, !bad.length, J(bad.slice(0, 3)));
+    check(`...every one of three by three or more has a way round (${loops} of ${big}); the smaller ones without: ${[...new Set(flat)].join(', ')}`, big > 50 && loops === big);
+    const lay = mixTiles({ rand: seeded(7) }); const b = layoutBuild(lay); const map = readDungeon(layoutMap(lay));
+    check('*** the pieces and the map agree on where a figure can go ***', walkable(b, map.start).length === (TILE * TILE * 9) - map.walls.length);
+    check('*** nothing joins one tile to the next: nine that lift out ***', piecesHeld(b, dowelPlan(b)) === 9, String(piecesHeld(b, dowelPlan(b))));
+    check('...still so after being saved and opened, and no part is lost', piecesHeld(normalizeBuild(JSON.parse(J(b))), dowelPlan(normalizeBuild(JSON.parse(J(b))))) === 9 && new Set(b.parts.map((p) => p.id)).size === b.parts.length);
+    check('the front row is outdoors and the rest inside', lay[2].every((t) => t.place === 'outdoor') && lay.slice(0, 2).flat().every((t) => t.place === 'indoor'));
+    check('a gap in a layout is no tile', layoutBuild([[null, { shape: 'end', rot: 0, place: 'indoor' }]]).parts.length > 0 && layoutBuild([[null]]) === null);
+    const show = document.getElementById('show');
+    show.innerHTML = modelSvg(b) + modelSvg(layoutBuild(mixTiles({ rand: seeded(3) }))) + modelSvg(layoutBuild(mixTiles({ rand: seeded(11), place: 'indoor' }))) + modelSvg(layoutBuild(mixTiles({ rand: seeded(5), place: 'outdoor' })));
+    applyTheme(show, 'default');
+  }
+  section('in the Brick builder');
+  {
+    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:700px;opacity:0;pointer-events:none'; document.body.append(host); applyTheme(host, 'default');
+    let data = {}; const st = { load: async () => data, get: () => data, set(p) { data = { ...data, ...p }; }, subscribe: () => () => {}, flush() {}, destroy() {} };
+    const inst = mountModule('brickbuilder', { mount: host, bus: createBus(), state: st, personId: null, instanceId: 'bb', profileId: 'p', makeState: () => st });
+    await inst.init();
+    const q = (s) => host.querySelector(s); const kept = () => Object.entries(data).filter(([k, v]) => k.startsWith('build_') && v).length;
+    q('[data-act="tiles:both"]').click();
+    check('A new dungeon from tiles: opened as your own', /Tile dungeon: 9 tiles/.test(q('[data-say]').textContent) && kept() === 1, q('[data-say]').textContent);
+    q('[data-act="tiles:indoor"]').click(); q('[data-act="tiles:outdoor"]').click();
+    check('*** pressing again takes the place of one nobody changed ***', kept() === 1, String(kept()));
+    q('[data-act="paint"]').click(); q('[data-act="remove"]').click();
+    q('[data-act="tiles:both"]').click();
+    check('*** ...and one somebody changed is kept ***', kept() === 2, String(kept()));
+    inst.destroy(); host.remove();
+  }
+} catch (err) { check('threw', false, err.stack || String(err)); }
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${done} passed` : `ALL PASS — ${done} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>
