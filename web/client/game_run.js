@@ -79,8 +79,8 @@ export function createRun(game, { rand = Math.random, sound = () => {}, changed 
   const guards = {};
   const guardOf = (ifs) => {
     if (!ifs?.length) return undefined;
-    const name = ifs.join(' and ');
-    const all = ifs.map((x) => readLine(IFS, x));
+    const list = [].concat(ifs), name = list.join(' and ');      // a file as it was written may have one line, not a list
+    const all = list.map((x) => readLine(IFS, x));
     guards[name] = () => all.every(({ op, args: [id, n] }) => TEST[op](counters.get(id).value(), n));
     return name;
   };

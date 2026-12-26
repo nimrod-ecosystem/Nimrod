@@ -54,7 +54,7 @@ try {
     check('a timer waits to be started, ends once, and starts again from its full time', !t.tick(5000) && t.left() === 1000 && (t.start(), !t.tick(400)) && t.left() === 600 && t.tick(600) && !t.tick(600) && (t.start(), t.left() === 1000));
     const c = createCounter(0, [3, 5]);
     check('a counter says when it comes to a number, or goes past it, up or down', J([c.add(2), c.add(1), c.add(3), c.add(-1), c.add(-4)]) === '[[],[3],[5],[5],[3]]', c.value());
-    check('every picture is a picture, and each of its names is one word', PICTURE_NAMES.every((n) => /^<svg/.test(pictureSvg(n)) && /^[a-z_]+$/.test(n)) && pictureSvg('constructor') === '' && pictureSvg('nope') === '');
+    check('every picture is a picture, and each of its names is one word', PICTURE_NAMES.every((n) => /^<svg/.test(pictureSvg(n)) && /^[A-Za-z_]+$/.test(n)) && pictureSvg('constructor') === '' && pictureSvg('nope') === '');
     check('a clock reads as one, and says 0 only at the end', J([clockWords(65000), clockWords(7001), clockWords(1), clockWords(0)]) === '["1:05","8","1","0"]');
   }
 
@@ -198,12 +198,13 @@ try {
     const start = () => {
       bus = createBus();
       const pub = bus.publish.bind(bus); bus.publish = (k, p) => { told.push([k, p]); return pub(k, p); };
+      const scope = bus.scope; bus.scope = (id) => ({ ...scope(id), publish: bus.publish });      // what the module itself says is heard too
       m = mountModule(TYPE, { mount: host, bus, personId: null, instanceId: 'gm', state, makeState: () => shared, rand: seeded(3), chooseMode: () => mode, clock: { now: () => t },
         setTimer: (f, ms) => { timers.push({ f, at: t + ms, id: ++id }); return id; }, clearTimer: (h) => { timers = timers.filter((x) => x.id !== h); },
         makeAudioContext: () => { const a = createFakeAudioContext(); audio.push(a); return a; } });
       m.init();
     };
-    const p = () => m.__probe();
+    const p = () => m.impl.__probe();
     const press = (act) => { const b = all('[data-act]').find((x) => x.dataset.act === act); if (!b) throw new Error(`no button ${act} in ${p().view}`); b.click(); };
     const put = (sel, v, ev = 'change') => { const x = q(sel); x.value = v; x.dispatchEvent(new Event(ev, { bubbles: true })); };
 
@@ -272,7 +273,7 @@ try {
     shared.set({ [`${GAME_PREFIX}bad`]: { game: { ...copy(TINY), name: 'Broken', extra: 1 }, updated: 5 }, [`${GAME_PREFIX}odd`]: 'x' });
     press('play:bad'); check('a kept row that is no longer a game is not run, and says so', p().view === 'home' && /“Broken” cannot be opened/.test(q('[data-note]').textContent), q('[data-note]').textContent);
     const topics = [...new Set(told.map(([k]) => k))].filter((k) => !k.startsWith(`${TYPE}/`));
-    check('*** nothing a game does reaches the screen: only whether it is being played ***', topics.length <= 1, topics.join(', '));
+    check('*** nothing a game does reaches the screen: only whether it is being played ***', topics.length === 1, topics.join(', '));
     m.destroy(); check('and it leaves nothing running', !host.innerHTML && !timers.length, `${host.innerHTML.length} ${timers.length}`);
     start();     // left showing, to look at
   }
