@@ -299,7 +299,7 @@ float fb(vec3 p){ return ns(p)*.55+ns(p*2.03)*.28+ns(p*4.1)*.17; }
 // how much of the second colour (x) and how high the surface stands there (y)
 vec2 pat(int k, vec3 p, vec3 n, float s){
  if(k==0) return vec2(.12*ns(p*30.),0.);
- if(k==1){ vec3 q=p*s; vec3 l=vec3(1); vec3 a=abs(p); float g=fb(vec3(q.x*2.,q.y*.35,q.z*2.)); float r=sin((g*6.+q.x*1.4+q.z*1.4)*5.); return vec2(.35+.35*r*g+.3*ns(vec3(q.x*14.,q.y*.8,q.z*14.)),.25*g); }
+ if(k==1){ vec3 q=(abs(n.y)>.6?p.yxz:p)*s; float g=fb(vec3(q.x*2.,q.y*.35,q.z*2.)); float r=sin((g*6.+q.x*1.4+q.z*1.4)*5.); return vec2(.35+.35*r*g+.3*ns(vec3(q.x*14.,q.y*.8,q.z*14.)),.25*g); }
  vec2 u = abs(n.y)>.6 ? p.xz : (abs(n.x)>.6 ? p.zy : p.xy);
  if(k==2){ float row=floor(u.y/.28); vec2 c=vec2(u.x/.5+mod(row,2.)*.5,u.y/.28); vec2 f=fract(c); vec2 e=min(f,1.-f)*vec2(.5,.28); float m=smoothstep(.004,.02,min(e.x,e.y)+.006*ns(p*30.)); float t=h1(vec3(floor(c),1.)); return vec2(mix(1.25,.1+.5*t+.35*fb(p*9.),m),m*.9+.3*fb(p*14.)); }
  if(k==3){ float row=floor(u.y/.075); vec2 c=vec2(u.x/.22+mod(row,2.)*.5,u.y/.075); vec2 f=fract(c); vec2 e=min(f,1.-f)*vec2(.22,.075); float m=smoothstep(.003,.009,min(e.x,e.y)); float t=h1(vec3(floor(c),2.)); return vec2(mix(1.,-.25+.35*t+.2*ns(p*60.),m),m*.8+.15*ns(p*50.)); }

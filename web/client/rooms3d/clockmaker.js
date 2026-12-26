@@ -27,7 +27,7 @@ const BOARDS = [
   { size: [5, 4], from: [-1, 2, 1], to: [5, 1], mirrors: [[2, 2], [2, 3], [0, 3], [0, 0], [3, 0], [3, 1], [4, 2]] },
 ];
 const MIRRORS = 7;
-const CLOCK_SPOTS = [[1.86, 1.98], [1.24, 1.98], [1.86, 1.42], [1.24, 1.42]];
+const CLOCK_SPOTS = [[1.86, 2.08], [1.24, 2.08], [1.86, 1.44], [1.24, 1.44]];
 
 const room = {
   format: QUEST_FORMAT,
@@ -42,13 +42,13 @@ const room = {
     south: { label: 'The window and the little clocks', eye: [0, 1.5, -1.7], look: [0, 1.2, 2.6], wide: 4.7, left: 'east', right: 'west' },
     west: { label: 'The fireplace', eye: [1.7, 1.5, 0], look: [-2.6, 1.2, 0], wide: 4.7, left: 'south', right: 'north' },
     case: { label: 'Inside the tall clock', eye: [-0.35, 1.2, -1.05], look: [-0.35, 1.05, -2.5], wide: 0.95, back: 'north' },
-    face: { label: "The tall clock's face", eye: [-0.35, 1.78, -1.2], look: [-0.35, 1.76, -2.4], wide: 0.9, back: 'north' },
+    face: { label: "The tall clock's face", eye: [-0.35, 1.84, -1.42], look: [-0.35, 1.78, -2.4], wide: 0.9, back: 'north' },
     bench: { label: 'The workbench', eye: [1.05, 1.75, -0.6], look: [2.3, 0.9, -0.6], wide: 1.7, back: 'east' },
-    letter: { label: 'The letter', eye: [1.85, 1.35, -0.86], look: [2.02, 0.86, -0.86], wide: 0.3, back: 'bench' },
+    letter: { label: 'The letter', eye: [1.9, 1.2, -0.86], look: [2.02, 0.86, -0.86], wide: 0.3, back: 'bench' },
     lock: { label: 'The locked box', eye: [1.45, 1.14, -0.2], look: [2.06, 0.96, -0.2], wide: 0.6, back: 'bench' },
     shelf: { label: 'The shelf of boats', eye: [1.3, 1.25, 1.35], look: [2.55, 1.06, 1.35], wide: 1.25, back: 'east' },
-    clocks: { label: 'Four little clocks', eye: [1.55, 1.7, 0.9], look: [1.55, 1.7, 2.6], wide: 1.45, back: 'south' },
-    board: { label: 'The table of mirrors', eye: [-0.55, 1.95, 1.2], look: [-0.55, 0.84, 2.1], wide: 1.75, back: 'south' },
+    clocks: { label: 'Four little clocks', eye: [1.55, 1.66, 0.9], look: [1.55, 1.66, 2.6], wide: 1.45, back: 'south' },
+    board: { label: 'The table of mirrors', eye: [-0.55, 1.78, 0.98], look: [-0.55, 0.86, 2.1], wide: 1.75, back: 'south' },
     boats: { label: 'The painting', eye: [-1.2, 1.9, 0], look: [-2.6, 1.95, 0], wide: 1.4, back: 'west' },
     photo: { label: 'The photograph', eye: [-1.8, 1.52, -0.52], look: [-2.33, 1.44, -0.52], wide: 0.4, back: 'west' },
     glass: { label: 'Through the glass', eye: [-2.17, 1.5, -0.52], look: [-2.33, 1.488, -0.52], wide: 0.1, back: 'photo' },
@@ -62,7 +62,7 @@ const room = {
   },
   notes: {
     letter: { title: 'The letter on the bench', text: '"The tall clock keeps this door. I took a wheel and a weight from it, and hid them from myself. Give them back, and set it to the hour I would keep for ever."' },
-    clocks: { title: 'The four little clocks', text: 'Each has a picture on its face. {hours}.' },
+    clocks: { title: 'The four little clocks', text: 'Each has a picture under it. {hours}.' },
     lock: { title: 'The locked box', text: 'Four turning pictures. Scratched on the lid: "In the order of their hours."' },
     boats: { title: 'The painting', text: 'Four boats in a row. Their sails, from left to right: {books.1}, {books.2}, {books.3}, {books.4}. Under it: "The race home. First, second, third, fourth."' },
     shelf: { title: 'The shelf of boats', text: 'Six books with a little boat on each: red, blue, green, yellow, purple and white. They move when you press them, and a panel beside them looks as if it opens.' },
@@ -103,7 +103,7 @@ const room = {
       { ask: true, say: 'A thin steel wire with a loop at the end. Something heavy hung here.' }] },
     { id: 'pendulum', label: 'The pendulum', in: ['case'], node: 'tall.pendulum', taps: [{ if: ['wheel_on', 'weight_on'], say: 'It swings by itself now.' }, { say: 'It swings twice and stops. Nothing is driving it.' }] },
     // the face
-    ...['hour', 'minute'].map((k) => ({ id: `knob_${k}`, label: k === 'hour' ? 'The hour knob' : 'The minute knob', in: ['face'], taps: [
+    ...['hour', 'minute'].map((k) => ({ id: `knob_${k}`, label: k === 'hour' ? 'The hour knob' : 'The minute knob', short: k === 'hour' ? 'hours' : 'minutes', tag: 'below', in: ['face'], taps: [
       { if: ['wheel_on', 'weight_on'], turn: `hour.${k}` }, { say: 'The knob turns, and the hands do not move. The clock has nothing to drive them.' }] })),
     { id: 'dial', label: "The clock's face", in: ['face'], box: { at: [-0.35, 1.84, -2.3], size: [0.44, 0.36, 0.02] }, taps: [{ say: 'Painted round the edge, very small: "The hour I would keep for ever."' }] },
     // east
@@ -119,12 +119,12 @@ const room = {
     ...[1, 2, 3, 4].map((n) => ({ id: `dial${n}`, label: `Picture ${n}`, in: ['lock'], when: ['!box_open'], node: `box.d${n}`, taps: [{ turn: `lock.d${n}` }] })),
     { id: 'taper', label: 'A wax taper', in: ['lock'], when: ['box_open', '!had:taper'], node: 'box.taper', taps: [{ give: ['taper'], say: 'You take the taper. It is not lit.' }] },
     { id: 'lid', label: 'The lid', in: ['lock'], node: 'box.lid', taps: [{ say: 'Scratched into the wood: "In the order of their hours."' }] },
-    ...SAILS.map(([c]) => ({ id: `book_${c}`, label: `The ${c} book`, in: ['shelf'], taps: [{ turn: `books.${c}` }] })),
+    ...SAILS.map(([c]) => ({ id: `book_${c}`, label: `The ${c} book`, short: c, in: ['shelf'], taps: [{ turn: `books.${c}` }] })),
     { id: 'panel', label: 'A small panel', in: ['shelf'], when: ['!panel_open'], node: 'niche.door', taps: [{ say: 'A small wooden door with no handle. It is held shut from behind the books.' }] },
     { id: 'wheel', label: 'A brass wheel', in: ['shelf'], when: ['panel_open', '!had:wheel'], node: 'niche.wheel', taps: [{ give: ['wheel'], say: 'You take the brass wheel. It is heavier than it looks.' }] },
     // south
-    { id: 'to_clocks', label: 'Four little clocks', in: ['south'], box: { at: [1.55, 1.7, 2.55], size: [1.02, 0.95, 0.05] }, taps: [{ go: 'clocks', note: 'clocks', say: 'Each has a picture on its face, and each has stopped at a different hour. {hours}.' }] },
-    ...[1, 2, 3, 4].map((n) => ({ id: `little${n}`, label: `Little clock ${n}`, in: ['clocks'], taps: [{ note: 'clocks', say: `{little${n}}.` }] })),
+    { id: 'to_clocks', label: 'Four little clocks', in: ['south'], box: { at: [1.55, 1.7, 2.55], size: [1.02, 1.2, 0.05] }, taps: [{ go: 'clocks', note: 'clocks', say: 'Each has a picture under it, and each has stopped at a different hour. {hours}.' }] },
+    ...[1, 2, 3, 4].map((n) => ({ id: `little${n}`, label: `Little clock ${n}`, short: `${n}`, tag: n % 2 ? 'left' : 'right', in: ['clocks'], taps: [{ note: 'clocks', say: `{little${n}}.` }] })),
     { id: 'to_board', label: 'A table with mirrors on it', in: ['south'], node: 'board', taps: [
       { if: ['lamp_lit'], go: 'board', say: 'The light runs from mirror to mirror. Press one to turn it.' },
       { go: 'board', say: 'Little mirrors on pegs, a cold lantern at one end, and a small cupboard at the other with a glass eye in front of it.' }] },
@@ -135,7 +135,7 @@ const room = {
       { if: ['!lamp_lit'], with: 'taper', say: 'The taper is not burning. It needs a flame of its own first.' },
       { if: ['!lamp_lit'], ask: true, say: 'A lantern with a slot in its side, so the light comes out as a thin line. It is out.' },
       { say: 'It burns steadily. The light comes out of the slot in its side.' }] },
-    ...Array.from({ length: MIRRORS }, (_, i) => ({ id: `mirror${i + 1}`, label: `Mirror ${i + 1}`, in: ['board'], when: ['!nook_open'], taps: [
+    ...Array.from({ length: MIRRORS }, (_, i) => ({ id: `mirror${i + 1}`, label: `Mirror ${i + 1}`, short: `${i + 1}`, in: ['board'], when: ['!nook_open'], taps: [
       { if: ['lamp_lit'], turn: `mirrors.m${i + 1}`, say: 'The mirror turns, and the light goes another way.' }, { say: 'A little mirror that turns on its peg. There is no light for it to send anywhere.' }] })),
     { id: 'eye', label: 'A glass eye', in: ['board'], when: ['!nook_open'], taps: [{ say: 'A ball of clear glass in front of the little doors. It looks as if it is waiting for something.' }] },
     { id: 'weight', label: 'A brass weight', in: ['board'], when: ['nook_open', '!had:weight'], node: 'nook.weight', taps: [{ give: ['weight'], say: 'You take the brass weight.' }] },
@@ -188,7 +188,7 @@ const room = {
 };
 
 // ---- what it looks like ------------------------------------------------------------------------------------------------------
-const SQ = 0.17, BEAM_Y = 0.115, BEAMS = 12, EYE_X = 0.56;
+const SQ = 0.17, BEAM_Y = 0.115, BEAMS = 12, EYE_X = 0.5;
 const onBoard = ([x, y]) => [(x - 2) * SQ, 0.8 + BEAM_Y, (y - 1.5) * SQ];
 const night = (g, w, h) => {
   const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#0d1a3a'); s.addColorStop(0.7, '#33507e'); s.addColorStop(1, '#6d86ad'); g.fillStyle = s; g.fillRect(0, 0, w, h);
@@ -247,9 +247,9 @@ function scene(go) {
     ...Array.from({ length: MIRRORS }, (_, i) => { const [x, , z] = onBoard(BOARDS[go.deal.mirrors.which].mirrors[i]);
       return node(`mirror${i + 1}`, { at: [x, 0.8, z], turn: [0, go.state.mirrors[i] ? -45 : 45, 0], parts: [part(lathe([[0, 0], [0.04, 0], [0.036, 0.012], [0.01, 0.02], [0.008, 0.05], [0, 0.05]], 20), 'brass'), part(box(0.125, 0.115, 0.01, 0.003), 'brass', [0, 0.108, 0]), part(box(0.11, 0.1, 0.014, 0.001), 'mirror', [0, 0.108, 0])] }); }),
     node('eye', { at: [EYE_X, 0.8, (1 - 1.5) * SQ], parts: [part(lathe([[0, 0], [0.035, 0], [0.03, 0.01], [0.009, 0.02], [0.012, 0.08], [0, 0.08]], 20), 'brass'), part(ball(0.036, 24), 'glass', [0, BEAM_Y, 0])] }),
-    node('eye.glow', { show: false, blend: true, at: [EYE_X, 0.8 + BEAM_Y, (1 - 1.5) * SQ], parts: [part(ball(0.075, 20), 'flame')] }),
-    P.cupboard({ name: 'nook', at: [0.85, 0.8, (1 - 1.5) * SQ], turn: [0, -90, 0], w: 0.36, h: 0.3, d: 0.2, kids: [
-      node('nook.weight', { at: [-0.08, 0.06, 0.1], kids: [P.weight({ scale: 0.55 })] }), node('nook.lens', { at: [0.07, 0.115, 0.14], turn: [75, 0, 0], scale: 0.95, kids: [P.magnifier({})] })] }),
+    node('eye.glow', { show: false, blend: true, at: [EYE_X, 0.8 + BEAM_Y, (1 - 1.5) * SQ], parts: [part(ball(0.056, 20), 'flame')] }),
+    P.cupboard({ name: 'nook', at: [0.69, 0.8, -0.345], w: 0.36, h: 0.36, d: 0.2, kids: [
+      node('nook.weight', { at: [-0.06, 0.06, 0.14], kids: [P.weight({ scale: 0.6 })] }), node('nook.lens', { at: [0.03, 0.31, 0.12], turn: [75, 0, 0], scale: 0.75, kids: [P.magnifier({})] })] }),
     ...Array.from({ length: BEAMS }, (_, i) => P.beam(`beam${i}`, [0, 1, 0], [0, 1, 0.1], 0.004)),
   ] });
   const fleet = node('fleet', { at: [2.6, 0.08 + 2 * 0.396, 1.35], turn: [0, -90, 0], kids: [
@@ -257,7 +257,7 @@ function scene(go) {
       pictures: [{ w: 0.05, h: 0.05, at: [0, 0.0, 0.1015], px: 96, draw: (g, w) => P.emblem(g, 'boat', w / 2, w / 2, w * 0.42, c === 'white' || c === 'yellow' ? '#2a2018' : '#f4e7c4') }] })),
     node('niche', { at: [0.24, 0, 0], parts: [part(box(0.3, 0.3, 0.01, 0), 'soot', [0, 0.15, 0.03])], kids: [
       node('niche.wheel', { at: [0, 0.1, 0.13], turn: [-14, 0, 0], parts: [part(P.cog(0.085, 0.018, 14), 'brass')] }),
-      node('niche.door', { at: [-0.15, 0.15, 0.235], parts: [part(box(0.3, 0.3, 0.018, 0.005), 'oak', [0.15, 0, 0]), part(box(0.22, 0.22, 0.014, 0.008), 'walnut', [0.15, 0, 0.008])], pictures: [{ w: 0.12, h: 0.12, at: [0.15, 0, 0.0165], px: 128, draw: (g, w) => P.emblem(g, 'boat', w / 2, w / 2, w * 0.4, '#d8b26a') }] })] }),
+      node('niche.door', { at: [0.15, 0.15, 0.235], parts: [part(box(0.3, 0.3, 0.018, 0.005), 'oak', [-0.15, 0, 0]), part(box(0.22, 0.22, 0.014, 0.008), 'walnut', [-0.15, 0, 0.008])], pictures: [{ w: 0.12, h: 0.12, at: [-0.15, 0, 0.0165], px: 128, draw: (g, w) => P.emblem(g, 'boat', w / 2, w / 2, w * 0.4, '#d8b26a') }] })] }),
   ] });
   const cogs = node('cogs', { at: [2.57, 1.75, -0.6], turn: [0, -90, 0], parts: [part(box(1.35, 0.72, 0.02, 0.006), 'walnut', [0, 0, 0]),
     ...[[-0.5, 0.15, 0.12, 20], [-0.28, -0.1, 0.09, 14], [-0.52, -0.2, 0.07, 12], [-0.05, 0.13, 0.14, 24], [0.14, -0.17, 0.1, 16], [0.3, 0.12, 0.08, 12], [0.5, -0.08, 0.13, 22], [0.52, 0.22, 0.06, 10], [-0.12, -0.24, 0.055, 10]].map(([x, y, r, t], i) => part(P.cog(r, 0.012, t), ['brass', 'copper', 'steel'][i % 3], [x, y, 0.022], [0, 0, i * 17]))] });
@@ -265,20 +265,23 @@ function scene(go) {
     P.roomShell({ size: [5.2, 2.9, 5.2], walls: 'greenwall', floor: 'floorboards', ceiling: 'cream', panel: 'oak', beams: 'walnut' }),
     P.rug({ at: [0, 0, 0.1], w: 2.7, d: 1.9 }),
     P.tallClock({ name: 'tall', at: [-0.35, 0, -2.6], time: [0, 0] }),
-    ...[['hour', -0.12], ['minute', 0.12]].map(([k, x]) => node(`knob_${k}`, { at: [-0.35 + x, 1.605, -2.28], parts: [part(lathe([[0, 0], [0.022, 0], [0.024, 0.01], [0.018, 0.024], [0, 0.026]], 20), 'brass', [0, 0, 0], [90, 0, 0])],
-      pictures: [{ w: 0.09, h: 0.03, at: [0, -0.037, 0.004], px: 128, draw: (g, w, h) => { g.fillStyle = '#2a2018'; g.font = `700 ${h * 0.62}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k === 'hour' ? 'HOURS' : 'MINUTES', w / 2, h / 2, w * 0.96); } }] })),
+    ...[['hour', -0.205], ['minute', 0.205]].map(([k, x]) => node(`knob_${k}`, { at: [-0.35 + x, 1.578, -2.312], parts: [part(lathe([[0, 0], [0.022, 0], [0.024, 0.01], [0.018, 0.024], [0, 0.026]], 20), 'brass', [0, 0, 0], [90, 0, 0])],
+      pictures: [{ w: 0.066, h: 0.024, at: [k === 'hour' ? 0.004 : -0.004, 0.042, 0.002], px: 256, draw: (g, w, h) => { g.fillStyle = '#efe3c4'; g.fillRect(0, 0, w, h); g.fillStyle = '#160d05'; g.font = `700 ${h * 0.8}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k === 'hour' ? 'HOURS' : 'MINUTES', w / 2, h / 2, w * 0.96); } }] })),
     P.door({ name: 'exit', at: [1.2, 0, -2.6], beyond: 'lamplight' }),
     node('', { parts: [part(rod(0.008, 1.25, 8), 'brass', [-0.05, 2.36, -2.52], [0, 0, -90])] }),
     P.armchair({ name: 'chair', at: [-1.75, 0, -1.85], turn: [0, 32, 0] }), P.cat({ name: 'cat', at: [-1.72, 0.54, -1.8], turn: [0, 32, 0] }),
     P.framed({ name: 'portrait', at: [-1.7, 1.75, -2.6], w: 0.5, h: 0.62, draw: ada }),
     P.table({ name: 'bench', at: [2.2, 0, -0.6], turn: [0, -90, 0], w: 1.8, h: 0.85, d: 0.72, material: 'pine' }),
-    P.page({ name: 'letter', at: [2.02, 0.852, -0.86], turn: [0, -84, 0], w: 0.2, h: 0.27, draw: P.written(['The tall clock keeps this door.', 'I took a wheel and a weight', 'from it, and hid them', 'from myself.', '', 'Give them back, and set it', 'to the hour I would keep', 'for ever.'], { size: 0.062 }) }),
+    P.page({ name: 'letter', at: [2.02, 0.852, -0.86], turn: [0, -88, 0], w: 0.2, h: 0.27, draw: P.written(['The tall clock keeps this door.', 'I took a wheel and a weight', 'from it, and hid them', 'from myself.', '', 'Give them back, and set it', 'to the hour I would keep', 'for ever.'], { size: 0.068, ink: '#160d05' }) }),
     P.lantern({ name: 'lamp', at: [2.36, 0.85, -1.2], lit: true, scale: 1.1 }),
     P.chest({ name: 'box', at: [2.2, 0.85, -0.2], turn: [0, -90, 0], w: 0.5, h: 0.2, d: 0.28, kids: [...[1, 2, 3, 4].map(dial), node('box.taper', { show: false, at: [-0.17, 0.05, 0.02], turn: [0, 0, 0], parts: [part(rod(0.009, 0.34, 10, 0.006), 'cream', [0, 0, 0], [0, 0, -90])] })] }),
     cogs,
     P.bookcase({ name: 'bookcase', at: [2.6, 0, 1.35], turn: [0, -90, 0], w: 1.5, h: 2.1, gaps: [{ row: 2, from: 0.33, to: 1.17 }] }), fleet,
     P.windowed({ name: 'window', at: [-0.55, 1.62, 2.6], turn: [0, 180, 0], w: 1.3, h: 1.15, draw: night, curtains: 'redcloth' }),
-    ...spots.map((k, i) => P.wallClock({ name: `little${i + 1}`, at: [CLOCK_SPOTS[i][0], CLOCK_SPOTS[i][1], 2.6], turn: [0, 180, 0], r: 0.17, material: ['walnut', 'oak', 'brass', 'red'][i], time: [hours[k], 0], roman: false, picture: (g, w) => P.emblem(g, FACES[go.deal.lock.answer[k]], w / 2, w * 0.62, w * 0.1, '#8c2f2f') })),
+    ...spots.map((k, i) => P.wallClock({ name: `little${i + 1}`, at: [CLOCK_SPOTS[i][0], CLOCK_SPOTS[i][1], 2.6], turn: [0, 180, 0], r: 0.17, material: ['walnut', 'oak', 'brass', 'red'][i], time: [hours[k], 0], roman: false })),
+    // Its picture hangs under it, where no hand can cover it.
+    ...spots.map((k, i) => node(`plate${i + 1}`, { at: [CLOCK_SPOTS[i][0], CLOCK_SPOTS[i][1] - 0.305, 2.6], turn: [0, 180, 0], parts: [part(lathe([[0, 0], [0.076, 0], [0.078, 0.008], [0.068, 0.014], [0, 0.014]], 28), 'brass', [0, 0, 0], [90, 0, 0])],
+      pictures: [{ w: 0.126, h: 0.126, at: [0, 0, 0.0155], px: 160, draw: (g, w) => { g.fillStyle = '#efe3c4'; g.beginPath(); g.arc(w / 2, w / 2, w * 0.49, 0, 7); g.fill(); P.emblem(g, FACES[go.deal.lock.answer[k]], w / 2, w / 2, w * 0.31, '#8c2f2f'); } }] })),
     board,
     P.stool({ name: 'globe_stool', at: [-2.0, 0, 2.05], scale: 1.2 }), P.globe({ name: 'globe', at: [-2.0, 0.67, 2.05] }), P.plant({ name: 'plant', at: [2.15, 0, 2.2], scale: 1.4 }),
     P.fireplace({ name: 'hearth', at: [-2.6, 0, 0], turn: [0, 90, 0], material: 'brick' }),
@@ -301,8 +304,8 @@ function pose(go) {
   out['exit.leaf'] = { turn: [0, on('door_open') ? -78 : 0, 0] }; out['exit.beyond'] = { show: on('door_open') };
   out['box.lid'] = { turn: [on('box_open') ? -80 : 0, 0, 0] }; out['box.taper'] = { show: on('box_open') && !had('taper') };
   SAILS.forEach(([c], k) => { out[`book_${c}`] = { at: [-0.36 + k * 0.068, 0.14, go.state.books.includes(k) ? 0.185 : 0.14] }; });
-  out['niche.door'] = { turn: [0, on('panel_open') ? -115 : 0, 0] }; out['niche.wheel'] = { show: !had('wheel') };
-  out['nook.left'] = { turn: [0, on('nook_open') ? -118 : 0, 0] }; out['nook.right'] = { turn: [0, on('nook_open') ? 118 : 0, 0] };
+  out['niche.door'] = { turn: [0, on('panel_open') ? 115 : 0, 0] }; out['niche.wheel'] = { show: !had('wheel') };
+  out['nook.left'] = { turn: [0, on('nook_open') ? -170 : 0, 0] }; out['nook.right'] = { turn: [0, on('nook_open') ? 118 : 0, 0] };
   out['nook.weight'] = { show: !had('weight') }; out['nook.lens'] = { show: !had('lens') };
   out['lantern.flame'] = { show: on('lamp_lit') }; out['eye.glow'] = { show: done('mirrors') };
   out['cat.head'] = { turn: [on('cat') ? -6 : 10, 20, 0] }; out['globe.ball'] = { turn: [0, on('globe') ? 140 : 0, -23] };
@@ -323,7 +326,7 @@ const paints = (go) => ({ ...Object.fromEntries(go.state.lock.map((v, i) => [`bo
 function lights(go) {
   const on = (f) => go.flags.includes(f), day = on('door_open');
   return { sky: [0.24, 0.25, 0.31], ground: [0.15, 0.12, 0.1], main: { at: [0.2, 2.6, 0.2], color: [2.2, 1.75, 1.2] }, points: [
-    { at: [-1.75, 0.55, 0], color: [2.6, 1.15, 0.4], reach: 4.2 }, { at: [2.1, 1.15, -1.15], color: [1.1, 0.8, 0.42], reach: 2.6 }, { at: [-0.55, 1.75, 2.1], color: [0.5, 0.68, 1.1], reach: 3 },
+    { at: [-1.75, 0.55, 0], color: [2.6, 1.15, 0.4], reach: 4.2 }, { at: [2.1, 1.15, -1.15], color: [0.7, 0.5, 0.27], reach: 2.6 }, { at: [-0.55, 1.75, 2.1], color: [0.5, 0.68, 1.1], reach: 3 },
     { at: [-2.1, 1.65, 0.6], color: [0.5, 0.34, 0.16], reach: 1.6 },
     ...(on('lamp_lit') ? [{ at: [0.0, 1.05, 1.85], color: [1.0, 0.7, 0.35], reach: 2.2 }] : []), ...(day ? [{ at: [1.2, 1.3, -2.1], color: [3.2, 2.9, 2.3], reach: 4.5 }] : [])] };
 }

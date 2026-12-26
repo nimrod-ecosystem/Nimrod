@@ -49,8 +49,8 @@ export function windowed(o = {}) {
   for (const y of [-h / 2, 0, h / 2]) parts.push(part(box(w + 0.08, y ? 0.08 : 0.035, 0.08, 0.01), f, [0, y, 0.04]));
   parts.push(part(box(w + 0.3, 0.05, 0.2, 0.012), f, [0, -h / 2 - 0.05, 0.1]));
   if (o.curtains) {
-    parts.push(part(rod(0.015, w + 0.8), 'brass', [-(w + 0.8) / 2, h / 2 + 0.14, 0.12], [0, 0, -90]));
-    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) parts.push(part(rod(0.05, h + 0.45, 10, 0.035), o.curtains, [s * (w / 2 + 0.02 + i * 0.068), -h / 2 - 0.3, 0.12 + (i % 2) * 0.02]));
+    parts.push(part(rod(0.015, w + 0.8), 'brass', [-(w + 0.8) / 2, h / 2 + 0.14, 0.08], [0, 0, -90]));
+    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) parts.push(part(rod(0.05, h + 0.45, 10, 0.035), o.curtains, [s * (w / 2 + 0.02 + i * 0.068), -h / 2 - 0.3, 0.07 + (i % 2) * 0.02]));
   }
   return node(o.name, { ...place(o), parts, pictures: [{ w, h, at: [0, 0, 0.012], draw: o.draw || (() => {}), glow: o.glow ?? 1.6, px: 512 }] });
 }

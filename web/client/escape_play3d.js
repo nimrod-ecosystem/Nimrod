@@ -29,6 +29,10 @@ const CSS = `
 .ep-spot > span{position:absolute;left:50%;bottom:calc(100% + 4px);translate:-50% 0;width:max-content;max-width:14em;padding:.2em .6em;border-radius:8px;background:var(--surface,Canvas);
   color:var(--text);font-size:clamp(14px,2vmin,22px);font-weight:600;line-height:1.2;opacity:0;pointer-events:none}
 .ep-spot[data-low="1"] > span{bottom:auto;top:4px}
+.ep-spot[data-short="1"] > span{padding:0 .35em;line-height:1.25}
+.ep-spot[data-tag="below"] > span{bottom:auto;top:calc(100% + 4px)}
+.ep-spot[data-tag="left"] > span{bottom:auto;top:40%;left:auto;right:calc(100% + 4px);translate:none}
+.ep-spot[data-tag="right"] > span{bottom:auto;top:40%;left:calc(100% + 4px);translate:none}
 .ep-spot[data-edge="left"] > span{left:0;translate:0 0}
 .ep-spot[data-edge="right"] > span{left:auto;right:0;translate:0 0}
 .ep-spot:hover,.ep-spot:focus-visible,.ep-spot.is-scan{border-color:var(--accent);z-index:900 !important}
@@ -175,7 +179,10 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
       let b = old.get(q);
       if (!b) { b = doc.createElement('button'); b.type = 'button'; b.className = 'ep-spot'; b.dataset.q = q; b.append(doc.createElement('span')); }
       old.delete(q);
-      if (b.firstChild.textContent !== t.label) b.firstChild.textContent = t.label;
+      const shown = options().names === 'always' && scene ? t.short || t.label : t.label;
+      if (b.firstChild.textContent !== shown) b.firstChild.textContent = shown;
+      if (shown !== t.label) b.setAttribute('aria-label', t.label); else b.removeAttribute('aria-label');
+      b.dataset.tag = t.tag || ''; b.dataset.short = shown !== t.label ? '1' : '0';
       if (scene) {
         const w = Math.max(SPOT_MIN, r.w), h = Math.max(SPOT_MIN, r.h), x = Math.max(0, Math.min(W - w, r.x + r.w / 2 - w / 2)), y = Math.max(0, Math.min(H - h, r.y + r.h / 2 - h / 2));
         // A small thing in front of a large one is on top of it.
@@ -186,7 +193,22 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
       if (spots.children[i] !== b) spots.insertBefore(b, spots.children[i] || null);
     });
     for (const b of old.values()) b.remove();
+    if (scene && options().names === 'always') spread();
     settled();
+  }
+  /** Names that are shown all the time: one that would cover the one before it goes up a row. */
+  function spread() {
+    const done = [];
+    for (const b of spots.children) {
+      const s = b.firstChild;
+      s.style.marginBottom = '';
+      const r = s.getBoundingClientRect(), top = stage.getBoundingClientRect().top;
+      let up = 0;
+      const hits = () => done.some((q) => r.left < q.right && r.right > q.left && r.top - up < q.bottom && r.bottom - up > q.top);
+      while (!b.dataset.tag && hits() && r.top - up - r.height - 3 > top) up += r.height + 3;
+      if (up) s.style.marginBottom = `${b.dataset.low === '1' ? 0 : up}px`;
+      done.push({ left: r.left, right: r.right, top: r.top - up, bottom: r.bottom - up });
+    }
   }
   const same = (el, html) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } };
   const btn = (q, label, more = '') => `<button type="button" class="n-btn is-game" data-q="${q}"${more}>${esc(label)}</button>`;

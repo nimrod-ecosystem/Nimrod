@@ -8,7 +8,8 @@
 //   room {
 //     format: 'nimrod-quest-1', id, title, story, start: '<view>', ending: { say },
 //     views:   { id: { label, eye, look, wide, left?, right?, back?, say? } }       left and right: a wall. back: a close look
-//     things:  [{ id, label, in: ['<view>'], node?, when?: [cond], taps: [rule] }]  pressable where it can be seen
+//     things:  [{ id, label, short?, tag?, in: ['<view>'], node?, when?: [cond], taps: [rule] }]  pressable where it can be seen
+//                `short` and `tag` ('below', 'left', 'right') are for names shown all the time: fewer letters, and where they stand
 //     items:   { id: { label, say } }                                               carried
 //     puzzles: { id: { kind, inputs: [{ id, label, faces }], ..., clue?, then: effects } }
 //     notes:   { id: { title, text } }                                              what has been noticed, kept
@@ -206,7 +207,7 @@ export function startQuest(room, rand = Math.random) {
 }
 /** A saved game, or null when it is not one of this room's as the room is now. */
 export function resumeQuest(room, saved) {
-  if (!saved || typeof saved !== 'object' || saved.room !== room.id || saved.out) return null;
+  if (!saved || typeof saved !== 'object' || saved.room !== room.id || saved.out || !saved.deal || !saved.state) return null;
   const go = { ...startQuest(room, () => 0), ...structuredClone(saved), held: '' };
   const fits = Object.entries(room.puzzles || {}).every(([k, p]) => {
     const d = go.deal?.[k], s = go.state?.[k];
