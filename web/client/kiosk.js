@@ -11356,7 +11356,7 @@ export async function mountKiosk(root, {
         if (typeof offHost === 'function') offsShell.push(offHost);
       } catch (err) { console.error('kiosk: host subscribe', err); }
     }
-    // WHETHER THE ONE MENU IS OPEN, told to placed chrome (the gear reads "Done editing" on Home). The
+    // WHETHER THE ONE MENU IS OPEN, told to placed chrome (the gear reads "Close settings" on Home). The
     // menu opens by the gear, by M, by a switch's Menu verb, by a room's door and by the host; watching
     // its one `hidden` attribute catches every one of them without a hook in each.
     const scrimEl = menuHostEl?.querySelector('[data-scrim]');

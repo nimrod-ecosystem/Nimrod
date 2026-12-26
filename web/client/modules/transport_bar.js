@@ -27,9 +27,9 @@
 // (kiosk.js; `ctx.shell.host`), the bar draws the host's buttons FIRST, in Design's order (Modules:
 // <name>, Save, Save as…, History, then a status in words), and they say `SHELL_HOST { act }` like every
 // other button here says its topic -- the shell calls the host's one `press`. Two of Design's buttons
-// were ALREADY on this bar, so they are not drawn twice: Edit / Done editing IS the gear (edit view is
+// were ALREADY on this bar, so they are not drawn twice: Settings / Close settings IS the gear (edit view is
 // the menu open), and Full screen IS ⛶. With a host, those two say so in words (the host's `label`),
-// so the bar reads "⚙ Edit" and "⛶ Full screen" instead of two more buttons doing the same thing. A
+// so the bar reads "⚙ Settings" and "⛶ Full screen" instead of two more buttons doing the same thing. A
 // button that cannot act is DIMMED (disabled), never removed (Design; D16's rule on this very bar).
 //
 // *** IN FULL SCREEN IT TUCKS ITSELF AWAY *** (and wherever the host page floats it over the panels,
@@ -363,7 +363,7 @@ registerModule(
       // A repaint must not drop the keyboard: the button it was on is a new button now.
       if (keepAct) hostEl.querySelector(`[data-host="${keepAct}"]`)?.focus?.();
     }
-    // The gear and ⛶, in words, when the host has words for them (Home: "Edit" / "Done editing").
+    // The gear and ⛶, in words, when the host has words for them (Home: "Settings" / "Close settings").
     function wordShell() {
       if (!root || !host || typeof host.label !== 'function') return;
       const state = { menuOpen: menuOpen(), full: !!fullEl() };
