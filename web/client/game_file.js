@@ -272,17 +272,17 @@ export function tryOut(game, { rand = seeded(20261226), games = 60, presses = 40
 
 // ---- a rule in words -----------------------------------------------------------------------------------------------------------------
 const quote = (s) => `“${s}”`;
-/** What a piece is called in a sentence: its words, and its own name too when another piece has the same words. */
+/** What a piece is called in a sentence: the words on it, and its own name too when another has the same. Words to read go by their own
+ *  name: they are long, and a rule can change them, so "change “The rose is happy.” to “The rose is thirsty.”" would soon be untrue. */
 export function nameOf(game, id) {
-  const w = game.pieces[id]?.words;
-  if (!w) return quote(id);
-  const said = w.length > 40 ? `${w.slice(0, 38).trim()}…` : w;
-  return Object.values(game.pieces).filter((p) => p.words === w).length > 1 ? `${quote(said)} (${id})` : quote(said);
+  const p = game.pieces[id], w = p?.words;
+  if (!w || p.kind === 'words') return quote(id);
+  return Object.values(game.pieces).filter((x) => x.words === w).length > 1 ? `${quote(w)} (${id})` : quote(w);
 }
 const SAYS = {
   starts: 'When this scene starts', pressed: 'When % is pressed', ends: 'When % runs out', reaches: 'When % gets to %',
   is: '% is %', least: '% is at least %', less: '% is less than %',
-  show: 'show %', hide: 'hide %', change: 'change % to %', add: 'add % to %', take: 'take % from %', start: 'start %', stop: 'stop %', play: 'play the % sound', go: 'go to the scene %',
+  show: 'show %', hide: 'hide %', change: 'change the words of % to %', add: 'add % to %', take: 'take % from %', start: 'start %', stop: 'stop %', play: 'play the % sound', go: 'go to the scene %',
 };
 /** One line as parts: strings, and { n, path, at } or { text, path, at } where a number or new words stand, so a page can put a box there. */
 function sayLine(game, table, v, path) {
@@ -349,7 +349,7 @@ ${rows(DOS)}
   { "${PICK}": ["...", "..."] }   does one of them, picked at random
 
 Put a name in place of BUTTON, TIMER, COUNTER, WORDS (a piece of that kind), PIECE (any piece), SCENE, or SOUND, a whole number in
-place of NUMBER, and the new words in place of TEXT.
+place of NUMBER, and the new words in place of TEXT: up to ${MAX.words} letters, with any punctuation.
 
 SOUNDS: ${SOUND_NAMES.join(', ')}
 PICTURES: ${PICTURE_NAMES.join(', ')}
@@ -357,14 +357,17 @@ PICTURES: ${PICTURE_NAMES.join(', ')}
 HOW IT RUNS
 - When something happens, every rule in the scene that fits it runs, in order. A "go to" comes after all of them, and the first one wins.
 - When a scene starts, only what is in its "show" can be seen, and every timer is stopped at its full time. Counters keep their numbers, and changed words stay changed.
+- "COUNTER reaches" rules run after the rule that changed the number has finished.
+- "Play again" starts everything over: numbers and words go back to how the file has them.
 - A timer and a counter work even when they are not shown.
+- On the screen, timers and counters are along the top, then pictures and words, then the buttons. Each group is in the order you write the pieces.
 - Buttons keep their places: a hidden button leaves a gap, so one can seem to jump from place to place.
 - An ending stops the game. Only "scene starts" rules work there, with no "go to". Nimrod adds the "Play again" button itself.
 
 IT HAS TO
 - use only what is listed here. Anything else is refused, and there is no code.
-- have a way from every scene to an ending, and always something to press or a timer running.
-- show ${MAX.buttons} buttons at most at one time. People play with one switch, so nobody should have to be quick to finish.
+- have a way from every scene to an ending, and always something to press or a timer running. A wait with only a timer is fine.
+- show ${MAX.buttons} buttons at most at one time. People play with one switch, and one press can take ten seconds, so nobody should have to be quick to get to an ending.
 - have at most ${MAX.pieces} pieces, ${MAX.scenes} scenes, ${MAX.rules} rules in a scene, and ${MAX.dos} things in a "do".
 - have no web addresses and no real people's names.
 - be kind and clear. Short sentences are easier to read on a screen across a room.

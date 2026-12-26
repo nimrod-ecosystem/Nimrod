@@ -173,6 +173,9 @@ try {
 
   section('changing one, and what an AI is told');
   {
+    // Written on 2026-12-26 by an AI that was given the instructions and nothing else. It passed the first time, and has to go on passing.
+    const ai = readGame(await (await fetch('./game_maker_ai_game.json')).text()), played = ai.game && tryOut(ai.game);
+    check('*** a game from an AI that had seen only the instructions works, and always comes to an ending ***', ai.game && !ai.advice.length && played.ended === played.games, J([ai.problems, ai.advice, played]));
     const g = checkGame(CATCH_THE_STAR).game, i = g.scenes.end.rules.findIndex((r) => r.if), parts = sayRule(g, 'end', i).filter((p) => typeof p !== 'string');
     check('a sentence says what the rule does', sentence(g, 'play', 1) === 'When “Star” (left) is pressed: hide “Star” (left), add 1 to “Stars”, play the chime sound, and do one of these, picked at random (show “Star” (middle) or show “Star” (right)).', sentence(g, 'play', 1));
     const two = withValue(withValue(g, parts[0].path, parts[0].at, 5), parts[1].path, parts[1].at, 'Good');
