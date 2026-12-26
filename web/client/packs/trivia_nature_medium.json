@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Nature trivia (medium)",
- "description": "50 medium questions about animals, plants, weather, ecosystems. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "100 medium questions about animals, plants, weather, ecosystems. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -11,7 +11,7 @@
  "generated": "2026-11-01",
  "items": [
   {
-   "question": "Which metal in the oxygen-carrying protein haemocyanin gives octopus blood its blue colour?",
+   "question": "Which metal in the oxygen-carrying protein haemocyanin gives octopus blood its blue color?",
    "answers": [
     "Iron",
     "Copper",
@@ -444,7 +444,7 @@
    "ai_written": true
   },
   {
-   "question": "In seahorses, the developing embryos are carried by the male inside which specialised structure?",
+   "question": "In seahorses, the developing embryos are carried by the male inside which specialized structure?",
    "answers": [
     "A gill chamber behind his head",
     "A mouth cavity lined with soft tissue",
@@ -454,7 +454,7 @@
    "correct": "A brood pouch on his abdomen or tail",
    "difficulty": "medium",
    "category": "Nature",
-   "explain": "Male seahorses, not females, incubate the embryos in a specialised structure called a brood pouch, which forms on either the abdomen or the tail.",
+   "explain": "Male seahorses, not females, incubate the embryos in a specialized structure called a brood pouch, which forms on either the abdomen or the tail.",
    "source": {
     "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5646163/",
     "title": "Morphology of brood pouch formation in the pot-bellied seahorse Hippocampus abdominalis"
@@ -483,7 +483,7 @@
    "question": "A lichen is not a single organism but a partnership between a fungus and which kind of partner?",
    "answers": [
     "A tiny moss or liverwort",
-    "A slime mould or amoeba",
+    "A slime mold or amoeba",
     "A soil-dwelling bacterium",
     "A green alga or cyanobacterium"
    ],
@@ -642,7 +642,7 @@
    "ai_written": true
   },
   {
-   "question": "Why can only mosses, lichens and low shrubs grow in the Arctic tundra?",
+   "question": "What is one reason trees cannot grow in most of the Arctic tundra?",
    "answers": [
     "The soil is far too salty",
     "Roots cannot penetrate the frozen soil",
@@ -652,7 +652,7 @@
    "correct": "Roots cannot penetrate the frozen soil",
    "difficulty": "medium",
    "category": "Nature",
-   "explain": "Roots can't penetrate the frozen soil, so only moss, lichen, and low shrubs can grow there.",
+   "explain": "Frozen ground called permafrost keeps trees from rooting. Low plants with shallow roots, such as mosses, sedges, grasses, and small shrubs, can still grow there.",
    "source": {
     "url": "http://icestories.exploratorium.edu/dispatches/big-ideas/tundra-and-permafrost/index.html",
     "title": "Tundra and Permafrost"
@@ -660,7 +660,7 @@
    "ai_written": true
   },
   {
-   "question": "Which layer of a tropical rainforest is home to an estimated 70 to 90 percent of the forest's species?",
+   "question": "Which layer of a tropical rainforest is home to more species than any other?",
    "answers": [
     "The emergent layer",
     "The understory",
@@ -670,10 +670,10 @@
    "correct": "The canopy",
    "difficulty": "medium",
    "category": "Nature",
-   "explain": "An estimated 70-90% of all rainforest species live in the canopy, making it the most biodiverse part of the rainforest.",
+   "explain": "More species live in the canopy, the leafy roof of the forest, than anywhere else in the rainforest.",
    "source": {
-    "url": "https://populationeducation.org/rainforest-biodiversity-a-layer-by-layer-look/",
-    "title": "Rainforest Biodiversity: Layer by Layer - Population Education"
+    "url": "https://striresearch.si.edu/rainforest/home/canopy/",
+    "title": "Canopy - Rainforests"
    },
    "ai_written": true
   },
@@ -760,7 +760,7 @@
    "correct": "Cumulonimbus",
    "difficulty": "medium",
    "category": "Nature",
-   "explain": "Cumulonimbus clouds grow tall, and winds flatten their tops into an anvil shape. They bring heavy rain, hail and lightning.",
+   "explain": "Cumulonimbus clouds grow tall, and winds flatten their tops into an anvil shape. They bring heavy rain, hail, and lightning.",
    "source": {
     "url": "https://scied.ucar.edu/image/cumulonimbus-clouds",
     "title": "Cumulonimbus clouds - UCAR Center for Science Education"
@@ -804,7 +804,7 @@
    "ai_written": true
   },
   {
-   "question": "Which pigments, present in leaves all summer but masked by chlorophyll, give autumn leaves their yellow and orange colours?",
+   "question": "Which pigments, present in leaves all summer but masked by chlorophyll, give autumn leaves their yellow and orange colors?",
    "answers": [
     "Carotenoids",
     "Anthocyanins",
@@ -822,7 +822,7 @@
    "ai_written": true
   },
   {
-   "question": "Which forest biome, dominated by conifers such as pines, spruces and larches, is the world's largest?",
+   "question": "Which forest biome, dominated by conifers such as pines, spruces, and larches, is the world's largest?",
    "answers": [
     "Taiga (boreal forest)",
     "Tropical rainforest",
@@ -840,7 +840,7 @@
    "ai_written": true
   },
   {
-   "question": "Where do brightly coloured wild poison dart frogs get the toxins in their skin?",
+   "question": "Where do brightly colored wild poison dart frogs get the toxins in their skin?",
    "answers": [
     "From the ants and mites they eat",
     "From venom glands they grow as adults",
@@ -850,7 +850,7 @@
    "correct": "From the ants and mites they eat",
    "difficulty": "medium",
    "category": "Nature",
-   "explain": "The frogs absorb alkaloids from the ants, mites and other small prey they eat. That is why frogs raised in captivity on other diets are not poisonous.",
+   "explain": "The frogs absorb alkaloids from the ants, mites, and other small prey they eat. That is why frogs raised in captivity on other diets are not poisonous.",
    "source": {
     "url": "https://lazoo.org/explore-your-zoo/our-animals/amphibians/poison-frogs/",
     "title": "Poison Frogs - Los Angeles Zoo and Botanical Gardens"
@@ -868,7 +868,7 @@
    "correct": "Antarctica",
    "difficulty": "medium",
    "category": "Nature",
-   "explain": "A desert is defined by low precipitation, not heat. Antarctica covers about 14.2 million square kilometres, which is bigger than the Sahara.",
+   "explain": "A desert is defined by low precipitation, not heat. Antarctica covers about 14.2 million square kilometers, which is bigger than the Sahara.",
    "source": {
     "url": "https://www.discoverwildlife.com/environment/largest-desert-in-the-world",
     "title": "The world's largest desert is enormous and there's hardly any rain - BBC Discover Wildlife"
@@ -908,6 +908,906 @@
    "source": {
     "url": "https://hummingbirds.vetmed.ucdavis.edu/information/facts",
     "title": "Interesting Facts on Hummingbirds - UC Davis Hummingbird Health and Conservation Program"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The okapi of the African rainforest has striped legs like a zebra. Which animal is actually its closest living relative?",
+   "answers": [
+    "Zebra",
+    "Giraffe",
+    "Bongo",
+    "Tapir"
+   ],
+   "correct": "Giraffe",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Like a giraffe, the okapi has large upright ears and a long, dark tongue for stripping leaves. Its neck and legs are shorter, which helps it dodge branches in the forest.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/okapi",
+    "title": "Okapi, San Diego Zoo Wildlife Alliance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which reptile looks like a lizard but is really the last survivor of a separate order that thrived in the age of the dinosaurs?",
+   "answers": [
+    "Gila monster",
+    "Komodo dragon",
+    "Tuatara",
+    "Thorny devil"
+   ],
+   "correct": "Tuatara",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Tuatara live only in New Zealand. All the other species in their order had died out by about 60 million years ago.",
+   "source": {
+    "url": "https://www.doc.govt.nz/nature/native-animals/reptiles-and-frogs/tuatara/",
+    "title": "Tuatara, New Zealand Department of Conservation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The kakapo of New Zealand is the world's heaviest parrot. What else sets it apart from other parrots?",
+   "answers": [
+    "It cannot fly",
+    "It has no tail",
+    "It cannot climb",
+    "It hunts lizards"
+   ],
+   "correct": "It cannot fly",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The kakapo is the world's only flightless parrot. It is mostly active at night and has a face rather like an owl's.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/K%C4%81k%C4%81p%C5%8D",
+    "title": "Kakapo, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lions, tigers, and jaguars can all do something that the snow leopard cannot. What is it?",
+   "answers": [
+    "Climb",
+    "Growl",
+    "Pounce",
+    "Roar"
+   ],
+   "correct": "Roar",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "A snow leopard's throat is more like that of the smaller cats. It can hiss, growl, yowl, and purr, and it makes a friendly puffing sound called a chuff.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/snow-leopard",
+    "title": "Snow Leopard, San Diego Zoo Wildlife Alliance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The capybara of South America is the largest rodent in the world. Which common pet is one of its close relatives?",
+   "answers": [
+    "Hamster",
+    "Gerbil",
+    "Guinea pig",
+    "Rabbit"
+   ],
+   "correct": "Guinea pig",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Capybaras were once thought to be a kind of pig. They live beside rivers and ponds and need water to keep their dry skin healthy.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/capybara",
+    "title": "Capybara, San Diego Zoo Wildlife Alliance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How do most female hornbills keep their eggs safe from predators?",
+   "answers": [
+    "They bury them in warm river sand",
+    "They seal themselves inside a tree hollow",
+    "They lay them in the nests of eagles",
+    "They carry them in a pouch of skin"
+   ],
+   "correct": "They seal themselves inside a tree hollow",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The female closes the opening with mud, droppings, and food until only a slit is left. The male passes meals to her through the gap.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/hornbill",
+    "title": "Hornbill, San Diego Zoo Wildlife Alliance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which cat-like hunter of lemurs is the largest native carnivore on Madagascar?",
+   "answers": [
+    "Fossa",
+    "Caracal",
+    "Leopard",
+    "Jackal"
+   ],
+   "correct": "Fossa",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The fossa has claws like a cat's, but it is more closely related to the mongoose. Its tail makes up about half of its length.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/fossa",
+    "title": "Fossa, San Diego Zoo Wildlife Alliance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which long-legged African bird hunts on foot and is famous for stamping on snakes?",
+   "answers": [
+    "Marabou stork",
+    "Crowned crane",
+    "Kori bustard",
+    "Secretary bird"
+   ],
+   "correct": "Secretary bird",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Unlike most birds of prey, it does its hunting on the ground. It chases prey with its wings spread, and one trained bird stamped with a force about five times its own weight.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Secretarybird",
+    "title": "Secretarybird, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Australian bird is so good a mimic that it can copy chainsaws, car engines, and barking dogs?",
+   "answers": [
+    "Kookaburra",
+    "Lyrebird",
+    "Cassowary",
+    "Bowerbird"
+   ],
+   "correct": "Lyrebird",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "About 80 percent of the superb lyrebird's song is mimicry. When the male displays, the curved feathers of his tail take the shape of a lyre.",
+   "source": {
+    "url": "https://australian.museum/learn/animals/birds/superb-lyrebird/",
+    "title": "Superb Lyrebird, Australian Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What makes the Sargasso Sea different from every other sea in the world?",
+   "answers": [
+    "It has no tides",
+    "It has no salt",
+    "It has no fish",
+    "It has no coast"
+   ],
+   "correct": "It has no coast",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The Sargasso Sea lies wholly within the Atlantic Ocean and its edges are set by ocean currents. It is named after the seaweed that floats on it.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/sargassosea.html",
+    "title": "What is the Sargasso Sea?, NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Sundarbans, on the Bay of Bengal, is a famous home of the Bengal tiger. What kind of habitat is it?",
+   "answers": [
+    "Mangrove forest",
+    "Bamboo highland",
+    "Thorny scrubland",
+    "Mountain meadow"
+   ],
+   "correct": "Mangrove forest",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The forest grows on the delta of the Ganges, Brahmaputra, and Meghna rivers. It is laced with tidal waterways, mudflats, and small islands.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sundarbans",
+    "title": "Sundarbans, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Giant's Causeway in Northern Ireland is made of about 40,000 columns of which rock?",
+   "answers": [
+    "Granite",
+    "Sandstone",
+    "Basalt",
+    "Slate"
+   ],
+   "correct": "Basalt",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The columns were formed by a volcanic eruption some 50 to 60 million years ago. In legend they are the remains of a causeway built by a giant.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Giant%27s_Causeway",
+    "title": "Giant's Causeway, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ancient Bialowieza Forest, on the border of Poland and Belarus, is best known as a refuge for which large animal?",
+   "answers": [
+    "Polar bear",
+    "European bison",
+    "Musk ox",
+    "Siberian tiger"
+   ],
+   "correct": "European bison",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The bison is Europe's heaviest land animal. The forest is one of the last parts of the immense primeval forest that once stretched across the European Plain.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bia%C5%82owie%C5%BCa_Forest",
+    "title": "Bialowieza Forest, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Horseshoe crabs are not true crabs. Which animals are they more closely related to?",
+   "answers": [
+    "Clams and oysters",
+    "Starfish and urchins",
+    "Lobsters and shrimp",
+    "Spiders and scorpions"
+   ],
+   "correct": "Spiders and scorpions",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Horseshoe crabs are called living fossils because they were around more than 200 million years before the dinosaurs. Their blue blood is used to test medicines for bacteria.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/horseshoe-crab.html",
+    "title": "Are horseshoe crabs really crabs?, NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Portuguese man o' war looks like a single jellyfish. What is it really?",
+   "answers": [
+    "A colony of many animals",
+    "A floating seaweed with stingers",
+    "A soft coral that has broken loose",
+    "A young squid in its first stage"
+   ],
+   "correct": "A colony of many animals",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Its members are genetically identical and split the work between them. Some float, some catch prey, some feed, and some reproduce.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/portuguese-man-o-war.html",
+    "title": "What is a Portuguese Man o' War?, NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which African mammal lives in underground colonies where, much like in a beehive, only a single queen has young?",
+   "answers": [
+    "Meerkat",
+    "Aardvark",
+    "Naked mole-rat",
+    "Rock hyrax"
+   ],
+   "correct": "Naked mole-rat",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The queen is the largest member of the colony, and the others serve as workers and soldiers. A colony has about 70 animals on average.",
+   "source": {
+    "url": "https://nationalzoo.si.edu/animals/naked-mole-rat",
+    "title": "Naked mole-rat, Smithsonian's National Zoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ambergris, a waxy substance long prized by perfume makers, is produced inside which animal?",
+   "answers": [
+    "Musk deer",
+    "Sperm whale",
+    "Giant squid",
+    "Elephant seal"
+   ],
+   "correct": "Sperm whale",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "It builds up around squid beaks that the whale cannot digest. People once guessed that it was hardened sea foam or the droppings of large birds.",
+   "source": {
+    "url": "https://www.nhm.ac.uk/discover/what-is-ambergris.html",
+    "title": "What is ambergris?, Natural History Museum, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Frankincense has been burned for its scent since ancient times. Which part of nature does it come from?",
+   "answers": [
+    "The root of a desert lily",
+    "The wax of a wild bee",
+    "The resin of a tree",
+    "The seed of a palm"
+   ],
+   "correct": "The resin of a tree",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "It comes from Boswellia trees, which start to give resin at about eight to ten years old. Most of the world's supply comes from the Horn of Africa.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Frankincense",
+    "title": "Frankincense, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What kind of weather is a haboob, a word first used for storms in Sudan?",
+   "answers": [
+    "A wall of blowing dust",
+    "A burst of giant hail",
+    "A week of freezing fog",
+    "A spinning waterspout"
+   ],
+   "correct": "A wall of blowing dust",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The name comes from an Arabic word linked with blowing. Most haboobs are raised by the rush of air sinking out of a thunderstorm.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Haboob",
+    "title": "Haboob, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lightning flashes over and around Lake Maracaibo on about 150 nights a year. In which country is this \"everlasting storm\"?",
+   "answers": [
+    "Indonesia",
+    "Uganda",
+    "Guatemala",
+    "Venezuela"
+   ],
+   "correct": "Venezuela",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "It is called the Catatumbo lightning, after a river that flows into the lake. Winds crossing the lake and swamps meet mountains on three sides.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Catatumbo_lightning",
+    "title": "Catatumbo lightning, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In parts of Africa, a small wild bird calls to people and leads them through the trees. What does it lead them to?",
+   "answers": [
+    "Water holes",
+    "Bees' nests",
+    "Ripe figs",
+    "Bird eggs"
+   ],
+   "correct": "Bees' nests",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The bird is the greater honeyguide, and even its scientific name, Indicator indicator, refers to this habit. It is related to the woodpeckers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Greater_honeyguide",
+    "title": "Greater honeyguide, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Rafflesia arnoldii bears the largest single flower on Earth but has no leaves, stems, or roots. How does it get its food?",
+   "answers": [
+    "It traps insects in its petals",
+    "It feeds as a parasite on vines",
+    "It soaks up minerals from rain",
+    "It lives on algae in its flower"
+   ],
+   "correct": "It feeds as a parasite on vines",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The plant grows as threads hidden inside a vine in the rainforests of Sumatra and Borneo. Only its flower, about a meter across, shows on the outside.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rafflesia_arnoldii",
+    "title": "Rafflesia arnoldii, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which tree with fan-shaped leaves is the only living species of its group, and had some specimens survive the atomic bomb at Hiroshima?",
+   "answers": [
+    "Ginkgo",
+    "Magnolia",
+    "Japanese maple",
+    "Monkey puzzle"
+   ],
+   "correct": "Ginkgo",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Fossils much like today's ginkgo go back about 170 million years. City planners like the tree because it puts up with pollution.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ginkgo_biloba",
+    "title": "Ginkgo biloba, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The nests used in Chinese bird's nest soup are built by small birds called swiftlets. What are the nests made of?",
+   "answers": [
+    "Woven seaweed",
+    "Chewed bamboo",
+    "Spider silk",
+    "Hardened saliva"
+   ],
+   "correct": "Hardened saliva",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "These nests have been eaten as a delicacy for over 400 years. Swiftlets are more closely related to hummingbirds than to swallows.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Edible_bird%27s_nest",
+    "title": "Edible bird's nest, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Fulgurites are natural glassy tubes sometimes found in desert sand. What creates them?",
+   "answers": [
+    "Meteor showers",
+    "Burrowing worms",
+    "Lightning strikes",
+    "Underground springs"
+   ],
+   "correct": "Lightning strikes",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The strike fuses grains of sand together into glass. The name comes from the Latin word for lightning, and they are often called fossilized lightning.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fulgurite",
+    "title": "Fulgurite, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The rock hyrax is a small, furry animal that looks rather like a rodent. Which of these is among its closest living relatives?",
+   "answers": [
+    "The elephant",
+    "The rabbit",
+    "The hedgehog",
+    "The squirrel"
+   ],
+   "correct": "The elephant",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Hyraxes are most closely related to elephants and manatees. Moist, rubbery soles that work like suction cups help them climb steep surfaces.",
+   "source": {
+    "url": "https://nationalzoo.si.edu/animals/rock-hyrax",
+    "title": "Rock hyrax, Smithsonian's National Zoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Dutch explorer Willem de Vlamingh gave Australia's Rottnest Island a name meaning \"rat nest.\" Which animals had he actually seen there?",
+   "answers": [
+    "Bandicoots",
+    "Quokkas",
+    "Wombats",
+    "Possums"
+   ],
+   "correct": "Quokkas",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The quokka belongs to the kangaroo family and looks much like other wallabies. It is a plant eater.",
+   "source": {
+    "url": "https://australian.museum/learn/animals/mammals/quokka/",
+    "title": "Quokka, Australian Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The gharial, a river reptile of India and Nepal, is named after a word for a mud pot. Which part of the male looks like one?",
+   "answers": [
+    "The hump on his shoulders",
+    "The curve of his belly",
+    "The lump on his snout",
+    "The base of his tail"
+   ],
+   "correct": "The lump on his snout",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The name comes from \"ghara,\" meaning mud pot. The gharial's long, narrow snout sets it apart from other crocodiles, and adults eat mainly fish.",
+   "source": {
+    "url": "https://nationalzoo.si.edu/animals/gharial",
+    "title": "Gharial, Smithsonian's National Zoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Much of the white sand on Hawaii's famous beaches has passed through the gut of which animal?",
+   "answers": [
+    "The sea turtle",
+    "The parrotfish",
+    "The manta ray",
+    "The monk seal"
+   ],
+   "correct": "The parrotfish",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Parrotfish scrape algae from rock and dead coral with their beaks, grind up the hard bits, and pass them out as sand. One fish can make hundreds of pounds a year.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/sand.html",
+    "title": "How does sand form?, NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Przewalski's horse was last seen in the wild in the 1960s, and was later returned there. In which desert were those last wild horses found?",
+   "answers": [
+    "The Gobi",
+    "The Thar",
+    "The Negev",
+    "The Namib"
+   ],
+   "correct": "The Gobi",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "In Mongolia the horse is called the takhi, a word that means \"spirit.\" Herds have been brought back to sites in Mongolia, China, and Kazakhstan.",
+   "source": {
+    "url": "https://nationalzoo.si.edu/animals/przewalskis-horse",
+    "title": "Przewalski's horse, Smithsonian's National Zoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Great Basin bristlecone pines can live for more than 4,000 years. What is a key to their great age?",
+   "answers": [
+    "Rich soil that feeds fast growth",
+    "Deep shade that hides them from wind",
+    "Sweet sap that attracts helpful ants",
+    "Harsh conditions that make dense wood"
+   ],
+   "correct": "Harsh conditions that make dense wood",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "In the cold near the tree line they grow so slowly that some years add no ring at all. The dense wood that results resists insects, fungi, and rot.",
+   "source": {
+    "url": "https://www.nps.gov/grba/planyourvisit/identifying-bristlecone-pines.htm",
+    "title": "Identifying Bristlecone Pines, Great Basin National Park"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Every stalactite in a cave starts its life as a thin, hollow tube. What do cave explorers call these tubes?",
+   "answers": [
+    "Organ pipes",
+    "Soda straws",
+    "Glass needles",
+    "Candle wicks"
+   ],
+   "correct": "Soda straws",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Each falling drop of water leaves behind a thin film of mineral, and the films build up into a tube. Stalactites are the most common of all cave formations.",
+   "source": {
+    "url": "https://www.nps.gov/subjects/caves/speleothems.htm",
+    "title": "Speleothems, US National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A wombat's pouch opens toward the mother's rear instead of toward her head. What is the advantage of that?",
+   "answers": [
+    "The baby stays cooler in summer",
+    "The mother can run much faster",
+    "Digging does not fill it with dirt",
+    "Rainwater drains out more easily"
+   ],
+   "correct": "Digging does not fill it with dirt",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Wombats are keen burrowers. In danger, a wombat dives into a tunnel and blocks the way with its rump, which has extra thick skin.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/wombat",
+    "title": "Wombat, San Diego Zoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What kind of wind is a chinook, felt on the lee side of the Rocky Mountains?",
+   "answers": [
+    "Warm and dry",
+    "Cold and damp",
+    "Warm and wet",
+    "Cold and dry"
+   ],
+   "correct": "Warm and dry",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Chinook is the regional name for what weather scientists call a foehn wind. A band of cloud known as a chinook arch can be a sign that one is coming.",
+   "source": {
+    "url": "https://forecast.weather.gov/glossary.php?word=chinook",
+    "title": "Glossary: Chinook, US National Weather Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Barnacles spend their adult lives glued to rocks, ships, and whales. Which animals are they related to?",
+   "answers": [
+    "Clams and oysters",
+    "Snails and limpets",
+    "Crabs and lobsters",
+    "Corals and sponges"
+   ],
+   "correct": "Crabs and lobsters",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Barnacles are crustaceans that comb the water for tiny food with feathery limbs. Their cement is among the most powerful natural glues known.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/barnacles.html",
+    "title": "What are barnacles?, NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How does an archerfish catch an insect that is resting above the water?",
+   "answers": [
+    "It flicks out a long sticky tongue",
+    "It knocks it down with a jet of water",
+    "It stuns it with an electric shock",
+    "It lures it with a glowing spot"
+   ],
+   "correct": "It knocks it down with a jet of water",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The fish presses its tongue against the roof of its mouth to form a tube, then snaps its gill covers shut to force the water out.",
+   "source": {
+    "url": "https://australian.museum/learn/animals/fishes/banded-archerfish-toxotes-jaculatrix/",
+    "title": "Banded Archerfish, Australian Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Rubies are a variety of the mineral corundum. Which other gemstone is the same mineral in a different color?",
+   "answers": [
+    "Emerald",
+    "Topaz",
+    "Garnet",
+    "Sapphire"
+   ],
+   "correct": "Sapphire",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Pure corundum has no color at all. Traces of chromium turn it into the red stone we call ruby.",
+   "source": {
+    "url": "https://www.gia.edu/ruby",
+    "title": "Ruby, Gemological Institute of America"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the cassowary, a huge flightless bird of New Guinea and Australia, who sits on the eggs and raises the chicks?",
+   "answers": [
+    "The father alone",
+    "The mother alone",
+    "Both parents in turn",
+    "The older sisters"
+   ],
+   "correct": "The father alone",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Cassowaries also help the rainforest by eating fruit and spreading the seeds in their droppings. Hundreds of plant species depend on this.",
+   "source": {
+    "url": "https://nationalzoo.si.edu/animals/southern-cassowary",
+    "title": "Southern cassowary, Smithsonian's National Zoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "With its stout body and short, bendy trunk, the tapir resembles a pig crossed with an elephant. Which animals are its true relatives?",
+   "answers": [
+    "Pigs and hippos",
+    "Horses and rhinos",
+    "Camels and llamas",
+    "Sloths and anteaters"
+   ],
+   "correct": "Horses and rhinos",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Tapirs have four toes on each front foot and three on each back foot. The flexible snout can serve as a snorkel when the animal is underwater.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/tapir",
+    "title": "Tapir, San Diego Zoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The meerkats of southern Africa belong to which animal family?",
+   "answers": [
+    "The weasel family",
+    "The squirrel family",
+    "The mongoose family",
+    "The raccoon family"
+   ],
+   "correct": "The mongoose family",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Group members take turns through the day as the lookout for predators. The dark patches around their eyes help cut the glare of the sun.",
+   "source": {
+    "url": "https://nationalzoo.si.edu/animals/meerkat",
+    "title": "Meerkat, Smithsonian's National Zoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Good fishing grounds are often found where winds push the surface water away from a coast. Why?",
+   "answers": [
+    "Warm currents flow in to replace it",
+    "Rivers run faster into the gap",
+    "Salt levels fall near the shore",
+    "Deep water rises, bringing nutrients"
+   ],
+   "correct": "Deep water rises, bringing nutrients",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The process is called upwelling. The rising water is cold, and what it carries makes the surface waters much more productive.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/upwelling.html",
+    "title": "What is upwelling?, NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The maned wolf looks like a fox on stilts. What do its very long legs help it do in the grasslands of South America?",
+   "answers": [
+    "See over tall grass",
+    "Outrun wild horses",
+    "Wade across deep rivers",
+    "Kick away its rivals"
+   ],
+   "correct": "See over tall grass",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Genetic studies show it is neither a fox nor a true wolf, but a distinct species. About half of its diet is fruit and vegetables.",
+   "source": {
+    "url": "https://nationalzoo.si.edu/animals/maned-wolf",
+    "title": "Maned wolf, Smithsonian's National Zoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The red panda grips bamboo with a \"false thumb.\" What is this extra thumb really?",
+   "answers": [
+    "A hardened pad of skin",
+    "An altered wrist bone",
+    "An oversized front claw",
+    "A folded sixth finger"
+   ],
+   "correct": "An altered wrist bone",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The giant panda has a false thumb too, yet the two animals are not closely related. The red panda is the only living member of its family.",
+   "source": {
+    "url": "https://nationalzoo.si.edu/animals/red-panda",
+    "title": "Red panda, Smithsonian's National Zoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The umbrella-shaped dragon's blood tree grows wild on the Socotra islands in the Arabian Sea. Which country do they belong to?",
+   "answers": [
+    "Oman",
+    "Sri Lanka",
+    "Yemen",
+    "Kenya"
+   ],
+   "correct": "Yemen",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The tree is named for its red resin, which was highly prized in the ancient world. Italian violin makers of the 18th century used it in their varnish.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dracaena_cinnabari",
+    "title": "Dracaena cinnabari, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The monkey puzzle tree, a spiky evergreen from the slopes of the Andes, is the national tree of which country?",
+   "answers": [
+    "Peru",
+    "Chile",
+    "Ecuador",
+    "Bolivia"
+   ],
+   "correct": "Chile",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The English name comes from a remark made in Britain around 1850 that it would puzzle a monkey to climb one. Its edible seeds are like large pine nuts.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Araucaria_araucana",
+    "title": "Araucaria araucana, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The coconut crab can climb trees and crack open coconuts. What happens to an adult that is left in the sea?",
+   "answers": [
+    "It grows a new shell",
+    "It swims to a reef",
+    "It turns bright blue",
+    "It drowns"
+   ],
+   "correct": "It drowns",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "It is a giant kind of hermit crab that lives on land, and adults cannot swim. It is the largest land arthropod alive, weighing up to 9 pounds.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Coconut_crab",
+    "title": "Coconut crab, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The marine iguanas of the Galápagos feed on seaweed in salty water. How do they get rid of the extra salt?",
+   "answers": [
+    "They sneeze it out",
+    "They shed it with their skin",
+    "They cry it out as tears",
+    "They sweat it through their feet"
+   ],
+   "correct": "They sneeze it out",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Special glands filter the salt from the blood and release it at the nostrils. No other living lizard spends time in the sea like this.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Marine_iguana",
+    "title": "Marine iguana, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In December 1938 Marjorie Courtenay-Latimer spotted a remarkable fish in a trawler's catch in South Africa. What was it?",
+   "answers": [
+    "A megamouth shark",
+    "A giant oarfish",
+    "A coelacanth",
+    "A lungfish"
+   ],
+   "correct": "A coelacanth",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "She called it the most beautiful fish she had ever seen. Its scientific name, Latimeria chalumnae, honors her and the Chalumna River, near which it was caught.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Marjorie_Courtenay-Latimer",
+    "title": "Marjorie Courtenay-Latimer, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The olm is a pale, blind salamander of southeastern Europe. When floods washed olms out of their caves, what did local people take them for?",
+   "answers": [
+    "Baby dragons",
+    "Lost souls",
+    "Sea serpents",
+    "Drowned snakes"
+   ],
+   "correct": "Baby dragons",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "People believed that great dragons lived beneath the Earth's crust. In experiments, an olm has survived for up to 10 years without food.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Olm",
+    "title": "Olm, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was sphagnum, a moss that grows in bogs, used for during World War I?",
+   "answers": [
+    "Stuffing life jackets",
+    "Dressing wounds",
+    "Brewing weak tea",
+    "Hiding tank tracks"
+   ],
+   "correct": "Dressing wounds",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Depending on the species, the moss can hold 16 to 26 times its dry weight in water. It had been used on wounds for centuries.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sphagnum",
+    "title": "Sphagnum, Wikipedia"
    },
    "ai_written": true
   }

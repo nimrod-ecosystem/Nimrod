@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Science trivia (medium)",
- "description": "50 medium questions about physics, chemistry, biology, astronomy, the human body, inventions. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "98 medium questions about physics, chemistry, biology, astronomy, the human body, inventions. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -58,7 +58,7 @@
    "correct": "Gypsum",
    "difficulty": "medium",
    "category": "Science",
-   "explain": "Gypsum has a Mohs hardness of 2, close to that of a fingernail (about 2.2). Calcite, fluorite and quartz are all harder.",
+   "explain": "Gypsum has a Mohs hardness of 2, close to that of a fingernail (about 2.2). Calcite, fluorite, and quartz are all harder.",
    "source": {
     "url": "https://www.britannica.com/science/Mohs-hardness",
     "title": "Mohs hardness"
@@ -76,7 +76,7 @@
    "correct": "Howard Florey",
    "difficulty": "medium",
    "category": "Science",
-   "explain": "The 1945 prize went jointly to Fleming, Ernst Boris Chain and Howard Walter Florey for the discovery of penicillin and its curative effect.",
+   "explain": "The 1945 prize went jointly to Fleming, Ernst Boris Chain, and Howard Walter Florey for the discovery of penicillin and its curative effect.",
    "answerKind": "person",
    "source": {
     "url": "https://www.nobelprize.org/prizes/medicine/1945/fleming/facts/",
@@ -211,7 +211,7 @@
    "ai_written": true
   },
   {
-   "question": "The axial skeleton (skull, vertebral column, ribs and breastbone) contains how many bones in an adult?",
+   "question": "The axial skeleton (skull, vertebral column, ribs, and breastbone) contains how many bones in an adult?",
    "answers": [
     "60",
     "80",
@@ -275,7 +275,7 @@
    "correct": "A high-pressure anticyclone",
    "difficulty": "medium",
    "category": "Science",
-   "explain": "The Great Red Spot is an anticyclonic circulation system, a high-pressure centre in Jupiter's southern hemisphere.",
+   "explain": "The Great Red Spot is an anticyclonic circulation system, a high-pressure center in Jupiter's southern hemisphere.",
    "source": {
     "url": "https://www.britannica.com/place/Great-Red-Spot",
     "title": "Great Red Spot"
@@ -285,18 +285,18 @@
   {
    "question": "About how long does Jupiter's Great Red Spot take to complete one counterclockwise rotation?",
    "answers": [
-    "About six hours",
-    "About six days",
-    "About six weeks",
-    "About six years"
+    "A few hours",
+    "A few days",
+    "A few months",
+    "A few years"
    ],
-   "correct": "About six days",
+   "correct": "A few days",
    "difficulty": "medium",
    "category": "Science",
-   "explain": "The Great Red Spot rotates counterclockwise, completing one turn about every six days.",
+   "explain": "The Great Red Spot rotates counterclockwise. One turn used to take about six days, but as the storm has shrunk that has dropped to about four.",
    "source": {
-    "url": "https://www.ebsco.com/research-starters/astronomy-and-astrophysics/jupiters-great-red-spot/",
-    "title": "Jupiter's Great Red Spot"
+    "url": "https://www.universetoday.com/articles/hubble-sees-jupiters-red-spot-shrink-to-smallest-size-ever",
+    "title": "Hubble Sees Jupiter's Red Spot Shrink to Smallest Size Ever"
    },
    "ai_written": true
   },
@@ -311,7 +311,7 @@
    "correct": "Bell Labs",
    "difficulty": "medium",
    "category": "Science",
-   "explain": "Bardeen, Brattain and Shockley made the transistor at Bell Telephone Laboratories in Murray Hill, New Jersey.",
+   "explain": "Bardeen, Brattain, and Shockley made the transistor at Bell Telephone Laboratories in Murray Hill, New Jersey.",
    "source": {
     "url": "https://ethw.org/Milestones:Invention_of_the_First_Transistor_at_Bell_Telephone_Laboratories,_Inc.,_1947",
     "title": "Milestones:Invention of the First Transistor at Bell Telephone Laboratories, Inc., 1947"
@@ -337,7 +337,7 @@
    "ai_written": true
   },
   {
-   "question": "In which year did Bardeen, Brattain and Shockley share the Nobel Prize in Physics for the transistor?",
+   "question": "In which year did Bardeen, Brattain, and Shockley share the Nobel Prize in Physics for the transistor?",
    "answers": [
     "1946",
     "1956",
@@ -571,7 +571,7 @@
    "ai_written": true
   },
   {
-   "question": "In May 1952 at King's College London, which chemist and crystallographer captured the X-ray image known as 'Photo 51' of DNA?",
+   "question": "In May 1952 at King's College London, which chemist and crystallographer, with PhD student Ray Gosling, captured the X-ray image of DNA known as 'Photo 51'?",
    "answers": [
     "Dorothy Hodgkin",
     "Rosalind Franklin",
@@ -681,7 +681,7 @@
    "ai_written": true
   },
   {
-   "question": "In which year was the smallpox virus eradicated, after the spread of vaccination that Jenner began?",
+   "question": "In which year did the World Health Organization declare smallpox eradicated, after the spread of vaccination that Jenner began?",
    "answers": [
     "1960",
     "1970",
@@ -691,10 +691,10 @@
    "correct": "1980",
    "difficulty": "medium",
    "category": "Science",
-   "explain": "Jenner's vaccination work led to the eradication of smallpox in 1980.",
+   "explain": "The World Health Organization declared smallpox eradicated in 1980. The last known natural case was in Somalia in 1977.",
    "source": {
-    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11450354/",
-    "title": "Jenner's Legacy: How Edward Jenner's Smallpox Vaccine Changed Public Health"
+    "url": "https://www.who.int/health-topics/smallpox",
+    "title": "Smallpox"
    },
    "ai_written": true
   },
@@ -709,7 +709,7 @@
    "correct": "Stapes",
    "difficulty": "medium",
    "category": "Science",
-   "explain": "The stapes is one of the three ossicles of the middle ear and measures only a few millimetres. It passes sound vibrations to the inner ear.",
+   "explain": "The stapes is one of the three ossicles of the middle ear and measures only a few millimeters. It passes sound vibrations to the inner ear.",
    "source": {
     "url": "https://my.clevelandclinic.org/health/body/ossicles",
     "title": "Ossicles: Function & Anatomy - Cleveland Clinic"
@@ -763,7 +763,7 @@
    "correct": "Gregor Mendel",
    "difficulty": "medium",
    "category": "Science",
-   "explain": "Mendel crossed pea plants and tracked traits such as seed shape and flower colour. He found that traits are inherited as distinct units rather than blended.",
+   "explain": "Mendel crossed pea plants and tracked traits such as seed shape and flower color. He found that traits are inherited as distinct units rather than blended.",
    "source": {
     "url": "https://bio.libretexts.org/Bookshelves/Genetics/Classical_Genetics_(Khan_Academy)/01:_Introduction_to_heredity/1.04:_Mendel_and_his_peas",
     "title": "Mendel and his peas - Biology LibreTexts"
@@ -791,7 +791,7 @@
    "ai_written": true
   },
   {
-   "question": "Which metallic element at the centre of each heme group in hemoglobin binds oxygen in red blood cells?",
+   "question": "Which metallic element at the center of each heme group in hemoglobin binds oxygen in red blood cells?",
    "answers": [
     "Copper",
     "Zinc",
@@ -827,7 +827,7 @@
    "ai_written": true
   },
   {
-   "question": "Chlorophyll in plant chloroplasts looks green because it absorbs mostly which colours of light?",
+   "question": "Chlorophyll in plant chloroplasts looks green because it absorbs mostly which colors of light?",
    "answers": [
     "Mostly green and yellow",
     "Mostly yellow and orange",
@@ -900,7 +900,7 @@
    "ai_written": true
   },
   {
-   "question": "Since 1983 the metre has been defined using which fixed natural quantity?",
+   "question": "Since 1983 the meter has been defined using which fixed natural quantity?",
    "answers": [
     "Earth's polar circumference",
     "Wavelength of sodium light",
@@ -910,10 +910,877 @@
    "correct": "Speed of light in a vacuum",
    "difficulty": "medium",
    "category": "Science",
-   "explain": "The metre is defined as the distance light travels in a vacuum in 1/299,792,458 of a second. That fixes the speed of light at exactly 299,792,458 metres per second.",
+   "explain": "The meter is defined as the distance light travels in a vacuum in 1/299,792,458 of a second. That fixes the speed of light at exactly 299,792,458 meters per second.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Speed_of_light",
     "title": "Speed of light - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Barry Marshall and Robin Warren of Australia won the 2005 Nobel Prize in Medicine for showing that many stomach ulcers are caused by what?",
+   "answers": [
+    "Too much stress",
+    "A bacterial infection",
+    "Very spicy food",
+    "A lack of vitamins"
+   ],
+   "correct": "A bacterial infection",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The culprit is a bacterium called Helicobacter pylori, which they identified in 1982. Before that, ulcers were widely blamed on stress and spicy food.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Peptic_ulcer_disease",
+    "title": "Peptic ulcer disease, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Human blood is red because of its iron. Which metal gives octopuses their blue blood?",
+   "answers": [
+    "Cobalt",
+    "Zinc",
+    "Silver",
+    "Copper"
+   ],
+   "correct": "Copper",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The copper is in a protein called haemocyanin, which carries oxygen well in cold water. An octopus also has three hearts to pump its blood.",
+   "source": {
+    "url": "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html",
+    "title": "Octopuses keep surprising us, Natural History Museum, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The QR code was launched by a Japanese company in 1994. Where was it first meant to be used?",
+   "answers": [
+    "In factories",
+    "In airports",
+    "In restaurants",
+    "In libraries"
+   ],
+   "correct": "In factories",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Workers were having to scan a great many ordinary barcodes, which held only about 20 characters each. The new code held far more and could still be read when stained with oil.",
+   "source": {
+    "url": "https://www.denso-wave.com/en/technology/vol1.html",
+    "title": "QR Code development story, DENSO WAVE"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1856 the 18-year-old chemist William Perkin accidentally made mauve, the first synthetic dye to be sold. What was he trying to make?",
+   "answers": [
+    "A stronger explosive",
+    "A cheaper perfume",
+    "A malaria medicine",
+    "A new kind of soap"
+   ],
+   "correct": "A malaria medicine",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "He was after quinine, which then came only from the bark of the cinchona tree. He was working during his Easter vacation, using chemicals that came from coal tar.",
+   "source": {
+    "url": "https://www.sciencehistory.org/education/scientific-biographies/william-henry-perkin/",
+    "title": "William Henry Perkin, Science History Institute"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "White LED lamps became practical only after three scientists born in Japan produced a bright LED of which color?",
+   "answers": [
+    "Red",
+    "Green",
+    "Yellow",
+    "Blue"
+   ],
+   "correct": "Blue",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "A coating called a phosphor can turn some of the blue light into other colors, so that the mix looks white. Isamu Akasaki, Hiroshi Amano, and Shuji Nakamura shared the 2014 Nobel Prize in Physics for it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Light-emitting_diode",
+    "title": "Light-emitting diode, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was odd about the temperature scale that the Swedish astronomer Anders Celsius proposed in 1742?",
+   "answers": [
+    "Water boiled at 0 and froze at 100",
+    "It was based on the heat of melting gold",
+    "It had no numbers, only colors",
+    "It could be used only in winter"
+   ],
+   "correct": "Water boiled at 0 and froze at 100",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The scale was turned the other way up in 1745, the year after Celsius died. The change was made by Carl Linnaeus, to make measuring more practical.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Anders_Celsius",
+    "title": "Anders Celsius, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "László Bíró of Hungary, who developed the ballpoint pen, was inspired by the quick-drying ink he saw being used at work. What was his job?",
+   "answers": [
+    "Tattooist",
+    "Banker",
+    "Journalist",
+    "Mapmaker"
+   ],
+   "correct": "Journalist",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Newspaper ink dried fast without smudging, but it was too thick to flow through a fountain pen. With his brother György, a chemist, he made a tip with a ball that turned in a socket.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/L%C3%A1szl%C3%B3_B%C3%ADr%C3%B3",
+    "title": "László Bíró, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these parts of a healthy human body has no blood vessels in it?",
+   "answers": [
+    "The tongue",
+    "The cornea of the eye",
+    "The kidney",
+    "The wall of the stomach"
+   ],
+   "correct": "The cornea of the eye",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The cornea has to stay perfectly clear so that we can see through it. It gets its oxygen from the air, dissolved in our tears.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cornea",
+    "title": "Cornea, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Scientists make living cells glow green under a microscope using a protein first found in which sea creature?",
+   "answers": [
+    "A jellyfish",
+    "A sea urchin",
+    "A squid",
+    "A starfish"
+   ],
+   "correct": "A jellyfish",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Green fluorescent protein was first purified from the jellyfish Aequorea victoria and studied by Osamu Shimomura. Cancer researchers use it to label and track cancer cells.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Green_fluorescent_protein",
+    "title": "Green fluorescent protein, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The football-shaped carbon molecule buckminsterfullerene is named after Buckminster Fuller. What was he?",
+   "answers": [
+    "A footballer",
+    "An astronaut",
+    "A chemist",
+    "An architect"
+   ],
+   "correct": "An architect",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Fuller designed many geodesic domes, which look similar to the molecule. Its 60 carbon atoms form the same pattern of hexagons and pentagons as many footballs.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Buckminsterfullerene",
+    "title": "Buckminsterfullerene, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Karl von Frisch worked out the meaning of the honeybee's \"waggle dance\". What is the dancing bee telling the others?",
+   "answers": [
+    "That an enemy is near",
+    "That the queen is ill",
+    "Where to find food",
+    "When it is going to rain"
+   ],
+   "correct": "Where to find food",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The direction of the dance shows where the food lies compared with the sun. The bees can work this out even when the sun is hidden.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Karl_von_Frisch",
+    "title": "Karl von Frisch, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Alfred Wegener shocked geologists in 1912 by saying that the continents drift. In which field did he mainly work?",
+   "answers": [
+    "Studying the weather",
+    "Breeding plants",
+    "Building bridges",
+    "Treating the sick"
+   ],
+   "correct": "Studying the weather",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Wegener used kites and balloons to study the upper air. In 1906 he and his brother Kurt set a record by staying up in a hot air balloon for more than 52 hours.",
+   "source": {
+    "url": "https://science.nasa.gov/earth/earth-observatory/alfred-wegener",
+    "title": "Alfred Wegener, NASA Earth Observatory"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "By studying earthquake waves, the Danish scientist Inge Lehmann discovered what about the Earth in 1936?",
+   "answers": [
+    "Its crust is split into plates",
+    "It has a solid inner core",
+    "Its magnetic poles can swap",
+    "It bulges at the equator"
+   ],
+   "correct": "It has a solid inner core",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Until then scientists believed that the Earth's core was one huge ball of molten material. She lived to be 104.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Inge_Lehmann",
+    "title": "Inge Lehmann, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1881 the Cuban doctor Carlos Finlay was mocked for saying that mosquitoes spread which disease?",
+   "answers": [
+    "Cholera",
+    "Tuberculosis",
+    "Smallpox",
+    "Yellow fever"
+   ],
+   "correct": "Yellow fever",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Nearly twenty years passed before an American army commission led by Walter Reed confirmed that he was right. Finlay later became the chief health officer of Cuba.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Carlos_Finlay",
+    "title": "Carlos Finlay, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Antikythera mechanism is a set of bronze gears found in an ancient Greek shipwreck. What could it do?",
+   "answers": [
+    "Pump out sea water",
+    "Weigh gold and silver",
+    "Predict eclipses",
+    "Play simple tunes"
+   ],
+   "correct": "Predict eclipses",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "It was worked by hand and is the oldest known example of an analogue computer. The wreck it came from was discovered by sponge divers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Antikythera_mechanism",
+    "title": "Antikythera mechanism, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Four chemical elements, among them yttrium and erbium, are named after one small village. In which country is it?",
+   "answers": [
+    "Sweden",
+    "Austria",
+    "Scotland",
+    "Hungary"
+   ],
+   "correct": "Sweden",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The village is Ytterby, near Stockholm, and the other two elements are terbium and ytterbium. They were found in minerals from its mine.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ytterby",
+    "title": "Ytterby, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which was the first planet to be located by mathematics, before anybody had recognized it in the sky?",
+   "answers": [
+    "Saturn",
+    "Neptune",
+    "Uranus",
+    "Mars"
+   ],
+   "correct": "Neptune",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Urbain Le Verrier of France worked out where it should be from the way it tugged on Uranus. An astronomer in Berlin found it in 1846 on his first night of looking.",
+   "source": {
+    "url": "https://science.nasa.gov/neptune/facts/",
+    "title": "Neptune Facts, NASA Science"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Fibonacci sequence, each number is the sum of the two before it. It is the answer to a puzzle in a book that Fibonacci published in 1202. What was the puzzle about?",
+   "answers": [
+    "Stacking cannonballs",
+    "Sharing out loaves",
+    "Crossing a river",
+    "Breeding rabbits"
+   ],
+   "correct": "Breeding rabbits",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The puzzle asks how many pairs of rabbits one pair could produce in a year. Fibonacci was born in Italy but learned his mathematics in North Africa, in what is now Algeria.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Fibonacci/",
+    "title": "Fibonacci, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did Sophie Germain get the great mathematician Lagrange to read her work in the 1790s, when his college was closed to women?",
+   "answers": [
+    "She paid him a large fee",
+    "She hid it in his coat",
+    "She used a man's name",
+    "She printed it in a newspaper"
+   ],
+   "correct": "She used a man's name",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "She signed herself Monsieur LeBlanc, the name of a real student who had given up his studies. When Lagrange found out who she was, he became her supporter and adviser.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Germain/",
+    "title": "Sophie Germain, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Indian mathematician Brahmagupta wrote early rules for zero and for negative numbers. He called positive numbers \"fortunes\". What did he call negative ones?",
+   "answers": [
+    "Debts",
+    "Shadows",
+    "Holes",
+    "Ghosts"
+   ],
+   "correct": "Debts",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "One of his rules says that a debt taken away from zero is a fortune. He also tried to divide by zero, but there he went wrong.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Brahmagupta/",
+    "title": "Brahmagupta, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which discovery was singled out when Albert Einstein was awarded the Nobel Prize in Physics?",
+   "answers": [
+    "The theory of relativity",
+    "The photoelectric effect law",
+    "The bending of starlight",
+    "The equation E = mc²"
+   ],
+   "correct": "The photoelectric effect law",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "In the photoelectric effect, light knocks electrons out of a material such as metal. Einstein explained it by saying that light comes in tiny packets of energy.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Photoelectric_effect",
+    "title": "Photoelectric effect, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The film star Hedy Lamarr helped invent a radio system that kept hopping between frequencies. What was it meant to guide?",
+   "answers": [
+    "Lifeboats",
+    "Spy balloons",
+    "Torpedoes",
+    "Passenger planes"
+   ],
+   "correct": "Torpedoes",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The hopping was meant to stop an enemy from intercepting the signal. She and George Antheil received a patent in 1942, but the US Navy decided not to use the system.",
+   "source": {
+    "url": "https://www.womenshistory.org/education-resources/biographies/hedy-lamarr",
+    "title": "Hedy Lamarr, National Women's History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the sea gets too warm, corals can \"bleach\" and turn white. What have they lost?",
+   "answers": [
+    "Their outer skeleton",
+    "The algae living in them",
+    "The salt in their cells",
+    "Their stinging tentacles"
+   ],
+   "correct": "The algae living in them",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The tiny algae give corals their color and are their main source of food. A bleached coral is not dead, and it can recover if the bleaching is not too severe.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/coral_bleach.html",
+    "title": "What is coral bleaching? NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ivan Pavlov is famous for his experiments with dogs. His 1904 Nobel Prize was for work on which subject?",
+   "answers": [
+    "Sleep",
+    "Hearing",
+    "Breathing",
+    "Digestion"
+   ],
+   "correct": "Digestion",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Pavlov investigated how the stomach works in dogs. He had gone to a religious seminary, but left without graduating to devote his life to science.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ivan_Pavlov",
+    "title": "Ivan Pavlov, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Russian mathematician Sofya Kovalevskaya was fascinated by the walls of her childhood nursery. What were they papered with?",
+   "answers": [
+    "Maps of the night sky",
+    "Old calculus lecture notes",
+    "Pages from an encyclopedia",
+    "Drawings of machines"
+   ],
+   "correct": "Old calculus lecture notes",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The pages came from lectures by the mathematician Ostrogradski. In 1889 she was given a professor's chair in Stockholm, a rare thing for a woman at the time.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Kovalevskaya/",
+    "title": "Sofia Vasilyevna Kovalevskaya, MacTutor"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1963 the Tanzanian schoolboy Erasto Mpemba noticed that a hot mixture froze before a cold one. What was he making?",
+   "answers": [
+    "Ice cream",
+    "Fruit jelly",
+    "Soap",
+    "Candles"
+   ],
+   "correct": "Ice cream",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "He noticed it in a cookery class, and published results with the physicist Denis Osborne in 1969. The surprise is now called the Mpemba effect.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mpemba_effect",
+    "title": "Mpemba effect, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Every year, dust from the Sahara blows across an ocean and fertilizes which rainforest?",
+   "answers": [
+    "The Daintree",
+    "The Tongass",
+    "The Amazon",
+    "The Borneo lowlands"
+   ],
+   "correct": "The Amazon",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The dust carries about 22,000 tons of phosphorus a year, roughly what the forest loses to rain and flooding. Much of it comes from an ancient lake bed in Chad.",
+   "source": {
+    "url": "https://www.nasa.gov/centers-and-facilities/goddard/nasa-satellite-reveals-how-much-saharan-dust-feeds-amazons-plants/",
+    "title": "NASA Satellite Reveals How Much Saharan Dust Feeds Amazon's Plants, NASA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ionization smoke detectors contain a tiny amount of which radioactive element?",
+   "answers": [
+    "Uranium",
+    "Americium",
+    "Polonium",
+    "Thorium"
+   ],
+   "correct": "Americium",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Its particles give the air inside a small, steady electric flow. Smoke disturbs that flow and sets off the alarm.",
+   "source": {
+    "url": "https://www.epa.gov/radtown/americium-ionization-smoke-detectors",
+    "title": "Americium in Ionization Smoke Detectors, US EPA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1938 the chemist Roy Plunkett opened a gas cylinder and found a slippery white powder, now known as Teflon. What had he been trying to develop?",
+   "answers": [
+    "A waterproof paint",
+    "A stronger glue",
+    "A new refrigerant",
+    "An artificial rubber"
+   ],
+   "correct": "A new refrigerant",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The gas in the cylinder had turned itself into a solid. Teflon was first put to use in the Manhattan Project, years before it reached the kitchen.",
+   "source": {
+    "url": "https://www.sciencehistory.org/education/scientific-biographies/roy-j-plunkett/",
+    "title": "Roy J. Plunkett, Science History Institute"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When William Herschel discovered the planet Uranus in 1781, whom did he want to name it after?",
+   "answers": [
+    "Isaac Newton",
+    "His sister Caroline",
+    "Galileo Galilei",
+    "King George III"
+   ],
+   "correct": "King George III",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "He suggested the Latin name Georgium Sidus. The planet was named after the Greek god of the sky instead, an idea of the astronomer Johann Bode.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://science.nasa.gov/uranus/facts/",
+    "title": "Uranus: Facts, NASA Science"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Most moons in our solar system have names from mythology. The moons of Uranus are named after characters by Alexander Pope and which other writer?",
+   "answers": [
+    "Geoffrey Chaucer",
+    "William Shakespeare",
+    "John Milton",
+    "Charles Dickens"
+   ],
+   "correct": "William Shakespeare",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Uranus is an odd planet in other ways too. It is tipped over so far that it seems to roll around the Sun on its side.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://science.nasa.gov/uranus/facts/",
+    "title": "Uranus: Facts, NASA Science"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Standing on the Moon in 1971, Apollo 15 commander David Scott tested an idea of Galileo's by dropping a feather and what else at the same moment?",
+   "answers": [
+    "A golf ball",
+    "A Moon rock",
+    "A hammer",
+    "A camera"
+   ],
+   "correct": "A hammer",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "They landed together. The Moon has practically no air, so nothing slowed the feather down.",
+   "source": {
+    "url": "https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo_15_feather_drop.html",
+    "title": "The Apollo 15 Hammer-Feather Drop, NASA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which mathematical symbol was introduced in 1557 by Robert Recorde, who was born in Tenby, Wales?",
+   "answers": [
+    "The equals sign",
+    "The infinity sign",
+    "The division sign",
+    "The square root sign"
+   ],
+   "correct": "The equals sign",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "He chose two parallel lines of the same length because, he said, no two things could be more equal.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Recorde/",
+    "title": "Robert Recorde, MacTutor"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1943 the Dutch doctor Willem Kolff built the first artificial kidney from orange juice cans, used auto parts, and what else?",
+   "answers": [
+    "Egg cartons",
+    "Fishing nets",
+    "Wine corks",
+    "Sausage casings"
+   ],
+   "correct": "Sausage casings",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "He built it in the Netherlands during World War II. In 1945 it successfully treated a 67-year-old woman.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Willem_Johan_Kolff",
+    "title": "Willem Johan Kolff, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On a beach vacation, the Australian surgeon Graeme Clark solved a problem with the cochlear implant by pushing blades of grass into what?",
+   "answers": [
+    "A sponge",
+    "A seashell",
+    "A crab claw",
+    "A piece of driftwood"
+   ],
+   "correct": "A seashell",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The shell stood in for the spiral part of the inner ear. The grass, bendy at the tip and stiffer farther along, stood in for the wires he needed to slide in without causing damage.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Graeme_Clark_(doctor)",
+    "title": "Graeme Clark (doctor), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1908 the Japanese chemist Kikunae Ikeda identified the savory taste called umami. Which food was he studying?",
+   "answers": [
+    "Pickled plums",
+    "Roasted green tea",
+    "Seaweed broth",
+    "Fermented rice"
+   ],
+   "correct": "Seaweed broth",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "He traced the taste to glutamate in a broth made from kombu seaweed. The word umami can be translated as a pleasant savory taste.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Umami",
+    "title": "Umami, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After the crash of a Comet jet airliner in 1953, the Australian scientist David Warren came up with which invention?",
+   "answers": [
+    "The black box flight recorder",
+    "The inflatable escape slide",
+    "The airport metal detector",
+    "The drop-down oxygen mask"
+   ],
+   "correct": "The black box flight recorder",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "He had seen a miniature voice recorder at a trade show. He realized that a recording of the cockpit could help explain a crash.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/David_Warren_(inventor)",
+    "title": "David Warren (inventor), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Feverish in a hut on an island in what is now Indonesia, which naturalist worked out natural selection for himself and wrote to Charles Darwin about it?",
+   "answers": [
+    "Joseph Banks",
+    "Alexander von Humboldt",
+    "Thomas Henry Huxley",
+    "Alfred Russel Wallace"
+   ],
+   "correct": "Alfred Russel Wallace",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "He was on the island of Ternate. The Wallace Line, which divides the animals of Asia from those of the Australian region, carries his name.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.nhm.ac.uk/discover/who-was-alfred-russel-wallace.html",
+    "title": "Who was Alfred Russel Wallace?, Natural History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dozing by the fire in Ghent, the chemist August Kekulé pictured atoms moving like an animal, and it led him to the structure of benzene. What was the animal doing?",
+   "answers": [
+    "A spider spinning its web",
+    "A snake biting its tail",
+    "A cat chasing a mouse",
+    "A bird flapping its wings"
+   ],
+   "correct": "A snake biting its tail",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "This was around 1862. The image of a chain closing into a loop led him to the idea that the carbon atoms of benzene form a ring.",
+   "source": {
+    "url": "https://www.sciencehistory.org/education/scientific-biographies/august-kekule/",
+    "title": "August Kekulé, Science History Institute"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Omar Khayyam of Persia solved cubic equations and worked out the length of the year with great accuracy. What is he best known for in the West?",
+   "answers": [
+    "His maps",
+    "His music",
+    "His poetry",
+    "His paintings"
+   ],
+   "correct": "His poetry",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Edward FitzGerald's 1859 translation of the Rubaiyat made him famous. His name literally means tent maker.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Khayyam/",
+    "title": "Omar Khayyam, MacTutor"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which bone in the human body is not directly connected to any other bone?",
+   "answers": [
+    "The hyoid",
+    "The collarbone",
+    "The jawbone",
+    "The tailbone"
+   ],
+   "correct": "The hyoid",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "It sits at the front of the neck, held in place by muscles, ligaments, and cartilage. It helps you speak, swallow, and breathe.",
+   "source": {
+    "url": "https://my.clevelandclinic.org/health/body/hyoid-bone",
+    "title": "Hyoid Bone, Cleveland Clinic"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Your left lung has a notch in it that your right lung does not have. What is the notch there to make room for?",
+   "answers": [
+    "The stomach",
+    "The windpipe",
+    "The liver",
+    "The heart"
+   ],
+   "correct": "The heart",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The two lungs are not a matching pair. The right one has three sections, called lobes, and the left one has only two.",
+   "source": {
+    "url": "https://my.clevelandclinic.org/health/body/8960-lungs",
+    "title": "Lungs, Cleveland Clinic"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Three loops filled with fluid tell your brain when your head is turning. Where in the body are they?",
+   "answers": [
+    "In the neck",
+    "In the inner ear",
+    "Behind the eyes",
+    "At the top of the spine"
+   ],
+   "correct": "In the inner ear",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "They are called the semicircular canals. Nearby, tiny grains of calcium carbonate are pulled by gravity and tell the brain which way the head is tilted.",
+   "source": {
+    "url": "https://www.nidcd.nih.gov/health/balance-disorders",
+    "title": "Balance Disorders, NIDCD"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "As human red blood cells mature, they push out a part that most other cells keep. Which part?",
+   "answers": [
+    "The outer membrane",
+    "The hemoglobin",
+    "The nucleus",
+    "The water"
+   ],
+   "correct": "The nucleus",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Losing it leaves more room for hemoglobin, which carries oxygen. A healthy red blood cell then circulates for about 100 to 120 days.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Red_blood_cell",
+    "title": "Red blood cell, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 2010 a capsule from the Japanese spacecraft Hayabusa landed in the Australian outback. It carried the first samples ever brought back from what?",
+   "answers": [
+    "An asteroid",
+    "A comet's tail",
+    "The planet Mars",
+    "The far side of the Moon"
+   ],
+   "correct": "An asteroid",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The dust came from an asteroid called Itokawa. Hayabusa is the Japanese word for the peregrine falcon.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hayabusa",
+    "title": "Hayabusa, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In December 1970 a Soviet probe became the first spacecraft to make a soft landing on another planet and send back data. Which planet was it?",
+   "answers": [
+    "Mars",
+    "Mercury",
+    "Jupiter",
+    "Venus"
+   ],
+   "correct": "Venus",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Venera 7 came down hard after its parachute failed. It still sent about 20 minutes of faint signals from a surface at roughly 475 degrees Celsius.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Venera_7",
+    "title": "Venera 7, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1967 Jocelyn Bell picked up a strangely regular radio signal from space, the first known pulsar. What playful nickname was it given?",
+   "answers": [
+    "Ticking Tommy",
+    "Little Green Man",
+    "The Cosmic Cuckoo",
+    "Radio Neverland"
+   ],
+   "correct": "Little Green Man",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The name joked that the signal might come from aliens. The source was later identified as a rapidly spinning neutron star.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/PSR_B1919%2B21",
+    "title": "PSR B1919+21, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "People in Königsberg wondered if they could take a walk that crossed each of the city's seven bridges exactly once. What did Leonhard Euler prove in 1736?",
+   "answers": [
+    "It could not be done",
+    "There was only one route",
+    "There were exactly seven routes",
+    "It worked only from the island"
+   ],
+   "correct": "It could not be done",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "His answer laid the foundations of graph theory, the mathematics of networks. The city is now Kaliningrad, in Russia.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Seven_Bridges_of_K%C3%B6nigsberg",
+    "title": "Seven Bridges of Königsberg, Wikipedia"
    },
    "ai_written": true
   }

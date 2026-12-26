@@ -80,7 +80,7 @@
   },
   {
    "kind": "fact",
-   "text": "Botanically, bananas, cucumbers and pumpkins are true berries, but strawberries, raspberries and blackberries are not.",
+   "text": "Botanically, bananas, cucumbers, and pumpkins are true berries, but strawberries, raspberries, and blackberries are not.",
    "topic": "food",
    "note": "This uses the botanical definition of 'berry', not the everyday or cooking one.",
    "sources": [
@@ -117,7 +117,7 @@
   },
   {
    "kind": "fact",
-   "text": "Blueberries, pumpkins, oranges and bananas are all botanical berries. Raspberries are fruit, but they aren't berries, and neither are blackberries.",
+   "text": "Blueberries, pumpkins, oranges, and bananas are all botanical berries. Raspberries are fruit, but they aren't berries, and neither are blackberries.",
    "topic": "food",
    "note": "Botanical definition only.",
    "sources": [
@@ -233,44 +233,7 @@
   },
   {
    "kind": "fact",
-   "text": "In 2005, a class of New Jersey fourth graders cited the Supreme Court's tomato ruling to help get the tomato named the state vegetable.",
-   "topic": "food",
-   "note": "Wikipedia describes the 2005 push as coming from supporters in the New Jersey legislature citing the case. The two accounts are compatible.",
-   "sources": [
-    {
-     "url": "https://blogs.kentlaw.iit.edu/iscotus/supreme-court-great-tomato-debate/",
-     "title": "The Supreme Court and the Great Tomato Controversy",
-     "publisher": "Chicago-Kent College of Law (ISCOTUS)"
-    }
-   ],
-   "status": "verified",
-   "ai_written": true,
-   "tags": [
-    "tomato",
-    "law",
-    "kids"
-   ],
-   "difficulty": "medium",
-   "id": "facts__food__009",
-   "written": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
-   },
-   "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://blogs.kentlaw.iit.edu/iscotus/supreme-court-great-tomato-debate/",
-    "problem": "",
-    "fix": ""
-   },
-   "licence": "CC BY-SA 4.0",
-   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
-  },
-  {
-   "kind": "fact",
-   "text": "In the 1830s, an Ohio physician named John Cook Bennett sold ketchup as a cure for diarrhea, jaundice and indigestion.",
+   "text": "In the 1830s, an Ohio physician named John Cook Bennett sold ketchup as a cure for diarrhea, jaundice, and indigestion.",
    "topic": "food",
    "note": "Source is a food publication (Tasting Table). The medical claims were not scientifically valid.",
    "sources": [
@@ -307,7 +270,7 @@
   },
   {
    "kind": "fact",
-   "text": "The first known tomato-based ketchup recipe was published in 1812 by Philadelphia scientist James Mease. Ketchups used to come in walnut, grape, lemon and even cucumber versions.",
+   "text": "The first known tomato-based ketchup recipe was published in 1812 by Philadelphia scientist James Mease. Ketchups used to come in walnut, grape, lemon, and even cucumber versions.",
    "topic": "food",
    "note": "'First known' means the earliest recipe historians have found. The first claim is from Wikipedia, the second from an Indiana State Library blog.",
    "sources": [
@@ -496,6 +459,1312 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Vanilla farming around the world depends on a trick worked out by a 12-year-old enslaved boy named Edmond. In 1841, on the island of Réunion, he found a quick way to pollinate the flowers by hand with a little stick.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.bbc.com/travel/article/20240118-the-little-known-truth-about-vanilla",
+     "title": "The little-known truth about vanilla",
+     "publisher": "BBC Travel"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "vanilla",
+    "plants",
+    "history"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__101",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Edmond_Albius",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1841",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Archaeologists in China dug up noodles that were about 4,000 years old. The thin yellow strands had been preserved under an upturned bowl.",
+   "topic": "food",
+   "note": "They were first reported to be made of millet alone, but later experiments suggest other grains, perhaps barley or wheat, were mixed in.",
+   "sources": [
+    {
+     "url": "http://news.bbc.co.uk/2/hi/science/nature/4335160.stm",
+     "title": "Oldest noodles unearthed in China",
+     "publisher": "BBC News"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "noodles",
+    "China",
+    "archaeology"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__102",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalgeographic.com/history/article/4-000-year-old-noodles-found-in-china",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-2000",
+    "precision": "century",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Salmon sushi caught on in Japan because of a sales campaign from Norway. In the 1980s Norway had too much salmon, and people in Japan were used to eating salmon only cooked.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.npr.org/2015/09/18/441530790/how-the-desperate-norwegian-salmon-industry-created-a-sushi-staple",
+     "title": "How The Desperate Norwegian Salmon Industry Created A Sushi Staple",
+     "publisher": "NPR"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sushi",
+    "Japan",
+    "Norway"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__103",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Sushi",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1980",
+    "precision": "decade"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The man credited with inventing Hawaiian pizza was a Greek immigrant in Canada. Sam Panopoulos put pineapple and ham on a pizza in 1962, at his restaurant in Chatham, Ontario.",
+   "topic": "food",
+   "note": "He is widely credited, but Wikipedia mentions a pizza called Hawaiian, with pineapple but no ham, in Portland, Oregon, in 1957.",
+   "sources": [
+    {
+     "url": "https://www.cbc.ca/news/hawaiian-pizza-sam-panopoulos-1.4155044",
+     "title": "Sam Panopoulos, Canadian inventor of Hawaiian pizza, dies at 82",
+     "publisher": "CBC News"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "pizza",
+    "Canada",
+    "inventions"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__104",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Hawaiian_pizza",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1962",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Quebec keeps an emergency stockpile of maple syrup for years when the harvest is poor. Around 2011 and 2012, thieves stole about 3,000 tonnes of syrup from a storage building there.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.cbc.ca/news/canada/maple-syrup-strategic-reserve-1.6268352",
+     "title": "Why Canada is unlocking its vault of maple syrup",
+     "publisher": "CBC News"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "maple syrup",
+    "Canada",
+    "crime"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__105",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Great_Canadian_Maple_Syrup_Heist",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2011",
+    "precision": "year",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Cashews belong to the same plant family as poison ivy. Stores almost never sell them in the shell because oil in the shell can give people an itchy rash.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "http://indianapublicmedia.org/amomentofscience/why-cashews-arent-sold-in-the-shell/",
+     "title": "Why Cashews Aren't Sold In The Shell",
+     "publisher": "Indiana Public Media, Indiana University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cashews",
+    "nuts",
+    "plants"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__106",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Cashew",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "New Hampshire once had a law that margarine must be tinted pink, which made it almost impossible to sell. The United States Supreme Court threw the law out in 1898.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.smithsonianmag.com/smart-news/1870s-dairy-lobby-turned-margarine-pink-so-people-would-buy-butter-180963328/",
+     "title": "The 1870s Dairy Lobby Turned Margarine Pink So People Would Buy Butter",
+     "publisher": "Smithsonian Magazine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "margarine",
+    "butter",
+    "law"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__107",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.law.cornell.edu/supremecourt/text/171/30",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1898",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Pineapple plants can be turned into fine cloth. In the Philippines, makers scrape the long leaves with pieces of broken dishes to get at the hair-thin fibers, and the fabric is used for formal clothes and even wedding gowns.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.atlasobscura.com/articles/cloth-made-from-pineapples",
+     "title": "This Prized Filipino Fabric Is Made From Pineapple Leaves",
+     "publisher": "Atlas Obscura"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "pineapple",
+    "Philippines",
+    "cloth"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__108",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://philippinefolklifemuseum.org/portfolio-items/history-and-origin-of-pina/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The scientist whose research transformed Japan's nori seaweed farming was an Englishwoman who never went to Japan. Kathleen Drew-Baker is celebrated there every April as the Mother of the Sea.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Kathleen_Mary_Drew-Baker",
+     "title": "Kathleen Mary Drew-Baker",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "seaweed",
+    "Japan",
+    "science"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__109",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Kathleen_Mary_Drew-Baker",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1949",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In Yorkshire, England, the first rhubarb of the year is grown in dark sheds and picked by candlelight. Keeping out other light makes the stalks sweeter and more tender.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Rhubarb",
+     "title": "Rhubarb",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "rhubarb",
+    "England",
+    "farming"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__110",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Rhubarb",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A West African berry called miracle fruit can make a lemon taste sweet. A protein in the berry sticks to the sweet sensors on your tongue, and the effect can last for an hour or two.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Miraculin",
+     "title": "Miraculin",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "fruit",
+    "taste",
+    "Africa"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__111",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Miraculin",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The crocus that gives us saffron cannot make seeds. New plants depend on people digging up its bulbs, dividing them and planting them again.",
+   "topic": "food",
+   "note": "The bulb-like parts are strictly called corms.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Saffron",
+     "title": "Saffron",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "saffron",
+    "spices",
+    "plants"
+   ],
+   "difficulty": "hard",
+   "id": "facts__food__112",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Saffron",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In a peace treaty of 1667, the Dutch let England keep Manhattan while they kept a tiny Indonesian island called Run. Run was prized because nutmeg grew there.",
+   "topic": "food",
+   "note": "Each side kept land it already held, so it was not a simple swap.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Run_(island)",
+     "title": "Run (island)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "nutmeg",
+    "Indonesia",
+    "New York"
+   ],
+   "difficulty": "hard",
+   "id": "facts__food__113",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Run_(island)",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1667",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Tempura came to Japan with the Portuguese. Missionaries brought their way of frying food in batter to Nagasaki in the 1500s, and the name probably comes from a Latin word linked to church days when Catholics ate no meat.",
+   "topic": "food",
+   "note": "Another possible origin for the name is the Portuguese word tempero, meaning seasoning.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Tempura",
+     "title": "Tempura",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "tempura",
+    "Japan",
+    "Portugal"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__114",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Tempura",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1500",
+    "precision": "century"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The tingle you get from Sichuan pepper feels like a vibration, and scientists have measured its speed. Volunteers with the spice on their lips matched the feeling to a buzz of about 50 beats per second.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3779329/",
+     "title": "Food vibrations: Asian spice sets lips trembling",
+     "publisher": "PubMed Central, National Library of Medicine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "spices",
+    "China",
+    "senses"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__115",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3779329/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2013",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Every strand of silk on an ear of corn leads to its own possible kernel. If no pollen reaches a strand, the kernel at the other end never develops.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.agry.purdue.edu/ext/corn/news/timeless/Silks.html",
+     "title": "Silk Development and Emergence in Corn",
+     "publisher": "Purdue University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "corn",
+    "plants",
+    "farming"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__116",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.agry.purdue.edu/ext/corn/news/timeless/silks.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A British tax tribunal once had to decide whether a Jaffa Cake is a cake or a biscuit, because chocolate-covered biscuits are taxed and cakes are not. Cake won, and one point in its favor was that a stale Jaffa Cake goes hard like a cake instead of soft like a biscuit.",
+   "topic": "food",
+   "note": "The tax is VAT. The tribunal found that Jaffa Cakes had features of both, but enough of a cake to count as one.",
+   "sources": [
+    {
+     "url": "https://www.gov.uk/hmrc-internal-manuals/vat-food/vfood6260",
+     "title": "VFOOD6260 - Excepted items: Confectionery: The borderline between cakes and biscuits",
+     "publisher": "HM Revenue and Customs, GOV.UK"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cake",
+    "Britain",
+    "law"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__117",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.gov.uk/hmrc-internal-manuals/vat-food/vfood6260",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Engineers at MIT put Oreo cookies in a laboratory twisting machine to see whether the cream could be split evenly between the two halves. It hardly ever could, because the cream almost always stays stuck to just one wafer.",
+   "topic": "food",
+   "note": "Cookies from some older boxes did split more evenly.",
+   "sources": [
+    {
+     "url": "https://news.mit.edu/2022/oreometer-cream-0419",
+     "title": "MIT engineers introduce the Oreometer",
+     "publisher": "MIT News"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cookies",
+    "science",
+    "MIT"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__118",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://news.mit.edu/2022/oreometer-cream-0419",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2022",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Tonka beans cannot legally be used as a flavoring in American food. A federal rule that goes back to 1954 bans them because they contain a natural chemical called coumarin.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.law.cornell.edu/cfr/text/21/189.130",
+     "title": "21 CFR § 189.130 - Coumarin",
+     "publisher": "Legal Information Institute, Cornell Law School"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "tonka beans",
+    "law",
+    "United States"
+   ],
+   "difficulty": "hard",
+   "id": "facts__food__119",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.law.cornell.edu/cfr/text/21/189.130",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1954",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Carrots officially count as fruit in the European Union, at least when somebody makes jam. A 2001 law on jams and jellies says the same about sweet potatoes, cucumbers, and rhubarb stalks.",
+   "topic": "food",
+   "note": "The wording is in Annex III of the directive and applies only for the purposes of that law.",
+   "sources": [
+    {
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32001L0113",
+     "title": "Council Directive 2001/113/EC relating to fruit jams, jellies and marmalades and sweetened chestnut purée",
+     "publisher": "EUR-Lex, European Union"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "carrots",
+    "jam",
+    "Europe",
+    "law"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__120",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32001L0113",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2001-12-20",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Astronauts make their sandwiches with tortillas because ordinary bread sheds crumbs that float around. The habit began in 1985, when Rodolfo Neri Vela of Mexico asked to have tortillas packed for his space shuttle flight.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nasa.gov/history/space-station-20th-food-on-iss/",
+     "title": "Food on the International Space Station",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "tortillas",
+    "space",
+    "Mexico"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__121",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nasa.gov/feature/space-station-20th-food-on-iss",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1985",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Japanese inventors came up with a fire alarm that wakes people with the smell of wasabi. They won a joke science award, the Ig Nobel Prize, in 2011 for working out how much of it to put in the air.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://improbable.com/ig/winners/",
+     "title": "Past Ig Winners",
+     "publisher": "Annals of Improbable Research"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "wasabi",
+    "Japan",
+    "inventions"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__122",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/List_of_Ig_Nobel_Prize_winners",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2011",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A potato chip can seem crisper and fresher than it is if you change the sound of the crunch. Two researchers proved it by altering the noise people heard as they bit into chips.",
+   "topic": "food",
+   "note": "Massimiliano Zampini and Charles Spence, published in 2004. They won the 2008 Ig Nobel Prize for Nutrition.",
+   "sources": [
+    {
+     "url": "https://improbable.com/ig/winners/",
+     "title": "Past Ig Winners",
+     "publisher": "Annals of Improbable Research"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "potato chips",
+    "sound",
+    "senses"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__123",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/List_of_Ig_Nobel_Prize_winners",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2004",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The chemical that gives vanilla its flavor can be made from cow dung. The Japanese researcher Mayu Yamamoto worked out how, and she won a joke science award, the Ig Nobel Prize, for it in 2007.",
+   "topic": "food",
+   "note": "The chemical is called vanillin.",
+   "sources": [
+    {
+     "url": "https://improbable.com/ig/winners/",
+     "title": "Past Ig Winners",
+     "publisher": "Annals of Improbable Research"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "vanilla",
+    "Japan",
+    "chemistry"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__124",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/List_of_Ig_Nobel_Prize_winners",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2007",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "People in Ireland were burying butter in peat bogs as long ago as 1700 BC, and some were still doing it in the 1600s. Hundreds of lumps have been dug up, and nobody is sure why they were put there.",
+   "topic": "food",
+   "note": "Suggested reasons include storing extra butter and making offerings. The total found may be close to 500, counting Scotland.",
+   "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6418298/",
+     "title": "Four millennia of dairy surplus and deposition revealed through compound-specific stable isotope analysis and radiocarbon dating of Irish bog butters",
+     "publisher": "Scientific Reports, PubMed Central"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "butter",
+    "Ireland",
+    "archaeology"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__125",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6418298",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-1700",
+    "precision": "century",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The seed vault inside an Arctic mountain in Svalbard has already been needed. A crop research center that had kept its seeds in Syria took samples out between 2015 and 2019 and used them to rebuild its collection in Lebanon and Morocco.",
+   "topic": "food",
+   "note": "The center is ICARDA. It later sent fresh duplicates back to the vault.",
+   "sources": [
+    {
+     "url": "https://www.croptrust.org/work/svalbard-global-seed-vault/",
+     "title": "Svalbard Global Seed Vault",
+     "publisher": "Crop Trust"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "seeds",
+    "Svalbard",
+    "Syria",
+    "farming"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__126",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.croptrust.org/work/svalbard-global-seed-vault/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2015",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "All the Hass avocados sold in stores trace back to one tree in California. A mail carrier named Rudolph Hass grew it from a seed he bought in 1926, and he thought about cutting it down before an expert told him it was a strong tree.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Hass_avocado",
+     "title": "Hass avocado",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "avocados",
+    "California",
+    "plants"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__127",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Hass_avocado",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1926",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The United States banned sliced bread in January 1943. Officials said sliced loaves needed heavier wrapping to stay fresh in wartime, but the ban was unpopular and lasted less than two months.",
+   "topic": "food",
+   "note": "The official reason for ending the ban was that the savings were smaller than expected and there was enough wax paper.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Sliced_bread",
+     "title": "Sliced bread",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "bread",
+    "World War II",
+    "United States"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__128",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Sliced_bread",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943-01-18",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In Denmark, a Danish pastry is called Viennese bread. In Austria, whose capital is Vienna, it is named after Copenhagen, the capital of Denmark.",
+   "topic": "food",
+   "note": "The Danish word is wienerbrød, and the Austrian name is Kopenhagener Plunder.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Danish_pastry",
+     "title": "Danish pastry",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "pastry",
+    "Denmark",
+    "Austria",
+    "names"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__129",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Danish_pastry",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "During World War II, the United States Navy had floating ice cream factories in the Pacific. They were concrete barges that had to be towed, and the ice cream freezer on board could make 10 gallons every seven minutes.",
+   "topic": "food",
+   "note": "Three of these barges were built. They were mainly cold stores, and also carried frozen meat and other chilled food.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Ice_cream_barge",
+     "title": "Ice cream barge",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ice cream",
+    "Navy",
+    "World War II"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__130",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Ice_cream_barge",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1945",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "German chocolate cake is not from Germany. The name comes from Samuel German, a chocolate maker whose baking chocolate went into the recipe, and the earliest known printed version appeared in a Texas newspaper in 1956.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/German_chocolate_cake",
+     "title": "German chocolate cake",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cake",
+    "chocolate",
+    "names"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__131",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://tastecooking.com/german-in-name-american-in-origins/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1956",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "People in the Andes were freeze-drying potatoes before the Inca Empire existed. They leave the potatoes out in the freezing night air, dry them in the sun, and stamp the water out with their feet, and the result can keep for decades.",
+   "topic": "food",
+   "note": "The freeze-dried potatoes are called chuño.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Chu%C3%B1o",
+     "title": "Chuño",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "potatoes",
+    "Andes",
+    "history"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__132",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Chu%C3%B1o",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Sugar used to be sold in hard loaves that had to be chopped up. Jakub Kryštof Rad invented the sugar cube in the 1840s after his wife hurt herself chopping one, and the Czech town where he made it has a monument with a sugar cube on top.",
+   "topic": "food",
+   "note": "The town is Dačice.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Sugar_cube",
+     "title": "Sugar cube",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sugar",
+    "Czechia",
+    "inventions"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.dacice.cz/mesto/svetove-prvenstvi/?ftresult=kostka",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1843",
+    "precision": "year",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Fanta was invented in Germany during World War II, when Coca-Cola's German branch was cut off by a trade embargo. The first version was made from what was on hand, including whey and the pulp left over from pressing apples.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Fanta",
+     "title": "Fanta",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "soda",
+    "Germany",
+    "World War II"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Fanta",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1940",
+    "precision": "year"
+   }
   }
  ]
 }

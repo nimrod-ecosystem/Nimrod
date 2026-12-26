@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Music trivia (easy)",
- "description": "50 easy questions about composers, instruments, genres, famous songs and musicians (no lyrics quoted). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "99 easy questions about composers, instruments, genres, famous songs and musicians (no lyrics quoted). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -267,7 +267,7 @@
    "ai_written": true
   },
   {
-   "question": "Swan Lake, The Sleeping Beauty and The Nutcracker are famous examples of which art form?",
+   "question": "Swan Lake, The Sleeping Beauty, and The Nutcracker are famous examples of which art form?",
    "answers": [
     "Ballet",
     "Opera",
@@ -321,7 +321,7 @@
    "ai_written": true
   },
   {
-   "question": "A standard string quartet has two violins, a viola and which other instrument?",
+   "question": "A standard string quartet has two violins, a viola, and which other instrument?",
    "answers": [
     "A cello",
     "A harp",
@@ -331,7 +331,7 @@
    "correct": "A cello",
    "difficulty": "easy",
    "category": "Music",
-   "explain": "The string quartet is made up of two violins, one viola and one cello.",
+   "explain": "The string quartet is made up of two violins, one viola, and one cello.",
    "source": {
     "url": "https://musicbits.co.uk/blogs/news/introducing-the-violin-family",
     "title": "Introducing The Violin Family - MusicBits"
@@ -385,7 +385,7 @@
    "correct": "Four strings",
    "difficulty": "easy",
    "category": "Music",
-   "explain": "A violin has four strings, typically tuned to G, D, A and E.",
+   "explain": "A violin has four strings, typically tuned to G, D, A, and E.",
    "source": {
     "url": "https://amorimfineviolins.com/our-blog/an-in-depth-guide-on-the-violin-family/",
     "title": "An In-Depth Guide on The Violin Family - Amorim Fine Violins"
@@ -483,7 +483,7 @@
    "ai_written": true
   },
   {
-   "question": "Strings, woodwinds and brass make up an orchestra along with which fourth main section?",
+   "question": "Strings, woodwinds, and brass make up an orchestra along with which fourth main section?",
    "answers": [
     "Percussion",
     "Vocalists",
@@ -493,7 +493,7 @@
    "correct": "Percussion",
    "difficulty": "easy",
    "category": "Music",
-   "explain": "The four main sections of a modern symphony orchestra are strings, woodwinds, brass and percussion.",
+   "explain": "The four main sections of a modern symphony orchestra are strings, woodwinds, brass, and percussion.",
    "source": {
     "url": "https://study.com/learn/lesson/orchestra-sections-layout.html",
     "title": "Orchestra Definition, Parts & Layout - Study.com"
@@ -547,7 +547,7 @@
    "correct": "The trombone",
    "difficulty": "easy",
    "category": "Music",
-   "explain": "The orchestral brass section normally includes horns, trumpets, trombones and tuba.",
+   "explain": "The orchestral brass section normally includes horns, trumpets, trombones, and tuba.",
    "source": {
     "url": "https://classicalaurum.com/how-orchestras-are-structured/",
     "title": "How Orchestras Are Structured: Sections, Roles and Conductors"
@@ -565,7 +565,7 @@
    "correct": "The clarinet",
    "difficulty": "easy",
    "category": "Music",
-   "explain": "The woodwind section includes instruments such as the flute, oboe and clarinet.",
+   "explain": "The woodwind section includes instruments such as the flute, oboe, and clarinet.",
    "source": {
     "url": "https://study.com/learn/lesson/orchestra-sections-layout.html",
     "title": "Orchestra Definition, Parts & Layout - Study.com"
@@ -601,7 +601,7 @@
    "correct": "Ringo Starr",
    "difficulty": "easy",
    "category": "Music",
-   "explain": "The Beatles' final members were Lennon, McCartney, Harrison and drummer Ringo Starr.",
+   "explain": "The Beatles' final members were Lennon, McCartney, Harrison, and drummer Ringo Starr.",
    "source": {
     "url": "https://www.britannica.com/topic/the-Beatles",
     "title": "The Beatles - Britannica"
@@ -915,6 +915,898 @@
    "source": {
     "url": "https://www.ebsco.com/research-starters/music/music-united-states/",
     "title": "Music of the United States - EBSCO Research Starters"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The carol Silent Night was sung for the very first time on Christmas Eve 1818. In which country?",
+   "answers": [
+    "Austria",
+    "England",
+    "Belgium",
+    "Sweden"
+   ],
+   "correct": "Austria",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "It was first sung in a church at Oberndorf, near Salzburg. The words were by a priest, Joseph Mohr, and the tune by a teacher, Franz Xaver Gruber.",
+   "source": {
+    "url": "https://www.stillenacht.com/en/",
+    "title": "Silent Night, stillenacht.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What name did the blues star B.B. King give to his guitar?",
+   "answers": [
+    "Josephine",
+    "Maybelle",
+    "Georgia",
+    "Lucille"
+   ],
+   "correct": "Lucille",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "At a show in Arkansas he ran back into a burning building to save his guitar. The fire began when two men fought over a woman named Lucille, so he gave the guitar her name as a reminder never to do such a thing again.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/B.B._King",
+    "title": "B.B. King, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The B.B. in B.B. King's name began as a nickname from his days as a radio disc jockey in Memphis. What does it stand for?",
+   "answers": [
+    "Big Brother",
+    "Bass Baron",
+    "Beale Baby",
+    "Blues Boy"
+   ],
+   "correct": "Blues Boy",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "He was born Riley B. King in Mississippi in 1925. He picked up the new name while working at the radio station WDIA.",
+   "source": {
+    "url": "https://www.britannica.com/biography/B-B-King",
+    "title": "B.B. King, Britannica"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Johnny Cash recorded a famous live album in 1968 in front of about 2,000 people. Who were they?",
+   "answers": [
+    "College students",
+    "Prison inmates",
+    "Factory workers",
+    "Navy sailors"
+   ],
+   "correct": "Prison inmates",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The album was recorded at Folsom Prison in California. The next year he made another at San Quentin prison.",
+   "source": {
+    "url": "https://www.britannica.com/biography/Johnny-Cash",
+    "title": "Johnny Cash, Britannica"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country music star was known as the Man in Black?",
+   "answers": [
+    "Willie Nelson",
+    "Johnny Cash",
+    "Hank Williams",
+    "Kenny Rogers"
+   ],
+   "correct": "Johnny Cash",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "He also used Man in Black as the title of his 1975 autobiography.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.britannica.com/biography/Johnny-Cash",
+    "title": "Johnny Cash, Britannica"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Just before an orchestral concert begins, which instrument traditionally plays the note that all the others tune to?",
+   "answers": [
+    "The flute",
+    "The cello",
+    "The oboe",
+    "The trumpet"
+   ],
+   "correct": "The oboe",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The oboe plays an A. One explanation is that its pitch is hard to adjust, so everyone else has to match it.",
+   "source": {
+    "url": "https://www.yamaha.com/en/musical_instrument_guide/oboe/trivia/",
+    "title": "Why does the oboe lead the orchestra in tuning?, Yamaha Musical Instrument Guide"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mariachi bands, with their violins, trumpets, and big bass guitars, are a proud tradition of which country?",
+   "answers": [
+    "Chile",
+    "Mexico",
+    "Portugal",
+    "The Philippines"
+   ],
+   "correct": "Mexico",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The big bass guitar is called a guitarrón. The musicians' costumes are adapted from the charro costume.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/mariachi-string-music-song-and-trumpet-00575",
+    "title": "Mariachi, string music, song and trumpet, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which region of Spain is regarded as the heartland of flamenco?",
+   "answers": [
+    "Catalonia",
+    "Galicia",
+    "Andalusia",
+    "The Basque Country"
+   ],
+   "correct": "Andalusia",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Andalusia is in the south of Spain. Flamenco brings together song, dance, and musicianship.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/flamenco-00363",
+    "title": "Flamenco, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1987, who became the first woman inducted into the Rock and Roll Hall of Fame?",
+   "answers": [
+    "Aretha Franklin",
+    "Diana Ross",
+    "Janis Joplin",
+    "Tina Turner"
+   ],
+   "correct": "Aretha Franklin",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Keith Richards of the Rolling Stones inducted her. Her 1967 hit Respect was her own version of an Otis Redding song.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://rockhall.com/inductees/aretha-franklin/",
+    "title": "Aretha Franklin, Rock & Roll Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 1969 Woodstock festival drew a crowd of hundreds of thousands. On what kind of property was it held?",
+   "answers": [
+    "A golf course",
+    "An old airfield",
+    "A dairy farm",
+    "A racecourse"
+   ],
+   "correct": "A dairy farm",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Max Yasgur rented out part of his farm in Bethel, New York, only a month before the festival, after other places fell through.",
+   "source": {
+    "url": "https://www.history.com/topics/1960s/woodstock",
+    "title": "Woodstock, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Cuban-born singer Celia Cruz was known around the world as the queen of which music?",
+   "answers": [
+    "Reggae",
+    "Tango",
+    "Calypso",
+    "Salsa"
+   ],
+   "correct": "Salsa",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "She was born in Havana in 1925 and won talent contests on local radio before she became a star.",
+   "source": {
+    "url": "https://www.womenshistory.org/education-resources/biographies/celia-cruz",
+    "title": "Celia Cruz, National Women's History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At 17, Ella Fitzgerald went on stage at an amateur night in Harlem and sang. What had she planned to do instead?",
+   "answers": [
+    "Play the piano",
+    "Recite a poem",
+    "Dance",
+    "Tell jokes"
+   ],
+   "correct": "Dance",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "It was at the Apollo Theater in 1934. She changed her mind after seeing the dancers she was up against.",
+   "source": {
+    "url": "https://www.womenshistory.org/education-resources/biographies/ella-fitzgerald",
+    "title": "Ella Fitzgerald, National Women's History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which composer, a national hero in Norway, wrote In the Hall of the Mountain King?",
+   "answers": [
+    "Jean Sibelius",
+    "Franz Liszt",
+    "Edvard Grieg",
+    "Carl Nielsen"
+   ],
+   "correct": "Edvard Grieg",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The piece comes from his music for Peer Gynt, which also includes Morning Mood. He said Norway's legends and scenery had shaped his imagination since childhood.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.classicfm.com/composers/grieg/",
+    "title": "Edvard Grieg, Classic FM"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where does a French horn player usually put the right hand while playing?",
+   "answers": [
+    "Around the tubing",
+    "Inside the bell",
+    "Under the mouthpiece",
+    "On the valves"
+   ],
+   "correct": "Inside the bell",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Before horns had valves, moving the hand in the bell let players reach notes the instrument could not otherwise play.",
+   "source": {
+    "url": "https://www.yamaha.com/en/musical_instrument_guide/horn/play/play002.html",
+    "title": "Putting the right hand in the bell, Yamaha Musical Instrument Guide"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The reggae star Bob Marley was a devoted follower of which religious movement?",
+   "answers": [
+    "Hare Krishna",
+    "Rastafari",
+    "Santería",
+    "The Quakers"
+   ],
+   "correct": "Rastafari",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "He wore a knitted hat in the movement's colors. The green stands for the fertile land of Africa.",
+   "source": {
+    "url": "https://rockhall.com/inductees/bob-marley/",
+    "title": "Bob Marley, Rock & Roll Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name of which small instrument is usually translated from Hawaiian as \"jumping flea\"?",
+   "answers": [
+    "Mandolin",
+    "Ukulele",
+    "Banjo",
+    "Harmonica"
+   ],
+   "correct": "Ukulele",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The name may come from the quick movement of the player's fingers. King Kalākaua helped make it popular by having it played at royal gatherings.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ukulele",
+    "title": "Ukulele, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Japanese word karaoke is made from two parts. What do they mean together?",
+   "answers": [
+    "Singing friends",
+    "Empty orchestra",
+    "Midnight song",
+    "Borrowed voice"
+   ],
+   "correct": "Empty orchestra",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Kara means empty, and oke is short for the Japanese form of the word orchestra.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Karaoke",
+    "title": "Karaoke, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What shape is the body of a balalaika, the Russian stringed instrument?",
+   "answers": [
+    "Square",
+    "Triangular",
+    "Round",
+    "Pear-shaped"
+   ],
+   "correct": "Triangular",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "It has three strings, and two of them are usually tuned to the same note.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Balalaika",
+    "title": "Balalaika, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Blue Danube, by Johann Strauss the younger, is what kind of dance?",
+   "answers": [
+    "A minuet",
+    "A polka",
+    "A waltz",
+    "A tango"
+   ],
+   "correct": "A waltz",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Its first performance in Vienna in 1867 was only a mild success. It became a great hit at the Paris World's Fair that same year.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Blue_Danube",
+    "title": "The Blue Danube, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Prokofiev's Peter and the Wolf, each character has its own instrument. Which one plays the bird?",
+   "answers": [
+    "The flute",
+    "The clarinet",
+    "The bassoon",
+    "The French horn"
+   ],
+   "correct": "The flute",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The duck is an oboe, the cat is a clarinet, the grandfather is a bassoon and the wolf is three horns.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Peter_and_the_Wolf",
+    "title": "Peter and the Wolf, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The tune of Happy Birthday to You first had different words. What was that earlier song written for?",
+   "answers": [
+    "Welcoming soldiers home",
+    "Celebrating a royal wedding",
+    "Greeting a kindergarten class",
+    "Advertising a brand of cake"
+   ],
+   "correct": "Greeting a kindergarten class",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "It was called Good Morning to All. Two sisters from Kentucky, Patty and Mildred Hill, published it in 1893.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Happy_Birthday_to_You",
+    "title": "Happy Birthday to You, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which poet wrote down the words of Auld Lang Syne, sung in many countries at New Year?",
+   "answers": [
+    "William Wordsworth",
+    "Robert Burns",
+    "Walter Scott",
+    "Lord Byron"
+   ],
+   "correct": "Robert Burns",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "He wrote it in Scots in 1788, basing it on an older folk song. The title means something like long, long ago.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Auld_Lang_Syne",
+    "title": "Auld Lang Syne, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tchaikovsky's 1812 Overture is famous for ending with which very loud sound effect?",
+   "answers": [
+    "Thunder sheets",
+    "Breaking glass",
+    "A steam whistle",
+    "Cannon fire"
+   ],
+   "correct": "Cannon fire",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The overture marks Russia's defense against Napoleon's army in 1812. It is often played with fireworks on Independence Day in the United States.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/1812_Overture",
+    "title": "1812 Overture, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In December 2012, which song's video became the first on YouTube to reach a billion views?",
+   "answers": [
+    "Despacito",
+    "Gangnam Style",
+    "Baby",
+    "Rolling in the Deep"
+   ],
+   "correct": "Gangnam Style",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The song is by the South Korean performer Psy. A month earlier it had passed Justin Bieber's Baby to become the most viewed video on the site.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gangnam_Style",
+    "title": "Gangnam Style, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these singers was not one of the Three Tenors?",
+   "answers": [
+    "Andrea Bocelli",
+    "Plácido Domingo",
+    "Luciano Pavarotti",
+    "José Carreras"
+   ],
+   "correct": "Andrea Bocelli",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The three first sang together in Rome in 1990, on the eve of the football World Cup final. About 800 million people watched on television.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Three_Tenors",
+    "title": "The Three Tenors, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Whose recording of \"White Christmas\" has sold an estimated 50 million copies around the world?",
+   "answers": [
+    "Bing Crosby",
+    "Frank Sinatra",
+    "Nat King Cole",
+    "Perry Como"
+   ],
+   "correct": "Bing Crosby",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The song was written by Irving Berlin in 1940.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.guinnessworldrecords.com/world-records/best-selling-single",
+    "title": "Best-selling single, Guinness World Records"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The tango grew up in Buenos Aires, Argentina, and also in the capital of a neighboring country. Which country?",
+   "answers": [
+    "Uruguay",
+    "Paraguay",
+    "Bolivia",
+    "Chile"
+   ],
+   "correct": "Uruguay",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The tango was developed by the urban lower classes of Buenos Aires and Montevideo. It mixed the customs of European immigrants, descendants of enslaved Africans, and local people.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/tango-00258",
+    "title": "Tango, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Samba is a symbol of national identity in which country?",
+   "answers": [
+    "Cuba",
+    "Brazil",
+    "Portugal",
+    "Colombia"
+   ],
+   "correct": "Brazil",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "An older form, the samba de roda, developed in the state of Bahia in the 1600s. Migrants later took it to Rio de Janeiro, where it helped shape the city samba.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/samba-de-roda-of-the-reconcavo-of-bahia-00101",
+    "title": "Samba de Roda of the Recôncavo of Bahia, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Steinway piano company was started in a Manhattan loft in 1853. From which country had its founder come?",
+   "answers": [
+    "Austria",
+    "Sweden",
+    "Germany",
+    "Poland"
+   ],
+   "correct": "Germany",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The founder was Henry Engelhard Steinway. The loft where the company began was on Varick Street.",
+   "source": {
+    "url": "https://www.steinway.com/about",
+    "title": "About Steinway & Sons"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which country does Puccini's opera Madama Butterfly take place?",
+   "answers": [
+    "China",
+    "India",
+    "Thailand",
+    "Japan"
+   ],
+   "correct": "Japan",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The story is set in Nagasaki. Butterfly marries Pinkerton, an American naval officer, then waits three years for him to come back.",
+   "source": {
+    "url": "https://www.eno.org/operas/madam-butterfly/",
+    "title": "Madam Butterfly, English National Opera"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Puccini's opera La bohème is a love story set in the bohemian world of which city?",
+   "answers": [
+    "Vienna",
+    "Paris",
+    "Prague",
+    "Milan"
+   ],
+   "correct": "Paris",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Puccini set his operas in many different places. Tosca takes place in Rome, Madama Butterfly in Japan, and Turandot in China.",
+   "source": {
+    "url": "https://www.eno.org/composers/giacomo-puccini/",
+    "title": "Giacomo Puccini, English National Opera"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Elgar's Pomp and Circumstance March No. 1 is a familiar sound at which kind of American event?",
+   "answers": [
+    "Weddings",
+    "Rodeos",
+    "Graduations",
+    "Elections"
+   ],
+   "correct": "Graduations",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "It was first heard at an American graduation at Yale University in 1905, when Elgar received an honorary degree. Other universities, including Princeton and Chicago, soon took it up.",
+   "source": {
+    "url": "https://www.elgar.org/3pomp-b.htm",
+    "title": "Why Americans graduate to Elgar, The Elgar Society"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How many operas make up Wagner's Ring Cycle?",
+   "answers": [
+    "Two",
+    "Four",
+    "Seven",
+    "Nine"
+   ],
+   "correct": "Four",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The cycle has about 16 hours of music, spread over four evenings. Wagner worked on it for more than a quarter of a century.",
+   "source": {
+    "url": "https://www.eno.org/composers/richard-wagner/",
+    "title": "Richard Wagner, English National Opera"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which two members of the Rolling Stones are known together as the Glimmer Twins?",
+   "answers": [
+    "Watts and Wyman",
+    "Jones and Stewart",
+    "Taylor and Wood",
+    "Jagger and Richards"
+   ],
+   "correct": "Jagger and Richards",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Mick Jagger and Keith Richards are credited with giving the band its swagger. The band's songs include Paint It, Black and Start Me Up.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://rockhall.com/inductees/rolling-stones/",
+    "title": "The Rolling Stones, Rock & Roll Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The rock band AC/DC, known for \"Back in Black\" and \"Highway to Hell,\" comes from which country?",
+   "answers": [
+    "Australia",
+    "Canada",
+    "Ireland",
+    "South Africa"
+   ],
+   "correct": "Australia",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The Rock and Roll Hall of Fame calls the band an Aussie quintet. You Shook Me All Night Long is another of its radio favorites.",
+   "source": {
+    "url": "https://rockhall.com/inductees/acdc/",
+    "title": "AC/DC, Rock & Roll Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The songs \"Go Your Own Way\" and \"Don't Stop\" come from which top-selling Fleetwood Mac album?",
+   "answers": [
+    "Secrets",
+    "Rumours",
+    "Promises",
+    "Shadows"
+   ],
+   "correct": "Rumours",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Members of the band over the years have included Mick Fleetwood, Stevie Nicks, and Lindsey Buckingham. Its California sound influenced many later groups.",
+   "source": {
+    "url": "https://rockhall.com/inductees/fleetwood-mac/",
+    "title": "Fleetwood Mac, Rock & Roll Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The music of the Beach Boys is closely tied to the sunny image of which American state?",
+   "answers": [
+    "Florida",
+    "Hawaii",
+    "California",
+    "Texas"
+   ],
+   "correct": "California",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The Wilson brothers of the band grew up in Hawthorne, a suburb of Los Angeles, and had always been around music.",
+   "source": {
+    "url": "https://rockhall.com/inductees/beach-boys/",
+    "title": "The Beach Boys, Rock & Roll Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The galloping finale of Rossini's William Tell Overture became the theme music for which hero of radio and television?",
+   "answers": [
+    "Zorro",
+    "The Lone Ranger",
+    "Superman",
+    "Davy Crockett"
+   ],
+   "correct": "The Lone Ranger",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "In the opera, the finale stands for Swiss soldiers fighting to free their homeland. William Tell was the last of Rossini's 39 operas.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/William_Tell_Overture",
+    "title": "William Tell Overture, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The wedding tune known as \"Here Comes the Bride\" comes from an opera by which composer?",
+   "answers": [
+    "Giuseppe Verdi",
+    "Joseph Haydn",
+    "Georges Bizet",
+    "Richard Wagner"
+   ],
+   "correct": "Richard Wagner",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "It is from the 1850 opera Lohengrin. In the opera it is sung after the ceremony, as the bride is led to her room.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bridal_Chorus",
+    "title": "Bridal Chorus, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In January 1969, the Beatles gave their final public performance in an unusual London spot. Where was it?",
+   "answers": [
+    "On a rooftop",
+    "On a riverboat",
+    "In a train station",
+    "In a street market"
+   ],
+   "correct": "On a rooftop",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "They played for 42 minutes on top of their company's headquarters at 3 Savile Row. The police came and told them to turn the volume down.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Beatles%27_rooftop_concert",
+    "title": "The Beatles' rooftop concert, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which musical instrument is the official emblem of the government of Ireland?",
+   "answers": [
+    "The fiddle",
+    "The harp",
+    "The bagpipes",
+    "The tin whistle"
+   ],
+   "correct": "The harp",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The harp has been a political symbol of Ireland for centuries. The large concert harp has seven pedals, which change the pitch of its strings.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Harp",
+    "title": "Harp, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Scott Joplin, who wrote \"The Entertainer,\" was called the king of which style of music?",
+   "answers": [
+    "Gospel",
+    "Swing",
+    "Ragtime",
+    "Country"
+   ],
+   "correct": "Ragtime",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Ragtime blended African American musical styles with European forms and melodies. Several of Joplin's pieces were used in the 1973 film The Sting.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Scott_Joplin",
+    "title": "Scott Joplin, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "By definition, what does a group do without when it sings a cappella?",
+   "answers": [
+    "A conductor",
+    "Harmony",
+    "Sheet music",
+    "Instruments"
+   ],
+   "correct": "Instruments",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The Italian phrase means in the style of the chapel. It was first used to tell Renaissance choral music apart from the newer Baroque style.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/A_cappella",
+    "title": "A cappella, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the long alphorn of the Swiss mountains traditionally made from?",
+   "answers": [
+    "Wood",
+    "Brass",
+    "Clay",
+    "Cow horn"
+   ],
+   "correct": "Wood",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "It is usually carved from pine or spruce. Herders once used it to send signals across the valleys from one high pasture to another.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Alphorn",
+    "title": "Alphorn, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does a metronome help a musician do?",
+   "answers": [
+    "Tune the strings",
+    "Keep a steady beat",
+    "Play more loudly",
+    "Read faster notes"
+   ],
+   "correct": "Keep a steady beat",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Johann Maelzel patented a wind-up metronome in 1815. His acquaintance Beethoven was the first notable composer to put metronome markings in his music.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Metronome",
+    "title": "Metronome, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The American bandleader John Philip Sousa was known as the king of what?",
+   "answers": [
+    "Waltzes",
+    "Ballads",
+    "Marches",
+    "Polkas"
+   ],
+   "correct": "Marches",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "His piece The Stars and Stripes Forever is the national march of the United States. The sousaphone, a kind of tuba for marching bands, was made at his request.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/John_Philip_Sousa",
+    "title": "John Philip Sousa, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Frédéric Chopin, famous for his piano music, came from which country?",
+   "answers": [
+    "Hungary",
+    "Poland",
+    "Austria",
+    "Belgium"
+   ],
+   "correct": "Poland",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Chopin was both a composer and a pianist. In his first Études, he explored what his own instrument could do.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fr%C3%A9d%C3%A9ric_Chopin",
+    "title": "Frédéric Chopin, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which insect's flight is imitated in a very fast piece by the Russian composer Rimsky-Korsakov?",
+   "answers": [
+    "The dragonfly",
+    "The mosquito",
+    "The butterfly",
+    "The bumblebee"
+   ],
+   "correct": "The bumblebee",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Flight of the Bumblebee comes from his opera The Tale of Tsar Saltan. A magic swan turns a prince into an insect so that he can fly to his father.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flight_of_the_Bumblebee",
+    "title": "Flight of the Bumblebee, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which singer recorded \"Candle in the Wind 1997,\" which has sold 33 million copies around the world?",
+   "answers": [
+    "Elton John",
+    "George Michael",
+    "Rod Stewart",
+    "Billy Joel"
+   ],
+   "correct": "Elton John",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "He and his songwriting partner Bernie Taupin made it as a tribute to Diana, Princess of Wales. Guinness World Records says it is regarded as the best-selling single since the American and British singles charts began in the 1950s.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.guinnessworldrecords.com/world-records/best-selling-single",
+    "title": "Best-selling single, Guinness World Records"
    },
    "ai_written": true
   }

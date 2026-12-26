@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Food trivia (hard)",
- "description": "101 hard questions about dishes, ingredients, cuisines, cooking terms. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "123 hard questions about dishes, ingredients, cuisines, cooking terms. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -75,7 +75,7 @@
    "correct": "Demi-glace",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "Reducing espagnole further, sometimes with wine, sherry or Madeira added, gives demi-glace.",
+   "explain": "Reducing espagnole further, sometimes with wine, sherry, or Madeira added, gives demi-glace.",
    "source": {
     "url": "https://noseychef.com/2018/12/11/the-five-mother-sauces/",
     "title": "The five mother sauces"
@@ -201,7 +201,7 @@
    "correct": "Melanoidins",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "The Maillard reaction produces brown pigments called melanoidins, which give roasted and baked foods their colour and savory flavours.",
+   "explain": "The Maillard reaction produces brown pigments called melanoidins, which give roasted and baked foods their color and savory flavors.",
    "source": {
     "url": "https://foodsciencetoolbox.substack.com/p/how-to-explain-the-maillard-reaction-the-science-behind-browning-aroma-and-flavor",
     "title": "How to Explain the Maillard Reaction"
@@ -354,9 +354,9 @@
    "ai_written": true
   },
   {
-   "question": "According to legend, nuns of which convent in Puebla created mole poblano to honour a visiting archbishop?",
+   "question": "According to a popular legend, a nun at which convent in Puebla invented mole poblano in the 17th century?",
    "answers": [
-    "Santa Clara",
+    "Santa Mónica",
     "San Jerónimo",
     "Santa Cruz",
     "Santa Rosa"
@@ -364,7 +364,7 @@
    "correct": "Santa Rosa",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "The story says a nun at the Santa Rosa convent made the sauce for Juan de Palafox, Viceroy of New Spain and Archbishop of Puebla. The origin is disputed.",
+   "explain": "The story says a nun at the Santa Rosa convent made the sauce for an important guest. Some tellings name Juan de Palafox, others the viceroy Tomás Antonio de la Serna. The true origin is disputed.",
    "source": {
     "url": "https://www.alimentarium.org/en/fact-sheet/mole",
     "title": "Mole - Alimentarium"
@@ -490,7 +490,7 @@
    "correct": "Rust",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "Rouille means 'rust', after the sauce's reddish colour.",
+   "explain": "Rouille means 'rust', after the sauce's reddish color.",
    "source": {
     "url": "https://perfectlyprovence.co/the-story-of-bouillabaisse-marseilles-seafood-delicacy-and-a-recipe/",
     "title": "The Story of Bouillabaisse - Perfectly Provence"
@@ -498,7 +498,7 @@
    "ai_written": true
   },
   {
-   "question": "Which French chef pioneered sous vide cooking at the Troisgros restaurant in the 1970s, combining vacuum sealing with low-temperature cooking?",
+   "question": "Which French chef pioneered sous vide cooking for the Troisgros restaurant in the 1970s?",
    "answers": [
     "Alain Ducasse",
     "Georges Pralus",
@@ -508,11 +508,11 @@
    "correct": "Georges Pralus",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "Georges Pralus pioneered cooking vacuum-sealed food at low temperature in the 1970s and is often called the father of sous vide.",
+   "explain": "In 1974 Georges Pralus found that foie gras cooked sealed under vacuum kept its look, lost less fat, and had a better texture. He is considered the father of modern sous vide.",
    "answerKind": "person",
    "source": {
-    "url": "https://blog.suvie.com/a-brief-history-of-sous-vide-2",
-    "title": "A Brief History of Sous Vide - Suvie"
+    "url": "https://en.wikipedia.org/wiki/Sous_vide",
+    "title": "Sous vide - Wikipedia"
    },
    "ai_written": true
   },
@@ -608,14 +608,14 @@
    "ai_written": true
   },
   {
-   "question": "Quanjude's roast-duck tradition uses non-smoky hardwood from which kind of tree to give a subtle fruity flavour?",
+   "question": "Quanjude's roast-duck tradition uses non-smoky hardwood from which kind of tree to give a subtle fruity flavor?",
    "answers": [
     "Mesquite and hickory",
     "Pine and cedar",
-    "Jujube, peach or pear",
+    "Jujube, peach, or pear",
     "Oak and walnut"
    ],
-   "correct": "Jujube, peach or pear",
+   "correct": "Jujube, peach, or pear",
    "difficulty": "hard",
    "category": "Food",
    "explain": "Quanjude's open-oven roasting uses non-smoky fruitwoods such as Chinese date (jujube), peach or pear.",
@@ -654,7 +654,7 @@
    "correct": "Kikunae Ikeda",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "Ikeda analysed kombu dashi, isolated the glutamate responsible for its flavour, and coined the word 'umami' in 1908.",
+   "explain": "Ikeda analyzed kombu dashi, isolated the glutamate responsible for its flavor, and coined the word 'umami' in 1908.",
    "answerKind": "person",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Kikunae_Ikeda",
@@ -717,7 +717,7 @@
    "ai_written": true
   },
   {
-   "question": "Which Neapolitan pizzaiolo is traditionally credited with creating pizza Margherita in 1889 in honour of a visiting queen?",
+   "question": "Which Neapolitan pizzaiolo is traditionally credited with creating pizza Margherita in 1889 in honor of a visiting queen?",
    "answers": [
     "Gennaro Lombardi",
     "Antonio Starita",
@@ -829,11 +829,11 @@
    "question": "What is the main force that puffs up pâte à choux, the dough for éclairs and cream puffs, as it bakes?",
    "answers": [
     "Carbon dioxide from baking powder",
-    "Expanding water vapour (steam)",
+    "Expanding water vapor (steam)",
     "Air whipped into beaten egg whites",
     "Wild yeast from a long fermentation"
    ],
-   "correct": "Expanding water vapour (steam)",
+   "correct": "Expanding water vapor (steam)",
    "difficulty": "hard",
    "category": "Food",
    "explain": "Choux relies on steam leavening. The water in the paste turns to steam in the hot oven and inflates the dough.",
@@ -890,7 +890,7 @@
    "correct": "Tamarind",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "Worcestershire sauce is built on vinegar, anchovies and tamarind, among other ingredients. The tamarind gives it a fruity tartness.",
+   "explain": "Worcestershire sauce is built on vinegar, anchovies, and tamarind, among other ingredients. The tamarind gives it a fruity tartness.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Worcestershire_sauce",
     "title": "Worcestershire sauce"
@@ -898,7 +898,7 @@
    "ai_written": true
   },
   {
-   "question": "Which mould, known in Japan as kōji-kin, is the fermentation workhorse behind sake, miso and soy sauce?",
+   "question": "Which mold, known in Japan as kōji-kin, is the fermentation workhorse behind sake, miso, and soy sauce?",
    "answers": [
     "Rhizopus oligosporus",
     "Penicillium camemberti",
@@ -908,7 +908,7 @@
    "correct": "Aspergillus oryzae",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "Aspergillus oryzae is the kōji mould used to make sake, miso, soy sauce and other traditional Japanese foods. Its enzymes break down starches and proteins.",
+   "explain": "Aspergillus oryzae is the kōji mold used to make sake, miso, soy sauce, and other traditional Japanese foods. Its enzymes break down starches and proteins.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Aspergillus_oryzae",
     "title": "Aspergillus oryzae"
@@ -1042,7 +1042,7 @@
    "ai_written": true
   },
   {
-   "question": "The Strecker degradation, important in food flavour, converts an α-amino acid into which type of compound?",
+   "question": "The Strecker degradation, important in food flavor, converts an α-amino acid into which type of compound?",
    "answers": [
     "Ketone",
     "Aldehyde",
@@ -1150,7 +1150,7 @@
    "ai_written": true
   },
   {
-   "question": "Which mould is sometimes used instead of Aspergillus oryzae to make koji for soy sauce and miso?",
+   "question": "Which mold is sometimes used instead of Aspergillus oryzae to make koji for soy sauce and miso?",
    "answers": [
     "Aspergillus niger",
     "Aspergillus sojae",
@@ -1168,7 +1168,7 @@
    "ai_written": true
   },
   {
-   "question": "What Japanese term, meaning 'national fungus', was applied to the kōji mould by a Tohoku University scientist?",
+   "question": "What Japanese term, meaning 'national fungus', was applied to the kōji mold by a Tohoku University scientist?",
    "answers": [
     "Kōjikin",
     "Kabi",
@@ -1178,7 +1178,7 @@
    "correct": "Kokkin",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "Eiji Ichishima called the kōji fungus kokkin because it is so central to sake, miso, soy sauce and other foods.",
+   "explain": "Eiji Ichishima called the kōji fungus kokkin because it is so central to sake, miso, soy sauce, and other foods.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Aspergillus_oryzae",
     "title": "Aspergillus oryzae"
@@ -1276,7 +1276,7 @@
    "ai_written": true
   },
   {
-   "question": "Tunisia's qâlat daqqa blend uses cloves, nutmeg, cinnamon, peppercorns and which West African spice?",
+   "question": "Tunisia's qâlat daqqa blend uses cloves, nutmeg, cinnamon, peppercorns, and which West African spice?",
    "answers": [
     "Ajwain",
     "Nigella",
@@ -1286,7 +1286,7 @@
    "correct": "Grains of paradise",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "Qâlat daqqa combines cloves, nutmeg, cinnamon, peppercorns and grains of paradise.",
+   "explain": "Qâlat daqqa combines cloves, nutmeg, cinnamon, peppercorns, and grains of paradise.",
    "source": {
     "url": "https://en.m.wikipedia.org/wiki/Outline_of_herbs_and_spices",
     "title": "Outline of herbs and spices"
@@ -1296,15 +1296,15 @@
   {
    "question": "In Bengal, the garam masala blend (gorom moshla) is typically made from which three spices only?",
    "answers": [
-    "Cumin, coriander and pepper",
-    "Cardamom, cinnamon and clove",
-    "Mace, nutmeg and cassia",
-    "Star anise, fennel and clove"
+    "Cumin, coriander, and pepper",
+    "Cardamom, cinnamon, and clove",
+    "Mace, nutmeg, and cassia",
+    "Star anise, fennel, and clove"
    ],
-   "correct": "Cardamom, cinnamon and clove",
+   "correct": "Cardamom, cinnamon, and clove",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "The Bengali blend is typically only cardamom, cinnamon and clove, unlike the longer blends elsewhere.",
+   "explain": "The Bengali blend is typically only cardamom, cinnamon, and clove, unlike the longer blends elsewhere.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Garam_masala",
     "title": "Garam masala"
@@ -1384,7 +1384,7 @@
    "ai_written": true
   },
   {
-   "question": "Which of the five domesticated Capsicum species is the one with purple flowers, hairy leaves and black seeds?",
+   "question": "Which of the five domesticated Capsicum species is the one with purple flowers, hairy leaves, and black seeds?",
    "answers": [
     "Capsicum baccatum",
     "Capsicum pubescens",
@@ -1412,7 +1412,7 @@
    "correct": "Capsicum frutescens",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "Tabasco, malagueta and peri-peri peppers are C. frutescens. The species name refers to the plant's bushy growth habit.",
+   "explain": "Tabasco, malagueta, and peri-peri peppers are C. frutescens. The species name refers to the plant's bushy growth habit.",
    "source": {
     "url": "https://pepperscale.com/genus-capsicum/",
     "title": "Genus Capsicum: The Classification Of Peppers"
@@ -1448,7 +1448,7 @@
    "correct": "Joseph Harding",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "Joseph Harding standardised modern Cheddar-making and introduced the revolving breaker, which saved a lot of manual effort. His sons took the method to Australia and New Zealand.",
+   "explain": "Joseph Harding standardized modern Cheddar-making and introduced the revolving breaker, which saved a lot of manual effort. His sons took the method to Australia and New Zealand.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Joseph_Harding",
     "title": "Joseph Harding"
@@ -1520,7 +1520,7 @@
    "correct": "Albufera",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "Paella valenciana comes from the rice-growing farmland around the Albufera lagoon, where cooks used local rice, beans, snails and rabbit.",
+   "explain": "Paella valenciana comes from the rice-growing farmland around the Albufera lagoon, where cooks used local rice, beans, snails, and rabbit.",
    "source": {
     "url": "https://trydishcraft.com/recipe/classic_paella-valenciana",
     "title": "Paella Valenciana"
@@ -1538,7 +1538,7 @@
    "correct": "The concentrated seasoning base placed in the bowl before the broth",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "Tare is the concentrated seasoning (soy sauce, salt or miso) added to the bowl before the broth. Shoyu, shio and miso ramen are named for their tare, while tonkotsu names a broth.",
+   "explain": "Tare is the concentrated seasoning (soy sauce, salt, or miso) added to the bowl before the broth. Shoyu, shio, and miso ramen are named for their tare, while tonkotsu names a broth.",
    "source": {
     "url": "https://japanvacation.org/a-travelers-guide-to-ramen-types-shoyu-miso-tonkotsu-more/",
     "title": "A Traveler's Guide to Ramen Types: Shoyu, Miso, Tonkotsu & More"
@@ -1672,7 +1672,7 @@
    "ai_written": true
   },
   {
-   "question": "Who, in 1905 at Tokyo Imperial University, first described and illustrated Rhizopus oligosporus, the main tempeh mould?",
+   "question": "Who, in 1905 at Tokyo Imperial University, first described and illustrated Rhizopus oligosporus, the main tempeh mold?",
    "answers": [
     "Kendo Saito",
     "Clifford Hesseltine",
@@ -1682,7 +1682,7 @@
    "correct": "Kendo Saito",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "Kendo Saito, a plant physiology professor at Tokyo Imperial University, described the mould in 1905. Later researchers such as Boedijn and Ko confirmed it as the main tempeh organism.",
+   "explain": "Kendo Saito, a plant physiology professor at Tokyo Imperial University, described the mold in 1905. Later researchers such as Boedijn and Ko confirmed it as the main tempeh organism.",
    "source": {
     "url": "https://www.soyinfocenter.com/HSS/tempeh1.php",
     "title": "History of Tempeh - page 1"
@@ -1700,7 +1700,7 @@
    "correct": "Rhizopus oryzae",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "Tempeh is fermented with Rhizopus oligosporus or Rhizopus oryzae. Aspergillus oryzae is the koji mould, which belongs to a different genus.",
+   "explain": "Tempeh is fermented with Rhizopus oligosporus or Rhizopus oryzae. Aspergillus oryzae is the koji mold, which belongs to a different genus.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Tempeh",
     "title": "Tempeh"
@@ -1710,15 +1710,15 @@
   {
    "question": "In making Parma ham, what is the sugnatura applied by hand in about the seventh month?",
    "answers": [
-    "A paste of pork fat, salt and pepper",
+    "A paste of pork fat, salt, and pepper",
     "A brine of sea salt and white wine",
     "A coat of fine ash and rice husks",
-    "A rub of juniper, garlic and bay"
+    "A rub of juniper, garlic, and bay"
    ],
-   "correct": "A paste of pork fat, salt and pepper",
+   "correct": "A paste of pork fat, salt, and pepper",
    "difficulty": "hard",
    "category": "Food",
-   "explain": "Sugnatura is a mixture of pork fat, salt and pepper smeared on the exposed muscle of the ham. It stops the surface from drying too fast.",
+   "explain": "Sugnatura is a mixture of pork fat, salt, and pepper smeared on the exposed muscle of the ham. It stops the surface from drying too fast.",
    "source": {
     "url": "https://www.emiliadelizia.com/parma-ham/",
     "title": "How Parma ham is made and where to visit the producers"
@@ -1816,7 +1816,7 @@
    "ai_written": true
   },
   {
-   "question": "Which domesticated Capsicum species is most reliably recognised by yellow or green spots on its corolla?",
+   "question": "Which domesticated Capsicum species is most reliably recognized by yellow or green spots on its corolla?",
    "answers": [
     "Capsicum annuum",
     "Capsicum chinense",
@@ -1830,6 +1830,403 @@
    "source": {
     "url": "https://wikipepper.org/articles/pepper-plant-taxonomy-guide",
     "title": "Pepper Plant Taxonomy: Capsicum Species Classification"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The aromatic resin called mastic is collected as hardened \"tears\" from cuts in a shrub's bark. Which Greek island is famous for cultivating it?",
+   "answers": [
+    "Lesbos",
+    "Chios",
+    "Naxos",
+    "Samos"
+   ],
+   "correct": "Chios",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Before the cutting begins, the ground around each shrub is swept and leveled so that the fallen resin can be gathered easily.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/know-how-of-cultivating-mastic-on-the-island-of-chios-00993",
+    "title": "Know-how of cultivating mastic on the island of Chios (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At weddings in Turkey, which dish is cooked overnight in huge cauldrons and then beaten with wooden mallets by the strongest young people of the village?",
+   "answers": [
+    "Güveç",
+    "Aşure",
+    "Keşkek",
+    "Menemen"
+   ],
+   "correct": "Keşkek",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Keşkek is a stew of wheat and meat. A drum and a reed pipe are played while the wheat is carried to the mortar to be hulled.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/ceremonial-keskek-tradition-00388",
+    "title": "Ceremonial Keşkek tradition (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In southern Morocco, visitors are welcomed with a creamy spread called amlou. It is made from argan oil, honey, and which nut?",
+   "answers": [
+    "Walnuts",
+    "Pistachios",
+    "Hazelnuts",
+    "Almonds"
+   ],
+   "correct": "Almonds",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Amlou is offered with bread and mint tea. The skill of making argan oil passes from mother to daughter.",
+   "source": {
+    "url": "https://www.fondazioneslowfood.com/en/slow-food-presidia/argan-oil/",
+    "title": "Argan Oil (Slow Food Foundation)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Pineapples grow unwanted seeds if their flowers are pollinated. Which creatures does Hawaii keep out for this reason?",
+   "answers": [
+    "Fruit bats",
+    "Honeybees",
+    "Hummingbirds",
+    "Hawk moths"
+   ],
+   "correct": "Hummingbirds",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Hummingbirds are the main pollinators of the pineapple, which comes from South America.",
+   "source": {
+    "url": "https://www.hort.purdue.edu/newcrop/morton/pineapple.html",
+    "title": "Pineapple (Purdue University, Fruits of Warm Climates)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Jamaican Christmas drink called sorrel is made by steeping ginger with which part of a plant?",
+   "answers": [
+    "The red calyces of a hibiscus",
+    "The sour leaves of a dock",
+    "The ripe berries of a holly",
+    "The dried bark of a laurel"
+   ],
+   "correct": "The red calyces of a hibiscus",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The plant is also known as roselle. The drink steeps overnight, is served cold, and often has rum added.",
+   "source": {
+    "url": "https://www.hort.purdue.edu/newcrop/morton/roselle.html",
+    "title": "Roselle (Purdue University, Fruits of Warm Climates)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1750 the writer Griffith Hughes described the \"forbidden fruit\" of Barbados. By what name do we know it today?",
+   "answers": [
+    "Soursop",
+    "Star fruit",
+    "Guava",
+    "Grapefruit"
+   ],
+   "correct": "Grapefruit",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "It is thought to be an accidental hybrid between the pummelo and the orange. Its botanical name, Citrus paradisi, still hints at paradise.",
+   "source": {
+    "url": "https://www.hort.purdue.edu/newcrop/morton/grapefruit.html",
+    "title": "Grapefruit (Purdue University, Fruits of Warm Climates)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Portuguese traders planted cashew trees along the coast of India in the 16th century. What did they want the trees for?",
+   "answers": [
+    "To give timber for ships",
+    "To hold the soil in place",
+    "To feed plantation workers",
+    "To shade pepper vines"
+   ],
+   "correct": "To hold the soil in place",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The trees were meant only to stop erosion on the coast. In Goa, the juicy cashew apple is now crushed to make a liquor called feni.",
+   "source": {
+    "url": "https://www.hort.purdue.edu/newcrop/morton/cashew_apple.html",
+    "title": "Cashew Apple (Purdue University, Fruits of Warm Climates)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name \"tamarillo\" was made up in New Zealand in the 1960s to help sell which fruit?",
+   "answers": [
+    "The ground cherry",
+    "The prickly pear",
+    "The tree tomato",
+    "The custard apple"
+   ],
+   "correct": "The tree tomato",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Growers feared that the old name was hurting sales abroad. The fruit is native to the Andes and belongs to the same plant family as the tomato.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tamarillo",
+    "title": "Tamarillo (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The sour spice anardana, used in the cooking of northern India, is made by drying part of which fruit?",
+   "answers": [
+    "Pomegranate",
+    "Green mango",
+    "Tamarind",
+    "Barberry"
+   ],
+   "correct": "Pomegranate",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The juicy sacs of wild pomegranates are dried in the sun for 10 to 15 days. Pomegranate juice is also the source of grenadine.",
+   "source": {
+    "url": "https://www.hort.purdue.edu/newcrop/morton/pomegranate.html",
+    "title": "Pomegranate (Purdue University, Fruits of Warm Climates)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The etrog is a citron used in the Jewish Feast of Tabernacles. To be accepted for the ritual, it must come from a tree that has never been what?",
+   "answers": [
+    "Pruned",
+    "Transplanted",
+    "Fertilized",
+    "Grafted"
+   ],
+   "correct": "Grafted",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "For centuries, the area around Salerno in Italy supplied citrons to Jewish communities in Italy, France, and Germany.",
+   "source": {
+    "url": "https://www.hort.purdue.edu/newcrop/morton/citron.html",
+    "title": "Citron (Purdue University, Fruits of Warm Climates)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "California's Medjool dates began with 11 offshoots brought in 1927 from the oases of which country?",
+   "answers": [
+    "Iraq",
+    "Morocco",
+    "Egypt",
+    "Oman"
+   ],
+   "correct": "Morocco",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The offshoots came from the oases of Bou Denib. A disease called Bayoud has done great harm to the date palms of Morocco and Algeria.",
+   "source": {
+    "url": "https://www.hort.purdue.edu/newcrop/morton/date.html",
+    "title": "Date (Purdue University, Fruits of Warm Climates)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Cape gooseberry was named after an early home at the Cape of Good Hope. To which part of the world is the plant actually native?",
+   "answers": [
+    "Eastern Australia",
+    "Southern India",
+    "Western South America",
+    "The Mediterranean coast"
+   ],
+   "correct": "Western South America",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "It is reported to be native to Peru and Chile. The fruit grows inside a papery husk that is bitter and cannot be eaten.",
+   "source": {
+    "url": "https://www.hort.purdue.edu/newcrop/morton/cape_gooseberry.html",
+    "title": "Cape Gooseberry (Purdue University, Fruits of Warm Climates)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A medlar is hard and sour even when it is ripe. What has to happen before people enjoy eating it raw?",
+   "answers": [
+    "It is soaked in brine",
+    "It is left to go soft and brown",
+    "It is dried in full sun",
+    "It is buried in warm ashes"
+   ],
+   "correct": "It is left to go soft and brown",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "This softening is called bletting, and it happens after frost or in storage. It lowers the acids and tannins and raises the sugar.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mespilus_germanica",
+    "title": "Mespilus germanica (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Ethiopian staple kocho is made by pounding and fermenting parts of which plant?",
+   "answers": [
+    "Cassava",
+    "Sorghum",
+    "Taro",
+    "Enset"
+   ],
+   "correct": "Enset",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Enset is often called the false banana. Its own fruit cannot be eaten, but the pounded trunk and flower stalk feed many people.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ensete_ventricosum",
+    "title": "Ensete ventricosum (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Andes, potatoes left out in the freezing night air are turned into long-lasting chuño. How is the water traditionally squeezed out of them?",
+   "answers": [
+    "By hanging them in nets",
+    "By stomping on them",
+    "By rolling logs over them",
+    "By twisting them in cloth"
+   ],
+   "correct": "By stomping on them",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The stomping also loosens the skins. Dried chuño is light and can keep for years, which made it a useful food for Inca soldiers on the march.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Chu%C3%B1o",
+    "title": "Chuño (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The milkmaid Anne Hov is credited with creating Norway's modern brown cheese in 1863. What did she add to the whey as it boiled down?",
+   "answers": [
+    "Honey",
+    "Molasses",
+    "Cream",
+    "Barley malt"
+   ],
+   "correct": "Cream",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The brown color comes from hours of boiling, which turns the milk sugars into caramel. She later added goat's milk for a stronger taste.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Brunost",
+    "title": "Brunost (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Salep, a flour that thickens Turkish ice cream and a hot winter drink, is ground from the tubers of which wild plants?",
+   "answers": [
+    "Orchids",
+    "Irises",
+    "Tulips",
+    "Cyclamens"
+   ],
+   "correct": "Orchids",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Salep became so popular that wild plants grew scarce, and Turkey made it illegal to export the real thing. In England, a drink called saloop was once a cheap stand-in for tea and coffee.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Salep",
+    "title": "Salep (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The chewy Filipino dessert nata de coco was invented in 1949 as an alternative to a similar jelly made from which fruit?",
+   "answers": [
+    "Jackfruit",
+    "Papaya",
+    "Banana",
+    "Pineapple"
+   ],
+   "correct": "Pineapple",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The chemist Teódula Kalaw África invented it. The gel is made by bacteria that ferment coconut water.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nata_de_coco",
+    "title": "Nata de coco (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which businessman paid to print his own cookbook in Florence in 1891, only for it to become the \"bible\" of Italian home cooking?",
+   "answers": [
+    "Vincenzo Corrado",
+    "Ippolito Cavalcanti",
+    "Pellegrino Artusi",
+    "Francesco Leonardi"
+   ],
+   "correct": "Pellegrino Artusi",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "No publisher would take the book, and it sold only about a thousand copies in its first four years. It gathered recipes from the regions of Italy and helped shape a national cuisine.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pellegrino_Artusi",
+    "title": "Pellegrino Artusi (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which ancient city grew rich on silphium, a lost seasoning prized by Greek and Roman cooks, and put the plant on its coins?",
+   "answers": [
+    "Carthage",
+    "Cyrene",
+    "Syracuse",
+    "Ephesus"
+   ],
+   "correct": "Cyrene",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Cyrene stood in what is now eastern Libya. Pliny wrote that the last known stalk found there was given to the emperor Nero as a curiosity.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Silphium_(antiquity)",
+    "title": "Silphium (antiquity) (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The modern garden strawberry was bred in France in the 1750s from two wild species. One came from eastern North America. Where did the other come from?",
+   "answers": [
+    "Japan",
+    "Siberia",
+    "Chile",
+    "Turkey"
+   ],
+   "correct": "Chile",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Amédée-François Frézier carried the second species to Europe in 1714. The cross between the two was first bred in Brittany.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Garden_strawberry",
+    "title": "Garden strawberry (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1860s Ceylon, now Sri Lanka, was a land of coffee estates. Why did it turn to growing tea instead?",
+   "answers": [
+    "Britain put a heavy tax on coffee",
+    "A fungus ruined the coffee plants",
+    "Floods washed away the coffee hills",
+    "Brazil bought up the coffee estates"
+   ],
+   "correct": "A fungus ruined the coffee plants",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The disease, called coffee leaf rust, was reported in the island's main coffee regions in 1867. By 1890 the coffee industry there was nearly destroyed.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hemileia_vastatrix",
+    "title": "Hemileia vastatrix (Wikipedia)"
    },
    "ai_written": true
   }

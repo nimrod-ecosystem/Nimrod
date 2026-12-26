@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Art trivia (hard)",
- "description": "99 hard questions about visual art: painters, sculptors, famous works, movements, techniques, museums. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "123 hard questions about visual art: painters, sculptors, famous works, movements, techniques, museums. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -21,7 +21,7 @@
    "correct": "Chromoluminarism",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "Seurat devised both pointillism and chromoluminarism, his colour-and-light approach to painting. The other terms name different movements or techniques.",
+   "explain": "Seurat devised both pointillism and chromoluminarism, his color-and-light approach to painting. The other terms name different movements or techniques.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Georges_Seurat",
     "title": "Georges Seurat"
@@ -66,7 +66,7 @@
    "ai_written": true
   },
   {
-   "question": "In which year did the Prado's catalogue first list Velázquez's painting under the title Las Meninas?",
+   "question": "In which year did the Prado's catalog first list Velázquez's painting under the title Las Meninas?",
    "answers": [
     "1798",
     "1852",
@@ -76,7 +76,7 @@
    "correct": "1843",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "The work entered the Prado when it was founded in 1819, but the museum's catalogue only listed it as Las Meninas for the first time in 1843.",
+   "explain": "The work entered the Prado when it was founded in 1819, but the museum's catalog only listed it as Las Meninas for the first time in 1843.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Las_Meninas",
     "title": "Las Meninas"
@@ -103,7 +103,7 @@
    "ai_written": true
   },
   {
-   "question": "Which royal child stands at the centre of Velázquez's Las Meninas, surrounded by her entourage?",
+   "question": "Which royal child stands at the center of Velázquez's Las Meninas, surrounded by her entourage?",
    "answers": [
     "Infanta Maria Theresa",
     "Infanta Margaret Theresa",
@@ -159,20 +159,20 @@
    "ai_written": true
   },
   {
-   "question": "A maharaja bought three Bird in Space sculptures for a building he asked Brancusi to design in honour of his deceased first wife. What was it to be?",
+   "question": "In the 1930s Brancusi planned a temple in India for the Maharaja of Indore, who owned three of his Bird in Space sculptures. What was it to be called?",
    "answers": [
-    "A Temple of Silence",
-    "A Temple of Light",
-    "A Temple of Memory",
-    "A Temple of Love"
+    "The Temple of Silence",
+    "The Temple of Light",
+    "The Temple of Victory",
+    "The Temple of Deliverance"
    ],
-   "correct": "A Temple of Love",
+   "correct": "The Temple of Deliverance",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "The Norton Simon Museum says the maharaja asked Brancusi to design a Temple of Love and bought three Bird in Space pieces to be shown in it.",
+   "explain": "Brancusi traveled to India to work on the Temple of Deliverance, a place for meditation, but the maharaja was away and it was never built.",
    "source": {
-    "url": "https://www.nortonsimon.org/learn/adults/impressions/brancusis-bird-in-space-soars-again",
-    "title": "Brancusi's \"Bird in Space\" Soars Again - Norton Simon Museum"
+    "url": "https://en.wikipedia.org/wiki/Constantin_Br%C3%A2ncu%C8%99i",
+    "title": "Constantin Brâncuși - Wikipedia"
    },
    "ai_written": true
   },
@@ -305,7 +305,7 @@
    "ai_written": true
   },
   {
-   "question": "Who took the photograph of Duchamp's original Fountain that is the only known photographic record of the lost work?",
+   "question": "Who took the photograph of Duchamp's original Fountain that was published in The Blind Man in 1917?",
    "answers": [
     "Man Ray",
     "Edward Steichen",
@@ -315,7 +315,7 @@
    "correct": "Alfred Stieglitz",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "Stieglitz's photograph of the original readymade, published in The Blind Man No. 2, is the only known photographic record of it.",
+   "explain": "Stieglitz photographed the original readymade, which was soon lost, and the picture ran in The Blind Man No. 2 in 1917.",
    "answerKind": "person",
    "source": {
     "url": "https://nsuartmuseum.org/exhibition/some-aesthetic-decisions-centenary-celebration-of-marcel-duchamps-fountain/",
@@ -461,7 +461,7 @@
    "correct": "2 guilders 30 cents",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "It sold for just 2 guilders and 30 cents in 1881, because it was not yet recognised as a Vermeer.",
+   "explain": "It sold for just 2 guilders and 30 cents in 1881, because it was not yet recognized as a Vermeer.",
    "source": {
     "url": "https://news.artnet.com/art-world/vermeers-iconic-girl-with-a-pearl-earring-2498802",
     "title": "The Secrets of Vermeer's Iconic 'Girl With a Pearl Earring' - Artnet News"
@@ -479,7 +479,7 @@
    "correct": "Tronie",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "Wikipedia classifies Girl with a Pearl Earring as a tronie, a type of Dutch picture of a face or character rather than a standard commissioned portrait. The other terms name still-life, militia-group and peasant-fair genres.",
+   "explain": "Wikipedia classifies Girl with a Pearl Earring as a tronie, a type of Dutch picture of a face or character rather than a standard commissioned portrait. The other terms name still-life, militia-group, and peasant-fair genres.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Girl_with_a_Pearl_Earring",
     "title": "Girl with a Pearl Earring"
@@ -561,7 +561,7 @@
    "ai_written": true
   },
   {
-   "question": "Who compiled the catalogue for the 1874 exhibition, asked Monet for a title for his harbour picture, and added the word Sunrise?",
+   "question": "Who compiled the catalog for the 1874 exhibition, asked Monet for a title for his harbor picture, and added the word Sunrise?",
    "answers": [
     "Eugène Manet, brother of Édouard",
     "Edmond Renoir, brother of Auguste",
@@ -571,7 +571,7 @@
    "correct": "Edmond Renoir, brother of Auguste",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "Edmond Renoir was compiling the catalogue. Monet told him to put Impression, and Edmond added Sunrise.",
+   "explain": "Edmond Renoir was compiling the catalog. Monet told him to put Impression, and Edmond added Sunrise.",
    "answerKind": "person",
    "source": {
     "url": "https://www.coolstoriesabout.art/p/impression-sunrise-how-monet-named",
@@ -728,20 +728,20 @@
    "ai_written": true
   },
   {
-   "question": "According to the Prado, for which palace was Bosch's Garden of Earthly Delights likely intended by the man who commissioned it?",
+   "question": "In which city was Bosch's Garden of Earthly Delights first recorded in 1517, hanging in the palace of the Counts of Nassau?",
    "answers": [
-    "The Prinsenhof in Delft",
-    "The Coudenberg Palace",
-    "The Gravensteen in Ghent",
-    "The Palace of Binche"
+    "Breda",
+    "Ghent",
+    "Brussels",
+    "Mechelen"
    ],
-   "correct": "The Coudenberg Palace",
+   "correct": "Brussels",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "The Prado concludes that Engelbert commissioned the triptych in the 1490s and probably intended it for the Coudenberg Palace.",
+   "explain": "Antonio de Beatis, an Italian canon, described the triptych in 1517 in the Nassau family's town palace in Brussels, a year after Bosch died.",
    "source": {
-    "url": "https://www.museodelprado.es/en/the-collection/art-work/the-garden-of-earthly-delights-triptych/02388242-6d6a-4e9e-a992-e1311eab3609",
-    "title": "The Garden of Earthly Delights Triptych - Museo Nacional del Prado"
+    "url": "https://en.wikipedia.org/wiki/The_Garden_of_Earthly_Delights",
+    "title": "The Garden of Earthly Delights - Wikipedia"
    },
    "ai_written": true
   },
@@ -861,12 +861,12 @@
     "A Cubist portrait of a seated woman",
     "A landscape in a Fauvist palette",
     "A figurative icon of the Virgin Mary",
-    "A multicoloured Suprematist composition"
+    "A multicolored Suprematist composition"
    ],
-   "correct": "A multicoloured Suprematist composition",
+   "correct": "A multicolored Suprematist composition",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "Tate notes that although Malevich declared Black Square the first Suprematist painting, X-rays show a multicoloured Suprematist composition underneath.",
+   "explain": "Tate notes that although Malevich declared Black Square the first Suprematist painting, X-rays show a multicolored Suprematist composition underneath.",
    "source": {
     "url": "https://www.tate.org.uk/art/artists/kazimir-malevich-1561/five-ways-look-malevichs-black-square",
     "title": "Five ways to look at Malevich's Black Square - Tate"
@@ -1094,7 +1094,7 @@
    "ai_written": true
   },
   {
-   "question": "Which artist echoed Hokusai's pairing of open sea, falling foam and a far mountain in The Sea off Satta in Suruga Province?",
+   "question": "Which artist echoed Hokusai's pairing of open sea, falling foam, and a far mountain in The Sea off Satta in Suruga Province?",
    "answers": [
     "Kitagawa Utamaro",
     "Utagawa Kuniyoshi",
@@ -1131,7 +1131,7 @@
    "ai_written": true
   },
   {
-   "question": "The Kiss was first shown, still unfinished, at which 1908 exhibition organised by Klimt's circle after leaving the Secession?",
+   "question": "The Kiss was first shown, still unfinished, at which 1908 exhibition organized by Klimt's circle after leaving the Secession?",
    "answers": [
     "The Hagenbund exhibition",
     "The Kunstschau",
@@ -1141,7 +1141,7 @@
    "correct": "The Kunstschau",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "Klimt and his circle organised the 1908 Kunstschau after leaving the Secession, and the painting appeared there.",
+   "explain": "Klimt and his circle organized the 1908 Kunstschau after leaving the Secession, and the painting appeared there.",
    "source": {
     "url": "https://academiaaesthetics.com/art/the-kiss-klimt",
     "title": "The Kiss (Klimt) – Academia Aesthetics"
@@ -1167,7 +1167,7 @@
    "ai_written": true
   },
   {
-   "question": "Which Italian city's Byzantine mosaics, studied by Klimt in 1903, helped inspire his gold-leaf manner?",
+   "question": "In which Italian city did Klimt see the Byzantine mosaics of the Church of San Vitale in 1903, helping inspire his gold-leaf manner?",
    "answers": [
     "Venice",
     "Palermo",
@@ -1177,10 +1177,10 @@
    "correct": "Ravenna",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "Klimt's use of real gold leaf is linked to the Byzantine mosaics he studied at Ravenna in 1903.",
+   "explain": "Klimt saw the golden mosaics of San Vitale in Ravenna on a 1903 trip to Italy, and went on to use gold and silver leaf freely in his own work.",
    "source": {
-    "url": "https://www.artvestige.com/paintings/the-kiss-gustav-klimt",
-    "title": "The Kiss by Gustav Klimt – Artvestige"
+    "url": "https://en.wikipedia.org/wiki/The_Kiss_(Klimt)",
+    "title": "The Kiss (Klimt) – Wikipedia"
    },
    "ai_written": true
   },
@@ -1231,7 +1231,7 @@
    "correct": "Donato Bramante",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "Julius II's favoured architect Bramante proposed an aerial scaffold hung by ropes, which Michelangelo rejected.",
+   "explain": "Julius II's favored architect Bramante proposed an aerial scaffold hung by ropes, which Michelangelo rejected.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Sistine_Chapel",
     "title": "Sistine Chapel – Wikipedia"
@@ -1445,7 +1445,7 @@
    "ai_written": true
   },
   {
-   "question": "Who are the half-length figures in the theatre-box reliefs on either side of the altar in the Cornaro Chapel?",
+   "question": "Who are the half-length figures in the theater-box reliefs on either side of the altar in the Cornaro Chapel?",
    "answers": [
     "Carmelite saints",
     "Members of the Cornaro family",
@@ -1554,7 +1554,7 @@
    "ai_written": true
   },
   {
-   "question": "Who is the ensign carrying the company's colours behind the captain and lieutenant in The Night Watch?",
+   "question": "Who is the ensign carrying the company's colors behind the captain and lieutenant in The Night Watch?",
    "answers": [
     "Reijnier Engelen",
     "Jan Visscher Cornelissen",
@@ -1564,7 +1564,7 @@
    "correct": "Jan Visscher Cornelissen",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "Behind the captain and lieutenant, the colours are carried by the ensign, Jan Visscher Cornelissen.",
+   "explain": "Behind the captain and lieutenant, the colors are carried by the ensign, Jan Visscher Cornelissen.",
    "source": {
     "url": "https://www.wikiwand.com/en/The_Night_Watch",
     "title": "The Night Watch – Wikiwand"
@@ -1583,7 +1583,7 @@
    "correct": "Rückenfigur",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "The Rückenfigur, a figure seen from behind, was a Friedrich favourite and this is its most famous example.",
+   "explain": "The Rückenfigur, a figure seen from behind, was a Friedrich favorite and this is its most famous example.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Wanderer_above_the_Sea_of_Fog",
     "title": "Wanderer above the Sea of Fog – Wikipedia"
@@ -1737,7 +1737,7 @@
    "ai_written": true
   },
   {
-   "question": "Which cousin of Lorenzo the Magnificent is credited by the Uffizi with commissioning Botticelli's Birth of Venus?",
+   "question": "A 1499 inventory records Botticelli's Primavera hanging in the Florence palace of which cousin of Lorenzo the Magnificent?",
    "answers": [
     "Piero de' Medici",
     "Giuliano de' Medici",
@@ -1747,10 +1747,10 @@
    "correct": "Lorenzo di Pierfrancesco de' Medici",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "The Uffizi's account says the painting was commissioned by Lorenzo di Pierfrancesco de' Medici.",
+   "explain": "The inventory, published in 1975, places Primavera in the city palace of Lorenzo di Pierfrancesco de' Medici and his brother Giovanni.",
    "source": {
-    "url": "https://artsandculture.google.com/asset/the-birth-of-venus-sandro-botticelli/MQEeq50LABEBVg?hl=en",
-    "title": "The Birth of Venus – Google Arts & Culture (Uffizi)"
+    "url": "https://en.wikipedia.org/wiki/Primavera_(Botticelli)",
+    "title": "Primavera (Botticelli) – Wikipedia"
    },
    "answerKind": "person",
    "ai_written": true
@@ -1775,7 +1775,7 @@
    "ai_written": true
   },
   {
-   "question": "Unusually for its time, the Birth of Venus was painted in tempera on what support?",
+   "question": "Unlike his Primavera, Botticelli's Birth of Venus was painted in tempera on what support?",
    "answers": [
     "Poplar panel",
     "Copper plate",
@@ -1785,10 +1785,10 @@
    "correct": "Canvas",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "It is thin egg tempera on canvas, fairly unusual in Florence, where wooden panel was still standard.",
+   "explain": "Primavera is on wood, but the Birth of Venus is on canvas, which the Uffizi says was widely used in the 15th century for decorative works for noble houses.",
    "source": {
-    "url": "https://artsandculture.google.com/asset/the-birth-of-venus-sandro-botticelli/MQEeq50LABEBVg?hl=en",
-    "title": "The Birth of Venus – Google Arts & Culture (Uffizi)"
+    "url": "https://www.uffizi.it/en/artworks/birth-of-venus",
+    "title": "Birth of Venus – The Uffizi"
    },
    "ai_written": true
   },
@@ -1825,6 +1825,442 @@
    "source": {
     "url": "https://artsandculture.google.com/asset/the-birth-of-venus-sandro-botticelli/MQEeq50LABEBVg?hl=en",
     "title": "The Birth of Venus – Google Arts & Culture (Uffizi)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Anna Atkins's self-published work of 1843 was the first book illustrated with photographs. What did its pictures show?",
+   "answers": [
+    "British seaweeds",
+    "Alpine flowers",
+    "Tropical butterflies",
+    "Egyptian ruins"
+   ],
+   "correct": "British seaweeds",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The book was called Photographs of British Algae. She laid each specimen on treated paper in the light, which left a white shape on a blue background.",
+   "source": {
+    "url": "https://www.nhm.ac.uk/discover/anna-atkins-cyanotypes-the-first-book-of-photographs.html",
+    "title": "Anna Atkins's cyanotypes: the first book of photographs, Natural History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which scientist, a friend of Anna Atkins's family, developed the blue cyanotype process that she used for her pictures?",
+   "answers": [
+    "Michael Faraday",
+    "John Herschel",
+    "Humphry Davy",
+    "David Brewster"
+   ],
+   "correct": "John Herschel",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The process uses paper coated with a solution of iron salts that reacts to light. It is the same process that gave us blueprints.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.nhm.ac.uk/discover/anna-atkins-cyanotypes-the-first-book-of-photographs.html",
+    "title": "Anna Atkins's cyanotypes: the first book of photographs, Natural History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Wang Shu, the Chinese architect who won the Pritzker Prize in 2012, runs a practice with his wife, Lu Wenyu. What modest name did they give it?",
+   "answers": [
+    "Unfinished Architecture Studio",
+    "Ordinary Architecture Studio",
+    "Amateur Architecture Studio",
+    "Accidental Architecture Studio"
+   ],
+   "correct": "Amateur Architecture Studio",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "They founded it in Hangzhou in 1997. Wang Shu has said that, to him, being a craftsman and being an amateur are almost the same thing.",
+   "source": {
+    "url": "https://www.pritzkerprize.com/laureates/2012",
+    "title": "Wang Shu, The Pritzker Architecture Prize"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For the roofs of the Xiangshan art school campus in Hangzhou, architect Wang Shu used more than two million of what?",
+   "answers": [
+    "Flattened steel oil drums",
+    "Tiles from demolished houses",
+    "Split stalks of local bamboo",
+    "Bricks from old city walls"
+   ],
+   "correct": "Tiles from demolished houses",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The tiles were salvaged from traditional houses that had been torn down. Reused materials give his buildings their rich textures.",
+   "source": {
+    "url": "https://www.pritzkerprize.com/laureates/2012",
+    "title": "Wang Shu, The Pritzker Architecture Prize"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which city did the Japanese architect Shigeru Ban build the Cardboard Cathedral after an earthquake in 2011?",
+   "answers": [
+    "Christchurch",
+    "Kathmandu",
+    "Port-au-Prince",
+    "Sendai"
+   ],
+   "correct": "Christchurch",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Ban began developing structures made from paper tubes in the 1980s. He had already built a paper church in Kobe after the earthquake there in 1995.",
+   "source": {
+    "url": "https://www.pritzkerprize.com/biography-shigeru-ban",
+    "title": "Biography: Shigeru Ban, The Pritzker Architecture Prize"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was the first building by Francis Kéré, the Pritzker Prize winner from Burkina Faso, put up with the help of his home village?",
+   "answers": [
+    "A village mosque",
+    "A covered market",
+    "A health clinic",
+    "A primary school"
+   ],
+   "correct": "A primary school",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The people of Gando helped from the first plans to the finished school, which opened in 2001. Its clay bricks and raised, overhanging roof keep it cool without air conditioning.",
+   "source": {
+    "url": "https://www.pritzkerprize.com/laureates/diebedo-francis-kere",
+    "title": "Diébédo Francis Kéré, The Pritzker Architecture Prize"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Chilean architect Alejandro Aravena and his firm Elemental are known for social housing they call \"half of a good house.\" What happens to the other half?",
+   "answers": [
+    "It is shared with a second family",
+    "It is used as a communal garden",
+    "It is left for residents to build",
+    "It is rented out to local shops"
+   ],
+   "correct": "It is left for residents to build",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The design leaves space on purpose, so that families can complete their homes themselves. Aravena won the Pritzker Prize in 2016.",
+   "source": {
+    "url": "https://www.pritzkerprize.com/laureates/2016",
+    "title": "Alejandro Aravena, The Pritzker Architecture Prize"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Mexican architect Luis Barragán, famous for his bold planes of color, taught himself architecture. In what field was he professionally trained?",
+   "answers": [
+    "Engineering",
+    "Medicine",
+    "Theology",
+    "Botany"
+   ],
+   "correct": "Engineering",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "He called himself a landscape architect. He believed that gardens should be used as much as the houses they belong to.",
+   "source": {
+    "url": "https://www.pritzkerprize.com/laureates/1980",
+    "title": "Luis Barragán, The Pritzker Architecture Prize"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Early in her career, the Mexican photographer Graciela Iturbide worked as a studio assistant to which master photographer?",
+   "answers": [
+    "Edward Weston",
+    "Manuel Álvarez Bravo",
+    "Agustín Casasola",
+    "Henri Cartier-Bresson"
+   ],
+   "correct": "Manuel Álvarez Bravo",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "She assisted him in 1970 and 1971. She later won international praise for her photographs of the independent women of Juchitán, in Oaxaca.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://nmwa.org/art/artists/graciela-iturbide/",
+    "title": "Graciela Iturbide, National Museum of Women in the Arts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Frida Kahlo had only one solo exhibition in Mexico during her lifetime, in 1953. Which photographer's gallery held it?",
+   "answers": [
+    "Tina Modotti",
+    "Kati Horna",
+    "Mariana Yampolsky",
+    "Lola Álvarez Bravo"
+   ],
+   "correct": "Lola Álvarez Bravo",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "She ran her own gallery in Mexico City from 1951 to 1958. In her own work she also experimented with photomontage.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://nmwa.org/art/artists/lola-alvarez-bravo/",
+    "title": "Lola Álvarez Bravo, National Museum of Women in the Arts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is a khachkar, a traditional work of Armenian craftspeople that is blessed and anointed when it is finished?",
+   "answers": [
+    "A carved wooden altar screen",
+    "A gilded silver incense burner",
+    "A carved stone slab with a cross",
+    "An embroidered church curtain"
+   ],
+   "correct": "A carved stone slab with a cross",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Khachkars stand outdoors as memorials and places of worship. There are more than 50,000 in Armenia, and no two are the same.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/khachkars-symbolism-and-craftsmanship-armenian-cross-stones-00434",
+    "title": "Armenian cross-stones art. Symbolism and craftsmanship of Khachkars, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In ebru, the Turkish art of paper marbling, which animal product is mixed into the colors before they are floated on liquid?",
+   "answers": [
+    "Ox gall",
+    "Fish glue",
+    "Beeswax",
+    "Egg white"
+   ],
+   "correct": "Ox gall",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "A few drops are added to natural pigments, which are then sprinkled and brushed onto the liquid. The floating pattern is transferred to paper and is often used in bookbinding.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/ebru-turkish-art-of-marbling-00644",
+    "title": "Ebru, Turkish art of marbling, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Augusta Savage made her largest sculpture, The Harp, for the 1939 New York World's Fair. What became of it afterward?",
+   "answers": [
+    "It was moved to a Harlem church",
+    "It was demolished",
+    "It was lost at sea",
+    "It was recast in bronze for a park"
+   ],
+   "correct": "It was demolished",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The work honored the musical contributions of African Americans. It was cast in plaster and finished to look like black basalt.",
+   "source": {
+    "url": "https://americanart.si.edu/artist/augusta-savage-4269",
+    "title": "Augusta Savage, Smithsonian American Art Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Visitors came to the studio of Elisabetta Sirani, a painter in 17th-century Bologna, to see her at work. What was she famous for?",
+   "answers": [
+    "Painting with both hands",
+    "Painting from memory",
+    "Painting on sheets of glass",
+    "Painting with great speed"
+   ],
+   "correct": "Painting with great speed",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "She ran her family's workshop and taught more than a dozen young women who became professional painters. Her city honored her with an elaborate funeral in 1665.",
+   "source": {
+    "url": "https://nmwa.org/art/artists/elisabetta-sirani/",
+    "title": "Elisabetta Sirani, National Museum of Women in the Arts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Dutch flower painter Rachel Ruysch learned from her father to observe nature closely. What was he?",
+   "answers": [
+    "A tulip merchant",
+    "A ship's captain",
+    "A scientist",
+    "A palace gardener"
+   ],
+   "correct": "A scientist",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Her father was Frederik Ruysch. She went on to become court painter in Düsseldorf to Johann Wilhelm, the Elector Palatine.",
+   "source": {
+    "url": "https://nmwa.org/art/artists/rachel-ruysch/",
+    "title": "Rachel Ruysch, National Museum of Women in the Arts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Surrealist painter Remedios Varo was born in Spain and fled Paris after the Nazi invasion. In which country did she find refuge?",
+   "answers": [
+    "Mexico",
+    "Argentina",
+    "Cuba",
+    "Brazil"
+   ],
+   "correct": "Mexico",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "She secured her passage by late 1941 and supported herself with commercial illustration. Her paintings draw on magic, alchemy, and psychology.",
+   "source": {
+    "url": "https://nmwa.org/art/artists/remedios-varo/",
+    "title": "Remedios Varo, National Museum of Women in the Arts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Makers of bidriware, the silver-inlaid metalwork of India, treat each piece with soil from an old fort in Bidar. What does the soil do?",
+   "answers": [
+    "It polishes the silver",
+    "It turns the metal black",
+    "It hardens the casting",
+    "It glues the inlay in place"
+   ],
+   "correct": "It turns the metal black",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The soil is rich in potassium nitrate, which helps form a dark layer of copper oxide on the metal. The pure silver decoration then stands out against it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bidriware",
+    "title": "Bidriware, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is strange about the thousands of characters printed in A Book from the Sky, by the Chinese artist Xu Bing?",
+   "answers": [
+    "They are all printed as mirror images",
+    "They are visible only under bright light",
+    "They are all variants of one word",
+    "They are invented and mean nothing"
+   ],
+   "correct": "They are invented and mean nothing",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Xu Bing carved about 4,000 made-up characters into wooden type. Some visitors to the 1988 exhibition came back again and again, looking for a single real one.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/A_Book_from_the_Sky",
+    "title": "A Book from the Sky, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The architect Lina Bo Bardi turned which kind of building into the SESC Pompéia leisure center in São Paulo?",
+   "answers": [
+    "A coffee warehouse",
+    "A tram depot",
+    "A drum factory",
+    "A cattle market"
+   ],
+   "correct": "A drum factory",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The factory had made steel drums and refrigerators. Bo Bardi was born in Rome and also designed the São Paulo Museum of Art.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lina_Bo_Bardi",
+    "title": "Lina Bo Bardi, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Eileen Gray named her modernist villa on the French Riviera E-1027. What does the name stand for?",
+   "answers": [
+    "The map position of the site",
+    "The initials of a couple, in code",
+    "The number of its building permit",
+    "The catalog number of a chair"
+   ],
+   "correct": "The initials of a couple, in code",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "E is for Eileen, and 10, 2, and 7 stand for the letters J, B, and G. They weave her initials around those of her partner, Jean Badovici.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/E-1027",
+    "title": "E-1027, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Eileen Gray was angry when another architect painted murals on the white walls of her villa E-1027 in the late 1930s. Who was he?",
+   "answers": [
+    "Walter Gropius",
+    "Robert Mallet-Stevens",
+    "Alvar Aalto",
+    "Le Corbusier"
+   ],
+   "correct": "Le Corbusier",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "He painted them while staying as a guest of Jean Badovici, and Gray considered them vandalism. He later built himself a small cabin right beside the house.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/E-1027",
+    "title": "E-1027, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Niko Pirosmani, the self-taught painter from Georgia in the Caucasus, often painted straight onto which unusual surface?",
+   "answers": [
+    "Birch bark",
+    "Goat leather",
+    "Black oilcloth",
+    "Old flour sacks"
+   ],
+   "correct": "Black oilcloth",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "He also painted signboards and worked as a herdsman and a railroad conductor. He was later pictured on Georgian money.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Niko_Pirosmani",
+    "title": "Niko Pirosmani, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1970s, why did many Aboriginal painters at Papunya, in central Australia, begin covering parts of their pictures with dots?",
+   "answers": [
+    "To hide sacred designs",
+    "To save costly paint",
+    "To copy French pointillism",
+    "To show the stars at night"
+   ],
+   "correct": "To hide sacred designs",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The painters had been criticized for revealing too much of their sacred heritage. The movement began in 1971, when a school teacher encouraged children to paint a mural.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Papunya_Tula",
+    "title": "Papunya Tula, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Women in Chile made pictures called arpilleras to record life under the Pinochet dictatorship. What kind of pictures were they?",
+   "answers": [
+    "Woodcuts on brown paper",
+    "Patchwork on burlap",
+    "Mosaics of broken tile",
+    "Paintings on copper"
+   ],
+   "correct": "Patchwork on burlap",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Arpillera is the Spanish word for burlap. The Catholic Church organized the workshops, and the finished pictures were smuggled abroad and sold.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Arpillera",
+    "title": "Arpillera, Wikipedia"
    },
    "ai_written": true
   }

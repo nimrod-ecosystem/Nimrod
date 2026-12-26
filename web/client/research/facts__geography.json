@@ -116,7 +116,7 @@
   },
   {
    "kind": "fact",
-   "text": "The Equator crosses seven African countries, including the island nation of São Tomé and Príncipe, Gabon, Uganda, Kenya and Somalia.",
+   "text": "The Equator crosses seven African countries, including the island nation of São Tomé and Príncipe, Gabon, Uganda, Kenya, and Somalia.",
    "topic": "geography",
    "note": "",
    "sources": [
@@ -189,14 +189,14 @@
   },
   {
    "kind": "fact",
-   "text": "In 2011 Russia cut its time zones from 11 to nine. It later added two new zones, bringing the total back up to 11.",
+   "text": "In 2010 Russia cut its time zones from 11 to nine. In 2014 it added two zones, bringing the total back up to 11.",
    "topic": "geography",
-   "note": "Sources: a 2011 Gulf News report and the Greenwich Mean Time site, which is less authoritative. The 2011 date is inferred from the report's wording and should be checked.",
+   "note": "The cut came on 28 March 2010 and the return to 11 on 26 October 2014.",
    "sources": [
     {
-     "url": "https://gulfnews.com/world/europe/russia-cuts-time-zones-to-boost-economy-1.604367",
-     "title": "Russia cuts time zones to boost economy",
-     "publisher": "Gulf News"
+     "url": "https://www.irishtimes.com/news/russia-reduces-number-of-time-zones-1.855374",
+     "title": "Russia reduces number of time zones",
+     "publisher": "The Irish Times"
     },
     {
      "url": "https://greenwichmeantime.com/time-zone/russia/time-zones/",
@@ -219,11 +219,11 @@
     "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
    },
    "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://greenwichmeantime.com/time-zone/russia/time-zones/",
-    "problem": "",
-    "fix": ""
+    "by": "Claude Code",
+    "on": "2026-12-25",
+    "source_url": "https://www.irishtimes.com/news/russia-reduces-number-of-time-zones-1.855374",
+    "problem": "The Irish Times report of the cut is dated 28 March 2010, and Wikipedia gives the same day; 2011 was the move to permanent summer time.",
+    "fix": "mended"
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
@@ -682,6 +682,1245 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Pheasant Island, in a river between France and Spain, changes countries every six months. Spain runs it from February through July, France has it for the rest of the year, and they have been taking turns like this since the early 1900s.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pheasant_Island",
+     "title": "Pheasant Island",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "islands",
+    "borders",
+    "france",
+    "spain"
+   ],
+   "difficulty": "easy",
+   "id": "facts__geography__101",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Pheasant_Island",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1902",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Sandy Island, in the South Pacific, was shown on world maps and even on Google Earth. When Australian scientists sailed there in 2012, they found nothing but deep ocean.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.bbc.com/news/world-asia-20442487",
+     "title": "South Pacific Sandy Island 'proven not to exist'",
+     "publisher": "BBC News"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "islands",
+    "maps",
+    "pacific"
+   ],
+   "difficulty": "easy",
+   "id": "facts__geography__102",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Sandy_Island,_New_Caledonia",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2012",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Lake Maracaibo in Venezuela was named the lightning capital of the Earth in a study of 16 years of satellite records. Each square kilometer there gets an average of about 233 flashes a year.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nasa.gov/centers-and-facilities/marshall/earths-new-lightning-capital-revealed/",
+     "title": "Earth's New Lightning Capital Revealed",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "lightning",
+    "lakes",
+    "venezuela"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__103",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nasa.gov/centers-and-facilities/marshall/earths-new-lightning-capital-revealed/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "From an island in Alaska you can look across the water at Russia, and at tomorrow. Little Diomede and Russia's Big Diomede are only about 2.4 miles apart, but the International Date Line runs between them.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://science.nasa.gov/earth/earth-observatory/yesterday-and-tomorrow-islands-91638/",
+     "title": "Yesterday and Tomorrow Islands",
+     "publisher": "NASA Earth Observatory"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "islands",
+    "date line",
+    "alaska",
+    "russia"
+   ],
+   "difficulty": "easy",
+   "id": "facts__geography__104",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Diomede_Islands",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The Okavango River in southern Africa never reaches the sea. It spreads out into a huge inland delta in Botswana, and the yearly flood arrives there in the middle of the dry season.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://whc.unesco.org/en/list/1432",
+     "title": "Okavango Delta",
+     "publisher": "UNESCO World Heritage Centre"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "rivers",
+    "botswana",
+    "africa"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__105",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Okavango_Delta",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Lençóis Maranhenses in Brazil looks like a desert of white sand dunes, but every rainy season it fills with colorful lagoons. Many dry up later, and new ones form in different places the next year because the dunes have moved.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://whc.unesco.org/en/list/1611",
+     "title": "Lençóis Maranhenses National Park",
+     "publisher": "UNESCO World Heritage Centre"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "dunes",
+    "lagoons",
+    "brazil"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__106",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalgeographic.com/magazine/article/brazil-dunes",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Los Angeles and San Francisco are slowly getting closer together. The ground on the two sides of the San Andreas Fault slides past at about the speed your fingernails grow, and one day the two cities will be neighbors.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.usgs.gov/faqs/will-california-eventually-fall-ocean",
+     "title": "Will California eventually fall into the ocean?",
+     "publisher": "U.S. Geological Survey"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "california",
+    "earthquakes",
+    "cities"
+   ],
+   "difficulty": "easy",
+   "id": "facts__geography__107",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.usgs.gov/faqs/will-california-eventually-fall-ocean",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A creek in Wyoming splits in two and ends up in two different oceans. One branch heads for the Pacific, and the other runs all the way to the Gulf of Mexico, so in theory a fish could swim across the Rocky Mountains there.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Parting_of_the_Waters",
+     "title": "Parting of the Waters",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "rivers",
+    "wyoming",
+    "oceans"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__108",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Parting_of_the_Waters",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The longest border France has with any other country is in South America. French Guiana is part of France, and its border with Brazil runs for about 450 miles, longer than the one between France and Spain.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Brazil%E2%80%93France_border",
+     "title": "Brazil–France border",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "borders",
+    "france",
+    "brazil"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__109",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Brazil%E2%80%93France_border",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Even the lowest spot in the African country of Lesotho is about 4,600 feet above sea level. No other country in the world has a lowest point that high.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Lesotho",
+     "title": "Lesotho",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "mountains",
+    "lesotho",
+    "africa"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__110",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Geography_of_Lesotho",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "For most of the 1800s, many maps of Africa showed a great mountain range that was never there. The Mountains of Kong were drawn on a map in 1798, and other mapmakers kept copying them until a French explorer went to the region in the late 1880s and found they did not exist.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Mountains_of_Kong",
+     "title": "Mountains of Kong",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "maps",
+    "africa",
+    "explorers"
+   ],
+   "difficulty": "hard",
+   "id": "facts__geography__111",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Mountains_of_Kong",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1798",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Haskell Opera House was built right on the border between the United States and Canada. People can sit in Vermont and watch a show on a stage that is in Quebec.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Haskell_Free_Library_and_Opera_House",
+     "title": "Haskell Free Library and Opera House",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "borders",
+    "canada",
+    "vermont",
+    "theater"
+   ],
+   "difficulty": "easy",
+   "id": "facts__geography__112",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Haskell_Free_Library_and_Opera_House",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1904",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Nearly everybody in the town of Whittier, Alaska, lives in the same 14-story building. A tunnel was built from the tower to the school so that children could get to class safely in bad weather.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Whittier,_Alaska",
+     "title": "Whittier, Alaska",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "towns",
+    "alaska",
+    "buildings"
+   ],
+   "difficulty": "easy",
+   "id": "facts__geography__113",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Whittier,_Alaska",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The village of Nahwa belongs to the United Arab Emirates, but it is completely surrounded by a piece of Oman. That piece of Oman is itself completely surrounded by the United Arab Emirates, like a ring inside a ring.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nahwa",
+     "title": "Nahwa",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "borders",
+    "oman",
+    "emirates"
+   ],
+   "difficulty": "hard",
+   "id": "facts__geography__114",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Nahwa",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The Pacific island country of Nauru has no official capital. Its parliament meets in a district called Yaren, so that is what many lists put down instead.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nauru",
+     "title": "Nauru",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "capitals",
+    "nauru",
+    "pacific"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__115",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Yaren_District",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Canada has a tiny island that is named after the satellite that spotted it. When a scientist was lowered from a helicopter to make sure Landsat Island was really there, a polar bear took a swipe at him.",
+   "topic": "geography",
+   "note": "The island is about 25 by 45 meters and lies off Labrador. The date of discovery, 1976, is from the Wikipedia article on Landsat Island.",
+   "sources": [
+    {
+     "url": "https://science.nasa.gov/missions/landsat/landsat-island/",
+     "title": "Landsat Island",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "islands",
+    "Canada",
+    "satellites"
+   ],
+   "difficulty": "easy",
+   "id": "facts__geography__116",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://science.nasa.gov/missions/landsat/landsat-island/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1976",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Antarctica has a pond so salty that it rarely freezes, even in the bitter cold of winter. Don Juan Pond is only ankle-deep, and its water is saltier than the Dead Sea.",
+   "topic": "geography",
+   "note": "NASA gives more than 40 percent salinity for the pond and about 34 percent for the Dead Sea.",
+   "sources": [
+    {
+     "url": "https://science.nasa.gov/earth/earth-observatory/saltiest-pond-on-earth-84955/",
+     "title": "Saltiest Pond on Earth",
+     "publisher": "NASA Earth Observatory"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Antarctica",
+    "ponds",
+    "salt"
+   ],
+   "difficulty": "easy",
+   "id": "facts__geography__117",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://science.nasa.gov/earth/earth-observatory/saltiest-pond-on-earth-84955/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A town in New Mexico is named after a radio game show. Hot Springs changed its name to Truth or Consequences in 1950 to help celebrate the program's tenth anniversary.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.sierracountynewmexico.info/truth-or-consequences/",
+     "title": "City of Truth or Consequences New Mexico: Hot Springs, Cool Town!",
+     "publisher": "Sierra County Recreation and Tourism Advisory Board"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "towns",
+    "New Mexico",
+    "radio"
+   ],
+   "difficulty": "easy",
+   "id": "facts__geography__118",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.sierracountynewmexico.info/truth-or-consequences/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1950",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The United States and Mexico settled an old border quarrel by moving the river. The Rio Grande kept changing course at El Paso, so the two countries built it a new concrete channel, and in 1968 the water was turned into it.",
+   "topic": "geography",
+   "note": "This was the Chamizal dispute. About 5,000 El Paso residents had to relocate.",
+   "sources": [
+    {
+     "url": "https://www.nps.gov/cham/learn/historyculture/index.htm",
+     "title": "History & Culture - Chamizal National Memorial",
+     "publisher": "U.S. National Park Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "borders",
+    "rivers",
+    "Mexico"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__119",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nps.gov/cham/learn/historyculture/index.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1968",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "No river or stream runs into Crater Lake in Oregon. Rain and snow filled the shell of a collapsed volcano, and the lake does not overflow because water seeps out through a layer of rock on the north shore.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nps.gov/crla/faqs.htm",
+     "title": "Frequently Asked Questions - Crater Lake National Park",
+     "publisher": "U.S. National Park Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "lakes",
+    "volcanoes",
+    "Oregon"
+   ],
+   "difficulty": "easy",
+   "id": "facts__geography__120",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nps.gov/crla/faqs.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Alaska has sand dunes about 100 feet tall, 35 miles north of the Arctic Circle. In summer, the temperature on the Great Kobuk Sand Dunes can reach 100 degrees Fahrenheit.",
+   "topic": "geography",
+   "note": "The page says 100 degrees without naming the scale. It is a United States park page, so Fahrenheit is meant.",
+   "sources": [
+    {
+     "url": "https://www.nps.gov/kova/learn/nature/great-kobuk-sand-dunes.htm",
+     "title": "Great Kobuk Sand Dunes - Kobuk Valley National Park",
+     "publisher": "U.S. National Park Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "deserts",
+    "Alaska",
+    "Arctic"
+   ],
+   "difficulty": "easy",
+   "id": "facts__geography__121",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nps.gov/kova/learn/nature/great-kobuk-sand-dunes.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Finland's Kvarken Archipelago gains about one square kilometer of new land every year. The ground there is still rising after the great weight of ice from the last Ice Age melted away.",
+   "topic": "geography",
+   "note": "The page gives a rise of about 8 to 9 millimeters a year.",
+   "sources": [
+    {
+     "url": "https://highcoastkvarken.org/land-uplift-and-the-sea/",
+     "title": "Land uplift and the sea",
+     "publisher": "High Coast / Kvarken Archipelago World Heritage Site"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Finland",
+    "islands",
+    "Ice Age"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__122",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://highcoastkvarken.org/our-joint-world-heritage/land-uplift-and-the-sea/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "All of Australia is sliding toward the north and a little to the east by about 7 centimeters a year, or nearly 3 inches. Scientists have to keep track of the drift so that satellite positioning stays accurate.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.ga.gov.au/scientific-topics/positioning-navigation/datum-modernisation",
+     "title": "Enabling positioning through geodesy",
+     "publisher": "Geoscience Australia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Australia",
+    "continents",
+    "maps"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__123",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalgeographic.com/science/article/australia-moves-gps-coordinates-adjusted-continental-drift",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In the 1920s two mapmakers put a made-up town called Agloe on a map of New York State to catch anybody who copied their work. The name later became real when a fishing lodge there started calling itself Agloe Lodge.",
+   "topic": "geography",
+   "note": "Accounts differ on whether there was also an Agloe general store, so the store is left out.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Agloe,_New_York",
+     "title": "Agloe, New York",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "maps",
+    "New York",
+    "hoaxes"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__124",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Agloe,_New_York",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1920",
+    "precision": "decade"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "At one of the loneliest spots in Antarctica, a bust of Lenin looks out over the snow toward Moscow. It marks a Soviet research station set up in 1958, and visitors in 2007 found nearly everything else there buried.",
+   "topic": "geography",
+   "note": "The spot is known as the southern pole of inaccessibility, the point on the continent farthest from the ocean. Its exact position depends on how the coast is defined.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pole_of_inaccessibility",
+     "title": "Pole of inaccessibility",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Antarctica",
+    "statues",
+    "Soviet Union"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__125",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Pole_of_inaccessibility",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1958-12",
+    "precision": "month"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Between Egypt and Sudan there is a piece of desert, about 800 square miles, that neither country claims. Two old border lines disagree, and claiming Bir Tawil would mean giving up a more valuable area on the coast.",
+   "topic": "geography",
+   "note": "Egypt relies on the 1899 boundary and Sudan on the 1902 one. Both claim the Halaib Triangle.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Bir_Tawil",
+     "title": "Bir Tawil",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "borders",
+    "Africa",
+    "deserts"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__126",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Bir_Tawil",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1902",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1980 an oil drill in Louisiana poked through the bottom of a lake into a salt mine, and Lake Peigneur drained away like a bathtub. A canal ran backward to refill it, making a waterfall 164 feet high for a few days, and no people were killed.",
+   "topic": "geography",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Lake_Peigneur",
+     "title": "Lake Peigneur",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "lakes",
+    "Louisiana",
+    "accidents"
+   ],
+   "difficulty": "easy",
+   "id": "facts__geography__127",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Lake_Peigneur",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1980-11-20",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Canada and Denmark argued for decades over a bare Arctic rock called Hans Island, and visitors from each side left a flag and a bottle of liquor for the other. In 2022 they agreed to split the island, which gave the two countries a land border.",
+   "topic": "geography",
+   "note": "Denmark's side belongs to Greenland. The Danish parliament ratified the agreement in December 2023.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Hans_Island",
+     "title": "Hans Island",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "borders",
+    "Canada",
+    "Denmark"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__128",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Hans_Island",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2022-06-14",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the summer of 1831 a volcano pushed a new island out of the sea near Sicily, and Britain and the Kingdom of the Two Sicilies both claimed it. The quarrel was never settled, because within about six months the island had disappeared under the waves.",
+   "topic": "geography",
+   "note": "It is called Graham Island or Ferdinandea. The French also gave it a name, Julia.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Graham_Island_(Mediterranean_Sea)",
+     "title": "Graham Island (Mediterranean Sea)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "islands",
+    "volcanoes",
+    "Italy"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__129",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Graham_Island_(Mediterranean_Sea)",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1831",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Some Norwegians wanted to give Finland a mountain peak for its 100th birthday in 2017 by moving the border a little. Norway's government said no, because the constitution says the kingdom cannot be divided.",
+   "topic": "geography",
+   "note": "The peak is Hálditšohkka, part of the Halti fell. The constitution's words are quoted as indivisible and inalienable.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Halti",
+     "title": "Halti",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "borders",
+    "Norway",
+    "Finland"
+   ],
+   "difficulty": "easy",
+   "id": "facts__geography__130",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Halti",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2016",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Two of South America's greatest river systems, the Orinoco and the Amazon, are joined by a natural canal. In Venezuela, the Casiquiare carries water away from the Orinoco and into a river that feeds the Amazon.",
+   "topic": "geography",
+   "note": "The river it joins is the Rio Negro. The page gives a length of 320 kilometers in one place and 340 in another.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Casiquiare_canal",
+     "title": "Casiquiare canal",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "rivers",
+    "South America",
+    "Venezuela"
+   ],
+   "difficulty": "hard",
+   "id": "facts__geography__131",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Casiquiare_canal",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The border on Märket, a tiny island shared by Sweden and Finland, has a strange S-shaped bend because of a lighthouse. The Finns had built it on the Swedish half in 1885, so a century later the line was redrawn around it without either country losing any land.",
+   "topic": "geography",
+   "note": "The border was adjusted in 1985. The page says there was no net transfer of territory.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/M%C3%A4rket",
+     "title": "Märket",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "borders",
+    "islands",
+    "lighthouses"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__132",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/M%C3%A4rket",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1985",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The first capital of the state of Illinois is now on the wrong side of the Mississippi River. The river cut a new path in 1881, and it left the village of Kaskaskia with no road to the rest of Illinois except by way of Missouri.",
+   "topic": "geography",
+   "note": "Kaskaskia was the state capital until 1819. The 2020 census counted 21 residents.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Kaskaskia,_Illinois",
+     "title": "Kaskaskia, Illinois",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "rivers",
+    "Illinois",
+    "towns"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Kaskaskia,_Illinois",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1881",
+    "precision": "year"
+   }
   }
  ]
 }

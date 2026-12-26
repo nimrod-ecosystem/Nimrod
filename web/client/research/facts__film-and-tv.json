@@ -154,10 +154,15 @@
   },
   {
    "kind": "fact",
-   "text": "Steamboat Willie was once due to enter the public domain in 1985. Copyright law changes in 1976 and 1998 pushed that date back to 2024.",
+   "text": "Steamboat Willie was once due to enter the public domain in 1984. Copyright law changes in 1976 and 1998 pushed that date back to 2024.",
    "topic": "film and TV",
-   "note": "This describes U.S. law. Other countries have different rules, and the NYU source says the film has been public domain in Brazil since 1999.",
+   "note": "This describes U.S. law. The film came out in 1928, and the longest term at the time was 56 years. Some accounts give the first date as 1985.",
    "sources": [
+    {
+     "url": "https://web.law.duke.edu/cspd/mickey/",
+     "title": "Mickey, Disney, and the Public Domain: a 95-year Love Triangle",
+     "publisher": "Duke Law School, Center for the Study of the Public Domain"
+    },
     {
      "url": "https://jipel.law.nyu.edu/steamboat-willie-is-in-the-public-domain-what-does-that-mean-for-mickey-mouse/",
      "title": "Steamboat Willie is in the Public Domain. What Does That Mean for Mickey Mouse?",
@@ -179,11 +184,11 @@
     "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
    },
    "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://jipel.law.nyu.edu/steamboat-willie-is-in-the-public-domain-what-does-that-mean-for-mickey-mouse/",
-    "problem": "",
-    "fix": ""
+    "by": "Claude Code",
+    "on": "2026-12-25",
+    "source_url": "https://web.law.duke.edu/cspd/mickey/",
+    "problem": "Duke's public domain centre and Time both say 1984, which is also what 56 years from 1928 comes to; only the cited NYU blog says 1985.",
+    "fix": "mended"
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
@@ -513,6 +518,1440 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "For three years during World War II, Academy Award winners were handed statuettes made of painted plaster because metal was scarce. After the war they could swap them for gold-plated metal ones.",
+   "topic": "film and tv",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.oscars.org/oscars/statuette",
+     "title": "The statuette",
+     "publisher": "Academy of Motion Picture Arts and Sciences"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Oscars",
+    "World War II",
+    "awards"
+   ],
+   "difficulty": "easy",
+   "id": "facts__film-and-tv__101",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.oscars.org/oscars/statuette",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1940",
+    "precision": "decade",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The last program on BBC television before it shut down for World War II was a Mickey Mouse cartoon. When television came back in 1946, the BBC showed the same cartoon again on the first day.",
+   "topic": "film and tv",
+   "note": "A popular story says the cartoon was cut off partway through in 1939. The BBC says later research found it ran to the end.",
+   "sources": [
+    {
+     "url": "https://www.bbc.com/historyofthebbc/anniversaries/september/closedown-of-television/",
+     "title": "Closedown of television",
+     "publisher": "BBC"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "BBC",
+    "Mickey Mouse",
+    "World War II"
+   ],
+   "difficulty": "easy",
+   "id": "facts__film-and-tv__102",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Mickey%27s_Gala_Premier",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1946-06-07",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "NASA searched for three years for its best original recordings of the first moonwalk. It concluded that the tapes had probably been erased and used again to record satellite data.",
+   "topic": "film and tv",
+   "note": "The moonwalk itself was not lost: broadcast copies survived and were restored.",
+   "sources": [
+    {
+     "url": "https://www.npr.org/templates/story/story.php?storyId=106637066",
+     "title": "Houston, We Erased The Apollo 11 Tapes",
+     "publisher": "NPR"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Moon landing",
+    "NASA",
+    "lost tapes"
+   ],
+   "difficulty": "easy",
+   "id": "facts__film-and-tv__103",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://phys.org/news/2009-07-nasa-lost-moon-footage-hollywood.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The first Cannes Film Festival was due to open on 1 September 1939, the day Germany invaded Poland. Only one film was shown, at a private screening, and the festival did not properly begin until 1946.",
+   "topic": "film and tv",
+   "note": "The one film was The Hunchback of Notre Dame.",
+   "sources": [
+    {
+     "url": "https://www.festival-cannes.com/en/the-festival/the-history-of-the-festival/",
+     "title": "The history of the Festival",
+     "publisher": "Festival de Cannes"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Cannes",
+    "festivals",
+    "World War II"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__104",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.festival-cannes.com/en/the-festival/the-history-of-the-festival/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1939-09-01",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A popular TV remote control introduced in 1956 worked like a tiny musical instrument. Each button struck an aluminum rod, and the television obeyed the note, which was too high for people to hear.",
+   "topic": "film and tv",
+   "note": "The remote was the Zenith Space Command, invented by Robert Adler.",
+   "sources": [
+    {
+     "url": "https://www.invent.org/inductees/robert-adler",
+     "title": "Robert Adler",
+     "publisher": "National Inventors Hall of Fame"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "remote control",
+    "inventions",
+    "sound"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__105",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.zenith.com/heritage/remote-background/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1956",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "When John Logie Baird began regular television broadcasts in London in 1929, he had only one transmitter to use. For the first six months, viewers got two minutes of picture, then two minutes of sound, and so on in turn.",
+   "topic": "film and tv",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.bbc.com/historyofthebbc/research/story-of-bbc-television/baird-and-the-bbc",
+     "title": "Baird and the BBC",
+     "publisher": "BBC"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "John Logie Baird",
+    "early television",
+    "London"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__106",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.bairdtelevision.com/the-man-with-the-flower-in-his-mouth-1930.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1929",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "BBC television held its opening ceremony twice on the same afternoon in 1936, because two rival camera systems were on trial. A coin toss decided which system went first.",
+   "topic": "film and tv",
+   "note": "The rivals were Baird and Marconi-EMI. Baird went first, but Marconi-EMI won the contest.",
+   "sources": [
+    {
+     "url": "https://www.bbc.com/historyofthebbc/research/story-of-bbc-television/the-contest",
+     "title": "The contest",
+     "publisher": "BBC"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "BBC",
+    "early television",
+    "rivals"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__107",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Television_Comes_to_London",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1936-11-02",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 2009 Norwegian television showed a train ride from Bergen to Oslo, minute by minute, for more than seven hours. Over 1.2 million Norwegians watched at least part of the trip.",
+   "topic": "film and tv",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://nrkbeta.no/2009/12/18/bergensbanen-eng/",
+     "title": "Bergensbanen",
+     "publisher": "NRKbeta (Norwegian Broadcasting Corporation)"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Norway",
+    "trains",
+    "slow TV"
+   ],
+   "difficulty": "easy",
+   "id": "facts__film-and-tv__108",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://nrkbeta.no/2009/12/18/bergensbanen-eng/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2009-11-27",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Most of Hollywood's silent era has vanished. A 2013 survey found that only 14 percent of American silent feature films from 1912 to 1929 survive complete in the form in which they were first released.",
+   "topic": "film and tv",
+   "note": "Another 11 percent survive as full-length foreign versions or on smaller, lower quality film.",
+   "sources": [
+    {
+     "url": "https://www.clir.org/pubs/reports/pub158/",
+     "title": "The Survival of American Silent Feature Films: 1912-1929",
+     "publisher": "Council on Library and Information Resources"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "silent films",
+    "lost films",
+    "archives"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__109",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.loc.gov/static/programs/national-film-preservation-board/documents/pub158.final_version_sept_2013.pdf",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The full version of the 1927 science fiction film Metropolis was believed lost for decades. In 2008 a copy was found in a film can at a small cinema museum in Buenos Aires.",
+   "topic": "film and tv",
+   "note": "One of the people who found it had been on its trail for 20 years.",
+   "sources": [
+    {
+     "url": "https://silentfilm.org/metropolis/",
+     "title": "Metropolis",
+     "publisher": "San Francisco Silent Film Festival"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Metropolis",
+    "Argentina",
+    "lost films"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__110",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://silentfilm.org/metropolis/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2008",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Lotte Reiniger's animated feature film The Adventures of Prince Achmed, first shown in Berlin in 1926, was made above a banker's garage. Her team spent three years photographing about 250,000 pictures of cut-out silhouettes.",
+   "topic": "film and tv",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://silentfilm.org/the-adventures-of-prince-achmed/",
+     "title": "The Adventures of Prince Achmed",
+     "publisher": "San Francisco Silent Film Festival"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "animation",
+    "Germany",
+    "silhouettes"
+   ],
+   "difficulty": "hard",
+   "id": "facts__film-and-tv__111",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.lottereiniger.de/filme/prinz_achmed.php",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1926-05-02",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The playwright George Bernard Shaw won both a Nobel Prize and an Academy Award. The award came in 1939, for helping to turn his play Pygmalion into a film.",
+   "topic": "film and tv",
+   "note": "His Nobel Prize was the literature prize for 1925.",
+   "sources": [
+    {
+     "url": "https://www.nobelprize.org/prizes/literature/1925/shaw/facts/",
+     "title": "George Bernard Shaw: Facts",
+     "publisher": "Nobel Prize"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "George Bernard Shaw",
+    "Oscars",
+    "Nobel Prize"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__112",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.oscars.org/oscars/ceremonies/1939",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1939",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Until 1957, British television went off the air every weekday from six to seven in the evening. The blank hour was meant to help parents put young children to bed.",
+   "topic": "film and tv",
+   "note": "The gap was known as the Toddlers' Truce.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Toddlers%27_Truce",
+     "title": "Toddlers' Truce",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Britain",
+    "bedtime",
+    "television"
+   ],
+   "difficulty": "easy",
+   "id": "facts__film-and-tv__113",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Toddlers%27_Truce",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1957-02-16",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Iceland's national television channel did not broadcast on Thursdays until October 1987. For years it also shut down for the whole of July.",
+   "topic": "film and tv",
+   "note": "Broadcasts in July began in 1983.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/RÚV_(TV_channel)",
+     "title": "RÚV (TV channel)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Iceland",
+    "Thursdays",
+    "television"
+   ],
+   "difficulty": "easy",
+   "id": "facts__film-and-tv__114",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/R%C3%9AV_(TV_channel)",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1987-10-01",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A British girl named Carole Hersee was on television for an estimated 70,000 hours, nearly eight years in all, just by being in a photograph. It showed her playing noughts and crosses with a toy clown, on the test card the BBC used between programs.",
+   "topic": "film and tv",
+   "note": "The hours are an estimate. Her father, a BBC engineer, developed the card.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Test_Card_F",
+     "title": "Test Card F",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "BBC",
+    "test card",
+    "Britain"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__115",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Carole_Hersee",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1967-07-02",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Shortly before Star Trek, William Shatner starred in a horror film performed entirely in Esperanto, an invented language. The film, called Incubus, was thought lost for years until a copy turned up in France in 1996.",
+   "topic": "film and tv",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Incubus_(1966_film)",
+     "title": "Incubus (1966 film)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "William Shatner",
+    "Esperanto",
+    "lost films"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__116",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.salon.com/2000/05/03/incubus/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1966",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Godzilla's roar in the original 1954 film came from a musical instrument. The composer loosened the strings of a double bass, rubbed them with a leather glove, and slowed the recording down.",
+   "topic": "film and tv",
+   "note": "The composer was Akira Ifukube.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Godzilla_(1954_film)",
+     "title": "Godzilla (1954 film)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Godzilla",
+    "Japan",
+    "sound effects"
+   ],
+   "difficulty": "easy",
+   "id": "facts__film-and-tv__117",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Godzilla_(1954_film)",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1954",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1929 a town in Canada's Yukon used hundreds of old silent films to fill in a swimming pool under its ice rink. The frozen ground preserved them, and builders dug them up in 1978.",
+   "topic": "film and tv",
+   "note": "The town was Dawson City, and 533 reels were recovered.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Dawson_Film_Find",
+     "title": "Dawson Film Find",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Canada",
+    "silent films",
+    "permafrost"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__118",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Dawson_Film_Find",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1978",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "On April 1, 1962, an expert on Swedish television told viewers they could turn a black-and-white set into a color one by taping a nylon stocking over the screen. Thousands of people later admitted they had been fooled.",
+   "topic": "film and tv",
+   "note": "The expert was Kjell Stensson, and he also told viewers to move their heads very carefully to line up the colors.",
+   "sources": [
+    {
+     "url": "http://hoaxes.org/archive/permalink/instant_color_tv",
+     "title": "Instant Color TV",
+     "publisher": "Museum of Hoaxes"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Sweden",
+    "April Fools",
+    "color TV"
+   ],
+   "difficulty": "easy",
+   "id": "facts__film-and-tv__119",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "http://hoaxes.org/archive/permalink/instant_color_tv",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1962-04-01",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "When Walt Disney was honored at the Oscars for Snow White and the Seven Dwarfs, he was given one ordinary statuette and seven miniature ones. The child star Shirley Temple handed them over.",
+   "topic": "film and tv",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.oscars.org/oscars/ceremonies/1939",
+     "title": "The 11th Academy Awards, 1939",
+     "publisher": "Academy of Motion Picture Arts and Sciences"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Walt Disney",
+    "Oscars",
+    "Snow White"
+   ],
+   "difficulty": "easy",
+   "id": "facts__film-and-tv__120",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.oscars.org/oscars/ceremonies/1939",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1939-02-23",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Academy Award statuette stands on a reel of film with five spokes. Each spoke represents one of the Academy's original branches: actors, directors, producers, technicians, and writers.",
+   "topic": "film and tv",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.oscars.org/oscars/statuette",
+     "title": "The statuette",
+     "publisher": "Academy of Motion Picture Arts and Sciences"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Oscars",
+    "awards",
+    "design"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__121",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.oscars.org/oscars/statuette",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The first Academy Awards, in 1929, included a prize for title writing, the craft of writing the words shown on cards in silent films. It went to a writer named Joseph Farnham.",
+   "topic": "film and tv",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.oscars.org/oscars/ceremonies/1929",
+     "title": "The 1st Academy Awards, 1929",
+     "publisher": "Academy of Motion Picture Arts and Sciences"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Oscars",
+    "silent films",
+    "writing"
+   ],
+   "difficulty": "hard",
+   "id": "facts__film-and-tv__122",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.oscars.org/oscars/ceremonies/1929",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1929-05-16",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The television pioneer John Logie Baird demonstrated 3D television in 1928. He had shown a system that used infrared light the year before.",
+   "topic": "film and tv",
+   "note": "He called the infrared system Noctovision.",
+   "sources": [
+    {
+     "url": "https://blog.scienceandmediamuseum.org.uk/chronology-british-television/",
+     "title": "A chronology of British television",
+     "publisher": "National Science and Media Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "John Logie Baird",
+    "3D",
+    "early television"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__123",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.bairdtelevision.com/television-radar-and-jl-baird-192346.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1928-08-10",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A huge power failure in London ruined the gala opening night of the television channel BBC2 in 1964. The channel opened the next morning instead, with an episode of the children's show Play School.",
+   "topic": "film and tv",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://blog.scienceandmediamuseum.org.uk/chronology-british-television/",
+     "title": "A chronology of British television",
+     "publisher": "National Science and Media Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "BBC",
+    "Britain",
+    "blackout"
+   ],
+   "difficulty": "easy",
+   "id": "facts__film-and-tv__124",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/BBC_Two",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1964-04-20",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The first captioned program broadcast across the United States was a cooking show. It was Julia Child's The French Chef, shown with captions on public television in 1972.",
+   "topic": "film and tv",
+   "note": "These were open captions, which every viewer saw. Captions that can be switched on and off came to American television in 1980.",
+   "sources": [
+    {
+     "url": "https://dcmp.org/learn/25",
+     "title": "Captioning Timeline Highlights",
+     "publisher": "Described and Captioned Media Program"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Julia Child",
+    "captions",
+    "cooking"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__125",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://dcmp.org/learn/25-captioning-timeline-highlights",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1972",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Previews of coming films are called trailers even though they run before the movie. In 1913 a film producer had teasers for his adventure serial shown after the main feature, to bring audiences back for the next episode.",
+   "topic": "film and tv",
+   "note": "The producer was William Selig, and the serial was The Adventures of Kathlyn.",
+   "sources": [
+    {
+     "url": "https://www.mentalfloss.com/article/83734/why-are-movie-previews-called-trailers",
+     "title": "Why Are Movie Previews Called 'Trailers'?",
+     "publisher": "Mental Floss"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "trailers",
+    "words",
+    "cinemas"
+   ],
+   "difficulty": "easy",
+   "id": "facts__film-and-tv__126",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.mentalfloss.com/article/83734/why-are-movie-previews-called-trailers",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1913",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The first full-length narrative feature film in the world was made in Australia, not Hollywood. The Story of the Kelly Gang, from 1906, ran for more than an hour and told the tale of a band of outlaws.",
+   "topic": "film and tv",
+   "note": "Only fragments of the film survive.",
+   "sources": [
+    {
+     "url": "https://www.unesco.org/en/memory-world/story-kelly-gang-1906",
+     "title": "The Story of the Kelly Gang (1906)",
+     "publisher": "UNESCO"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Australia",
+    "Ned Kelly",
+    "early film"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__127",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/The_Story_of_the_Kelly_Gang",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1906",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The classic vampire film Nosferatu was supposed to vanish forever. The widow of Dracula's author, Bram Stoker, won a legal fight against its makers and ordered every copy destroyed, but some prints survived.",
+   "topic": "film and tv",
+   "note": "The film was first shown in 1922, and Florence Stoker won in 1925.",
+   "sources": [
+    {
+     "url": "https://www.brentonfilm.com/articles/nosferatu-history-and-home-video-guide",
+     "title": "Nosferatu: History and Home Video Guide",
+     "publisher": "Brenton Film"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Nosferatu",
+    "Dracula",
+    "Germany"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__128",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Florence_Balcombe",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1925",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A silent German movie counted down to a rocket launch decades before anyone flew to space. Fritz Lang's 1929 film Woman in the Moon showed the seconds on screen from six down to \"now.\"",
+   "topic": "film and tv",
+   "note": "The film is often cited as the origin of the launch countdown.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Woman_in_the_Moon",
+     "title": "Woman in the Moon",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Fritz Lang",
+    "rockets",
+    "silent films"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__129",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Woman_in_the_Moon",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1929",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Norway banned the Monty Python comedy Life of Brian for a year. Posters in neighboring Sweden advertised it as the film so funny that it was banned in Norway.",
+   "topic": "film and tv",
+   "note": "Ireland banned the film for eight years.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Monty_Python%27s_Life_of_Brian",
+     "title": "Monty Python's Life of Brian",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Monty Python",
+    "Norway",
+    "Sweden"
+   ],
+   "difficulty": "easy",
+   "id": "facts__film-and-tv__130",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Monty_Python%27s_Life_of_Brian",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1979",
+    "precision": "year",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Stanley Kubrick filmed scenes of his 1975 costume drama Barry Lyndon by candlelight. He managed it with extremely sensitive lenses that had been developed for NASA's Moon program.",
+   "topic": "film and tv",
+   "note": "The lenses were made by the German company Zeiss.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Barry_Lyndon",
+     "title": "Barry Lyndon",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Stanley Kubrick",
+    "NASA",
+    "lenses"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__131",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Barry_Lyndon",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1975",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Every New Year's Eve, millions of Germans watch Dinner for One, a comedy sketch performed in English by British actors. Britain itself hardly knows the sketch, and no national channel there showed it until 2018.",
+   "topic": "film and tv",
+   "note": "German television recorded the sketch in 1963. A butler drinks the toasts of four absent guests and gets steadily more drunk.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Dinner_for_One",
+     "title": "Dinner for One",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Germany",
+    "New Year",
+    "comedy"
+   ],
+   "difficulty": "easy",
+   "id": "facts__film-and-tv__132",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Dinner_for_One",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1963",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "When American television used an instant replay in a 1963 football game between Army and Navy, the announcer had to explain what people were seeing. He told viewers that Army had not scored again.",
+   "topic": "film and tv",
+   "note": "The announcer was Lindsey Nelson of CBS.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Instant_replay",
+     "title": "Instant replay",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "football",
+    "instant replay",
+    "sports"
+   ],
+   "difficulty": "easy",
+   "id": "facts__film-and-tv__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/1963_Army%E2%80%93Navy_Game",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1963-12-07",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "South Africa had no nationwide television service until January 1976. A government minister had declared that television would come to the country over his dead body.",
+   "topic": "film and tv",
+   "note": "The minister was Albert Hertzog. South Africans could not watch the 1969 Moon landing live.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Television_in_South_Africa",
+     "title": "Television in South Africa",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "South Africa",
+    "television",
+    "politics"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Television_in_South_Africa",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1976-01-05",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The wheezing sound of the time machine in Doctor Who began with a house key and an old piano. A BBC sound technician scraped his mother's key along the piano's strings, then changed the speed of the recording.",
+   "topic": "film and tv",
+   "note": "The technician was Brian Hodgson of the BBC Radiophonic Workshop.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/TARDIS",
+     "title": "TARDIS",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Doctor Who",
+    "BBC",
+    "sound effects"
+   ],
+   "difficulty": "easy",
+   "id": "facts__film-and-tv__135",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/TARDIS",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Silent films in Japan came with a live narrator, called a benshi, who explained the story and spoke for the characters. Audiences often came for the narrator more than the actors, and posters might carry the narrator's photograph.",
+   "topic": "film and tv",
+   "note": "Japan had 6,818 benshi in 1927, and 180 of them were women.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Benshi",
+     "title": "Benshi",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Japan",
+    "silent films",
+    "benshi"
+   ],
+   "difficulty": "hard",
+   "id": "facts__film-and-tv__136",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Benshi",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1927",
+    "precision": "decade",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Charlie Chaplin shared an Academy Award in 1973 for the music of Limelight, a film he had made two decades earlier. It could compete because it had not been shown in Los Angeles until 1972.",
+   "topic": "film and tv",
+   "note": "One music journalist has argued that Russell Garcia should have been credited instead of Larry Russell, who shared the award. Russell's family denies it.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Limelight_(1952_film)",
+     "title": "Limelight (1952 film)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Charlie Chaplin",
+    "Oscars",
+    "film music"
+   ],
+   "difficulty": "medium",
+   "id": "facts__film-and-tv__137",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Limelight_(1952_film)",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1973",
+    "precision": "year"
+   }
   }
  ]
 }

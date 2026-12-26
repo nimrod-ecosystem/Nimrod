@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Words trivia (hard)",
- "description": "95 hard questions about word meanings, origins, spelling, idioms, grammar. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "118 hard questions about word meanings, origins, spelling, idioms, grammar. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -154,24 +154,6 @@
    "source": {
     "url": "https://www.dictionary.com/browse/hapax-legomenon",
     "title": "HAPAX LEGOMENON Definition & Meaning"
-   },
-   "ai_written": true
-  },
-  {
-   "question": "The term 'hapax legomenon' was created by Hellenistic scholars in Alexandria who were studying which works?",
-   "answers": [
-    "Hesiod's Theogony and Works and Days",
-    "Plato's Republic and Laws",
-    "Aeschylus's Oresteia trilogy",
-    "Homer's Iliad and Odyssey"
-   ],
-   "correct": "Homer's Iliad and Odyssey",
-   "difficulty": "hard",
-   "category": "Words",
-   "explain": "The term was created by the Homeric scholars in Alexandria during the Hellenistic Age as they studied the Iliad and the Odyssey.",
-   "source": {
-    "url": "https://www.thetorah.com/article/hapax-legomena-ten-biblical-examples",
-    "title": "Hapax Legomena: Ten Biblical Examples - TheTorah.com"
    },
    "ai_written": true
   },
@@ -504,7 +486,7 @@
    "ai_written": true
   },
   {
-   "question": "The contronym 'bound' can mean 'tied up' or 'ready to go', as in 'bound for Paris'. The 'ready' sense comes from which language's word 'būinn'?",
+   "question": "The contronym 'bound' can mean 'tied up' or 'ready to go', as in 'bound for Paris'. The 'ready' sense comes from which language's word 'búinn'?",
    "answers": [
     "Old French",
     "Latin",
@@ -514,10 +496,10 @@
    "correct": "Old Norse",
    "difficulty": "hard",
    "category": "Words",
-   "explain": "One sense of 'bound' comes from Old English bindan ('to bind'). The other comes from Old Norse būinn, 'to get ready'.",
+   "explain": "One sense of 'bound' comes from Old English bindan ('to bind'). The other comes from Old Norse búinn ('ready' or 'prepared'), the past participle of búa ('to prepare').",
    "source": {
-    "url": "https://www.thesaurus.com/articles/11-contronyms-youve-been-using-without-realizing-it",
-    "title": "Contronyms You've Been Using Without Realizing It"
+    "url": "https://en.wiktionary.org/wiki/bound",
+    "title": "bound - Wiktionary"
    },
    "ai_written": true
   },
@@ -632,20 +614,20 @@
    "ai_written": true
   },
   {
-   "question": "Which artist drew the 1812 Boston Gazette cartoon 'The Gerry-mander', which helped fix the word 'gerrymander' in the public mind?",
+   "question": "Which artist is now generally credited with drawing the 1812 Boston Gazette cartoon 'The Gerry-mander'?",
    "answers": [
     "Elkanah Tisdale",
     "Paul Revere",
-    "Gilbert Stuart",
+    "John Singleton Copley",
     "Amos Doolittle"
    ],
    "correct": "Elkanah Tisdale",
    "difficulty": "hard",
    "category": "Words",
-   "explain": "Elkanah Tisdale's satirical cartoon turned a Massachusetts district into a salamander-like creature. It popularized the term derived from Governor Elbridge Gerry's name.",
+   "explain": "The cartoon, credited to the Boston artist and engraver Elkanah Tisdale, showed a Massachusetts state senate district as a winged, dragon-like monster. The district was redrawn under Governor Elbridge Gerry, whose name is in the word.",
    "source": {
-    "url": "https://www.britannica.com/topic/gerrymandering",
-    "title": "Gerrymandering - Britannica"
+    "url": "https://blogs.loc.gov/loc/2024/07/gerrymandering-the-origin-story/",
+    "title": "Gerrymandering: The Origin Story - Library of Congress Blogs"
    },
    "answerKind": "person",
    "ai_written": true
@@ -789,7 +771,7 @@
    "correct": "It adds a sense of 'ill' or 'bad'",
    "difficulty": "hard",
    "category": "Words",
-   "explain": "Here 'dis-' is merely pejorative, like English 'mis-', so 'disastro' means 'ill-starred'. The sense is astrological, a calamity blamed on an unfavourable star.",
+   "explain": "Here 'dis-' is merely pejorative, like English 'mis-', so 'disastro' means 'ill-starred'. The sense is astrological, a calamity blamed on an unfavorable star.",
    "source": {
     "url": "https://www.etymonline.com/word/disaster",
     "title": "Disaster - Etymology, Origin & Meaning - Etymonline"
@@ -825,7 +807,7 @@
    "correct": "Forced labor or drudgery",
    "difficulty": "hard",
    "category": "Words",
-   "explain": "Czech 'robota' meant forced labor, compulsory service or drudgery, from an Old Slavic root related to 'slave'. The word was popularized by R.U.R. in 1920.",
+   "explain": "Czech 'robota' meant forced labor, compulsory service, or drudgery, from an Old Slavic root related to 'slave'. The word was popularized by R.U.R. in 1920.",
    "source": {
     "url": "https://www.etymonline.com/word/robot",
     "title": "Robot - Etymology, Origin & Meaning - Etymonline"
@@ -843,7 +825,7 @@
    "correct": "Ion",
    "difficulty": "hard",
    "category": "Words",
-   "explain": "Whewell invented 'anode', 'cathode' and 'ion' for Faraday. 'Electron', 'photon' and 'proton' were coined by other people.",
+   "explain": "Whewell invented 'anode', 'cathode', and 'ion' for Faraday. 'Electron', 'photon', and 'proton' were coined by other people.",
    "source": {
     "url": "https://plato.stanford.edu/entries/whewell/",
     "title": "William Whewell - Stanford Encyclopedia of Philosophy"
@@ -1095,7 +1077,7 @@
    "correct": "184",
    "difficulty": "hard",
    "category": "Words",
-   "explain": "Peacham's Renaissance catalogue listed 184 different figures.",
+   "explain": "Peacham's Renaissance catalog listed 184 different figures.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Figure_of_speech",
     "title": "Figure of speech"
@@ -1175,20 +1157,20 @@
    "ai_written": true
   },
   {
-   "question": "The vulgar word 'crap' derives from Middle Dutch 'krappe'. What did that word mean?",
+   "question": "The vulgar word 'crap' comes from Middle English 'crappe'. What did that word mean?",
    "answers": [
     "Chaff",
     "Mud",
-    "Husk of a nut",
+    "Frog",
     "Cart"
    ],
    "correct": "Chaff",
    "difficulty": "hard",
    "category": "Words",
-   "explain": "Crap comes from Middle Dutch krappe, 'chaff', not from Thomas Crapper's name.",
+   "explain": "Middle English 'crappe' meant chaff, the waste left from grain, and came from Old French. The word is older than Thomas Crapper and does not come from his name.",
    "source": {
-    "url": "https://www.oxfordreference.com/display/10.1093/oi/authority.20110803095826468",
-    "title": "Folk etymology - Oxford Reference"
+    "url": "https://en.wiktionary.org/wiki/crap",
+    "title": "crap - Wiktionary"
    },
    "ai_written": true
   },
@@ -1247,7 +1229,7 @@
    "ai_written": true
   },
   {
-   "question": "The colour name 'crimson' can possibly be traced to a Proto-Indo-European word for which creature?",
+   "question": "The color name 'crimson' can possibly be traced to a Proto-Indo-European word for which creature?",
    "answers": [
     "A worm",
     "A beetle",
@@ -1321,18 +1303,18 @@
   {
    "question": "Why were dumbbells originally called 'dumb' bells?",
    "answers": [
-    "They resembled silent church bell-ropes",
-    "They were made without clappers",
+    "They copied bell-ringing gear but made no sound",
+    "They were named after a mute strongman",
     "They were used in silence by monks",
     "They were cast from muted bronze"
    ],
-   "correct": "They resembled silent church bell-ropes",
+   "correct": "They copied bell-ringing gear but made no sound",
    "difficulty": "hard",
    "category": "Words",
-   "explain": "Early dumbbells were weighted ropes like those used to ring church bells, hence 'dumb' (silent) bells.",
+   "explain": "The first ones were exercise devices with a rope to pull, like the gear for ringing a church bell but with no bell, so they were silent, or 'dumb'.",
    "source": {
-    "url": "https://www.buzzfeed.com/tomchivers/the-delightful-and-unexpected-origins-of-words",
-    "title": "46 Delightful And Surprising Word Origins"
+    "url": "https://en.wikipedia.org/wiki/Dumbbell",
+    "title": "Dumbbell - Wikipedia"
    },
    "ai_written": true
   },
@@ -1409,20 +1391,20 @@
    "ai_written": true
   },
   {
-   "question": "'Calculus' and 'abacus' share an origin in 'calx'. What does the Latin word mean?",
+   "question": "'Calculus' and 'calcium' both go back to the Latin word 'calx'. What did it mean?",
    "answers": [
-    "Stone",
+    "Limestone",
     "Counting",
-    "Heel",
+    "Chain",
     "Salt"
    ],
-   "correct": "Stone",
+   "correct": "Limestone",
    "difficulty": "hard",
    "category": "Words",
-   "explain": "Pebbles were used for counting, so calx 'stone' underlies calculate and calculus.",
+   "explain": "Latin 'calculus' is a diminutive of 'calx' and meant a pebble. Pebbles were used as counters for reckoning, which gave us 'calculate' and 'calculus'.",
    "source": {
-    "url": "https://pleated-jeans.com/2026/03/31/list-of-word-origins/",
-    "title": "24 Fascinating Word Origins You Can Pretend You Already Knew"
+    "url": "https://en.wiktionary.org/wiki/calculus",
+    "title": "calculus - Wiktionary"
    },
    "ai_written": true
   },
@@ -1589,7 +1571,7 @@
    "ai_written": true
   },
   {
-   "question": "The colour name 'chartreuse' owes its existence to a liqueur made by which group?",
+   "question": "The color name 'chartreuse' owes its existence to a liqueur made by which group?",
    "answers": [
     "Carthusian monks",
     "Benedictine monks",
@@ -1599,7 +1581,7 @@
    "correct": "Carthusian monks",
    "difficulty": "hard",
    "category": "Words",
-   "explain": "The colour was named after the liqueur of the Carthusians.",
+   "explain": "The color was named after the liqueur of the Carthusians.",
    "source": {
     "url": "https://www.mentalfloss.com/language/words/interesting-etymologies-everyday-words",
     "title": "The Interesting Etymologies of 71 Everyday Words"
@@ -1625,20 +1607,20 @@
    "ai_written": true
   },
   {
-   "question": "What were treadmills originally used for in Victorian times?",
+   "question": "What was the treadmill that William Cubitt introduced in 1818 used for?",
    "answers": [
     "Punishing prisoners",
-    "Grinding in factories",
+    "Exercising racehorses",
     "Training soldiers",
-    "Drawing water"
+    "Testing new boots"
    ],
    "correct": "Punishing prisoners",
    "difficulty": "hard",
    "category": "Words",
-   "explain": "Prisoners powered a mill that crushed corn or rocks.",
+   "explain": "Prisoners had to keep climbing the steps of a big turning wheel. Some of these wheels ground corn or pumped water. Britain abolished them in 1902.",
    "source": {
-    "url": "https://www.buzzfeed.com/tomchivers/the-delightful-and-unexpected-origins-of-words",
-    "title": "46 Delightful And Surprising Word Origins"
+    "url": "https://en.wikipedia.org/wiki/Penal_treadmill",
+    "title": "Penal treadmill - Wikipedia"
    },
    "ai_written": true
   },
@@ -1729,6 +1711,441 @@
    "source": {
     "url": "https://simple.wikipedia.org/wiki/Figure_of_speech",
     "title": "Figure of speech"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 1886 dictionary of British India's borrowed words is titled Hobson-Jobson. British soldiers coined that phrase by mishearing what?",
+   "answers": [
+    "A chant in a Muslim procession",
+    "A street seller's call for tea",
+    "A boatman's song on the Ganges",
+    "A sentry's challenge at a gate"
+   ],
+   "correct": "A chant in a Muslim procession",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The chant was 'Ya Hasan! Ya Hosain!', repeated by Shia Muslims during the Muharram procession. Henry Yule and Arthur Coke Burnell wrote the dictionary.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hobson-Jobson",
+    "title": "Hobson-Jobson (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Women in Jiangyong, China, used their own script, Nüshu, to write cloth-bound booklets called 'Third Day Missives'. They were delivered on the third day after what?",
+   "answers": [
+    "A funeral",
+    "A wedding",
+    "A birth",
+    "A harvest"
+   ],
+   "correct": "A wedding",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The booklets were given to a daughter or a close female friend when she married. Women also embroidered the script into cloth and wrote it on paper fans.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/nushu.htm",
+    "title": "Nüshu script (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Glagolitic, the script usually credited to Saint Cyril, lost out to Cyrillic in most places. In which country did church use of it last into the 20th century?",
+   "answers": [
+    "Bulgaria",
+    "Serbia",
+    "Croatia",
+    "Ukraine"
+   ],
+   "correct": "Croatia",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Glagolitic was devised in the 9th century for putting Greek church texts into Old Church Slavonic. In Croatia it stayed in use for the liturgy without a break into the 20th century.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Glagolitic_script",
+    "title": "Glagolitic script (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Volapük was an international language invented by a German priest before Esperanto. In Danish, what has the word 'volapyk' come to mean?",
+   "answers": [
+    "Peacemaking",
+    "Bragging",
+    "Homesickness",
+    "Gibberish"
+   ],
+   "correct": "Gibberish",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The inventor, Johann Martin Schleyer, meant the name to say 'language of the world'. He believed that God had called him to create it during a sleepless night.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Volap%C3%BCk",
+    "title": "Volapük (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ogham is an early Irish script of strokes cut along the edges of standing stones. What do most of the surviving inscriptions record?",
+   "answers": [
+    "People's names",
+    "Battle victories",
+    "Christian prayers",
+    "Tribal laws"
+   ],
+   "correct": "People's names",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The stones probably marked graves, territory, or ownership. The script was probably used even more often on sticks, stakes, and trees, which have not survived.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/ogham.htm",
+    "title": "Ogham alphabet (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tocharian was a branch of the Indo-European language family, distantly related to English, that died out long ago. In which modern country was it spoken?",
+   "answers": [
+    "Turkey",
+    "China",
+    "Iran",
+    "India"
+   ],
+   "correct": "China",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Its speakers lived in oases on the northern edge of the Tarim Basin, in what is now Xinjiang. They wrote it in a script derived from the Brahmi alphabet.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/tocharian.htm",
+    "title": "Tocharian (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "George Bernard Shaw's will paid for a contest to design a new alphabet for English. Which of his plays did he want printed in the winning alphabet?",
+   "answers": [
+    "Pygmalion",
+    "Major Barbara",
+    "Androcles and the Lion",
+    "Arms and the Man"
+   ],
+   "correct": "Androcles and the Lion",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The winning design was by Kingsley Read, chosen from 467 entries. It is called the Shavian alphabet, after Shaw.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/shavian.htm",
+    "title": "Shavian alphabet (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Today a sycophant is a flatterer. In ancient Athens, what was a 'sykophantes' accused of doing?",
+   "answers": [
+    "Dodging military service",
+    "Cheating at athletic games",
+    "Selling votes in the assembly",
+    "Bringing unjustified lawsuits"
+   ],
+   "correct": "Bringing unjustified lawsuits",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Athens had few public prosecutors, so private citizens brought most cases, and some abused the system. Popular stories linking the word to figs are now generally dismissed as inventions.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sycophancy",
+    "title": "Sycophancy (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ubykh, once spoken on the Black Sea coast around Sochi, lost its last speaker in 1992. Linguists remember it for its huge number of what?",
+   "answers": [
+    "Consonants",
+    "Vowels",
+    "Tones",
+    "Genders"
+   ],
+   "correct": "Consonants",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Ubykh had 84 distinct consonants but only a tiny set of vowels. Its last speaker was Tevfik Esenç.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ubykh_language",
+    "title": "Ubykh language (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which radical journalist popularized the phrase 'red herring' with an 1807 tale about using a smoked fish to distract hounds?",
+   "answers": [
+    "Thomas Paine",
+    "William Cobbett",
+    "Leigh Hunt",
+    "William Hazlitt"
+   ],
+   "correct": "William Cobbett",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "He used the story to scold newspapers that had been distracted by false reports of a defeat of Napoleon. A red herring was a heavily smoked, reddish brown kipper.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.worldwidewords.org/articles/herring.htm",
+    "title": "Red herring (World Wide Words)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the syllabic script used for the Cree language of Canada, what changes when a symbol is turned to face another way?",
+   "answers": [
+    "The verb tense",
+    "The consonant",
+    "The vowel",
+    "The tone"
+   ],
+   "correct": "The vowel",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Each sign can face four directions, and the direction shows the vowel. The missionary James Evans is usually credited with the script, but Cree legends credit a healer named Calling Badger.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/cree.htm",
+    "title": "Cree syllabics (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "English speakers who are baffled say 'It's all Greek to me'. In a Turkish version of the idiom, a person lost in a subject says they were left what?",
+   "answers": [
+    "French",
+    "Russian",
+    "Chinese",
+    "Greek"
+   ],
+   "correct": "French",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The Turkish saying is 'Konuya Fransız kaldım'. Greeks themselves say that something baffling looks Chinese.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Greek_to_me",
+    "title": "Greek to me (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The cedilla is the small mark under the C in 'façade'. What does its Spanish name literally mean?",
+   "answers": [
+    "Little tail",
+    "Little Z",
+    "Little hook",
+    "Little S"
+   ],
+   "correct": "Little Z",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The mark began in Spain as the bottom half of a small cursive Z. 'Ceda' was the Old Spanish name for that letter.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cedilla",
+    "title": "Cedilla (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'tawdry' began as a shortening of 'Saint Audrey's'. Which goods, sold at her fair in Ely, England, did it first describe?",
+   "answers": [
+    "Painted fans",
+    "Wooden toys",
+    "Lace neckties",
+    "Glass bottles"
+   ],
+   "correct": "Lace neckties",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Saint Audrey was a queen of Northumbria who loved fancy necklaces when she was young. The lace sold at her yearly fair became known as 'tawdry lace'.",
+   "source": {
+    "url": "https://www.ahdictionary.com/word/search.html?q=tawdry",
+    "title": "American Heritage Dictionary: tawdry"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Flemish chemist Jan Baptista van Helmont coined the word 'gas' in the 1600s. He altered a Greek word that gave English which other word?",
+   "answers": [
+    "Ether",
+    "Cosmos",
+    "Aura",
+    "Chaos"
+   ],
+   "correct": "Chaos",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The Greek word 'khaos' meant empty space. Van Helmont used his new word for a hidden principle supposed to be present in all bodies.",
+   "source": {
+    "url": "https://www.ahdictionary.com/word/search.html?q=gas",
+    "title": "American Heritage Dictionary: gas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'buccaneer' goes back to a word from the Tupi languages of South America. What did that word name?",
+   "answers": [
+    "A rack for cooking meat",
+    "A canoe with a sail",
+    "A short curved knife",
+    "A shelter made of palms"
+   ],
+   "correct": "A rack for cooking meat",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The first buccaneers hunted wild cattle and boar on Hispaniola and Tortuga and cooked the meat on wooden frames. They later turned to piracy, which paid better.",
+   "source": {
+    "url": "https://www.ahdictionary.com/word/search.html?q=buccaneer",
+    "title": "American Heritage Dictionary: buccaneer"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Britain's treasury was long known as the Exchequer. The name comes from an Old French word for a counting table that also meant what?",
+   "answers": [
+    "Strongbox",
+    "Chessboard",
+    "Tally stick",
+    "Coin purse"
+   ],
+   "correct": "Chessboard",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The Old French word was 'eschequier', from 'eschec', meaning check. The English words 'check' and 'exchequer' are therefore relatives.",
+   "source": {
+    "url": "https://www.ahdictionary.com/word/search.html?q=exchequer",
+    "title": "American Heritage Dictionary: exchequer"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before a kiosk was a newsstand, what was the Turkish 'köşk' that gave us the word?",
+   "answers": [
+    "A market stall",
+    "A toll booth",
+    "A garden pavilion",
+    "A prayer niche"
+   ],
+   "correct": "A garden pavilion",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Wealthy Ottomans enjoyed their gardens from these open summerhouses, and Europeans copied them. The French later used the word for humbler structures such as newsstands and bandstands.",
+   "source": {
+    "url": "https://www.ahdictionary.com/word/search.html?q=kiosk",
+    "title": "American Heritage Dictionary: kiosk"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Gossamer, the fine cobweb that floats in autumn air, gets its name from which two Middle English words?",
+   "answers": [
+    "Gauze and summer",
+    "Ghost and shimmer",
+    "Goose and feather",
+    "Goose and summer"
+   ],
+   "correct": "Goose and summer",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The name probably arose because the webs are plentiful in early autumn, when geese migrate and are often hunted.",
+   "source": {
+    "url": "https://www.ahdictionary.com/word/search.html?q=gossamer",
+    "title": "American Heritage Dictionary: gossamer"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The poodle's name comes from German, and before that from a Low German verb. What did the verb mean?",
+   "answers": [
+    "To splash about",
+    "To curl tightly",
+    "To beg for food",
+    "To prance along"
+   ],
+   "correct": "To splash about",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The dogs were developed to retrieve game from water. The verb is related to a Low German word for puddle.",
+   "source": {
+    "url": "https://www.ahdictionary.com/word/search.html?q=poodle",
+    "title": "American Heritage Dictionary: poodle"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which American humorist coined the word 'blurb', now used for the praise printed on a book jacket?",
+   "answers": [
+    "Ambrose Bierce",
+    "Gelett Burgess",
+    "Ring Lardner",
+    "Robert Benchley"
+   ],
+   "correct": "Gelett Burgess",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The word appeared on the jacket of his short book 'Are You a Bromide?' in 1906. The jacket pictured a made-up young woman, Miss Belinda Blurb, calling out 'in the act of blurbing'.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Blurb",
+    "title": "Blurb (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Besides singular and plural, the Slovene language has a third grammatical number. When is it used?",
+   "answers": [
+    "For uncountable things",
+    "For exactly three",
+    "For exactly two",
+    "For a small handful"
+   ],
+   "correct": "For exactly two",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "This form is called the dual, and it also survives in the Sorbian languages. Some languages elsewhere have a trial for three, or a paucal for a few.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Grammatical_number",
+    "title": "Grammatical number (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Turkish can add the ending '-miş' to a verb about a past event. What does this tell the listener?",
+   "answers": [
+    "The event happened a very long time ago",
+    "The event was a mistake",
+    "The event happened again and again",
+    "The speaker knows of it indirectly"
+   ],
+   "correct": "The speaker knows of it indirectly",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Linguists call this kind of marking evidentiality, because it shows what sort of evidence lies behind a statement. Most Quechuan languages have a three-way system for it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Evidentiality",
+    "title": "Evidentiality (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "English spelling often fails to match its sounds partly because of the Great Vowel Shift. Which linguist gave that change its name?",
+   "answers": [
+    "Otto Jespersen",
+    "Jacob Grimm",
+    "Henry Sweet",
+    "Ferdinand de Saussure"
+   ],
+   "correct": "Otto Jespersen",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Jespersen was a Danish scholar of English who used the term in a grammar published in 1909. Spelling was becoming fixed in the 15th and 16th centuries and did not adapt to the new sounds.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Great_Vowel_Shift",
+    "title": "Great Vowel Shift (Wikipedia)"
    },
    "ai_written": true
   }

@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Mythology trivia (hard)",
- "description": "98 hard questions about myths and legends from cultures around the world. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "123 hard questions about myths and legends from cultures around the world. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -271,15 +271,15 @@
   {
    "question": "Which three animals combine to form the Egyptian devourer Ammit, who waits beside the scales of judgment?",
    "answers": [
-    "Jackal, lion and cobra",
-    "Falcon, crocodile and ibis",
-    "Hippopotamus, jackal and vulture",
-    "Crocodile, lion and hippopotamus"
+    "Jackal, lion, and cobra",
+    "Falcon, crocodile, and ibis",
+    "Hippopotamus, jackal, and vulture",
+    "Crocodile, lion, and hippopotamus"
    ],
-   "correct": "Crocodile, lion and hippopotamus",
+   "correct": "Crocodile, lion, and hippopotamus",
    "difficulty": "hard",
    "category": "Mythology",
-   "explain": "Ammit is a composite creature that is part crocodile, part lion and part hippopotamus.",
+   "explain": "Ammit is a composite creature that is part crocodile, part lion, and part hippopotamus.",
    "source": {
     "url": "https://mythwink.com/stories/the-weighing-of-the-heart",
     "title": "The Weighing of the Heart"
@@ -381,12 +381,12 @@
   {
    "question": "Which three sacred emblems associated with Amaterasu are symbols of the Japanese imperial throne?",
    "answers": [
-    "A mirror, a bow and a drum",
-    "A fan, a sword and a bell",
-    "A spear, a jewel and a fan",
-    "A mirror, a sword and a jewel"
+    "A mirror, a bow, and a drum",
+    "A fan, a sword, and a bell",
+    "A spear, a jewel, and a fan",
+    "A mirror, a sword, and a jewel"
    ],
-   "correct": "A mirror, a sword and a jewel",
+   "correct": "A mirror, a sword, and a jewel",
    "difficulty": "hard",
    "category": "Mythology",
    "explain": "The three emblems are the sacred mirror, the sword of Susanoo and the jewel from the cave myth. They symbolize the Japanese empire.",
@@ -695,15 +695,15 @@
   {
    "question": "In Hesiod's account, which beings were born from drops of Uranus's blood that fell on the Earth after Cronus castrated him?",
    "answers": [
-    "The Muses, Graces and Hours",
-    "The Fates, Keres and Hesperides",
-    "The Erinyes, Giants and Meliads",
-    "The Gorgons, Graeae and Harpies"
+    "The Muses, Graces, and Hours",
+    "The Fates, Keres, and Hesperides",
+    "The Erinyes, Giants, and Meliads",
+    "The Gorgons, Graeae, and Harpies"
    ],
-   "correct": "The Erinyes, Giants and Meliads",
+   "correct": "The Erinyes, Giants, and Meliads",
    "difficulty": "hard",
    "category": "Mythology",
-   "explain": "From the drops of Uranus's blood that fell upon the earth came the Erinyes, the Giants and the Meliad nymphs. Aphrodite came from the foam around the severed genitals.",
+   "explain": "From the drops of Uranus's blood that fell upon the earth came the Erinyes, the Giants, and the Meliad nymphs. Aphrodite came from the foam around the severed genitals.",
    "source": {
     "url": "https://www.maicar.com/GML/Castration.html",
     "title": "Castration of Uranus - Greek Mythology Link"
@@ -969,7 +969,7 @@
    "ai_written": true
   },
   {
-   "question": "At the wedding feast of Pwyll and Rhiannon, which suitor appears in disguise and tricks Pwyll into handing over the feast and Rhiannon?",
+   "question": "At the wedding feast of Pwyll and Rhiannon, which rival suitor tricks Pwyll into promising him the feast and Rhiannon?",
    "answers": [
     "Gwawl",
     "Hafgan",
@@ -979,11 +979,11 @@
    "correct": "Gwawl",
    "difficulty": "hard",
    "category": "Mythology",
-   "explain": "Gwawl, Rhiannon's rival suitor, arrives in disguise and tricks Pwyll into granting his request.",
+   "explain": "Gwawl asks for a favor without saying what it is. Pwyll, who does not know him, promises to grant it, and Gwawl then asks for Rhiannon and the feast.",
    "answerKind": "character",
    "source": {
-    "url": "https://en.wikipedia.org/wiki/Four_Branches_of_the_Mabinogi",
-    "title": "Four Branches of the Mabinogi"
+    "url": "https://www.gutenberg.org/cache/epub/5160/pg5160-images.html",
+    "title": "The Mabinogion, translated by Lady Charlotte Guest"
    },
    "ai_written": true
   },
@@ -998,7 +998,7 @@
    "correct": "Gwydion",
    "difficulty": "hard",
    "category": "Mythology",
-   "explain": "The battle is settled by single combat, and Gwydion wins through strength, valour and magic.",
+   "explain": "The battle is settled by single combat, and Gwydion wins through strength, valour, and magic.",
    "answerKind": "character",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Math_fab_Mathonwy_(branch)",
@@ -1007,7 +1007,7 @@
    "ai_written": true
   },
   {
-   "question": "In the Third Branch of the Mabinogi, whom does Manawydan marry while Pryderi is away in Kent?",
+   "question": "In the Third Branch of the Mabinogi, whom does Manawydan marry after going to Dyfed with Pryderi?",
    "answers": [
     "Cigfa",
     "Rhiannon",
@@ -1742,7 +1742,7 @@
    "answers": [
     "His bowstring snaps",
     "His charioteer abandons him",
-    "His armour is torn away",
+    "His armor is torn away",
     "His chariot wheel sinks into the earth"
    ],
    "correct": "His chariot wheel sinks into the earth",
@@ -1813,7 +1813,7 @@
    "ai_written": true
   },
   {
-   "question": "Who commands the Kaurava army on the last day of the Kurukshetra war?",
+   "question": "Who is made commander of the Kaurava army after Karna is killed in the Kurukshetra war?",
    "answers": [
     "Ashvatthama",
     "Kripa",
@@ -1823,11 +1823,463 @@
    "correct": "Shalya",
    "difficulty": "hard",
    "category": "Mythology",
-   "explain": "Bhishma led the Kauravas for ten days, Drona for five and Karna for two. Shalya led them on the last day.",
+   "explain": "Bhishma led the Kauravas for ten days, Drona for five, and Karna for two. Shalya took over on the eighteenth and last day.",
    "answerKind": "character",
    "source": {
-    "url": "https://eternalraga.com/en/eternal-gyan/scriptural-exegesis/kurukshetra-eighteen-days",
-    "title": "Kurukshetra War: The 18 Days of the Mahabharata Explained"
+    "url": "https://en.wikipedia.org/wiki/Shalya",
+    "title": "Shalya"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Etruscan legend, how did Tages, the wise child who taught the art of soothsaying, first appear?",
+   "answers": [
+    "He floated ashore in a basket",
+    "He sprang from a plowed field",
+    "He hatched from an eagle's egg",
+    "He stepped out of a hollow oak"
+   ],
+   "correct": "He sprang from a plowed field",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Cicero says a man was plowing near Tarquinii when Tages leaped up and spoke to him. He had the face of a child but the wisdom of an old sage.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tages",
+    "title": "Tages"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the Hittite god Telipinu vanished and the land began to starve, the other gods could not find him. Which small creature did?",
+   "answers": [
+    "A mouse",
+    "A swallow",
+    "A bee",
+    "A lizard"
+   ],
+   "correct": "A bee",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The mother goddess Hannahanna sent the bee, which stung Telipinu and smeared wax on him. The sting made him so angry that the goddess of magic had to calm him.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Telipinu_(mythology)",
+    "title": "Telipinu (mythology)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Mesopotamian myth, the south wind capsized the fishing boat of the sage Adapa. How did he take his revenge?",
+   "answers": [
+    "He tied the wind up in a sack",
+    "He sealed the wind inside a cave",
+    "He stole the wind's voice",
+    "He broke the wind's wings"
+   ],
+   "correct": "He broke the wind's wings",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The south wind could not blow for seven days. In heaven, Adapa later turned down the food and water of life, because the god Ea had warned him not to eat or drink there.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Adapa",
+    "title": "Adapa"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Iranian legend, the hero Arash shot an arrow that flew an astonishing distance. What did the place where it landed decide?",
+   "answers": [
+    "The border between two lands",
+    "The site of a new capital city",
+    "The heir to the Persian throne",
+    "The burial place of a king"
+   ],
+   "correct": "The border between two lands",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The arrow marked the frontier between the Iranians and their enemies after a standoff in war. The story is linked to the festival of Tiregan.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Arash",
+    "title": "Arash"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Chinese myth, a drowned girl becomes the bird Jingwei. What endless task does the bird set itself?",
+   "answers": [
+    "Guiding lost ships to harbor",
+    "Filling the sea with twigs and stones",
+    "Drinking the ocean dry",
+    "Calling the sun up from the waves"
+   ],
+   "correct": "Filling the sea with twigs and stones",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "She wants to fill in the Eastern Sea so that nobody else will drown in it. Her story gave Chinese an idiom for dogged perseverance.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jingwei",
+    "title": "Jingwei"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Brazilian folklore, river dolphins called encantados turn into humans and go to parties. Why do they keep a hat on?",
+   "answers": [
+    "To cover their wet hair",
+    "To hide their pointed ears",
+    "To hide their blowhole",
+    "To shade their weak eyes"
+   ],
+   "correct": "To hide their blowhole",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The blowhole does not disappear when the dolphin takes human form. Encantados are also said to be superb musicians.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Encantado_(mythology)",
+    "title": "Encantado (mythology)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Visitors to the southern coast of Java are warned not to wear a color linked with the sea queen Nyai Roro Kidul. Which color?",
+   "answers": [
+    "Red",
+    "Yellow",
+    "White",
+    "Green"
+   ],
+   "correct": "Green",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "A beach hotel in West Java keeps room 308 decorated in green and reserved for her. Legends also tell of her love for rulers of the Mataram kingdom.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nyai_Roro_Kidul",
+    "title": "Nyai Roro Kidul"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Curupira, a forest guardian in Brazilian folklore, is very hard to track. What is odd about its body?",
+   "answers": [
+    "Its feet point backward",
+    "Its skin changes color",
+    "It casts no shadow",
+    "Its feet never touch the ground"
+   ],
+   "correct": "Its feet point backward",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Its footprints lead the wrong way, so anyone trying to run away from it ends up following it. It punishes people who cut down trees for no good reason.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Curupira",
+    "title": "Curupira"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, a hound that always caught its prey was sent after a fox that could never be caught. How did Zeus settle the matter?",
+   "answers": [
+    "He made the hound lose the scent",
+    "He turned both animals to stone",
+    "He gave the fox a pair of wings",
+    "He sank the fox beneath the sea"
+   ],
+   "correct": "He turned both animals to stone",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The giant Teumessian fox had been sent by the gods to ravage the countryside of Thebes. The hound was named Laelaps.",
+   "source": {
+    "url": "https://www.theoi.com/Ther/AlopexTeumesios.html",
+    "title": "Teumessian Fox, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Momus, the Greek spirit of mockery, found fault with the design of human beings. What did he say they should have been given?",
+   "answers": [
+    "Eyes in the back of the head",
+    "A second mouth for telling lies",
+    "A window into the heart",
+    "A tail that showed their mood"
+   ],
+   "correct": "A window into the heart",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "In the same fable by Aesop he complains that a house has no wheels to move it. Zeus threw him out of heaven for ridiculing the gods.",
+   "source": {
+    "url": "https://www.theoi.com/Daimon/Momos.html",
+    "title": "Momus, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ascalaphus revealed that Persephone had eaten in the underworld. Into which creature was he changed as a punishment?",
+   "answers": [
+    "A raven",
+    "A bat",
+    "A toad",
+    "An owl"
+   ],
+   "correct": "An owl",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Apollodorus says Demeter first pinned him under a heavy rock, and Heracles later rolled it away. In Ovid it is Persephone herself who changes him.",
+   "source": {
+    "url": "https://www.theoi.com/Khthonios/Askalaphos.html",
+    "title": "Ascalaphus, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The twin giants Otus and Ephialtes once captured Ares, the Greek god of war. Where did they keep him chained for thirteen months?",
+   "answers": [
+    "In a bronze jar",
+    "In a hollow oak",
+    "In a sunken ship",
+    "In a dry well"
+   ],
+   "correct": "In a bronze jar",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The twins, called the Aloadae, also piled up mountains to reach the gods. They died when each hit the other with a spear while aiming at a deer.",
+   "source": {
+    "url": "https://www.theoi.com/Gigante/GigantesAloadai.html",
+    "title": "Aloadae, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The satyr Marsyas challenged Apollo to a music contest. According to Apollodorus, what did the god do that Marsyas could not copy?",
+   "answers": [
+    "He played with his eyes covered",
+    "He played his instrument upside down",
+    "He played with only one hand",
+    "He made the trees dance as he played"
+   ],
+   "correct": "He played his instrument upside down",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Apollo turned his lyre around and invited Marsyas to do the same. That was impossible with a flute, so Apollo won.",
+   "source": {
+    "url": "https://www.theoi.com/Georgikos/SatyrosMarsyas.html",
+    "title": "Marsyas, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, the goddess Athena made a flute and then threw it away. Why?",
+   "answers": [
+    "Its music put the gods to sleep",
+    "Its sound frightened her owl",
+    "Playing it spoiled the look of her face",
+    "Apollo said that it was out of tune"
+   ],
+   "correct": "Playing it spoiled the look of her face",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "She saw her puffed cheeks reflected in water and tossed the flute aside in disgust. The satyr Marsyas picked it up.",
+   "source": {
+    "url": "https://www.theoi.com/Georgikos/SatyrosMarsyas.html",
+    "title": "Marsyas, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Iliad, Hera persuades Hypnos, the god of sleep, to make Zeus doze off. Whom does she promise him as a wife?",
+   "answers": [
+    "Aglaea",
+    "Euphrosyne",
+    "Galatea",
+    "Pasithea"
+   ],
+   "correct": "Pasithea",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Pasithea was one of the younger Graces. Hypnos needed persuading because Zeus had been furious the last time he tried it.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://www.theoi.com/Daimon/Hypnos.html",
+    "title": "Hypnos, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Norse myth, two dwarves murder the wise Kvasir. What do they tell the gods has happened to him?",
+   "answers": [
+    "He choked on his own wisdom",
+    "He fell asleep and never woke",
+    "He drowned in a vat of ale",
+    "He sailed away to the giants"
+   ],
+   "correct": "He choked on his own wisdom",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The gods had formed Kvasir from their own spittle to seal a truce. The dwarves brewed his blood into the mead of poetry.",
+   "source": {
+    "url": "https://norse-mythology.org/tales/the-mead-of-poetry/",
+    "title": "The Mead of Poetry"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A smith offered to build a wall around Asgard, home of the Norse gods. Besides marriage to Freya, what payment did he demand?",
+   "answers": [
+    "Thor's hammer and belt",
+    "The sun and the moon",
+    "Odin's ring and spear",
+    "The apples of youth"
+   ],
+   "correct": "The sun and the moon",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The gods gave him a single winter to finish, with help from nobody but his horse. The horse was called Svadilfari.",
+   "source": {
+    "url": "https://norse-mythology.org/tales/the-fortification-of-asgard/",
+    "title": "The Fortification of Asgard"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Norse myth, whose severed head did Odin preserve with herbs and spells so that he could go on asking it for advice?",
+   "answers": [
+    "Ymir",
+    "Bragi",
+    "Mimir",
+    "Hymir"
+   ],
+   "correct": "Mimir",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "He was killed by the Vanir during their war with the Aesir. Odin turned to the head in times of need.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://norse-mythology.org/gods-and-creatures/others/mimir/",
+    "title": "Mimir"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The raiju is a Japanese thunder beast. Because of it, which part of the body are people told to cover when they hear thunder?",
+   "answers": [
+    "The ears",
+    "The soles of the feet",
+    "The back of the neck",
+    "The belly button"
+   ],
+   "correct": "The belly button",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Small raiju are said to burrow into human navels to hide from angry thunder gods.",
+   "source": {
+    "url": "https://yokai.com/raijuu/",
+    "title": "Raijū, Yokai.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The nurikabe of Japanese folklore is an invisible wall that blocks travelers at night. How can a traveler make it vanish?",
+   "answers": [
+    "Tap it low down with a stick",
+    "Bow to it three times",
+    "Throw salt over the top",
+    "Walk into it backward"
+   ],
+   "correct": "Tap it low down with a stick",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Trying to go around it is useless, because the wall stretches as far to the left and right as the traveler walks.",
+   "source": {
+    "url": "https://yokai.com/nurikabe/",
+    "title": "Nurikabe, Yokai.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Egyptian goddess Seshat was linked with a ritual called \"stretching the cord.\" When was it performed?",
+   "answers": [
+    "When a king was crowned",
+    "When a stone building was founded",
+    "When a mummy was wrapped",
+    "When the Nile began to flood"
+   ],
+   "correct": "When a stone building was founded",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The cord was the mason's line used to measure out the building. Seshat was a goddess of writing, arithmetic, and architecture.",
+   "source": {
+    "url": "https://ancientegyptonline.co.uk/seshat/",
+    "title": "Seshat, Ancient Egypt Online"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Egyptian goddess Sekhmet went on a rampage against humankind. What did the sun god Ra use to stop her?",
+   "answers": [
+    "A net of golden thread",
+    "A lullaby sung by Hathor",
+    "Thousands of jugs of red beer",
+    "A mirror that showed her face"
+   ],
+   "correct": "Thousands of jugs of red beer",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The beer was stained with pomegranate juice so that she would take it for blood. She drank it all, slept for three days, and woke up calm.",
+   "source": {
+    "url": "https://ancientegyptonline.co.uk/sekhmet/",
+    "title": "Sekhmet, Ancient Egypt Online"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Egyptian sky goddess Nut was forbidden to give birth on any day of the calendar. How did the god Thoth get around the ban?",
+   "answers": [
+    "He hid her beneath the Nile",
+    "He stopped the sun in the sky",
+    "He rewrote the decree while Ra slept",
+    "He won five extra days from the moon"
+   ],
+   "correct": "He won five extra days from the moon",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The ban came from the sun god Ra. The added days are known as the epagomenal days.",
+   "source": {
+    "url": "https://ancientegyptonline.co.uk/nut/",
+    "title": "Nut, Ancient Egypt Online"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After the Chinese boy hero Nezha dies, his master brings him back in a new body. What is the body made from?",
+   "answers": [
+    "Lotus roots",
+    "Peach wood",
+    "White jade",
+    "River clay"
+   ],
+   "correct": "Lotus roots",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Nezha had angered the Dragon King of the East Sea by killing his son. His master also gave him a fire-tipped spear and the Wind Fire Wheels.",
+   "source": {
+    "url": "https://mythopedia.com/topics/nezha",
+    "title": "Nezha, Mythopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Irish hero Cú Chulainn lost his strength before his last battle because he broke a taboo on eating a certain meat. Which meat?",
+   "answers": [
+    "Boar",
+    "Dog",
+    "Horse",
+    "Swan"
+   ],
+   "correct": "Dog",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "A sacred taboo of this kind was called a geis, and he lived under two of them. Mortally wounded, he tied himself to a standing stone.",
+   "source": {
+    "url": "https://mythopedia.com/topics/cu-chulainn",
+    "title": "Cú Chulainn, Mythopedia"
    },
    "ai_written": true
   }

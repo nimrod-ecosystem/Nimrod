@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Religions trivia (medium)",
- "description": "50 medium questions about the world's religions, large and small: beliefs, practices, holidays, history; respectful, no claims about which is true. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "100 medium questions about the world's religions, large and small: beliefs, practices, holidays, history; respectful, no claims about which is true. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -113,7 +113,7 @@
    "correct": "Right livelihood",
    "difficulty": "medium",
    "category": "Religions",
-   "explain": "The eight factors are right view, intention, speech, action, livelihood, effort, mindfulness and concentration. Worship, sacrifice and devotion are not among them.",
+   "explain": "The eight factors are right view, intention, speech, action, livelihood, effort, mindfulness, and concentration. Worship, sacrifice, and devotion are not among them.",
    "source": {
     "url": "https://accesstoinsight.org/lib/authors/bodhi/waytoend.html",
     "title": "The Noble Eightfold Path: The Way to the End of Suffering"
@@ -239,7 +239,7 @@
    "correct": "A creator god who made the world",
    "difficulty": "medium",
    "category": "Religions",
-   "explain": "Jainism has no belief in a creator god, though it teaches karma, rebirth and liberation (moksha).",
+   "explain": "Jainism has no belief in a creator god, though it teaches karma, rebirth, and liberation (moksha).",
    "source": {
     "url": "https://www.britannica.com/summary/Jainism",
     "title": "Jainism summary"
@@ -916,6 +916,907 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Yazidism",
     "title": "Yazidism"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Ethiopian festival of Timket, held each January, commemorates which event in the life of Jesus?",
+   "answers": [
+    "His baptism in the Jordan",
+    "His entry into Jerusalem",
+    "His forty days in the desert",
+    "His miracle at Cana"
+   ],
+   "correct": "His baptism in the Jordan",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "People spend the night in prayer beside the water, and in the morning they are sprinkled with it after it has been blessed.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/ethiopian-epiphany-01491",
+    "title": "Ethiopian epiphany - UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In many Jewish homes, where would you find a mezuzah?",
+   "answers": [
+    "Fixed to a doorpost",
+    "Hung above the bed",
+    "Set on the dinner table",
+    "Placed on a windowsill"
+   ],
+   "correct": "Fixed to a doorpost",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The little case holds a parchment with verses from Deuteronomy. It goes on the right side of the door as you enter.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/mezuzah/",
+    "title": "Mezuzah - My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At the end of the Japanese festival of Obon, why are floating lanterns set on rivers, lakes, and seas?",
+   "answers": [
+    "To guide spirits back home",
+    "To bring fishermen good luck",
+    "To ask the gods for rain",
+    "To welcome the new year"
+   ],
+   "correct": "To guide spirits back home",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Obon is a Buddhist event honoring ancestors, whose spirits are believed to visit their relatives. Lanterns are also hung outside houses to lead them in.",
+   "source": {
+    "url": "https://www.japan-guide.com/e/e2286.html",
+    "title": "Obon - japan-guide.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Book of Kells, the decorated manuscript kept in Dublin, contains which part of the Bible?",
+   "answers": [
+    "The four Gospels",
+    "The Book of Psalms",
+    "The Book of Genesis",
+    "The letters of Paul"
+   ],
+   "correct": "The four Gospels",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "It was written in Latin on calfskin in about the year 800, and is linked with the monks who followed Saint Colum Cille of Iona.",
+   "source": {
+    "url": "https://www.tcd.ie/library/research-collections/book-of-kells.php",
+    "title": "The Book of Kells - Trinity College Dublin"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At Songkran, the traditional Thai new year in April, what do people pour over important images of the Buddha?",
+   "answers": [
+    "Water",
+    "Honey",
+    "Milk",
+    "Rice wine"
+   ],
+   "correct": "Water",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Pouring water stands for cleansing, reverence, and good fortune. People also splash it over their family and friends.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/songkran-in-thailand-traditional-thai-new-year-festival-01719",
+    "title": "Songkran in Thailand, traditional Thai New Year festival - UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the Durga Puja festival in Kolkata ends, what happens to the clay images of the goddess?",
+   "answers": [
+    "They are placed in the river",
+    "They are buried in the fields",
+    "They are stored in the temples",
+    "They are given to newlyweds"
+   ],
+   "correct": "They are placed in the river",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The images are made of unfired clay taken from the Ganges, so the clay goes back to where it came from.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/durga-puja-in-kolkata-00703",
+    "title": "Durga Puja in Kolkata - UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At Whitsun, pilgrims in Echternach, Luxembourg, honor Saint Willibrord with an unusual procession. What do thousands of them do along the way?",
+   "answers": [
+    "Dance",
+    "Walk backwards",
+    "Ride horses",
+    "Carry stones"
+   ],
+   "correct": "Dance",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "It is known as the hopping procession. It is held each year on the Tuesday after Pentecost Sunday, and records of it go back to 1100.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/hopping-procession-of-echternach-00392",
+    "title": "Hopping procession of Echternach - UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Mevlevi order of Sufis, famous for its whirling dances, was founded in 1273 in which city?",
+   "answers": [
+    "Konya",
+    "Cairo",
+    "Baghdad",
+    "Samarkand"
+   ],
+   "correct": "Konya",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Konya is in Türkiye. Dancers once completed 1,001 days of training in seclusion.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/mevlevi-sema-ceremony-00100",
+    "title": "Mevlevi Sema ceremony - UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do visitors to a Shinto shrine write on the small wooden plates called ema?",
+   "answers": [
+    "Their wishes",
+    "Their ancestors' names",
+    "Their family recipes",
+    "Their favorite poems"
+   ],
+   "correct": "Their wishes",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The plates are then left at the shrine. Shrines also offer paper fortunes, and a bad one can be left behind by tying it to a branch.",
+   "source": {
+    "url": "https://www.japan-guide.com/e/e2059.html",
+    "title": "Shinto Shrines - japan-guide.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Many Shinto shrines are guarded by a pair of statues of dogs or lions. Which animal takes their place at shrines to the deity Inari?",
+   "answers": [
+    "Fox",
+    "Crane",
+    "Turtle",
+    "Monkey"
+   ],
+   "correct": "Fox",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The fox is seen as Inari's messenger. The usual dogs or lions are called komainu.",
+   "source": {
+    "url": "https://www.japan-guide.com/e/e2059.html",
+    "title": "Shinto Shrines - japan-guide.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At Havdalah, the ceremony that closes the Jewish Sabbath, what is passed round for everyone to smell?",
+   "answers": [
+    "Sweet spices",
+    "Fresh bread",
+    "Cut lemons",
+    "Olive oil"
+   ],
+   "correct": "Sweet spices",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The scent carries the sweetness of the Sabbath into the week ahead. The ceremony also uses a braided candle and a cup of wine or grape juice.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/havdalah-taking-leave-of-shabbat/",
+    "title": "Havdalah: Taking Leave of Shabbat - My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "To celebrate the Buddha's birthday, streets across South Korea are hung with colorful lanterns in the shape of which flower?",
+   "answers": [
+    "Lotus",
+    "Orchid",
+    "Peony",
+    "Cherry blossom"
+   ],
+   "correct": "Lotus",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Lighting a lantern stands for enlightening people's minds. The event opens with the bathing of an image of the baby Buddha.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/yeondeunghoe-lantern-lighting-festival-in-the-republic-of-korea-00882",
+    "title": "Yeondeunghoe, lantern lighting festival in the Republic of Korea - UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The snowy mountain pilgrimage of Qoyllurit'i blends Catholic faith with much older worship of nature. In which country does it take place?",
+   "answers": [
+    "Peru",
+    "Mexico",
+    "Guatemala",
+    "Paraguay"
+   ],
+   "correct": "Peru",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Tens of thousands of people from around Cusco take part. It begins 58 days after Easter Sunday, and a hundred different dances are performed.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/pilgrimage-to-the-sanctuary-of-the-lord-of-qoyllurit-i-00567",
+    "title": "Pilgrimage to the sanctuary of the Lord of Qoyllurit'i - UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the Great Mosque of Djenné, in Mali, built from?",
+   "answers": [
+    "Sun-dried mud bricks",
+    "Blocks of pink granite",
+    "Carved cedar planks",
+    "Slabs of white marble"
+   ],
+   "correct": "Sun-dried mud bricks",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Rain wears the walls away, so the townspeople repair them together at a festival each year. Palm sticks poking out of the walls serve as scaffolding.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Great_Mosque_of_Djenn%C3%A9",
+    "title": "Great Mosque of Djenné - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Lotus Temple in New Delhi, with its 27 marble-covered petals, is a house of worship of which faith?",
+   "answers": [
+    "Bahá'í",
+    "Jain",
+    "Sikh",
+    "Buddhist"
+   ],
+   "correct": "Bahá'í",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "People of any religion may enter. No sermons are given and no musical instruments are played in the hall.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lotus_Temple",
+    "title": "Lotus Temple - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A famous temple in Kandy, Sri Lanka, was built to house which relic of the Buddha?",
+   "answers": [
+    "A tooth",
+    "A sandal",
+    "A robe",
+    "A begging bowl"
+   ],
+   "correct": "A tooth",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The story says a princess named Hemamali brought it to the island hidden in her hair. Whoever kept it was held to have the right to rule.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Temple_of_the_Tooth",
+    "title": "Temple of the Tooth - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Jewish calendar has more than one new year. The one called Tu BiShvat is the new year for what?",
+   "answers": [
+    "Trees",
+    "Kings",
+    "Rivers",
+    "Books"
+   ],
+   "correct": "Trees",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "People eat dried fruit and almonds, and in Israel many trees are planted. It is often called the Israeli Arbor Day.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tu_BiShvat",
+    "title": "Tu BiShvat - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Batu Caves, where a giant golden statue of the Hindu god Murugan stands beside 272 steps, are in which country?",
+   "answers": [
+    "Malaysia",
+    "Nepal",
+    "Mauritius",
+    "Cambodia"
+   ],
+   "correct": "Malaysia",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The caves are just north of Kuala Lumpur and are a center of the Tamil festival of Thaipusam. The steps were painted in many colors in 2018.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Batu_Caves",
+    "title": "Batu Caves - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which object has long been the symbol of pilgrims on the Camino de Santiago in Spain?",
+   "answers": [
+    "A scallop shell",
+    "An olive branch",
+    "A silver bell",
+    "A white feather"
+   ],
+   "correct": "A scallop shell",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "By tradition the route leads to the burial place of the apostle James. Pilgrims carry a passport that is stamped along the way.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Camino_de_Santiago",
+    "title": "Camino de Santiago - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "By law and long tradition, who may not enter the monastic community of Mount Athos in Greece?",
+   "answers": [
+    "Women",
+    "Foreigners",
+    "Married men",
+    "Non-Christians"
+   ],
+   "correct": "Women",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The monks of Mount Athos live on a peninsula in northeastern Greece, under the Ecumenical Patriarch of Constantinople.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mount_Athos",
+    "title": "Mount Athos - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Tibetan Buddhism, spinning a prayer wheel is held to have much the same merit as doing what?",
+   "answers": [
+    "Saying the prayers aloud",
+    "Fasting for a whole day",
+    "Giving food to a monk",
+    "Walking round a temple"
+   ],
+   "correct": "Saying the prayers aloud",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Inside the wheel is a long roll of paper covered in mantras. The one most often used is Om mani padme hum.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Prayer_wheel",
+    "title": "Prayer wheel - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Amish take their name from Jakob Ammann, who led a split among Anabaptists in 1693. In which country did that split begin?",
+   "answers": [
+    "Switzerland",
+    "Denmark",
+    "Scotland",
+    "Hungary"
+   ],
+   "correct": "Switzerland",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Most Old Order Amish still speak Pennsylvania Dutch at home, and use Standard German for prayers and hymns in church.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Amish",
+    "title": "Amish - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Angkor Wat in Cambodia later became a Buddhist temple. To which Hindu god was it first dedicated?",
+   "answers": [
+    "Vishnu",
+    "Ganesha",
+    "Brahma",
+    "Hanuman"
+   ],
+   "correct": "Vishnu",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The Khmer king Suryavarman II had it built. Its five central towers stand for the peaks of the sacred Mount Meru.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Angkor_Wat",
+    "title": "Angkor Wat - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Parsis of India follow the Zoroastrian faith. What does the name Parsi mean?",
+   "answers": [
+    "Persian",
+    "Pilgrim",
+    "Pure one",
+    "Fire keeper"
+   ],
+   "correct": "Persian",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Their ancestors came from Persia and first settled in Gujarat. In the 1700s a number of families moved from Surat to Bombay, now Mumbai.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Parsis",
+    "title": "Parsis - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At the Hindu festival of Raksha Bandhan, what does a sister traditionally do for her brother?",
+   "answers": [
+    "Tie a thread round his wrist",
+    "Paint a pattern on his hands",
+    "Place a garland on his door",
+    "Light a lamp beside his bed"
+   ],
+   "correct": "Tie a thread round his wrist",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The thread is called a rakhi. The festival's name is Sanskrit for the bond of protection, obligation, or care.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Raksha_Bandhan",
+    "title": "Raksha Bandhan - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A Japanese Daruma doll is sold with two blank white eyes. When does the owner paint in the second eye?",
+   "answers": [
+    "When a goal is achieved",
+    "When a child is born",
+    "When the new year begins",
+    "When a journey starts"
+   ],
+   "correct": "When a goal is achieved",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The first eye is painted when the goal is set. The doll is modeled after Bodhidharma, the founder of Zen Buddhism.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Daruma_doll",
+    "title": "Daruma doll"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Buddhists, Hindus, Muslims, and Christians all have traditions about a mark in the rock on top of Adam's Peak in Sri Lanka. What is the mark said to be?",
+   "answers": [
+    "A footprint",
+    "A handprint",
+    "A written name",
+    "A dragon's claw"
+   ],
+   "correct": "A footprint",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Buddhists hold that it is the Buddha's, Tamil Hindus that it is Shiva's, and some Muslims and Christians that it is Adam's. Pilgrims try to reach the top by sunrise.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Adam%27s_Peak",
+    "title": "Adam's Peak"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mount Kailash in Tibet is sacred to Hindus, Buddhists, Jains, and followers of Bon. How do pilgrims traditionally honor the mountain?",
+   "answers": [
+    "By walking around it",
+    "By climbing to its peak",
+    "By carrying home its stones",
+    "By lighting fires on its slopes"
+   ],
+   "correct": "By walking around it",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Hindus, Buddhists, and Jains go clockwise, while followers of Bon go counterclockwise. Climbing the mountain is not allowed, because of its religious importance.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mount_Kailash",
+    "title": "Mount Kailash"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Kathmandu, Nepal, the Royal Kumari is honored as a living goddess. Who is chosen for this role?",
+   "answers": [
+    "A young girl",
+    "An elderly nun",
+    "A royal bride",
+    "A widowed queen"
+   ],
+   "correct": "A young girl",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "She comes from the Newar community and is honored as a living form of the goddess Taleju. Her feet are not supposed to touch the ground outside her residence.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kumari_(goddess)",
+    "title": "Kumari (goddess)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At the end of the Jain festival of Paryushana, what do people ask one another for?",
+   "answers": [
+    "Forgiveness",
+    "Money",
+    "Sweets",
+    "Advice"
+   ],
+   "correct": "Forgiveness",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "They say \"Micchami Dukkadam,\" asking pardon for any offense given, knowingly or unknowingly. The festival is also a time of fasting, prayer, and study.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Paryushana",
+    "title": "Paryushana"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A famous Buddhist pilgrimage circles the Japanese island of Shikoku. How many temples are on its main route?",
+   "answers": [
+    "88",
+    "12",
+    "365",
+    "1,000"
+   ],
+   "correct": "88",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The temples are associated with the monk Kukai, who was born on the island in 774. Local people often give the pilgrims gifts along the way.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Shikoku_Pilgrimage",
+    "title": "Shikoku Pilgrimage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The many-pointed Moravian star is now a well-loved Advent decoration. What was it first made for, in 19th-century Germany?",
+   "answers": [
+    "A school geometry lesson",
+    "A sailor's guiding light",
+    "A royal wedding gift",
+    "A baker's shop sign"
+   ],
+   "correct": "A school geometry lesson",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The stars began in Moravian boarding schools. Missionaries and other church workers then carried them around the world.",
+   "source": {
+    "url": "https://www.moravian.org/2018/11/the-moravian-star/",
+    "title": "The Moravian Star"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The great Buddhist monument of Borobudur, with 72 small stupas around a large central one, stands in which country?",
+   "answers": [
+    "Indonesia",
+    "Thailand",
+    "Sri Lanka",
+    "Vietnam"
+   ],
+   "correct": "Indonesia",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "It was built on the island of Java about 1,200 years ago. It was later deserted, and lay hidden under volcanic ash and jungle until the 19th century.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Borobudur",
+    "title": "Borobudur"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do many Jewish people light outdoors to celebrate the spring holiday of Lag BaOmer?",
+   "answers": [
+    "Bonfires",
+    "Fireworks",
+    "Paper lanterns",
+    "Oil lamps"
+   ],
+   "correct": "Bonfires",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The fires stand for the light that Rabbi Simeon bar Yohai brought into the world. The day is also popular for weddings and first haircuts.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/lag-baomer/",
+    "title": "What Is Lag Ba'omer?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Septuagint is an ancient Greek translation of the Hebrew Bible. Its name comes from the Latin word for what?",
+   "answers": [
+    "Seventy",
+    "Scripture",
+    "Translation",
+    "Covenant"
+   ],
+   "correct": "Seventy",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Legend says that about seventy Jewish scholars made the translation for King Ptolemy II of Egypt. One version claims that all their texts came out identical.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Septuagint",
+    "title": "Septuagint"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the Greek name of Hagia Sophia, the great domed building in Istanbul, mean in English?",
+   "answers": [
+    "Holy Wisdom",
+    "Holy Trinity",
+    "Holy Mother",
+    "Holy Light"
+   ],
+   "correct": "Holy Wisdom",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The emperor Justinian had it built as a cathedral in less than six years. It became a mosque after the Ottoman conquest of 1453.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Hagia_Sophia",
+    "title": "Hagia Sophia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 9th-century missionary brothers Cyril and Methodius are credited with devising an alphabet. Which peoples was it made for?",
+   "answers": [
+    "The Slavs",
+    "The Celts",
+    "The Vikings",
+    "The Armenians"
+   ],
+   "correct": "The Slavs",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Their alphabet is called Glagolitic. The Cyrillic alphabet is named after Cyril, but was more likely developed later in Bulgaria.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Saints_Cyril_and_Methodius",
+    "title": "Saints Cyril and Methodius"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Shakers, a Protestant group led in America by Ann Lee, did not believe in having children. How did their communities gain new members?",
+   "answers": [
+    "Through converts and adoption",
+    "Through marriage to neighbors",
+    "Through a yearly public lottery",
+    "Through orders from the king"
+   ],
+   "correct": "Through converts and adoption",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The group began in England in 1747 and was known as the \"Shaking Quakers.\" Its members lived communally and were pacifists.",
+   "source": {
+    "url": "https://www.nps.gov/articles/history-of-the-shakers.htm",
+    "title": "History of the Shakers"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bhutan's cliffside Tiger's Nest monastery is linked to the Buddhist master Padmasambhava. According to legend, how did he get there?",
+   "answers": [
+    "He flew on a tigress",
+    "He followed a tiger's tracks",
+    "He was carried by an eagle",
+    "He climbed a golden rope"
+   ],
+   "correct": "He flew on a tigress",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The monastery is built on a cliff about 500 meters above the Paro Valley. Padmasambhava's own name means \"Lotus-born.\"",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Padmasambhava",
+    "title": "Padmasambhava"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At Epiphany, some Christians use blessed chalk to write three initials over the door of their home. Whose initials are they?",
+   "answers": [
+    "The three magi",
+    "The three archangels",
+    "The family's children",
+    "The first three popes"
+   ],
+   "correct": "The three magi",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The letters C, M, and B are for Caspar, Melchior, and Balthasar. They are also linked to a Latin blessing that means \"may Christ bless the house.\"",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Epiphany_(Christian)",
+    "title": "Epiphany (Christian)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Jewish custom of Tashlich, held around the High Holidays, what do people traditionally throw into a river or the sea to stand for their sins?",
+   "answers": [
+    "Bread crumbs",
+    "Candle stubs",
+    "Copper coins",
+    "Pinches of salt"
+   ],
+   "correct": "Bread crumbs",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The custom echoes the prophet Micah, who spoke of sins being hurled into the depths of the sea.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/tashlich/",
+    "title": "Tashlich"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Blintzes and cheesecake are favorite foods at which Jewish festival?",
+   "answers": [
+    "Shavuot",
+    "Passover",
+    "Hanukkah",
+    "Purim"
+   ],
+   "correct": "Shavuot",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "One explanation for the dairy foods is that the Promised Land was described as flowing with milk and honey.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/why-dairy-on-shavuot/",
+    "title": "Why Dairy on Shavuot?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did the Methodists get their name?",
+   "answers": [
+    "It was a mocking nickname",
+    "It was their founder's surname",
+    "It was the title of a hymn",
+    "It was the name of a village"
+   ],
+   "correct": "It was a mocking nickname",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "It was first given to a small society of students at Oxford that included the brothers John and Charles Wesley.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Methodism",
+    "title": "Methodism"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Russian ruler ordered the building of Saint Basil's Cathedral in Moscow, with its colorful onion domes?",
+   "answers": [
+    "Ivan the Terrible",
+    "Peter the Great",
+    "Catherine the Great",
+    "Boris Godunov"
+   ],
+   "correct": "Ivan the Terrible",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "It was built between 1555 and 1561 to mark the capture of Kazan and Astrakhan. Its popular name honors Basil the Blessed, who was buried on the site.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Saint_Basil%27s_Cathedral",
+    "title": "Saint Basil's Cathedral"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At the Tamil Hindu festival of Thaipusam, many devotees carry a kavadi in honor of the god Murugan. What does the word kavadi mean?",
+   "answers": [
+    "Burden",
+    "Mountain",
+    "Peacock",
+    "Victory"
+   ],
+   "correct": "Burden",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Carrying the load is an act of devotion. The festival celebrates Murugan's victory over the demon Surapadman.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Thaipusam",
+    "title": "Thaipusam"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to legend, how did the monk Bodhidharma spend nine years after he was refused entry to China's Shaolin temple?",
+   "answers": [
+    "Meditating facing a wall",
+    "Digging a well by hand",
+    "Copying out holy books",
+    "Living on a tall pillar"
+   ],
+   "correct": "Meditating facing a wall",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The monks were so impressed by his devotion that they finally let him in. Some accounts say he sat in a nearby cave instead.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Bodhidharma",
+    "title": "Bodhidharma"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tibetan Buddhist artists may spend days or weeks making a mandala out of colored sand. What usually happens to it once it is complete?",
+   "answers": [
+    "It is swept up",
+    "It is glued down",
+    "It is sold at auction",
+    "It is buried in a temple"
+   ],
+   "correct": "It is swept up",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "This shows that nothing lasts forever, a central teaching of Buddhism. The sand is typically poured into flowing water to spread its blessings.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Mandala",
+    "title": "Mandala"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Sarnath, on the edge of the Indian city of Varanasi, is holy to Buddhists. What is the Buddha said to have done there?",
+   "answers": [
+    "Given his first sermon",
+    "Spent his childhood",
+    "Married a princess",
+    "Planted a rose garden"
+   ],
+   "correct": "Given his first sermon",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Varanasi itself is one of the seven sacred cities of Hinduism, so the area draws pilgrims of both faiths.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Varanasi",
+    "title": "Varanasi"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "During the hajj, Muslim pilgrims go back and forth seven times between the hills of Safa and Marwah. What does this recall?",
+   "answers": [
+    "Hagar's search for water",
+    "Noah's search for dry land",
+    "Moses's flight from Egypt",
+    "Abraham's hunt for a lost lamb"
+   ],
+   "correct": "Hagar's search for water",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "In Islamic tradition, an angel then revealed the Zamzam Well to her. Pilgrims still drink its water today.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Hajj",
+    "title": "Hajj"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Father Eusebio Kino, a Jesuit who founded missions in what is now Arizona and Mexico, also explored the region. What did he show about California?",
+   "answers": [
+    "It was not an island",
+    "It was rich in gold",
+    "It was once under the sea",
+    "It was joined to Asia"
+   ],
+   "correct": "It was not an island",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "His 1702 journey added to the proof. Kino was born in northern Italy and founded 24 missions and smaller mission stations over 24 years.",
+   "source": {
+    "url": "https://www.nps.gov/tuma/learn/historyculture/eusebio-francisco-kino.htm",
+    "title": "Eusebio Francisco Kino"
    },
    "ai_written": true
   }
