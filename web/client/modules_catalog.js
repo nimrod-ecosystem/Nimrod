@@ -473,8 +473,8 @@ export const CATALOG = [
     title: 'What to wear', // title-casing the type would say "What To Wear"
     group: 'comfort',
     use: 'touch',
-    lead: 'Today’s weather, turned into clothes: what to put on, what to take, and why.',
-    needs: 'The Weather panel on the same screen, with its place set. Without one, it asks how it is outside, and somebody answers.',
+    lead: 'The weather, turned into clothes: what to put on, what to take, and why, for now or for a day this week.',
+    needs: 'Your location, set once in Settings, for the live weather. Without it, it asks how it is outside, and somebody answers.',
     why: 'A number does not say which coat. Somebody stands dressed for the day beside a short list, with your own reminders under '
       + 'it, such as keys and phone. A touch, or one press of a switch, reads it aloud.',
   },
