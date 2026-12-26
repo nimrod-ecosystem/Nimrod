@@ -227,8 +227,8 @@ export function hubHtml(m) {
 export function hubItems(m) {
   const next = TIMES[(TIMES.findIndex((t) => t.id === m.view.span) + 1) % TIMES.length];
   return [...PAGES.filter((p) => p.id !== m.view.page).map((p) => ({ key: `hub:${p.id}`, label: p.label })),
-    ...(m.view.page === 'scores' && m.zoomIn ? [{ key: 'hub:zoomin', label: 'Zoom in: fewer games' }] : []),
-    ...(m.view.page === 'scores' && m.zoomOut ? [{ key: 'hub:zoomout', label: 'Zoom out: more games' }] : []),
+    ...(m.view.page === 'scores' && m.zoomIn ? [{ key: 'hub:zoomin', label: 'Zoom in' }] : []),
+    ...(m.view.page === 'scores' && m.zoomOut ? [{ key: 'hub:zoomout', label: 'Zoom out' }] : []),
     ...(m.earlier ? [{ key: 'hub:earlier', label: 'Earlier' }] : []), ...(m.later ? [{ key: 'hub:later', label: 'Later' }] : []),
     { key: 'hub:time', label: `Show ${next.label}` }];
 }
