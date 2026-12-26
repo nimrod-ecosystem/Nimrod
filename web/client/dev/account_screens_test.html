@@ -410,6 +410,9 @@ section('against the real server (dev mode): add, list, rename, remove');
 {
   const USER = `as-suite-${Date.now().toString(36)}`;
   const H = { 'Content-Type': 'application/json', 'X-Dev-User': USER };
+  // The real server can take over 0.3 s to answer on a busy computer (2026-12-26): each step waits for its result, up to 5 s.
+  const saved = async () => (await (await fetch('/api/screens', { headers: H })).json()).screens;
+  const until = async (ok) => { for (let i = 0; i < 50 && !(await ok()); i += 1) await sleep(100); };
   const req = await (await fetch('/api/screen-pair/request', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ label: 'This screen' }) })).json();
   const cl = await fetch('/api/screen-pair/claim', { method: 'POST', headers: H, body: JSON.stringify({ code: req.code, label: 'Suite room' }) });
@@ -435,19 +438,19 @@ section('against the real server (dev mode): add, list, rename, remove');
   check('...and the real list offers what it said', realPick && [...realPick.options].some((o) => o.value === 'didyouknow'));
   realPick.value = 'didyouknow';
   realPick.dispatchEvent(new Event('change', { bubbles: true }));
-  await sleep(300);
+  await until(async () => (await saved())[0]?.shows === 'didyouknow');
   const told2 = await (await fetch('/api/device/shows', { method: 'POST', headers: DK, body: JSON.stringify({ can_show: [{ id: 'didyouknow', label: 'Did you know' }] }) })).json();
   check('*** a pick here reaches the device on its next ask ***', told2.shows === 'didyouknow', JSON.stringify(told2));
   el.querySelector('[data-as-rename]').click();
   await sleep(0);
   el.querySelector('[data-as-name]').value = 'Suite den';
   el.querySelector('[data-as-renameform]').requestSubmit();
-  await sleep(300);
+  await until(async () => (await saved())[0]?.label === 'Suite den' && el.querySelector('[data-as-remove]'));
   check('renaming reaches the server', (await (await fetch('/api/screens', { headers: H })).json()).screens[0]?.label === 'Suite den');
   el.querySelector('[data-as-remove]').click();
   await sleep(0);
   el.querySelector('[data-as-yes]').click();
-  await sleep(300);
+  await until(async () => (await saved()).length === 0);
   check('removing reaches the server', (await (await fetch('/api/screens', { headers: H })).json()).screens.length === 0);
   // (dev mode: a dead key falls through to the dev stand-in user rather than a 401, so the check is "not this account")
   const after = await fetch('/api/me', { headers: { 'X-Device-Key': KEY } });
