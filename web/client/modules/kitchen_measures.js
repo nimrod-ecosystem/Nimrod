@@ -33,6 +33,7 @@ import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD, normalize } fr
 import { esc } from '../quiz_flow.js';
 import { UNIT, MEASURES, NAMES, NUMW, ORD, mixed, writeNum, writeQty, sayQty, amountName, measureText, measureSaid, scoopWords, joinAnd, bestExact, nearest,
   ownKey, ownFields, ownedMeasures, toMl } from '../kitchen_units.js';
+export const TYPE = 'kitchen_measures';
 export { UNIT, MEASURES, writeQty, sayQty, amountName, bestExact, nearest, ownedMeasures, toMl };
 
 // THE NUMBERS AND THE MEASURES A RECIPE SAYS, to pick from, smallest first. Ten numbers: the ones on measuring spoons and cups,
@@ -241,7 +242,7 @@ const STYLE = `.km{height:100%;overflow:auto;box-sizing:border-box;padding:10px 
 .km-hint{color:var(--text-muted,inherit);font-size:.9rem;margin:6px 0 0}`;
 
 registerModule(
-  { type: 'kitchen_measures', title: 'Kitchen measures', core: 'new', dependsOn: 'none', importance: 'optional',
+  { type: TYPE, title: 'Kitchen measures', core: 'new', dependsOn: 'none', importance: 'optional',
     description: 'Halve, double or triple an amount in a recipe, and the fewest scoops that measure it with the spoons and cups you have.',
     settings: KITCHEN_SETTINGS },
   (ctx) => {
