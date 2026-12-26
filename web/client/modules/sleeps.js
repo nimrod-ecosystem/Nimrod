@@ -268,7 +268,7 @@ const CSS = `
 .slp-cal td button:disabled{opacity:.45;cursor:default}
 .slp-cal td button[data-day-has]{border:2px solid var(--accent);font-weight:800}
 .slp-cal td button[aria-current="date"]{text-decoration:underline;text-underline-offset:3px;font-weight:800}
-.slp-cal td button[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--accent);font-weight:800}
+.slp-cal td button[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--text,currentColor);font-weight:800}
 .slp .is-scan,.slp button:focus-visible,.slp input:focus-visible{outline:4px solid var(--scan-ring, var(--focus));outline-offset:2px}
 .slp-note{margin:0;font-size:.9em;opacity:.85}`;
 function ensureSleepsCss(doc) {

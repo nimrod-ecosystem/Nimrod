@@ -422,8 +422,8 @@ async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preSt
         const s = await songsLineup([]);
         check('*** no favourites: the Songs turn hands back without a sound and without trying ***',
           curProv(s.h) !== 'songs' || s.timers.pending() >= 1, curProv(s.h));
-        s.timers.fireDue();
-        await until(() => curProv(s.h) === 'pictures');
+        // Its time is up only while it is still the Songs turn: moved on by itself already, one more would bring Songs back.
+        await until(() => { if (curProv(s.h) === 'songs') s.timers.fireDue(); return curProv(s.h) === 'pictures'; });
         check('...and the Lineup has moved on; no shuffle was asked for and nothing was said',
           curProv(s.h) === 'pictures' && s.heard.shuffle === 0 && s.said.length === 0, `${curProv(s.h)} shuffle=${s.heard.shuffle} said=${JSON.stringify(s.said)}`);
         s.d.instance.destroy();

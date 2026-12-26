@@ -154,6 +154,19 @@ credit.
 
 ---
 
+## Plain meanings of the common words - Word Hands and Data info
+
+`web/client/plain_meanings/*.json`
+
+| | |
+|---|---|
+| **What** | The meanings of about 8,700 common words in plain wording, each with an example sentence, written by AI from the senses in the source below |
+| **Source** | [Open English WordNet](https://en-word.net/) 2025, Global WordNet Association, itself from Princeton WordNet |
+| **Licence** | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Changed:** the wording is rewritten, meanings are chosen, joined, or added, and the example sentences are ours |
+| **Credit shown** | Under each meaning ("Meaning based on Open English WordNet 2025 (CC BY 4.0), reworded") |
+
+---
+
 ## Bible verses - Did you know
 
 `web/client/research/verses__douay-rheims.json`
@@ -172,19 +185,6 @@ credit.
 | **Other Bibles** | [King James Version](https://ebible.org/details.php?id=eng-kjv2006), [American Standard Version](https://ebible.org/details.php?id=eng-asv), and [World English Bible](https://ebible.org/details.php?id=engwebp), from eBible.org. Public domain (the King James is under a Crown patent for printing in the United Kingdom). **Changed:** paragraph marks and the brackets around added words are left out |
 | **Quoted for comparison** | From Project Gutenberg, public domain in the US: the [Analects](https://www.gutenberg.org/ebooks/3330) and the [Tao Te Ching](https://www.gutenberg.org/ebooks/216) (James Legge), the [Dhammapada](https://www.gutenberg.org/ebooks/2017) (F. Max Müller), the [Meditations](https://www.gutenberg.org/ebooks/15877) and [Epictetus](https://www.gutenberg.org/ebooks/10661) (George Long), and [Diogenes Laertius](https://www.gutenberg.org/ebooks/57342) (C. D. Yonge) |
 | **Credit shown** | Under each one: the work, the translator, and where to read it |
-
----
-
-## Plain meanings of the common words - Word Hands and Data info
-
-`web/client/plain_meanings/*.json`
-
-| | |
-|---|---|
-| **What** | The meanings of about 8,700 common words in plain wording, each with an example sentence, written by AI from the senses in the source below |
-| **Source** | [Open English WordNet](https://en-word.net/) 2025, Global WordNet Association, itself from Princeton WordNet |
-| **Licence** | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Changed:** the wording is rewritten, meanings are chosen, joined, or added, and the example sentences are ours |
-| **Credit shown** | Under each meaning ("Meaning based on Open English WordNet 2025 (CC BY 4.0), reworded") |
 
 ---
 
