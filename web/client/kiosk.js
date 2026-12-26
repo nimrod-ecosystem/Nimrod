@@ -3414,7 +3414,8 @@ export async function mountKiosk(root, {
     const row = holdRow.get?.() || {};
     return fieldItems(holdFields().filter((f, i) => i === 0 || holdOptionsFrom(row).on).map(normalizeField).filter(Boolean), {
       values: () => holdRow.get?.() || {}, level: complexity(),
-      onStep: (key, value) => { try { holdRow.set({ [key]: value }); } catch (err) { console.error('kiosk: hold to talk', err); } syncHoldButton(); },
+      onStep: (key, value) => { try { holdRow.set({ [key]: value }); } catch (err) { console.error('kiosk: hold to talk', err); } syncHoldButton();
+        try { menu.refresh(); } catch { /* no menu yet */ } },   // the row for its side comes and goes with it
     });
   }
   // ROW 2.34: on a real screen's dashboard path the panel backgrounds are the SHOWING dashboard's, like its
