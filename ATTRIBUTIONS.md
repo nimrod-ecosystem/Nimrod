@@ -210,6 +210,23 @@ credit.
 
 ---
 
+## The recipes the Recipe book comes with - based.cooking
+
+`web/client/recipes_starter.js`
+
+| | |
+|---|---|
+| **What** | Eleven easy recipes |
+| **Source** | [based.cooking](https://based.cooking), read at commit `a3eca801de59267d54e982a7f7a0e8e043a5532e` of its public repository (2026-10-19) |
+| **Author** | Martin Chrzanowski, Yaroslav Smirnov, Luke Smith, Joel Maxuel, Ryan Wilson, Ricky Linden, robert5800 and Elias Howell, each named on their recipe |
+| **Licence** | Public domain: its README says "This website and all its content is in the public domain", and its licence is the Unlicense. Credit is not asked for. **Changed:** plainer steps, amounts filled in where there were none, and the FDA's cooking temperatures; each recipe says what |
+| **Credit shown** | Under each recipe, with a link to its page |
+
+The food safety advice and temperatures (`web/client/recipe.js`) are from the U.S. Food and Drug Administration's
+[Safe Food Handling](https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling) page, a U.S. government work, in our words; read 2026-12-26.
+
+---
+
 ## Fonts, libraries, symbols
 
 The board's symbols (`web/client/aac_symbols.js`) are **drawn in-repo**, not taken from a symbol

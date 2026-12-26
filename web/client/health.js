@@ -177,6 +177,7 @@ export const HEALTH_EXPECT = {
   word_finder: { idle: true },   // it waits until somebody has lost a word
   whats_left:  { idle: true },   // row 2.725: two bars, waiting to be read
   kitchen_measures: { idle: true },   // second game jam: the last answer, waiting to be read
+  recipe_book: { idle: true },   // row 2.807: the recipe, on the step it was left on
   // (row 2.344) a ball that answers only when asked: silence is its ordinary state.
   fridge_magnets: { idle: true },   // a door of words, still until somebody picks one
   ask_ball:    { idle: true },
