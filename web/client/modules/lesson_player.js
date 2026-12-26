@@ -44,6 +44,7 @@ import { readLessonFolder, isFileLessonId } from '../lessons_folder.js';
 import { COURSES } from '../lessons/courses_index.js';      // the courses that come with Nimrod (CK 3)
 import { closingBeats } from '../lesson_file.js';
 import { resolvePlayers, MAX_PLAYERS } from '../adaptive_play.js';            // who is taking it (2026-12-13)
+import { mixedOrder } from '../mixed_order.js';               // where each answer goes, the same every time
 import { createLessonRecord, lessonsTaken } from '../lesson_record.js';        // ...and what each of them answered
 import { OBJECTS as COUNT_OBJECTS, objectSvg } from '../count_objects.js';   // Design's counting pictures (item 43)
 export const COURSE_PREFIX = 'course:';
@@ -376,12 +377,7 @@ export function showWords(show, lesson) {
 }
 /** The answers to a question in a fixed shuffled order (the same each time it is shown, so a switch learns it). PURE. */
 export function answersOf(q) {
-  const all = [q.answer, ...q.wrong];
-  let h = 0;
-  for (const ch of q.question) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const out = all.slice();
-  for (let i = out.length - 1; i > 0; i -= 1) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [out[i], out[j]] = [out[j], out[i]]; }
-  return out;
+  return mixedOrder(q.question, [q.answer, ...q.wrong]);
 }
 
 const CSS = `

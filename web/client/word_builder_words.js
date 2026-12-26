@@ -19,6 +19,8 @@
 // set worth searching. A word that is not on the list is never called wrong: the game says it is
 // not on this list (see `word_builder.js`), because the list is small and English is not.
 
+import { mixedOrder } from './mixed_order.js';
+
 import { ACCEPT } from './word_builder_accept.js';
 
 const T1 = `
@@ -135,15 +137,7 @@ export function wordsFrom(letters, { minWord = 3, words = WORDS } = {}) {
 
 /** A stable, mixed order for the letters, never spelling the root word left to right. */
 export function mixedLetters(id, root) {
-  const letters = root.split('');
-  let h = 0;
-  for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const out = letters.slice();
-  for (let i = out.length - 1; i > 0; i--) {
-    h = (h * 1103515245 + 12345) >>> 0;
-    const j = h % (i + 1);
-    [out[i], out[j]] = [out[j], out[i]];
-  }
+  const out = mixedOrder(id, root.split(''));
   if (out.join('') === root && out.length > 1) out.push(out.shift());
   return out;
 }
