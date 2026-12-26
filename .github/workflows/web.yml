@@ -97,7 +97,7 @@ jobs:
         env:
           CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
           SUITE_CHROME_ARGS: --no-sandbox
-          SUITE_WAIT: '400'       # seconds for one suite: what ship.py gives them on the desktop
+          SUITE_WAIT: '1200'      # seconds for one suite: idle_cost mounts every module and says it takes about eight minutes
           PART: ${{ matrix.part }}
         run: |
           names=$(ls web/client/dev/*_test.html | sed 's#.*/##; s/_test\.html$//' | awk -v p="$PART" 'NR % 8 == p - 1')
@@ -105,7 +105,7 @@ jobs:
           python web/tools/run_suite.py $names > suites.log 2>&1 || status=$?
           cat suites.log
           if [ "$status" -ne 0 ]; then
-            said=$(grep -E '^(FAIL|lint .*FAIL)' suites.log | cut -c1-200 | head -30)
+            said=$(grep -E '^ *FAIL|^lint .*FAIL' suites.log | cut -c1-400 | head -40)
             [ -n "$said" ] || said=$(tail -5 suites.log | cut -c1-300)
             echo "::error title=Suites failed::$(printf '%s' "$said" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
           fi
