@@ -170,6 +170,14 @@
    "date": "undated",
    "link": "https://medlineplus.gov/ency/patientinstructions/000049.htm",
    "read": "2026-12-26"
+  },
+  {
+   "id": "s21",
+   "title": "Carbon Monoxide Information Center",
+   "publisher": "US Consumer Product Safety Commission",
+   "date": "undated",
+   "link": "https://www.cpsc.gov/Safety-Education/Safety-Education-Centers/Carbon-Monoxide-Information-Center",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -480,7 +488,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The rule is simple. Outdoors only, and at least 20 feet from any window, door or vent. Never in a garage or basement, even with the door open. Have a battery-powered CO alarm."
+    "text": "The rule is simple. Outdoors only, and more than 20 feet from any window, door or vent. Never in a garage or basement, even with the door open. Have a battery-powered CO alarm."
    },
    "show": {
     "kind": "list",
@@ -493,7 +501,7 @@
    "move": "light-in-turn",
    "ask": {
     "q": "Where is it safe to run a portable generator?",
-    "right": "Outdoors, at least 20 feet from windows, doors and vents.",
+    "right": "Outdoors, more than 20 feet from windows, doors and vents.",
     "wrong": [
      "In the garage with the big door open.",
      "On the porch right beside a window.",
@@ -505,14 +513,15 @@
   {
    "say": {
     "who": "B",
-    "text": "A person who cannot speak may not be able to tell you they feel unwell. That is why the CO alarm matters. If one sounds, get everyone to fresh air and call 911. If someone can't be moved, call 911 at once and say so."
+    "text": "A person who cannot speak may not be able to tell you they feel unwell. That is why the CO alarm matters. If one sounds, get everyone to fresh air and call 911. If someone can't be moved, call from the fresh air, and say who is still inside."
    },
    "show": {
     "kind": "key_word",
     "text": "The alarm speaks for them"
    },
    "cite": [
-    "s2"
+    "s2",
+    "s21"
    ],
    "move": "fade"
   },
@@ -563,11 +572,11 @@
   {
    "say": {
     "who": "B",
-    "text": "If a breathing machine stops, or its battery is running low and there's no other power, call 911 right away. Don't wait for the lights to come back. Say that someone depends on a breathing machine."
+    "text": "If someone needs a machine to breathe, and it stops, start the backup their doctor or supplier taught you, and call 911 right away. Call too if the battery is running low and there's no other power. Say that someone depends on a breathing machine. Don't wait."
    },
    "show": {
     "kind": "list",
-    "text": "Breathing machine stopped, or battery running low? | Call 911 right away | Don't wait for the power"
+    "text": "Breathing machine stopped? | Start the backup | Call 911 right away | Battery low, no other power? Call then too"
    },
    "cite": [],
    "move": "light-in-turn"

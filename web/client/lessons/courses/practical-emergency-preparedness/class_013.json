@@ -306,11 +306,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Next, the warning signs. Heat exhaustion comes first. The signs are heavy sweating, cold, pale, clammy skin, and feeling tired, dizzy, or sick to the stomach."
+    "text": "Next, the warning signs. Start with heat exhaustion. The signs are heavy sweating, cold, pale, clammy skin, and feeling tired, dizzy, or sick to the stomach."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Heat exhaustion: | Heavy sweating | Cold, pale, clammy skin | Fast, weak pulse | Tired, dizzy, headache | Nausea, cramps, or fainting"
+    "text": "Heat exhaustion: | Heavy sweating | Cold, pale, clammy skin | Fast, weak pulse | Tired, dizzy, headache | Nausea or cramps | Fainting: call 911"
    },
    "cite": [
     "s3"
@@ -320,7 +320,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Heat stroke is the emergency. The signs are confusion, passing out, a temperature of 103 or higher, or hot, red skin. The skin may be dry or damp. Heat stroke means call 911. And if you can't tell which it is, call."
+    "text": "Heat stroke is the emergency. The signs are confusion, passing out, a temperature of 103 degrees or higher, or hot, red skin. The skin may be dry or damp. Heat stroke means call 911. And if you can't tell which it is, call."
    },
    "show": {
     "kind": "list",
@@ -372,7 +372,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Fluids matter too. Drink water often on hot days, and skip alcohol. But some people have to be careful. If a doctor limits your fluids, or you take water pills, or have trouble swallowing, ask that doctor now how much is right for you."
+    "text": "Fluids matter too. Drink water often on hot days, and skip alcohol. But some people have to be careful. If a doctor limits your fluids, or you take water pills, or have trouble swallowing, ask your doctor now how much is right for you."
    },
    "show": {
     "kind": "key_word",
@@ -438,26 +438,27 @@
   {
    "say": {
     "who": "A",
-    "text": "What about fans? Ready.gov says fans create air flow and a false sense of comfort, but do not reduce body temperature. In a room in the mid-90s or hotter, a fan will not prevent heat illness. So do not rely on it as your main cooling."
+    "text": "What about fans? A fan moves air, but it does not cool the room. The CDC says to use one only when the room is below 90 degrees. Hotter than that, a fan can heat your body up. So find a cooler place if you can."
    },
    "show": {
     "kind": "key_word",
-    "text": "A fan moves air. It does not cool the room."
+    "text": "A fan moves air. It does not cool the room. | Only below 90°F"
    },
    "cite": [
     "s4",
-    "s8"
+    "s8",
+    "s6"
    ],
    "move": "slide-in-left",
    "ask": {
     "q": "The room is 96°F. Is a fan enough to keep Sam safe?",
-    "right": "No. In the mid-90s or higher, fans will not prevent heat illness, so move to a cooler place.",
+    "right": "No. In a room that hot, a fan can heat the body up, so move to a cooler place.",
     "wrong": [
      "Yes, because fans cool the air.",
      "Yes, if the fan is pointed straight at Sam.",
      "Yes, if the door is shut."
     ],
-    "why": "The EPA says not to use electric fans for cooling when the room is in the mid-90s or higher, and that portable fans do not cool the air."
+    "why": "The CDC says to use a fan only when the room is below 90°F. The EPA warns against relying on one in the mid-90s or higher, and says fans do not cool the air."
    }
   },
   {
@@ -504,11 +505,11 @@
   {
    "say": {
     "who": "B",
-    "text": "While you wait for help, stay with them, and cool them down. Move them somewhere cooler, if you safely can. Put cool, wet cloths on the head, neck, armpits, and groin. Give them nothing to drink. If the call-taker tells you something different, follow the call-taker."
+    "text": "While you wait, stay with them, and cool them down. Move them somewhere cooler, if you safely can. Take off outer clothes. Put cool, wet cloths on the head, neck, armpits, and groin. Give them nothing to drink. If the call-taker says something different, follow the call-taker."
    },
    "show": {
     "kind": "list",
-    "text": "Call 911 first | Stay with them | Somewhere cooler, if you safely can | Cool, wet cloths: head, neck, armpits, groin | Nothing to drink | Follow the call-taker"
+    "text": "Call 911 first | Stay with them | Somewhere cooler, if you safely can | Outer clothes off | Cool, wet cloths: head, neck, armpits, groin | Nothing to drink | Follow the call-taker"
    },
    "cite": [
     "s3",
@@ -518,10 +519,10 @@
    "move": "light-in-turn",
    "ask": {
     "q": "You have called 911 for heat stroke. What do you do while you wait?",
-    "right": "Move the person somewhere cooler, put cool, wet cloths on them, and give nothing to drink.",
+    "right": "Move the person somewhere cooler if you safely can, put cool, wet cloths on them, and give nothing to drink.",
     "wrong": [
      "Give them a big glass of water.",
-     "Leave them where they are until help arrives.",
+     "Wait for help before you cool them down.",
      "Wrap them in a blanket."
     ],
     "why": "The CDC says to help lower the person's temperature while help is on the way, and not to give them anything to drink."
@@ -530,7 +531,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Heat exhaustion is different. Move to a cool place, loosen clothing, and use cool, wet cloths. If they're fully awake and can swallow safely, small sips of water help. Get medical help if they vomit, get worse, or aren't better in an hour."
+    "text": "Heat exhaustion is different. Move to a cool place, loosen clothing, and use cool, wet cloths. If they're fully awake and can swallow safely, small sips of water help. Get medical help right away if they vomit, get worse, or aren't better in an hour."
    },
    "show": {
     "kind": "two_columns",
@@ -607,8 +608,8 @@
  "frame_of_reference": [],
  "other_side": [
   {
-   "claim": "Do not rely on a fan once the room reaches the mid-90s, because fans will not prevent heat illness.",
-   "other_view": "The CDC and EPA advise against relying on fans in the mid-90s or higher. A newer small study from the University of Sydney, reported by The Weather Channel, found fans still helped in hot, humid conditions. Other research found a fan in dry heat can raise heart rate and body temperature, especially in older adults. Because experts differ on the exact limit, ask the person's doctors and check with your local health department.",
+   "claim": "Do not rely on a fan in a very hot room, because it will not prevent heat illness.",
+   "other_view": "The CDC says to use a fan only below 90°F, and the EPA draws the line in the mid-90s. A newer small study from the University of Sydney, reported by The Weather Channel, found fans still helped in hot, humid conditions. Other research found a fan in dry heat can raise heart rate and body temperature, especially in older adults. Because experts differ on the exact limit, ask the person's doctors and check with your local health department.",
    "cite": [
     "s8",
     "s4",

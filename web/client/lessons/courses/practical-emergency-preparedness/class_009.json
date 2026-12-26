@@ -351,7 +351,7 @@
     "wrong": [
      "Go back in to look for them.",
      "Wait at the meeting spot until everyone is out.",
-     "Knock on doors to find a neighbor who can help."
+     "Ask a neighbor to go in with you."
     ],
     "why": "Waiting costs time, and going back in can kill you too. Ready.gov says to leave, call 911, and tell the operator where the person is."
    }
@@ -374,11 +374,11 @@
   {
    "say": {
     "who": "B",
-    "text": "But what if someone cannot get out, because smoke or fire blocks the way? NFPA says to close all doors between you and the fire. A closed door may slow smoke, heat, and fire. If you can, cover the cracks around the door with cloth."
+    "text": "But what if someone cannot get out, because smoke or fire blocks the way? NFPA says to close all doors between you and the fire. A closed door may slow smoke, heat, and fire. If you can, cover the vents and the cracks around the door with cloth."
    },
    "show": {
     "kind": "key_word",
-    "text": "Close the doors | Cover the cracks with cloth"
+    "text": "Close the doors | Cover vents and door cracks with cloth"
    },
    "cite": [
     "s1",
@@ -404,11 +404,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Then call 911, even if someone has already reported the fire. Say exactly where you are trapped. If you can, wave a flashlight or light-colored cloth at the window."
+    "text": "Then call 911, even if someone has already reported the fire. If you can't reach the door, don't lose time on it. Call first. Say exactly where you are trapped, and that you can't get out. If you can, wave a flashlight or light-colored cloth at the window."
    },
    "show": {
     "kind": "list",
-    "text": "Close doors | Call and say exactly where | Signal at the window"
+    "text": "Close doors | Can't reach the door? Call first | Say exactly where | Signal at the window"
    },
    "cite": [
     "s6",
@@ -444,11 +444,11 @@
   {
    "say": {
     "who": "B",
-    "text": "What if you are alone, and can't speak? Call 911 anyway, and leave the line open. If your area takes texts, text. And ask your fire department now how they would know which room you're in."
+    "text": "What if you are alone, and can't speak? If your area takes texts, text 911: fire, your address, and your room. If not, or if no answer comes, call 911, and leave the line open. Ask your fire department now how they would know which room you're in."
    },
    "show": {
     "kind": "list",
-    "text": "Alone, and can't speak: | Call 911, leave the line open | Text, if your area takes texts | Ask your fire department now"
+    "text": "Alone, and can't speak: | Text 911: fire, address, room | No texting? Call, and leave the line open | Ask your fire department now"
    },
    "cite": [],
    "move": "light-in-turn"

@@ -146,6 +146,14 @@
    "date": "undated",
    "link": "https://www.eugene-or.gov/578/How-to-use-9-1-1",
    "read": "2026-12-26"
+  },
+  {
+   "id": "s18",
+   "title": "Access for 9-1-1 and Telephone Emergency Services",
+   "publisher": "ADA.gov, US Department of Justice",
+   "date": "undated",
+   "link": "https://www.ada.gov/resources/access-911/",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -394,7 +402,7 @@
      "Send a video to 911 and to your family.",
      "Add 911 to a group chat."
     ],
-    "why": "Photos and videos cannot be received by 911 call centers, and 911 cannot be part of a group text. In a fire, get out first, and text from outside."
+    "why": "Photos and videos cannot be received by 911 call centers, and 911 cannot be part of a group text. In a fire, get out first if you can, then call or text from outside. If you can't get out, call or text right away."
    }
   },
   {
@@ -452,15 +460,16 @@
   {
    "say": {
     "who": "A",
-    "text": "So what then? Make a voice call if you can. If you are deaf, hard of hearing, or have a speech disability, you can use a TTY, a phone you type on, and dial 911 yourself. Or use a relay service, where a person passes your message along."
+    "text": "So what then? Make a voice call if you can. If you are deaf, hard of hearing, or have a speech disability, a TTY, a phone you type on, is the faster way. Dial 911 yourself. A relay service, where a person passes your message along, takes longer."
    },
    "show": {
     "kind": "list",
-    "text": "Voice call to 911 if you can | With a TTY: dial 911 yourself | Or a relay service"
+    "text": "Voice call to 911 if you can | A TTY: dial 911 yourself, it's faster | Or a relay service, which takes longer"
    },
    "cite": [
     "s1",
-    "s10"
+    "s10",
+    "s18"
    ],
    "move": "light-in-turn"
   },

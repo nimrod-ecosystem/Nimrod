@@ -156,11 +156,11 @@
    "read": "2026-12-24"
   },
   {
-   "id": "s19",
-   "title": "Abdominal thrusts",
+   "id": "s20",
+   "title": "Heimlich maneuver on self",
    "publisher": "MedlinePlus",
    "date": "undated",
-   "link": "https://medlineplus.gov/ency/article/000047.htm",
+   "link": "https://medlineplus.gov/ency/article/001983.htm",
    "read": "2026-12-26"
   }
  ],
@@ -496,14 +496,28 @@
   {
    "say": {
     "who": "B",
-    "text": "What if you are choking, and you're alone? Call 911 even if you can't speak, and leave the line open. MedlinePlus says abdominal thrusts can be done on yourself. So ask your doctor or a first-aid instructor now what would work for your own body."
+    "text": "What if you are choking, and you're alone? Call 911, and leave the line open, even if you can't speak. Don't wait for help to start. MedlinePlus says to put your fist above your navel, below the ribs, hold it with your other hand, and push quickly upward."
    },
    "show": {
     "kind": "list",
-    "text": "Choking and alone: | Call 911, and leave the line open | Ask now what would work for your own body"
+    "text": "Choking and alone: | Call 911, and leave the line open | Don't wait to start | Fist above the navel, below the ribs | Push quickly upward"
    },
    "cite": [
-    "s19"
+    "s20"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Or lean over the edge of a table or chair, and thrust your upper belly against it. Keep going until the object comes out. Not every body can do this. So ask your doctor or a first-aid instructor now what would work for you."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Or use the edge of a table or chair | Keep going until it comes out | Ask now what would work for you"
+   },
+   "cite": [
+    "s20"
    ],
    "move": "light-in-turn"
   },

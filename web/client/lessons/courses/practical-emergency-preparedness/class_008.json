@@ -327,7 +327,7 @@
   {
    "say": {
     "who": "B",
-    "text": "If it stays silent, change the battery, and test it again. Still silent? Replace the whole alarm. Do the same if it is over ten years old."
+    "text": "If it stays silent, change the battery, and test it again. Still silent? Replace the whole alarm. And if the alarm is over ten years old, replace it too, even if it works."
    },
    "show": {
     "kind": "list",
@@ -619,25 +619,26 @@
   {
    "say": {
     "who": "B",
-    "text": "What if someone can't be moved, or you can't move yourself? Call 911 right away. Say the carbon monoxide alarm is sounding, and that someone can't get out. Open a window or door, if you can reach one."
+    "text": "What if someone can't be moved? Open a window or door, get to fresh air yourself, and call 911 from there. Say who is still inside, and where. If you are the one who can't move, call 911 right away, and say you can't get out."
    },
    "show": {
     "kind": "list",
-    "text": "Can't get out? | Call 911 right away | Say someone can't get out | Open a window or door if you can"
+    "text": "Someone can't be moved? | Open a window or door | Get to fresh air, and call 911 from there | You can't move? Call 911 right away"
    },
    "cite": [
-    "s3"
+    "s3",
+    "s18"
    ],
    "move": "light-in-turn"
   },
   {
    "say": {
     "who": "B",
-    "text": "Everyone counts, including someone who cannot call out or walk. So plan ahead who moves each person, and how. Class 9 shows how to make that plan for a fire, and the same plan works here."
+    "text": "Everyone counts, including someone who cannot call out or walk. So plan ahead who moves each person, and how. The helpers and exits you choose in class 9 work here too. But with carbon monoxide, don't seal the room. Open a window or door for fresh air."
    },
    "show": {
     "kind": "quote",
-    "text": "Plan ahead: who moves whom?"
+    "text": "Plan ahead: who moves whom? | Carbon monoxide: don't seal the room, open it"
    },
    "cite": [],
    "move": "fade"

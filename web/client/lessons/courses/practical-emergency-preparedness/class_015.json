@@ -178,6 +178,14 @@
    "date": "undated",
    "link": "https://www.ready.gov/power-outages",
    "read": "2026-12-26"
+  },
+  {
+   "id": "s22",
+   "title": "Carbon Monoxide (CO) Poisoning Basics",
+   "publisher": "Centers for Disease Control and Prevention (CDC)",
+   "date": "undated",
+   "link": "https://www.cdc.gov/carbon-monoxide/about/index.html",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -327,7 +335,8 @@
    },
    "cite": [
     "s6",
-    "s7"
+    "s7",
+    "s22"
    ],
    "move": "light-in-turn",
    "ask": {
@@ -344,11 +353,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Group three is power. If someone uses electric medical equipment, plan for a power outage before it happens. And if you own a generator, run it outdoors only, at least 20 feet from windows and doors."
+    "text": "Group three is power. If someone uses electric medical equipment, plan for a power outage before it happens. And if you own a generator, run it outdoors only, more than 20 feet from windows and doors."
    },
    "show": {
     "kind": "list",
-    "text": "Make an emergency power plan; Check if the device can run on batteries or a generator; Tell the fire department and the power and water companies"
+    "text": "Make an emergency power plan; Check if the device can run on batteries or a generator; Tell the fire department and the power and water companies; Generator: outdoors only, more than 20 feet from windows and doors"
    },
    "cite": [
     "s12",
@@ -448,7 +457,7 @@
   {
    "say": {
     "who": "B",
-    "text": "How often should you check each piece? Here is a quick look. Smoke alarms come up most often, so put them on a monthly reminder."
+    "text": "How often should you check each piece? Here is a quick look. Alarms come up most often, so put them on a monthly reminder."
    },
    "show": {
     "kind": "chart",
