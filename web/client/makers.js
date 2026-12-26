@@ -10,13 +10,13 @@
 //
 // AN ENTRY IS NOT A CONVERSATION. It shows words the maker wrote, and it says so; nothing here answers in anybody's name.
 
+import { esc } from './esc.js';
 import { CHARACTER_POOL } from './character_pool.js';
 import { TEAM_CHARACTERS, TEAM_LINE } from './ai_characters.js';
 import { figureSvg } from './character_kit.js';
 import { renderAvatar } from './avatar.js';
 import { JAM_GAMES } from './jam_games.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** One maker's entry by name: { name, pronouns, quote, likes, carries, picture() }, or null for a name with none. PURE. */
 export function makerOf(name) {

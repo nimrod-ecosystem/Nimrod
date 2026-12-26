@@ -34,6 +34,7 @@ import { playableBoards, boardFor, boardView, SHARED_KEY } from '../party_boards
 import { ROUND_MS, miniGame, pickMiniGame } from '../mini_games.js';
 import { SCORE_TOPIC } from '../score_source.js';
 import { esc } from '../quiz_flow.js';
+import { reducedMotionOf } from '../game_kit.js';
 import { memoryState } from '../memory_state.js';
 import { createRollListener } from '../spoken_roll.js';
 import { createPhonePads, buttonsIn, challengeOffer, isPhonePlayer } from '../phone_pads.js';
@@ -229,10 +230,7 @@ registerModule(
     const rand = ctx.rand || Math.random;
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
-    const still = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const still = reducedMotionOf(ctx);
     let cfg = { ...DEFAULTS }, picks = {}, kept = null, g = null;
     let root = null, walk = null, tones = null, inner = null, innerType = null, builds = null, view = null, looks = {}, looking = null, avatars = null, moveTimer = null, unSpeaker = null, dead = false, hidden = false;
     let drawn = '', stage = '', lastSaid = null;

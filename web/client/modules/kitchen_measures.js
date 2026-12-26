@@ -241,7 +241,7 @@ const STYLE = `.km{height:100%;overflow:auto;box-sizing:border-box;padding:10px 
 .km-hint{color:var(--text-muted,inherit);font-size:.9rem;margin:6px 0 0}`;
 
 registerModule(
-  { type: TYPE, title: 'Kitchen measures', core: 'new', dependsOn: 'none', importance: 'optional',
+  { type: 'kitchen_measures', title: 'Kitchen measures', core: 'new', dependsOn: 'none', importance: 'optional',
     description: 'Halve, double or triple an amount in a recipe, and the fewest scoops that measure it with the spoons and cups you have.',
     settings: KITCHEN_SETTINGS },
   (ctx) => {

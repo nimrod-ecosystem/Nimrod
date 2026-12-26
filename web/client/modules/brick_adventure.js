@@ -24,6 +24,7 @@ import { SYSTEM_TOPICS } from '../actions.js';
 import { createUnlockGate } from '../unlocks.js';
 import { readingMs } from '../advance.js';
 import { esc } from '../quiz_flow.js';
+import { reducedMotionOf } from '../game_kit.js';
 import { buildSvg } from '../brick_builder.js';
 import { LOOKS, lookOf, lookFace, lookBody } from '../player_looks.js';
 import { renderFigure, COURT_ROLES } from '../avatar_figure.js';
@@ -146,10 +147,7 @@ registerModule(
     const rand = ctx.rand || Math.random;
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
-    const still = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const still = reducedMotionOf(ctx);
     let cfg = { ...DEFAULTS }, looks = {}, games = {}, kept = null, g = null, looking = null, note = '';
     let root = null, body = null, walk = null, tones = null, avatars = null, unSpeaker = null, dead = false, hidden = false;
     let stage = '', walking = null, walkTimer = null, lightTimer = null, laps = 0, lastSaid = null, earned = '';
