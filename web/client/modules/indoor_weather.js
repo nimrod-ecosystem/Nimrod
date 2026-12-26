@@ -268,9 +268,10 @@ registerModule(
       if (asked || dead || !following() || sky || !ctx.myPlace) return;
       asked = {};
       try {
-        const [{ mountThing }] = await Promise.all([import('../room_things.js'), import('./weather.js')]);
+        const [{ mountThing }, { createBus }] = await Promise.all([import('../room_things.js'), import('../bus.js'), import('./weather.js')]);
         if (dead) return;
-        const own = { publish(topic, p) { if (topic === 'weather/now') { ownSky = p; weatherCame(); } }, subscribe: () => () => {} };
+        const own = createBus();
+        own.subscribe('weather/now', (p) => { ownSky = p; weatherCame(); });
         const made = await mountThing(ctx, { key: `${ctx.instanceId || TYPE}-sky`, type: 'weather', box: doc.createElement('div'), thing: null, bus: own });
         if (dead) made.instance.destroy(); else asked = made;
       } catch (err) { console.error('indoor_weather: the weather', err); }
