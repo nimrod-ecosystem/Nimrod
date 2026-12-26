@@ -202,6 +202,38 @@
    "date": "January 2026",
    "link": "https://www.ready.gov/sites/default/files/2026-01/ready-gov_winter-storm-partners-toolkit.pdf",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s27",
+   "title": "Power Outages",
+   "publisher": "Ready.gov",
+   "date": "undated",
+   "link": "https://www.ready.gov/power-outages",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s28",
+   "title": "Home Heating Fires Peak in Winter",
+   "publisher": "Carrier Management",
+   "date": "undated",
+   "link": "https://www.carriermanagement.com/news/2026/02/13/284617.htm",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s29",
+   "title": "Carbon Monoxide Fact Sheet",
+   "publisher": "US Consumer Product Safety Commission",
+   "date": "undated",
+   "link": "https://www.cpsc.gov/safety-education/safety-guides/carbon-monoxide/carbon-monoxide-fact-sheet",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s30",
+   "title": "Carbon Monoxide Alarm Considerations for Code Authorities",
+   "publisher": "UL Solutions",
+   "date": "undated",
+   "link": "https://www.ul.com/thecodeauthority/knowledge/carbon-monoxide-alarm-codes",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -356,16 +388,17 @@
   {
    "say": {
     "who": "A",
-    "text": "Space heaters and heating stoves cause about 30% of heating fires, but 73% of the deaths. Plug heaters straight into the wall and put them on a hard, level floor. Turn them off when you leave the room or go to bed. Never heat with an oven."
+    "text": "Space heaters and heating stoves cause about 73% of the deaths in home heating fires. Plug heaters straight into the wall, and put them on a hard, level floor. Turn them off when you leave the room or go to bed. Never heat with an oven."
    },
    "show": {
     "kind": "chart",
-    "text": "Space heaters and heating stoves: share of heating fires, deaths and injuries",
+    "text": "Space heaters and heating stoves: share of heating fire deaths and injuries",
     "chart": "c1"
    },
    "cite": [
     "s5",
-    "s14"
+    "s14",
+    "s28"
    ],
    "move": "bars-grow",
    "ask": {
@@ -382,11 +415,11 @@
   {
    "say": {
     "who": "B",
-    "text": "The second heating danger is carbon monoxide, or CO. It is an odorless, colorless gas that can make people suddenly ill or kill them. It comes from burning fuel, such as generators, gas stoves, lanterns, charcoal and wood. Never ignore a CO alarm."
+    "text": "The second heating danger is carbon monoxide, or CO, a gas with no smell and no color. It comes from burning fuel, like gas, charcoal, or wood, and it can kill. If a CO alarm sounds, get outside, and call 911. Can't get out? Call right away."
    },
    "show": {
-    "kind": "key_word",
-    "text": "CO: no color, no smell"
+    "kind": "list",
+    "text": "CO: no color, no smell | Alarm? Outside, and call 911 | Can't get out? Call right away"
    },
    "cite": [
     "s4",
@@ -397,11 +430,40 @@
   {
    "say": {
     "who": "A",
-    "text": "The CDC rules: never run a generator or gasoline engine inside a home, basement or garage, even with doors open. Outside, keep it at least 20 feet from any window, door or vent. Have a battery-powered CO detector."
+    "text": "Carbon monoxide can feel like the flu, but without a fever: headache, dizziness, an upset stomach, sleepiness, or confusion. If you think it might be that, go outside and call 911, even if no alarm sounds. Can't get out? Call right away. Stay out until responders say it's safe."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Headache, dizziness, upset stomach, sleepiness, confusion | Might be carbon monoxide? Outside, and call 911 | Stay out until it's safe"
+   },
+   "cite": [
+    "s29"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "So never use a grill, charcoal, a camp stove, or an outdoor propane heater indoors, even to stay warm. They belong outdoors. And don't heat your home with a gas stove or oven."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Outdoors only: grill, charcoal, camp stove, outdoor propane heater | Never heat a home with a gas stove or oven"
+   },
+   "cite": [
+    "s27",
+    "s3"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "The CDC rules: never run a generator or gasoline engine inside a home, basement or garage, even with doors open. Outside, keep it more than 20 feet from any window, door or vent. Have a battery-powered CO detector."
    },
    "show": {
     "kind": "big_number",
-    "text": "20 feet"
+    "text": "More than 20 feet"
    },
    "cite": [
     "s4",
@@ -410,13 +472,13 @@
    "move": "count-in",
    "ask": {
     "q": "Where can Sam's portable generator run?",
-    "right": "Outside, at least 20 feet from windows, doors and vents.",
+    "right": "Outside, more than 20 feet from windows, doors and vents.",
     "wrong": [
      "In the garage, with the garage door open.",
      "In the basement, away from the furnace.",
      "Right beside the back door, so the cord is short."
     ],
-    "why": "The CDC says never run a generator in a basement or garage, even with doors open. Keep it outside, at least 20 feet from any window, door or vent."
+    "why": "The CDC says never run a generator in a basement or garage, even with doors open. Keep it outside, more than 20 feet from any window, door or vent."
    }
   },
   {
@@ -464,11 +526,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Warning signs in adults: shivering, exhaustion, confusion, fumbling hands, memory loss, slurred speech and drowsiness. Shivering may stop as it gets worse. If you see signs, take the temperature. Below 95°F is an emergency."
+    "text": "Warning signs in adults: shivering, exhaustion, confusion, fumbling hands, memory loss, slurred speech, and drowsiness. Shivering may stop as it gets worse. If someone cold is confused, drowsy, or slurring, call 911. Don't wait for a thermometer. A temperature below 95 degrees is an emergency."
    },
    "show": {
     "kind": "list",
-    "text": "Shivering | Exhaustion | Confusion | Fumbling hands | Memory loss | Slurred speech | Drowsiness"
+    "text": "Shivering | Exhaustion | Confusion | Fumbling hands | Memory loss | Slurred speech | Drowsiness | Cold, and confused, drowsy, or slurring: call 911"
    },
    "cite": [
     "s9",
@@ -484,8 +546,34 @@
      "Give a warm alcoholic drink and let him sleep.",
      "It only counts as an emergency below 80°F."
     ],
-    "why": "The CDC says a temperature below 95°F is an emergency. Call 911 and do what the call-taker tells you."
+    "why": "The CDC says a temperature below 95°F is an emergency. Call 911, and do what the call-taker tells you. Never give alcohol to someone who is dangerously cold."
    }
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "If the person doesn't speak, look for less movement, less response, or anything not normal for them. If they've been somewhere cold, and they're not themselves, call 911. Don't wait to be sure."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Doesn't speak? Look for: | Less movement, less response | Been somewhere cold, and not themselves? Call 911"
+   },
+   "cite": [],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "While you wait, gently move them somewhere warm, if you can. Take off wet clothes. Warm the chest, neck, and head first, with dry blankets. No alcohol. No drinks if they can't wake up, or can't swallow safely. If they don't seem to be breathing, tell 911, and start CPR."
+   },
+   "show": {
+    "kind": "list",
+    "text": "While you wait: | Gently, somewhere warm, wet clothes off | Dry blankets: chest, neck, and head | No alcohol | No drinks if they can't wake up or can't swallow safely | Not breathing? Tell 911, start CPR"
+   },
+   "cite": [
+    "s9"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -501,6 +589,21 @@
     "s3",
     "s6",
     "s7"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "But don't close up a room where something is burning fuel, like a fireplace or a kerosene heater. And if a carbon monoxide alarm sounds, don't seal anything. Get outside, and call 911. Can't get out? Call right away."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Burning fuel in the room? Don't close it up | Carbon monoxide alarm? Outside, and call 911 | Can't get out? Call right away"
+   },
+   "cite": [
+    "s3",
+    "s30"
    ],
    "move": "light-in-turn"
   },
@@ -621,13 +724,8 @@
   {
    "id": "c1",
    "kind": "bar",
-   "title": "Space heaters and heating stoves: share of home heating equipment fire losses (percent, 2020-2024 averages)",
+   "title": "Space heaters and heating stoves: share of home heating fire deaths and injuries (percent, 2020-2024 averages)",
    "rows": [
-    {
-     "label": "Fires",
-     "value": 30,
-     "source": "s5"
-    },
     {
      "label": "Deaths",
      "value": 73,

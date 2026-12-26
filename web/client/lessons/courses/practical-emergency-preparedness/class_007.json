@@ -154,6 +154,22 @@
    "date": "undated on page",
    "link": "https://medlineplus.gov/ency/article/000049.htm",
    "read": "2026-12-24"
+  },
+  {
+   "id": "s21",
+   "title": "Choking (Responder Manual)",
+   "publisher": "American Red Cross, hosted by Grand Valley State University",
+   "date": "undated",
+   "link": "https://www.gvsu.edu/cms5/asset/708e9274-3f35-495e-9a6f-61cbe5addf67/dadbed4e-52ca-430a-ba88-1dee0d0c2878/rm_manual-_choking.pdf",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s22",
+   "title": "Choking Bulletin",
+   "publisher": "Washington State Department of Social and Health Services",
+   "date": "undated",
+   "link": "https://www.dshs.wa.gov/sites/default/files/publications/documents/22-1877.pdf",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -265,15 +281,17 @@
   {
    "say": {
     "who": "B",
-    "text": "Now, calling 911. If two people are there, courses teach that one calls 911 while the other gives first aid. The AHA steps list calling 911 first."
+    "text": "Now, calling 911. If two people are there, one calls while the other starts first aid. If you're the only one, call 911 on speaker, put the phone down beside you, and start first aid right away. No phone in reach? Don't go looking. Start, and shout for help."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Call 911"
+    "kind": "list",
+    "text": "Two people: one calls 911, one helps | Alone: 911 on speaker, then start right away | No phone in reach? Start, and shout"
    },
    "cite": [
     "s5",
-    "s4"
+    "s4",
+    "s1",
+    "s21"
    ],
    "move": "title-rise"
   },
@@ -318,19 +336,17 @@
   {
    "say": {
     "who": "A",
-    "text": "Now the steps courses teach for an adult who cannot cough, speak or breathe. Step one: stand to the side and slightly behind. Give five back blows between the shoulder blades."
+    "text": "Now the steps courses teach for an adult who cannot cough, speak, or breathe. Step one: stand to the side and slightly behind. Bend the person forward, with one arm around their chest to hold them. Give five firm back blows between the shoulder blades."
    },
    "show": {
-    "kind": "objects",
-    "object": "hand",
-    "count": 5,
-    "layout": "row",
-    "text": "5 back blows"
+    "kind": "list",
+    "text": "Bend them forward, hold them up | 5 back blows"
    },
    "cite": [
     "s1",
     "s5",
-    "s17"
+    "s17",
+    "s18"
    ],
    "move": "count-in"
   },
@@ -378,6 +394,20 @@
   {
    "say": {
     "who": "B",
+    "text": "What if you can't stand, or can't reach around them? Tell the call-taker, and shout for someone who can. Meanwhile, give firm back blows if you can. Too large to reach around? Give chest thrusts, which come next. Ask a first-aid instructor now what you could do from a wheelchair."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Can't stand, or can't reach around them? | Tell the call-taker, and shout | Meanwhile, back blows if you can | Too large to reach around? Chest thrusts | Ask an instructor now"
+   },
+   "cite": [
+    "s1"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
     "text": "Some people need chest thrusts instead of abdominal thrusts. The Red Cross says to give chest thrusts if the person is pregnant, or is too large for you to wrap your arms around. The five back blows stay the same."
    },
    "show": {
@@ -385,8 +415,7 @@
     "text": "Pregnant: chest thrusts instead • Too large to wrap your arms around: chest thrusts instead • 5 back blows, then 5 chest thrusts, and repeat"
    },
    "cite": [
-    "s1",
-    "s18"
+    "s1"
    ],
    "move": "light-in-turn"
   },
@@ -417,40 +446,57 @@
   {
    "say": {
     "who": "B",
-    "text": "Children get the same steps, with gentler force. For a small child you may need to kneel behind them. Courses also say never to hang a child upside down."
+    "text": "Children over one year old get the same steps. For a small child, you may need to kneel behind them. Make the back blows a little lighter than for an adult, but still firm. Never hang a child upside down."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Children: same steps, gentle but firm"
+    "kind": "list",
+    "text": "Children over 1 year: same steps | Small child: kneel, firm back blows | Never upside down"
    },
    "cite": [
     "s5",
-    "s1"
+    "s1",
+    "s17"
    ],
    "move": "fade"
   },
   {
    "say": {
     "who": "A",
-    "text": "What if the person uses a wheelchair? The Red Cross says to give abdominal thrusts as usual, but you may need to kneel behind the wheelchair. If abdominal thrusts are difficult, give chest thrusts. Remove the armrests if you need to. Take the person out of the wheelchair only as a last resort."
+    "text": "What if the person uses a wheelchair? Start with five back blows. Lean them forward, and hold them so they don't fall. Then give abdominal thrusts as usual. You may need to kneel behind the wheelchair, and remove the armrests. Difficult? Give chest thrusts instead."
    },
    "show": {
     "kind": "list",
-    "text": "Kneel behind the wheelchair if you need to • Abdominal thrusts as usual • Difficult? Chest thrusts instead • Remove the armrests if needed • Out of the wheelchair only as a last resort"
+    "text": "5 back blows, holding them forward | Then abdominal thrusts, kneeling behind if you need to | Difficult? Chest thrusts instead | Remove the armrests if needed | Out of the wheelchair only as a last resort"
    },
    "cite": [
-    "s1"
+    "s1",
+    "s22"
    ],
    "move": "light-in-turn"
   },
   {
    "say": {
     "who": "B",
-    "text": "Babies are different. Courses teach face-down along your forearm, head lower than the body, with five firm back blows. Then turn the baby face-up, head still lower than the body, for five chest thrusts. Keep alternating until the baby can cough or cry, or becomes unresponsive. Never abdominal thrusts."
+    "text": "Babies under one year old are different. Never give a baby abdominal thrusts. Hold the baby face-down along your forearm, head lower than the body, and give five firm back blows. Then turn the baby face-up, head still lower, for five chest thrusts."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Adult and child: 5 back blows, then 5 abdominal thrusts, and repeat || Infant: 5 back blows, then 5 chest thrusts, and repeat. Never abdominal thrusts"
+    "text": "Adult, and child over 1: 5 back blows, then 5 abdominal thrusts, and repeat || Baby under 1: 5 back blows, then 5 chest thrusts, and repeat. Never abdominal thrusts"
+   },
+   "cite": [
+    "s2",
+    "s4"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Keep alternating, five back blows and five chest thrusts, until the baby can cough or cry, or becomes unresponsive."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Keep alternating until: | The baby can cough or cry | Or becomes unresponsive"
    },
    "cite": [
     "s2",
@@ -458,24 +504,24 @@
    ],
    "move": "light-in-turn",
    "ask": {
-    "q": "Which of these is NOT taught for a choking baby?",
-    "right": "Abdominal thrusts",
+    "q": "A baby is choking and can't cough or cry. What do courses teach?",
+    "right": "Five back blows, then five chest thrusts, and repeat.",
     "wrong": [
-     "Back blows",
-     "Chest thrusts",
-     "Keeping the head lower than the body"
+     "The same abdominal thrusts as for an adult.",
+     "A small sip of water.",
+     "Wait and see if it passes."
     ],
-    "why": "The AHA and the Red Cross both say abdominal thrusts are not used on infants. Babies get back blows and chest thrusts."
+    "why": "Babies get back blows and chest thrusts. The AHA and the Red Cross both say abdominal thrusts are not used on babies. Waiting costs time that a baby who can't breathe doesn't have."
    }
   },
   {
    "say": {
     "who": "A",
-    "text": "What if the person becomes unresponsive? Courses teach you to lower them to a firm, flat surface. Then you start CPR, beginning with compressions. The call-taker will guide you."
+    "text": "What if the person becomes unresponsive? Make sure 911 has been called. If not, call now, on speaker. Lower them to a firm, flat surface, and start CPR, beginning with compressions, which are pushes on the chest. If you can't move them, tell the call-taker."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Unresponsive: start CPR"
+    "kind": "list",
+    "text": "Unresponsive: 911, then CPR on a firm, flat surface | Can't move them? Tell the call-taker"
    },
    "cite": [
     "s1",
@@ -486,15 +532,72 @@
   {
    "say": {
     "who": "B",
-    "text": "Afterwards, get medical help, even if the object came out. MedlinePlus says anyone who has choked should have a medical exam. The choking can cause harm, and so can the first aid."
+    "text": "Don't feel around in their mouth with your fingers. That can make it worse. The call-taker will guide you."
+   },
+   "show": {
+    "kind": "key_word",
+    "text": "Don't search the mouth with your fingers"
+   },
+   "cite": [
+    "s1",
+    "s4"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Choking, and alone? Call 911 first, and leave the line open, even if you can't speak. No phone in reach? Don't go looking. Start now. Make a fist just above your navel. Cover it with your other hand, and pull in and up, hard and fast."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Choking and alone: | Call 911, and leave the line open | No phone in reach? Start now | Fist above the navel | Pull in and up | Keep going until it comes out"
+   },
+   "cite": [
+    "s1"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Or bend over something firm, like the back of a sturdy chair, and press your upper belly hard against it. Don't use a sharp edge or a corner. Keep going until the object comes out."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Or press your belly on a firm chair back | No sharp edge, no corner"
+   },
+   "cite": [
+    "s1"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "If you can't use your hands well, press your upper belly on something firm. From a wheelchair, these ways may be harder. Still call 911 first, leave the line open, and try what you can. Ask a first-aid instructor now what could work for you."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Hands don't work well? Press your belly on something firm | In a wheelchair: call 911 first, and try what you can | Ask an instructor now"
+   },
+   "cite": [
+    "s1"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Afterwards, get medical help, even if the object came out. A Washington State bulletin for caregivers says to get it even when the airway is clear. The choking can cause harm, and so can the first aid."
    },
    "show": {
     "kind": "key_word",
     "text": "Anyone who choked: get a medical exam"
    },
    "cite": [
-    "s18",
-    "s16"
+    "s16",
+    "s22"
    ],
    "move": "fade"
   },
@@ -646,15 +749,17 @@
   },
   {
    "claim": "If you are alone with a choking person, start first aid first and call after.",
-   "other_view": "Mayo Clinic, citing the Red Cross, says a lone rescuer gives back blows and abdominal thrusts first. The AHA's choking steps begin with calling 911 immediately. Sources order the call differently, so ask your instructor and follow your 911 call-taker.",
+   "other_view": "The American Red Cross and the AHA now both list calling 911 before the back blows. Mayo Clinic, citing the Red Cross, has a lone rescuer start first aid first. A Red Cross booklet says not to delay care to look for a phone. Either way, start fast, and follow your 911 call-taker.",
    "cite": [
     "s5",
-    "s4"
+    "s4",
+    "s1",
+    "s21"
    ]
   },
   {
    "claim": "Courses agree on every detail of what to do when the choking person becomes unresponsive.",
-   "other_view": "The Red Cross steps for an unresponsive person include opening the person's mouth. The AHA article says not to use your fingers to search the mouth for an object. An instructor can show exactly what the course you take teaches.",
+   "other_view": "Both the American Red Cross and the AHA say never to search the mouth blindly. The Red Cross lets a trained helper take out an object they can see.",
    "cite": [
     "s1",
     "s4"

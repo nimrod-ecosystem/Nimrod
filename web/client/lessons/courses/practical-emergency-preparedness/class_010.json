@@ -154,6 +154,54 @@
    "date": "2024-01-09",
    "link": "https://www.cnn.com/2024/01/09/health/how-to-use-a-generator-power-outage-wellness",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s19",
+   "title": "Information Regarding Insulin Storage and Switching Between Products in an Emergency",
+   "publisher": "US Food and Drug Administration (FDA)",
+   "date": "undated",
+   "link": "https://www.fda.gov/drugs/emergency-preparedness-drugs/information-regarding-insulin-storage-and-switching-between-products-emergency",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s20",
+   "title": "Oxygen safety",
+   "publisher": "MedlinePlus",
+   "date": "undated",
+   "link": "https://medlineplus.gov/ency/patientinstructions/000049.htm",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s21",
+   "title": "Carbon Monoxide Information Center",
+   "publisher": "US Consumer Product Safety Commission",
+   "date": "undated",
+   "link": "https://www.cpsc.gov/Safety-Education/Safety-Education-Centers/Carbon-Monoxide-Information-Center",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s22",
+   "title": "Carbon Monoxide Fact Sheet",
+   "publisher": "US Consumer Product Safety Commission",
+   "date": "undated",
+   "link": "https://www.cpsc.gov/safety-education/safety-guides/carbon-monoxide/carbon-monoxide-fact-sheet",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s23",
+   "title": "Carbon Monoxide (CO) Poisoning Basics",
+   "publisher": "Centers for Disease Control and Prevention (CDC)",
+   "date": "undated",
+   "link": "https://www.cdc.gov/carbon-monoxide/about/index.html",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s24",
+   "title": "Using Oxygen Safely",
+   "publisher": "American Lung Association",
+   "date": "undated",
+   "link": "https://www.lung.org/lung-health-diseases/lung-procedures-and-tests/oxygen-therapy/using-oxygen-safely",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -188,7 +236,7 @@
    },
    "show": {
     "kind": "big_number",
-    "text": "4.5 million+ Medicare beneficiaries living at home rely on electricity-dependent equipment"
+    "text": "4.5 million+ Medicare beneficiaries living at home rely on powered equipment, or on essential health care services"
    },
    "cite": [
     "s9"
@@ -434,23 +482,38 @@
   },
   {
    "say": {
+    "who": "A",
+    "text": "With oxygen in the home, that matters even more. No one should smoke near it. Keep oxygen well away from candles, wood stoves, and fireplaces. Safety pages say at least 5 feet, and some say more, so ask your oxygen supplier."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Oxygen in use: | No smoking near it | At least 5 feet from candles, wood stoves, and fireplaces | Ask your supplier if it should be more"
+   },
+   "cite": [
+    "s24"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
     "who": "B",
     "text": "A generator burns fuel, and that makes carbon monoxide, or CO. You cannot see or smell it, and it can make people ill or kill them."
    },
    "show": {
     "kind": "big_number",
-    "text": "500+ Americans die from CO each year"
+    "text": "400+ Americans die each year from accidental CO poisoning"
    },
    "cite": [
     "s3",
-    "s4"
+    "s4",
+    "s23"
    ],
    "move": "count-in"
   },
   {
    "say": {
     "who": "A",
-    "text": "The rule is simple. Outdoors only, and at least 20 feet from any window, door or vent. Never in a garage or basement, even with the door open. Have a battery-powered CO alarm."
+    "text": "The rule is simple. Outdoors only, and more than 20 feet from any window, door or vent. Never in a garage or basement, even with the door open. Have a battery-powered CO alarm."
    },
    "show": {
     "kind": "list",
@@ -463,7 +526,7 @@
    "move": "light-in-turn",
    "ask": {
     "q": "Where is it safe to run a portable generator?",
-    "right": "Outdoors, at least 20 feet from windows, doors and vents.",
+    "right": "Outdoors, more than 20 feet from windows, doors and vents.",
     "wrong": [
      "In the garage with the big door open.",
      "On the porch right beside a window.",
@@ -475,16 +538,34 @@
   {
    "say": {
     "who": "B",
-    "text": "A person who cannot speak may not be able to tell you they feel unwell. That is why the CO alarm matters. We covered alarms in class 8. If one sounds, get everyone outside and call 911."
+    "text": "If a carbon monoxide alarm sounds, get everyone outside to fresh air, and call 911. If someone can't be moved, call from the fresh air, and say who is still inside. If you can't get out yourself, call 911 right away, and say so."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Alarm? Outside, and call 911 | Can't get out? Call right away | Stay out until responders say it's safe"
+   },
+   "cite": [
+    "s2",
+    "s21",
+    "s22"
+   ],
+   "move": "fade"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Stay out until responders say it's safe. A person who cannot speak may not be able to tell you they feel unwell. That is why the alarm matters. Class 8 has the signs to watch for."
    },
    "show": {
     "kind": "key_word",
     "text": "The alarm speaks for them"
    },
    "cite": [
-    "s2"
+    "s2",
+    "s21",
+    "s22"
    ],
-   "move": "fade"
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -533,6 +614,18 @@
   {
    "say": {
     "who": "B",
+    "text": "If someone needs a machine to breathe, and it stops, start the backup their doctor or supplier taught you, and call 911 right away. Call too if the battery is running low and there's no other power. Say that someone depends on a breathing machine. Don't wait."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Breathing machine stopped? | Start the backup | Call 911 right away | Battery low, no other power? Call then too"
+   },
+   "cite": [],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
     "text": "For a downed line, stay well away, call 911 first, then the utility. If you do call 911, remember class 1: address first, stay on the line, follow instructions."
    },
    "show": {
@@ -545,12 +638,12 @@
    ],
    "move": "fade",
    "ask": {
-    "q": "Your whole street is dark and no one is in danger. A power line is NOT down. Who do you call to report it?",
+    "q": "Your whole street is dark. Everyone is safe, and all the power lines are still up. Who do you call to report it?",
     "right": "The electric company.",
     "wrong": [
-     "911, always.",
+     "911.",
      "The fire department's front desk.",
-     "No one, ever."
+     "No one."
     ],
     "why": "A plain outage is reported to the utility. A downed line or someone in danger is a 911 call."
    }
@@ -558,14 +651,15 @@
   {
    "say": {
     "who": "A",
-    "text": "Last topic: medicine that needs to stay cold. Insulin and some liquid antibiotics are examples. Keep a cooler and ice or frozen gel packs ready, and follow the label."
+    "text": "Last topic: medicine that needs to stay cold, like insulin and some liquid antibiotics. Keep a cooler and ice or gel packs ready, and follow the label. But don't let the medicine touch the ice or freeze. Insulin that has frozen must not be used."
    },
    "show": {
     "kind": "list",
-    "text": "Insulin, some liquid antibiotics | Cooler | Ice or frozen gel packs | Follow the label"
+    "text": "Insulin, some liquid antibiotics | Cooler, with ice or gel packs | Don't let it freeze | Follow the label"
    },
    "cite": [
-    "s5"
+    "s5",
+    "s19"
    ],
    "move": "light-in-turn"
   },
@@ -595,18 +689,19 @@
    },
    "cite": [
     "s5",
-    "s1"
+    "s1",
+    "s19"
    ],
    "move": "light-in-turn",
    "ask": {
     "q": "A medicine that should be kept cold has gotten warm in a power cut. What is the best first step?",
     "right": "Check its storage instructions, then ask a pharmacist, health care provider or the manufacturer.",
     "wrong": [
-     "Guess and use it anyway.",
-     "Put it in the freezer to be safe.",
+     "Guess, and use it anyway.",
+     "Freeze it, and use it later.",
      "Ask a neighbor what they would do."
     ],
-    "why": "FDA says to check the instructions or contact a pharmacist, provider or manufacturer to find out if it can still be used."
+    "why": "Warm medicine may be weaker, and the FDA says not to use insulin that has been frozen. So ask a pharmacist right away. If you need it to stay alive, as with insulin, don't just stop taking it. Ask at once what to do."
    }
   },
   {
@@ -627,7 +722,7 @@
   {
    "say": {
     "who": "A",
-    "text": "To recap: list what needs power, find the real battery times, register with the electric company, plan safe backup, and know 911 from the utility. Plan for cold medicines too. Next time: the go-bag."
+    "text": "To recap: list what needs power, find the real battery times, register with the electric company, and plan safe backup. If a breathing machine stops, call 911. For a plain outage, call the electric company. Plan for cold medicines too. Next time: the go-bag."
    },
    "show": {
     "kind": "list",

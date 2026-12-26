@@ -170,6 +170,30 @@
    "date": "n.d.",
    "link": "https://www.ready.gov/kids/make-a-plan",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s21",
+   "title": "Power Outages",
+   "publisher": "Ready.gov",
+   "date": "undated",
+   "link": "https://www.ready.gov/power-outages",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s22",
+   "title": "Carbon Monoxide (CO) Poisoning Basics",
+   "publisher": "Centers for Disease Control and Prevention (CDC)",
+   "date": "undated",
+   "link": "https://www.cdc.gov/carbon-monoxide/about/index.html",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s23",
+   "title": "Text to 911",
+   "publisher": "Cincinnati Emergency Communications Center",
+   "date": "undated",
+   "link": "https://www.cincinnati-oh.gov/ecc/text-to-911/",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -238,25 +262,26 @@
   {
    "say": {
     "who": "A",
-    "text": "Call if you can, text if you can't. A voice call gives the call-takers more information. Whether texting works depends on your local 911 center."
+    "text": "Call if you can, text if you can't. A voice call gives the call-takers more information. Whether texting works depends on your local 911 center. If you text and no answer comes, call 911, and leave the line open."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Call if you can, text if you can't"
+    "kind": "list",
+    "text": "Call if you can, text if you can't | No answer to a text? Call"
    },
    "cite": [
-    "s1"
+    "s1",
+    "s23"
    ],
    "move": "fade",
    "ask": {
     "q": "Which is true about texting 911?",
-    "right": "Each local 911 center decides whether it accepts texts, so check with yours. Where texts are not accepted, you get an automatic reply telling you to call.",
+    "right": "Each local 911 center decides whether it accepts texts, so check with yours. If you text and no answer comes, call 911.",
     "wrong": [
      "It works the same everywhere in the country.",
      "It is always better than calling.",
      "You do not need to check anything before an emergency."
     ],
-    "why": "The FCC says each call center decides whether to accept texts. Where it is not available, the carrier sends a bounce-back message."
+    "why": "The FCC says each call center decides whether to accept texts. If it doesn't, you should get an automatic reply, but don't count on one."
    }
   },
   {
@@ -311,15 +336,16 @@
   {
    "say": {
     "who": "B",
-    "text": "Next, alarms and drills. Test smoke alarms at least once a month. Practice your escape plan at least twice a year."
+    "text": "Next, alarms and drills. Test smoke alarms and carbon monoxide alarms at least once a month. Replace smoke alarms every 10 years, and carbon monoxide alarms by the date on the label. Practice your escape plan at least twice a year."
    },
    "show": {
     "kind": "list",
-    "text": "Test smoke alarms monthly; Replace them every 10 years; Practice the escape plan twice a year, including for someone who cannot walk"
+    "text": "Test smoke and carbon monoxide alarms monthly; Replace smoke alarms every 10 years; Replace carbon monoxide alarms by the date on the label; Practice the escape plan twice a year, including for someone who cannot walk"
    },
    "cite": [
     "s6",
-    "s7"
+    "s7",
+    "s22"
    ],
    "move": "light-in-turn",
    "ask": {
@@ -336,14 +362,15 @@
   {
    "say": {
     "who": "A",
-    "text": "Group three is power. If someone uses electric medical equipment, plan for a power cut before it happens."
+    "text": "Group three is power. If someone uses electric medical equipment, plan for a power outage before it happens. And if you own a generator, run it outdoors only, more than 20 feet from windows and doors."
    },
    "show": {
     "kind": "list",
-    "text": "Make an emergency power plan; Check if the device can run on batteries or a generator; Tell the fire department and the power and water companies"
+    "text": "Make an emergency power plan; Check if the device can run on batteries or a generator; Tell the fire department and the power and water companies; Generator: outdoors only, more than 20 feet from windows and doors"
    },
    "cite": [
-    "s12"
+    "s12",
+    "s21"
    ],
    "move": "light-in-turn"
   },
@@ -439,7 +466,7 @@
   {
    "say": {
     "who": "B",
-    "text": "How often should you check each piece? Here is a quick look. Smoke alarms come up most often, so put them on a monthly reminder."
+    "text": "How often should you check each piece? Here is a quick look. Alarms come up most often, so put them on a monthly reminder."
    },
    "show": {
     "kind": "chart",
@@ -470,11 +497,8 @@
     "text": "Now pick the next two things for this week. Choose one quick job and one job that matters most for your person."
    },
    "show": {
-    "kind": "objects",
-    "object": "star",
-    "count": 2,
-    "layout": "row",
-    "text": "Two things this week"
+    "kind": "list",
+    "text": "One quick job | One that matters most"
    },
    "cite": [],
    "move": "count-in",

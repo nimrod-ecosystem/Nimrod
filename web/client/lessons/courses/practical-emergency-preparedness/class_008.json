@@ -146,6 +146,38 @@
    "date": "undated page",
    "link": "https://www.ul.com/thecodeauthority/knowledge/carbon-monoxide-alarm-codes",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s18",
+   "title": "Carbon Monoxide Information Center",
+   "publisher": "US Consumer Product Safety Commission",
+   "date": "undated",
+   "link": "https://www.cpsc.gov/Safety-Education/Safety-Education-Centers/Carbon-Monoxide-Information-Center",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s19",
+   "title": "Carbon Monoxide Fact Sheet",
+   "publisher": "US Consumer Product Safety Commission",
+   "date": "undated",
+   "link": "https://www.cpsc.gov/safety-education/safety-guides/carbon-monoxide/carbon-monoxide-fact-sheet",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s20",
+   "title": "Carbon Monoxide Safety",
+   "publisher": "Oregon State Fire Marshal",
+   "date": "undated",
+   "link": "https://www.oregon.gov/osfm/education/Pages/carbon-monoxide.aspx",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s21",
+   "title": "Know the Sounds of Safety",
+   "publisher": "Santa Fe County, New Mexico",
+   "date": "undated",
+   "link": "https://santafecountynm.gov/uploads/documents/Know_the_Sounds_of_Safety_Single_Page.pdf",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -222,11 +254,8 @@
     "text": "Here is an example. Three bedrooms upstairs, a living room downstairs, and a basement. That is 3 in the bedrooms, 1 in the upstairs hall, 1 in the living room and 1 by the basement stairs. Six."
    },
    "show": {
-    "kind": "objects",
-    "object": "dot",
-    "count": 6,
-    "layout": "group",
-    "text": "6 alarms in this example home"
+    "kind": "list",
+    "text": "Bedrooms: 3 | Upstairs hall: 1 | Living room: 1 | By the basement stairs: 1 | 6 alarms in all"
    },
    "cite": [
     "s1"
@@ -319,11 +348,11 @@
   {
    "say": {
     "who": "B",
-    "text": "If it stays silent, change the battery. If the alarm is over ten years old, replace the whole alarm."
+    "text": "If it stays silent, change the battery, and test it again. Still silent? Replace the whole alarm. And if the alarm is over ten years old, replace it too, even if it works."
    },
    "show": {
     "kind": "list",
-    "text": "No sound? New battery.\nOver 10 years old? New alarm."
+    "text": "No sound? New battery, and test again.\nStill silent, or over 10 years old? New alarm."
    },
    "cite": [
     "s2"
@@ -439,11 +468,11 @@
   {
    "say": {
     "who": "A",
-    "text": "And when a smoke alarm sounds with three loud beeps in a row, that means smoke or fire. Get out, call 911 and stay out."
+    "text": "And when a smoke alarm sounds with three loud beeps in a row, that means smoke or fire. Get out, call 911, and stay out. If you can't get out, call 911 right away, and say where you are."
    },
    "show": {
-    "kind": "quote",
-    "text": "Get out, call 911, and stay out."
+    "kind": "list",
+    "text": "Get out, call 911, and stay out | Can't get out? Call 911 right away"
    },
    "cite": [
     "s2"
@@ -550,7 +579,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Some alarms do both jobs, smoke and CO. Check the label on yours so you know which one you have. A combination alarm may need replacing sooner, at 7 to 10 years."
+    "text": "Some alarms do both jobs, smoke and CO. Check the label on yours, so you know which one you have, and when to replace it."
    },
    "show": {
     "kind": "key_word",
@@ -564,7 +593,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Test CO alarms monthly too. Newer ones give an end-of-life signal. The CDC says to replace a CO alarm every 5 years, and NFPA says to follow the maker's instructions."
+    "text": "Test CO alarms monthly too. They wear out at different ages, and some last only about five years. Newer ones give an end-of-life signal. Follow the maker's date on the label. If you can't find a date, the CDC's rule is every 5 years."
    },
    "show": {
     "kind": "chart",
@@ -582,36 +611,104 @@
   {
    "say": {
     "who": "B",
-    "text": "Now the most important part. If a CO alarm sounds, move at once to fresh air: outdoors, or by an open window or door. Make sure everyone is accounted for."
-   },
-   "show": {
-    "kind": "key_word",
-    "text": "Fresh air first"
-   },
-   "cite": [
-    "s3"
-   ],
-   "move": "light-in-turn"
-  },
-  {
-   "say": {
-    "who": "A",
-    "text": "Then call 911 from the fresh air and stay there until responders arrive. If anyone feels dizzy, light-headed or sick, say so."
+    "text": "Listen for the difference. Three beeps, again and again, means smoke or fire. Four beeps, again and again, means carbon monoxide. Some alarms say it in words. Not sure which one it is? Get outside, and call 911, either way."
    },
    "show": {
     "kind": "list",
-    "text": "1. Move to fresh air\n2. Count everyone\n3. Call 911 from there\n4. Stay out until responders say so"
+    "text": "3 beeps: smoke or fire | 4 beeps: carbon monoxide | Not sure? Get outside, and call 911"
    },
    "cite": [
-    "s3",
-    "s5"
+    "s21"
    ],
    "move": "light-in-turn"
   },
   {
    "say": {
     "who": "B",
-    "text": "Everyone counts, including someone who cannot call out or walk. Plan ahead who moves them and how. Class 9 covers that."
+    "text": "Now the most important part. If a carbon monoxide alarm sounds, get everyone outside to fresh air, right away. Don't wait to feel sick. If you can't get outside, call 911 right away, and stay by an open window or door."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Outside, to fresh air, right away | Can't get outside? Call 911, and stay by an open window or door"
+   },
+   "cite": [
+    "s3",
+    "s19",
+    "s17",
+    "s20"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Then call 911 right away, from the fresh air. Count everyone while you talk. Say if anyone feels sick, or is still inside. Stay out until responders say it's safe. Don't go back in for people, pets, or things."
+   },
+   "show": {
+    "kind": "list",
+    "text": "1. Move to fresh air\n2. Call 911 from there\n3. Count everyone\n4. Stay out until responders say so\n5. Don't go back in"
+   },
+   "cite": [
+    "s3",
+    "s5",
+    "s19",
+    "s20"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Carbon monoxide can feel like the flu, but without a fever: headache, dizziness, weakness, upset stomach, vomiting, sleepiness, chest pain, or confusion. If it might be that, go outside and call 911, even if no alarm sounds. If you can't get out, call right away."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Headache | Dizziness | Weakness | Upset stomach or vomiting | Sleepiness | Chest pain | Confusion | Might be carbon monoxide? Outside, and call 911"
+   },
+   "cite": [
+    "s3",
+    "s5",
+    "s19",
+    "s20"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "What if someone can't be moved? Get outside yourself, and call 911 right away. Say who is still inside, and where. Open a window or door only if it's on your way out. Don't go back in."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Someone can't be moved? | Get outside, and call 911 right away | Say who, and where | Don't go back in"
+   },
+   "cite": [
+    "s3",
+    "s18",
+    "s17"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "And if you can't get out? Call 911 first. Say so, and where you are. Can't speak? Text 911 where it's offered, or call and leave the line open. Then open a window or outside door, if you can, and stay there. You still need rescue."
+   },
+   "show": {
+    "kind": "list",
+    "text": "You can't get out? | Call 911 first, and say so | Can't speak? Text where it's offered, or leave the line open | Then a window or outside door, if you can reach one | You still need rescue"
+   },
+   "cite": [
+    "s3",
+    "s18",
+    "s17"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Everyone counts, including someone who cannot call out or walk. So plan ahead who moves each person, and how. The helpers and exits you choose in class 9 work here too."
    },
    "show": {
     "kind": "quote",
@@ -619,6 +716,18 @@
    },
    "cite": [],
    "move": "fade"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "But one part of class 9 is only for smoke and fire: closing up the room. With carbon monoxide, don't seal the room. And don't count on an open window to make the home safe. Get everyone outside, call 911, and stay out until responders say it's safe."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Carbon monoxide: don't seal the room | Get outside, call 911, stay out"
+   },
+   "cite": [],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -636,13 +745,13 @@
    "move": "fade",
    "ask": {
     "q": "A CO alarm sounds in the night. What should you do first?",
-    "right": "Move everyone to fresh air, outside or by an open window or door, then call 911",
+    "right": "Get everyone outside to fresh air, then call 911. If you can't get out, call 911 right away.",
     "wrong": [
      "Look for the furnace and try to find the cause",
      "Press reset and go back to sleep",
      "Wait to see if it sounds a second time"
     ],
-    "why": "NFPA and the CDC both say to get to fresh air straight away and call for help from there. Do not stay inside to investigate."
+    "why": "Get outside first, and call from there. An open window is only for someone who can't get out. Don't stay inside to look for the cause."
    }
   },
   {
@@ -688,6 +797,20 @@
     "s2"
    ],
    "move": "slide-in-left"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Some shakers and flashing lights may respond to the smoke alarm only. So don't assume yours responds to the carbon monoxide alarm too. Ask the maker, and test it with both."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Shaker or flashing light: does yours respond to both alarms? | Ask the maker | Test it with the smoke alarm, and the carbon monoxide alarm"
+   },
+   "cite": [
+    "s2"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
