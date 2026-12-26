@@ -552,6 +552,9 @@
  * wants ordinary form text rather than something scaled to a card. */
 .ab-editor{position:absolute;inset:0;z-index:calc(var(--z-panel-contents) + 6);overflow:auto;
   background:var(--ab-bg,#12181c);color:var(--ab-ink,#e8eef0)}
+/* Spell It Out over the cards (modules/board.js openSpell): solid, so a card behind it is never half read. */
+.ab-spell{position:absolute;inset:0;z-index:calc(var(--z-panel-contents) + 6);overflow:hidden;border-radius:inherit;background:var(--bg,#fff)}
+.ab-spell[hidden]{display:none}
 .bedit{padding:12px 14px 16px;box-sizing:border-box;
   background:var(--ab-bg,#12181c);color:var(--ab-ink,#e8eef0);min-height:100%;
   font:14px/1.45 var(--font,system-ui,sans-serif);
