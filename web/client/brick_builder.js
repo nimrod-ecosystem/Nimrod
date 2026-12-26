@@ -1004,9 +1004,12 @@ export function buildSvg(parts, { floor = null, cursor = null, ghost = null, foc
   for (const [ids, name, dash] of [[over, 'over', ' stroke-dasharray="7 5"'], [selected, 'selected', '']]) {
     if (!ids?.size) continue;
     const mine = list.filter((b) => ids.has(b.pid) && !b.ghost);
+    // One line round all of them: each box's outline is drawn thick, and what is inside any of them is masked away.
     const d = mine.map((q) => (under ? { ...q, y0: q.y1, y1: q.y0 } : q)).map((b) => isoPath([[b.x0, b.y1, b.z0], [b.x1, b.y1, b.z0], [b.x1, b.y0, b.z0], [b.x1, b.y0, b.z1], [b.x0, b.y0, b.z1], [b.x0, b.y1, b.z1]])).join('');
-    body += `<path data-${name}="${ids.size}" d="${d}" fill="none" stroke="var(--surface, #fff)" stroke-width="7" stroke-linejoin="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`
-      + `<path d="${d}" fill="none" stroke="var(--scan-ring, var(--focus, #1a5fb4))" stroke-width="4"${dash} stroke-linejoin="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+    const all = `x="${fmt(vb.x - vb.w * 4)}" y="${fmt(vb.y - vb.h * 4)}" width="${fmt(vb.w * 9)}" height="${fmt(vb.h * 9)}"`;
+    body += `<mask id="bb-round-${name}" maskUnits="userSpaceOnUse" ${all}><rect ${all} fill="white"/><path d="${d}" fill="black"/></mask><g data-${name}="${ids.size}" mask="url(#bb-round-${name})" pointer-events="none">`
+      + `<path d="${d}" fill="none" stroke="var(--surface, #fff)" stroke-width="14" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`
+      + `<path d="${d}" fill="none" stroke="var(--scan-ring, var(--focus, #1a5fb4))" stroke-width="9"${dash} stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g>`;
   }
   if (aim) {
     const d = isoPath(isoSocketPts({ at: aim.at, face: aim.n[1] ? 'top' : aim.n[2] ? 'left' : 'right' }));

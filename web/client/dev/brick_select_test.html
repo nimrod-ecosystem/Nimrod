@@ -10,7 +10,7 @@
   .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
   #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
   #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
-  #show{display:grid;grid-template-columns:1fr 1fr;gap:8px} #show svg{width:100%;height:420px}
+  #show{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 </head>
 <body>
@@ -154,9 +154,9 @@ const at = (ed, id) => { const p = ed.get().parts.find((q) => q.id === id); retu
     check('*** the same from another side ***', at(e, 'p1') === '200,0,80', at(e, 'p1'));
     press('undo'); for (let i = 0; i < 3; i++) press('view');
     const r = q('[data-board] [data-floor]').getBoundingClientRect(); const [bx, by] = spot('p3');
-    pointer('pointerdown', [r.left + 4, r.top + 4]); pointer('pointermove', [r.right, by - 60]);
+    pointer('pointerdown', [r.left + 4, r.top + 4]); pointer('pointermove', [r.right, by - 30]);
     check('a box is drawn from an empty place', !!q('.bb-box'));
-    pointer('pointerup', [r.right, by - 60]);
+    pointer('pointerup', [r.right, by - 30]);
     check('*** and it selects what is in it ***', chosen() === 'p1,p2' && !q('.bb-box'), chosen());
     pointer('pointerdown', [r.left + 4, r.top + 4]); pointer('pointerup', [r.left + 4, r.top + 4]);
     check('a press on nothing lets go', !chosen());
@@ -190,7 +190,7 @@ const at = (ed, id) => { const p = ed.get().parts.find((q) => q.id === id); retu
     check('Place still places: a press puts a piece on top', e.get().parts.length === 2, String(e.get().parts.length));
     view.load(build([brick('p1', 80, 0, 80), brick('p2', 160, 0, 80), brick('p3', 160, 40, 80), brick('p4', 320, 0, 200)])); press('modeSelect'); tap('p1'); press('selMore'); tap('p2'); press('selMerge');
   } catch (err) { check('it ran to the end', false, String(err?.stack || err)); }
-  document.getElementById('summary').textContent = failed ? `${failed} FAILED, ${done} passed` : `ALL PASS — ${done} checks`;
+  document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${done} passed` : `ALL PASS — ${done} checks`;
   document.getElementById('summary').className = failed ? 'fail' : 'pass';
   document.title = document.getElementById('summary').textContent;
 })();

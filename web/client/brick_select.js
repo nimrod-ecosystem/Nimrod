@@ -33,10 +33,11 @@ export function partsWords(parts, all = parts) {
 /** The buttons: `btn(act, label, extra)` makes one, as the page makes its others. */
 export const modeHtml = (btn) => `<div class="bb-row" data-group="mode"><p class="bb-lab">What a press does</p>${btn('modePlace', '⬇ Place pieces', ' aria-pressed="true"')}${btn('modeSelect', '☝ Select pieces', ' aria-pressed="false"')}</div>`;
 export const selectHtml = (btn) => `<div class="bb-row" data-group="picked" hidden><p class="bb-lab">Selected: <span data-picked></span></p>`
-  + `${btn('selLeft', '↖ Move left')}${btn('selUp', '↗ Move back')}${btn('selDown', '↙ Move to the front')}${btn('selRight', '↘ Move right')}`
-  + `${btn('selTurn', '↻ Turn')}${btn('selCopy', 'Copy')}${btn('selRemove', 'Take away')}${btn('selHand', 'Pick it up to change it')}`
+  + `${btn('selTurn', '↻ Turn')}${btn('selCopy', 'Copy')}${btn('selRemove', 'Take away')}`
   + `${btn('selMore', 'Choose more than one', ' aria-pressed="false"')}${btn('selAll', 'Select all')}${btn('selNone', 'Let go')}`
-  + `${btn('selGroup', 'Group them')}${btn('selMerge', 'Merge into one piece')}${btn('selSplit', 'Take apart')}</div>`;
+  + `${btn('selGroup', 'Group them')}${btn('selMerge', 'Merge into one piece')}${btn('selSplit', 'Take apart')}`
+  + `${btn('selLeft', '↖ Move left')}${btn('selUp', '↗ Move back')}${btn('selDown', '↙ Move to the front')}${btn('selRight', '↘ Move right')}`      // a mouse drags, so these are last
+  + `${btn('selHand', 'Pick it up to change it')}</div>`;
 
 const WAYS = { selLeft: [-1, 0], selRight: [1, 0], selUp: [0, -1], selDown: [0, 1] };
 const SHOWN = { select: ['picked'], place: ['here', 'parts', 'hand'] };      // the rows that are only for one mode
@@ -56,6 +57,7 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
   let on = false;
   let more = false;       // each press adds a piece, for touch and a switch
   let over = null;        // the piece a press would select
+  let ring = true;        // the ring on a cell is wanted: arrows are being used, not a mouse
   let going = null;       // a press that is down
   let boxEl = null;
 
@@ -160,7 +162,7 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
     hold(true);
     going.at = pid && level(e, going.y);
     try { board.setPointerCapture?.(e.pointerId); } catch { /* a pointer that is not there: a test's */ }
-    over = pid;
+    over = pid; ring = false;
     if (pid && !was) { ed.select([pid], add); tell(`Selected: ${words()}.`); }
     redraw();
   }
@@ -168,7 +170,7 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
     if (!going) {
       if (e.pointerType !== 'mouse') return;
       const pid = under(e)?.pid || null;
-      if (pid !== over) { over = pid; redraw(); }
+      if (pid !== over || ring) { over = pid; ring = false; redraw(); }
       return;
     }
     const [x, y] = going.from;
@@ -235,9 +237,9 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
     /** What a press began is off: a second finger came down, to look about. */
     cancel() { if (!going) return; going = null; hold(false); boxEl?.remove(); boxEl = null; redraw(); },
     /** The ring has gone to another cell: on the piece there. */
-    aimed() { if (on) over = ed.here()?.id || null; },
+    aimed() { ring = true; if (on) over = ed.here()?.id || null; },
     /** What to draw: the parts (where a drag would leave them), and the ids ringed. */
-    draw: () => ({ parts: going?.parts || null, selected: new Set(ids()), over: new Set(going?.moved ? [] : kinOf(over).map((p) => p.id)) }),
+    draw: () => ({ ring, parts: going?.parts || null, selected: new Set(ids()), over: new Set(going?.moved ? [] : kinOf(over).map((p) => p.id)) }),
     colourNow: () => { const c = new Set(ed.selected().map((p) => p.colour)); return c.size === 1 ? [...c][0] : null; },
     reset() { over = null; going = null; more = false; },
   };

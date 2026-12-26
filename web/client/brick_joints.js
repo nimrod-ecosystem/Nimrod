@@ -134,7 +134,7 @@ export function printPieces(build) {
       const lo = ['x', 'y', 'z'].map((a) => Math.min(...now.map((q) => q[a])));
       const size = ['x', 'y', 'z'].map((a, i) => Math.max(...now.map((q) => q[a] + poseOf(q).size[i])) - lo[i]);
       const shape = now.map((q) => [printId(q), q.part, q.tip || 0, looksSame(q), q.x - lo[0], q.y - lo[1], q.z - lo[2]].join()).sort().join(';');
-      if (!best || shape < best.shape) best = { shape, dims: [size[0], size[2], size[1]] };
+      if (!best || shape < best.shape) best = { shape, dims: [Math.max(size[0], size[2]), Math.min(size[0], size[2]), size[1]] };
     }
     out.push({ id: `merged_${best.dims.join('x')}_${shortName(best.shape)}`, title: `Merged piece, ${best.dims.join(' × ')} mm`, dims: best.dims, parts: mine });
   }

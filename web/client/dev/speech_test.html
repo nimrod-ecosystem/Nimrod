@@ -1447,7 +1447,7 @@ function section(t) { const h = document.createElement('h2'); h.textContent = t;
     'word_builder/play': WB_GAMES, 'brain_games/play': BB_GAMES, 'card_sort/play': CS_GAMES, 'quiz_mix/play': QM_GAMES,
     'crossword/play': CW_GAMES, 'whodunit/play': (await import('../modules/whodunit.js')).GAMES, 'word_trellis/play': (await import('../modules/word_trellis.js')).GAMES };
   // (2026-10-02: routes may press an EXISTING action instead - the screen and the cursor, checked below.)
-  const gameRoutes = Object.values(ROUTES).filter((r) => !r.action);
+  const gameRoutes = Object.values(ROUTES).filter((r) => !r.action && r.topic !== 'view3d/look');     // looking at a 3D thing is not a game: dev/orbit3d_test.html
   check('every game route opens a game its module knows (the word games, "name that", or the thinking games)',
     gameRoutes.every((r) => (gamesOf[r.topic] || []).includes(r.payload.game)),
     JSON.stringify(gameRoutes.map((r) => [r.topic, r.payload])));
@@ -1468,8 +1468,8 @@ function section(t) { const h = document.createElement('h2'); h.textContent = t;
       JSON.stringify(usableWakePhrases(['computer please', 'play opposites'])) === '["computer please"]');
   }
   check('each game route is an action carrying its payload, for the host to register',
-    SPEECH_ACTIONS.length === gameRoutes.length
-      && SPEECH_ACTIONS.every((a) => a.id === routeAction(a.id.slice('speech/'.length)) && !!gamesOf[a.topic] && a.payload?.game),
+    SPEECH_ACTIONS.filter((a) => a.topic !== 'view3d/look').length === gameRoutes.length
+      && SPEECH_ACTIONS.filter((a) => a.topic !== 'view3d/look').every((a) => a.id === routeAction(a.id.slice('speech/'.length)) && !!gamesOf[a.topic] && a.payload?.game),
     JSON.stringify(SPEECH_ACTIONS));
   {
     const reg = createDefaultRegistry();

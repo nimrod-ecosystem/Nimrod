@@ -10,7 +10,7 @@
   .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
   #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
   #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
-  #show{display:grid;grid-template-columns:1fr 1fr;gap:8px} #show svg{width:100%;height:420px}
+  #show{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 </head>
 <body>
@@ -146,7 +146,7 @@ const build = (parts) => normalizeBuild({ ...newBuild(), parts });
     check(`a dungeon of ${dungeonBuild().parts.length} pieces keeps up while it turns: ${Math.round(each)} ms a picture`, each < 60);
     view.look.look('corner'); view.look.turnBy(-22, -8);
   } catch (err) { check('it ran to the end', false, String(err?.stack || err)); }
-  document.getElementById('summary').textContent = failed ? `${failed} FAILED, ${done} passed` : `ALL PASS — ${done} checks`;
+  document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${done} passed` : `ALL PASS — ${done} checks`;
   document.getElementById('summary').className = failed ? 'fail' : 'pass';
   document.title = document.getElementById('summary').textContent;
 })();

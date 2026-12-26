@@ -232,7 +232,7 @@ export function mountBuilderView(host, opts = {}) {
     const g = marked || picking ? null : ed.ghost();
     const spot = ed.spot();
     const hole = (pid, i) => worldSockets(seen.parts.find((p) => p.id === pid))[i];
-    const svg = buildSvg(seen.parts, { floor: seen.floor, cursor: marked || spot || picking?.over.size ? null : cellFrom(ed.cursor(), b.floor, from),
+    const svg = buildSvg(seen.parts, { floor: seen.floor, cursor: marked || spot || (picking && (picking.over.size || !picking.ring)) ? null : cellFrom(ed.cursor(), b.floor, from),
       ghost: g && viewFrom([g], b.floor, from).parts[0], aim: spot && !marked && !picking ? hole(spot.pid, spot.i) : null, selected: marked ? null : picking?.selected, over: marked ? null : picking?.over,
       marks: marked && marked.map((m) => ({ ...m, ...hole(m.pid, m.i) })), sockets: opts.sockets !== false, see, rough, box: shownBox(b.floor),
       title: `${b.name}: ${b.parts.length} part${b.parts.length === 1 ? '' : 's'}` });
