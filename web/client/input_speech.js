@@ -400,7 +400,14 @@ export const ROUTES = {
   'promote': { action: 'shell/promote', label: 'Make the panel you picked bigger',
     phrases: ['make it bigger', 'bigger please', 'full screen', 'fill the screen'] },
   'demote': { action: 'shell/demote', label: 'Make it smaller again',
-    phrases: ['make it smaller', 'smaller please', 'exit full screen', 'leave full screen'] },
+    phrases: ['make it smaller', 'smaller please'] },
+  // *** THE WHOLE SCREEN, IN AND OUT (row 2.806). *** Mike: "enter full screen, exit full screen". Entering is the bar's full-screen
+  // key; "full screen" on its own stays Bigger, for the panel. "Exit full screen" was Bigger's way down and did nothing for a full
+  // screen the bar had made: now it leaves the whole screen's when that is on, else it is the way down it was (kiosk.js).
+  'enter-full-screen': { action: 'shell/full-screen-on', label: 'Full screen on',
+    phrases: ['enter full screen', 'go full screen', 'go to full screen', 'full screen on'] },
+  'exit-full-screen': { action: 'shell/full-screen-off', label: 'Full screen off',
+    phrases: ['exit full screen', 'leave full screen', 'full screen off'] },
   // *** A LIVE CALL'S CONTROLS (2026-10-02; actions.js CALL_ACTIONS). *** Each phrase names WHOSE thing it is
   // ("my", "their", "the speaker", "the call"), so none is a panel verb and none of them can be heard as the
   // other: "mute my mic" never touches the speaker, "hide my video" never hides theirs. On and off, never a
@@ -1077,6 +1084,13 @@ export function playHints(vocab, { max = PLAY_HINTS_MAX } = {}) {
 export const SPEECH_OPEN_TOPIC = 'speech/open';
 // The near-miss question's id for this command (it is not a route, so it cannot be pressed as one).
 export const OPEN_ID = 'open-module';
+// "Switch this panel to weather" (row 2.806): { module, moduleHeard, text }. kiosk.js puts the module in the picked panel's place.
+export const SPEECH_SWITCH_TOPIC = 'speech/switch-panel';
+/** "switch / change / turn [this] panel to <module>", "switch to <module>", "swap this for <module>": the module's words, or null. */
+export function switchFor(text) {
+  const m = /^(?:switch|change|swap|turn) (?:(?:it|this|that|the panel|(?:this|that|my) (?:panel|module|one)) )?(?:to|into|for) (.+)$/.exec(normalize(text));
+  return m ? m[1] : null;
+}
 export const PLACE_PHRASES = Object.freeze({
   full: Object.freeze(['full screen', 'whole screen', 'all of the screen']),
   tl: Object.freeze(['top left', 'top left corner', 'upper left', 'upper left corner']),
@@ -1902,6 +1916,9 @@ export function attachSpeech(input, {
   // (or null), asked each time something is heard, so focus moving needs no restart. Looked up BEFORE
   // the table. Null (the default): no module phrases, exactly as before.
   scoped = null,
+  // WHAT WAS ANNOUNCED BEFORE THIS WAS MADE (row 2.806): a function -> [{ topic, payload }], the games waiting for words and the
+  // panels that can be asked. They say so once, so a layer attached in the middle of a game would never know.
+  already = null,
   // CAN THIS RECOGNISER WRITE A FREE SENTENCE DOWN? (`ask <name>` / `make a note` said alone). A function
   // overriding the recogniser's own answer; null (the default) asks the recogniser (`rec.canDictate`, a
   // function or a boolean), and one that does not say is taken as able (the browser's own is open-only).
@@ -2155,6 +2172,11 @@ export function attachSpeech(input, {
   const offAskTarget = bus && typeof bus.subscribe === 'function'
     ? bus.subscribe(SPEECH_ASK_TARGET_TOPIC, onAskTarget) : () => {};
   const askList = () => [...askTargets.values()].sort((a, b) => b.seq - a.seq);
+  try {
+    for (const s of (typeof already === 'function' ? already() : null) || []) {
+      if (s.topic === SPEECH_GRAMMAR_TOPIC) onGrammar(s.payload); else if (s.topic === SPEECH_ASK_TARGET_TOPIC) onAskTarget(s.payload);
+    }
+  } catch (err) { console.error('speech: what was announced before', err); }
   // Every ask/note prefix right now, from every open target. Checked against the commands and the wake list.
   function askNow() {
     const list = askList();
@@ -2483,6 +2505,7 @@ export function attachSpeech(input, {
   }
 
   function report(h) {
+    if (holding) holding.report = h;
     try { onHeard?.(h); } catch (err) { console.error('speech: onHeard', err); }
     // HEARD_TOPIC: every utterance that began with the wake phrase, unless it was the screen hearing itself.
     if (h && h.woke && !h.echo) {
@@ -2525,14 +2548,25 @@ export function attachSpeech(input, {
     }
   }
 
+  // HELD (row 2.806, hold_to_talk.js): said with a button held down, so it was said to the screen, wake phrase or not.
+  let holding = null;
+  function hear(text, rawDetail = {}) {
+    holding = { report: null };
+    const mine = holding;
+    try { heard(text, { ...rawDetail, held: true }); } finally { holding = null; }
+    return mine.report;
+  }
   function heard(text, rawDetail) {
     syncPlayHints();   // play as: a person renamed, or a game added, reaches the engine's hints
     const detail = cleanDetail(rawDetail);
     const w = splitWake(text, wakes);
+    const held = rawDetail?.held === true;
+    const bare = held && !w.woke;             // held, and the wake phrase was not said as well
+    if (bare) w.woke = true;                  // `rest` is already all of it
     const rest = w.rest;
     // THE SCREEN HEARING ITSELF (screen_speech.js): before anything else, the near-miss answer included. Not for
     // a wake detector's own event (it heard the wake phrase, not a transcript of the screen).
-    if (screenSpeech && !rawDetail?.wake) {
+    if (screenSpeech && !rawDetail?.wake && !held) {
       const r = heardOverScreen(screenSpeech, { text, woke: w.woke, from: rawDetail?.voiceFrom, to: rawDetail?.voiceTo });
       if (r.echo) { report({ text, verb: null, woke: w.woke, echo: true, screen: true }); return; }
     }
@@ -2562,6 +2596,13 @@ export function attachSpeech(input, {
     // phrase, no command window open). It goes to the game, not the phrase table - "next" said to
     // a quiz is an answer, and with the gate turned off it would otherwise skip the video too.
     const g = !w.woke && !inWindow ? currentGame() : null;
+    // HELD: the words of a game that is waiting, or of a choice it has drawn, before the screen's commands - "left" is the train's.
+    // Any words to a chat are not that: a command wins there, and the rest goes to it below.
+    if (bare) {
+      const hg = currentGame();
+      if (hg && !hg.dictation && gameTakes(hg, text, false)) { answer(hg, text, detail, true); return; }
+      if (chose(text)) return;
+    }
     // CONVERSATION MODE (row 2.776): an ending first, then the game as ever, then (below) the panel that talks.
     if (convo && now() >= convo.until) endConvo(convoOver());
     const talking = !!convo && !w.woke && !inWindow;
@@ -2694,6 +2735,16 @@ export function attachSpeech(input, {
         playAsSend(pa, text, w.woke, detail);
         return;
       }
+      // "Switch this panel to weather" (row 2.806): the same names as "open weather", and only when said to the screen.
+      const to = toScreen && pv ? switchFor(rawRest(text, w)) : null;
+      const sa = to ? openFor(`open ${to}`, pv, { near: false }) : null;
+      if (sa && sa.module && !sa.place) {
+        closeWindow('command');   // one wake, one command
+        report({ text, verb: null, woke: w.woke, switchTo: sa.module });
+        confirmed(OPEN_ID);
+        publish(SPEECH_SWITCH_TOPIC, { module: sa.module, moduleHeard: sa.moduleHeard, text });
+        return;
+      }
       // voice open (2026-10-12): "open / show <module> [place]", "<module> <place>". The same rules as play as: exact and
       // known is a command (the wake gate decides); a near miss is asked about, and only when said to the screen.
       const oa = !pa && pv ? openFor(rawRest(text, w), pv, { near: asking }) : null;
@@ -2733,7 +2784,15 @@ export function attachSpeech(input, {
       if (!nm && toScreen && convo) { closeWindow('command'); talk(w.woke ? rawRest(text, w) : text, detail, w.woke, text); return; }
       if (toScreen) logMiss(rest);
       // two-step: nothing matched and nothing was near - ask to hear it again (a bounded number of times).
-      const again = !nm && toScreen && twoStep && retriesLeft > 0;
+      // HELD, and no command: what a chat is waiting for, or a question for the AI on this screen. Else it is said to be unknown
+      // beside the button, not asked for again aloud: the person is holding the button and can say it again.
+      if (held && !nm) {
+        const chat = currentGame();
+        if (chat && chat.dictation) { answer(chat, rawRest(text, w), detail, true, text); return; }
+        const ai = talkTarget();
+        if (ai) { asked({ kind: 'ask', name: ai.names[0] || null, text: rest }, text, true, detail); return; }
+      }
+      const again = !nm && toScreen && twoStep && retriesLeft > 0 && !held;
       report(nm ? { text, verb: null, woke: w.woke, nearMiss: nm.phrase }
         : { text, verb: null, woke: w.woke, ...(again ? { retry: true } : {}) });
       if (nm) ask(nm);
@@ -2771,6 +2830,8 @@ export function attachSpeech(input, {
     // play as (row 2.80): the games and names "play <game> as <person>" knows right now (cleaned), or null.
     playVocabulary: () => playVocabNow(),
     canDictate: () => canDictateNow(),
+    // Words from a button held down (row 2.806): said to the screen, so no wake phrase is needed. Returns the report of what it did.
+    hear,
     // Conversation mode (row 2.776): whether it is on, and a host's own way to start and stop it.
     get conversing() { return !!convo && now() < convo.until; },
     setConversation: (on) => (on ? startConvo() : endConvo('ended')),
@@ -2790,6 +2851,8 @@ export function attachSpeech(input, {
       return true;
     },
     stop() { halt(); },
+    // Let go of the microphone for a moment and take it back (a held button uses it); nothing else about it changes.
+    rest(on) { if (rec && running) { if (on) rec.stop(); else rec.start(heard); } },
     destroy() {
       halt();
       try { hintLayer?.restore(); } catch { /* gone */ }   // play as: the recogniser's own setHints back

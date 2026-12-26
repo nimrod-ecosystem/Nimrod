@@ -75,7 +75,7 @@ import {
 import {
   SYSTEM_TOPICS, verbTopic, SWITCH_MODULE_TOPIC, QUICK_SWAP_TOPIC, NOTIFY_SPACE_TOPIC, verbsFor, verbTarget, CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC,
   PANEL_LIST_TOPIC, PLACE_MODULE_TOPIC, CALL_HANGUP_TOPIC, CALL_OUTGOING_TOPIC, EDIT_PANEL_TOPIC,
-  CONVERSATION_SET_TOPIC,
+  CONVERSATION_SET_TOPIC, FULL_SCREEN_TOPIC,
 } from './actions.js';
 // 2026-10-02: a call to a screen with no Call panel rings a notice here, and the call it answers is hosted
 // over the panels by the Call module (`openCallView`). `CALL_ENDED` is that module's own "the call is over".
@@ -154,7 +154,7 @@ import { mountWantsToSay, WANTS_FIELDS } from './wants_to_say.js';   // (row 2.2
 import {
   attachSpeech, speechOptionsFrom, speechSwitchFrom, browserRecognizer, meansSomething, SPEECH_FIELDS, SPEECH_ON_FIELDS,
   SPEECH_ACTIONS, NEAR_MISS_ACTIONS, SPEECH_BINDINGS, SPEECH_DEVICE, PHRASES, ROUTES, spokenTable,
-  moduleVoiceTable, SPEECH_GRAMMAR_TOPIC, speechOpenMsFrom, HEARING_TOPIC, CONVERSATION_TOPIC,
+  moduleVoiceTable, SPEECH_GRAMMAR_TOPIC, SPEECH_ASK_TARGET_TOPIC, SPEECH_SWITCH_TOPIC, speechOpenMsFrom, HEARING_TOPIC, CONVERSATION_TOPIC,
 } from './input_speech.js';
 import { pressSpoken } from './spoken_choices.js';
 import { attachCursorDrive } from './cursor_drive.js';
@@ -263,6 +263,7 @@ export const BAR_SIZE_FIELD = Object.freeze({ key: 'barSize', label: 'Size of th
 /** The bar's size from a screen's row: one of BAR_SIZES, else 1. Pure. */
 export const barSizeOf = (row) => { const n = Number(row && row.barSize); return BAR_SIZES.includes(n) ? n : 1; };
 import { LAYERS } from './layers.js';
+import { mountHoldToTalk, holdFields, holdOptionsFrom, canHoldToTalk, HOLD_WORDS } from './hold_to_talk.js';
 import { fieldsFor, fieldItems, normalizeField, CHOOSE_MODE_FIELD, CHOOSE_MODE_KEY, chooseModeOf, chooseModeFrom, showsAtLevel, keepFields } from './settings_fields.js';
 // LIVE AND BETA (2026-10-14): the person's "Beta things" row, and a beta panel says so in its own settings.
 import { BETA_FIELD, BETA_KEY, BETA_WORDS, betaShowOf } from './beta.js';
@@ -1491,12 +1492,46 @@ export async function mountKiosk(root, {
     try { enrolment?.cancel(); } catch { /* already over */ }
     try { speech?.destroy(); } catch (err) { console.error('kiosk: speech', err); }
     speech = null;
+    speechActs = false;
     speechRec = null;
     try { onlineCap?.stop(); } catch { /* already stopped */ }
     onlineCap = null;
     try { offMissSchedule?.(); } catch { /* already stopped */ }
     offMissSchedule = null;
     missStore = null;
+  }
+  // *** WHAT A HELD BUTTON SAYS (row 2.806, hold_to_talk.js). *** The spoken commands' own layer when it is attached. A phone has
+  // usually never turned that on, so else one of the same kind with no microphone of its own, made at the first press.
+  let speechActs = false;           // the layer attached above takes commands (not subtitles only)
+  let heldSpeech = null, heldSig = '';
+  const announced = new Map();      // who is waiting for words, or can be asked: told to a layer made later (`already`)
+  const announcedNow = () => [...announced.values()];
+  const offsAnnounced = [SPEECH_GRAMMAR_TOPIC, SPEECH_ASK_TARGET_TOPIC].map((topic) => bus.subscribe(topic, (p) => {
+      if (!p || typeof p !== 'object') return;
+      const key = `${topic}|${p.instanceId || `@${p.source || ''}`}`;
+      announced.delete(key);
+      if (p.open !== false) announced.set(key, { topic, payload: p });
+    }));
+  const NO_MICROPHONE = { start() {}, stop() {}, running: false, canDictate: true };
+  function dropHeld() { try { heldSpeech?.destroy(); } catch { /* gone */ } heldSpeech = null; }
+  function heldLayer() {
+    if (speech && speechActs) return speech;
+    if (heldSpeech && heldSig === speechSig) return heldSpeech;
+    dropHeld();
+    if (!runtime) return null;
+    heldSig = speechSig;
+    heldSpeech = attachSpeech(runtime.input, {
+      recognizer: NO_MICROPHONE, ...speechOptionsFrom(menuPersonRow() || {}), routes: { ...ROUTES, ...musicRoutes, ...dashRoutes },
+      scoped: focusedVoice, choose: (text) => pressSpoken(text, spokenGames()), already: announcedNow,
+      playAs: () => ({ ...playAs.vocabulary(), modules: voiceOpen.modules() }), output, bus,
+    });
+    return heldSpeech;
+  }
+  function hearHeld(text) {
+    const h = heldLayer()?.hear(text) || null;
+    touchOpen();
+    // Talking on without the button needs the screen to be listening.
+    return h?.route === 'conversation-on' && !(speech && speechActs) ? { ...h, say: HOLD_WORDS.needsListening } : h;
   }
   // THE FOCUSED MODULE'S OWN SPOKEN COMMANDS (87bcd41, wired 2026-10-02): its manifest's `voice`, as a
   // table of only the verbs it answers (input_speech.js `moduleVoiceTable`). Read at the moment
@@ -1728,6 +1763,7 @@ export async function mountKiosk(root, {
         routes,
         screenSpeech,
         scoped: sw.on ? focusedVoice : null,
+        already: sw.on ? announcedNow : null,
         // open listening (row 2.228): commands only, so never while speech is subtitles-only.
         openListen: sw.on ? openListenNow : null,
         // conversation mode (row 2.797): "left" presses the game's Go left (spoken_choices.js).
@@ -1747,6 +1783,8 @@ export async function mountKiosk(root, {
           try { subtitles?.heard(h); } catch (err) { console.error('kiosk: subtitles', err); }
         },
       });
+      speechActs = sw.on;
+      if (sw.on) dropHeld();             // one layer answers the bus, not two
       speech.start();
       // subtitle learning: "what I said was ..." - tell the speech layer just made that corrections are taken.
       try { subLearn?.announce(); } catch (err) { console.error('kiosk: subtitle learning', err); }
@@ -3354,6 +3392,28 @@ export async function mountKiosk(root, {
     try { return createLocalRow(storage ? { storage } : {}); } catch { return null; }
   })();
   let offDeviceRow = null;
+  // The hold-to-talk button (row 2.806): this device's choice, on Home too, saved or not (`historyOf`: Home says who is looking).
+  // Home hands its screen a storage that forgets, so there the row is read from this browser's own.
+  const holdRow = deviceRow || (realRow || historyOf ? (() => { try { return createLocalRow(); } catch { return null; } })() : null);
+  let holdBtn = null;
+  function syncHoldButton() {
+    if (torn || !runtime) return;
+    let o = null;
+    try { o = holdOptionsFrom(holdRow?.get?.() || {}); } catch { o = null; }
+    const on = !!o?.on && canHoldToTalk();
+    if (!on) { holdBtn?.destroy(); holdBtn = null; return; }
+    holdBtn ||= mountHoldToTalk(kioskEl, { hear: hearHeld,
+      before: () => { try { output?.silence?.(); } catch { /* quiet already */ } speech?.rest(true); }, after: () => speech?.rest(false) });
+    holdBtn.set(o);
+  }
+  function holdItems() {
+    if (!holdRow || !canHoldToTalk()) return [];
+    const row = holdRow.get?.() || {};
+    return fieldItems(holdFields().filter((f, i) => i === 0 || holdOptionsFrom(row).on).map(normalizeField).filter(Boolean), {
+      values: () => holdRow.get?.() || {}, level: complexity(),
+      onStep: (key, value) => { try { holdRow.set({ [key]: value }); } catch (err) { console.error('kiosk: hold to talk', err); } syncHoldButton(); },
+    });
+  }
   // ROW 2.34: on a real screen's dashboard path the panel backgrounds are the SHOWING dashboard's, like its
   // theme (`shownTheme` below): the ready-made Basic is solid and Classic 2D see-through, and each keeps its
   // own when you swap between them. A dashboard that never picked keeps the screen's own row (the theme's
@@ -3675,7 +3735,7 @@ export async function mountKiosk(root, {
   applyLayout(settings.get());
   applyPanelSurface(settings.get());
   // The device level changed (the menu's "This device" rows): the chain re-resolves now.
-  offDeviceRow = deviceRow?.subscribe?.(() => { if (!torn) syncShownTheme(); }) || null;
+  offDeviceRow = deviceRow?.subscribe?.(() => { if (!torn) { syncShownTheme(); syncHoldButton(); } }) || null;
   // ZOOM ON FOCUS (row 2.37 item 6): the focused panel grows a little. Off unless the screen's row says.
   applyZoomFocus(kioskEl, settings.get()?.zoomFocus);
   // panel ring (2026-10-09; panel_ring.js argues the setting, its default and what brings the ring back): "Show
@@ -6655,6 +6715,7 @@ export async function mountKiosk(root, {
         ...(status ? [{ ...status, ...t.voice(0) }] : []),
         ...(listensHere ? noSpeechProgramItems() : []).map((it) => ({ ...it, ...t.voice(0) })),
         ...(sw.on && listensHere ? [{ ...conversationItem(), ...t.voice(0) }] : []),
+        ...holdItems().map((it) => ({ ...it, ...t.voice(0) })),
         ...dev.map((it) => ({ ...it, ...t.voice(0) })),
         ...((sw.on || subsOn) && listensHere ? voiceIdItems(r).map((it) => ({ ...it, ...t.voice(0) })) : [])] : []),
       // (2026-12-10) the account's speech checker, after this person's own rows (it is the account's, not theirs).
@@ -10298,6 +10359,7 @@ export async function mountKiosk(root, {
       if (i >= 0 && i !== arr.primary()) showPrimary(i);
     },
   });
+  syncHoldButton();
   // THE SPEECH LAYER'S ACTIONS: the spoken routes ("play opposites" -> word_games/play) and the
   // switch answers to "Did you mean that?". An input bus refuses an unregistered action, so without
   // these a route phrase or a Yes switch would be logged as unknown and do nothing.
@@ -11319,6 +11381,23 @@ export async function mountKiosk(root, {
   const claimed = (p) => { try { p?.claim?.(); } catch { /* a publisher's claim must not stop the press */ } };
   const revealBar = () => { if (useDashboard) summonPlainBar(); else poke(); };
   offsScreen.push(bus.subscribe(SYSTEM_TOPICS.fullscreen, (p) => { claimed(p); toggleFs(); }));
+  // "Enter full screen" / "exit full screen" (row 2.806). Said again it does nothing: on and off, not the bar's one key. Leaving
+  // with a panel made bigger, and no full screen, takes the panel back down, as the same words always did.
+  offsScreen.push(bus.subscribe(FULL_SCREEN_TOPIC, (p) => {
+    claimed(p);
+    const kind = fullscreenKind(fsOpts());
+    if (p?.on === true) {
+      if (kind === 'none') enterFullscreen(root).then((r) => { if (!torn && !r.ok) sayNote(r.reason === 'unsupported' ? 'This browser has no full screen.' : 'This browser needs a press for full screen. Use the full-screen button.'); });
+    } else if (kind === 'none' || (promotedScreen && fsByPromote)) demotePanel(); else toggleFs();
+  }));
+  // "Switch this panel to weather" (row 2.806): the panel picked now, or the module opened over the dashboard, in its own place.
+  offsScreen.push(bus.subscribe(SPEECH_SWITCH_TOPIC, (p) => {
+    if (torn || !p?.module) return;
+    const over = voiceOpen.current();
+    if (over) { voiceOpen.open(p.module, { place: over.place }); return; }
+    const rec = panelSubject() || menuPanelRecs()[0];
+    if (rec) bus.publish(PLACE_MODULE_TOPIC, { id: rec.id, type: p.module, from: 'voice' });
+  }));
   offsScreen.push(bus.subscribe(SYSTEM_TOPICS.settings, (p) => { claimed(p); if (!menu.isOpen()) menu.open(); }));
   offsScreen.push(bus.subscribe(SYSTEM_TOPICS.modules, (p) => { claimed(p); revealBar(); }));
   // *** THE BAR BY SWITCH (2026-10-02; transport_bar.js `createBarScan` argues the groups and the default). ***
@@ -12373,6 +12452,9 @@ export async function mountKiosk(root, {
       // The recogniser first: no microphone left open, no miss-log schedule left pruning.
       onVoiceChange = null;
       stopSpeech();
+      try { holdBtn?.destroy(); } catch { /* gone */ } holdBtn = null;
+      dropHeld();
+      for (const off of offsAnnounced) { try { off(); } catch { /* gone */ } }
       // (note HZ 1) ...and the computer's voice goes to the next page in line.
       try { voiceLock?.destroy(); } catch { /* already gone */ } voiceLock = null; speechWantRow = null;
       try { offPersonLook?.(); } catch { /* already gone */ } offPersonLook = null;
