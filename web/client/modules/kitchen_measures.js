@@ -237,7 +237,7 @@ const STYLE = `.km{height:100%;overflow:auto;box-sizing:border-box;padding:10px 
 .km-answer{font-size:1.2rem;line-height:1.4;margin:0 0 4px;padding:10px 12px;border-radius:10px;border:1px solid var(--border,currentColor);background:var(--surface,transparent)}
 .km-answer p{margin:0}.km-answer .km-ml{font-size:.95rem;color:var(--text-muted,inherit);margin-top:4px}
 .km-row{display:flex;flex-wrap:wrap;gap:6px}
-.km button[aria-pressed="true"]{background:var(--accent,var(--text,#222));color:var(--on-accent,var(--surface,#fff));border:2px solid var(--text,currentColor);font-weight:700}
+.km button[aria-pressed="true"]{background:var(--link,#222);border-color:var(--link,#222);color:var(--on-link,var(--surface,#fff));font-weight:700}
 .km-eq ul{margin:0;padding-left:1.2em}.km-eq li{margin:2px 0}
 .km-hint{color:var(--text-muted,inherit);font-size:.9rem;margin:6px 0 0}`;
 

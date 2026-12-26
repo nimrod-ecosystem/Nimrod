@@ -57,7 +57,7 @@ const STYLE = `.rb{height:100%;overflow:auto;box-sizing:border-box;padding:10px 
 .rb-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
 .rb-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:8px;margin:8px 0}
 .rb-list button{text-align:start}.rb-list small{display:block;font-weight:400;color:var(--text-muted,inherit)}
-.rb [aria-pressed="true"]{background:var(--accent,var(--text));color:var(--on-accent,var(--surface));font-weight:700}
+.rb [aria-pressed="true"]{background:var(--link,#222);border-color:var(--link,#222);color:var(--on-link,var(--surface,#fff));font-weight:700}
 .rb-soft{color:var(--text-muted,inherit);font-size:.92rem}
 .rb-ing{list-style:none;padding:0;margin:0}.rb-ing li{padding:6px 0;border-bottom:1px solid var(--border)}
 .rb-ing li.is-head{font-weight:700;border:0;padding-top:12px}.rb-ing small{display:block;color:var(--text-muted,inherit)}
@@ -125,7 +125,7 @@ registerModule(
         return `<li>${s.amount ? `<b>${esc(s.amount)}</b>${/^[,;.)]/.test(s.rest) ? '' : ' '}` : ''}${esc(s.rest)}${under ? `<small>${esc(under)}</small>` : ''}</li>`;
       }).join('');
     }
-    const servesHTML = () => [cur.serves && `${servesPeople(cur.serves) ? 'Serves' : 'Makes'} ${scaleServes(cur.serves, times)}`, cur.time].filter(Boolean).map(esc).join('. ');
+    const servesHTML = () => [cur.serves && `${servesPeople(cur.serves) ? 'Serves' : 'Makes'} ${scaleServes(cur.serves, times)}`, cur.time].filter(Boolean).map((x) => esc(x[0].toUpperCase() + x.slice(1))).join('. ');
     const scaleNote = () => (isOne(times) ? '' : 'Amounts written inside the steps, the pan and the cooking time are still for the recipe as written. A bigger batch often needs a bigger pan and longer.');
     const fromHTML = () => {
       if (!cur.from && !cur.url) return '';
