@@ -22,7 +22,7 @@ import { mountModule, getManifest } from '../module.js';
 import { verbsFor } from '../actions.js';
 import { CATALOG } from '../modules_catalog.js';
 import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC } from '../input_speech.js';
-import { TYPE, UNIT, MEASURES, AMOUNTS, CHANGES, KITCHEN_DEFAULTS, KITCHEN_SETTINGS, bestExact, nearest, answerFor, equivalents,
+import { TYPE, UNIT, MEASURES, AMOUNTS, NUMBERS, SPOONS, CHANGES, KITCHEN_DEFAULTS, KITCHEN_SETTINGS, bestExact, nearest, answerFor, equivalents,
   equalsWords, toMl, amountName, writeQty, sayQty, kitchenConfig, ownedMeasures, buttonFromSpeech, voiceButtons } from '../modules/kitchen_measures.js';
 
 const out = document.getElementById('results');
@@ -63,7 +63,7 @@ try {
 
   section('milliliters, and how they are rounded');
   const flozMl = 29.5735295625;
-  const expectMl = (u) => { const x = (u * flozMl) / 288; return x < 9.95 ? Math.round(x * 10) / 10 : Math.round(x); };
+  const expectMl = (u) => { const x = (u * flozMl) / UNIT.floz; return x < 9.95 ? Math.round(x * 10) / 10 : Math.round(x); };
   check('*** every amount matches the float sum from 1 fl oz = 29.5735295625 mL ***', AMOUNTS.every((a) => toMl(a.u).ml === expectMl(a.u)), J(AMOUNTS.map((a) => [a.id, toMl(a.u).ml, expectMl(a.u)])));
   check('under 10 mL to a tenth: 1/8 tsp 0.6, 1 tsp 4.9', toMl(size('tsp18')).text === 'about 0.6 mL' && toMl(UNIT.tsp).text === 'about 4.9 mL');
   check('10 mL and up to the whole mL: 1 tbsp 15, 1/4 cup 59, 1/3 cup 79, 3 cups 710', toMl(UNIT.tbsp).ml === 15 && toMl(UNIT.cup / 4).ml === 59 && toMl(UNIT.cup / 3).ml === 79 && toMl(3 * UNIT.cup).ml === 710);
@@ -87,14 +87,14 @@ try {
     }
     check(`*** ${name}: exact, only owned measures, fewest scoops (against a second algorithm) ***`, !bad.length, bad.slice(0, 6).join(' '));
   }
-  const half34 = bestExact(864, DEFAULT_SIZES);
-  check('*** a tie of three scoops goes to the bigger small ones: 1/4 cup and 2 tablespoons, not 1/3 cup and 2 teaspoons ***', J(half34.counts) === J([[576, 1], [144, 2]]), J(half34));
-  check('fewest scoops: three teaspoons is one tablespoon', J(bestExact(3 * UNIT.tsp, DEFAULT_SIZES).counts) === J([[144, 1]]));
-  check('nothing makes it: null; nothing owned: null', bestExact(2, DEFAULT_SIZES) === null && bestExact(48, []) === null);
-  const n1 = nearest(16, DEFAULT_SIZES), n2 = nearest(16, SETS['no 1/8 tsp']);
-  check('*** nearest: a third of a teaspoon is 1/4 + 1/8 tsp, a little over ***', n1.u === 18 && !n1.under && J(n1.counts) === J([[12, 1], [6, 1]]), J(n1));
-  check('*** without the 1/8: 1/4 tsp, a little under ***', n2.u === 12 && n2.under && J(n2.counts) === J([[12, 1]]), J(n2));
-  check('nearest never answers with the target itself, and is within half the smallest measure', [16, 80, 512, 2 * 7 + 6 * 40].every((t) => { const n = nearest(t, DEFAULT_SIZES); return n.u !== t && Math.abs(n.u - t) <= 3; }));
+  const half34 = bestExact(6 * UNIT.tbsp, DEFAULT_SIZES);
+  check('*** a tie of three scoops goes to the bigger small ones: 1/4 cup and 2 tablespoons, not 1/3 cup and 2 teaspoons ***', J(half34.counts) === J([[UNIT.cup / 4, 1], [UNIT.tbsp, 2]]), J(half34));
+  check('fewest scoops: three teaspoons is one tablespoon', J(bestExact(3 * UNIT.tsp, DEFAULT_SIZES).counts) === J([[UNIT.tbsp, 1]]));
+  check('nothing makes it: null; nothing owned: null', bestExact(2, DEFAULT_SIZES) === null && bestExact(UNIT.tsp, []) === null);
+  const n1 = nearest(UNIT.tsp / 3, DEFAULT_SIZES), n2 = nearest(UNIT.tsp / 3, SETS['no 1/8 tsp']);
+  check('*** nearest: a third of a teaspoon is 1/4 + 1/8 tsp, a little over ***', n1.u === 54 && !n1.under && J(n1.counts) === J([[36, 1], [18, 1]]), J(n1));
+  check('*** without the 1/8: 1/4 tsp, a little under ***', n2.u === 36 && n2.under && J(n2.counts) === J([[36, 1]]), J(n2));
+  check('nearest never answers with the target itself, and is within half the smallest measure', [48, 240, 1536, 3 * (2 * 7 + 6 * 40)].every((t) => { const n = nearest(t, DEFAULT_SIZES); return n.u !== t && Math.abs(n.u - t) <= size('tsp18') / 2; }));
 
   section('the answer, shown and said');
   const owned = ownedMeasures(kitchenConfig({}));
@@ -115,6 +115,8 @@ try {
   check('*** the owned set is respected: no 1 cup, so double 1 cup is the 1/2 cup four times ***', noCup.text === 'Double 1 cup is 2 cups: ½ cup 4 times.' && noCup.scoops.every((s) => s.id !== 'cup1'), noCup.text);
   check('nothing owned says where to choose', /Choose the measures you have/.test(answerFor('cup1', 'half', []).text));
   check('names: 1/6 cup is spoons, 2/9 cup is tablespoons and teaspoons', amountName(UNIT.cup / 6).text === '2 tablespoons and 2 teaspoons' && amountName((2 * UNIT.cup) / 9).text === '3 tablespoons and 1⅔ teaspoons');
+  check('every number goes with every measure', AMOUNTS.length === NUMBERS.length * SPOONS.length && new Set(AMOUNTS.map((a) => a.id)).size === AMOUNTS.length);
+  check('*** a pick saved when an amount was one button still opens ***', ['tsp18', 'tsp1', 'tbsp12', 'cup23', 'cup112', 'cup3'].every((id) => kitchenConfig({ pickAmount: id }).pickAmount === id));
   check('writing and saying fractions', writeQty(3, 2, 'cup') === '1½ cups' && writeQty(1, 24, 'tsp') === '1/24 teaspoon' && sayQty(1, 8, 'tsp') === 'an eighth of a teaspoon' && sayQty(3, 2, 'cup') === '1 and a half cups' && sayQty(1, 2, 'tbsp') === 'half a tablespoon');
 
   section('what it equals');
@@ -146,22 +148,26 @@ try {
   const m = mountModule(TYPE, { mount: el, bus, instanceId: 'km', state: st, personId: null, output: { say: (w) => heard.push(w) } }); m.init?.();
   await settle();
   const q = (s) => el.querySelector(s);
-  check('it starts on the first pick, with its card', q('[data-km-said]').textContent === 'Half of ¾ cup is 6 tablespoons: ¼ cup and 2 tablespoons.' && q('[data-km-amount="cup34"]').getAttribute('aria-pressed') === 'true' && /¾ cup equals/.test(q('[data-km-eq-head]').textContent) && /About 89 mL\./.test(q('[data-km-ml]').textContent), q('[data-km-said]').textContent);
+  check('it starts on the first pick, with its card', q('[data-km-said]').textContent === 'Half of ¾ cup is 6 tablespoons: ¼ cup and 2 tablespoons.' && q('[data-km-number="34"]').getAttribute('aria-pressed') === 'true' && q('[data-km-unit="cup"]').getAttribute('aria-pressed') === 'true' && /¾ cup equals/.test(q('[data-km-eq-head]').textContent) && /About 89 mL\./.test(q('[data-km-ml]').textContent), q('[data-km-said]').textContent);
   check('*** at 375 wide: no sideways scroll, buttons at least 44px ***', q('.km').scrollWidth <= q('.km').clientWidth && [...el.querySelectorAll('button')].every((b) => b.getBoundingClientRect().height >= 44), `${q('.km').scrollWidth}/${q('.km').clientWidth}`);
   // The walk: reading order, amounts then changes then the two Say buttons, wrapping.
   const lit = () => q('.is-scan');
   check('nothing is lit, and nothing said, before anybody does anything', !lit() && heard.length === 0);
   bus.publish(`${TYPE}/next`);
-  check('*** one switch: the first turn lights the first amount ***', lit()?.dataset.kmAmount === 'tsp18');
+  check('*** one switch: the first turn lights the first number ***', lit()?.dataset.kmNumber === '18');
   const order = [];
-  for (let i = 0; i < 23; i++) { const b = lit(); order.push(b.dataset.kmAmount || b.dataset.kmChange || b.dataset.kmSay); bus.publish(`${TYPE}/next`); }
-  check('*** walk order: 15 amounts, 6 changes, Say it, Say what it equals, then round again ***', J(order) === J([...AMOUNTS.map((a) => a.id), ...CHANGES.map((c) => c.id), 'say', 'equals']) && lit()?.dataset.kmAmount === 'tsp18', J(order));
+  for (let i = 0; i < 21; i++) { const b = lit(); order.push(b.dataset.kmNumber || b.dataset.kmUnit || b.dataset.kmChange || b.dataset.kmSay); bus.publish(`${TYPE}/next`); }
+  check('*** walk order: 10 numbers, 3 measures, 6 changes, Say it, Say what it equals, then round again ***', J(order) === J([...NUMBERS.map((x) => x.id), ...SPOONS.map((x) => x.id), ...CHANGES.map((c) => c.id), 'say', 'equals']) && lit()?.dataset.kmNumber === '18', J(order));
   bus.publish(`${TYPE}/next`); bus.publish(`${TYPE}/select`);
-  check('select presses the lit one', st.get().pickAmount === 'tsp14' && q('[data-km-said]').textContent === 'Half of ¼ teaspoon is ⅛ teaspoon.', q('[data-km-said]').textContent);
-  check('the light stays on it after the press', lit()?.dataset.kmAmount === 'tsp14');
-  q('[data-km-amount="cup34"]').click(); q('[data-km-change="double"]').click();
+  check('*** a number by itself keeps the measure: ¾ cup becomes ¼ cup ***', st.get().pickAmount === 'cup14' && q('[data-km-said]').textContent === 'Half of ¼ cup is 2 tablespoons.', q('[data-km-said]').textContent);
+  check('the light stays on it after the press', lit()?.dataset.kmNumber === '14');
+  q('[data-km-unit="tsp"]').click();
+  check('*** a measure by itself keeps the number: ¼ cup becomes ¼ teaspoon ***', st.get().pickAmount === 'tsp14' && q('[data-km-said]').textContent === 'Half of ¼ teaspoon is ⅛ teaspoon.', q('[data-km-said]').textContent);
+  q('[data-km-unit="cup"]').click(); q('[data-km-number="34"]').click(); q('[data-km-change="double"]').click();
   check('*** a touch picks, saves it on the person’s row, and says it ***', st.get().pickChange === 'double' && heard.at(-1) === 'Double three quarters of a cup is 1 and a half cups: 1 cup and half a cup.' && q('[data-km-change="double"]').getAttribute('aria-pressed') === 'true', J(heard));
   check('a touch moves the switch’s light there too', lit()?.dataset.kmChange === 'double');
+  bus.publish(SPEECH_ANSWER_TOPIC, { text: 'one third' }); bus.publish(SPEECH_ANSWER_TOPIC, { text: 'tablespoon' });
+  check('*** the number and the measure can be said apart ***', st.get().pickAmount === 'tbsp13', st.get().pickAmount);
   const g = grammar.at(-1);
   check('*** it listens for its buttons’ names ***', g && g.open === true && g.source === TYPE && g.words.includes('double') && g.words.includes('[unk]'));
   bus.publish(SPEECH_ANSWER_TOPIC, { text: 'half a cup' }); bus.publish(SPEECH_ANSWER_TOPIC, { text: 'a third' });
@@ -170,7 +176,7 @@ try {
   check('"what it equals" reads the card', heard.at(-1) === 'Half a cup equals 24 teaspoons, 8 tablespoons, 4 fluid ounces, a quarter of a pint and about 118 milliliters.', heard.at(-1));
   st.set({ showMl: false, sayAloud: false }); await settle(2);
   const before = heard.length;
-  q('[data-km-amount="cup1"]').click();
+  q('[data-km-number="1"]').click();
   check('settings apply at once: no mL, and nothing said', heard.length === before && q('[data-km-ml]').textContent === '' && !q('[data-km-eq]').textContent.includes('mL'));
   st.set({ listenForButtons: false }); await settle(2);
   check('listening off closes the grammar', grammar.at(-1).open === false);
@@ -180,7 +186,7 @@ try {
   const el2 = document.createElement('div'); el2.style.cssText = 'width:300px;height:260px;overflow:hidden'; stage.append(el2);
   const m2 = mountModule(TYPE, { mount: el2, bus: createBus(), instanceId: 'km2', state: st, personId: null, output: { say: () => {} } }); m2.init?.();
   await settle();
-  check('*** the last pick comes back on a new mount ***', el2.querySelector('[data-km-amount="cup1"]').getAttribute('aria-pressed') === 'true' && el2.querySelector('[data-km-change="third"]').getAttribute('aria-pressed') === 'true'
+  check('*** the last pick comes back on a new mount ***', el2.querySelector('[data-km-number="1"]').getAttribute('aria-pressed') === 'true' && el2.querySelector('[data-km-change="third"]').getAttribute('aria-pressed') === 'true'
     && el2.querySelector('[data-km-said]').textContent === 'A third of 1 cup is ⅓ cup.', el2.querySelector('[data-km-said]').textContent);
   check('in a small panel it scrolls down, never sideways', el2.querySelector('.km').scrollWidth <= el2.querySelector('.km').clientWidth);
   m2.destroy?.();
