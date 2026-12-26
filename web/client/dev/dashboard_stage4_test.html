@@ -321,12 +321,14 @@ registerModule({ type: 'test_noisy', title: 'Noisy', sound: true, importance: 'n
     await k.showPreviousScreen();
 
     // ================= MANY SWAPS: NOTHING PILES UP =================
-    const count = () => box.querySelectorAll('*').length;
+    // A trivia question's own picture (its frame, the picture and its credit) comes and goes with the question, so it is not counted (2026-12-26).
+    const parts = () => [...box.querySelectorAll('*')].filter((e) => !e.closest('.tv-pic'));
+    const count = () => parts().length;
     await k.showScreen(B.id); await k.showPreviousScreen();
     await sleep(300);
     const n0 = count();
     // What is there, by tag and class, so a failure says which elements were added and not only how many.
-    const kinds = () => { const m = {}; for (const e of box.querySelectorAll('*')) { const key = `${e.tagName.toLowerCase()}.${e.getAttribute('class') || ''}`; m[key] = (m[key] || 0) + 1; } return m; };
+    const kinds = () => { const m = {}; for (const e of parts()) { const key = `${e.tagName.toLowerCase()}.${e.getAttribute('class') || ''}`; m[key] = (m[key] || 0) + 1; } return m; };
     const k0 = kinds();
     const watched0 = k.health.panels().length;
     for (let i = 0; i < 8; i++) { await k.showScreen(B.id); await k.showPreviousScreen(); }
