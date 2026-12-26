@@ -20,6 +20,8 @@
 //         each part a picture, and its sizes typed in or stepped. [ and ] still step through the kinds.
 //   A SWITCH (next / previous / select): the light walks every button in order and a press presses the lit one, so
 //   every move above is reachable. With nothing lit, select puts the part.
+//   LOOKING (2026-12-26, `look`; orbit3d.js): the right or middle button turns it, the wheel comes closer, two fingers do both; set views and
+//   every step as buttons. A touch then puts a part when it is lifted, so the first of two fingers does not.
 //   SELECT MODE (2026-12-26, `select`; brick_select.js): a press chooses pieces that are there, to move, turn, paint, copy, group or merge. A
 //   drag moves them; dragging is the hardest thing for a shaky hand and impossible with a switch, so each of those is a button too.
 //   THE MINIMUM FOR A SWITCH, argued: every action as a stop in one ring, the cursor moved a cell a press. It is slow
@@ -28,11 +30,12 @@
 
 import {
   GRID, COLOURS, HAND_DEFAULT, canRoad, createEditor, buildSvg, pickAt, pickSpot, specOf, sizeRows, colourCss, normalizeColour, heightAt,
-  worldSockets, viewFrom, cellFrom, cellBack, floorPoint, footprint, poseOf, MAX_PARTS, FLOOR_MAX,
+  worldSockets, worldBoxes, viewFrom, cellFrom, cellBack, pointFrom, pointBack, floorPoint, footprint, poseOf, CORNER, SEE_SCALE, MAX_PARTS, FLOOR_MAX,
 } from './brick_builder.js';
 import { nearestColor, mountColorPicker, describeColor, DEFAULT_PALETTE } from './color_picker.js';   // the names too (note FD 4)
+import { createOrbit, flatView } from './orbit3d.js';
 import { createSelect, modeHtml, selectHtml } from './brick_select.js';
-import { PART_GROUPS, groupOf, partSpec, drawPart, isoProject } from './brick_parts.js';
+import { PART_GROUPS, groupOf, partSpec, drawPart } from './brick_parts.js';
 
 const STYLE_ID = 'brick-builder-style';
 const CSS = `
@@ -107,6 +110,7 @@ export const roadWords = (p) => (p.space === 'start' ? 'a road, the start' : p.s
  *   sockets        draw sockets (default true)
  *   hide           acts not to offer (e.g. ['pickUp'] in a game)
  *   sides          true: parts can go on the sides of others, be tipped, and be looked at from every side (default false)
+ *   look           true: look at it from anywhere (orbit3d.js), and not only the corner's four sides
  *   select         true: a Place mode and a Select mode (brick_select.js). `solid(parts)` then says why they cannot be merged, or null
  *   marks()        what the holes to show are, or null: [{ key, pid, i, on, lit }]. While it gives a list the model is faint,
  *                  its holes are what a press is for, and pressing one is onAct('joint', { dataset: { joint: key } })
@@ -121,7 +125,11 @@ export function mountBuilderView(host, opts = {}) {
   let say = '';
   let lastSvg = '';
   let inPress = false;
-  let from = 0;              // which side the model is looked at from, quarter turns
+  let from = 0;              // which side the model is looked at from, quarter turns; `see` is the rest of the angle
+  let see = CORNER;
+  let rough = false;         // it is being turned: drawn plainly, to keep up
+  let lookOpen = false;      // the ways to look are unfolded
+  let press1 = null;         // a finger that is down, to put a part when it is lifted
   let miss = '';             // the last hole pointed at that the hand does not fit, so it is worked out once
   const ed = createEditor(opts.build || null, {
     hand: opts.hand || HAND_DEFAULT,
@@ -133,6 +141,29 @@ export function mountBuilderView(host, opts = {}) {
   });
 
   const btn = (act, label, extra = '') => (hide.has(act) ? '' : `<button type="button" class="n-btn is-tool bb-btn" data-act="${act}"${extra}>${label}</button>`);
+  const orbit = createOrbit({
+    bounds() {
+      const b = ed.get(); const mine = ed.selected(); const list = (mine.length ? mine : b.parts).flatMap(worldBoxes);
+      if (!list.length) return { lo: [0, 0, 0], hi: [b.floor.w, GRID, b.floor.d] };
+      return { lo: ['x0', 'y0', 'z0'].map((k) => Math.min(...list.map((q) => q[k]))), hi: ['x1', 'y1', 'z1'].map((k) => Math.max(...list.map((q) => q[k]))) };
+    },
+    framing() {
+      // What the fitted picture has in its middle, on the level of the middle of the model, and how much of the world is across it.
+      const { floor, parts } = ed.get(); const top = Math.max(GRID, ...parts.flatMap(worldBoxes).map((q) => q.y1));
+      const mid = pointFrom([floor.w / 2, top / 2, floor.d / 2], floor, from);
+      const svg = board.querySelector('svg'); const v = svg?.viewBox.baseVal; const m = svg?.getScreenCTM?.(); const r = board.getBoundingClientRect();
+      const [px, py] = see.project(...mid); const [dx, dy] = v ? [(v.x + v.width / 2 - px) / SEE_SCALE, (v.y + v.height / 2 - py) / SEE_SCALE] : [0, 0];
+      const at = mid.map((n, i) => n + see.right[i] * dx - see.up[i] * dy);
+      return { at: pointBack(at, floor, from), span: (m && r.width ? Math.min(r.width, r.height) / m.a : v ? Math.max(v.width, v.height) : floor.w) / SEE_SCALE };
+    },
+    onChange(quick) { const s = orbit.state(); from = Math.floor(s.turn / 90) % 4; see = flatView(s.turn - 90 * from, s.tilt, SEE_SCALE); rough = quick; if (!inPress) render(); },
+  });
+  /** The part of the picture to show: a square round what is in the middle, or null for all of it. */
+  function shownBox(floor) {
+    const s = orbit.state(); if (!s.at) return null;
+    const [x, y] = see.project(...pointFrom(s.at, floor, from)); const w = s.span * SEE_SCALE;
+    return { x: x - w / 2, y: y - w / 2, w, h: w };
+  }
   host.innerHTML = `<div class="bb" data-bb tabindex="0" aria-label="Brick builder"><div class="bb-in">`
     + '<div class="bb-board" data-board role="img"></div>'
     + '<div class="bb-side" data-side>'
@@ -143,7 +174,7 @@ export function mountBuilderView(host, opts = {}) {
     + `${btn('put', '⬇ Put it here')}${btn('sidePrev', '◀ Side')}${btn('sideNext', 'Side ▶')}${btn('slide', 'Slide it along')}`
     + `${opts.select ? `${btn('piecePrev', '◀ Piece')}${btn('pieceNext', 'Piece ▶')}` : ''}</div>`
     + (opts.select ? selectHtml(btn) : '')
-    + (hide.has('view') ? '' : `<div class="bb-row" data-group="look"><p class="bb-lab">Look at it</p>${btn('view', '⟳ Turn it to see another side')}</div>`)
+    + (hide.has('view') ? '' : `<div class="bb-row" data-group="look"><p class="bb-lab">Look at it</p>${btn('view', '⟳ Turn it to see another side')}${opts.look ? `${btn('lookMore', '<span aria-hidden="true" data-look-mark>▸</span> More ways to look', ' aria-expanded="false"')}<div class="bb-row" data-look hidden>${orbit.html(btn)}</div>` : ''}</div>`)
     + '<div class="bb-row" data-group="here"><p class="bb-lab">The part here</p>'
     + `${btn('pickUp', 'Pick up')}${btn('turnHere', '↻ Turn this one')}${btn('paint', 'Paint it')}${btn('remove', 'Take away')}</div>`
     + `<div class="bb-row" data-group="parts"><p class="bb-lab">Parts</p>${PART_GROUPS.map(shelfHtml).join('')}</div>`
@@ -172,18 +203,17 @@ export function mountBuilderView(host, opts = {}) {
   let held = null;           // the picture's scale, kept while something is dragged: the picture may grow under it
   const pick = opts.select ? createSelect({
     ed, root, board, tell: (t) => tell(t), redraw: () => render(), solid: opts.solid,
-    under(e) { const p = pointIn(e); if (!p) return null; const { floor, parts } = ed.get(); const seen = viewFrom(parts, floor, from); return pickAt(seen.parts, seen.floor, p.x, p.y, true); },
+    under(e) { const p = pointIn(e); if (!p) return null; const { floor, parts } = ed.get(); const seen = viewFrom(parts, floor, from); const hit = pickAt(seen.parts, seen.floor, p.x, p.y, true, see); return hit && { ...hit, at: hit.at && pointBack(hit.at, floor, from) }; },
     level(e, y) {
-      const p = pointIn(e); let { x, z } = p ? floorPoint(p.x, p.y, y) : { x: 0, z: 0 };
-      const { floor } = ed.get(); const turns = (4 - from) % 4; let { w, d } = viewFrom([], floor, from).floor;
-      for (let i = 0; i < turns; i++) { [x, z] = [d - z, x]; [w, d] = [d, w]; }
+      const p = pointIn(e); const at = p ? floorPoint(p.x, p.y, y, see) : { x: 0, z: 0 };
+      const [x, , z] = pointBack([at.x, y, at.z], ed.get().floor, from);
       return { x, z };
     },
     hold(on) { held = on ? board.querySelector('svg')?.getScreenCTM() || null : null; },
     spotOf(part) {
       const m = board.querySelector('svg')?.getScreenCTM(); if (!m) return null;
       const p = viewFrom([part], ed.get().floor, from).parts[0]; const f = footprint(p);
-      const [x, y] = isoProject(p.x + f.w / 2, p.y + poseOf(p).size[1] / 2, p.z + f.d / 2);
+      const [x, y] = see.project(p.x + f.w / 2, p.y + poseOf(p).size[1] / 2, p.z + f.d / 2);
       return { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f };
     },
     way(dx, dz) { const { floor } = ed.get(); const [a, b] = [cellBack({ x: 0, z: 0 }, floor, from), cellBack({ x: dx, z: dz }, floor, from)]; return { x: b.x - a.x, z: b.z - a.z }; },
@@ -204,8 +234,10 @@ export function mountBuilderView(host, opts = {}) {
     const hole = (pid, i) => worldSockets(seen.parts.find((p) => p.id === pid))[i];
     const svg = buildSvg(seen.parts, { floor: seen.floor, cursor: marked || spot || picking?.over.size ? null : cellFrom(ed.cursor(), b.floor, from),
       ghost: g && viewFrom([g], b.floor, from).parts[0], aim: spot && !marked && !picking ? hole(spot.pid, spot.i) : null, selected: marked ? null : picking?.selected, over: marked ? null : picking?.over,
-      marks: marked && marked.map((m) => ({ ...m, ...hole(m.pid, m.i) })), sockets: opts.sockets !== false,
+      marks: marked && marked.map((m) => ({ ...m, ...hole(m.pid, m.i) })), sockets: opts.sockets !== false, see, rough, box: shownBox(b.floor),
       title: `${b.name}: ${b.parts.length} part${b.parts.length === 1 ? '' : 's'}` });
+    const more = root.querySelector('[data-act="lookMore"]');
+    if (more) { more.setAttribute('aria-expanded', String(lookOpen)); root.querySelector('[data-look-mark]').textContent = lookOpen ? '▾' : '▸'; root.querySelector('[data-look]').hidden = !lookOpen; }
     if (svg !== lastSvg) { const box = board.querySelector('.bb-box'); board.innerHTML = svg; if (box) board.append(box); lastSvg = svg; }
     board.setAttribute('aria-label', `${b.name}, ${b.parts.length} part${b.parts.length === 1 ? '' : 's'}. The cursor is ${cursorWords()}.`);
     if (handEl) handEl.textContent = handWords(hand);
@@ -332,7 +364,8 @@ export function mountBuilderView(host, opts = {}) {
         tell(ok ? snapWords() : 'There is no side it fits on. Put a part down first, or change the one in your hand.');
         break;
       case 'slide': ok = ed.slide(); if (ok) tell(snapWords()); break;
-      case 'view': from = (from + 1) % 4; ok = true; tell(from ? `Seen from side ${from + 1} of 4.` : 'Seen from the front.'); break;
+      case 'lookMore': lookOpen = !lookOpen; ok = true; break;
+      case 'view': orbit.quarter(); ok = true; tell(from ? `Seen from side ${from + 1} of 4.` : 'Seen from the front.'); break;
       case 'partPrev': ok = ed.cyclePart(-1); break;
       case 'partNext': ok = ed.cyclePart(1); break;
       case 'w-': case 'w+': case 'l-': case 'l+': case 'h-': case 'h+':
@@ -357,6 +390,7 @@ export function mountBuilderView(host, opts = {}) {
       case 'floor+': ok = ed.resizeFloor(1); tell(ok ? 'A bigger floor.' : 'The floor is as big as it goes.'); break;
       case 'floor-': ok = ed.resizeFloor(-1); tell(ok ? 'A smaller floor.' : 'The floor cannot be smaller than the model.'); break;
       default:
+        if (act.startsWith('look:')) { const did = opts.look ? orbit.go(act.slice(5)) : null; if (did) tell(did); return !!did; }
         if (act.startsWith('shelf:')) { const id = act.slice(6); shelf = shelf === id ? null : id; return true; }
         try { ok = !!opts.onAct?.(act, el); } catch (err) { console.error('brick builder: onAct', err); }
     }
@@ -397,9 +431,9 @@ export function mountBuilderView(host, opts = {}) {
     if (!p) return null;
     const b = ed.get();
     const seen = viewFrom(b.parts, b.floor, from);
-    const hit = pickAt(seen.parts, seen.floor, p.x, p.y);
+    const hit = pickAt(seen.parts, seen.floor, p.x, p.y, false, see);
     if (!hit) return null;
-    return { ...hit, ...cellBack(hit, b.floor, from), spot: opts.sides ? pickSpot(seen.parts, seen.floor, p.x, p.y) : null };
+    return { ...hit, ...cellBack(hit, b.floor, from), spot: opts.sides ? pickSpot(seen.parts, seen.floor, p.x, p.y, see) : null };
   }
   /** Aim where the pointer is: at the hole on the side it is on, where the hand fits; else at the cell. True when it moved. */
   function aim(hit) {
@@ -424,6 +458,10 @@ export function mountBuilderView(host, opts = {}) {
       return;
     }
     if (pick?.on()) { e.preventDefault(); try { opts.onPress?.('select'); } catch { /* fine */ } pick.down(e); return; }
+    if (opts.look && e.pointerType === 'touch') { e.preventDefault(); press1 = e; return; }
+    placeAt(e);
+  }
+  function placeAt(e) {
     const hit = pickFor(e);
     if (!hit) return;
     e.preventDefault();
@@ -466,7 +504,8 @@ export function mountBuilderView(host, opts = {}) {
     const t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
     if (t && t.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;   // the button's own press
-    let act = pick?.keyAct(e) || null;
+    const way = opts.look ? orbit.keyWay(e) : null;
+    let act = way ? `look:${way}` : pick?.keyAct(e) || null;
     if (act) { /* what is selected */ } else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) act = e.shiftKey ? 'redo' : 'undo';
     else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) act = 'redo';
     else if (!e.ctrlKey && !e.metaKey && !e.altKey) act = KEYS[e.key] || null;
@@ -476,7 +515,8 @@ export function mountBuilderView(host, opts = {}) {
   }
   board.addEventListener('pointerdown', onBoardDown);
   board.addEventListener('pointermove', onBoardMove);
-  const onBoardUp = (e) => { if (!dead) pick?.up(e); };
+  const onBoardUp = (e) => { if (dead) return; const down = press1; press1 = null; if (down && e.type === 'pointerup') placeAt(down); pick?.up(e); };
+  const unlook = opts.look ? orbit.bind(board, { onTake() { press1 = null; pick?.cancel(); } }) : null;
   board.addEventListener('pointerup', onBoardUp);
   board.addEventListener('pointercancel', onBoardUp);
   root.addEventListener('click', onClick);
@@ -494,9 +534,11 @@ export function mountBuilderView(host, opts = {}) {
     lit: () => { const list = stops(); return lit >= 0 && list[lit] ? list[lit].dataset.act : null; },
     say: () => say,
     tell,
+    look: orbit,
     load(build) { pick?.reset(); ed.load(build); lit = -1; render(); },
     destroy() {
       dead = true;
+      unlook?.();
       board.removeEventListener('pointerdown', onBoardDown);
       board.removeEventListener('pointermove', onBoardMove);
       board.removeEventListener('pointerup', onBoardUp);

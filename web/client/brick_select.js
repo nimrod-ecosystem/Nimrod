@@ -232,7 +232,8 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
 
   return {
     on: () => on, press, colour, keyAct, down, drag, up, sync,
-    busy: () => !!going,
+    /** What a press began is off: a second finger came down, to look about. */
+    cancel() { if (!going) return; going = null; hold(false); boxEl?.remove(); boxEl = null; redraw(); },
     /** The ring has gone to another cell: on the piece there. */
     aimed() { if (on) over = ed.here()?.id || null; },
     /** What to draw: the parts (where a drag would leave them), and the ids ringed. */

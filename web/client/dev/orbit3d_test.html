@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>orbit3d — looking at a 3D thing from anywhere</title>
+<link rel="stylesheet" href="../modules.css"><link rel="stylesheet" href="../settings.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #show{display:grid;grid-template-columns:1fr 1fr;gap:8px} #show svg{width:100%;height:420px}
+</style>
+</head>
+<body>
+<h1>orbit3d — looking at a 3D thing from anywhere</h1>
+<p>Mike, 2026-12-26: <i>"I would like something like you have in, you know, Tinkercad or Godot or Blender"</i></p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="show"></div>
+
+<script type="module">
+import { axes, flatView, createOrbit, VIEWS, WAYS, CORNER_TILT, LOOK_TOPIC } from '../orbit3d.js';
+import { newBuild, normalizeBuild, buildSvg, pickAt, pickSpot, viewFrom, pointFrom, pointBack, SEE_SCALE, CORNER } from '../brick_builder.js';
+import { isoProject } from '../brick_parts.js';
+import { dungeonBuild } from '../brick_dungeon.js';
+import { ROUTES, PHRASES, routeFor, duplicatePhrases, spokenTable } from '../input_speech.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+import '../modules/brickbuilder.js';
+
+const out = document.getElementById('results');
+let done = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? done++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = (v) => JSON.stringify(v);
+const near = (a, b, e = 1e-6) => a && b && a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < e);
+const brick = (id, x, y, z, more = {}) => ({ id, part: 'brick', w: 80, l: 40, h: 40, x, y, z, rot: 0, colour: 'theme1', ...more });
+const build = (parts) => normalizeBuild({ ...newBuild(), parts });
+
+(async () => {
+  try {
+    // ---- the eye by itself: no bricks ----
+    check('the corner view is the one the bricks always had', near(CORNER.project(100, 40, 60), isoProject(100, 40, 60)));
+    check('front: right is right, up is up, and the front is toward you', near(axes(0, 0).right, [1, 0, 0]) && near(axes(0, 0).up, [0, 1, 0]) && near(axes(0, 0).toward, [0, 0, 1]));
+    check('the right side, the top and the bottom are what they say', near(axes(90, 0).toward, [1, 0, 0]) && near(axes(0, 90).toward, [0, 1, 0]) && near(axes(0, -90).toward, [0, -1, 0]));
+    const bad = []; for (const turn of [0, 20, 45, 77, 200]) for (const tilt of [-90, -30, 10, 60, 90]) for (const axis of [0, 1, 2]) {
+      const v = flatView(turn, tilt, 1.7); const p = [31, 47, 83]; const back = v.on(axis, p[axis], ...v.project(...p));
+      if (back ? !near(back, p, 1e-6) : Math.abs(v.toward[axis]) >= 0.02) bad.push([turn, tilt, axis]);
+    }
+    check('*** what is drawn at a point is found again from the point, from every angle ***', !bad.length, J(bad));
+    let told = []; const eye = createOrbit({ bounds: () => ({ lo: [0, 0, 0], hi: [200, 40, 100] }), framing: () => ({ at: [100, 20, 50], span: 400 }), onChange: (r) => told.push(r) });
+    check('it fits by itself until it is moved', eye.state().at === null);
+    eye.turnBy(10, 0);
+    check('the first turn starts from what was shown', J(eye.state().at) === '[100,20,50]' && eye.state().span === 400 && eye.state().turn === 55);
+    const seen = () => { const s = eye.state(); const v = flatView(s.turn, s.tilt); const [a, b] = [v.project(10, 0, 90), v.project(...s.at)]; return [(a[0] - b[0]) / s.span, (a[1] - b[1]) / s.span]; };
+    const s0 = eye.state(); const place = seen();
+    eye.zoomBy(0.5, place[0] * s0.span, -place[1] * s0.span);
+    check('*** closer about the pointer: what is under it stays under it ***', near(seen(), place) && eye.state().span === 200, J([place, seen()]));
+    eye.turnBy(0, 500); check('it stops straight above', eye.state().tilt === 90);
+    for (let i = 0; i < 60; i++) eye.zoomBy(0.5); const small = eye.state().span; for (let i = 0; i < 60; i++) eye.zoomBy(2);
+    check('closer and farther have an end', small === 20 && eye.state().span > 2000 && eye.state().span < 2400, J([small, eye.state().span]));
+    eye.center(); check('center: the middle of it in the middle', J(eye.state().at) === '[100,20,50]' && eye.state().span < 400);
+    check('every way does something and says so', WAYS.every((w) => { eye.fit(); told = []; return /\.$/.test(eye.go(w)) && told.length; }) && eye.go('sideways') === null);
+    eye.look('front'); eye.center(); const cam = eye.camera(40);
+    check('the same eye for scene3d.js: in front of it, looking at its middle', near(cam.look, [100, 20, 50]) && cam.eye[2] > 200 && near(cam.eye.slice(0, 2), [100, 20]), J(cam));
+    const k = (code, key = 'x', o = {}) => eye.keyWay({ code, key, ...o });
+    check('the number pad is Blender\'s; F centers; + and - zoom', k('Numpad7', '7') === 'top' && k('Numpad7', '7', { ctrlKey: true }) === 'bottom' && k('Numpad1', '1') === 'front' && k('KeyF', 'f') === 'center' && k('Equal', '+') === 'in' && k('Home', 'Home') === 'fit');
+    check('...with Num Lock off the pad\'s arrows are the page\'s, and so is Ctrl+F', k('Numpad4', 'ArrowLeft') === null && k('KeyF', 'f', { ctrlKey: true }) === null);
+
+    // ---- the words ----
+    const mine = Object.entries(ROUTES).filter(([, r]) => r.topic === LOOK_TOPIC);
+    check('*** the ways are spoken, each one real, and no words mean two things ***', mine.length === 15 && mine.every(([, r]) => WAYS.includes(r.payload.way)) && routeFor('top view') === 'look-top' && !duplicatePhrases(spokenTable(PHRASES, ROUTES)).length, J(duplicatePhrases(spokenTable(PHRASES, ROUTES))));
+
+    // ---- bricks from any angle ----
+    const b = build([brick('p1', 0, 0, 0), brick('p2', 0, 40, 0), brick('p3', 200, 0, 80)]);
+    const look = (turn, tilt) => { const q = Math.floor(turn / 90) % 4; return { q, see: flatView(turn - 90 * q, tilt, SEE_SCALE), v: viewFrom(b.parts, b.floor, q) }; };
+    const faces = (turn, tilt) => { const { see, v } = look(turn, tilt); const d = document.createElement('div'); d.innerHTML = buildSvg(v.parts, { floor: v.floor, see }); return { f: [...new Set([...d.querySelectorAll('[data-face]')].map((x) => x.dataset.face))].sort().join(), order: [...d.querySelectorAll('g[data-pid]')].map((x) => x.dataset.pid) }; };
+    check('from the front one side is drawn, from the top the top, from below the bottom', faces(0, 0).f === 'left' && faces(0, 90).f === 'top' && faces(0, -90).f === 'bottom' && faces(45, -30).f === 'bottom,left,right', J([faces(0, 0).f, faces(0, 90).f, faces(0, -90).f, faces(45, -30).f]));
+    check('from above the lower brick is drawn first; from below, the upper one', faces(45, 30).order.indexOf('p1') < faces(45, 30).order.indexOf('p2') && faces(45, -30).order.indexOf('p2') < faces(45, -30).order.indexOf('p1'));
+    const miss = []; for (const turn of [0, 30, 45, 120, 200, 300]) for (const tilt of [20, 50, 90]) {
+      const { q, see, v } = look(turn, tilt); const at = see.project(...pointFrom([220, 40, 100], b.floor, q)); const hit = pickAt(v.parts, v.floor, ...at, true, see);
+      if (hit?.pid !== 'p3' || !near(pointBack(hit.at, b.floor, q), [220, 40, 100], 1e-6)) miss.push([turn, tilt, hit]);
+    }
+    check('*** a press finds the brick from any angle, and the place on it ***', !miss.length, J(miss));
+    const u = look(45, -40); const hole = u.see.project(20, 0, 20);
+    check('from below, a press finds a hole underneath', pickSpot(u.v.parts, u.v.floor, ...hole, u.see)?.pid === 'p1');
+
+    // ---- on the page ----
+    applyTheme(document.documentElement, 'default');
+    const host = document.createElement('div'); host.style.cssText = 'width:1100px;height:640px'; document.getElementById('show').append(host); document.getElementById('show').style.display = 'block';
+    let data = {}; const state = { load: async () => data, get: () => data, set(p) { data = { ...data, ...p }; }, subscribe: () => () => {}, flush() {}, destroy() {} };
+    const bus = createBus();
+    const inst = mountModule('brickbuilder', { mount: host, bus, state, personId: null, instanceId: 'b', profileId: 'p', makeState: () => state });
+    await inst.init();
+    const view = inst.impl.__view(); const q = (s) => host.querySelector(s); const e = view.editor;
+    view.load(b);
+    const board = q('[data-board]');
+    const ev = (type, x, y, more = {}) => { const r = board.getBoundingClientRect(); board.dispatchEvent(new (type === 'wheel' ? WheelEvent : PointerEvent)(type, { bubbles: true, cancelable: true, pointerType: 'mouse', pointerId: 1, clientX: r.left + x, clientY: r.top + y, ...more })); };
+    const spot = (id) => { const r = q(`[data-board] [data-pid="${id}"] [data-face="top"]`).getBoundingClientRect(); const o = board.getBoundingClientRect(); return [r.x + r.width / 2 - o.left, r.y + r.height / 2 - o.top]; };
+    const box = () => q('[data-board] svg').getAttribute('viewBox').split(' ').map(Number);
+    check('fitted, it is drawn as it always was', view.look.state().at === null);
+    const was = spot('p3'); view.look.turnBy(0, 0);
+    check('*** nothing jumps when the first turn begins ***', near(spot('p3'), was, 1.5), J([was, spot('p3')]));
+    const n = e.get().parts.length;
+    ev('pointerdown', 300, 200, { button: 2, buttons: 2 }); ev('pointermove', 400, 230, { buttons: 2 });
+    check('while it is turned it is drawn plainly', !q('[data-board] [data-sockets]'));
+    ev('pointerup', 400, 230, { button: 2 });
+    check('*** the right button turns it, and places nothing ***', view.look.state().turn === 5 && view.look.state().tilt > 46 && e.get().parts.length === n && !!q('[data-board] [data-sockets]'), J(view.look.state()));
+    ev('pointerdown', 300, 200, { button: 1 }); ev('pointermove', 200, 200); ev('pointerup', 200, 200, { button: 1 });
+    check('so does the middle one', Math.abs(view.look.state().turn - 45) < 1e-9, String(view.look.state().turn));
+    const p0 = spot('p3'); ev('pointerdown', 300, 200, { button: 1, shiftKey: true }); ev('pointermove', 360, 170, { shiftKey: true }); ev('pointerup', 360, 170, { button: 1 });
+    check('*** Shift slides it, and it stays under the pointer ***', near(spot('p3'), [p0[0] + 60, p0[1] - 30], 1.5), J([p0, spot('p3')]));
+    const p1 = spot('p3'); const w0 = box()[2]; ev('wheel', ...p1, { deltaY: -200 });
+    check('*** the wheel comes closer to what is under the pointer ***', box()[2] < w0 * 0.8 && near(spot('p3'), p1, 2), J([p1, spot('p3')]));
+    const f = (type, id, x, y) => ev(type, x, y, { pointerType: 'touch', pointerId: id });
+    const t0 = view.look.state();
+    f('pointerdown', 11, 200, 200); f('pointerdown', 12, 300, 200); f('pointermove', 12, 400, 200); f('pointerup', 11, 200, 200); f('pointerup', 12, 400, 200);
+    check('*** two fingers apart: closer, and the first of them places nothing ***', view.look.state().span < t0.span * 0.6 && e.get().parts.length === n, J([t0.span, view.look.state().span, e.get().parts.length]));
+    q('[data-act="look:fit"]').click();
+    const tp = spot('p3'); f('pointerdown', 13, ...tp); f('pointerup', 13, ...tp); f('pointerdown', 13, ...tp); f('pointerup', 13, ...tp);
+    check('one finger still places: a tap, and a tap again', e.get().parts.length === n + 1, String(e.get().parts.length)); e.undo();
+    check('the ways are folded away', q('[data-look]').hidden && q('[data-act="lookMore"]').getAttribute('aria-expanded') === 'false');
+    for (let i = 0; i < 40 && view.lit() !== 'lookMore'; i++) bus.publish('brickbuilder/next', {}); bus.publish('brickbuilder/select', {});
+    for (let i = 0; i < 40 && view.lit() !== 'look:top'; i++) bus.publish('brickbuilder/next', {}); bus.publish('brickbuilder/select', {});
+    check('*** one switch unfolds them and picks the top ***', !q('[data-look]').hidden && view.look.state().tilt === 90 && /The top/.test(view.say()), view.say());
+    bus.publish(LOOK_TOPIC, { way: 'corner' });
+    check('...and a spoken word goes back to the corner', Math.abs(view.look.state().tilt - CORNER_TILT) < 1e-9);
+    q('[data-act="modeSelect"]').click(); e.select(['p3']); view.el.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', bubbles: true, cancelable: true }));
+    const mid = board.getBoundingClientRect(); const c = q('[data-board] [data-pid="p3"]').getBoundingClientRect(); const o = [c.x + c.width / 2 - mid.x, c.y + c.height / 2 - mid.y];
+    check('F centers on what is selected', near(o, [mid.width / 2, mid.height / 2], 6), J([o, mid.width, mid.height]));
+    view.look.turnBy(-25, 20); e.select([]);
+    const [a, z] = [spot('p3'), 0]; ev('pointerdown', ...a, { button: 0 }); ev('pointerup', ...a, { button: 0 });
+    check('selecting works from an odd angle', e.selected().map((p) => p.id).join() === 'p3');
+    const v = view.look.state(); const see = flatView(v.turn, v.tilt, 1); const m0 = see.project(0, 0, 0); const m1 = see.project(80, 0, 0); const px = Math.min(mid.width, mid.height) / v.span;
+    const to = [a[0] + (m1[0] - m0[0]) * px, a[1] + (m1[1] - m0[1]) * px];
+    ev('pointerdown', ...a, { button: 0 }); ev('pointermove', ...to); ev('pointerup', ...to, { button: 0 });
+    check('*** and dragging two cells along moves it two cells ***', e.get().parts.find((p) => p.id === 'p3').x === 280, J(e.get().parts.find((p) => p.id === 'p3')));
+    view.load(dungeonBuild()); view.look.look('corner');
+    const start = performance.now(); for (let i = 0; i < 20; i++) view.look.turnBy(7, 0, true); const each = (performance.now() - start) / 20;
+    check(`a dungeon of ${dungeonBuild().parts.length} pieces keeps up while it turns: ${Math.round(each)} ms a picture`, each < 60);
+    view.look.look('corner'); view.look.turnBy(-22, -8);
+  } catch (err) { check('it ran to the end', false, String(err?.stack || err)); }
+  document.getElementById('summary').textContent = failed ? `${failed} FAILED, ${done} passed` : `ALL PASS — ${done} checks`;
+  document.getElementById('summary').className = failed ? 'fail' : 'pass';
+  document.title = document.getElementById('summary').textContent;
+})();
+</script>
+</body>
+</html>

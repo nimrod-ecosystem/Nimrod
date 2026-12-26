@@ -472,6 +472,23 @@ export const ROUTES = {
   // so these are its shortest plain forms. Each is a question nobody says to a video or a game, and none is a verb
   // phrase or "play <game>". Nothing answers unless a Charts panel is on the screen. Vocabulary [unverified on the
   // bench]: all common words; "played" is the one to check in the small Vosk model.
+  // Looking at a 3D thing (orbit3d.js, 2026-12-26): whichever 3D page is on the screen answers; with none, nothing does. "Turn it up" is the
+  // volume's, so turning says which way, and "closer" is not "louder".
+  'look-top':    { topic: 'view3d/look', payload: { way: 'top' }, label: '3D view: from the top', phrases: ['top view', 'view from the top'] },
+  'look-bottom': { topic: 'view3d/look', payload: { way: 'bottom' }, label: '3D view: from the bottom', phrases: ['bottom view', 'view from the bottom'] },
+  'look-front':  { topic: 'view3d/look', payload: { way: 'front' }, label: '3D view: from the front', phrases: ['front view', 'view from the front'] },
+  'look-back':   { topic: 'view3d/look', payload: { way: 'back' }, label: '3D view: from the back', phrases: ['back view', 'view from the back'] },
+  'look-left':   { topic: 'view3d/look', payload: { way: 'left' }, label: '3D view: from the left', phrases: ['left view', 'left side view'] },
+  'look-right':  { topic: 'view3d/look', payload: { way: 'right' }, label: '3D view: from the right', phrases: ['right view', 'right side view'] },
+  'look-corner': { topic: 'view3d/look', payload: { way: 'corner' }, label: '3D view: from the corner', phrases: ['corner view'] },
+  'look-turn-left':  { topic: 'view3d/look', payload: { way: 'turnLeft' }, label: '3D view: turn it left', phrases: ['turn it left', 'spin it left'] },
+  'look-turn-right': { topic: 'view3d/look', payload: { way: 'turnRight' }, label: '3D view: turn it right', phrases: ['turn it right', 'spin it right'] },
+  'look-higher': { topic: 'view3d/look', payload: { way: 'tiltUp' }, label: '3D view: look from higher', phrases: ['look from higher', 'tilt it down'] },
+  'look-lower':  { topic: 'view3d/look', payload: { way: 'tiltDown' }, label: '3D view: look from lower', phrases: ['look from lower', 'tilt it up'] },
+  'look-closer':  { topic: 'view3d/look', payload: { way: 'in' }, label: '3D view: closer', phrases: ['zoom in', 'look closer'] },
+  'look-farther': { topic: 'view3d/look', payload: { way: 'out' }, label: '3D view: farther', phrases: ['zoom out', 'look from farther'] },
+  'look-center':  { topic: 'view3d/look', payload: { way: 'center' }, label: '3D view: center on it', phrases: ['center it', 'center the view'] },
+  'look-fit':     { topic: 'view3d/look', payload: { way: 'fit' }, label: '3D view: see all of it', phrases: ['see all of it', 'show all of it'] },
   'charts-week': { action: 'charts/say-week', label: 'Charts: what played most this week',
     phrases: ['what played most', 'what played the most', 'what did i play', 'my most played', 'most played this week',
               'top played this week'] },

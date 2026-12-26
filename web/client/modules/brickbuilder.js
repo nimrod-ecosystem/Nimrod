@@ -41,6 +41,7 @@ import { SETS, SET_IDS, setBuild, buildSteps, stepPictures, stepsText } from '..
 import { registerModule } from '../module.js';
 import {
   SCHEMA, FLOOR_CELLS, GRID, newBuild, normalizeBuild, toFile, fromFile, fileNameFor, exampleBuild, EXAMPLE_LABELS, cleanName, colourCss } from '../brick_builder.js';
+import { LOOK_TOPIC } from '../orbit3d.js';
 import { mountBuilderView } from '../brick_builder_view.js';
 import { dowelPlan, dowelFits, piecesHeld, inventory, inventoryText, fitsBed, printPieces, DOWEL_ID } from '../brick_joints.js';
 import { mergeParts, toStl, dowelTris } from '../brick_merge.js';
@@ -609,6 +610,7 @@ registerModule(
         sub(`${TYPE}/up`, () => view.press('up'));
         sub(`${TYPE}/down`, () => view.press('down'));
         sub(`${TYPE}/put`, () => view.press('put'));
+        sub(LOOK_TOPIC, (p) => { if (view.el.getClientRects().length) view.press(`look:${p?.way}`); });      // said aloud, while this is on the screen
         try {
           const off = state?.subscribe?.((v) => {
             if (dead || !v) return;
@@ -654,7 +656,7 @@ registerModule(
       } catch (err) { console.error('brick builder: merge', err); return 'Those could not be merged here.'; }
     }
     function mountView(b, hand = null) {
-      view = mountBuilderView(mount, { doc, build: b, hand, sockets: cfg.sockets, sides: cfg.sides, select: true, solid: notSolid, extraHtml: EXTRA, onAct, marks, onChange: (x) => persist(x) });
+      view = mountBuilderView(mount, { doc, build: b, hand, sockets: cfg.sockets, sides: cfg.sides, select: true, look: true, solid: notSolid, extraHtml: EXTRA, onAct, marks, onChange: (x) => persist(x) });
       const nameEl = view.el.querySelector('[data-name]');
       nameEl?.addEventListener('change', () => { if (view.editor.rename(nameEl.value)) persist(view.editor.get()); });
       const fileEl = view.el.querySelector('[data-file]');

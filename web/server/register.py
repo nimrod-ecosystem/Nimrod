@@ -85,6 +85,7 @@ PARTS = [
     ('Camera', 'webcam photo video', 'camera_owner.js', 'createCameraOwner', 'One camera, one owner.'),
     # what somebody presses
     ('Buttons', 'button press touch style large', 'buttons.css', '', 'The class n-btn (is-go, is-soft, is-strong, is-game...): size, colour and focus ring are done, on every page. The Start button is gs-btn in game_start.js; word-game answers are wg-btn in modules.css.'),
+    ('Looking at a 3D thing from outside', '3d view camera orbit rotate pan zoom turn top bottom front side center blender tinkercad godot', 'orbit3d.js', 'createOrbit flatView VIEWS LOOK_TOPIC', 'Mouse, fingers, keys, buttons, a switch and spoken words move the eye; your page draws. Inside a room: look_around3d.js.'),
     ('One switch walking through controls', 'scan scanning switch highlight step select', 'control_walk.js', 'createControlWalk bindWalk', 'One walk through a panel\'s controls.'),
     ('The bar under a screen', 'transport pause play next back skip toolbar', 'transport_bar.js', '', 'Its buttons are bus words in shell_verbs.js; a module does not draw its own.'),
     ('Pause and hold', 'stop wait held', 'held.js', 'createHeldSignal', 'Somebody stopped this, and it is waiting for them.'),

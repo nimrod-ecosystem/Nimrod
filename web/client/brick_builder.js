@@ -56,8 +56,9 @@
 
 import {
   GRID, PART_IDS, PARTS, SIZE_MAX, THICKNESSES, partSpec, partBoxes, partSockets, partGussets, socketsOnBoxes,
-  isoProject, isoPath, isoSocketPts, isoGridLines,
+  isoSocketPts, isoGridLines,
 } from './brick_parts.js';
+import { flatView, CORNER_TILT } from './orbit3d.js';
 import { BRICK_COLOUR_COUNT, BRICK_SHADES, brickColourCss } from './brick_colours.js';
 
 export { GRID };
@@ -817,35 +818,41 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
 // ---------------------------------------------------------------------------------------------------------------
 // THE DRAWING: every part's boxes, back to front, in the same three-quarter view as one part (brick_parts.js).
 // ---------------------------------------------------------------------------------------------------------------
-const COS30 = Math.cos(Math.PI / 6);
+// FROM ANY ANGLE (2026-12-26, orbit3d.js): `viewFrom` turns the model by whole quarters, so what is left is under one, and the sides seen are
+// always the right, the front, and the top or (from below) the bottom. `see` is that eye; without one it is the corner view it always was.
+export const SEE_SCALE = Math.sqrt(1.5);            // so the corner view is the size it was: 1 mm up is 1 up
+export const CORNER = flatView(45, CORNER_TILT, SEE_SCALE);
+const pathIn = (see) => (pts) => `M${pts.map((p) => see.project(...p)).map(([a, b]) => `${fmt(a)} ${fmt(b)}`).join('L')}Z`;
+const below = (see) => see.toward[1] < 0;
 const fmt = (n) => (Math.round(n * 100) / 100).toString();
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const corners = (b) => { const out = []; for (const x of [b.x0, b.x1]) for (const y of [b.y0, b.y1]) for (const z of [b.z0, b.z1]) out.push(isoProject(x, y, z)); return out; };
-function rectOf(b) {
+const corners = (b) => { const out = []; for (const x of [b.x0, b.x1]) for (const y of [b.y0, b.y1]) for (const z of [b.z0, b.z1]) out.push([x, y, z]); return out; };
+function rectOf(b, see = CORNER) {
   let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
-  for (const [px, py] of corners(b)) { x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+  for (const c of corners(b)) { const [px, py] = see.project(...c); x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
   return { x0, y0, x1, y1 };
 }
-const behind = (a, b) => a.x1 <= b.x0 || a.z1 <= b.z0 || a.y1 <= b.y0;
-const depthKey = (b) => b.x0 + b.z0 + b.y0;
+const behind = (a, b, under) => a.x1 <= b.x0 || a.z1 <= b.z0 || (under ? a.y0 >= b.y1 : a.y1 <= b.y0);
+const depthKey = (b, under) => b.x0 + b.z0 + (under ? -b.y1 : b.y0);
 
 /**
  * The boxes in drawing order, back to front (pure). Only boxes whose pictures overlap are ordered against each other,
  * so a big model sorts in O(n^2) rather than brick_parts.js's O(n^3) one-part sort; a tie (which cannot happen between
  * boxes that do not overlap) is broken by depth.
  */
-export function orderBoxes(boxes) {
-  const n = boxes.length;
-  const rects = boxes.map(rectOf);
+export function orderBoxes(boxes, see = CORNER) {
+  const n = boxes.length; const under = below(see);
+  const rects = boxes.map((b) => rectOf(b, see));
+  const deep = boxes.map((b) => depthKey(b, under));
   const after = Array.from({ length: n }, () => []);
   const indeg = new Array(n).fill(0);
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
       const r = rects[i]; const s = rects[j];
       if (!(r.x0 < s.x1 - 0.01 && s.x0 < r.x1 - 0.01 && r.y0 < s.y1 - 0.01 && s.y0 < r.y1 - 0.01)) continue;
-      const ij = behind(boxes[i], boxes[j]); const ji = behind(boxes[j], boxes[i]);
+      const ij = behind(boxes[i], boxes[j], under); const ji = behind(boxes[j], boxes[i], under);
       if (ij && !ji) { after[i].push(j); indeg[j]++; } else if (ji && !ij) { after[j].push(i); indeg[i]++; } else if (ij && ji) {
-        if (depthKey(boxes[i]) <= depthKey(boxes[j])) { after[i].push(j); indeg[j]++; } else { after[j].push(i); indeg[i]++; }
+        if (deep[i] <= deep[j]) { after[i].push(j); indeg[j]++; } else { after[j].push(i); indeg[i]++; }
       }
     }
   }
@@ -856,10 +863,10 @@ export function orderBoxes(boxes) {
   while (out.length < n) {
     if (!ready.length) {   // a cycle (should not happen): take the deepest left and carry on
       let k = -1;
-      for (let i = 0; i < n; i++) if (!done[i] && (k < 0 || depthKey(boxes[i]) < depthKey(boxes[k]))) k = i;
+      for (let i = 0; i < n; i++) if (!done[i] && (k < 0 || deep[i] < deep[k])) k = i;
       ready.push(k); indeg[k] = 0;
     }
-    ready.sort((a, b) => depthKey(boxes[a]) - depthKey(boxes[b]) || a - b);
+    ready.sort((a, b) => deep[a] - deep[b] || a - b);
     const i = ready.shift();
     if (done[i]) continue;
     done[i] = true;
@@ -869,6 +876,14 @@ export function orderBoxes(boxes) {
   return out;
 }
 
+/** The boxes' holes as they are from below: the ones underneath, not the ones on top. Changes `list`. */
+function holesBelow(list, parts) {
+  const under = new Map((parts || []).map((p) => [p.id, worldSockets(p).filter((s) => s.n[1] === -1)]));
+  for (const b of list) {
+    b.sockets = [...b.sockets.filter((s) => s.face !== 'top'),
+      ...(under.get(b.pid) || []).filter((s) => s.at[1] === b.y0 && s.at[0] > b.x0 && s.at[0] < b.x1 && s.at[2] > b.z0 && s.at[2] < b.z1).map((s) => ({ face: 'top', at: s.at }))];
+  }
+}
 /** Every part's boxes, with what the drawing needs: its colour and its id. */
 export function modelBoxes(parts, extra = {}) {
   const out = [];
@@ -876,16 +891,18 @@ export function modelBoxes(parts, extra = {}) {
   return out;
 }
 
-const faceList = (b) => [
+const faceList = (b, see = CORNER) => facesOf(b).filter(([face]) => (face === 'right' ? see.toward[0] > 0.001 : face === 'left' ? see.toward[2] > 0.001 : face === 'top' ? see.toward[1] > 0.001 : see.toward[1] < -0.001));
+const facesOf = (b) => [
   ['right', [[b.x1, b.y0, b.z0], [b.x1, b.y0, b.z1], [b.x1, b.y1, b.z1], [b.x1, b.y1, b.z0]], BRICK_SHADES[2]],
   ['left', [[b.x0, b.y0, b.z1], [b.x1, b.y0, b.z1], [b.x1, b.y1, b.z1], [b.x0, b.y1, b.z1]], BRICK_SHADES[1]],
   ['top', [[b.x0, b.y1, b.z0], [b.x1, b.y1, b.z0], [b.x1, b.y1, b.z1], [b.x0, b.y1, b.z1]], BRICK_SHADES[0]],
+  ['bottom', [[b.x0, b.y0, b.z0], [b.x1, b.y0, b.z0], [b.x1, b.y0, b.z1], [b.x0, b.y0, b.z1]], BRICK_SHADES[2]],
 ];
 
 /** The edges of one face of a merged piece, less those where the same flat face carries on in the next part. Each edge is looked at every
  *  20 mm (half a cell, so a part that starts half way along another is seen), a millimeter either side of it. */
-function outerEdges(face, pts, kin) {
-  const n = face === 'top' ? [0, 1, 0] : face === 'right' ? [1, 0, 0] : [0, 0, 1];
+function outerEdges(face, pts, kin, path) {
+  const n = face === 'top' ? [0, 1, 0] : face === 'bottom' ? [0, -1, 0] : face === 'right' ? [1, 0, 0] : [0, 0, 1];
   const solid = (p) => kin.some((k) => p[0] > k.x0 && p[0] < k.x1 && p[1] > k.y0 && p[1] < k.y1 && p[2] > k.z0 && p[2] < k.z1);
   const mid = [0, 1, 2].map((a) => (pts[0][a] + pts[2][a]) / 2);
   let out = '';
@@ -896,24 +913,24 @@ function outerEdges(face, pts, kin) {
     for (let k = 0; k < many; k++) {
       const at = (t) => p.map((v, a) => v + (along[a] * t) / many);
       const m = at(k + 0.5); const next = (s) => m.map((v, a) => v + outward[a] + s * n[a]);
-      if (!solid(next(-1)) || solid(next(1))) out += isoPath([at(k), at(k + 1)]).replace(/Z$/, '');
+      if (!solid(next(-1)) || solid(next(1))) out += path([at(k), at(k + 1)]).replace(/Z$/, '');
     }
   });
   return out;
 }
 
 /** The picture's own bounds for a floor and a height (so a model does not jump about as it grows). */
-export function viewBounds(floor, boxes, minHeight = 2 * GRID) {
+export function viewBounds(floor, boxes, minHeight = 2 * GRID, see = CORNER) {
   let top = minHeight;
   for (const b of boxes) top = Math.max(top, b.y1);
   let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
   if (floor) {
     const f = floorOf(floor);
     for (const [x, z] of [[0, 0], [f.w, 0], [0, f.d], [f.w, f.d]]) {
-      for (const y of [0, top]) { const [px, py] = isoProject(x, y, z); x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+      for (const y of [0, top]) { const [px, py] = see.project(x, y, z); x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
     }
   }
-  for (const b of boxes) { const r = rectOf(b); x0 = Math.min(x0, r.x0); x1 = Math.max(x1, r.x1); y0 = Math.min(y0, r.y0); y1 = Math.max(y1, r.y1); }
+  for (const b of boxes) { const r = rectOf(b, see); x0 = Math.min(x0, r.x0); x1 = Math.max(x1, r.x1); y0 = Math.min(y0, r.y0); y1 = Math.max(y1, r.y1); }
   if (!Number.isFinite(x0)) { x0 = 0; y0 = 0; x1 = 1; y1 = 1; }
   const pad = Math.max(x1 - x0, y1 - y0) * 0.03 + 2;
   return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + pad * 2, h: y1 - y0 + pad * 2 };
@@ -930,20 +947,25 @@ export function viewBounds(floor, boxes, minHeight = 2 * GRID) {
  *   aim { at, n }          one hole ringed: where the part in your hand would snap to
  *   selected, over         Sets of part ids: ringed, and ringed with dashes (what a press would select). Drawn over everything, so a piece
  *                          behind others still shows
+ *   see                    the eye: a `flatView` (orbit3d.js), its turn under a quarter; the corner view without one
+ *   box { x, y, w, h }     the part of the picture shown; without one, all of it
+ *   rough                  true while it is being turned: no holes and no 40 mm lines, so a big model keeps up
  *   marks                  the joined holes, drawn over a faint model: [{ key, at, n, on, lit }] (on: a dowel goes there)
  */
-export function buildSvg(parts, { floor = null, cursor = null, ghost = null, focus = null, sockets = true, title = '', marks = null, aim = null, selected = null, over = null, minHeight = 2 * GRID } = {}) {
+export function buildSvg(parts, { floor = null, cursor = null, ghost = null, focus = null, sockets = true, title = '', marks = null, aim = null, selected = null, over = null, see = CORNER, box = null, rough = false, minHeight = 2 * GRID } = {}) {
+  const isoPath = pathIn(see); const under = below(see);
   const list = modelBoxes(parts);
+  if (under && !rough) holesBelow(list, parts);
   if (ghost) for (const b of worldBoxes(ghost)) list.push({ ...b, fill: colourCss(ghost.colour), pid: 'ghost', ghost: true });
-  const ordered = orderBoxes(list);
+  const ordered = orderBoxes(list, see);
   const kin = new Map(); for (const b of list) if (b.one) { if (!kin.has(b.one)) kin.set(b.one, []); kin.get(b.one).push(b); }
-  const roads = roadTops(ghost ? [...parts, ghost] : parts);
-  const vb = viewBounds(floor, list, floor ? minHeight : 0);
+  const roads = see.toward[1] > 0.12 ? roadTops(ghost ? [...parts, ghost] : parts, see) : new Map();      // nearly edge on, a sign is a smear
+  const vb = box || viewBounds(floor, list, floor ? minHeight : 0, see);
   let body = '';
   if (floor) {
     const f = floorOf(floor);
     const pts = [[0, 0, 0], [f.w, 0, 0], [f.w, 0, f.d], [0, 0, f.d]];
-    body += `<path data-floor="" d="${isoPath(pts)}" style="fill:var(--bb-floor, var(--surface-alt, #e8e4cf))" stroke="var(--bb-edge, #8a8470)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+    body += `<path data-floor="" d="${isoPath(pts)}" style="fill:${under ? 'none' : 'var(--bb-floor, var(--surface-alt, #e8e4cf))'}" stroke="var(--bb-edge, #8a8470)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
     let g = '';
     for (let x = GRID; x < f.w; x += GRID) g += isoPath([[x, 0, 0], [x, 0, f.d]]).replace(/Z$/, '');
     for (let z = GRID; z < f.d; z += GRID) g += isoPath([[0, 0, z], [f.w, 0, z]]).replace(/Z$/, '');
@@ -953,19 +975,19 @@ export function buildSvg(parts, { floor = null, cursor = null, ghost = null, foc
     const faint = focus != null && !b.ghost && b.pid !== focus;
     const op = b.ghost ? 0.55 : faint || marks ? 0.35 : 1;
     body += `<g data-pid="${esc(b.pid)}"${b.ghost ? ' data-ghost=""' : ''}${op < 1 ? ` opacity="${op}"` : ''} style="--bk:${esc(b.fill)}">`;
-    for (const [face, pts, shade] of faceList(b)) {
+    for (const [face, pts, shade] of faceList(b, see)) {
       const d = isoPath(pts);
       body += `<path class="bk-face" data-face="${face}" d="${d}" style="fill:var(--bk)"/>`;
       if (shade) body += `<path d="${d}" fill="black" fill-opacity="${shade}" pointer-events="none"/>`;
     }
     const road = roads.get(b.pid);
     if (road) body += road;
-    const lines = isoGridLines(b).map(([a, c]) => isoPath([a, c]).replace(/Z$/, '')).join('');
+    const lines = rough ? '' : isoGridLines(b).map((l) => (under && l.every((p) => p[1] === b.y1) ? l.map((p) => [p[0], b.y0, p[2]]) : l)).map(([a, c]) => isoPath([a, c]).replace(/Z$/, '')).join('');
     if (lines) body += `<path d="${lines}" fill="none" stroke="black" stroke-opacity="0.1" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
-    if (sockets && b.sockets.length) body += `<path data-sockets="${b.sockets.length}" d="${b.sockets.map((s) => isoPath(isoSocketPts(s))).join('')}" fill="black" fill-opacity="0.35" pointer-events="none"/>`;
+    if (sockets && !rough && b.sockets.length) body += `<path data-sockets="${b.sockets.length}" d="${b.sockets.map((s) => isoPath(isoSocketPts(s))).join('')}" fill="black" fill-opacity="0.35" pointer-events="none"/>`;
     // Where a piece ENDS is far darker than the 40 mm lines across it: Mike took those for the joins between pieces (2026-12-25).
-    for (const [face, pts] of faceList(b)) {
-      const line = b.one ? outerEdges(face, pts, kin.get(b.one)) : isoPath(pts);      // a merged piece has no joins to draw
+    for (const [face, pts] of faceList(b, see)) {
+      const line = b.one ? outerEdges(face, pts, kin.get(b.one), isoPath) : isoPath(pts);      // a merged piece has no joins to draw
       if (line) body += `<path d="${line}" fill="none" stroke="black" stroke-opacity="0.8" stroke-width="2"`
         + `${b.ghost ? ' stroke-dasharray="4 3"' : ''} stroke-linejoin="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
     }
@@ -982,7 +1004,7 @@ export function buildSvg(parts, { floor = null, cursor = null, ghost = null, foc
   for (const [ids, name, dash] of [[over, 'over', ' stroke-dasharray="7 5"'], [selected, 'selected', '']]) {
     if (!ids?.size) continue;
     const mine = list.filter((b) => ids.has(b.pid) && !b.ghost);
-    const d = mine.map((b) => isoPath([[b.x0, b.y1, b.z0], [b.x1, b.y1, b.z0], [b.x1, b.y0, b.z0], [b.x1, b.y0, b.z1], [b.x0, b.y0, b.z1], [b.x0, b.y1, b.z1]])).join('');
+    const d = mine.map((q) => (under ? { ...q, y0: q.y1, y1: q.y0 } : q)).map((b) => isoPath([[b.x0, b.y1, b.z0], [b.x1, b.y1, b.z0], [b.x1, b.y0, b.z0], [b.x1, b.y0, b.z1], [b.x0, b.y0, b.z1], [b.x0, b.y1, b.z1]])).join('');
     body += `<path data-${name}="${ids.size}" d="${d}" fill="none" stroke="var(--surface, #fff)" stroke-width="7" stroke-linejoin="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`
       + `<path d="${d}" fill="none" stroke="var(--scan-ring, var(--focus, #1a5fb4))" stroke-width="4"${dash} stroke-linejoin="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
   }
@@ -1011,7 +1033,8 @@ export function buildSvg(parts, { floor = null, cursor = null, ghost = null, foc
  * to turn, print and sit in a room. The signs are shapes as well as colors, so they do not depend on seeing the color.
  */
 const ASPHALT = '#3d4148'; const PAD = '#737a85'; const PAINT = '#f4efe0'; const CURB = 5;     // CURB mm: a rim that still shows on a board 12 cells wide
-function roadTops(parts) {
+function roadTops(parts, see) {
+  const isoPath = pathIn(see);
   const out = new Map();
   const cells = roadCells(parts);
   if (!cells.length) return out;
@@ -1024,7 +1047,7 @@ function roadTops(parts) {
     for (const [dx, dz] of joins) s += top(c, dx ? [[dx * m, -m], [dx * e, -m], [dx * e, m], [dx * m, m]] : [[-m, dz * m], [m, dz * m], [m, dz * e], [-m, dz * e]]);
     const q = 12;      // half the pad, mm: wide enough for a sign, with asphalt showing between one pad and the next
     s += `" fill="${ASPHALT}"/><path data-pad="" d="${top(c, [[-q, -q], [q, -q], [q, q], [-q, q]])}" fill="${PAD}" stroke="${PAINT}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
-    const at = isoProject((c.x + 0.5) * GRID, c.y, (c.z + 0.5) * GRID).map(fmt);
+    const at = see.project((c.x + 0.5) * GRID, c.y, (c.z + 0.5) * GRID).map(fmt);
     if (c.space === 'start') {
       const [ax, az] = ROAD_WAYS[c.rot]; const p = (f, r) => [ax * f - az * r, az * f + ax * r];
       s += `<path data-space="start" d="${top(c, [p(13, 0), p(1, 11), p(1, 4), p(-12, 4), p(-12, -4), p(1, -4), p(1, -11)])}" fill="${PAINT}"/>`;
@@ -1058,47 +1081,47 @@ function inside(pt, poly) {
 const clampI = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** { x, z, pid } for the point (sx, sy) of the picture, or null (off the floor and every part). */
-export function pickAt(parts, floor, sx, sy, full = false) {
+export function pickAt(parts, floor, sx, sy, full = false, see = CORNER) {
   const f = floorOf(floor);
-  const ordered = orderBoxes(modelBoxes(parts));
+  const ordered = orderBoxes(modelBoxes(parts), see);
   for (let i = ordered.length - 1; i >= 0; i--) {
     const b = ordered[i];
-    for (const [face, pts] of faceList(b)) {
-      const poly = pts.map((p) => isoProject(...p));
+    for (const [face, pts] of faceList(b, see)) {
+      const poly = pts.map((p) => see.project(...p));
       if (!inside([sx, sy], poly)) continue;
-      let x; let z;
-      if (face === 'top') {
-        const a = sx / COS30; const s = 2 * (sy + b.y1);
-        x = (a + s) / 2; z = (s - a) / 2;
-      } else if (face === 'right') {
-        x = full ? b.x1 : b.x1 - 1; z = b.x1 - sx / COS30;
-      } else {
-        z = full ? b.z1 : b.z1 - 1; x = sx / COS30 + b.z1;
-      }
+      const at = face === 'right' ? see.on(0, b.x1, sx, sy) : face === 'left' ? see.on(2, b.z1, sx, sy) : see.on(1, face === 'top' ? b.y1 : b.y0, sx, sy);
+      if (!at) continue;
+      const x = !full && face === 'right' ? b.x1 - 1 : at[0]; const z = !full && face === 'left' ? b.z1 - 1 : at[2];
       // The cell whose middle the box covers, where it has one (a 5 mm wall may cover none: then the cell it is in).
       const cell = (v, lo, hi) => clampI(Math.floor(v / GRID), Math.floor(lo / GRID), Math.max(Math.floor(lo / GRID), Math.ceil(hi / GRID) - 1));
       const hit = { x: cell(x, b.x0, b.x1), z: cell(z, b.z0, b.z1), pid: b.pid };
-      if (full) Object.assign(hit, { face, at: [x, face === 'top' ? b.y1 : (x + z) / 2 - sy, z] });
+      if (full) Object.assign(hit, { face, at });
       return hit;
     }
   }
-  const a = sx / COS30; const s = 2 * sy;
-  const x = (a + s) / 2; const z = (s - a) / 2;
+  const at = see.on(1, 0, sx, sy);
+  if (!at) return null;
+  const [x, , z] = at;
   if (x < 0 || z < 0 || x >= f.w || z >= f.d) return null;
   return { x: Math.floor(x / GRID), z: Math.floor(z / GRID), pid: null };
 }
 
-/** The place (mm) a point of the picture is over, on the level `y` mm up: what a drag follows. Pure. */
-export function floorPoint(sx, sy, y = 0) { const a = sx / COS30; const s = 2 * (sy + y); return { x: (a + s) / 2, z: (s - a) / 2 }; }
+/** The place (mm) a point of the picture is over, on the level `y` mm up: what a drag follows. Level with your eye there is no telling
+ *  how far away it is, so only left and right count. Pure. */
+export function floorPoint(sx, sy, y = 0, see = CORNER) {
+  const at = Math.abs(see.toward[1]) > 0.1 ? see.on(1, y, sx, sy) : see.right.map((r) => (r * sx) / see.scale);
+  return { x: at[0], z: at[2] };
+}
 
 /** The hole a press on a part's SIDE is nearest to: { pid, i }, or null (a top, the floor, or a side with no hole there). Pure. */
-export function pickSpot(parts, floor, sx, sy) {
-  const hit = pickAt(parts, floor, sx, sy, true);
+export function pickSpot(parts, floor, sx, sy, see = CORNER) {
+  const hit = pickAt(parts, floor, sx, sy, true, see);
   if (!hit?.pid || hit.face === 'top') return null;
-  const a = hit.face === 'right' ? 0 : 2;
+  const under = hit.face === 'bottom';
+  const a = under ? 1 : hit.face === 'right' ? 0 : 2;
   let best = null; let near = GRID;   // no further than a cell: past that the press was not on that hole's square
   worldSockets(parts.find((p) => p.id === hit.pid)).forEach((s, i) => {
-    if (s.n[a] !== 1 || Math.abs(s.at[a] - hit.at[a]) > 0.01) return;
+    if (s.n[a] !== (under ? -1 : 1) || Math.abs(s.at[a] - hit.at[a]) > 0.01) return;
     const d = Math.hypot(s.at[0] - hit.at[0], s.at[1] - hit.at[1], s.at[2] - hit.at[2]);
     if (d < near) { near = d; best = { pid: hit.pid, i }; }
   });
@@ -1119,6 +1142,13 @@ export function viewFrom(parts, floor, k) {
   }
   return { parts: list, floor: { w, d } };
 }
+/** A place (mm) of the model as it is seen from side `k`, and back again. */
+export function pointFrom([x, y, z], floor, k) {
+  let { w, d } = floorOf(floor);
+  for (let i = 0; i < ((k % 4) + 4) % 4; i++) { [x, z] = [d - z, x]; [w, d] = [d, w]; }
+  return [x, y, z];
+}
+export const pointBack = (p, floor, k) => pointFrom(p, viewFrom([], floor, k).floor, 4 - (((k % 4) + 4) % 4));
 /** A cell of the model as it is seen from side `k`, and back again. `floor` is the model's own. */
 export function cellFrom(c, floor, k) {
   const f = floorOf(floor); let { x, z } = c; let w = f.w / GRID; let d = f.d / GRID;
