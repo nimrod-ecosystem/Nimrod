@@ -146,6 +146,22 @@
    "date": "n.d.",
    "link": "https://www.wccca.com/what-to-expect-when-calling-911",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s18",
+   "title": "Home Fires",
+   "publisher": "Ready.gov",
+   "date": "undated",
+   "link": "https://www.ready.gov/home-fires",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s19",
+   "title": "Carbon Monoxide Information Center",
+   "publisher": "US Consumer Product Safety Commission",
+   "date": "undated",
+   "link": "https://www.cpsc.gov/Safety-Education/Safety-Education-Centers/Carbon-Monoxide-Information-Center",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -242,14 +258,16 @@
   {
    "say": {
     "who": "B",
-    "text": "There is one exception to calling right away. If there is a fire, get to a place of safety first, then call 911. Class 9 covers how to plan this when someone cannot walk."
+    "text": "Two dangers change the order: a fire, and a carbon monoxide alarm. Get to safety or fresh air first, then call 911. If you can't get out, call right away, and say exactly where you are. Class 9 covers how to plan this when someone cannot walk."
    },
    "show": {
     "kind": "quote",
-    "text": "Fire: get to safety, then call 911."
+    "text": "Fire, or a carbon monoxide alarm: get to safety, then call 911. Can't get out? Call right away."
    },
    "cite": [
-    "s14"
+    "s14",
+    "s18",
+    "s19"
    ],
    "move": "slide-in-left"
   },

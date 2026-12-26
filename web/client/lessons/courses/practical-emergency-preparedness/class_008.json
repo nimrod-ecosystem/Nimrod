@@ -146,6 +146,14 @@
    "date": "undated page",
    "link": "https://www.ul.com/thecodeauthority/knowledge/carbon-monoxide-alarm-codes",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s18",
+   "title": "Carbon Monoxide Information Center",
+   "publisher": "US Consumer Product Safety Commission",
+   "date": "undated",
+   "link": "https://www.cpsc.gov/Safety-Education/Safety-Education-Centers/Carbon-Monoxide-Information-Center",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -319,11 +327,11 @@
   {
    "say": {
     "who": "B",
-    "text": "If it stays silent, change the battery. If the alarm is over ten years old, replace the whole alarm."
+    "text": "If it stays silent, change the battery, and test it again. Still silent? Replace the whole alarm. Do the same if it is over ten years old."
    },
    "show": {
     "kind": "list",
-    "text": "No sound? New battery.\nOver 10 years old? New alarm."
+    "text": "No sound? New battery, and test again.\nStill silent, or over 10 years old? New alarm."
    },
    "cite": [
     "s2"
@@ -550,7 +558,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Some alarms do both jobs, smoke and CO. Check the label on yours so you know which one you have. A combination alarm may need replacing sooner, at 7 to 10 years."
+    "text": "Some alarms do both jobs, smoke and CO. Check the label on yours, so you know which one you have, and when to replace it."
    },
    "show": {
     "kind": "key_word",
@@ -564,7 +572,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Test CO alarms monthly too. Newer ones give an end-of-life signal. The CDC says to replace a CO alarm every 5 years, and NFPA says to follow the maker's instructions."
+    "text": "Test CO alarms monthly too. They wear out at different ages, and some last only about five years. Newer ones give an end-of-life signal. Follow the maker's date on the label. If you can't find a date, the CDC's rule is every 5 years."
    },
    "show": {
     "kind": "chart",
@@ -611,7 +619,21 @@
   {
    "say": {
     "who": "B",
-    "text": "Everyone counts, including someone who cannot call out or walk. Plan ahead who moves them and how. Class 9 covers that."
+    "text": "What if someone can't be moved, or you can't move yourself? Call 911 right away. Say the carbon monoxide alarm is sounding, and that someone can't get out. Open a window or door, if you can reach one."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Can't get out? | Call 911 right away | Say someone can't get out | Open a window or door if you can"
+   },
+   "cite": [
+    "s3"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Everyone counts, including someone who cannot call out or walk. So plan ahead who moves each person, and how. Class 9 shows how to make that plan for a fire, and the same plan works here."
    },
    "show": {
     "kind": "quote",

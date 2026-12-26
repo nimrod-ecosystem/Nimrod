@@ -154,6 +154,30 @@
    "date": "undated (file path shows 2020-04)",
    "link": "https://www.ready.gov/sites/default/files/2020-04/older-americans_printer-friendly.pdf",
    "read": "2026-11-03"
+  },
+  {
+   "id": "s19",
+   "title": "Safety Guidelines: Floodwater",
+   "publisher": "Centers for Disease Control and Prevention (CDC)",
+   "date": "2026-08-24",
+   "link": "https://www.cdc.gov/floods/safety/floodwater-after-a-disaster-or-emergency-safety.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "s20",
+   "title": "What to Do After the Flood (EPA 816-F-05-021)",
+   "publisher": "US Environmental Protection Agency (EPA)",
+   "date": "August 2005, updated October 2024",
+   "link": "https://www.epa.gov/sites/default/files/2015-05/documents/epa816f05021.pdf",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "s21",
+   "title": "Carbon Monoxide (CO) Poisoning Basics",
+   "publisher": "Centers for Disease Control and Prevention (CDC)",
+   "date": "2026-10-26",
+   "link": "https://www.cdc.gov/carbon-monoxide/about/index.html",
+   "read": "2026-12-25"
   }
  ],
  "beats": [
@@ -789,6 +813,35 @@
     ],
     "why": "Days of supply shows which need is most urgent. A plan is meant to be changed when facts change."
    }
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Two real warnings. Flood water may contain sewage, so don't drink or wash with water from a flooded well until it's disinfected and tested."
+   },
+   "show": {
+    "kind": "key_word",
+    "text": "Flooded well: don't drink or wash with it until it's disinfected and tested"
+   },
+   "cite": [
+    "s19",
+    "s20"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "And in a cold snap, never burn charcoal or use a camp stove indoors. They give off carbon monoxide, a gas you can't see or smell, and it can kill."
+   },
+   "show": {
+    "kind": "key_word",
+    "text": "Never burn charcoal or use a camp stove indoors"
+   },
+   "cite": [
+    "s21"
+   ],
+   "move": "fade"
   },
   {
    "say": {

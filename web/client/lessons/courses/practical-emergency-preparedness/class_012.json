@@ -202,6 +202,14 @@
    "date": "January 2026",
    "link": "https://www.ready.gov/sites/default/files/2026-01/ready-gov_winter-storm-partners-toolkit.pdf",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s27",
+   "title": "Power Outages",
+   "publisher": "Ready.gov",
+   "date": "undated",
+   "link": "https://www.ready.gov/power-outages",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -382,17 +390,31 @@
   {
    "say": {
     "who": "B",
-    "text": "The second heating danger is carbon monoxide, or CO. It is an odorless, colorless gas that can make people suddenly ill or kill them. It comes from burning fuel, such as generators, gas stoves, lanterns, charcoal and wood. Never ignore a CO alarm."
+    "text": "The second heating danger is carbon monoxide, or CO. It's a gas with no smell and no color, and it can make people suddenly ill, or kill. It comes from burning fuel, like gas, charcoal, or wood. If a CO alarm sounds, get to fresh air and call 911."
    },
    "show": {
     "kind": "key_word",
-    "text": "CO: no color, no smell"
+    "text": "CO: no color, no smell | Alarm? Fresh air, and call 911"
    },
    "cite": [
     "s4",
     "s22"
    ],
    "move": "fade"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "So never use a generator, a grill, charcoal, or a camp stove indoors, even to stay warm. They belong outdoors, at least 20 feet from any window or door. And don't heat your home with a gas stove or oven."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Outdoors only: generator, grill, charcoal, camp stove | At least 20 feet from windows and doors | Never heat a home with a gas stove or oven"
+   },
+   "cite": [
+    "s27"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -464,11 +486,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Warning signs in adults: shivering, exhaustion, confusion, fumbling hands, memory loss, slurred speech and drowsiness. Shivering may stop as it gets worse. If you see signs, take the temperature. Below 95°F is an emergency."
+    "text": "Warning signs in adults: shivering, exhaustion, confusion, fumbling hands, memory loss, slurred speech, and drowsiness. Shivering may stop as it gets worse. If someone cold shows these signs, call 911. Don't wait to find a thermometer. A temperature below 95 is an emergency."
    },
    "show": {
     "kind": "list",
-    "text": "Shivering | Exhaustion | Confusion | Fumbling hands | Memory loss | Slurred speech | Drowsiness"
+    "text": "Shivering | Exhaustion | Confusion | Fumbling hands | Memory loss | Slurred speech | Drowsiness | Cold, with these signs: call 911"
    },
    "cite": [
     "s9",
@@ -484,8 +506,22 @@
      "Give a warm alcoholic drink and let him sleep.",
      "It only counts as an emergency below 80°F."
     ],
-    "why": "The CDC says a temperature below 95°F is an emergency. Call 911 and do what the call-taker tells you."
+    "why": "The CDC says a temperature below 95°F is an emergency. Call 911, and do what the call-taker tells you. Never give alcohol to someone who is dangerously cold."
    }
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "While you wait, move them somewhere warm if you can. Take off wet clothes. Warm the chest, neck, and head first, with dry blankets. No alcohol. And give no drinks to someone who can't wake up, or can't swallow safely."
+   },
+   "show": {
+    "kind": "list",
+    "text": "While you wait: | Somewhere warm, wet clothes off | Dry blankets: chest, neck, and head | No alcohol | No drinks if they can't wake up"
+   },
+   "cite": [
+    "s9"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {

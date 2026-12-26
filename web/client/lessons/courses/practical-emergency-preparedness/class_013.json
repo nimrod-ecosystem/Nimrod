@@ -138,6 +138,14 @@
    "date": "n.d.",
    "link": "https://www.ready.gov/kids/disaster-facts/extreme-heat",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s17",
+   "title": "Heat-related Illnesses",
+   "publisher": "National Institute for Occupational Safety and Health (NIOSH), CDC",
+   "date": "2026-03-03",
+   "link": "https://www.cdc.gov/niosh/heat-stress/about/illnesses.html",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -298,16 +306,30 @@
   {
    "say": {
     "who": "A",
-    "text": "Next, the warning signs. Heat exhaustion and heat stroke look different, and the CDC lists both."
+    "text": "Next, the warning signs. Heat exhaustion comes first. The signs are heavy sweating, cold, pale, clammy skin, and feeling tired, dizzy, or sick to the stomach."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Heat exhaustion: heavy sweating; cold, pale, clammy skin; fast, weak pulse; nausea or vomiting; cramps; tiredness; dizziness; headache; fainting. || Heat stroke: body temperature 103°F or higher; hot, red, dry or damp skin; fast, strong pulse; headache; dizziness; nausea; confusion; passing out."
+    "text": "Heat exhaustion: | Heavy sweating | Cold, pale, clammy skin | Fast, weak pulse | Tired, dizzy, headache | Nausea, cramps, or fainting"
    },
    "cite": [
     "s3"
    ],
    "move": "slide-in-left"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Heat stroke is the emergency. The signs are confusion, passing out, a temperature of 103 or higher, or hot, red skin. The skin may be dry or damp. Heat stroke means call 911. And if you can't tell which it is, call."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Heat stroke: call 911 | Confusion | Passing out | 103°F or higher | Hot, red skin, dry or damp | Fast, strong pulse"
+   },
+   "cite": [
+    "s3"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -350,15 +372,16 @@
   {
    "say": {
     "who": "B",
-    "text": "Fluids matter too. The Red Cross says to avoid sugary, caffeinated and alcoholic drinks. If a person is on a fluid-restricted diet or takes diuretics, ask their doctor first. Ask the doctors about swallowing safety too."
+    "text": "Fluids matter too. Drink water often on hot days, and skip alcohol. But some people have to be careful. If a doctor limits your fluids, or you take water pills, or have trouble swallowing, ask that doctor now how much is right for you."
    },
    "show": {
     "kind": "key_word",
-    "text": "Fluids: ask the doctor first if restricted"
+    "text": "Hot day: drink water often | Limited fluids, water pills, or trouble swallowing: ask the doctor now"
    },
    "cite": [
     "s9",
-    "s13"
+    "s13",
+    "s4"
    ],
    "move": "fade",
    "ask": {
@@ -415,7 +438,7 @@
   {
    "say": {
     "who": "A",
-    "text": "What about fans? Ready.gov says fans create air flow and a false sense of comfort, but do not reduce body temperature. Do not rely on a fan as your main cooling."
+    "text": "What about fans? Ready.gov says fans create air flow and a false sense of comfort, but do not reduce body temperature. In a room in the mid-90s or hotter, a fan will not prevent heat illness. So do not rely on it as your main cooling."
    },
    "show": {
     "kind": "key_word",
@@ -481,20 +504,21 @@
   {
    "say": {
     "who": "B",
-    "text": "While you wait for help, cool the person down. For heat stroke, the CDC says to move them to a cooler place, and to lower their temperature with cool cloths or a cool bath. Do not give them anything to drink. If the call-taker tells you something different, follow the call-taker."
+    "text": "While you wait for help, stay with them, and cool them down. Move them somewhere cooler, if you safely can. Put cool, wet cloths on the head, neck, armpits, and groin. Give them nothing to drink. If the call-taker tells you something different, follow the call-taker."
    },
    "show": {
     "kind": "list",
-    "text": "Call 911 first | Move them to a cooler place | Cool cloths or a cool bath | Nothing to drink | Follow the call-taker"
+    "text": "Call 911 first | Stay with them | Somewhere cooler, if you safely can | Cool, wet cloths: head, neck, armpits, groin | Nothing to drink | Follow the call-taker"
    },
    "cite": [
     "s3",
-    "s11"
+    "s11",
+    "s4"
    ],
    "move": "light-in-turn",
    "ask": {
-    "q": "You have called 911 for heat stroke. What does the CDC say to do while you wait?",
-    "right": "Move the person somewhere cooler, cool them with cloths or a bath, and give nothing to drink.",
+    "q": "You have called 911 for heat stroke. What do you do while you wait?",
+    "right": "Move the person somewhere cooler, put cool, wet cloths on them, and give nothing to drink.",
     "wrong": [
      "Give them a big glass of water.",
      "Leave them where they are until help arrives.",
@@ -506,15 +530,16 @@
   {
    "say": {
     "who": "A",
-    "text": "For heat exhaustion signs, the CDC says to move to a cool place and loosen clothing. Use cool, wet cloths. Get medical help if there is vomiting, if it gets worse, or if it lasts over an hour."
+    "text": "Heat exhaustion is different. Move to a cool place, loosen clothing, and use cool, wet cloths. If they're fully awake and can swallow safely, small sips of water help. Get medical help if they vomit, get worse, or aren't better in an hour."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Heat exhaustion: move somewhere cool, loosen clothes, cool wet cloths. Get medical help if vomiting, worse, or over 1 hour. || Heat stroke: call 911 right away, then cool them down. Nothing to drink."
+    "text": "Heat exhaustion: somewhere cool, loosen clothes, cool wet cloths, sips of water if fully awake. Get medical help if vomiting, worse, or over 1 hour. || Heat stroke: call 911 right away, then cool them down. Nothing to drink."
    },
    "cite": [
     "s3",
-    "s4"
+    "s4",
+    "s17"
    ],
    "move": "slide-in-left"
   },

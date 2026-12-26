@@ -154,6 +154,14 @@
    "date": "undated on page",
    "link": "https://medlineplus.gov/ency/article/000049.htm",
    "read": "2026-12-24"
+  },
+  {
+   "id": "s19",
+   "title": "Abdominal thrusts",
+   "publisher": "MedlinePlus",
+   "date": "undated",
+   "link": "https://medlineplus.gov/ency/article/000047.htm",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -318,19 +326,20 @@
   {
    "say": {
     "who": "A",
-    "text": "Now the steps courses teach for an adult who cannot cough, speak or breathe. Step one: stand to the side and slightly behind. Give five back blows between the shoulder blades."
+    "text": "Now the steps courses teach for an adult who cannot cough, speak, or breathe. Step one: stand to the side and slightly behind. Bend the person forward, with one arm around their chest to hold them. Give five firm back blows between the shoulder blades."
    },
    "show": {
     "kind": "objects",
     "object": "hand",
     "count": 5,
     "layout": "row",
-    "text": "5 back blows"
+    "text": "Bend them forward, hold them up | 5 back blows"
    },
    "cite": [
     "s1",
     "s5",
-    "s17"
+    "s17",
+    "s18"
    ],
    "move": "count-in"
   },
@@ -446,7 +455,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Babies are different. Courses teach face-down along your forearm, head lower than the body, with five firm back blows. Then turn the baby face-up, head still lower than the body, for five chest thrusts. Keep alternating until the baby can cough or cry, or becomes unresponsive. Never abdominal thrusts."
+    "text": "For babies, courses teach holding them face-down along your forearm, head lower than the body, with five firm back blows. Then turn the baby face-up, head still lower, for five chest thrusts. Keep alternating until the baby can cough or cry, or becomes unresponsive. Never give a baby abdominal thrusts."
    },
    "show": {
     "kind": "two_columns",
@@ -458,30 +467,45 @@
    ],
    "move": "light-in-turn",
    "ask": {
-    "q": "Which of these is NOT taught for a choking baby?",
-    "right": "Abdominal thrusts",
+    "q": "A baby is choking and can't cough or cry. What do courses teach?",
+    "right": "Five back blows, then five chest thrusts, and repeat.",
     "wrong": [
-     "Back blows",
-     "Chest thrusts",
-     "Keeping the head lower than the body"
+     "The same abdominal thrusts as for an adult.",
+     "A small sip of water.",
+     "Wait and see if it passes."
     ],
-    "why": "The AHA and the Red Cross both say abdominal thrusts are not used on infants. Babies get back blows and chest thrusts."
+    "why": "Babies get back blows and chest thrusts. The AHA and the Red Cross both say abdominal thrusts are not used on babies. Waiting costs time that a baby who can't breathe doesn't have."
    }
   },
   {
    "say": {
     "who": "A",
-    "text": "What if the person becomes unresponsive? Courses teach you to lower them to a firm, flat surface. Then you start CPR, beginning with compressions. The call-taker will guide you."
+    "text": "What if the person becomes unresponsive? Make sure 911 has been called. If not, call now, on speaker. Lower them to a firm, flat surface, and start CPR, beginning with compressions, which are pushes on the chest. The call-taker will guide you."
    },
    "show": {
     "kind": "key_word",
-    "text": "Unresponsive: start CPR"
+    "text": "Unresponsive: 911, then CPR"
    },
    "cite": [
     "s1",
-    "s4"
+    "s4",
+    "s18"
    ],
    "move": "title-rise"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "What if you are choking, and you're alone? Call 911 even if you can't speak, and leave the line open. MedlinePlus says abdominal thrusts can be done on yourself. So ask your doctor or a first-aid instructor now what would work for your own body."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Choking and alone: | Call 911, and leave the line open | Ask now what would work for your own body"
+   },
+   "cite": [
+    "s19"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {

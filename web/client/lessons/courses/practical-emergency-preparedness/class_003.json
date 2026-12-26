@@ -138,6 +138,14 @@
    "date": "undated",
    "link": "https://www.fransis.ai/articles/text-to-911-availability-by-state",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s17",
+   "title": "How to use 9-1-1",
+   "publisher": "City of Eugene, Oregon",
+   "date": "undated",
+   "link": "https://www.eugene-or.gov/578/How-to-use-9-1-1",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -318,11 +326,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Then say what is wrong and what help you need: police, fire or ambulance. Here is an example only. Notice the place comes first, and the words are plain."
+    "text": "Then say what is wrong and what help you need: police, fire, or ambulance. Here is an example only. 123 Maple Street, Apartment 4, Springfield. My sister is very hard to wake. Need ambulance. Notice the place comes first, and the words are plain."
    },
    "show": {
     "kind": "quote",
-    "text": "Example only: 123 Maple Street, Apartment 4, Springfield. Smoke in the kitchen. Need fire department."
+    "text": "Example only: 123 Maple Street, Apartment 4, Springfield. My sister is very hard to wake. Need ambulance."
    },
    "cite": [
     "s4"
@@ -379,14 +387,14 @@
    ],
    "move": "light-in-turn",
    "ask": {
-    "q": "You want to show the smoke. What do you do?",
+    "q": "You are safely outside, and you want to show the smoke. What do you do?",
     "right": "Describe it in words in your text, and send nothing else.",
     "wrong": [
      "Send a photo to 911.",
      "Send a video to 911 and to your family.",
      "Add 911 to a group chat."
     ],
-    "why": "Photos and videos cannot be received by 911 call centers, and 911 cannot be part of a group text."
+    "why": "Photos and videos cannot be received by 911 call centers, and 911 cannot be part of a group text. In a fire, get out first, and text from outside."
    }
   },
   {
@@ -444,15 +452,29 @@
   {
    "say": {
     "who": "A",
-    "text": "So what next? Make a voice call if you can. If you are deaf, hard of hearing or have a speech disability, use a TTY or relay service if possible. TTY users should call 911 directly, not via 711."
+    "text": "So what then? Make a voice call if you can. If you are deaf, hard of hearing, or have a speech disability, you can use a TTY, a phone you type on, and dial 911 yourself. Or use a relay service, where a person passes your message along."
    },
    "show": {
     "kind": "list",
-    "text": "Voice call to 911 if you can | TTY or relay service if possible | TTY users: call 911 directly, not 711"
+    "text": "Voice call to 911 if you can | With a TTY: dial 911 yourself | Or a relay service"
    },
    "cite": [
     "s1",
     "s10"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "No TTY, and no relay? Call 911 from any phone, and leave the line open, even if you can't speak. What happens next varies by place. So ask your local 911 center now what they would do."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Can't speak? Call 911 anyway | Leave the line open | Ask your 911 center now what they would do"
+   },
+   "cite": [
+    "s17"
    ],
    "move": "light-in-turn"
   },

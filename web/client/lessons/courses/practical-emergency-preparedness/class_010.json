@@ -154,6 +154,22 @@
    "date": "2024-01-09",
    "link": "https://www.cnn.com/2024/01/09/health/how-to-use-a-generator-power-outage-wellness",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s19",
+   "title": "Information Regarding Insulin Storage and Switching Between Products in an Emergency",
+   "publisher": "US Food and Drug Administration (FDA)",
+   "date": "undated",
+   "link": "https://www.fda.gov/drugs/emergency-preparedness-drugs/information-regarding-insulin-storage-and-switching-between-products-emergency",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s20",
+   "title": "Oxygen safety",
+   "publisher": "MedlinePlus",
+   "date": "undated",
+   "link": "https://medlineplus.gov/ency/patientinstructions/000049.htm",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -434,6 +450,20 @@
   },
   {
    "say": {
+    "who": "A",
+    "text": "With oxygen in the home, that matters even more. MedlinePlus says no one should smoke in a room where oxygen is in use. Keep oxygen at least 6 feet from candles, wood stoves, and fireplaces. And ask your oxygen supplier what else to do."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Oxygen in use: | No smoking in the room | At least 6 feet from candles, wood stoves, and fireplaces"
+   },
+   "cite": [
+    "s20"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
     "who": "B",
     "text": "A generator burns fuel, and that makes carbon monoxide, or CO. You cannot see or smell it, and it can make people ill or kill them."
    },
@@ -475,7 +505,7 @@
   {
    "say": {
     "who": "B",
-    "text": "A person who cannot speak may not be able to tell you they feel unwell. That is why the CO alarm matters. We covered alarms in class 8. If one sounds, get everyone outside and call 911."
+    "text": "A person who cannot speak may not be able to tell you they feel unwell. That is why the CO alarm matters. If one sounds, get everyone to fresh air and call 911. If someone can't be moved, call 911 at once and say so."
    },
    "show": {
     "kind": "key_word",
@@ -533,6 +563,18 @@
   {
    "say": {
     "who": "B",
+    "text": "If a breathing machine stops, or its battery is running low and there's no other power, call 911 right away. Don't wait for the lights to come back. Say that someone depends on a breathing machine."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Breathing machine stopped, or battery running low? | Call 911 right away | Don't wait for the power"
+   },
+   "cite": [],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
     "text": "For a downed line, stay well away, call 911 first, then the utility. If you do call 911, remember class 1: address first, stay on the line, follow instructions."
    },
    "show": {
@@ -545,12 +587,12 @@
    ],
    "move": "fade",
    "ask": {
-    "q": "Your whole street is dark and no one is in danger. A power line is NOT down. Who do you call to report it?",
+    "q": "Your whole street is dark. Everyone is safe, and all the power lines are still up. Who do you call to report it?",
     "right": "The electric company.",
     "wrong": [
-     "911, always.",
+     "911.",
      "The fire department's front desk.",
-     "No one, ever."
+     "No one."
     ],
     "why": "A plain outage is reported to the utility. A downed line or someone in danger is a 911 call."
    }
@@ -595,18 +637,19 @@
    },
    "cite": [
     "s5",
-    "s1"
+    "s1",
+    "s19"
    ],
    "move": "light-in-turn",
    "ask": {
     "q": "A medicine that should be kept cold has gotten warm in a power cut. What is the best first step?",
     "right": "Check its storage instructions, then ask a pharmacist, health care provider or the manufacturer.",
     "wrong": [
-     "Guess and use it anyway.",
-     "Put it in the freezer to be safe.",
+     "Guess, and use it anyway.",
+     "Freeze it, and use it later.",
      "Ask a neighbor what they would do."
     ],
-    "why": "FDA says to check the instructions or contact a pharmacist, provider or manufacturer to find out if it can still be used."
+    "why": "Warm medicine may be weaker, and the FDA says not to use insulin that has been frozen. So ask a pharmacist right away. If you need it to stay alive, as with insulin, don't just stop taking it. Ask at once what to do."
    }
   },
   {
@@ -627,7 +670,7 @@
   {
    "say": {
     "who": "A",
-    "text": "To recap: list what needs power, find the real battery times, register with the electric company, plan safe backup, and know 911 from the utility. Plan for cold medicines too. Next time: the go-bag."
+    "text": "To recap: list what needs power, find the real battery times, register with the electric company, and plan safe backup. If a breathing machine stops, call 911. For a plain outage, call the electric company. Plan for cold medicines too. Next time: the go-bag."
    },
    "show": {
     "kind": "list",

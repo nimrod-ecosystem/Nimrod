@@ -170,6 +170,14 @@
    "date": "n.d.",
    "link": "https://www.ready.gov/kids/make-a-plan",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s21",
+   "title": "Power Outages",
+   "publisher": "Ready.gov",
+   "date": "undated",
+   "link": "https://www.ready.gov/power-outages",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -311,11 +319,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Next, alarms and drills. Test smoke alarms at least once a month. Practice your escape plan at least twice a year."
+    "text": "Next, alarms and drills. Test smoke alarms and carbon monoxide alarms at least once a month. Replace smoke alarms every 10 years, and carbon monoxide alarms by the date on the label. Practice your escape plan at least twice a year."
    },
    "show": {
     "kind": "list",
-    "text": "Test smoke alarms monthly; Replace them every 10 years; Practice the escape plan twice a year, including for someone who cannot walk"
+    "text": "Test smoke and carbon monoxide alarms monthly; Replace smoke alarms every 10 years; Replace carbon monoxide alarms by the date on the label; Practice the escape plan twice a year, including for someone who cannot walk"
    },
    "cite": [
     "s6",
@@ -336,14 +344,15 @@
   {
    "say": {
     "who": "A",
-    "text": "Group three is power. If someone uses electric medical equipment, plan for a power cut before it happens."
+    "text": "Group three is power. If someone uses electric medical equipment, plan for a power outage before it happens. And if you own a generator, run it outdoors only, at least 20 feet from windows and doors."
    },
    "show": {
     "kind": "list",
     "text": "Make an emergency power plan; Check if the device can run on batteries or a generator; Tell the fire department and the power and water companies"
    },
    "cite": [
-    "s12"
+    "s12",
+    "s21"
    ],
    "move": "light-in-turn"
   },
