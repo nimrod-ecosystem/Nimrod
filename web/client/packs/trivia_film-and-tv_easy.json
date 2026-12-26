@@ -1089,7 +1089,7 @@
    "ai_written": true
   },
   {
-   "question": "For which film did Julie Andrews win the Best Actress Oscar?",
+   "question": "For which film did Julie Andrews win the Best Actress Academy Award?",
    "answers": [
     "Mary Poppins",
     "The Sound of Music",
@@ -1131,9 +1131,9 @@
     "Cookie Monster",
     "Bert",
     "Elmo",
-    "Oscar"
+    "Oscar the Grouch"
    ],
-   "correct": "Oscar",
+   "correct": "Oscar the Grouch",
    "difficulty": "easy",
    "category": "Film and TV",
    "explain": "Big Bird, by contrast, has a nest. Versions of the show have reached children in more than 150 countries.",
