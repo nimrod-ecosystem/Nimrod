@@ -24,7 +24,7 @@ import { createBus } from '../bus.js';
 import { createProfilesClient } from '../profile.js';
 import { mountKiosk } from '../kiosk.js';
 import { createState } from '../state.js';
-import { isBarSwipeAway, BAR_SWIPE_MS } from '../bar_toggle.js';
+import { isBarSwipeAway, isBarSwipeBack, BAR_SWIPE_MS } from '../bar_toggle.js';
 import { barGroups } from '../transport_bar.js';
 
 const out = document.getElementById('results');
@@ -51,6 +51,10 @@ try {
     !isBarSwipeAway(F(100, 300, 0, -90), F(180, 300, 0, -90), 200) && !isBarSwipeAway(F(100, 300, 90, 60), F(180, 300, 90, 60), 200)
     && !isBarSwipeAway(F(100, 300, 0, 90), F(180, 300, 0, 2), 200) && !isBarSwipeAway(F(100, 300, 0, 60), F(100, 200, 0, 170), 200)
     && !isBarSwipeAway(F(100, 300, 0, 90), F(180, 300, 0, 90), BAR_SWIPE_MS + 1));
+  check('*** two fingers up brings it back: the same gesture the other way, and neither is the other ***',
+    isBarSwipeBack(F(100, 400, 4, -90), F(180, 410, 0, -95), 200) && !isBarSwipeBack(F(100, 300, 4, 90), F(180, 310, 0, 95), 200)
+    && !isBarSwipeBack(F(100, 300, 0, -90), F(180, 300, 0, -2), 200) && !isBarSwipeBack(F(100, 300, 0, -60), F(100, 500, 0, -170), 200)
+    && !isBarSwipeBack(F(100, 300, 0, -90), F(180, 300, 0, -90), BAR_SWIPE_MS + 1) && !isBarSwipeBack(null, F(1, 1, 0, -90), 100));
   check('...and never throws without both fingers', !isBarSwipeAway(null, F(1, 1, 0, 90), 100) && !isBarSwipeAway(F(1, 1, 0, 90), undefined, 100));
 
   const open = async (types, { layout = null, full = () => null, width = 0 } = {}) => {
