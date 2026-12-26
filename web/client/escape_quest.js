@@ -12,6 +12,7 @@
 //                `short` and `tag` ('below', 'left', 'right') are for names shown all the time: fewer letters, and where they stand
 //     items:   { id: { label, say } }                                               carried
 //     puzzles: { id: { kind, inputs: [{ id, label, faces }], ..., clue?, then: effects } }
+//     (`clue` is the note, or notes, that give it away: nobody is asked to guess, and the test holds a room to that)
 //     notes:   { id: { title, text } }                                              what has been noticed, kept
 //     goals:   [{ id, until: cond, after?: [cond], at?: ['<view>'], hints: [text, clearer, the answer] }]
 //   }
@@ -186,7 +187,7 @@ export function questProblems(room) {
   }
   for (const [k, p] of Object.entries(puzzles)) {
     if (!Object.hasOwn(KINDS, p.kind) || !Array.isArray(p.inputs) || !p.inputs.length || KINDS[p.kind].bad(p)) { say(`puzzle ${k} cannot be solved as written`); continue; }
-    if (p.clue && !has(room.notes, p.clue)) say(`puzzle ${k}: there is no note ${p.clue}`);
+    for (const c of list(p.clue)) if (!has(room.notes, c)) say(`puzzle ${k}: there is no note ${c}`);
     for (const i of p.inputs) if (!things.some((t) => list(t.taps).some((r) => r.turn === `${k}.${i.id}`))) say(`puzzle ${k}: nothing turns ${i.id}`);
   }
   for (const g of list(room.goals)) { cond(g.until, `goal ${g.id}`); for (const c of list(g.after)) cond(c, `goal ${g.id}`); if (list(g.hints).length < 2) say(`goal ${g.id} has too few hints`); }
@@ -330,7 +331,7 @@ export function solveRoom(room, rand = Math.random, { limit = 4000 } = {}) {
           if (!rule) continue;
           if (rule.turn) {
             const pk = rule.turn.split('.')[0], p = room.puzzles[pk];
-            if (go.solved.includes(pk) || (p.clue && !go.notes.includes(p.clue))) continue;
+            if (go.solved.includes(pk) || !list(p.clue).every((c) => go.notes.includes(c))) continue;
             const k = KINDS[p.kind].moves(p, go.deal[pk], go.state[pk]);
             if (k === null || p.inputs[k].id !== rule.turn.split('.')[1]) continue;
             go.held = ''; moved = true;

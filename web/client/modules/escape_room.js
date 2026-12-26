@@ -5,6 +5,8 @@
 // A FULL ROOM (escape_rooms.js FULL_ROOMS) is played by ../escape_play3d.js inside this panel: a place in 3D, many puzzles that
 // lead into each other, things to carry, a notebook, hints. This file keeps what both kinds share: Start, pausing, the ring,
 // sounds, settings, and keeping your place (state `kept`, one game a room).
+// ONE I MADE (`room: 'mine'`): the room chosen in the Escape room maker (../escape_mine.js). With none there, the first ready-made
+// room opens instead and says so, so a panel set to it is not left empty.
 //   * CLICK OR TAP A STATUE and it turns. That is the whole game for most people, and nothing moves by itself (Mike,
 //     2026-12-25: scanning stays off unless it is on in the person's own settings).
 //   * WHEN THEIR SETTINGS SAY STEP THROUGH (`ctx.chooseMode`, "How you choose things"), one press is enough: a ring moves
@@ -23,7 +25,8 @@ import { autostartFields, startOrWait, createPlayWatch, START_VOICE, START_LINES
   ensureStartStyle, startOverlayHtml } from '../game_start.js';
 import { createControlWalk } from '../control_walk.js';
 import { startPuzzle, turnBy, facing, isRight, rightCount, inputOf } from '../puzzle.js';
-import { ROOMS, roomById, FULL_ROOMS, fullRoom } from '../escape_rooms.js';
+import { ROOMS, roomById, FULL_ROOMS, fullRoom, MINE } from '../escape_rooms.js';
+import { SHARED_KEY, roomToPlay } from '../escape_mine.js';
 
 export const GAME = 'escape_room';
 export const TITLE = 'Escape room';
@@ -51,7 +54,7 @@ export const DEFAULTS = Object.freeze({
 });
 const SETTINGS = [
   { key: 'room', label: 'Which room', kind: 'choice', default: DEFAULTS.room, level: 'essential',
-    options: [...FULL_ROOMS, ...ROOMS].map((r) => ({ value: r.id, label: r.title })) },
+    options: [...[...FULL_ROOMS, ...ROOMS].map((r) => ({ value: r.id, label: r.title })), { value: MINE, label: 'One I made, in the Escape room maker' }] },
   { key: 'names', label: 'Names on the things you can press', kind: 'choice', default: DEFAULTS.names, level: 'standard',
     options: [{ value: 'pointed', label: 'When you point at one' }, { value: 'always', label: 'All the time' }] },
   { key: 'easyUse', label: 'Using what you carry', default: DEFAULTS.easyUse, level: 'standard',
@@ -165,6 +168,7 @@ registerModule(
     let phase = 'waiting';                       // waiting (for Start) | on | paused | resting
     let hidden = false, dead = false, armed = false, line = '', passes = 0, turns = 0, hinted = false;
     let ringAt = 0, pressAt = 0, openedAt = 0, timer = null;
+    let own = null, note = '';                     // the row of rooms the person made; why another room was opened
     let three = null, opening = 0, happened = [];  // the full room being played, if that is what this is
     let root = null, cell = null, floor = null, say = null, startEl = null, walk = null, tones = null;
     const puzzle = () => room.puzzles[at];
@@ -172,7 +176,16 @@ registerModule(
     const stepping = () => {
       try { return chooseModeOf(typeof ctx.chooseMode === 'function' ? ctx.chooseMode() : ctx.chooseMode) === 'step'; } catch { return false; }
     };
-    const full = () => !!fullRoom(cfg.room);
+    const full = () => cfg.room === MINE || !!fullRoom(cfg.room);
+    /** The full room to open: { id, load }. One the person made, or a ready-made one. */
+    function toOpen() {
+      note = '';
+      if (cfg.room !== MINE) return fullRoom(cfg.room);
+      const d = roomToPlay(own?.get?.() || {});
+      if (d) return { id: d.id, stamp: d.updated, load: async () => ({ default: (await import('../rooms3d/made.js')).packOf(d) }) };
+      note = 'You have not made a room that can be finished yet, so this is one of ours. ';
+      return FULL_ROOMS[0];
+    }
     const over = () => (full() ? !!three?.over() : go.solved);
     const lightFirst = () => walk?.light((three && three.first()) || walk.stops()[0]);
 
@@ -240,6 +253,7 @@ registerModule(
     /** A press in a full room. */
     function pressFull(q, d = 1) {
       if (!three || (three.over() && now() - openedAt < OPEN_HOLD_MS)) return;
+      note = '';
       const was = three.over();
       happened = [];
       three.press(q, d);
@@ -247,17 +261,21 @@ registerModule(
       if (!was && three.over()) openedAt = now();
       sound(LOUDEST.find((e) => happened.includes(e)));
     }
+    // One place is kept for the rooms somebody made, whichever it is: a game kept from another one does not fit and is not used.
+    const slotOf = (id) => (fullRoom(id) ? id : MINE);
+    let openedRoom = '';
     async function openFull() {
-      const mine = ++opening, { id, load } = fullRoom(cfg.room);
+      const mine = ++opening, { id, load, stamp = 0 } = toOpen();
+      openedRoom = `${id} ${stamp}`;
       closeFull();
       try {
         const [{ createPlay3d }, { default: pack }] = await Promise.all([import('../escape_play3d.js'), load()]);
         if (dead || mine !== opening) return;
         const host = Object.assign(mount.ownerDocument.createElement('div'), { className: 'er-three' });
         cell.append(host);
-        three = createPlay3d({ mount: host, pack, rand, saved: state?.get?.()?.kept?.[id] || null, heard: (e) => happened.push(e),
+        three = createPlay3d({ mount: host, pack, rand, saved: state?.get?.()?.kept?.[slotOf(id)] || null, heard: (e) => happened.push(e),
           options: () => ({ easy: cfg.easyUse, names: cfg.names, still: still() }), settled: () => relight(),
-          keep: (g) => state?.set?.({ kept: { ...state.get?.()?.kept, [id]: g } }) });
+          keep: (g) => state?.set?.({ kept: { ...state.get?.()?.kept, [slotOf(id)]: g } }) });
         walk?.destroy();
         walk = createControlWalk(host, { selector: 'button', follow: false });
         relight();
@@ -360,7 +378,7 @@ registerModule(
       root.dataset.on = phase === 'on' && !over() ? '1' : '0';
       if (full()) {
         root.dataset.dim = phase === 'paused' ? '1' : '0'; root.dataset.open = over() ? '1' : '0';
-        const words = { waiting: START_LINES.still, paused: 'Paused. Press to go on.' }[phase] || (three ? three.line() : line || 'Opening the room.');
+        const words = { waiting: START_LINES.still, paused: 'Paused. Press to go on.' }[phase] || (three ? note + three.line() : line || 'Opening the room.');
         if (say.textContent !== words) say.textContent = words;
         return;
       }
@@ -392,7 +410,7 @@ registerModule(
       cfg = next;
       if (other) {
         at = 0;
-        if (full()) { room = { id: cfg.room, title: fullRoom(cfg.room).title, puzzles: [] }; go = null; line = ''; openFull(); } else {
+        if (full()) { room = { id: cfg.room, title: fullRoom(cfg.room)?.title || 'One I made', puzzles: [] }; go = null; line = ''; openFull(); } else {
           opening += 1; closeFull(); room = roomById(cfg.room); fresh();
           walk = createControlWalk(floor, { selector: '[data-st]', follow: false });
         }
@@ -410,7 +428,10 @@ registerModule(
         [root, cell, floor, say, startEl] = ['.er', '.er-cell', '.er-floor', '.er-say', '[data-start-host]'].map((s) => mount.querySelector(s));
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext } : {}) });
+        try { own = ctx.makeState?.(SHARED_KEY) || null; } catch { own = null; }
         readSettings(state?.get?.());
+        // The room was changed in the maker, or the row came late: open it as it is now, unless somebody is in the middle of one.
+        own?.subscribe?.((r) => { if (dead || cfg.room !== MINE || three?.game().presses) return; const d = roomToPlay(r || own.get()); if (d && openedRoom !== `${d.id} ${d.updated}`) openFull(); });
         root.addEventListener('click', onClick);
         root.addEventListener('focusin', onFocus);
         root.addEventListener('keydown', onKey);

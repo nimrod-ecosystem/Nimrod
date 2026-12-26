@@ -1,10 +1,11 @@
 <!doctype html>
 <!-- LOOKS AT A FULL 3D ESCAPE ROOM (row 2.786): several views at once, for a picture. Not a test.
      ?r=clockmaker (the room file)  v=north,shelf (views)  f= (flags)  s= (solved)  i= (carried)  n=always (names)  w= h= (panel size)  p= (presses)
-     e=x,y,z,x,y,z,wide (stand here instead: eye, what it looks at, how wide)  t=1 (how long the first picture took) --><html><head><meta charset="utf-8"><link rel="stylesheet" href="../modules.css"><link rel="stylesheet" href="../buttons.css"><style>body{margin:0;background:#222}.g{display:grid;grid-template-columns:1fr 1fr;gap:6px}.h{height:520px}</style></head><body><div class="g"></div>
+     e=x,y,z,x,y,z,wide (stand here instead: eye, what it looks at, how wide)  t=1 (how long the first picture took)
+     mix=5&locks=5&level=hard (a room made by chance from that number, in place of r) --><html><head><meta charset="utf-8"><link rel="stylesheet" href="../modules.css"><link rel="stylesheet" href="../buttons.css"><style>body{margin:0;background:#222}.g{display:grid;grid-template-columns:1fr 1fr;gap:6px}.h{height:520px}</style></head><body><div class="g"></div>
 <script type="module">
 import { createPlay3d } from '../escape_play3d.js';
-const q=new URLSearchParams(location.search), pack=(await import(`../rooms3d/${q.get('r')||'clockmaker'}.js`)).default;
+const q=new URLSearchParams(location.search), pack=q.get('mix')?(await import('../rooms3d/made.js')).packOf((await import('../escape_design.js')).mixDesign((()=>{let k=Number(q.get('mix'));return()=>{k=(k*16807)%2147483647;return k/2147483648;};})(),{locks:Number(q.get('locks')||5),level:q.get('level')||'middle'})):(await import(`../rooms3d/${q.get('r')||'clockmaker'}.js`)).default;
 if(q.get('e')){const n=q.get('e').split(',').map(Number); Object.assign(pack.room.views[q.get('v')],{eye:n.slice(0,3),look:n.slice(3,6),wide:n[6]||1});}
 let sd=11; const rand=()=>{sd=(sd*16807)%2147483647;return sd/2147483648};
 for(const v of (q.get('v')||'north,east,south,west').split(',')){const d=document.createElement('div');d.className='h'; if(q.get('w')) d.style.cssText=`width:${q.get('w')}px;height:${q.get('h')||520}px;background:#f4f1e8`;document.querySelector('.g').append(d);

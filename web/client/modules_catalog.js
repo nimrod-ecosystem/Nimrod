@@ -1422,6 +1422,18 @@ export const CATALOG = [
     why: 'Tap what you want to look at. If you step through things with a switch, a ring moves round and one press is enough. No timer, '
       + 'nothing to lose, hints when they are wanted, and a notebook that keeps the clues.',
   },
+  // row 2.786 (2026-12-25): make a room of puzzles, and play it.
+  {
+    type: 'escape_maker',
+    stage: 'beta',
+    title: 'Escape room maker',   // title-casing the type would say "Escape Maker"
+    group: 'practice',
+    use: 'touch',
+    lead: 'Build your own escape room in 3D: what stands in it, what is locked, and where the keys and clues are hidden. Then play it.',
+    needs: 'Nothing. Everything is built in. Your rooms are kept for you, and can be saved as files to give to somebody.',
+    why: 'Have a whole room mixed for you, or choose every lock, hint and word yourself. It tells you when a room cannot be finished, and why. '
+      + 'Undo takes back any step. Building needs a finger, a mouse or a keyboard. A finished room can be played with one switch.',
+  },
   // row 2.767 (2026-12-24): from the game jam.
   {
     type: 'postcard_train',

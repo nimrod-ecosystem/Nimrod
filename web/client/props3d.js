@@ -145,11 +145,11 @@ export function cupboard(o = {}) {
 export function chest(o = {}) {
   const w = o.w || 0.5, h = o.h || 0.26, d = o.d || 0.3, m = o.material || 'oak', b = o.band || 'brass', t = Math.min(0.02, d * 0.08), parts = [];
   parts.push(part(box(w, h, t, 0.004), m, [0, h / 2, d / 2 - t / 2]), part(box(w, h, t, 0.004), m, [0, h / 2, -d / 2 + t / 2]), part(box(t, h, d, 0.004), m, [-w / 2 + t / 2, h / 2, 0]),
-    part(box(t, h, d, 0.004), m, [w / 2 - t / 2, h / 2, 0]), part(box(w, t, d, 0), o.lining || 'redcloth', [0, t, 0]));
-  for (const x of [-0.36, 0.36]) parts.push(part(box(w * 0.05, h + 0.004, d + 0.008, 0.002), b, [x * w, h / 2, 0]));
+    part(box(t, h, d, 0.004), m, [w / 2 - t / 2, h / 2, 0]), part(box(w - 2 * t, t, d - 2 * t, 0), o.lining || 'redcloth', [0, t, 0]));
+  for (const x of [-0.36, 0.36]) for (const s of [-1, 1]) parts.push(part(box(w * 0.05, h + 0.004, 0.008, 0.002), b, [x * w, h / 2, s * d / 2]));   // on the outside only: it is seen open
   const lid = o.round
     ? [part(slab([...Array.from({ length: 13 }, (_, i) => [Math.cos((i / 12) * Math.PI) * d / 2, Math.sin((i / 12) * Math.PI) * d * 0.32])], w), m, [0, 0, d / 2], [0, 90, 0]),
-      ...[-0.36, 0.36].map((x) => part(slab([...Array.from({ length: 13 }, (_, i) => [Math.cos((i / 12) * Math.PI) * (d / 2 + 0.005), Math.sin((i / 12) * Math.PI) * (d * 0.32 + 0.005)])], w * 0.05), b, [x * w, 0, d / 2], [0, 90, 0]))]
+      ...[-0.36, 0.36].map((x) => part(slab([...Array.from({ length: 13 }, (_, i) => [Math.cos((i / 12) * Math.PI) * (d / 2 + 0.005), Math.sin((i / 12) * Math.PI) * (d * 0.32 + 0.005)])], w * 0.05), b, [x * w, 0.002, d / 2], [0, 90, 0]))]
     : [part(box(w + 0.012, h * 0.16, d + 0.012, 0.006), m, [0, h * 0.08, d / 2]), ...[-0.36, 0.36].map((x) => part(box(w * 0.05, h * 0.16 + 0.006, d + 0.02, 0.002), b, [x * w, h * 0.08, d / 2]))];
   return node(o.name, { ...place(o), parts, kids: [node(`${o.name}.lid`, { at: [0, h, -d / 2], parts: lid, kids: o.onLid || [] }), ...(o.kids || [])] });
 }
