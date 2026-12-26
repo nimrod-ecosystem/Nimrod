@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cards and pictures in messages — test</title>
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5;--text:#0A3323;--surface:#fffdf6;--border:#9fb5a5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  .host{width:360px;height:600px;margin:8px 0;border:1px solid #999}
+  #results{white-space:pre-wrap;font-size:13px}
+  #sheet{display:grid;grid-template-columns:repeat(auto-fill,72px);gap:6px}#sheet img{width:72px;height:60px;object-fit:contain}
+</style>
+</head>
+<body>
+<h1>The site's own drawings by name, and a card or a picture in a conversation</h1>
+<p>artwork.js, greeting_cards.js and chat.js, against a made-up site. What the real one lets through is server/test_cards.py.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="stages"></div>
+<div id="sheet"></div>
+<script type="module">
+import { artList, artUrl, artName, isArt, artFor, artParts, artWord, PICTURES } from '../artwork.js';
+import { mayHoldArt } from '../art_words.js';
+import { OCCASIONS, freshCard, faceOf, readFace, cardSpoken } from '../greeting_cards.js';
+import { mountChat, CHAT_WORDS } from '../chat.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const until = async (f) => { for (let i = 0; i < 200; i++) { if (f()) return true; await new Promise((r) => setTimeout(r, 20)); } return !!f(); };
+const J = JSON.stringify;
+try {
+  // ---- the drawings
+  const all = artList();
+  check('there are a good many, and each has a name and an id a message can hold', all.length > 120 && all.every((p) => p.name && mayHoldArt(artWord(p.id))), String(all.length));
+  const bad = [];
+  await Promise.all(all.map((p) => new Promise((done) => {
+    const i = new Image(); i.alt = i.title = `${p.id}: ${p.name}`;
+    i.onload = done; i.onerror = () => { bad.push(p.id); done(); }; i.src = artUrl(p.id);
+    document.getElementById('sheet').append(i);
+  })));
+  check('*** every one of them is a picture that opens ***', !bad.length, bad.join(', '));
+  const names = all.map((p) => p.name.toLowerCase()), twice = [...new Set(names.filter((x, i) => names.indexOf(x) !== i))];
+  check('no two have the same name', !twice.length, twice.join(', '));
+  check('what fits comes first, and nothing is left out', artFor({ first: ['cake', 'party-hat'] }).slice(0, 2).map((p) => p.id).join() === 'cake,party-hat' && artFor({ first: ['cake'] }).length === all.length);
+  check('*** only a name there is becomes a picture; a time or any other colons stay words ***',
+    J(artParts('at 10:30: see :nothing: :cake: ok')) === J(['at 10:30: see :nothing: ', { id: 'cake' }, ' ok']), J(artParts('at 10:30: see :nothing: :cake: ok')));
+  check('two together', J(artParts(':cake::heart:')) === J([{ id: 'cake' }, { id: 'heart' }]));
+
+  // ---- a card, as it is sent and as it arrives
+  const sent = faceOf({ ...freshCard('birthday', 'Pat'), to: 'Sam', own: 'Such <b>a day' });
+  check('a card is sent as its words and choices', J(sent) === J({ to: 'Sam', top: 'Happy birthday!', words: 'Such <b>a day', from: 'Pat', pic: 'cake', colours: 0, theme: '' }), J(sent));
+  check('one that arrives is read back the same', J(readFace(sent)) === J({ to: 'Sam', top: 'Happy birthday!', words: 'Such <b>a day', from: 'Pat', pic: 'cake', colours: 0, theme: '' }));
+  const odd = readFace({ top: 'Hi', pic: 'from-the-future', colours: 99, theme: '"><b>' });
+  check('*** a picture, color or theme this site does not have is left out, not an error ***', odd.pic === '' && odd.theme === '' && odd.colours < 5 && readFace({ pic: 'cake' }) === null && readFace('x') === null);
+
+  // ---- in a conversation
+  const AT = '2026-12-15T12:00:00.000001+00:00';
+  const rows = [{ id: 1, mine: false, text: 'Look :cake: for you <i>', at: AT }, { id: 2, mine: true, text: ':heart: :star:', at: AT },
+    { id: 3, mine: false, text: 'A card: Happy birthday!\nTo Sam', at: AT, card: sent }, { id: 4, mine: false, text: 'A card: Hi', at: AT, card: { ...sent, pic: 'party-hat', theme: 'christmas' } }];
+  const posts = [];
+  const site = (messages) => async (url, init = {}) => {
+    const answer = (b) => new Response(J(b), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (init.method === 'POST') { const b = JSON.parse(init.body); posts.push(b); return answer({ id: 90 + posts.length, mine: true, text: b.text, at: AT }); }
+    if (/\/keep$/.test(url)) return answer({ name: 'Pat', messages: [], notes: [], more: false });
+    if (/\/seen$/.test(url)) return answer({});
+    if (/\/chats$/.test(url)) return answer({ why: '', people: [{ id: 'sam1', name: 'Sam', may: true }], chats: messages.length ? [{ id: 'sam1', name: 'Sam', last: messages.at(-1), new: 0, may: true }] : [] });
+    return answer({ messages, more: false, may: true });
+  };
+  let n = 0;
+  const open = async (messages, o = {}) => {
+    const h = document.createElement('div'); h.className = 'host'; document.getElementById('stages').append(h);
+    const v = mountChat(h, { personId: `p${n += 1}`, withId: 'sam1', fetchImpl: site(messages), keep: { store: { get: async () => null } }, ...o });
+    await v.ready; await until(() => v.__probe().rows.length === messages.length && !v.__probe().said);
+    return { h, v };
+  };
+  const a = await open(rows, { saveCopy: true });
+  await until(() => a.h.querySelector('.gc-card'));
+  const msgs = [...a.h.querySelectorAll('.cv-msg')];
+  check('*** a picture in a message is drawn in its place, and the rest is still text ***', msgs[0].querySelector('.cv-words img.cv-art')?.alt === artName('cake') && msgs[0].querySelector('.cv-words').textContent === 'Look  for you <i>' && !msgs[0].querySelector('i'));
+  check('a message that is only pictures shows them big', msgs[1].querySelector('.cv-words').classList.contains('is-art') && msgs[1].querySelector('img').getBoundingClientRect().height > msgs[0].querySelector('img').getBoundingClientRect().height * 1.8);
+  const card = msgs[2].querySelector('.cv-card');
+  check('*** a card is drawn as a card, its words as text ***', card?.querySelector('svg.gc-pic') && card.querySelector('.gc-words').textContent === 'Such <b>a day' && !msgs[2].querySelector('.cv-words'));
+  check('it is read out as its words, by name', card.getAttribute('role') === 'img' && card.getAttribute('aria-label') === cardSpoken(sent));
+  const box = card.getBoundingClientRect(), inner = card.querySelector('.gc-card').getBoundingClientRect();
+  check('it has a size, 5 to 7, and stays inside the conversation', box.width > 150 && Math.abs(box.width / box.height - 5 / 7) < 0.02 && Math.abs(inner.height - box.height) < 2 && box.right <= a.h.getBoundingClientRect().right, J([box.width, box.height, inner.width, inner.height]));
+  const themed = msgs[3].querySelector('.gc-card');
+  check('one with a background wears it', themed.dataset.pageColours === 'christmas' && !!themed.querySelector('.gc-behind') && themed.querySelector('img.gc-pic')?.getAttribute('src') === artUrl('party-hat'));
+  check('there is a way to make one, where a page can be left', a.h.querySelector('a[href="/modules?m=greeting_card"]')?.hasAttribute('data-pp-stop'));
+
+  // ---- putting one in
+  const text = a.h.querySelector('[data-cv-text]'), btn = a.h.querySelector('[data-cv-act="pictures"]');
+  let outside = 0; document.body.addEventListener('click', () => { outside++; });
+  btn.click();
+  await until(() => a.h.querySelector('.cv-pick [data-path]'));
+  const stops = [...a.h.querySelectorAll('.cv-pick [data-pp-stop]')];
+  check('*** Pictures opens in the conversation, and every stop in it is one the page’s switch can press ***', stops.length > 8 && stops.every((b) => b.dataset.ppAct === 'chat') && btn.getAttribute('aria-expanded') === 'true', stops.map((b) => b.dataset.ppAct).join());
+  const search = a.h.querySelector('.cv-pick input');
+  search.value = 'cupcake'; search.dispatchEvent(new Event('input', { bubbles: true }));
+  check('it can be searched', await until(() => { const p = [...a.h.querySelectorAll('.cv-pick [data-pp-group="grid"] [data-path]')]; return p.length >= 1 && p.length < 4 && p[0].dataset.path === 'cupcake'; }), a.h.querySelector('.cv-pick').textContent);
+  text.value = 'For you!'; text.selectionStart = text.selectionEnd = 7;
+  a.h.querySelector('.cv-pick [data-path="cupcake"]').click();
+  check('*** a press puts it where the cursor was, and the pictures close ***', text.value === 'For you :cupcake: !' && !a.h.querySelector('.cv-pick') && btn.getAttribute('aria-expanded') === 'false', text.value);
+  check('what is typed shows with its picture', !a.h.querySelector('.cv-peek').hidden && a.h.querySelector('.cv-peek img')?.alt === artName('cupcake'));
+  check('*** choosing one sends nothing ***', posts.length === 0 && outside === 0);
+  await a.v.send(text.value);
+  check('it is sent as plain words', posts.length === 1 && posts[0].text === 'For you :cupcake: !' && text.value === '' && a.h.querySelector('.cv-peek').hidden);
+  text.value = 'x'.repeat(275);
+  btn.click(); await until(() => a.h.querySelector('.cv-pick [data-path]')); a.h.querySelector('.cv-pick [data-path]').click();
+  check('no room: it says so, and what was typed stays', text.value.length === 275 && a.h.querySelector('.cv-said').textContent === CHAT_WORDS.tooLong);
+  btn.click(); await until(() => a.h.querySelector('.cv-pick'));
+  btn.click();
+  check('pressing Pictures again closes it', !a.h.querySelector('.cv-pick'));
+  check('nothing is wider than the conversation', a.h.scrollWidth <= a.h.clientWidth + 1);
+  a.v.destroy();
+  check('put away, nothing is left behind', !a.h.children.length);
+
+  const b = await open([{ id: 1, mine: false, text: 'See you at 10:30', at: AT }]);
+  check('on a screen in a room there is no link to leave by', !b.h.querySelector('a[href^="/modules"]') && !!b.h.querySelector('[data-cv-act="pictures"]'));
+  b.v.destroy(); b.h.remove();
+  const c = await open([rows[2]], { withId: '' });
+  check('the list of conversations says what a card says', await until(() => /A card: Happy birthday!/.test(c.h.textContent)), c.h.textContent);
+  c.v.destroy(); c.h.remove();
+} catch (err) {
+  check('*** the test page itself ran without an error ***', false, String(err && err.stack || err));
+}
+document.getElementById('summary').textContent = failed ? `${failed} FAILED, ${passed} passed` : `ALL PASS — ${passed} checks`;
+</script>
+</body>
+</html>

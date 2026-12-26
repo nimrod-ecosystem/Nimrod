@@ -92,6 +92,8 @@ PARTS = [
     ('A module\'s settings', 'fields options toggle slider dropdown kinds', 'settings_fields.js', 'KINDS LEVELS', 'The kinds of row a setting can be; ready groups are setting_kits.js.'),
     ('Choosing one of many', 'dropdown select list picker menu', 'choice_picker.js', 'mountChoicePicker openChoiceDialog', 'A list you can see.'),
     ('Choosing a picture', 'photo image upload file picker', 'picture_picker.js', 'mountPicturePicker openPictureDialog', 'One picker, every place that asks for a picture.'),
+    ('The site\'s own drawings', 'art artwork emoji emojis sticker stickers clip art icon picture', 'artwork.js', 'artSource artFor artUrl', 'Every drawing there is, by name, for the picture picker (builtIn). In a message one is written :cupcake: (art_words.js).'),
+    ('A greeting card', 'card birthday occasion send postcard', 'greeting_cards.js', 'cardHtml faceOf dressCards', 'What a card is and how it is drawn, where it is made and in a message. What may be sent is server/cards.py.'),
     ('Choosing a color', 'colour palette swatch', 'color_picker.js', 'mountColorPicker', 'One reusable piece.'),
     ('Search, sort and filter', 'find box list table', 'sort_filter.js', 'sortFilter searchBoxHTML filterWith', 'For every long list.'),
     ('Settings kept only while the page is open', 'memory state row store temporary', 'memory_state.js', 'memoryState noEvents', 'What ctx.state is for a module shown inside a page: nothing is saved.'),

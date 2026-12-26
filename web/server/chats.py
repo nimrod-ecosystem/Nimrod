@@ -21,6 +21,8 @@ says so (client/message_keep.js). SAVED_DAYS after BOTH sides have said so, the 
 A RECOMMENDATION IS A MESSAGE (the same day: "recommendations should just go like a message"). The song or video travels in
 the message's `rec` (recommend.build_row's shape), so it is in the conversation, and goes when the message goes.
 
+A CARD IS A MESSAGE too (2026-12-25; cards.py): `card` holds its choices and `text` the same words, plainly.
+
 WHO IT IS BETWEEN: two PEOPLE, not two logins. One login can hold a family; what Robin writes to Sam is Robin's.
 
 WHO MAY WRITE is the switch that already exists, "Messages from them: on / off", on the card of somebody you are
@@ -34,6 +36,7 @@ import datetime as _dt
 import hashlib
 import json
 
+import cards
 import notes
 import recommend
 import turn_games
@@ -89,12 +92,25 @@ def rec_of(row) -> dict | None:
         return None
 
 
+def card_of(row) -> dict | None:
+    """The card a message is, re-checked for its shape; None: it is not one."""
+    if not row.get("card"):
+        return None
+    try:
+        return cards.clean(json.loads(row["card"]))
+    except ValueError:
+        return None
+
+
 def seen_view(row, me: str) -> dict:
     """One message as `me` sees it: no login, no person id."""
     out = {"id": row["id"], "mine": row["from_person"] == me, "text": row["text"], "at": row["created_at"], "goes": goes_at(row)}
     rec = rec_of(row)
     if rec:
         out["rec"] = {k: rec[k] for k in ("provider", "kind", "item_id", "title", "url")}
+    card = card_of(row)
+    if card:
+        out["card"] = card
     return out
 
 
