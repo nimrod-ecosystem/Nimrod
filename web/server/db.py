@@ -3793,9 +3793,11 @@ class SQLiteStore(_Store):
 
 
     def _table_names(self) -> list[str]:
-        cur = self._conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
-        return [r[0] for r in cur.fetchall()]
+        # Under the lock, as _columns is: one connection serves every request, and two asking at once here got each other's
+        # answers mixed ("tuple index out of range", ten dashboards made at once, 2026-12-26).
+        with self._lock:
+            return [r[0] for r in self._conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
 
     def _columns(self, table: str) -> list[str]:
         with self._lock:
