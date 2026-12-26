@@ -50,16 +50,19 @@ try {
     check(`${inv.parts} pieces of ${inv.rows.length} kinds and ${inv.dowels} dowels, every one a base plate or a brick`, b.parts.every((p) => ['baseplate', 'brick'].includes(p.part)), J(inv.rows));
     check('...each fits a 180 mm printer', !inv.tooBig);
     check('*** with its dowels it is one board, and no two touching pieces are without one ***', piecesHeld(b, plan) === 1 && !plan.bare, J([piecesHeld(b, plan), plan.bare, plan.blocked]));
-    check('...480 mm square, nothing in the same space, nothing floating', J(mergeParts(b.parts).size) === '[480,480,85]' && J(settle(b.parts)) === J(b.parts), J(mergeParts(b.parts).size));
+    check('...480 mm square, nothing in the same space, nothing floating', J(mergeParts(b.parts).size) === '[480,480,125]' && J(settle(b.parts)) === J(b.parts), J(mergeParts(b.parts).size));
     check('...the steps to build it use each piece once', buildSteps(b, plan).flatMap((s) => s.ids).length === b.parts.length);
     document.getElementById('show').innerHTML = modelSvg(b); applyTheme(document.getElementById('show'), 'default');
   }
   section('*** for a game ***');
   {
-    check('the map has no problems, one way in and three doors', !map.problems.length && map.start && map.doors.length === 3, J(map));
+    check('the map has no problems, one way in, one way out and three doors', !map.problems.length && map.start && map.exit && map.doors.length === 3, J(map));
     check('*** room for a puzzle: four stands, square round an empty middle ***', map.stands.length === 4 && map.stands.every((s) => Math.abs(s.x - map.middle.x) === 2 && Math.abs(s.z - map.middle.z) === 2));
     const go = walkable(b, map.start); const can = new Set(go.map((c) => `${c.x},${c.z}`));
-    check('a figure can walk to every open cell, read from the pieces', go.length === 144 - map.walls.length && [map.prize, map.middle, ...map.stands, ...map.doors].every((c) => can.has(`${c.x},${c.z}`)), String(go.length));
+    check('a figure can walk to every open cell, read from the pieces', go.length === 144 - map.walls.length && [map.prize, map.exit, map.middle, ...map.stands, ...map.doors].every((c) => can.has(`${c.x},${c.z}`)), String(go.length));
+    const top = (x, z) => Math.max(...b.parts.filter((p) => p.x <= x * 40 && x * 40 < p.x + p.w && p.z <= z * 40 && z * 40 < p.z + p.l).map((p) => p.y + p.h));
+    check('*** walls are 80 mm, and 40 on the two sides nearest you ***', top(5, 0) === 85 && top(0, 5) === 85 && top(6, 1) === 85 && top(5, 11) === 45 && top(11, 5) === 45, J([top(5, 0), top(6, 1), top(5, 11), top(11, 5)]));
+    check('...or all 40 when asked', J(mergeParts(dungeonFromMap(DUNGEONS.statues.map, { high: false }).parts).size) === '[480,480,85]');
     check('...and not onto a wall', map.walls.every((c) => !can.has(`${c.x},${c.z}`)));
     const shut = (door) => { const s = { ...b, parts: [...b.parts, { id: 'shut', part: 'brick', w: 40, l: 40, h: 40, x: door.x * 40, z: door.z * 40, y: 10, rot: 0, colour: 'theme1' }] }; return walkable(s, map.start); };
     const toPrize = map.doors.find((q) => q.x === 6);
@@ -70,7 +73,7 @@ try {
   section('a map with something wrong says so');
   {
     const says = (m) => readDungeon(m).problems.join(' ');
-    check('no way in, two ways in, a closed room, a letter that means nothing', /no way in/.test(says('###')) && /more than one/.test(says('>.>')) && /2 places cannot be walked to, the first 3 across/.test(says('>#..')) && /"Q"/.test(says('>Q')));
+    check('no way in, two ways in, a closed room, a letter that means nothing', /no way in/.test(says('###')) && /no way out/.test(says('>..')) && /more than one/.test(says('>.>')) && /2 places cannot be walked to, the first 3 across/.test(says('>#..')) && /"Q"/.test(says('>Q')));
     check('an empty map is nothing', dungeonFromMap('') === null && dungeonBuild('nope') === null);
     check('the garden board is as it was: 9 base plates, one piece', boardBuild().parts.filter((p) => p.part === 'baseplate').length === 9 && piecesHeld(boardBuild(), dowelPlan(boardBuild())) === 1);
   }
