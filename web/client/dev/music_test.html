@@ -37,7 +37,7 @@ import { PHRASES, ROUTES, spokenTable, duplicatePhrases, attachSpeech, routeActi
 import { createActionRegistry } from '../actions.js';
 import {
   parseSource, parseSpotifyUri, normalizeFavourites, findFavourite, musicSpeechRoutes, musicSpeechActions,
-  musicSpeechBindings, startersFrom, watchFavourites, FAVOURITES_KEY, STOP_ROUTE_ID,
+  musicSpeechBindings, startersFrom, watchFavourites, FAVOURITES_KEY, STOP_ROUTE_ID, MAX_SONGS, addedWords,
 } from '../music_favourites.js';
 import { createLocalMusic } from '../music_local.js';
 import { kindOf } from '../folder_source.js';
@@ -540,6 +540,57 @@ const FAVS = normalizeFavourites([
     }
 
     // ============================================================================================
+    section('*** (row 2.805) a playlist of any length: the music starts early and the rest is read behind it ***');
+    {
+      const id22 = (n) => `L${String(n).padStart(21, '0')}`;
+      const TOTAL = 7030;
+      const long = (fail = () => null) => {
+        const storage = mem();
+        storage.setItem(tokenKey('abc'), JSON.stringify({ access: 'A', refresh: 'R', expiresAt: Date.now() + 3600e3 }));
+        const waits = [];
+        const f = fakeSpotifyFetch({ 'GET https://api.spotify.com/v1/playlists/37i9dQZF1DX4xuWVBs4FgJ/items': (url, init, calls) => {
+          const bad = fail(calls.length);
+          if (bad) return bad;
+          const at = Number(new URL(url).searchParams.get('offset'));
+          const n = Math.min(50, TOTAL - at);
+          return { json: { total: TOTAL, next: at + 50 < TOTAL ? 'more' : null,
+            items: Array.from({ length: n }, (_, i) => ({ item: { uri: `spotify:track:${id22(at + i)}`, duration_ms: 1000, artists: [] } })) } };
+        } });
+        return { f, waits, sp: createSpotify({ clientId: 'abc', storage, fetchFn: f, wait: async (ms) => { waits.push(ms); } }) };
+      };
+      const LONG = 'spotify:playlist:37i9dQZF1DX4xuWVBs4FgJ';
+      const a = long();
+      const t = await a.sp.tracks(LONG);
+      const early = t.tracks.length;
+      const far = t.tracks.some((x) => x.id > `spotify:track:${id22(600)}`);
+      await t.whole;
+      check('it answers after about 500 songs, taken from all over the list', t.ok && early >= 500 && early < 1000 && far, String(early));
+      check('*** then every one of its 7,030 songs is in the same pool, with nothing said ***',
+        new Set(t.tracks.map((x) => x.id)).size === TOTAL && t.short === '', String(t.tracks.length));
+      const before = a.f.calls.length;
+      check('played again, it is not read again', (await a.sp.tracks(LONG)).tracks.length === TOTAL && a.f.calls.length === before);
+      const o = await long().sp.tracks(LONG, { inOrder: true });
+      await o.whole;
+      check('for a player going down the list, the songs are in its own order', o.tracks.length === TOTAL && o.tracks.every((x, i) => x.id === `spotify:track:${id22(i)}`));
+      const b = long((n) => (n === 30 ? { status: 429 } : null));
+      const tb = await b.sp.tracks(LONG);
+      await tb.whole;
+      check('a short "too busy" is waited out, and the list is still whole', tb.tracks.length === TOTAL && b.waits.length === 1 && !tb.short, J(b.waits));
+      const c = long((n) => (n > 40 ? { status: 429, json: { error: { reason: 'QUOTA_EXCEEDED' } } } : null));
+      const tc = await c.sp.tracks(LONG);
+      await tc.whole;
+      check('*** a list Spotify cuts short says by how much, and a used-up quota is not asked again and again ***',
+        tc.ok && tc.tracks.length === 2000 && tc.short.includes('2,000 of its 7,030 songs') && c.f.calls.length === 41 && !c.waits.length, J([tc.tracks.length, tc.short, c.f.calls.length]));
+    }
+    {
+      const ids = Array.from({ length: MAX_SONGS + 5 }, (_, i) => `P${String(i).padStart(21, '0')}`);
+      const paste = ids.map((i) => `https://open.spotify.com/track/${i}`).join('\n');
+      const src = parseSource(paste);
+      check('*** a paste longer than one favorite holds says how many were left out ***',
+        src.songs.length === MAX_SONGS && /5 more were left out/.test(addedWords('Big', src, paste)), addedWords('Big', src, paste));
+      const small = ids.slice(0, 3).map((i) => `spotify:track:${i}`).join(' ');
+      check('...and a shorter one does not', !/left out/.test(addedWords('Small', parseSource(small), small)));
+    }
     section('Spotify, row 2.55: listing a playlist\'s songs, what is playing, the queue (a fake fetch)');
     const PL = 'spotify:playlist:37i9dQZF1DX4xuWVBs4FgJ';
     const T22 = (n) => `${'t'.repeat(20)}${String(n).padStart(2, '0')}`;     // a 22-character track id
@@ -1108,6 +1159,31 @@ const FAVS = normalizeFavourites([
     check('*** pressing a music-file favourite plays it through the audio bus, and stops the video ***',
       alog.includes('play:blob:Hymns/morning.mp3') && audio.state()['music:mu1:local']?.active === true
       && audio.state()['music:mu1:youtube']?.active === false && yp.stopped >= 1, J({ alog, st: audio.state() }));
+
+    // (row 2.805) A YouTube playlist played by the panel itself: it always started at the first video, in order.
+    for (const shuffled of [true, false]) {
+      const el = document.createElement('div'); document.body.append(el);
+      const p = stubPlayer(); const b = createBus();
+      const plays = createPlays({ store: memoryPlayStore() });
+      const st = fakeState({ youtubeShuffle: shuffled, favourites: [{ id: 'l1', name: 'Videos', source: { kind: 'youtube', playlistId: 'PLR0lG5yo6NRE' } }] });
+      const mm = mountModule('music', ctxFor(el, `ytl${shuffled}`, { bus: b, rootBus: b, personId: null, makePersonState: null, state: st, playerFactory: p.factory, plays }));
+      mm.init(); await tick();
+      const vids = ['v1', 'v2', 'v3', 'v4', 'v5'];
+      // Heard before: every one but v4. So v4 is the one that is due.
+      for (const v of vids) if (v !== 'v4') await panelPlays({ plays, instanceId: `ytl${shuffled}`, profileId: 'p' }, 'youtube').played(v);
+      el.querySelector('[data-act="play"]').click(); await tick();
+      p.h.onPlaylist(vids);
+      const firstUp = p.loaded[0];
+      check('a video asked for is not a play until it plays', (plays.stats({ source: 'youtube', panel: `ytl${shuffled}` })[firstUp]?.n || 0) === (firstUp === 'v4' ? 0 : 1));
+      for (let i = 0; i < vids.length; i++) { p.h.onPlaying(); p.h.onEnded(); }
+      await tick();
+      if (shuffled) check('*** a YouTube playlist here is picked by the site: the one played least comes first, each once, then it ends ***',
+        firstUp === 'v4' && p.loaded.length === 5 && new Set(p.loaded).size === 5 && !mm.impl.__probe().status.playing, J(p.loaded));
+      else check('...and in the playlist\'s own order with the row off', J(p.loaded) === J(vids), J(p.loaded));
+      const n = plays.stats({ source: 'youtube', panel: `ytl${shuffled}` });
+      check('*** every video that played is counted ***', n.v4?.n === 1 && n.v1?.n === 2, J(n));
+      mm.destroy(); el.remove();
+    }
 
     // The switch walk.
     rootBus.publish('music/select');

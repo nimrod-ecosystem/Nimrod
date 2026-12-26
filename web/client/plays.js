@@ -54,7 +54,8 @@
 // web/server/remove_play_history.py.
 //
 // KNOWN BOUNDS: `keep` plays per panel (newest kept). The picker used to see the newest 50 events of its panel (the
-// server's default read), so 500 is ten times its old memory. Two tabs on one device each keep their own copy in
+// server's default read), so 500 is ten times its old memory. Past that, a song or video keeps its
+// count (`countOld`). Two tabs on one device each keep their own copy in
 // memory and both write the store; each picks up the other's plays on its next write or load.
 
 import { statsFromEvents } from './rng.js';
@@ -73,11 +74,17 @@ export const PLAY_LABELS_TOPIC = 'plays/labels';
 //   textMax   longest title / artist kept: a song or video name, not a description
 //   idMax     longest id kept: a file path can be long; a URI or video id is under 60
 //   keep      plays kept per panel on this device (newest first): ten times what the picker read from the server
+//   countOld  sources whose older plays become a count per song (row 2.805): plays past `keep` were forgotten, so in a list
+//             longer than that a song heard early counted as never played and came back before the rest. No number of plays
+//             is enough for a list that grows for years, so an old play is folded into { id: [times, last] } on the panel's
+//             record, whatever the length. Not photos: a record is written whole at every play, a photo changes every few
+//             seconds where a song lasts minutes, and a count per photo would make each of those writes far bigger.
 export const PLAYS_DEFAULTS = Object.freeze({
   keepText: Object.freeze(['folder']),
   textMax: 200,
   idMax: 500,
   keep: 500,
+  countOld: Object.freeze(['spotify', 'youtube']),
 });
 
 const WORD_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -208,9 +215,14 @@ export function rowFromServer(e, { source, panel = '', screen = null } = {}) {
 // a whole device's records to a person's folder takes theirs and never another person's on a shared browser.
 const objOr = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const emptyRecord = (panel) => ({ k: panel, rows: [], moved: {}, sent: {} });
+// `gone` (row 2.805): { source: ISO }, when somebody had a source's plays removed (`forget`). Rows up to then are dropped
+// here, wherever they come from, so a copy read back from the person's second place does not bring them back.
+const stays = (gone, e) => !(String(e?.created_at || '') <= String(gone?.[e?.data?.source] || ''));
 const asRecord = (panel, r) => (r && Array.isArray(r.rows)
-  ? { k: panel, rows: r.rows, moved: objOr(r.moved), sent: objOr(r.sent), ...(r.restored ? { restored: true } : {}),
-    ...(typeof r.who === 'string' && r.who ? { who: r.who } : {}) }
+  ? { k: panel, rows: r.gone ? r.rows.filter((e) => stays(r.gone, e)) : r.rows, moved: objOr(r.moved), sent: objOr(r.sent), ...(r.restored ? { restored: true } : {}),
+    ...(typeof r.who === 'string' && r.who ? { who: r.who } : {}),
+    ...(r.counts && typeof r.counts === 'object' ? { counts: r.counts } : {}),
+    ...(r.gone && typeof r.gone === 'object' ? { gone: r.gone } : {}) }
   : emptyRecord(panel));
 export { asRecord as playRecord };
 
@@ -308,10 +320,42 @@ export function createPlays({ store = memoryPlayStore(), bus = null, keepText = 
   const loads = new Map();           // panel -> the load in flight / done
   const subs = new Set();
   const cap = Math.max(1, Number(keep) | 0);
-  const trim = (rows) => (rows.length > cap ? rows.slice(rows.length - cap) : rows);
+  const folds = (e) => PLAYS_DEFAULTS.countOld.includes(e?.data?.source);
+  // The newest `keep` rows of the panel; a song or video play that no longer fits is folded into its count.
+  const fit = (rec) => {
+    if (rec.rows.length <= cap) return rec;
+    const at = rec.rows.length - cap;
+    const old = rec.rows.slice(0, at).filter(folds);
+    const next = { ...rec, rows: rec.rows.slice(at) };
+    if (!old.length) return next;
+    const counts = { ...objOr(rec.counts) };
+    const own = new Set();
+    for (const e of old) {
+      const { source, id } = e.data;
+      if (!own.has(source)) { own.add(source); counts[source] = { ...objOr(counts[source]) }; }
+      const [n, last] = counts[source][id] || [0, 0];
+      counts[source][id] = [n + 1, Math.max(last, timeOf(e))];
+    }
+    return { ...next, counts };
+  };
   const notify = (panel) => { for (const f of [...subs]) { try { f(panel); } catch (e) { console.error('plays: subscriber', e); } } };
   const remember = (panel, rec) => { records.set(panel, asRecord(panel, rec)); notify(panel); };
   const all = () => [...records.values()].flatMap((r) => r.rows);
+
+  // The folded counts (`fit`) added to the stats of the rows still kept.
+  function addCounts(stats, { source = null, panel = null } = {}) {
+    for (const [k, rec] of records) {
+      if (!rec.counts || (panel && k !== panel)) continue;
+      for (const [src, ids] of Object.entries(rec.counts)) {
+        if (source && src !== source) continue;
+        for (const [id, [n, last]] of Object.entries(ids)) {
+          const st = stats[id];
+          stats[id] = { n: (st?.n || 0) + n, last: Math.max(st?.last || 0, last) };
+        }
+      }
+    }
+    return stats;
+  }
 
   function load(panel = '') {
     const key = String(panel || '');
@@ -340,13 +384,34 @@ export function createPlays({ store = memoryPlayStore(), bus = null, keepText = 
     const key = data.panel || '';
     const row = { kind: PLAY_KIND, created_at: new Date(now()).toISOString(), data };
     const cur = records.get(key) || emptyRecord(key);
-    remember(key, { ...cur, rows: trim([...cur.rows, row]) });               // 1. counted now
+    remember(key, fit({ ...cur, rows: [...cur.rows, row] }));               // 1. counted now
     try {                                                                    // 2. the record on this device
-      const saved = await store.update(key, (r) => ({ ...r, rows: trim([...r.rows, row]) }));
+      const saved = await store.update(key, (r) => fit({ ...r, rows: [...r.rows, row] }));
       remember(key, saved);
     } catch (e) { console.error('plays: save', e); }
     if (bus) { try { bus.publish(PLAYS_TOPIC, data); } catch { /* the record stands */ } }   // 3. the nudge
     return data;
+  }
+
+  /** Remove one source's plays and counts from this device, for good ("Disconnect Spotify"). `who`: only that person's
+   *  records, and ones with no name on them. Copies in the person's Nimrod folder are their files and are left there. */
+  async function forget(source, { who = null } = {}) {
+    const at = new Date(now()).toISOString();
+    let kept = [];
+    try { kept = await store.all(); } catch (e) { console.error('plays: forget', e); }
+    let ok = true;
+    for (const key of new Set([...kept.map((r) => r.k), ...records.keys()])) {
+      const whose = (kept.find((r) => r.k === key) || records.get(key))?.who;
+      if (who && whose && whose !== who) continue;
+      const without = (r) => {
+        const counts = { ...objOr(r.counts) };
+        delete counts[source];
+        return { ...r, counts, gone: { ...objOr(r.gone), [source]: at } };
+      };
+      if (records.has(key)) remember(key, without(records.get(key)));
+      try { remember(key, await store.update(key, without)); } catch (e) { ok = false; console.error('plays: forget', e); }
+    }
+    return ok;
   }
 
   function moveFromServer({ events = null, source, panel = '', screen = null } = {}) {
@@ -368,7 +433,7 @@ export function createPlays({ store = memoryPlayStore(), bus = null, keepText = 
         const saved = await store.update(key, (r) => {
           if (r.moved[src]) return r;
           n = old.length;
-          return { ...r, moved: { ...r.moved, [src]: true }, rows: trim([...old, ...r.rows].sort(byTime)) };
+          return fit({ ...r, moved: { ...r.moved, [src]: true }, rows: [...old, ...r.rows].sort(byTime) });
         });
         remember(key, saved);
       } catch (e) { n = 0; console.error('plays: move', e); }
@@ -392,11 +457,13 @@ export function createPlays({ store = memoryPlayStore(), bus = null, keepText = 
     loadAll,
     keep: cap,
     moveFromServer,
+    forget,
+    goneAt: (panel, source) => records.get(String(panel || ''))?.gone?.[source] || '',
     subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
     get: () => ({ events: all() }),
     plays: (filter) => playsOf(all(), filter),
     tally: (opts) => tally(all(), opts),
-    stats: (opts) => statsFromPlays(all(), opts),
+    stats: (opts) => addCounts(statsFromPlays(all(), opts), opts),
     store,
     destroy: () => { subs.clear(); },
   };
@@ -484,6 +551,13 @@ export function devicePlays() {
   return device;
 }
 
+// (row 2.805) PLAYS KEPT ONLY WHILE THE PAGE IS OPEN, for Spotify. Spotify's developer policy (III.13, read 2026-12-26)
+// says not to analyze its content "for any purpose", usage statistics among them, and its terms (IV.3.1) not to store it
+// indefinitely. So a shuffle still goes round the whole list before a song comes back, from this page's memory, and
+// nothing about it is saved. One handle for the page, so a panel shown again carries on where it was.
+let pageOnly = null;
+export function pagePlays() { return (pageOnly ||= createPlays({ store: memoryPlayStore() })); }
+
 /**
  * ONE PANEL'S PLAYS, for a player module: what it calls instead of appending `play` to its events.
  *   played(id, more?) file a play of `id` from this panel (`more.title` / `more.by` where the source keeps text)
@@ -503,7 +577,18 @@ export function panelPlays(ctx = {}, source) {
   // (2026-10-17, "All devices", above) the same person's plays of this source on every device, from the folder.
   let fromAll = [];
   const personNow = () => { try { return ctx.personId || null; } catch { return null; } };
-  const stats = () => (fromAll.length ? statsFromPlays(mergePlays(log.plays(filter), fromAll), { source }) : log.stats(filter));
+  const stats = () => {
+    const own = log.stats(filter);
+    if (!fromAll.length) return own;
+    // With the folder's plays from every device: a play folded into a count here may be in the folder too, so the two
+    // are never added; whichever knows of more plays of a song is taken.
+    const out = statsFromPlays(mergePlays(log.plays(filter), fromAll), { source });
+    for (const [id, st] of Object.entries(own)) {
+      const o = out[id];
+      out[id] = { n: Math.max(o?.n || 0, st.n), last: Math.max(o?.last || 0, st.last) };
+    }
+    return out;
+  };
   const subs = new Set();
   const tell = () => {
     const s = stats();
@@ -511,6 +596,8 @@ export function panelPlays(ctx = {}, source) {
   };
   const off = log.subscribe((p) => {
     if (p != null && p !== panel) return;
+    const at = log.goneAt?.(panel, source);
+    if (at && fromAll.length) fromAll = fromAll.filter((e) => stays({ [source]: at }, e));
     tell();
   });
   // WHERE THE HISTORY IS ALSO KEPT (2026-10-07, history_place.js): the device record is always the working copy
@@ -534,7 +621,8 @@ export function panelPlays(ctx = {}, source) {
     if (dead || !allHistory) return;
     const rows = await folderPlays(allHistory, { now: Date.now() });
     if (dead) return;
-    const next = rows ? acrossRows(rows, { source, person: personNow() }) : [];
+    const gone = { [source]: log.goneAt?.(panel, source) };
+    const next = rows ? acrossRows(rows, { source, person: personNow() }).filter((e) => stays(gone, e)) : [];
     if (next.length === fromAll.length && (!next.length || next[next.length - 1] === fromAll[fromAll.length - 1])) return;
     fromAll = next;
     tell();

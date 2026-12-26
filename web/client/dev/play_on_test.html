@@ -31,14 +31,14 @@ import { fieldsFor, showsAtLevel } from '../settings_fields.js';
 import { createAudioBus, MUSIC_GROUP } from '../audio_bus.js';
 import { spokenTable, duplicatePhrases, PHRASES, ROUTES } from '../input_speech.js';
 import {
-  loadIframeApi, createEmbedPlayer, atEnd, isPreview, EMBED_WORDS, IFRAME_API_URL, NEXT_WAIT_MS, PREVIEW_MAX_MS,
+  loadIframeApi, createEmbedPlayer, atEnd, isPreview, EMBED_WORDS, SPOTIFY_SIGN_IN_URL, IFRAME_API_URL, NEXT_WAIT_MS, PREVIEW_MAX_MS,
   START_WAIT_MS, START_TRIES, STALL_LIMIT, FRESH_FRAME_MS,
 } from '../spotify_embed.js';
 import {
   parsePlayOn, playOnWords, playOnChoices, sinkIdFor, speakerFields, setOutputsForTest, rememberSpotifySpeakers,
   knownSpotifySpeakers, SPEAKER_KINDS, speakerKey, PLAY_ON_HERE, panelSpeakerField, routeToSpeaker, PANEL_SPEAKER_KEY,
 } from '../speakers.js';
-import { musicSpeechRoutes, watchFavourites, MUSIC_PLAY_ON_TOPIC, PLAY_ON_HERE_ROUTE_ID } from '../music_favourites.js';
+import { parseSource, normalizeSource, describeSource, songUris, musicSpeechRoutes, watchFavourites, MUSIC_PLAY_ON_TOPIC, PLAY_ON_HERE_ROUTE_ID } from '../music_favourites.js';
 import { createMusicRouter, messageFor } from '../music_player.js';
 import { createSpotify, createSpotifyPlayer, SPOTIFY_MESSAGES, SPOTIFY_SCOPE_SETS } from '../music_spotify.js';
 import { createLocalMusic } from '../music_local.js';
@@ -196,6 +196,32 @@ try {
     check('*** the cue ends: the bus resumes it ***', fi.ctl.log.at(-1)[0] === 'resume' && emb.state().busPaused === false, J(fi.ctl.log.slice(-2)));
     audio.unregister('cue');
 
+    section('2b2. a pasted list of songs (row 2.805): the site chooses, with no app');
+    {
+      const ids = ['4uLU6hMCjMI75M1A2tKUQC', '3n3Ppam7vgaVa1iaRUc9Lp', '7ouMYWpwJ422jRcDASZB7P'];
+      const uris = ids.map((i) => `spotify:track:${i}`);
+      // One-line boxes drop the line breaks, so the links run together.
+      const src = parseSource(ids.map((i) => `https://open.spotify.com/track/${i}`).join('') + `spotify:track:${ids[0]}`);
+      check('*** links pasted run together are read apart, each once, and kept as ids ***',
+        J(src) === J({ kind: 'spotify', uri: uris[0], songs: ids }) && J(normalizeSource(src)) === J(src) && J(songUris(src)) === J(uris), J(src));
+      check('one song link is still one song', parseSource(`https://open.spotify.com/track/${ids[0]}?si=x`).songs === undefined);
+      check('the list says how many', describeSource(src) === '3 Spotify songs');
+      const f = fakeIframeApi(); const p = createMusicPicker({ everyFirst: () => true }); const T = heldTimers();
+      const e = createEmbedPlayer({ host: () => stage, loadApi: f.load, picker: p, setTimer: T.setTimer, clearTimer: T.clearTimer });
+      const r = await e.play({ uri: src.uri, songs: songUris(src) });
+      await settle();
+      check('*** it plays in OUR order, and says nothing about Spotify\'s ***', r.ok && r.order === 'ours' && r.note === '' && e.canSkip(), J(r));
+      const heard = [];
+      for (let i = 0; i < 3; i++) {
+        const u = e.state().current; heard.push(u);
+        f.ctl.emit('playback_update', upd(u));
+        f.ctl.emit('playback_update', upd(u, { pos: 200000 }));
+      }
+      check('*** every song once before any comes back, each counted ***', new Set(heard).size === 3
+        && uris.every((u) => p.state().stats[u]?.n === 1), J({ heard, s: p.state().stats }));
+      e.destroy();
+    }
+
     section('2c. without the app: Spotify\'s own order, still counted, and the end of the list ends the run');
     const fi2 = fakeIframeApi();
     const p2 = createMusicPicker();
@@ -235,6 +261,16 @@ try {
     }
     fi2.ctl.emit('playback_update', upd(T1, { dur: 29713 }));
     check('a 30-second song is a preview, and the state says so (for "sign in for whole songs")', emb2.state().preview === true);
+    {
+      // (2026-12-25) "Sign in, then press play again": the signed-out frame is not kept for that play.
+      const old = fi2.ctl;
+      await emb2.play({ uri: PL });
+      await settle();
+      check('*** after previews, the next play makes a FRESH Spotify player, so a sign-in made meanwhile counts ***',
+        fi2.ctl !== old && old.log.at(-1)[0] === 'destroy' && emb2.state().preview === false, J(old.log.at(-1)));
+      check('the words say the app\'s sign-in does not count, and the link is not the address the phone app takes over',
+        /Spotify app does not count/.test(EMBED_WORDS.preview) && SPOTIFY_SIGN_IN_URL === 'https://accounts.spotify.com/login');
+    }
     {
       const fi4 = fakeIframeApi(); const T4 = heldTimers(); let ended4 = 0; let clock = 1000;
       const emb4 = createEmbedPlayer({ host: () => stage, loadApi: fi4.load, onEnded: () => { ended4 += 1; },
@@ -473,11 +509,12 @@ try {
       devices: async () => ({ ok: true, devices: [{ id: '1', name: 'Kitchen', active: true }, { id: '2', name: 'Bedroom' }] }),
     };
     const embLog = [];
-    const embFactory = () => ({
+    let embHears = null;
+    const embFactory = (o) => { embHears = o.onChange; return ({
       async play({ uri }) { embLog.push(['play', uri]); return { ok: true, order: 'spotify', note: '' }; },
       async stop() { embLog.push(['stop']); return { ok: true }; }, async pause() {}, async resume() {},
       state: () => ({}), available: () => true, destroy() {},
-    });
+    }); };
     const host = document.getElementById('host');
     let screenRow = '';
     const m = mountModule('music', { mount: host, bus, rootBus: bus, instanceId: 'po1', state: st, audio,
@@ -493,6 +530,20 @@ try {
     await settle();
     check('*** with Spotify ON and nothing chosen, a Spotify favourite plays HERE in Spotify\'s own player (like YouTube) ***',
       embLog.at(-1)?.[1] === PL && !conLog.some((l) => l[0] === 'play') && m.impl.__probe().status.kind === 'spotify-here', J({ embLog, conLog }));
+    {
+      // (2026-12-25) Previews: said, with a button to Spotify's own sign-in; whole songs: neither.
+      const signIn = () => q('[data-act="sp-sign-in"]');
+      check('whole songs: no sign-in button', !signIn());
+      embHears({ preview: true, note: '', status: 'ready', stopped: null });
+      const opened = [];
+      const realOpen = window.open;
+      window.open = (...a) => { opened.push(a); return null; };
+      try { signIn()?.click(); } finally { window.open = realOpen; }
+      check('*** previews: the panel says why and "Sign in to Spotify" opens Spotify\'s own sign-in in a new tab ***',
+        host.textContent.includes(EMBED_WORDS.preview) && J(opened) === J([[SPOTIFY_SIGN_IN_URL, '_blank', 'noopener']]), J(opened));
+      embHears({ preview: false, note: '', status: 'ready', stopped: null });
+      check('...and it goes when whole songs play', !signIn() && !host.textContent.includes(EMBED_WORDS.preview));
+    }
     q('[data-act="play-on"]').click();
     await settle();
     const opts = [...host.querySelectorAll('[data-act="play-on-pick"]')].map((b) => b.dataset.value);

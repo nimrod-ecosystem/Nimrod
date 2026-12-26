@@ -55,6 +55,10 @@ export const STALL_LIMIT = 3;          // ...and after this many songs in a row 
 // player is older than this and nothing is playing. Making it costs about a second; 6 hours is far inside the six days
 // and rare enough to be unnoticed. Not a setting: nobody is served by tuning it. Listed for Mike.
 export const FRESH_FRAME_MS = 6 * 60 * 60 * 1000;
+// Where the panel's "Sign in to Spotify" goes. accounts.spotify.com, not open.spotify.com: Spotify's own list of links its
+// iPhone app takes over (its apple-app-site-association file, read 2026-12-25) has open.spotify.com's front page in it and
+// not this address, and the app's sign-in is not the browser's. Android not checked on a phone.
+export const SPOTIFY_SIGN_IN_URL = 'https://accounts.spotify.com/login';
 export const EMBED_HEIGHT = 152;       // Spotify's compact player: name, artist, cover and its controls
 
 export const EMBED_WORDS = Object.freeze({
@@ -63,11 +67,13 @@ export const EMBED_WORDS = Object.freeze({
   // player's cookies inside the frame, and allowing them for "spotify.com" (not "[*.]spotify.com", which Chromium refused)
   // played whole songs. So the words say exactly where. Other browsers unchecked: Chrome on Windows allows these cookies
   // unless somebody turned them off, so the same steps fix it there too when it happens.
-  preview: 'Spotify is playing 30-second previews here. For whole songs: 1. sign in at open.spotify.com in this browser; '
-    + '2. in this browser’s Settings, Privacy and security, Third-party cookies, add spotify.com under “Allowed to use '
-    + 'third-party cookies”; 3. press play again. Whole songs may also need Spotify Premium.',
-  'own-order': 'This plays in Spotify’s own order here. The site’s shuffle needs your own Spotify app connected, and a '
-    + 'playlist you made or share.',
+  // (2026-12-25) The app's own sign-in is not the browser's, said first; the cookie step only for when that did not help.
+  preview: 'Spotify is playing 30-second previews here. For whole songs, sign in on Spotify’s website in this same browser, '
+    + 'then come back and press play again. Being signed in to the Spotify app does not count. Whole songs may also need '
+    + 'Spotify Premium. Still previews? In this browser’s Settings, Privacy and security, Third-party cookies, add '
+    + 'spotify.com under “Allowed to use third-party cookies”.',
+  'own-order': 'This plays in Spotify’s own order here. For the site’s shuffle, connect your own Spotify app (for a '
+    + 'playlist you made or share), or add the songs themselves: “Change the list” says how.',
   'default-speaker': 'Spotify’s player always uses this computer’s own speaker. Its sound cannot be sent to another one from '
     + 'this page.',
   stalled: 'Spotify stopped after a song. If there were more songs, Spotify’s own player stopped between them, which it '
@@ -315,17 +321,20 @@ export function createEmbedPlayer({
 
   const api = {
     /** Play a Spotify link here: `{ ok, order: 'ours'|'spotify', note }` or `{ ok: false, reason, device? }`. */
-    async play({ uri, force = false } = {}) {
+    async play({ uri, force = false, songs = null } = {}) {
       const g = ++gen;
       clearWait();
       clearStart();
       run = null;
       userPaused = false;
       // A fresh player (FRESH_FRAME_MS): after a run that stopped by itself, or an old one while nothing plays.
-      if (ctl && !making && (st.stopped || (!st.playing && now() - madeAt > FRESH_FRAME_MS))) {
+      // (2026-12-25) And after previews: the frame was loaded signed out, and somebody told to "sign in and press play
+      // again" would otherwise get the same signed-out frame. (Inferred: not measured with a real sign-in.)
+      if (ctl && !making && (st.stopped || st.preview || (!st.playing && now() - madeAt > FRESH_FRAME_MS))) {
         try { ctl.destroy?.(); } catch { /* gone */ }
         ctl = null;
         st.status = 'idle';
+        st.preview = false;
       }
       st.stopped = null;
       const u = parseSpotifyUri(uri);
@@ -344,14 +353,16 @@ export function createEmbedPlayer({
       st.note = '';
       // (2026-11-29) With the app's song list, the site loads each song itself in BOTH orders: shuffled by our picker,
       // or the list's own order with the shuffle off. Leaving "in order" to Spotify's player is what stalled (above).
-      if (typeof tracksFor === 'function' && (type === 'playlist' || type === 'album') && (picker || !read(shuffle, true))) {
+      // (row 2.805) A pasted list of songs (`songs`) is its own song list: no app needed.
+      const given = Array.isArray(songs) && songs.length > 1 ? { ok: true, tracks: songs.map((id) => ({ id })) } : null;
+      if ((given || (typeof tracksFor === 'function' && (type === 'playlist' || type === 'album'))) && (picker || !read(shuffle, true))) {
         const inOrder = !picker || !read(shuffle, true);
         let t = null;
-        try { t = await tracksFor(u); } catch { t = null; }
+        try { t = given || await tracksFor(u, { inOrder }); } catch { t = null; }
         if (g !== gen || dead) return { ok: false, reason: 'superseded' };
         if (t && t.ok && t.tracks?.length) {
           const pick = inOrder ? t.tracks[0].id : picker.next(t.tracks);
-          if (pick) { first = pick; ours = true; chosen = { ours: true, inOrder, pool: t.tracks, current: pick, endedFor: null }; }
+          if (pick) { first = pick; ours = true; chosen = { ours: true, source: t, inOrder, pool: t.tracks, current: pick, endedFor: null }; }
         }
         if (!chosen) st.note = EMBED_WORDS['own-order'];
       } else if (type === 'playlist' || type === 'album' || type === 'artist' || type === 'show') {
@@ -362,6 +373,7 @@ export function createEmbedPlayer({
       if (!e.ok) return e;
       run = chosen || { ours: false, pool: [], current: first, endedFor: null };
       run.type = type;
+      run.source?.whole?.then(() => { if (run?.source?.short && g === gen && !dead) tell(); });   // drawn again, with the words
       st.uri = null;           // the first report of the song counts it
       st.ours = ours;
       try { const h = read(host, null); if (h) h.hidden = false; ctl.loadUri(first); ctl.play(); }
@@ -416,6 +428,6 @@ export function createEmbedPlayer({
       registered = false;
     },
   };
-  function state() { return { ...st, steering: !!run, timer: waitTimer != null, current: run?.current || null }; }
+  function state() { return { ...st, note: st.note || run?.source?.short || '', steering: !!run, timer: waitTimer != null, current: run?.current || null }; }
   return api;
 }

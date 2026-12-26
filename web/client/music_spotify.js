@@ -61,6 +61,7 @@
 //   An artist's "top tracks" was removed in February 2026, so an artist favourite plays in Spotify's order.
 // UNTESTED AGAINST REAL SPOTIFY: the suite drives all of it through a fake fetch. Nobody has signed in.
 
+import { shuffle as shuffled } from './rng.js';
 import { parseSpotifyUri } from './music_favourites.js';
 import { screenLockedHere } from './screen_lock.js';
 import { thumbOk } from './recommend.js';
@@ -123,11 +124,19 @@ export const tokenKey = (clientId) => `nimrod.spotify.tokens.${clientId}`;
 const EXPIRY_SKEW_MS = 60000;
 // How long a started sign-in may take before its saved verifier is thrown away.
 const PENDING_TTL_MS = 15 * 60000;
-// Songs read per request (Spotify's own most, 50), and the most read for one playlist: ten requests. A playlist
-// longer than 500 songs is picked from its first 500. A bound, so a huge playlist is not a hundred requests
-// before anything plays; listed for Mike rather than made a setting (nobody is served by tuning it).
+// NO LIMIT ON A PLAYLIST'S LENGTH (row 2.805; Mike: one big list that grows for years). It used to stop at 500 songs so
+// that nothing waited on a hundred requests. Now the music starts once FIRST_SONGS are read, taken from all over the list,
+// and the rest is read behind it into the same pool. Spotify itself holds a playlist to about 10,000 songs.
+// TRACK_PAGE: songs asked for at a time.
 export const TRACK_PAGE = 50;
-export const MAX_TRACKS = 500;
+export const FIRST_SONGS = 500;        // read before playing: ten requests, about what it always waited for
+export const BUSY_TRIES = 3;           // Spotify saying "too busy" is waited out this many times (its own advice: 3 to 5)
+export const BUSY_WAIT_MAX_S = 120;    // ...but not a wait longer than this: that is its daily kind of limit, not a burst
+// A list once read is kept in this page's memory, never saved (Spotify's terms: only what playing needs, not a copy), so
+// playing a long list again does not ask for thousands of songs again. After an hour it is read afresh, for songs added.
+export const LIST_FRESH_MS = 60 * 60 * 1000;
+const songsShort = (read, total) => `Spotify stopped before the whole playlist was read: playing from ${
+  read.toLocaleString('en-US')}${total ? ` of its ${total.toLocaleString('en-US')}` : ''} songs. Play it again later to read the rest.`;
 
 export const SPOTIFY_MESSAGES = Object.freeze({
   // (row 2.55) Names the row it means, so nobody has to hunt the settings for it.
@@ -323,7 +332,10 @@ export function createSpotify({
   // (row 2.61) Which features are on right now: { shuffle, history } (play is always on). Read when a sign-in starts
   // and when a feature checks its permission.
   wants = () => ({}),
+  wait = (ms) => new Promise((r) => { setTimeout(r, ms); }),   // between tries while a long playlist is read
+  rand = Math.random,
 } = {}) {
+  const lists = new Map();   // uri -> { at, answer } while this page is open
   const id = String(clientId || '').trim();
   const store = safeStorage(storage);
   const tokens = () => (id ? store.get(tokenKey(id)) : null);
@@ -393,7 +405,13 @@ export function createSpotify({
       if (res.status === 401) return { ok: false, status: 401, reason: 'signed-out' };
       if (res.status === 403) return { ok: false, status: 403, reason: 'premium-needed' };
       if (res.status === 404) return { ok: false, status: 404, reason: 'no-device' };
-      if (res.status === 429) return { ok: false, status: 429, reason: 'busy' };
+      if (res.status === 429) {
+        // Two kinds (developer.spotify.com, rate limits): a burst, worth waiting out, and a used-up quota, which is not.
+        let quota = false;
+        try { quota = JSON.stringify(await res.json()).includes('QUOTA_EXCEEDED'); } catch { quota = false; }
+        const after = Number(res.headers?.get?.('Retry-After'));
+        return { ok: false, status: 429, reason: 'busy', quota, retryAfterS: after > 0 ? after : 1 };
+      }
       if (!res.ok) return { ok: false, status: res.status, reason: 'failed' };
       let json = null;
       if (res.status !== 204) { try { json = await res.json(); } catch { json = null; } }
@@ -494,7 +512,7 @@ export function createSpotify({
     },
 
     /** Forget this device's Spotify sign-in. Spotify's own "remove access" is on the account page. */
-    disconnect() { if (id) store.del(tokenKey(id)); store.del(PENDING_KEY); lastDeviceId = null; },
+    disconnect() { lists.clear(); if (id) store.del(tokenKey(id)); store.del(PENDING_KEY); lastDeviceId = null; },
 
     async devices() {
       const r = await api('GET', '/me/player/devices');
@@ -544,8 +562,11 @@ export function createSpotify({
      * The songs of a playlist or an album, for the site's own picker: `{ ok, tracks: [{ id, channel,
      * durationSec }] }` - `id` is the song's URI, `channel` its first artist (the diversity factor, as a
      * YouTube channel is). A playlist somebody else made is refused by Spotify ('not-listable').
+     * A long list answers after FIRST_SONGS and `tracks` GROWS as the rest is read; `whole` resolves when it is, and
+     * `short` is then the words for a list that could not be read to its end (else ''). `inOrder`: the pages in the
+     * list's own order, for a player going down it; else from all over it.
      */
-    async tracks(uri) {
+    async tracks(uri, { inOrder = false } = {}) {
       const u = parseSpotifyUri(uri);
       if (!u) return { ok: false, reason: 'bad-uri' };
       const [, type, sid] = u.split(':');
@@ -556,14 +577,19 @@ export function createSpotify({
       if (type === 'playlist' && id && tokens()?.access && missingFeatures(granted(), { shuffle: true }).includes('shuffle')) {
         return { ok: false, reason: 'needs-permission', feature: 'shuffle' };
       }
+      const listKey = `${u}|${inOrder ? 'in-order' : ''}`;
+      const kept = lists.get(listKey);
+      if (kept && now() - kept.at < LIST_FRESH_MS) return kept.answer;
       const out = [];
       const seen = new Set();
-      for (let offset = 0; offset < MAX_TRACKS; offset += TRACK_PAGE) {
-        const r = await api('GET', `${path}?limit=${TRACK_PAGE}&offset=${offset}`);
-        if (!r.ok) {
-          if (out.length) break;       // a later page failing still leaves a pool to pick from
-          return { ok: false, reason: r.status === 403 || r.status === 404 ? 'not-listable' : r.reason };
+      const page = async (offset) => {
+        let r;
+        for (let i = 0; i <= BUSY_TRIES; i++) {
+          r = await api('GET', `${path}?limit=${TRACK_PAGE}&offset=${offset}`);
+          if (r.status !== 429 || r.quota || r.retryAfterS > BUSY_WAIT_MAX_S || i === BUSY_TRIES) break;
+          await wait(r.retryAfterS * 1000);
         }
+        if (!r.ok) return r;
         const items = Array.isArray(r.body?.items) ? r.body.items : [];
         for (const it of items) {
           const t = type === 'playlist' ? (it?.item || it?.track) : it;
@@ -573,9 +599,32 @@ export function createSpotify({
           out.push({ id, channel: t.artists?.[0]?.id || t.show?.id || null,
             durationSec: Number(t.duration_ms) > 0 ? Number(t.duration_ms) / 1000 : 0 });
         }
-        if (!r.body?.next || items.length < TRACK_PAGE) break;
-      }
-      return out.length ? { ok: true, tracks: out } : { ok: false, reason: 'no-tracks' };
+        return { ok: true, more: !!r.body?.next && items.length >= TRACK_PAGE, total: Number(r.body?.total) || 0 };
+      };
+      const first = await page(0);
+      if (!first.ok) return { ok: false, reason: first.status === 403 || first.status === 404 ? 'not-listable' : first.reason };
+      // The pages left, in a shuffled order: the first songs chosen come from the whole list, not from its top.
+      const left = [];
+      const oneByOne = first.more && !first.total;      // an answer without its length: on from each page while there is more
+      if (oneByOne) left.push(TRACK_PAGE);
+      else if (first.more) for (let o = TRACK_PAGE; o < first.total; o += TRACK_PAGE) left.push(o);
+      if (!inOrder && left.length * TRACK_PAGE >= FIRST_SONGS) left.splice(0, left.length, ...shuffled(left, rand));
+      const answer = { ok: true, tracks: out, short: '', whole: null };
+      let readTo = TRACK_PAGE;
+      const read = async (n) => {
+        while (left.length && n-- > 0) {
+          const r = await page(left[0]);
+          if (!r.ok) { answer.short = songsShort(readTo, first.total); left.length = 0; lists.delete(listKey); return; }
+          const at = left.shift();
+          if (oneByOne && r.more) left.push(at + TRACK_PAGE);
+          readTo += TRACK_PAGE;
+        }
+      };
+      await read(FIRST_SONGS / TRACK_PAGE - 1);
+      if (!out.length) return { ok: false, reason: 'no-tracks' };
+      if (!answer.short) lists.set(listKey, { at: now(), answer });
+      answer.whole = read(Infinity).catch((err) => { console.error('spotify: reading a playlist', err); lists.delete(listKey); });
+      return answer;
     },
 
     /**
@@ -722,6 +771,7 @@ export function createSpotifyPlayer({
   let timer = null;
   let info = null;
   let note = '';
+  let source = null;     // the song list playing, for its `short` words (a list still being read says them later)
   let dead = false;
   const read = (f, d) => { try { const v = typeof f === 'function' ? f() : f; return v ?? d; } catch { return d; } };
   const tell = (next) => {
@@ -793,10 +843,11 @@ export function createSpotifyPlayer({
     connected: () => !!spotify?.connected?.(),
 
     /** Start a favourite: `{ ok, device, order: 'ours'|'spotify', note }` or `{ ok: false, reason }`. */
-    async play({ uri, device = '', force = false, ask = true } = {}) {
+    async play({ uri, device = '', force = false, ask = true, songs = null } = {}) {
       quit(false);
       tell(null);
       note = '';
+      source = null;
       const g = gen;
       const u = parseSpotifyUri(uri);
       if (!u) return { ok: false, reason: 'bad-uri' };
@@ -809,8 +860,10 @@ export function createSpotifyPlayer({
         if (other) return { ok: false, reason: 'playing-elsewhere', device: other };
       }
       const type = u.split(':')[1];
-      if (picker && read(shuffle, true) && (type === 'playlist' || type === 'album')) {
-        const t = await spotify.tracks(u);
+      // (row 2.805) A pasted list of songs is its own song list: Spotify is not asked for one.
+      const given = Array.isArray(songs) && songs.length > 1 ? { ok: true, tracks: songs.map((id) => ({ id })) } : null;
+      if (picker && read(shuffle, true) && (given || type === 'playlist' || type === 'album')) {
+        const t = given || await spotify.tracks(u);
         if (g !== gen || dead) return { ok: false, reason: 'superseded' };
         if (t.ok && t.tracks.length) {
           const first = picker.next(t.tracks);
@@ -818,13 +871,16 @@ export function createSpotifyPlayer({
           if (g !== gen || dead) return { ok: false, reason: 'superseded' };
           if (!r.ok) return r;
           picker.played(first);
+          source = t;
+          t.whole?.then(() => { if (t.short && g === gen && !dead) tell(info); });   // drawn again, with the words
           run = { ours: true, pool: t.tracks, current: first, queued: null, fails: 0, idles: 0, back: [], device };
           later(FIRST_LOOK_MS, g);
           return { ok: true, device: r.device, order: 'ours', note: '' };
         }
         note = SPOTIFY_MESSAGES[t.reason] || '';
       }
-      const r = await spotify.play({ uri: u, device });
+      // In the list's own order: the first 100 songs handed over at once (more is not known to be taken in one request).
+      const r = given ? await spotify.playTracks({ uris: songs.slice(0, 100), device }) : await spotify.play({ uri: u, device });
       if (g !== gen || dead) return { ok: false, reason: 'superseded' };
       if (!r.ok) return r;
       run = { ours: false, pool: [], current: null, queued: null, fails: 0, idles: 0 };
@@ -872,7 +928,7 @@ export function createSpotifyPlayer({
     /** Finished with: stop steering, then pause Spotify. */
     async stop() { quit(false); tell(null); return spotify.pause(); },
     state: () => ({ steering: !!run, ours: !!run?.ours, current: run?.current || null, queued: run?.queued || null,
-      timer: timer != null, note, info: info ? { ...info } : null }),
+      timer: timer != null, note: note || source?.short || '', info: info ? { ...info } : null }),
     destroy() { dead = true; quit(false); },
   };
 }
