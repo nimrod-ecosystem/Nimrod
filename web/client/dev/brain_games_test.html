@@ -88,7 +88,7 @@ try {
       }));
     // (2026-12-26) It was second or third every time among the words: never first, never last.
     const oddAt = [0, 0, 0, 0]; for (const q of ODD) oddAt[q.tiles.indexOf(q.odd)] += 1;
-    check('the odd one out can be in any of the four places', oddAt.every((n) => n > 0), J(oddAt));
+    check('the odd one out can be in any of the four places', oddAt.every((n) => n > 0), oddAt.join(', '));
     check('remember the order: two things at level 1 up to five (and one extra) at level 5; no repeats; the extra is not in the order',
       ORDER.filter((q) => q.level === 1).every((q) => q.seq.length === 2) && ORDER.filter((q) => q.level === 5).every((q) => q.seq.length === 5 && q.extra.length === 1)
         && ORDER.every((q) => new Set(q.picks).size === q.picks.length && !q.extra.some((x) => q.seq.includes(x))));

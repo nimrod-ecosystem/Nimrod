@@ -307,6 +307,7 @@ export const SUITES = [
   'lesson_kit',
   // 2026-10-17, row 2.92: what a lesson file is (its check), and "A lesson", which plays one as Watch, Slides or Read.
   'lesson_file',
+  'lesson_edge',
   'lesson_player',
   // 2026-10-17: making a lesson - the prompt drafted for the person's AI, and its reply read back.
   'lesson_prompt',
