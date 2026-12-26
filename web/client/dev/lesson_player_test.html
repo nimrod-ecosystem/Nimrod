@@ -9,7 +9,8 @@
   .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
   #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
   #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
-  .box{width:640px;height:420px;position:relative}
+  /* Tall enough for every page here to be one step: a question page that does not fit comes in two (lesson_edge_test). */
+  .box{width:640px;height:900px;position:relative}
 </style>
 </head>
 <body>
@@ -505,7 +506,20 @@ try {
     nm.done();
     // Nobody's name is in the site's own courses (CLAUDE.md: site copy never names the person it was first built for).
     let named0 = 0;
-    for (const c of COURSES) for (const k of c.classes) if (/cici/i.test(await (await fetch(`../lessons/courses/${c.id}/${k.file}`)).text())) named0 += 1;
+    // (2026-12-26) Where the right answer lands, over every real lesson: a test on one question cannot see a shuffle that always sends
+    // it to the same place (it was the last choice in 3,299 of 3,305).
+    const places = [0, 0, 0, 0];
+    for (const c of COURSES) for (const k of c.classes) {
+      const text = await (await fetch(`../lessons/courses/${c.id}/${k.file}`)).text();
+      if (/cici/i.test(text)) named0 += 1;
+      for (const { ask } of JSON.parse(text).beats) {
+        const q = ask && { question: ask.question ?? ask.q, answer: ask.answer ?? ask.right, wrong: ask.wrong || [] };
+        if (q?.wrong.length === 3) places[answersOf(q).indexOf(q.answer)] += 1;
+      }
+    }
+    const asked = places.reduce((x, y) => x + y, 0);
+    // An even spread is a quarter each. Over some three thousand questions luck moves that by under 3 in a hundred; 5 leaves room for new lessons.
+    check('*** the right answer is as likely to be in one place as another, over the real lessons ***', asked > 1000 && places.every((n) => Math.abs(n / asked - 0.25) < 0.05), J(places));
     check('*** no class bundled with the site names a person ***', named0 === 0 && !/cici/i.test(J(COURSES)), String(named0));
   }
 

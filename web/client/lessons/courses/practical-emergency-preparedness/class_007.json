@@ -309,6 +309,22 @@
     "s11",
     "s15"
    ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Let's check that one. The phone is on speaker, and you're giving first aid."
+   },
+   "show": {
+    "kind": "key_word",
+    "text": "On the line with 911"
+   },
+   "cite": [
+    "s10",
+    "s11",
+    "s15"
+   ],
    "move": "light-in-turn",
    "ask": {
     "q": "Why stay on the line with 911 during a choking emergency?",

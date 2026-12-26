@@ -371,6 +371,22 @@
     "s3",
     "s17"
    ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Let's check that one. Picture the fire, and think about what you'd do."
+   },
+   "show": {
+    "kind": "key_word",
+    "text": "You're outside. Someone isn't."
+   },
+   "cite": [
+    "s4",
+    "s3",
+    "s17"
+   ],
    "move": "light-in-turn",
    "ask": {
     "q": "You are safely outside, but one person is still in the house. What do you do?",
@@ -437,6 +453,22 @@
    "show": {
     "kind": "list",
     "text": "Trapped? Shut the door if you can reach it | Call 911 right away | Say exactly where"
+   },
+   "cite": [
+    "s6",
+    "s1",
+    "s18"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Here's a question on that one. You've called 911, and the call-taker is listening."
+   },
+   "show": {
+    "kind": "key_word",
+    "text": "Trapped, and on the phone"
    },
    "cite": [
     "s6",

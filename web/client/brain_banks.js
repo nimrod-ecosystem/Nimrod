@@ -14,6 +14,8 @@
 // They differ by OUTLINE, never by colour, so nobody who cannot tell two colours apart loses a
 // question.
 // ---------------------------------------------------------------------------------------
+import { mixedOrder } from './mixed_order.js';
+
 const SHAPE_PATHS = {
   circle: '<circle cx="50" cy="50" r="38"/>',
   square: '<rect x="14" y="14" width="72" height="72" rx="6"/>',
@@ -32,22 +34,6 @@ function lcg(seed) {
   let s = seed % 2147483647;
   if (s <= 0) s += 2147483646;
   return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-}
-function hashOf(id) {
-  let h = 0;
-  for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return h;
-}
-/** A stable mixed order for a list, the same every time this id comes up. */
-export function mixedOrder(id, list) {
-  const out = list.slice();
-  let h = hashOf(id) || 1;
-  for (let i = out.length - 1; i > 0; i--) {
-    h = (h * 1103515245 + 12345) >>> 0;
-    const j = h % (i + 1);
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
 }
 const slug = (xs) => xs.join('-').replace(/[^a-z0-9-]+/gi, '_').toLowerCase();
 
