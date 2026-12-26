@@ -617,7 +617,7 @@ export function createSpotify({
           if (!r.ok) { answer.short = songsShort(readTo, first.total); left.length = 0; lists.delete(listKey); return; }
           const at = left.shift();
           if (oneByOne && r.more) left.push(at + TRACK_PAGE);
-          readTo += TRACK_PAGE;
+          readTo += first.total ? Math.min(TRACK_PAGE, first.total - at) : TRACK_PAGE;   // the list's last page is a short one
         }
       };
       await read(FIRST_SONGS / TRACK_PAGE - 1);
