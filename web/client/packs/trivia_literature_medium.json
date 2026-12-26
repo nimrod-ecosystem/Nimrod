@@ -1,0 +1,918 @@
+{
+ "schema": "nimrod.pack.v1",
+ "kind": "trivia",
+ "name": "Literature trivia (medium)",
+ "description": "50 medium questions about novels, plays, poems, authors, characters and literary history, from any country (no long quotations). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "source": {
+  "name": "Web pages cited on each question",
+  "kind": "ai-written-from-sources"
+ },
+ "ai_written": true,
+ "generated": "2026-12-25",
+ "items": [
+  {
+   "question": "In Salman Rushdie's novel Midnight's Children, what is happening in India at the exact moment the hero Saleem is born?",
+   "answers": [
+    "The country becomes independent",
+    "Gandhi sets off on his salt march",
+    "The first general election opens",
+    "Queen Victoria is made empress"
+   ],
+   "correct": "The country becomes independent",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Saleem is born at midnight on 15 August 1947. He finds he can speak by telepathy with the other children born in that first hour.",
+   "source": {
+    "url": "https://thebookerprizes.com/the-booker-library/books/midnights-children",
+    "title": "Midnight's Children | The Booker Prizes"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Swedish writer Selma Lagerlöf wrote The Wonderful Adventures of Nils, about a boy's journey across Sweden. What was the book first meant to be?",
+   "answers": [
+    "A reading book for schools",
+    "A guide for foreign tourists",
+    "A script for a puppet theater",
+    "A bedtime story for her son"
+   ],
+   "correct": "A reading book for schools",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "It was intended as a primer for elementary schools and came out in 1906. The Nobel Prize's own biography calls it one of the most charming children's books in any language.",
+   "source": {
+    "url": "https://www.nobelprize.org/prizes/literature/1909/lagerlof/biographical/",
+    "title": "Selma Lagerlöf – Biographical - NobelPrize.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which French writer was awarded the Nobel Prize in Literature in 1964 but turned it down?",
+   "answers": [
+    "Albert Camus",
+    "Jean-Paul Sartre",
+    "André Malraux",
+    "Marcel Pagnol"
+   ],
+   "correct": "Jean-Paul Sartre",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The prize praised his work for its spirit of freedom and its quest for truth. He declined it all the same.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.nobelprize.org/prizes/literature/1964/summary/",
+    "title": "The Nobel Prize in Literature 1964 - NobelPrize.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In one of the most successful novels by the Portuguese writer José Saramago, a strange epidemic makes society collapse. What does it do to people?",
+   "answers": [
+    "It wipes out their memories",
+    "It stops them from sleeping",
+    "It takes away their sight",
+    "It leaves them unable to speak"
+   ],
+   "correct": "It takes away their sight",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The novel is Blindness, from 1995. Saramago had worked as a car mechanic and a journalist before he became a full time author in his fifties.",
+   "source": {
+    "url": "https://www.nobelprize.org/prizes/literature/1998/saramago/facts/",
+    "title": "José Saramago – Facts - NobelPrize.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word robot comes from a Czech play of the 1920s by Karel Čapek. What did the Czech word behind it mean?",
+   "answers": [
+    "Metal man",
+    "Clever toy",
+    "Moving statue",
+    "Forced labor"
+   ],
+   "correct": "Forced labor",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "It comes from robota, the forced labor done by serfs. The robots in the play, called R.U.R., were not made of metal and were more like what we now call androids.",
+   "source": {
+    "url": "https://thereader.mitpress.mit.edu/origin-word-robot-rur",
+    "title": "The Czech Play That Gave Us the Word 'Robot' | The MIT Press Reader"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Kenyan author Ngũgĩ wa Thiong'o wrote his novel Devil on the Cross while he was in prison. What did he write it on?",
+   "answers": [
+    "Old newspapers",
+    "Toilet paper",
+    "Flour sacks",
+    "Cigarette packets"
+   ],
+   "correct": "Toilet paper",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He said it was the only paper available to him. It was his first novel in his mother tongue, Gĩkũyũ, after he had decided to stop writing in English.",
+   "source": {
+    "url": "https://www.npr.org/2020/10/10/922393253/ng-g-wa-thiongo-says-prison-formed-him-as-a-writer",
+    "title": "Ngũgĩ Wa Thiong'o Says Prison Formed Him As A Writer | NPR"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1955 the writer Jorge Luis Borges was put in charge of Argentina's National Library. What made this a sad irony?",
+   "answers": [
+    "The library had just burned down",
+    "He had been banned from publishing",
+    "He had gone blind by that time",
+    "All his own books were missing"
+   ],
+   "correct": "He had gone blind by that time",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "His blindness was hereditary, and his father had suffered from it too. Borges still ran the library until 1973.",
+   "source": {
+    "url": "https://poets.org/poet/jorge-luis-borges",
+    "title": "About Jorge Luis Borges | Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Banished from France by Louis Napoleon, Victor Hugo bought the only house he ever owned. On which island was it?",
+   "answers": [
+    "Jersey",
+    "Guernsey",
+    "Malta",
+    "Isle of Wight"
+   ],
+   "correct": "Guernsey",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He had already been expelled from Belgium and from Jersey. He bought Hauteville House in 1856 with the money from his book of poems, Contemplations.",
+   "source": {
+    "url": "https://maisonsvictorhugo.paris.fr/en/guernesey/house/history-house",
+    "title": "History of the House | Maisons Victor Hugo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Elias Lönnrot traveled through the far north collecting old folk songs, which he turned into Finland's national epic, the Kalevala. What had he trained as?",
+   "answers": [
+    "A doctor",
+    "A priest",
+    "A sailor",
+    "A lawyer"
+   ],
+   "correct": "A doctor",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He was born into a poor family and rose through education. The Kalevala later inspired J.R.R. Tolkien.",
+   "source": {
+    "url": "https://finland.fi/?p=116541",
+    "title": "8 questions on the Kalevala, the epic that shaped Finland's identity | thisisFINLAND"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Joseph Heller's novel Catch-22 was going to be called Catch-18. Why was the number changed?",
+   "answers": [
+    "The printer had misread his handwriting",
+    "Another new novel had 18 in its title",
+    "The army objected to the number 18",
+    "Heller added four extra chapters"
+   ],
+   "correct": "Another new novel had 18 in its title",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The other book was Mila 18 by Leon Uris. Heller and his editor also thought about 11 and 14 before they chose 22.",
+   "source": {
+    "url": "https://www.college.columbia.edu/cct/issue/spring17/article/making-masterpiece",
+    "title": "The Making of a Masterpiece | Columbia College Today"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "To meet a desperate deadline, Dostoevsky dictated his novel The Gambler to a young stenographer named Anna. What did he do eight days after it was finished?",
+   "answers": [
+    "He accused her of theft",
+    "He lost her wages at roulette",
+    "He named a heroine after her",
+    "He asked her to marry him"
+   ],
+   "correct": "He asked her to marry him",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "She said yes. Had he missed the deadline, a publisher would have taken the income from all his work for nine years.",
+   "source": {
+    "url": "https://theconversation.com/how-dostoevsky-overcame-his-gambling-addiction-220655",
+    "title": "How Dostoevsky overcame his gambling addiction | The Conversation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Italian story of Pinocchio, the puppet skips school and runs off to Playland. What does he turn into as a punishment?",
+   "answers": [
+    "A donkey",
+    "A goose",
+    "A pig",
+    "A frog"
+   ],
+   "correct": "A donkey",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "A talking cricket had warned him it would happen. In the author's Italian, donkey was also a word for children who would not work at school.",
+   "source": {
+    "url": "https://www.smithsonianmag.com/travel/the-real-pinocchio-180980027/",
+    "title": "The Real Story of Pinocchio | Smithsonian Magazine"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1872 George Smith was reading a broken clay tablet from the Epic of Gilgamesh at the British Museum. Which story did he find that astonished people who knew the Bible?",
+   "answers": [
+    "A tower reaching to heaven",
+    "A baby hidden among the reeds",
+    "A great flood and a ship",
+    "A garden with a serpent"
+   ],
+   "correct": "A great flood and a ship",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The tablet told of a ship caught on a mountain and a bird sent out to look for dry land. Smith had left school at 14 to be apprenticed to a printer.",
+   "source": {
+    "url": "https://www.smithsonianmag.com/history/epic-hero-153362976/",
+    "title": "Epic Hero | Smithsonian Magazine"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Boccaccio's Decameron, ten young people pass the time telling stories in a villa outside Florence. Why have they gone there?",
+   "answers": [
+    "To attend a grand wedding",
+    "To escape the plague",
+    "To hide from an army",
+    "To wait for a flood to pass"
+   ],
+   "correct": "To escape the plague",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Seven young women and three young men tell 100 tales between them. The title comes from the Greek words for ten and day.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Decameron",
+    "title": "The Decameron - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before he began The Canterbury Tales, Geoffrey Chaucer was given an important government post in London. What did it involve?",
+   "answers": [
+    "Guarding the crown jewels",
+    "Minting the king's coins",
+    "Running the city's prisons",
+    "Checking taxes on wool"
+   ],
+   "correct": "Checking taxes on wool",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "By 1374 he was controller of customs taxes on hides, skins, and wool. He lived rent free in a house above the city gate at Aldgate.",
+   "source": {
+    "url": "https://www.poetryfoundation.org/poets/geoffrey-chaucer",
+    "title": "Geoffrey Chaucer | The Poetry Foundation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "C. P. Cavafy is widely seen as the most distinguished Greek poet of the 20th century. In which city was he born?",
+   "answers": [
+    "Alexandria",
+    "Athens",
+    "Venice",
+    "Odessa"
+   ],
+   "correct": "Alexandria",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "His Greek parents had settled in Egypt in the 1850s. He also spent part of his youth in Liverpool, where the family had business.",
+   "source": {
+    "url": "https://www.poetryfoundation.org/poets/c-p-cavafy",
+    "title": "C. P. Cavafy | The Poetry Foundation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Persian poet Rumi was a scholar and teacher until midlife. What is he said to have turned to poetry to console himself for?",
+   "answers": [
+    "The burning of his library",
+    "His long exile from Baghdad",
+    "The loss of a close friend",
+    "His defeat in a debate"
+   ],
+   "correct": "The loss of a close friend",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The friend was a mystic called Shams, who came to the city of Konya around 1244 and later disappeared.",
+   "source": {
+    "url": "https://www.poetryfoundation.org/poets/jalal-al-din-rumi",
+    "title": "Jalal al-Din Rumi | The Poetry Foundation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Anne Frank addressed the letters in her diary to 'Kitty'. Where did she get the name?",
+   "answers": [
+    "From an older cousin in Switzerland",
+    "From a doll she left behind",
+    "From the family's pet cat",
+    "From a series of girls' books"
+   ],
+   "correct": "From a series of girls' books",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Kitty Francken was a cheerful, funny character in the Joop books by the Dutch author Cissy van Marxveldt. One of them was partly written as letters, which gave Anne the idea.",
+   "source": {
+    "url": "https://www.annefrank.org/en/anne-frank/diary/complete-works-anne-frank/",
+    "title": "The complete works of Anne Frank | Anne Frank House"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Canadian John McCrae wrote the First World War poem In Flanders Fields. What was his job at the front?",
+   "answers": [
+    "Pilot",
+    "Doctor",
+    "Chaplain",
+    "Engineer"
+   ],
+   "correct": "Doctor",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He was a brigade doctor. He began the poem after he had led the burial service for a friend, because the chaplain was away.",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/in-flanders-fields",
+    "title": "In Flanders Fields | The Canadian Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does Daphne du Maurier never tell the reader in her novel Rebecca?",
+   "answers": [
+    "The name of the narrator",
+    "The name of the great house",
+    "How the first wife died",
+    "What happens to the house"
+   ],
+   "correct": "The name of the narrator",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "She is known only as the second Mrs. de Winter. When she meets her husband she is working as a companion to a rich American woman in Monte Carlo.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rebecca_(novel)",
+    "title": "Rebecca (novel) - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In one of Japan's oldest tales, a bamboo cutter finds a tiny girl inside a glowing stalk. Where does she turn out to come from?",
+   "answers": [
+    "The bottom of the sea",
+    "The top of Mount Fuji",
+    "The Moon",
+    "The land of the dead"
+   ],
+   "correct": "The Moon",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "She is Princess Kaguya. She sets her five suitors impossible tasks, turns down the Emperor too, and goes home to the Moon at the end.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Tale_of_the_Bamboo_Cutter",
+    "title": "The Tale of the Bamboo Cutter - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did the Japanese novelist Haruki Murakami do for a living before he became a writer?",
+   "answers": [
+    "He taught English",
+    "He drove a taxi",
+    "He repaired pianos",
+    "He ran a jazz bar"
+   ],
+   "correct": "He ran a jazz bar",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He and his wife ran the small bar for seven years. His first novel, Hear the Wind Sing, won a prize for new writers in 1979.",
+   "source": {
+    "url": "https://www.harukimurakami.com/author",
+    "title": "Author | Haruki Murakami"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Persian Omar Khayyam is famous in the West for his poetry. In his own time, what did he help to create for the sultan?",
+   "answers": [
+    "A more accurate calendar",
+    "A new code of criminal law",
+    "A fleet of river ships",
+    "A new Persian alphabet"
+   ],
+   "correct": "A more accurate calendar",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He was an astronomer and mathematician who set up an observatory in Isfahan. His calendar is the basis of the one still used in Iran.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Omar_Khayyam",
+    "title": "Omar Khayyam - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the ancient Indian story collection the Panchatantra, a wise old man tells animal fables. Who is he trying to teach?",
+   "answers": [
+    "A band of forest robbers",
+    "The sons of a king",
+    "His lazy servants",
+    "A lonely merchant"
+   ],
+   "correct": "The sons of a king",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He uses the fables to teach three princes how to govern well. It has been called the most frequently translated literary work of India.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Panchatantra",
+    "title": "Panchatantra - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these famous French stories was not written by Alexandre Dumas?",
+   "answers": [
+    "The Three Musketeers",
+    "The Count of Monte Cristo",
+    "The Hunchback of Notre-Dame",
+    "The Man in the Iron Mask"
+   ],
+   "correct": "The Hunchback of Notre-Dame",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "That one is by Victor Hugo. Dumas published about 100,000 pages in all, and his father was a general born in what is now Haiti.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Alexandre_Dumas",
+    "title": "Alexandre Dumas - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Gulliver's Travels, the tiny people of Lilliput are at war with their neighbors in Blefuscu. What began the quarrel?",
+   "answers": [
+    "Which end of an egg to break",
+    "Which foot to put forward first",
+    "Which side of a bed to sleep on",
+    "Which hand to hold a spoon in"
+   ],
+   "correct": "Which end of an egg to break",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "An emperor's son cut his finger opening an egg at the big end, so his father ordered everybody to break the small end instead.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/829/829-h/829-h.htm",
+    "title": "Gulliver's Travels, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Indian epic the Mahabharata, how do the Pandava brothers come to lose everything they own and go into exile?",
+   "answers": [
+    "They lose a game of dice",
+    "They fail to pay a tribute",
+    "They are beaten in an archery contest",
+    "They give the wrong answer to a riddle"
+   ],
+   "correct": "They lose a game of dice",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Their rivals' uncle Shakuni arranges the game. The brothers must stay away for 13 years, and remain hidden during the last one.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Mahabharata",
+    "title": "Mahabharata, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Hindu tradition, the god Ganesha wrote down the Mahabharata as the sage Vyasa recited it. What did Ganesha insist on?",
+   "answers": [
+    "That Vyasa sing every line twice",
+    "That Vyasa recite only after dark",
+    "That Vyasa never pause",
+    "That Vyasa keep his eyes closed"
+   ],
+   "correct": "That Vyasa never pause",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "It was a tall order. The poem is about ten times the size of the Iliad and the Odyssey put together.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Mahabharata",
+    "title": "Mahabharata, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lu Xun, a founder of modern Chinese fiction, went to Japan as a young man to train for a career he gave up for writing. Which career?",
+   "answers": [
+    "Law",
+    "Medicine",
+    "Engineering",
+    "Banking"
+   ],
+   "correct": "Medicine",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He decided that it was more important to cure his people's spiritual ills than their physical diseases.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Lu_Xun",
+    "title": "Lu Xun, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Portugal's national epic, The Lusiads by Luís de Camões, is built around the voyage of which explorer?",
+   "answers": [
+    "Ferdinand Magellan",
+    "Bartolomeu Dias",
+    "Pedro Álvares Cabral",
+    "Vasco da Gama"
+   ],
+   "correct": "Vasco da Gama",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Camões used the stages of the voyage as a frame for celebrating the whole history of Portugal.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.encyclopedia.com/people/literature-and-arts/spanish-and-portuguese-literature-biographies/luis-de-camoes",
+    "title": "Luís de Camões, Encyclopedia.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to legend, how did the Portuguese poet Luís de Camões save the manuscript of his masterpiece, The Lusiads?",
+   "answers": [
+    "He threw it from a burning house to a friend",
+    "He swam ashore from a shipwreck holding it up",
+    "He hid it from pirates inside a barrel of salted fish",
+    "He learned it by heart before it was seized"
+   ],
+   "correct": "He swam ashore from a shipwreck holding it up",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The shipwreck is said to have happened in the Mekong Delta. When he got home to Portugal in 1570, the manuscript was all he had.",
+   "source": {
+    "url": "https://www.encyclopedia.com/people/literature-and-arts/spanish-and-portuguese-literature-biographies/luis-de-camoes",
+    "title": "Luís de Camões, Encyclopedia.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Isabel Allende's first novel, The House of the Spirits, did not start out as a novel. What was she writing when she began it?",
+   "answers": [
+    "A play about her native city",
+    "A speech for a political rally",
+    "A letter to her grandfather",
+    "A recipe book for her daughter"
+   ],
+   "correct": "A letter to her grandfather",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "In 1981 he was dying at the age of 99, and she was living far away in Venezuela. The letter grew into the manuscript of the book.",
+   "source": {
+    "url": "https://www.isabelallende.com/en/timeline",
+    "title": "Timeline, Isabel Allende official website"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The emperor Augustus banished the poet Ovid from Rome. What did Ovid say had caused his downfall?",
+   "answers": [
+    "A poem and a mistake",
+    "A debt and a lie",
+    "A lawsuit and a rival",
+    "A dream and a rumor"
+   ],
+   "correct": "A poem and a mistake",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The full reason is still unknown. He was sent to a bleak fishing village called Tomi and stayed there until he died.",
+   "source": {
+    "url": "https://poets.org/poet/ovid",
+    "title": "Ovid, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Greek philosopher is said to have called the poet Sappho \"the tenth Muse\"?",
+   "answers": [
+    "Aristotle",
+    "Socrates",
+    "Epicurus",
+    "Plato"
+   ],
+   "correct": "Plato",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Her poems once filled nine volumes, but nearly all were lost. Some pieces turned up in Egypt in coffins made of papier-mâché.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://poets.org/poet/sappho",
+    "title": "Sappho, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The great Russian poet Anna Akhmatova was born Anna Gorenko. Why did she write under another name?",
+   "answers": [
+    "Her publisher thought Gorenko was hard to spell",
+    "Her father feared she would shame the family",
+    "Another poet was already called Anna Gorenko",
+    "The police had banned her earlier books"
+   ],
+   "correct": "Her father feared she would shame the family",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He did not want a \"decadent poetess\" using his name, so she took the last name of her great-grandmother.",
+   "source": {
+    "url": "https://poets.org/poet/anna-akhmatova",
+    "title": "Anna Akhmatova, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1945, who became the first Latin American writer to win the Nobel Prize in Literature?",
+   "answers": [
+    "Gabriela Mistral",
+    "Pablo Neruda",
+    "Octavio Paz",
+    "Miguel Ángel Asturias"
+   ],
+   "correct": "Gabriela Mistral",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "She was a Chilean teacher whose real name was Lucila Godoy y Alcayaga. She played a vital role in the schools of both Chile and Mexico.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://poets.org/poet/gabriela-mistral",
+    "title": "Gabriela Mistral, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In A Clockwork Orange, Alex and his gang speak a slang invented by Anthony Burgess. Which language did most of it come from?",
+   "answers": [
+    "German",
+    "Russian",
+    "Hungarian",
+    "Arabic"
+   ],
+   "correct": "Russian",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Burgess had learned some basic Russian for a trip to Leningrad in 1961. The slang is called Nadsat, from the Russian for \"teen.\"",
+   "source": {
+    "url": "https://www.anthonyburgess.org/a-clockwork-orange/a-clockwork-orange-and-nadsat/",
+    "title": "A Clockwork Orange and Nadsat, International Anthony Burgess Foundation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before she wrote Their Eyes Were Watching God, Zora Neale Hurston traveled through the American South collecting folk tales. What had she studied in New York?",
+   "answers": [
+    "Theology",
+    "Architecture",
+    "Anthropology",
+    "Chemistry"
+   ],
+   "correct": "Anthropology",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "She was taught at Barnard College by the famous anthropologist Franz Boas. Her collection of Southern folklore, Mules and Men, came out in 1935.",
+   "source": {
+    "url": "https://www.zoranealehurston.com/about/",
+    "title": "About Zora Neale Hurston, official website"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The poet Ferdowsi wrote the Shahnameh, the great Persian epic of kings. About how long did it take him?",
+   "answers": [
+    "Three months",
+    "Three years",
+    "Thirteen years",
+    "Thirty-three years"
+   ],
+   "correct": "Thirty-three years",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He started in 977 and finished in 1010. The poem runs from the creation of the world to the Muslim conquest of Persia.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Shahnameh",
+    "title": "Shahnameh, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Enheduanna, who lived over 4,000 years ago in what is now Iraq, may be the earliest author known by name. What was her position?",
+   "answers": [
+    "Keeper of the royal granary",
+    "Governor of a frontier fort",
+    "High priestess of the moon god",
+    "Chief physician to the queen"
+   ],
+   "correct": "High priestess of the moon god",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "She served in the holy city of Ur. She is also the first author known to have written in the first person.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Enheduanna",
+    "title": "Enheduanna, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did the Russian poet Alexander Pushkin, author of Eugene Onegin, meet his death?",
+   "answers": [
+    "He was hurt in a duel",
+    "He was lost at sea",
+    "He caught cholera",
+    "He fell from a horse"
+   ],
+   "correct": "He was hurt in a duel",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "His opponent, Baron Georges d'Anthès, was injured too, but survived. Pushkin died two days later.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Alexander_Pushkin",
+    "title": "Alexander Pushkin, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is unusual about the man who tells his life story in the Brazilian classic The Posthumous Memoirs of Brás Cubas?",
+   "answers": [
+    "He is a talking parrot",
+    "He is still a baby",
+    "He is invisible",
+    "He is already dead"
+   ],
+   "correct": "He is already dead",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Machado de Assis published the novel in 1881. Its narrator dedicates the book to the first worm that gnawed on him.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Posthumous_Memoirs_of_Br%C3%A1s_Cubas",
+    "title": "The Posthumous Memoirs of Brás Cubas, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Turkish novelist Orhan Pamuk opened a real museum in Istanbul to go with his novel The Museum of Innocence. What are more than 4,000 of the objects in it?",
+   "answers": [
+    "Unposted love letters",
+    "Cigarette butts",
+    "Broken wristwatches",
+    "Theater tickets"
+   ],
+   "correct": "Cigarette butts",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "There are 4,213 of them in one glass case, all supposed to have been smoked by Füsun, the woman in the story. The museum has a display for each chapter.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Museum_of_Innocence_(museum)",
+    "title": "The Museum of Innocence (museum), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Dutch novel Max Havelaar, published in 1860, was written as a protest against what?",
+   "answers": [
+    "The use of children in Dutch coal mines",
+    "The treatment of farmers in colonial Java",
+    "The cost of draining land from the sea",
+    "The power of the church in village schools"
+   ],
+   "correct": "The treatment of farmers in colonial Java",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Farmers in what is now Indonesia were made to grow crops such as coffee and sugar instead of food. The author, Eduard Douwes Dekker, used the pen name Multatuli.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Max_Havelaar",
+    "title": "Max Havelaar, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Around the year 1000, the Japanese court lady Sei Shōnagon wrote The Pillow Book. What is it especially known for containing?",
+   "answers": [
+    "Maps of imaginary islands",
+    "Rules for a board game",
+    "Lists of all kinds of things",
+    "Letters between two sisters"
+   ],
+   "correct": "Lists of all kinds of things",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "There are 164 lists in it. She said the writing got out by accident, when she left it on a cushion and a visitor carried it away.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Pillow_Book",
+    "title": "The Pillow Book, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Robert Louis Stevenson partly based Long John Silver, the pirate in Treasure Island, on whom?",
+   "answers": [
+    "A friend who was a writer",
+    "A beggar who lived on his street",
+    "A sea captain in his family",
+    "A smuggler he saw on trial"
+   ],
+   "correct": "A friend who was a writer",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The friend was William Ernest Henley, who was an amputee, like the one-legged Silver. Stevenson first wanted to call the book The Sea Cook, after Silver's job on the ship.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Treasure_Island",
+    "title": "Treasure Island, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the Roman poet Virgil was dying in 19 BC, what did he want done with his epic the Aeneid?",
+   "answers": [
+    "He wanted it buried with him",
+    "He wanted it put into Greek",
+    "He wanted it read in the Senate",
+    "He wanted it destroyed"
+   ],
+   "correct": "He wanted it destroyed",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He had not finished working on it. The emperor Augustus overruled him and had the poem published with few changes.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Aeneid",
+    "title": "Aeneid, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ian Fleming borrowed the name James Bond from a real person, the author of a book Fleming knew. What was the book about?",
+   "answers": [
+    "Birds",
+    "Bridge",
+    "Wine",
+    "Sailing"
+   ],
+   "correct": "Birds",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Fleming was a keen bird watcher living in Jamaica, and the book was Birds of the West Indies. He wanted his hero's name to sound as ordinary as possible.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/James_Bond_(ornithologist)",
+    "title": "James Bond (ornithologist), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Jean Rhys's novel Wide Sargasso Sea, set largely in the Caribbean, imagines the earlier life of a character from which classic?",
+   "answers": [
+    "Wuthering Heights",
+    "Jane Eyre",
+    "Great Expectations",
+    "Vanity Fair"
+   ],
+   "correct": "Jane Eyre",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "It tells the story of Bertha Mason, the wife hidden in the attic. Rhys makes her a Creole heiress named Antoinette Cosway.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wide_Sargasso_Sea",
+    "title": "Wide Sargasso Sea, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Chimamanda Ngozi Adichie's novel Half of a Yellow Sun is set in Nigeria in the 1960s. Where does the title come from?",
+   "answers": [
+    "A children's lullaby",
+    "A brand of matches",
+    "The flag of Biafra",
+    "The sign on a hotel"
+   ],
+   "correct": "The flag of Biafra",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Biafra was the state that tried to break away from Nigeria, which led to the civil war of 1967 to 1970. The war turns the characters' lives upside down.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Half_of_a_Yellow_Sun",
+    "title": "Half of a Yellow Sun, Wikipedia"
+   },
+   "ai_written": true
+  }
+ ]
+}

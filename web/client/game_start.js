@@ -117,6 +117,23 @@ export function askAgainWhenAnswered(state, again) {
   p.then((ok) => { if (ok) again(); }).catch((err) => console.error('game start: the late settings', err));
 }
 
+/**
+ * AS A PANEL OPENS: START, OR WAIT FOR SOMEBODY; and, if it waits, ask once more when the server's settings are in
+ * (askAgainWhenAnswered). One place decides it for every module, so a module cannot forget the second question.
+ *   fallback      the module's own default for `autostart`
+ *   values()      the settings as they are NOW: the panel's row, unless the module keeps its own copy
+ *   decide()      a module's own rule instead of those two (a lesson's form, a directed video)
+ *   waiting()     is it still at Start, open, and pressed by nobody? Asked just before a late start.
+ *   start(late)   start. `late` is true when it had been waiting: there is a Start screen, perhaps a demo, to put away
+ *   wait()        show Start
+ */
+export function startOrWait(ctx, { fallback = false, values = null, decide = null, waiting, start, wait = () => {} }) {
+  const byItself = decide || (() => shouldAutostart((values ? values() : ctx?.state?.get?.()) || {}, { fallback, alone: panelAlone(ctx) }));
+  if (byItself()) { start(false); return; }
+  wait();
+  askAgainWhenAnswered(ctx?.state, () => { if (waiting() && byItself()) start(true); });
+}
+
 // ---------------------------------------------------------------------------------------------------
 // THE DEMO'S SETTINGS
 // ---------------------------------------------------------------------------------------------------

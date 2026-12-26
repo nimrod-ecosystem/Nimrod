@@ -89,8 +89,45 @@ export function besideWords(i) {
   const n = r.size / last.size, t = n < 10 ? String(Math.round(n * 2) / 2).replace('.5', ' and a half') : sayNumber(n);
   return `About ${t} ${last.many}, ${last.as === 'wide' ? 'side by side' : 'end to end'}, would be as ${r.as} as ${r.the}.`;
 }
+// ---- the same difference, between two things you know ---------------------------------------------------------------
+// Mike, 2026-12-25: "the difference between the moon to the earth ... is the same as the difference between the person and the ape ...
+// I just want it to be something that references it in relation to what you see every day." "3.7 times wider" says little about two
+// things nobody has stood beside; a penny and a tennis ball are the same distance apart in size, and those have been in your hand.
+/** The things most people have seen, smallest first. All of them are rungs, so their sizes and pictures are the ones already checked. */
+export const EVERYDAY = Object.freeze(['sand', 'ant', 'penny', 'ball', 'cat', 'person', 'giraffe', 'whale', 'liberty', 'eiffel']);
+// How far out a pair may be and still be "about the same", as a ratio. A quarter: by eye, 3 times and 3.7 times look alike.
+const CLOSE_ENOUGH = 1.25;
+/**
+ * Two everyday things as far apart in size as rung `i` and the one before it: { small, big, ratio, near } (rung numbers), or null at
+ * the bottom. Of the pairs that are close enough, the one with the more ordinary things, else the closest. Not the very two being shown.
+ */
+export function likePair(i) {
+  const r = RUNGS[i], last = RUNGS[i - 1];
+  if (!last) return null;
+  const want = r.size / last.size, all = [];
+  EVERYDAY.forEach((a, m) => EVERYDAY.slice(m + 1).forEach((b) => {
+    const small = indexOf(a), big = indexOf(b);
+    if (big === i || small === i - 1) return;
+    const ratio = RUNGS[big].size / RUNGS[small].size, off = Math.max(ratio / want, want / ratio);
+    // What fits in a room or a yard before what has to be visited.
+    all.push({ small, big, ratio, near: off <= CLOSE_ENOUGH, off, far: big > indexOf('giraffe') ? 1 : 0 });
+  }));
+  all.sort((x, y) => (y.near - x.near) || (x.near ? x.far - y.far : 0) || x.off - y.off);
+  const { small, big, ratio, near } = all[0];
+  return { small, big, ratio, near };
+}
+const lead = (name) => name.replace(/^(A|An|The) /, (t) => t.toLowerCase());
+const cap = (t) => t[0].toUpperCase() + t.slice(1);
+/** "The Moon next to the Earth is like a penny next to a tennis ball." "roughly" when no pair is close. '' at the bottom rung. */
+export function likeWords(i) {
+  const p = likePair(i);
+  return p ? `${cap(RUNGS[i - 1].the)} next to ${RUNGS[i].the} is ${p.near ? '' : 'roughly '}like ${lead(RUNGS[p.small].name)} next to ${lead(RUNGS[p.big].name)}.` : '';
+}
+/** Where rung `i` stands between the smallest and the biggest, 0 to 1, each step the same number of times bigger. */
+export const alongAt = (i) => Math.log(RUNGS[i].size / RUNGS[0].size) / Math.log(RUNGS[RUNGS.length - 1].size / RUNGS[0].size);
+
 /** What is read aloud. */
-export const rungWords = (i, units) => [`${RUNGS[i].name}.`, `${sizeWords(RUNGS[i], units)}.`, besideWords(i), RUNGS[i].note].filter(Boolean).join(' ');
+export const rungWords = (i, units) => [`${RUNGS[i].name}.`, `${sizeWords(RUNGS[i], units)}.`, besideWords(i), likeWords(i), RUNGS[i].note].filter(Boolean).join(' ');
 /** A light-year is not a word everybody has, so the first rung that uses it says what it is. */
 export const LIGHT_YEAR = 'A light-year is how far light goes in a year: about 6 trillion miles, or 9.5 trillion kilometers.';
 

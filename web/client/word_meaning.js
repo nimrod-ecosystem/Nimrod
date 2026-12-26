@@ -4,15 +4,17 @@
 // could show definition ... that could be the info box that we already have ... Just have it be exactly what that word would be
 // when it shows up in the Did You Know module."
 //
-// FOUR SOURCES, IN THIS ORDER, each shown as Did you know's own card (modules/didyouknow.js `cardHtml`):
+// FIVE SOURCES, IN THIS ORDER, each shown as Did you know's own card (modules/didyouknow.js `cardHtml`):
 //   1. the researched words (research/words__*.json): plain wording and an example sentence. The very same card.
-//   2. Open English WordNet (meanings/<letter>.json, web/tools/word_meanings.py), up to SENSES_MAX meanings. More than one because
+//   2. the common words in plain wording, each with a sentence (plain_meanings/<letter>.json, row 2.725): 8,700 of them, reworded from
+//      Open English WordNet. Mike judged 30 drawn at random and passed them, 2026-12-25. A form ("swallowed") finds its word here too.
+//   3. Open English WordNet (meanings/<letter>.json, web/tools/word_meanings.py), up to SENSES_MAX meanings. More than one because
 //      its order is not by how often each is meant (docs/lookup-panel.md): "swallow" is a bird there too.
-//   3. Wiktionary (meanings_wiktionary/<letter>.json, web/tools/word_meanings_wiktionary.py), for the words WordNet does not have
+//   4. Wiktionary (meanings_wiktionary/<letter>.json, web/tools/word_meanings_wiktionary.py), for the words WordNet does not have
 //      (Mike, 2026-12-23: "go ahead about Wiktionary, fill it missing meaning"). *** ITS OWN FOLDER, AND ONLY EVER A CARD. *** Its
 //      licence (CC BY-SA) has anything adapted from it shared the same way, so its text is not copied into a question, a clue or
 //      our own meanings, and is not given to anything that writes them. The card names the page it is from.
-//   4. what Nimrod said when somebody asked (word_contest.js `askMeaning`). Kept by the game, and marked as his own words.
+//   5. what Nimrod said when somebody asked (word_contest.js `askMeaning`). Kept by the game, and marked as his own words.
 // None of them: null, and the box says so.
 //
 // SHOWN IN ONE PLACE. A game shows the card itself unless a Data info panel says it is showing word meanings
@@ -34,7 +36,7 @@ export const tellMeaningShown = (bus, by) => tellShownOn(bus, TOPICS, by);
 
 // Four: what the files hold for one word, or room for the other word it is a form of ("left": leave, and the side).
 export const SENSES_MAX = 4;
-const KIND = { n: 'noun', v: 'verb', a: 'adjective', r: 'adverb', i: 'interjection', p: 'pronoun', e: 'preposition', c: 'conjunction', m: 'number', d: 'determiner' };
+const KIND = { n: 'noun', v: 'verb', a: 'adjective', r: 'adverb', i: 'interjection', p: 'pronoun', e: 'preposition', c: 'conjunction', m: 'number', d: 'determiner', b: 'abbreviation', x: 'prefix' };
 const OEWN = Object.freeze({ title: 'Open English WordNet 2025', url: 'https://en-word.net/', licence: 'CC BY 4.0' });
 const wiktionary = (word) => ({ title: 'Wiktionary', url: `https://en.wiktionary.org/wiki/${word}`, address: `en.wiktionary.org/wiki/${word}`, licence: 'CC BY-SA 4.0' });
 
@@ -51,6 +53,7 @@ function once(path) {
 }
 /** One letter's meanings, from WordNet (word_finder.js searches these too) and from Wiktionary. */
 export const readFile = (letter) => once(`./meanings/${letter}.json`);
+const readPlain = (letter) => once(`./plain_meanings/${letter}.json`);
 const readMore = (letter) => once(`./meanings_wiktionary/${letter}.json`);
 const letterFile = (letter, read = readFile) => read(letter);
 
@@ -87,10 +90,27 @@ export async function kindsOfWord(word, read) {
 }
 
 /**
+ * Our own plain meanings of `word`, or of the word it is a form of; [] when we have none. A form counts only when we have the right kind
+ * for every word it can come from, so none is lost. Files that could not be read: [], and the dictionary answers.
+ */
+async function plainSenses(word, file, plain) {
+  if (!plain) return [];
+  const of = (base, s) => ({ of: base, partOfSpeech: KIND[s[0]] || '', definition: s[1], example: s[2] || '' });
+  try {
+    const own = (await plain(word[0])).w[word];
+    if (own) return own.map((s) => of('', s));
+    if (file.w[word] || !file.f[word]) return [];
+    const lists = [];
+    for (const [base, kind] of file.f[word]) lists.push(((await plain(base[0])).w[base] || []).filter((s) => s[0] === kind).map((s) => of(base, s)));
+    return lists.every((l) => l.length) ? lists.flat().slice(0, SENSES_MAX) : [];
+  } catch { return []; }
+}
+
+/**
  * The card for a word, as Did you know's own item, or null when there is none. `level`: the screen's "Words the games may use";
  * a meaning that uses a word held back there is left out. Rejects only when the files could not be read.
  */
-export async function lookUp(word, { level, getIndex = sharedResearch, read, more = read ? null : readMore } = {}) {
+export async function lookUp(word, { level, getIndex = sharedResearch, read, more = read ? null : readMore, plain = read ? null : readPlain } = {}) {
   const w = String(word || '').toLowerCase();
   if (!/^[a-z]+$/.test(w) || heldBack(w, level)) return null;
   const at = (l) => letterFile(l, read);
@@ -109,6 +129,8 @@ export async function lookUp(word, { level, getIndex = sharedResearch, read, mor
   // Wiktionary's own "vulgar" label counts as swearing here, for a word our list does not have.
   const rude = (s) => (level === 'everyone' || level === 'children') && /^\([^)]*\bvulgar\b/.test(s.definition);
   const clean = (s) => !rude(s) && !`${s.definition} ${s.example}`.split(/[^A-Za-z]+/).some((x) => heldBack(x, level));
+  const ours = (await plainSenses(w, file, plain)).filter(clean);
+  if (ours.length) return { id: `plain:${w}`, kind: 'word', word: w, senses: ours, sources: [OEWN] };
   const senses = (await sensesOf(w, at, more)).filter(clean);
   if (!senses.length) return null;
   // Each dictionary a sense is from. A form's meaning may be WordNet's, but that it is a form is Wiktionary's to say.

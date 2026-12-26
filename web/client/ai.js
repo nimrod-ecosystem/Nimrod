@@ -158,6 +158,14 @@ export function quickestModel(ids) {
   return [...list].sort((a, b) => (size(a) - size(b)) || a.localeCompare(b))[0];
 }
 
+/**
+ * A MODEL THAT CAN LOOK AT A PICTURE, by its name (2026-12-25, a photo of a recipe). The OpenAI-style list says nothing about what a
+ * model can do, so this knows the usual names: Ollama's vision models and the paid services' families. AGAINST a list of names: a new
+ * one is missed until it is added here; so a model somebody chose by hand on a paid address is used whatever it is called.
+ */
+const SEES = /vision|llava|moondream|minicpm-?v|pixtral|internvl|(?:^|[^a-z])vl(?:$|[^a-z])|qwen[\d.]*-?vl|gemma3(?!.*(?:270m|:1b))|gemma-3(?!.*-1b)|llama-?4|mistral-small-?3|gpt-4o|gpt-4\.1|gpt-[5-9]|claude|gemini/i;
+export const seesPictures = (id) => isChatModel(id) && SEES.test(id);
+
 // ---------------------------------------------------------------------------------------------
 // failures, in words
 // ---------------------------------------------------------------------------------------------
@@ -298,6 +306,19 @@ export function createAI({ fetchImpl = (...a) => fetch(...a), storage = defaultS
     return { ok: true, model, models: l.models, fellBack: !!preferred };
   }
 
+  /** The model to send a picture to: this device's saved one if it can look (or is on a paid address, where the name may say nothing),
+   * else the best on the list by name. { ok, model } or { ok: false, reason }. */
+  async function pictureModel({ signal } = {}) {
+    const l = await listModels({ signal });
+    if (!l.ok) return { ok: false, model: null, reason: l.reason, cancelled: l.cancelled };
+    const { model: saved, baseUrl } = settings();
+    const local = /^https?:\/\/(localhost|127\.|\[::1\]|10\.|192\.168\.)/i.test(baseUrl);
+    if (saved && l.models.includes(saved) && (seesPictures(saved) || !local)) return { ok: true, model: saved };
+    const model = pickModel(l.models.filter(seesPictures));
+    return model ? { ok: true, model } : { ok: false, model: null,
+      reason: 'Your AI has no model that can look at pictures. Whoever looks after it can add one (for Ollama, a vision model).' };
+  }
+
   /**
    * One chat completion. `{ ok, text, model, ms }` or `{ ok:false, reason, cancelled?, timedOut? }`.
    * `json: true` asks for a JSON object (`response_format`) — standard OpenAI, honoured by Ollama;
@@ -413,6 +434,7 @@ export function createAI({ fetchImpl = (...a) => fetch(...a), storage = defaultS
     setKey: (key) => writeAIKey(key, storage),
     listModels,
     resolveModel,
+    pictureModel,
     warm,
     chat: noted,
   };

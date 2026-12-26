@@ -39,7 +39,7 @@ import { PLAY_NOW_TOPIC } from '../play_sync.js';
 import { stallFields, stallSettings, pauseNoticeMs, createStallReporter } from '../playback_stall.js';
 import { cantReachWords } from '../outside_reach.js';
 import {
-  autostartFields, shouldAutostart, panelAlone, createPlayReporter, ensureStartStyle, startOverlayHtml,
+  autostartFields, shouldAutostart, startOrWait, panelAlone, createPlayReporter, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
 
 // `stallMs` is the STOPPED-VIDEO WATCHDOG (see the header). 20s is long enough that a
@@ -1392,8 +1392,8 @@ registerModule(
     function decideStart() {
       if (startDecided) return;
       startDecided = true;
-      waiting = !cfg.directed && !shouldAutostart(cfg, { fallback: true, alone: panelAlone(ctx) });
-      if (waiting) syncWait();
+      startOrWait(ctx, { decide: () => cfg.directed || shouldAutostart(cfg, { fallback: true, alone: panelAlone(ctx) }),
+        waiting: () => waiting && !destroyed, start: (late) => { if (late) begin(); }, wait: () => { waiting = true; syncWait(); } });
     }
     function syncWait() {
       const host = mount.querySelector('[data-start-host]');

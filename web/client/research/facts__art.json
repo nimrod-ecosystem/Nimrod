@@ -307,14 +307,19 @@
   },
   {
    "kind": "fact",
-   "text": "When the Mona Lisa was stolen in 1911, it took about 24 hours before anyone noticed it was gone.",
+   "text": "When the Mona Lisa was stolen in 1911, it took more than 24 hours before anyone noticed it was gone.",
    "topic": "art",
-   "note": "The Louvre had very little security at the time.",
+   "note": "Accounts differ on the exact time: some say 26 hours, others 28. Security at the Louvre was weak at the time.",
    "sources": [
     {
-     "url": "https://www.cnn.com/2013/11/18/world/europe/mona-lisa-the-theft",
-     "title": "Mona Lisa: The theft that created a legend",
-     "publisher": "CNN"
+     "url": "https://www.smithsonianmag.com/arts-culture/the-theft-that-made-the-mona-lisa-a-masterpiece-16406234/",
+     "title": "Stolen: How the Mona Lisa Became the World’s Most Famous Painting",
+     "publisher": "Smithsonian Magazine"
+    },
+    {
+     "url": "https://www.npr.org/2011/07/30/138800110/the-theft-that-made-the-mona-lisa-a-masterpiece",
+     "title": "The Theft That Made The 'Mona Lisa' A Masterpiece",
+     "publisher": "NPR"
     }
    ],
    "status": "verified",
@@ -332,11 +337,11 @@
     "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
    },
    "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://www.cnn.com/2013/11/18/world/europe/mona-lisa-the-theft/index.html",
-    "problem": "",
-    "fix": ""
+    "by": "Claude Code",
+    "on": "2026-12-25",
+    "source_url": "https://www.npr.org/2011/07/30/138800110/the-theft-that-made-the-mona-lisa-a-masterpiece",
+    "problem": "CNN rounds it to 24 hours, but Smithsonian says 26 and NPR, citing the authors of a book on the theft, says 28.",
+    "fix": "mended"
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
@@ -492,7 +497,7 @@
   },
   {
    "kind": "fact",
-   "text": "People in ancient Greece and Rome didn't just paint their statues. They also dressed them in clothes, jewelry and flower wreaths, and anointed them with perfume.",
+   "text": "People in ancient Greece and Rome didn't just paint their statues. They also dressed them in clothes, jewelry, and flower wreaths, and anointed them with perfume.",
    "topic": "art",
    "note": "This was part of rituals. It is based on ancient sources and modern research.",
    "sources": [
@@ -726,6 +731,1497 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A Dutch beach scene from about 1641 puzzled people because a crowd stood on the sand looking at nothing much. In 2014 a conservator in Cambridge, England, cleaned it and uncovered a huge stranded whale that somebody had painted over.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.cam.ac.uk/research/news/whale-tale-a-dutch-seascape-and-its-lost-leviathan",
+     "title": "Whale tale: a Dutch seascape and its lost Leviathan",
+     "publisher": "University of Cambridge"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "painting",
+    "whale",
+    "restoration"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__101",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.cam.ac.uk/research/news/whale-tale-a-dutch-seascape-and-its-lost-leviathan",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1641",
+    "precision": "year",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "London's Victoria and Albert Museum has a full-size plaster copy of Michelangelo's David, along with a plaster fig leaf made to fit it. The leaf used to be hung on the statue from a pair of hooks when royal visitors came.",
+   "topic": "art",
+   "note": "The popular story that Queen Victoria was shocked by the statue is doubted by the museum itself.",
+   "sources": [
+    {
+     "url": "https://collections.vam.ac.uk/item/O85428/fig-leaf-for-david-fig-leaf-d-brucciani/",
+     "title": "Fig Leaf for David",
+     "publisher": "Victoria and Albert Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sculpture",
+    "Michelangelo",
+    "museums"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__102",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.vam.ac.uk/articles/the-story-of-michelangelos-david",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1857",
+    "precision": "year",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Rodin's famous statue The Thinker began as a figure of the Italian poet Dante. It was made to sit at the top of a huge sculpted doorway called The Gates of Hell, looking down at the scene below.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.musee-rodin.fr/en/musee/collections/oeuvres/thinker",
+     "title": "The Thinker",
+     "publisher": "Musée Rodin"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sculpture",
+    "Rodin",
+    "Dante"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__103",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.musee-rodin.fr/en/musee/collections/oeuvres/thinker",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1880",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Vermeer's Girl with a Pearl Earring was sold at an auction in The Hague in 1881 for just two guilders, plus a small fee. The buyer secretly left it to a museum in his will.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.mauritshuis.nl/en/our-collection/artworks/670-girl-with-a-pearl-earring/",
+     "title": "Girl with a Pearl Earring",
+     "publisher": "Mauritshuis"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "painting",
+    "Vermeer",
+    "auction"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__104",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "http://www.essentialvermeer.com/catalogue/girl_with_a_pearl_earring.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1881",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Behind the giant heads of Mount Rushmore there is an unfinished hall with a sealed vault in its floor. In 1998 panels were put inside to explain the carving to people thousands of years from now.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nps.gov/moru/learn/historyculture/hall-of-records.htm",
+     "title": "Hall of Records",
+     "publisher": "U.S. National Park Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sculpture",
+    "Mount Rushmore",
+    "time capsule"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__105",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nps.gov/moru/learn/historyculture/hall-of-records.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1998-08-09",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1434 Jan van Eyck signed a painting of a couple at home by writing \"Jan van Eyck was here\" in Latin on the back wall of the room. Just below the words, a round mirror shows two visitors coming in at the door.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nationalgallery.org.uk/paintings/jan-van-eyck-the-arnolfini-portrait",
+     "title": "The Arnolfini Portrait",
+     "publisher": "National Gallery, London"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "painting",
+    "Van Eyck",
+    "signature"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__106",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalgallery.org.uk/paintings/jan-van-eyck-the-arnolfini-portrait",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1434",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The giant statue of Abraham Lincoln in the Lincoln Memorial is not one piece of stone. It was carved from 28 blocks of marble that fit together so well that the seams are nearly invisible.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nps.gov/linc/learn/historyculture/lincoln-memorial-design-individuals.htm",
+     "title": "Lincoln Memorial Design Individuals",
+     "publisher": "U.S. National Park Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sculpture",
+    "Lincoln",
+    "marble"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__107",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nps.gov/linc/learn/historyculture/lincoln-memorial-design-individuals.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "An old German portrait in London's National Gallery has a fly on the woman's white headdress. The fly is painted too, and it seems to be the artist's joke that his picture was real enough to fool an insect.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nationalgallery.org.uk/paintings/swabian-portrait-of-a-woman-of-the-hofer-family",
+     "title": "Portrait of a Woman of the Hofer Family",
+     "publisher": "National Gallery, London"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "painting",
+    "illusion",
+    "fly"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__108",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalgallery.org.uk/paintings/south-german-probably-ulm-portrait-of-a-woman-of-the-hofer-family",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1470",
+    "precision": "year",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Raphael painted huge paper designs for tapestries in the Sistine Chapel, and they were later cut into long strips. The strips were not joined back into whole pictures until the 1690s.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.vam.ac.uk/articles/story-of-the-raphael-cartoons",
+     "title": "The story of the Raphael Cartoons",
+     "publisher": "Victoria and Albert Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Raphael",
+    "tapestry",
+    "Sistine Chapel"
+   ],
+   "difficulty": "hard",
+   "id": "facts__art__109",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.vam.ac.uk/articles/story-of-the-raphael-cartoons",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1697",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1953 the young artist Robert Rauschenberg asked the famous painter Willem de Kooning for a drawing so that he could rub it out. De Kooning agreed, and the erased sheet of paper now belongs to a museum in San Francisco.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.sfmoma.org/essay/erased-de-kooning-drawing/",
+     "title": "Erased de Kooning Drawing",
+     "publisher": "San Francisco Museum of Modern Art"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "modern art",
+    "Rauschenberg",
+    "drawing"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__110",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.sfmoma.org/artwork/98.298/essay/erased-de-kooning-drawing/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1953",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The first museum restaurant in the world was in London, at what is now the Victoria and Albert Museum. In the 1800s visitors could stop there for a hot meal between looking at the art.",
+   "topic": "art",
+   "note": "The museum itself makes the claim to be first.",
+   "sources": [
+    {
+     "url": "https://www.vam.ac.uk/articles/building-the-museum",
+     "title": "Building the Museum",
+     "publisher": "Victoria and Albert Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "museums",
+    "London",
+    "food"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__111",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.vam.ac.uk/articles/a-first-of-its-kind-history-of-the-refreshment-rooms",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In 1964 a Swedish journalist showed paintings by an unknown French artist named Pierre Brassau, and most critics praised them. The artist was really a four-year-old chimpanzee named Peter from a Swedish zoo.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pierre_Brassau",
+     "title": "Pierre Brassau",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "hoax",
+    "chimpanzee",
+    "Sweden"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__112",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://hoaxes.org/archive/permalink/pierre_brassau_monkey_artist",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1964",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1961 the Museum of Modern Art in New York hung a Matisse picture of a boat upside down for 47 days. A stockbroker who was visiting finally noticed the mistake.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Le_Bateau",
+     "title": "Le Bateau",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Matisse",
+    "museums",
+    "mistakes"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__113",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://news.masterworksfineart.com/2018/09/19/moma-hung-matisse-gouache-upside-down-for-47-days",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1961",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "When an amateur's repair of a church painting of Jesus in Borja, Spain, went badly wrong in 2012, tourists rushed to see it. The town had about 40,000 visits in the next year, and more than 50,000 euros was raised for a local charity.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Ecce_Homo_(Garc%C3%ADa_Mart%C3%ADnez_and_Gim%C3%A9nez)",
+     "title": "Ecce Homo (García Martínez and Giménez)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "restoration",
+    "Spain",
+    "tourism"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__114",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Ecce_Homo_(Garc%C3%ADa_Mart%C3%ADnez_and_Gim%C3%A9nez)",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2012",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The logo on Chupa Chups lollipops was designed by the surrealist painter Salvador Dalí. He drew it in 1969.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Chupa_Chups",
+     "title": "Chupa Chups",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Dalí",
+    "logo",
+    "candy"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__115",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://logodesignlove.com/chupa-chups-logo",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1969",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A great bronze statue of the Roman emperor Marcus Aurelius on his horse survived because of a mistake. People thought it showed Constantine, the Christian emperor, so it was not melted down as many others were.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Equestrian_Statue_of_Marcus_Aurelius",
+     "title": "Equestrian Statue of Marcus Aurelius",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sculpture",
+    "Rome",
+    "bronze"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__116",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://daily.jstor.org/why-are-cities-filled-with-metal-men-on-horseback",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In the 1850s the French painter Rosa Bonheur had to get permission from the police to wear trousers. She wanted them for visits to the cattle markets, where she studied the animals she painted.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Rosa_Bonheur",
+     "title": "Rosa Bonheur",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Rosa Bonheur",
+    "Paris",
+    "animals"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__117",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.connexionfrance.com/magazine/women-wearing-trousers-was-illegal-in-france-until-2013/424669",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1850",
+    "precision": "decade"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A cave in Argentina is covered with stenciled handprints thousands of years old, and nearly all of the ones that can be told apart are left hands. The artists probably held the paint pipe in their right hand and blew color around the left.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Cueva_de_las_Manos",
+     "title": "Cueva de las Manos",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cave art",
+    "Argentina",
+    "hands"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__118",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Cueva_de_las_Manos",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "China's terracotta warriors were once painted in bright colors, including pink, green, and purple. When they are dug up, the lacquer coating on them can curl within 15 seconds in the dry air, and the color soon flakes off.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Terracotta_Army",
+     "title": "Terracotta Army",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sculpture",
+    "China",
+    "color"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__119",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalgeographic.com/magazine/article/terra-cotta-warriors",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "One version of The Scream has a tiny pencil note on it saying that only a madman could have painted it. People once blamed an angry visitor, but experts at Norway's National Museum have concluded that the artist, Edvard Munch, wrote it himself.",
+   "topic": "art",
+   "note": "The museum used infrared photography and handwriting analysis. The note was first mentioned in 1904.",
+   "sources": [
+    {
+     "url": "https://www.nasjonalmuseet.no/en/stories/explore-the-collection/munch-malet-av-gal-mann-engelsk/",
+     "title": "Could only have been painted by a madman",
+     "publisher": "National Museum of Norway"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Munch",
+    "Norway",
+    "painting"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__120",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nasjonalmuseet.no/en/stories/explore-the-collection/munch-malet-av-gal-mann-engelsk/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "An ancient Roman dining room had a mosaic floor made to look as if nobody had swept up after a feast. It shows lobster claws, chicken bones, fruit, and a little mouse gnawing on a nutshell.",
+   "topic": "art",
+   "note": "The mosaic is signed by Heraclitus and is now in the Vatican Museums. It dates from the time of the Emperor Hadrian and copies an older Greek idea.",
+   "sources": [
+    {
+     "url": "https://www.museivaticani.va/content/museivaticani/en/collezioni/musei/museo-gregoriano-profano/Mosaico-dell-asarotos-oikos.html",
+     "title": "Mosaic of the asarotos oikos",
+     "publisher": "Vatican Museums"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "mosaic",
+    "Rome",
+    "food"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__121",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.museivaticani.va/content/museivaticani/en/collezioni/musei/museo-gregoriano-profano/Mosaico-dell-asarotos-oikos.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0130",
+    "precision": "decade",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The band of figures circling the inside of the United States Capitol dome looks like carved stone, but it is a flat painting. It was done in whites and browns to look like sculpture, and it took from 1878 to 1953 to finish.",
+   "topic": "art",
+   "note": "The Frieze of American History, in the Capitol Rotunda. Work stopped for long stretches, and three main painters worked on it.",
+   "sources": [
+    {
+     "url": "https://www.aoc.gov/explore-capitol-campus/art/frieze-american-history",
+     "title": "Frieze of American History",
+     "publisher": "Architect of the Capitol"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Washington",
+    "painting",
+    "illusion"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__122",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.aoc.gov/explore-capitol-campus/art/frieze-american-history",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1878",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "While Constantino Brumidi was painting high up inside the United States Capitol, his chair slipped on the scaffold. He clung to a ladder for 15 minutes until help came, and he still went back up to the scaffold one more time.",
+   "topic": "art",
+   "note": "The painted band he was working on begins 58 feet above the floor.",
+   "sources": [
+    {
+     "url": "https://www.aoc.gov/explore-capitol-campus/art/frieze-american-history",
+     "title": "Frieze of American History",
+     "publisher": "Architect of the Capitol"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Brumidi",
+    "Washington",
+    "rescue"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__123",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.aoc.gov/explore-capitol-campus/art/frieze-american-history",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1879",
+    "precision": "year",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Many of the famous Benin Bronzes from West Africa were made with metal from Germany. Scientists matched it to brass rings from the Rhineland that European traders had shipped to Africa as a kind of money.",
+   "topic": "art",
+   "note": "The rings are called manillas. The study, published in 2023, tested manillas recovered from five shipwrecks and three sites on land.",
+   "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10075414",
+     "title": "German brass for Benin Bronzes: Geochemical analysis insights into the early Atlantic trade",
+     "publisher": "PLOS ONE"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Benin",
+    "Africa",
+    "metal"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__124",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0283415",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "One of Claude Monet's beach pictures has real sand in it. Grains stuck in the paint show that he did at least part of the work right there on the beach at Trouville, France, in 1870.",
+   "topic": "art",
+   "note": "The painting is The Beach at Trouville, in the National Gallery, London.",
+   "sources": [
+    {
+     "url": "https://www.nationalgallery.org.uk/paintings/claude-monet-the-beach-at-trouville",
+     "title": "Claude Monet, The Beach at Trouville",
+     "publisher": "National Gallery, London"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Monet",
+    "France",
+    "beach"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__125",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalgallery.org.uk/paintings/claude-monet-the-beach-at-trouville",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1870",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "An Indian ruler of the 1700s, Tipu Sultan, owned a wooden tiger with a musical organ hidden in its body. Turning a handle makes the soldier lying under the tiger lift his arm and moan.",
+   "topic": "art",
+   "note": "Known as Tipu's Tiger, now in the Victoria and Albert Museum, London.",
+   "sources": [
+    {
+     "url": "https://www.vam.ac.uk/articles/tipus-tiger",
+     "title": "Tipu's Tiger",
+     "publisher": "Victoria and Albert Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "India",
+    "tiger",
+    "sculpture"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__126",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.vam.ac.uk/articles/tipus-tiger",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1790",
+    "precision": "decade",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Edmonia Lewis's marble statue of Cleopatra was a sensation at the 1876 world's fair in Philadelphia, and then it was lost for almost a century. It is said to have stood in a Chicago bar and marked the grave of a horse before it turned up at a salvage yard in the 1980s.",
+   "topic": "art",
+   "note": "The Death of Cleopatra, now in the Smithsonian American Art Museum. The museum gives the bar and the horse's grave as reported.",
+   "sources": [
+    {
+     "url": "https://americanart.si.edu/artwork/death-cleopatra-33878",
+     "title": "The Death of Cleopatra",
+     "publisher": "Smithsonian American Art Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Edmonia Lewis",
+    "sculpture",
+    "lost art"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__127",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://americanart.si.edu/artwork/death-cleopatra-33878",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1876",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The racehorse in one of Britain's best-known horse paintings, Whistlejacket, shared his name with a cold remedy. A whistlejacket was a mixture of gin and treacle, and it was about the same brown color as the horse.",
+   "topic": "art",
+   "note": "George Stubbs painted the horse life-size. The picture is in the National Gallery, London.",
+   "sources": [
+    {
+     "url": "https://www.nationalgallery.org.uk/paintings/george-stubbs-whistlejacket",
+     "title": "George Stubbs, Whistlejacket",
+     "publisher": "National Gallery, London"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "horse",
+    "Stubbs",
+    "names"
+   ],
+   "difficulty": "hard",
+   "id": "facts__art__128",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalgallery.org.uk/paintings/george-stubbs-whistlejacket",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The Statue of Liberty is a thin shell. Her copper skin is only about as thick as two pennies pressed together.",
+   "topic": "art",
+   "note": "The copper is 3/32 of an inch thick.",
+   "sources": [
+    {
+     "url": "https://www.nps.gov/stli/learn/historyculture/statue-statistics.htm",
+     "title": "Statue Statistics",
+     "publisher": "National Park Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "New York",
+    "statue",
+    "copper"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__129",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nps.gov/stli/learn/historyculture/statue-statistics.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The English painter Thomas Gainsborough sometimes used broccoli when he painted landscapes. He set up little model scenes on a tabletop with broccoli, stones, and bits of mirror, and often painted from them by candlelight.",
+   "topic": "art",
+   "note": "Gainsborough lived from 1727 to 1788.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Thomas_Gainsborough",
+     "title": "Thomas Gainsborough",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Gainsborough",
+    "landscape",
+    "vegetables"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__130",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Thomas_Gainsborough",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "When a painting was stolen from the Museum of Bad Art in Massachusetts in 1996, the museum offered a reward of $6.50. Donors later raised it to $36.73, and the picture came back about ten years after the theft.",
+   "topic": "art",
+   "note": "The painting was Eileen, by R. Angelo Le.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Museum_of_Bad_Art",
+     "title": "Museum of Bad Art",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "museum",
+    "theft",
+    "humor"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__131",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Museum_of_Bad_Art",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1996",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Hermitage Museum in Saint Petersburg, Russia, keeps dozens of cats in its basement. The tradition goes back to 1745, when Empress Elizabeth ordered cats for the palace to catch the mice.",
+   "topic": "art",
+   "note": "There were 60 cats in 2010 and 74 in 2013. The cats of the time died during World War II, and new ones were brought in afterward. The cats even have their own press secretary.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Hermitage_cats",
+     "title": "Hermitage cats",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "museum",
+    "cats",
+    "Russia"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__132",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Hermitage_cats",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1745",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "One panel of the Ghent Altarpiece, a treasure of Belgian art, was stolen in 1934 and has never been found. The thief's demand for a million francs was refused, and a copy now fills the gap.",
+   "topic": "art",
+   "note": "The missing panel is The Just Judges. A Ghent police detective is still assigned to the case, though the panel may have been destroyed.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/The_Just_Judges",
+     "title": "The Just Judges",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Belgium",
+    "theft",
+    "mystery"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/The_Just_Judges",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1934-04-10",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1945 the Dutch painter Han van Meegeren was accused of helping the enemy by selling a Vermeer to the Nazi leader Hermann Göring. To prove he had faked the picture himself, he painted another \"Vermeer\" in front of witnesses.",
+   "topic": "art",
+   "note": "He was convicted in 1947 of forgery and fraud and sentenced to a year in prison.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Han_van_Meegeren",
+     "title": "Han van Meegeren",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "forgery",
+    "Vermeer",
+    "Netherlands"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Han_van_Meegeren",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1945",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Rembrandt's The Night Watch does not show a night scene. A coat of dark varnish made it look like one, and the varnish was not taken off until the 1940s.",
+   "topic": "art",
+   "note": "The painting is in the Rijksmuseum, Amsterdam. It was also trimmed on all four sides in 1715.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/The_Night_Watch",
+     "title": "The Night Watch",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Rembrandt",
+    "Netherlands",
+    "painting"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__135",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.mentalfloss.com/article/64381/15-things-you-might-not-know-about-rembrandts-night-watch",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The television painter Bob Ross got his famous curly hair to save money on haircuts. He came to dislike the perm, but he was stuck with it because it was part of his company's logo.",
+   "topic": "art",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Bob_Ross",
+     "title": "Bob Ross",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Bob Ross",
+    "television",
+    "hair"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__136",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Bob_Ross",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A sculpture in Los Angeles called Levitated Mass is a 340-ton boulder that visitors can walk underneath. Trucking the rock to the museum took 11 days, moving only at night and at about 7 miles an hour at most.",
+   "topic": "art",
+   "note": "By Michael Heizer, at the Los Angeles County Museum of Art. The roundabout route was 106 miles long.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Levitated_Mass",
+     "title": "Levitated Mass",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Los Angeles",
+    "sculpture",
+    "boulder"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__137",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Levitated_Mass",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2012",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "When Edgar Degas showed his sculpture of a young ballet dancer in Paris in 1881, she was made mostly of wax and wore real clothes. She had a bodice, a tutu, ballet slippers, and a wig of human hair.",
+   "topic": "art",
+   "note": "Little Dancer of Fourteen Years. The bronze versions in many museums were cast after Degas died.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Little_Dancer_of_Fourteen_Years",
+     "title": "Little Dancer of Fourteen Years",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Degas",
+    "sculpture",
+    "ballet"
+   ],
+   "difficulty": "medium",
+   "id": "facts__art__138",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Little_Dancer_of_Fourteen_Years",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1881",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 2017 the remains of a grasshopper were discovered in the paint of one of Vincent van Gogh's pictures of olive trees. He had worked on the picture outdoors, and the insect had been stuck there for more than a century.",
+   "topic": "art",
+   "note": "The painting is in the Nelson-Atkins Museum of Art in Kansas City. The grasshopper was probably already dead when it landed in the paint.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Olive_Trees_(Van_Gogh_series)",
+     "title": "Olive Trees (Van Gogh series)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Van Gogh",
+    "insects",
+    "painting"
+   ],
+   "difficulty": "easy",
+   "id": "facts__art__139",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Olive_Trees_(Van_Gogh_series)",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2017-11",
+    "precision": "month"
+   }
   }
  ]
 }

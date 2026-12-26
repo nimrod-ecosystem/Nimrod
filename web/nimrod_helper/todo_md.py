@@ -278,6 +278,8 @@ def describe(t: dict, today: str = '') -> str:
         bits.append(f"added by {t['by']}")
     if t.get('owner'):
         bits.append(f"for {t['owner']}")
+    if t.get('kind'):
+        bits.append(f"kind {t['kind']}")
     if t.get('checker'):
         bits.append(f"checked by {t['checker']}")
     if t.get('tell'):

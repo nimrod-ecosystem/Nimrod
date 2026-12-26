@@ -44,6 +44,7 @@ ONE_HOME = {
     r'\.(?:webkit)?[Rr]equestFullscreen\b': ('fullscreen.js', 'entering full screen'),
     r'\.(?:webkit)?[Ee]xitFullscreen\b': ('fullscreen.js', 'leaving full screen'),
     r'[/\'"`]meanings/': ('word_meaning.js', 'reading what a word means'),
+    r'[/\'"`]plain_meanings/': ('word_meaning.js', 'reading our own plain meanings of the common words'),
     r'[/\'"`]meanings_wiktionary/': ('word_meaning.js', 'reading what a word means from Wiktionary (share-alike: shown as a card, copied nowhere)'),
 }
 
@@ -52,8 +53,12 @@ ONE_HOME = {
 # searching for "scoreboard" thinks of score_source.js. Each row: the part, other words for it, its file, the names to import
 # from it, and how to use it. test_register.py checks that every file and name exists. Lifted a new part out? Add its row.
 PARTS = [
+    # a room
+    ('A module as a thing in a room', 'object furniture click open inside hold jar fridge window', 'room_things.js', 'THINGS createRoomThings heldBy', 'A piece with `holds: "<module type>"` (room_parts.js) opens that module there in the room.'),
+    ('Nature sounds', 'rain waves birds crickets fire white noise background ambience', 'nature_player.js', 'createNaturePlayer', 'One of the ready mixes (nature_sounds.js MIXES) behind a game or a scene, with no panel.'),
     # what a game needs
-    ('Start button and attract screen', 'begin play title demo autostart start screen', 'game_start.js', 'autostartFields shouldAutostart attractFields', 'When a game starts and what it shows until it does.'),
+    ('Start button and attract screen', 'begin play title demo autostart start screen', 'game_start.js', 'startOrWait autostartFields attractFields', 'When a game starts and what it shows until it does.'),
+    ('Press, pause, motion loop and tidying up for a game', 'one button game start press key click loop frame animation clock reduced motion hide destroy', 'game_kit.js', 'createGameKit createGameLoop gameClock reducedMotionOf readSettings', 'A whole game\'s edges; the game keeps its rules and drawing. templates/one_button_game.js shows it. A game with its own way of pressing can take only the loop.'),
     ('Scoreboard', 'score points tally best leaderboard results', 'score_source.js', 'createScoreSource showOwnScore ownScoreField', 'Say the score; the Scoreboard module (modules/scoreboard.js) draws it. Do not draw a scoreboard in a game.'),
     ('Points and rewards', 'coins money currency earn spend shop', 'points.js', 'balancesByCurrency planSpend', 'The one ledger of points.'),
     ('A game\'s own best scores and statistics', 'stats record high score history merge', 'kept_stats.js', 'keepStats', 'Saves without another copy lowering a number.'),
@@ -77,6 +82,7 @@ PARTS = [
     ('Spoken commands', 'listen microphone voice control speech recognition', 'input_speech.js', '', 'Voice as a device on the input bus; engines are speech_engines.js.'),
     ('Conversation mode', 'hands free keep talking no wake word phrase listen', 'input_speech.js', 'CONVERSATION_TOPIC', 'On screen: listening_cue.js. A panel that takes any sentence sets talks: true.'),
     ('A dice roll said aloud', 'real dice rolled spoken voice number board game', 'spoken_roll.js', 'createRollListener', 'Who rolled what, from a sentence. No AI.'),
+    ('Hold a button and say a command', 'push to talk press to talk phone microphone walkie talkie', 'hold_to_talk.js', 'mountHoldToTalk', 'Off until turned on, per device. The microphone is on only while held; attachSpeech hear() does the rest.'),
     ('Say a choice to press it', 'voice spoken choices buttons game left right bare word', 'spoken_choices.js', 'pressSpoken', 'Reads the buttons drawn. A picture gives its words with data-say. Conversation mode.'),
     ('Microphone', 'record listen mic', 'mic_owner.js', 'createMicOwner', 'One microphone, one owner.'),
     ('Camera', 'webcam photo video', 'camera_owner.js', 'createCameraOwner', 'One camera, one owner.'),
@@ -92,6 +98,8 @@ PARTS = [
     ('A module\'s settings', 'fields options toggle slider dropdown kinds', 'settings_fields.js', 'KINDS LEVELS', 'The kinds of row a setting can be; ready groups are setting_kits.js.'),
     ('Choosing one of many', 'dropdown select list picker menu', 'choice_picker.js', 'mountChoicePicker openChoiceDialog', 'A list you can see.'),
     ('Choosing a picture', 'photo image upload file picker', 'picture_picker.js', 'mountPicturePicker openPictureDialog', 'One picker, every place that asks for a picture.'),
+    ('The site\'s own drawings', 'art artwork emoji emojis sticker stickers clip art icon picture', 'artwork.js', 'artSource artFor artUrl', 'Every drawing there is, by name, for the picture picker (builtIn). In a message one is written :cupcake: (art_words.js).'),
+    ('A greeting card', 'card birthday occasion send postcard', 'greeting_cards.js', 'cardHtml faceOf dressCards', 'What a card is and how it is drawn, where it is made and in a message. What may be sent is server/cards.py.'),
     ('Choosing a color', 'colour palette swatch', 'color_picker.js', 'mountColorPicker', 'One reusable piece.'),
     ('Search, sort and filter', 'find box list table', 'sort_filter.js', 'sortFilter searchBoxHTML filterWith', 'For every long list.'),
     ('Settings kept only while the page is open', 'memory state row store temporary', 'memory_state.js', 'memoryState noEvents', 'What ctx.state is for a module shown inside a page: nothing is saved.'),
@@ -125,11 +133,14 @@ OWN_COPY = {
     'a color picker of its own': (r'type="color"', ('color_picker.js',), ''),
     'a yes or no box from the browser': (r'\b(?:window|globalThis)\.(?:confirm|alert|prompt)\(', ('ask_in_place.js',), ''),
     'a shuffle of its own': (r'\b(?:const|function)\s+shuffled?\b', ('rng.js',), ''),
-    'an esc() of its own': (r'\b(?:const|function)\s+(?:esc|escapeHtml|escHtml|escapeHTML)\b', ('quiz_flow.js',), ''),
+    'an esc() of its own': (r'\b(?:const|function)\s+(?:esc|escapeHtml|escHtml|escapeHTML)\b', ('esc.js', 'quiz_flow.js'), ''),
     'speaking without the output bus': (r'\bspeechSynthesis\b|\bSpeechSynthesisUtterance\b', ('voice.js',), ''),
     'a sound maker of its own': (r'\bcreateOscillator\(', ('game_tones.js',), ''),
     'opening the microphone or camera itself': (r'\bgetUserMedia\(', ('mic_owner.js', 'camera_owner.js'), ''),
     'a settings store in memory of its own': (r'\bfunction\s+mem(?:ory)?(?:State|Row)\b', ('memory_state.js',), ''),
+    'a motion loop of its own': (r'\bfunction\s+(?:ensureLoop|startLoop)\b', ('game_kit.js',), ''),
+    'asking about reduced motion itself': (r"typeof ctx\.reducedMotion === 'boolean'", ('game_kit.js',), 'modules/'),
+    'deciding itself whether a game starts': (r'\bif \(shouldAutostart\(|\baskAgainWhenAnswered\(', ('game_start.js',), ''),
     'asking for a folder itself': (r'\bshowDirectoryPicker\b', ('user_folders.js', 'fs_sink.js'), ''),
 }
 

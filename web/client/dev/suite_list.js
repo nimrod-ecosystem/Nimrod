@@ -197,6 +197,13 @@ export const SUITES = [
   'brickdrop',
   // second game jam (2026-12-24): Kitchen measures - halve, double or triple, with the spoons and cups somebody owns.
   'kitchen_measures',
+  // row 2.774 (2026-12-24): the party board game.
+  'party_board',
+  // row 2.785 (2026-12-25): phones as controllers for it.
+  'phone_pads',
+  'mini_games',
+  // row 2.807 (2026-12-25): the Recipe book - read a paste, change the amount, and keep it on this device.
+  'recipe_book',
   // row 2.754 (2026-12-24): Relay Run and the things it earns.
   'relay_run',
   // row 2.771 (2026-12-24): the Good things jar, from round two.
@@ -216,6 +223,7 @@ export const SUITES = [
   // row 2.786 (2026-12-25): Escape room, and the puzzle format it reads.
   'escape_quest',
   'escape_room',
+  'brick_adventure',
   // row 2.767 (2026-12-24): Postcard Express, from the game jam.
   'postcard_train',
   // Game jam (2026-12-24): Quick change (what changed behind the curtain?).
@@ -258,6 +266,8 @@ export const SUITES = [
   'electronics',
   'the_pass', 'jam_scan',
   'greeting_card',
+  // Row 2.809 (2026-12-25): the site's own drawings by name, and a card or a picture in a conversation.
+  'cards_in_messages',
   'spell_it_out',
   'hello_window',
   // Row 2.771 (2026-12-24): Indoor weather - its six sounds as numbers, the looped player, the fade at the end, the panel.
@@ -330,6 +340,8 @@ export const SUITES = [
   'home_profile',
   // 2026-10-02: Home on a phone (375 and 320 wide; untouched at 1280 and 1920).
   'home_phone',
+  // 2026-12-26: the hold-to-talk button (row 2.806).
+  'hold_to_talk',
   // 2026-10-13: Home's load (nothing but Home is painted on the way to it; the slow line; the line when it cannot start;
   // signed out still handed to /modules) and the site's sidebar beside the dashboard filling the window.
   'home_load',
@@ -352,6 +364,7 @@ export const SUITES = [
   // row 2.223 (2026-11-06): Did you know, the cards over that index; Facts, Quotes and Words are it with one row set.
   'didyouknow',
   'night_sky',
+  'my_place',   // (row 2.814) one location for the whole site
   // row 2.344 (2026-11-28): Ask the ball, and the response tree's first version with saved answers at every place (row 2.345).
   'fridge_magnets',
   'ask_ball',
@@ -453,6 +466,10 @@ export const SUITES = [
   'health_brief',
   // 2026-12-02 (row 2.304): the one-button game template a builder copies (templates/one_button_game.js).
   'one_button_template',
+  // 2026-12-25: what every small game does the same: pressing, the loop, hiding, tidying up (game_kit.js).
+  'game_kit',
+  // 2026-12-26: "It starts by itself" that comes with the server's settings, in every module with a Start button.
+  'late_start',
   // 2026-12-04, added to this list 2026-12-09 (they were made without it): Scenes (row 2.421), the dual buttons in every
   // module (note HU), and setting a device up over the USB cable (row 2.443).
   'scenes',

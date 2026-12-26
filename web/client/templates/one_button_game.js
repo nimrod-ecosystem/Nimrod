@@ -19,6 +19,13 @@
 //   6. A suite: copy dev/one_button_template_test.html (set its FILE and turn ON_A_SCREEN on), add it to dev/suite_list.js.
 //   Then run it (web/tools/run_suite.py <your_type>): with ON_A_SCREEN on it says which of steps 2 to 5 is missing.
 //
+// *** WHAT YOU COPY, AND WHAT YOU IMPORT. *** Copy your game: its rules, its drawing, its words. Import the rest. game_kit.js has
+// Start, every way to press, the motion loop, the sounds, the score line, hiding and tidying up, so a fix there reaches your game too.
+// A button is class "gs-btn gs-small" (game_start.js) or "n-btn is-game" (buttons.css); neither needs a style of yours.
+// Choices on your screen can be said aloud. A picture says its words with data-say="left"; a game that listens for a list of words
+// (speech/grammar) sets `several: true` to take a few in one breath. building_a_game.md has both.
+// Looking for anything else? `py web/server/register.py --find <words>` lists the parts that are already built.
+//
 // *** THE HOUSE RULES THIS FOLLOWS. Keep them in yours. ***
 //   * ONE PRESS, ANY INPUT. A switch's select (or next, down, launch: VERBS), Enter or Down with the panel focused, a
 //     click or a touch anywhere on it, and the Press button. Nothing else is needed to play.
@@ -38,10 +45,9 @@
 //   * A MODULE TALKS TO THE WORLD ONLY THROUGH ctx (module.js's header): its mount, its bus, its state.
 
 import { registerModule } from '../module.js';
-import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
-import { createGameTones } from '../game_tones.js';
-import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, START_LINES,
-  ensureStartStyle, startOverlayHtml } from '../game_start.js';
+import { ownScoreField } from '../score_source.js';
+import { createGameKit, readSettings } from '../game_kit.js';
+import { autostartFields, START_VOICE, ensureStartStyle } from '../game_start.js';
 
 export const GAME = 'one_button_template';
 export const TITLE = 'One-button template';
@@ -112,8 +118,7 @@ const CSS = `
 .obt-track{fill:none;stroke:var(--border);stroke-width:10}
 .obt-gap{fill:none;stroke:var(--accent);stroke-width:14;stroke-linecap:round}
 .obt-dot{fill:var(--text-strong, var(--text))}
-.obt-btn{justify-self:center;min-height:48px;min-width:7em;padding:.2em 1em;border-radius:12px;border:3px solid var(--border);
-  background:var(--surface);color:var(--text-strong, var(--text));font:800 clamp(15px,2.6vmin,28px)/1.1 var(--font);cursor:pointer}
+.obt-btn{justify-self:center}
 .obt-bar{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;align-items:baseline;justify-content:center;min-height:2.2em}
 .obt-say{margin:0;font-size:clamp(15px,2.4vmin,28px);font-weight:600;color:var(--text-strong, var(--text))}
 .obt-score{margin:0;font-size:clamp(14px,2.1vmin,24px);color:var(--text)}
@@ -139,45 +144,26 @@ registerModule(
     description: 'A dot goes round a ring. Press while it is in the gold gap. One press is the whole game.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },
   (ctx) => {
-    const { mount, bus, state } = ctx;
+    const { mount, state } = ctx;
     const rand = ctx.rand || Math.random;
-    // The host's clock if it gives one (a suite drives it by hand), else the browser's frames.
-    const clock = ctx.clock || {
-      now: () => performance.now(),
-      request: (cb) => requestAnimationFrame(cb),
-      cancel: (h) => cancelAnimationFrame(h),
-    };
-    const reducedMotion = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
 
     let cfg = { ...DEFAULTS };
-    let started = false, paused = false, idle = true, armed = false, dead = false, hidden = false;
+    let started = false, paused = false, idle = true, armed = false;
     let dot = 0, shown = 0, quietMs = 0, hits = 0, misses = 0, line = '';
     let gap = { at: 180, size: DEFAULTS.gapDegrees };
-    let loop = null, last = null;
     let root = null, gapEl = null, dotEl = null, sayEl = null, scoreEl = null, btnEl = null, startEl = null;
-    let score = null, tones = null;
-    const plays = createPlayWatch(bus, ctx);
-    const steps = () => cfg.motion === 'steps' || (cfg.motion === 'auto' && reducedMotion());
+    const steps = () => cfg.motion === 'steps' || (cfg.motion === 'auto' && kit.reducedMotion());
 
     // ---- sound: only after the first press, only through the audio bus ---------------------------------------
-    function sound(freq, ms) { if (cfg.sounds && armed && tones) tones.tone(freq, ms, { type: 'triangle', level: 0.7 }); }
-    function syncAudio() { tones?.setActive(!dead && !hidden && armed && started && !paused && !idle && !!cfg.sounds); }
+    function sound(freq, ms) { if (cfg.sounds && armed) kit.tones?.tone(freq, ms, { type: 'triangle', level: 0.7 }); }
+    function syncAudio() { kit.tones?.setActive(!kit.dead && !kit.hidden && armed && started && !paused && !idle && !!cfg.sounds); }
 
     // ---- the loop runs only while the dot moves ------------------------------------------------------------------
-    const moving = () => !dead && !hidden && started && !paused && !idle;
-    function ensureLoop() { if (loop == null && moving()) { last = null; loop = clock.request(frame); } }
-    function stopLoop() { if (loop != null) { try { clock.cancel(loop); } catch { /* gone */ } } loop = null; last = null; }
-    function frame() {
-      loop = null;
-      const t = clock.now();
-      const dt = last == null ? 0 : Math.min(250, t - last);   // a stalled tab does not jump the dot round the ring
-      last = t;
-      step(dt);
-      if (moving()) loop = clock.request(frame); else last = null;
-    }
+    // Start, every way to press, the motion loop, the sounds, the score, hiding and tidying up: game_kit.js.
+    const kit = createGameKit(ctx, { game: GAME, label: SCORE_LABEL, autostart: DEFAULTS.autostart,
+      started: () => started, paused: () => paused, moving: () => started && !paused && !idle,
+      step, press: () => press(), pause, resume, render, syncAudio });
+    const { plays, loop, moving } = kit;
     function step(dt) {
       if (!moving()) return;
       ({ deg: dot, shown } = moveDot(dot, dt, cfg.lapMs, steps()));
@@ -188,8 +174,8 @@ registerModule(
 
     // ---- every press comes here: Start, then waking, then the game itself --------------------------------------
     function press() {
-      if (dead) return;
-      if (!armed) { armed = true; tones?.resume?.(); }
+      if (kit.dead) return;
+      if (!armed) { armed = true; kit.tones?.resume?.(); }
       plays.active();
       if (!started) { started = true; idle = false; quietMs = 0; line = 'Press when the dot is in the gold.'; }
       else if (paused) { paused = false; idle = false; quietMs = 0; line = 'Press when the dot is in the gold.'; }
@@ -200,38 +186,26 @@ registerModule(
         else { misses++; line = 'Not this time. Nothing lost.'; sound(220, 120); }
         save();
       }
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
-    function pause() { if (dead || !started || paused) return; paused = true; line = 'Paused. Press to go on.'; plays.pause(); stopLoop(); syncAudio(); render(); }
+    function pause() { if (kit.dead || !started || paused) return; paused = true; line = 'Paused. Press to go on.'; plays.pause(); loop.stop(); syncAudio(); render(); }
     function resume() { if (paused || !started) press(); }
     function save() { try { state?.set?.({ stats: { hits, misses } }); } catch (err) { console.error(`${GAME}: save`, err); } }
 
     // ---- drawing --------------------------------------------------------------------------------------------------
     function render() {
-      if (dead || !root) return;
+      if (kit.dead || !root) return;
       gapEl?.setAttribute('d', arcPath(gap));
       if (dotEl) { const [x, y] = at(shown); dotEl.setAttribute('cx', x.toFixed(2)); dotEl.setAttribute('cy', y.toFixed(2)); }
-      if (startEl) { startEl.hidden = started; if (!started && !startEl.firstChild) startEl.innerHTML = startOverlayHtml({ note: false }); }
       if (btnEl) btnEl.hidden = !started;
-      const words = started ? line : START_LINES.still;
-      if (sayEl && sayEl.textContent !== words) sayEl.textContent = words;
-      const own = started && showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
-      if (scoreEl) { const txt = own ? `Hits: ${hits}` : ''; if (scoreEl.textContent !== txt) scoreEl.textContent = txt; scoreEl.hidden = !txt; }
-      try { score?.set(hits, { detail: `Misses: ${misses}` }); } catch (err) { console.error(`${GAME}: score`, err); }
+      kit.words({ start: startEl, say: sayEl, score: scoreEl }, { line, ownScore: cfg.ownScore,
+        own: `Hits: ${hits}`, total: hits, detail: `Misses: ${misses}` });
     }
-
-    const onPointer = (e) => { if (dead || !mount.contains(e.target)) return; e.preventDefault(); try { root?.focus?.({ preventScroll: true }); } catch { /* not focusable */ } press(); };
-    const onKey = (e) => {
-      if (dead || e.repeat) return;
-      if (e.key === 'Escape' && started) { e.preventDefault(); e.stopPropagation(); pause(); return; }
-      // Not Space: Space is the screen's own Pause / Play (input_keyboard.js).
-      if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); press(); }
-    };
 
     return {
       // For a suite: what the game is doing, and a way to move its clock without frames.
       __probe: () => ({ started, paused, idle, armed, hits, misses, dot, shown, gap: { ...gap }, quietMs,
-        looping: loop != null, cfg: { ...cfg }, steps: steps(), playing: plays.playing() }),
+        looping: loop.running(), cfg: { ...cfg }, steps: steps(), playing: plays.playing() }),
       __step: (dt) => step(dt),
       init() {
         const doc = mount.ownerDocument || document;
@@ -241,7 +215,7 @@ registerModule(
           + '<svg class="obt-ring" viewBox="0 0 100 100" role="img" aria-label="A ring with a gold gap, and a dot going round it">'
           + '<circle class="obt-track" cx="50" cy="50" r="40"></circle><path class="obt-gap" data-gap></path>'
           + '<circle class="obt-dot" data-dot r="6"></circle></svg>'
-          + '<button type="button" class="obt-btn" data-press hidden>Press</button>'
+          + '<button type="button" class="gs-btn gs-small obt-btn" data-press hidden>Press</button>'
           + '<div class="obt-bar"><p class="obt-say" role="status" aria-live="polite"></p><p class="obt-score" data-score hidden></p></div>'
           + '<div data-start-host></div></div>';
         root = mount.querySelector('[data-obt]');
@@ -251,18 +225,11 @@ registerModule(
         sayEl = mount.querySelector('.obt-say');
         scoreEl = mount.querySelector('[data-score]');
         startEl = mount.querySelector('[data-start-host]');
-        mount.addEventListener('pointerdown', onPointer);
-        mount.addEventListener('keydown', onKey);
 
-        score = createScoreSource(bus, { source: GAME, label: SCORE_LABEL, instance: ctx.instanceId || null, onShownChange: () => render() });
-        tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,
-          ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext } : {}) });
 
         // Settings: read now and whenever they change. Anything not saved is the default.
         const apply = (s = {}) => {
-          const next = { ...DEFAULTS };
-          for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) next[k] = s[k];
-          if (s.ownScore !== undefined) next.ownScore = s.ownScore;
+          const next = readSettings(DEFAULTS, s);
           if (next.gapDegrees !== cfg.gapDegrees) gap = { ...gap, size: Number(next.gapDegrees) || DEFAULTS.gapDegrees };
           cfg = next;
         };
@@ -271,31 +238,11 @@ registerModule(
         // The totals this panel kept last time, read once (the game is the only writer of them).
         if (saved.stats && typeof saved.stats === 'object') { hits = Number(saved.stats.hits) || 0; misses = Number(saved.stats.misses) || 0; }
         gap = newGap(rand, cfg.gapDegrees, dot);
-        state?.subscribe?.((s) => { apply(s || {}); syncAudio(); render(); ensureLoop(); });
+        state?.subscribe?.((s) => { apply(s || {}); syncAudio(); render(); loop.ensure(); });
 
-        // The game's own topics: step 3's VERBS send here.
-        bus.subscribe(`${GAME}/press`, () => press());
-        bus.subscribe(`${GAME}/back`, () => (paused ? resume() : pause()));
-        bus.subscribe(`${GAME}/pause`, () => pause());
-        bus.subscribe(`${GAME}/resume`, () => resume());
-
-        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) {
-          started = true; idle = true; line = 'Press to play.';
-        } else plays.pause();   // a game waiting for Start tells the shell it is not playing (game_start.js)
-        render();
+        kit.open(root, () => { started = true; idle = true; line = 'Press to play.'; });
       },
-      onResize() { render(); },
-      onHide() { hidden = true; if (started && !paused) plays.pause(); stopLoop(); syncAudio(); try { state?.flush?.(); } catch { /* nothing */ } },
-      onShow() { hidden = false; syncAudio(); render(); ensureLoop(); },
-      destroy() {
-        dead = true;
-        stopLoop();
-        mount.removeEventListener('pointerdown', onPointer);
-        mount.removeEventListener('keydown', onKey);
-        try { plays.destroy(); } catch { /* gone */ }
-        try { tones?.destroy(); } catch { /* gone */ } tones = null;
-        try { score?.destroy(); } catch { /* gone */ } score = null;
-      },
+      ...kit.ends,
     };
   },
 );

@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Nature trivia (easy)",
- "description": "50 easy questions about animals, plants, weather, ecosystems. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "99 easy questions about animals, plants, weather, ecosystems. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -75,7 +75,7 @@
    "correct": "Carbon dioxide",
    "difficulty": "easy",
    "category": "Nature",
-   "explain": "Plants use sunlight, water and carbon dioxide to make sugar and oxygen.",
+   "explain": "Plants use sunlight, water, and carbon dioxide to make sugar and oxygen.",
    "source": {
     "url": "https://education.nationalgeographic.org/resource/photosynthesis/",
     "title": "Photosynthesis - National Geographic Education"
@@ -93,7 +93,7 @@
    "correct": "Oxygen",
    "difficulty": "easy",
    "category": "Nature",
-   "explain": "In photosynthesis, green plants turn light energy, water and carbon dioxide into energy-rich compounds and release oxygen.",
+   "explain": "In photosynthesis, green plants turn light energy, water, and carbon dioxide into energy-rich compounds and release oxygen.",
    "source": {
     "url": "https://www.britannica.com/science/photosynthesis",
     "title": "Photosynthesis"
@@ -129,7 +129,7 @@
    "correct": "Roots",
    "difficulty": "easy",
    "category": "Nature",
-   "explain": "Tree and plant roots absorb water, minerals and nutrients from the soil, while the leaves absorb carbon dioxide from the air.",
+   "explain": "Tree and plant roots absorb water, minerals, and nutrients from the soil, while the leaves absorb carbon dioxide from the air.",
    "source": {
     "url": "https://oregonforests.org/photosynthesis-forest",
     "title": "Photosynthesis in the forest"
@@ -147,7 +147,7 @@
    "correct": "Sunlight",
    "difficulty": "easy",
    "category": "Nature",
-   "explain": "Plants need carbon dioxide, water and light energy from the Sun to make sugar and oxygen.",
+   "explain": "Plants need carbon dioxide, water, and light energy from the Sun to make sugar and oxygen.",
    "source": {
     "url": "https://ssec.si.edu/stemvisions-blog/what-photosynthesis",
     "title": "What is Photosynthesis"
@@ -177,13 +177,13 @@
    "answers": [
     "Stay cool",
     "Scare its prey",
-    "Balance and steer",
+    "Steer",
     "Dig into the ground"
    ],
-   "correct": "Balance and steer",
+   "correct": "Steer",
    "difficulty": "easy",
    "category": "Nature",
-   "explain": "A cheetah's light tail acts like a rudder, helping it stay stable and turn quickly while chasing prey.",
+   "explain": "A cheetah's light tail acts like a rudder, helping it steer while chasing prey.",
    "source": {
     "url": "https://www.nationalgeographic.com/animals/mammals/facts/cheetah",
     "title": "Cheetah, facts and photos"
@@ -201,7 +201,7 @@
    "correct": "Giraffe",
    "difficulty": "easy",
    "category": "Nature",
-   "explain": "Giraffes are the tallest land animals. Males can top 5.5 metres (18 feet).",
+   "explain": "Giraffes are the tallest land animals. Males can top 5.5 meters (18 feet).",
    "source": {
     "url": "https://www.britannica.com/science/How-Tall-Are-Giraffes",
     "title": "How Tall Are Giraffes?"
@@ -291,7 +291,7 @@
    "correct": "The Amazon",
    "difficulty": "easy",
    "category": "Nature",
-   "explain": "The Amazon is the world's largest tropical rainforest, covering over 5.5 million square kilometres in South America.",
+   "explain": "The Amazon is the world's largest tropical rainforest, covering over 5.5 million square kilometers in South America.",
    "source": {
     "url": "https://www.natgeokids.com/uk/discover/geography/physical-geography/amazon-facts/",
     "title": "10 amazing Amazon facts!"
@@ -417,7 +417,7 @@
    "correct": "About 5 seconds",
    "difficulty": "easy",
    "category": "Nature",
-   "explain": "Every five seconds between flash and thunder corresponds to about one mile, or three seconds per kilometre.",
+   "explain": "Every five seconds between flash and thunder corresponds to about one mile, or three seconds per kilometer.",
    "source": {
     "url": "https://www.britannica.com/science/What-Causes-Thunder-After-Lightning",
     "title": "What Causes Thunder After Lightning?"
@@ -890,6 +890,906 @@
    "source": {
     "url": "https://www.ifaw.org/animals/coral",
     "title": "Coral: Facts, Conservation, Ecological Importance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Koalas are famously fussy eaters. The leaves of which tree make up most of their diet?",
+   "answers": [
+    "Eucalyptus",
+    "Macadamia",
+    "Tree fern",
+    "Mangrove"
+   ],
+   "correct": "Eucalyptus",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Koalas feed mainly on the leaves of certain species of eucalypt. The leaves are high in fiber, and a long section of the koala's gut helps to digest them.",
+   "source": {
+    "url": "https://australian.museum/learn/animals/mammals/koala/",
+    "title": "Koala, Australian Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Flamingo chicks hatch with pale gray and white down. What later turns their feathers pink?",
+   "answers": [
+    "Strong sunlight",
+    "Pigments in their food",
+    "Minerals in lake mud",
+    "Cold night air"
+   ],
+   "correct": "Pigments in their food",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The algae and brine shrimp they eat contain carotenoids, the same family of pigments that makes carrots orange. The full color takes several years to arrive.",
+   "source": {
+    "url": "https://nationalzoo.si.edu/animals/news/why-are-flamingos-pink-and-other-flamingo-facts",
+    "title": "Why Are Flamingos Pink? And Other Flamingo Facts, Smithsonian's National Zoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which volcanic rock is so full of gas bubbles that it can float on water?",
+   "answers": [
+    "Obsidian",
+    "Granite",
+    "Pumice",
+    "Basalt"
+   ],
+   "correct": "Pumice",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Pumice is magma that was frothed up by escaping gases and then set solid during an eruption.",
+   "source": {
+    "url": "https://volcanoes.usgs.gov/vsc/glossary/pumice.html",
+    "title": "Pumice, USGS Volcano Hazards Program Glossary"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The world's largest living lizard, the Komodo dragon, is native to the islands of which country?",
+   "answers": [
+    "The Philippines",
+    "Papua New Guinea",
+    "Sri Lanka",
+    "Indonesia"
+   ],
+   "correct": "Indonesia",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "It lives on a few of the Lesser Sunda Islands, including Komodo itself. The largest one reliably measured was just over 3 meters long.",
+   "source": {
+    "url": "https://nationalzoo.si.edu/animals/komodo-dragon",
+    "title": "Komodo dragon, Smithsonian's National Zoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The deepest known point in the ocean, the Challenger Deep, lies in which trench?",
+   "answers": [
+    "The Mariana Trench",
+    "The Puerto Rico Trench",
+    "The Java Trench",
+    "The Peru-Chile Trench"
+   ],
+   "correct": "The Mariana Trench",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "It is nearly 11 kilometers down in the western Pacific. It is named after HMS Challenger, whose crew first sounded the trench in 1875.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/oceandepth.html",
+    "title": "How deep is the ocean?, NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In damp conditions a sloth's shaggy coat can turn green. What causes the color?",
+   "answers": [
+    "Moss spores",
+    "Algae in the fur",
+    "Crushed leaves",
+    "Oil from its skin"
+   ],
+   "correct": "Algae in the fur",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The algae grow in grooves that run along each hair. The green tint helps to hide the sloth in the treetops, and moths and beetles live in the fur too.",
+   "source": {
+    "url": "https://nationalzoo.si.edu/animals/two-toed-sloth",
+    "title": "Two-toed sloth, Smithsonian's National Zoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Most wild cats are loners. Which big cat is known for living in family groups?",
+   "answers": [
+    "Leopard",
+    "Jaguar",
+    "Tiger",
+    "Lion"
+   ],
+   "correct": "Lion",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The groups are called prides and can hold anywhere from two to 40 lions. All the lionesses in a pride are related.",
+   "source": {
+    "url": "https://www.nationalgeographic.com/animals/mammals/facts/african-lion",
+    "title": "African lion, National Geographic"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The chain of volcanoes and earthquake zones called the Ring of Fire runs around the edges of which ocean?",
+   "answers": [
+    "The Atlantic",
+    "The Indian",
+    "The Pacific",
+    "The Arctic"
+   ],
+   "correct": "The Pacific",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "It is really shaped more like a horseshoe, about 40,000 kilometers long. Roughly 90 percent of all earthquakes happen along it.",
+   "source": {
+    "url": "https://education.nationalgeographic.org/resource/plate-tectonics-ring-fire/",
+    "title": "Plate Tectonics and the Ring of Fire, National Geographic Education"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ostriches do not really bury their heads in the sand. Which habit of theirs may have started the myth?",
+   "answers": [
+    "Turning their eggs",
+    "Digging for water",
+    "Cooling their brains",
+    "Listening for lions"
+   ],
+   "correct": "Turning their eggs",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "They put their heads low to the ground to turn the eggs in the nest, which can look like burying them. Several females share one nest, and it can hold up to 50 eggs.",
+   "source": {
+    "url": "https://nationalzoo.si.edu/animals/ostrich",
+    "title": "Common ostrich, Smithsonian's National Zoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Once a salmon returning from the sea has found its old river, which sense guides it to its home stream?",
+   "answers": [
+    "Hearing",
+    "Eyesight",
+    "Smell",
+    "Touch"
+   ],
+   "correct": "Smell",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Young salmon build up a memory of smells as they set off for the ocean. Out at sea, scientists believe, they steer by the earth's magnetic field.",
+   "source": {
+    "url": "https://www.usgs.gov/faqs/how-do-salmon-know-where-their-home-when-they-return-ocean",
+    "title": "How do salmon know where their home is when they return from the ocean?, USGS"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word \"geyser\" comes from the name of one particular hot spring that spouts. In which country is it?",
+   "answers": [
+    "New Zealand",
+    "Iceland",
+    "Japan",
+    "Chile"
+   ],
+   "correct": "Iceland",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The original is called Geysir, meaning \"gusher\" in Icelandic. English borrowed the name in the late 18th century.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Geyser",
+    "title": "Geyser, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dogs are now preferred for sniffing out truffles. Which animal was the traditional truffle hunter?",
+   "answers": [
+    "The goat",
+    "The ferret",
+    "The donkey",
+    "The pig"
+   ],
+   "correct": "The pig",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Pigs have a fine nose for truffles but tend to eat what they find. Italy has banned truffle hunting with pigs since 1985 because their digging damaged the fungus underground.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Truffle",
+    "title": "Truffle, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The spines of a cactus are a modified form of which part of a plant?",
+   "answers": [
+    "Leaves",
+    "Roots",
+    "Petals",
+    "Seeds"
+   ],
+   "correct": "Leaves",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Spines keep hungry animals away, give a little shade and slow the loss of water. The green stem does the work that leaves do in other plants.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cactus",
+    "title": "Cactus, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Marble is formed when heat and pressure transform which common rock?",
+   "answers": [
+    "Sandstone",
+    "Limestone",
+    "Granite",
+    "Slate"
+   ],
+   "correct": "Limestone",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Very clean limestone makes pure white marble. The swirls and veins come from impurities such as clay, sand, and iron oxides.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Marble",
+    "title": "Marble, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Natural vanilla flavoring comes from the seed pods of what kind of plant?",
+   "answers": [
+    "A lily",
+    "A palm",
+    "An orchid",
+    "A jasmine"
+   ],
+   "correct": "An orchid",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The main vanilla orchid comes from Mexico and Central America. Learning to pollinate its flowers by hand allowed it to be grown around the world.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Vanilla",
+    "title": "Vanilla, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Amber is prized in jewelry and sometimes has an ancient insect inside. What is it made of?",
+   "answers": [
+    "Cooled volcanic glass",
+    "Hardened beeswax",
+    "Polished sea coral",
+    "Fossilised tree resin"
+   ],
+   "correct": "Fossilised tree resin",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "People have admired amber since the Stone Age. It is usually yellow, orange, or brown, but there is also red, green and even a rare blue amber.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Amber",
+    "title": "Amber, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What color is an adult polar bear's skin, underneath all that pale fur?",
+   "answers": [
+    "Black",
+    "Pink",
+    "White",
+    "Grey"
+   ],
+   "correct": "Black",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Beneath the white or yellowish fur is black skin and a thick layer of fat. Polar bears depend so much on the ocean that they are considered marine mammals.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Polar_bear",
+    "title": "Polar bear, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is unusual about the nostrils of New Zealand's kiwi?",
+   "answers": [
+    "They are hidden under its wings",
+    "They are near the tip of its bill",
+    "They are sealed shut from birth",
+    "They are on the top of its head"
+   ],
+   "correct": "They are near the tip of its bill",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "No other bird has nostrils there. The kiwi pushes its long bill into the leaf litter and sniffs out worms and beetles.",
+   "source": {
+    "url": "https://nationalzoo.si.edu/animals/north-island-brown-kiwi",
+    "title": "North Island brown kiwi, Smithsonian's National Zoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What forms when raindrops are swept up high inside a thunderstorm and freeze into lumps of ice?",
+   "answers": [
+    "Frost",
+    "Sleet",
+    "Hail",
+    "Snow"
+   ],
+   "correct": "Hail",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The lumps grow as more water freezes onto them. They fall when the rising air in the storm can no longer hold them up.",
+   "source": {
+    "url": "https://www.nssl.noaa.gov/education/svrwx101/hail/",
+    "title": "Severe Weather 101: Hail Basics, NOAA National Severe Storms Laboratory"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which animal's name comes from the Greek for \"river horse\"?",
+   "answers": [
+    "Rhinoceros",
+    "Crocodile",
+    "Hippopotamus",
+    "Manatee"
+   ],
+   "correct": "Hippopotamus",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Hippos spend most of the day in water to protect their sensitive skin. They are not related closely to horses: their nearest living relatives include whales and dolphins.",
+   "source": {
+    "url": "https://www.nationalgeographic.com/animals/mammals/facts/hippopotamus",
+    "title": "Hippopotamus, National Geographic"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Despite their name, fireflies are not flies. What kind of insect are they?",
+   "answers": [
+    "Beetles",
+    "Moths",
+    "Wasps",
+    "Crickets"
+   ],
+   "correct": "Beetles",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "There are about 2,000 species. Each has its own pattern of flashes, which helps the insects to find a mate.",
+   "source": {
+    "url": "https://www.nationalgeographic.com/animals/invertebrates/facts/fireflies",
+    "title": "Fireflies, National Geographic"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On which large island would you go to see lemurs living in the wild?",
+   "answers": [
+    "Borneo",
+    "Tasmania",
+    "Sumatra",
+    "Madagascar"
+   ],
+   "correct": "Madagascar",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Apart from some tiny islands close by, lemurs live nowhere else. Their ancestors may have floated there long ago on rafts of vegetation.",
+   "source": {
+    "url": "https://www.nationalgeographic.com/animals/mammals/facts/ring-tailed-lemur",
+    "title": "Ring-tailed lemur, National Geographic"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Diamond and the soft graphite in a pencil are both made of which element?",
+   "answers": [
+    "Silicon",
+    "Carbon",
+    "Calcium",
+    "Sulphur"
+   ],
+   "correct": "Carbon",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The difference lies in how the atoms are arranged. Graphite is soft enough to write with, while only another diamond can scratch a diamond.",
+   "source": {
+    "url": "https://www.gia.edu/diamond-description",
+    "title": "Diamond Description, Gemological Institute of America"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The rise and fall of the ocean tides is caused by the pull of the sun and what else?",
+   "answers": [
+    "The moon",
+    "The planet Jupiter",
+    "The polar ice caps",
+    "The trade winds"
+   ],
+   "correct": "The moon",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Tides are really very long waves that move through the ocean. High tide is the crest of the wave reaching the shore, and low tide is the trough.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/tides.html",
+    "title": "What are tides?, NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "India's farmers rely on the summer monsoon for rain. Strictly speaking, a monsoon is a seasonal change in what?",
+   "answers": [
+    "The height of the tides",
+    "The length of the day",
+    "The direction of the wind",
+    "The level of the rivers"
+   ],
+   "correct": "The direction of the wind",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "In summer the winds carry warm, moist air from the Indian Ocean over the land and bring heavy rain. Rice and tea are among the crops that depend on it.",
+   "source": {
+    "url": "https://education.nationalgeographic.org/resource/monsoon/",
+    "title": "Monsoon, National Geographic Education"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "An elephant's tusks are really an overgrown version of which body part?",
+   "answers": [
+    "Teeth",
+    "Horns",
+    "Nails",
+    "Ribs"
+   ],
+   "correct": "Teeth",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Tusks are incisors, the only ones an elephant has. They are used for defense, for lifting things, and for digging up food and water.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/elephant",
+    "title": "Elephant, San Diego Zoo Wildlife Alliance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On a hot day, how do an elephant's big ears help it?",
+   "answers": [
+    "They cool its blood",
+    "They shade its back",
+    "They store its sweat",
+    "They fan its calves"
+   ],
+   "correct": "They cool its blood",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The ears work like a radiator. Blood flows through many vessels in them, and flapping them helps cool the whole body.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/elephant",
+    "title": "Elephant, San Diego Zoo Wildlife Alliance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "If you could look beneath a zebra's striped coat, what color would its skin be?",
+   "answers": [
+    "Black",
+    "White",
+    "Pink",
+    "Striped"
+   ],
+   "correct": "Black",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Zebras have black skin underneath their hair. Each zebra's stripes are unique, which helps researchers tell one animal from another.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/zebra",
+    "title": "Zebra, San Diego Zoo Wildlife Alliance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A porcupine's sharp quills are a modified form of what?",
+   "answers": [
+    "Hair",
+    "Bone",
+    "Teeth",
+    "Feathers"
+   ],
+   "correct": "Hair",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Quills are made of keratin, the same substance as our own hair and fingernails. Despite the old story, a porcupine cannot shoot them.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/porcupine",
+    "title": "Porcupine, San Diego Zoo Wildlife Alliance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "An owl must turn its whole head to look to the side. Why?",
+   "answers": [
+    "Its eyes cannot move",
+    "Its ears block the view",
+    "Its beak is in the way",
+    "Its eyelids never open fully"
+   ],
+   "correct": "Its eyes cannot move",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "An owl's skull leaves little room for eye muscles, so its eyes are fixed in place. To make up for it, most owls can turn their heads up to 270 degrees in either direction.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/owl",
+    "title": "Owl, San Diego Zoo Wildlife Alliance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these can a chameleon do with its eyes?",
+   "answers": [
+    "Point them in different directions",
+    "Make them glow in the dark",
+    "Squirt a jet of blood from them",
+    "Pull them down to help it swallow"
+   ],
+   "correct": "Point them in different directions",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Each eye can turn and focus on its own. When an insect comes within range, the chameleon shoots out a long tongue with a sticky tip.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/chameleon",
+    "title": "Chameleon, San Diego Zoo Wildlife Alliance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Most cats would rather stay dry. Which big cat is a powerful swimmer that seeks out water?",
+   "answers": [
+    "Tiger",
+    "Cheetah",
+    "Lion",
+    "Snow leopard"
+   ],
+   "correct": "Tiger",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Tigers are excellent swimmers and go looking for water, while most other cats avoid it. Each tiger also has its very own pattern of stripes.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/tiger",
+    "title": "Tiger, San Diego Zoo Wildlife Alliance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do wild orangutans usually do each evening before they go to sleep?",
+   "answers": [
+    "Build a new nest",
+    "Wash in a river",
+    "Dig a shallow burrow",
+    "Gather in a large troop"
+   ],
+   "correct": "Build a new nest",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Orangutans spend most of their lives in the trees of Borneo and Sumatra. They usually make a fresh nest every night, though they sometimes reuse an old one.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/orangutan",
+    "title": "Orangutan, San Diego Zoo Wildlife Alliance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A shark has no true bones. What is its skeleton made of?",
+   "answers": [
+    "Cartilage",
+    "Keratin",
+    "Coral",
+    "Ivory"
+   ],
+   "correct": "Cartilage",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "A skeleton of cartilage is much lighter than one made of true bone.",
+   "source": {
+    "url": "https://www.floridamuseum.ufl.edu/discover-fish/sharks/shark-biology/",
+    "title": "Shark Biology, Florida Museum of Natural History"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A starfish has no blood. What does it pump through its body instead?",
+   "answers": [
+    "Seawater",
+    "Air",
+    "Oil",
+    "Slime"
+   ],
+   "correct": "Seawater",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Seawater carries nutrients around its body. Starfish are not fish at all, and are related to sand dollars, sea urchins, and sea cucumbers.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/starfish.html",
+    "title": "Are starfish really fish?, NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How many arms does a classic snowflake have?",
+   "answers": [
+    "Six",
+    "Five",
+    "Seven",
+    "Nine"
+   ],
+   "correct": "Six",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "A snowflake starts when a very cold water droplet freezes onto a speck of pollen or dust. Water molecules then settle into a six-sided pattern as the crystal grows.",
+   "source": {
+    "url": "https://www.noaa.gov/stories/how-do-snowflakes-form-science-behind-snow",
+    "title": "How do snowflakes form? Get the science behind snow, NOAA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Out in the deep ocean, a tsunami can travel about as fast as what?",
+   "answers": [
+    "A jet plane",
+    "A racehorse",
+    "A cruise ship",
+    "A city bus"
+   ],
+   "correct": "A jet plane",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The speed of a tsunami depends on how deep the water is, and the waves slow down in the shallows. Earthquakes and undersea volcanic eruptions can set one off, but tides have little to do with it.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/tsunami.html",
+    "title": "What is a tsunami?, NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which gemstone gets its name from Greek words for \"not drunk,\" because it was believed to prevent intoxication?",
+   "answers": [
+    "Amethyst",
+    "Emerald",
+    "Turquoise",
+    "Garnet"
+   ],
+   "correct": "Amethyst",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The Greek word is \"amethystos.\" The stone is a purple kind of quartz, and the most valued one.",
+   "source": {
+    "url": "https://www.gia.edu/amethyst",
+    "title": "Amethyst, Gemological Institute of America"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Stone Age people made knives and arrowheads from obsidian. What is obsidian?",
+   "answers": [
+    "Volcanic glass",
+    "Hardened clay",
+    "Fossilized bone",
+    "Meteorite iron"
+   ],
+   "correct": "Volcanic glass",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "It forms when molten rock cools too fast for crystals to grow. It can be given an edge thinner and sharper than the best surgical steel.",
+   "source": {
+    "url": "https://geology.com/rocks/obsidian.shtml",
+    "title": "Obsidian, Geology.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The colorful logs of Arizona's Petrified Forest were once living trees. What are they mostly made of now?",
+   "answers": [
+    "Quartz",
+    "Marble",
+    "Chalk",
+    "Coal"
+   ],
+   "correct": "Quartz",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The logs were buried in an ancient river system, and minerals slowly took the place of the wood. Traces of iron, carbon, and manganese give them their colors.",
+   "source": {
+    "url": "https://www.nps.gov/pefo/learn/nature/petrified-wood.htm",
+    "title": "Petrified Wood, Petrified Forest National Park, National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Saffron, the costly spice, is picked by hand from which flower?",
+   "answers": [
+    "Crocus",
+    "Marigold",
+    "Poppy",
+    "Hibiscus"
+   ],
+   "correct": "Crocus",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The spice is the crimson threads from the middle of the flower. It takes about 440,000 of them to make one kilogram.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Saffron",
+    "title": "Saffron, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The cork in a wine bottle comes from which part of an oak tree?",
+   "answers": [
+    "The bark",
+    "The roots",
+    "The acorns",
+    "The heartwood"
+   ],
+   "correct": "The bark",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Cork oaks are native to southwest Europe and northwest Africa. The bark can be harvested every 9 to 12 years without harming the tree.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Quercus_suber",
+    "title": "Quercus suber, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which popular nut grows hanging from the end of a fleshy \"apple,\" on a tree related to poison ivy?",
+   "answers": [
+    "Cashew",
+    "Walnut",
+    "Hazelnut",
+    "Macadamia"
+   ],
+   "correct": "Cashew",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The tree is native to tropical South America. The nut forms first, and then its stalk swells up into the cashew apple.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cashew",
+    "title": "Cashew, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How does the common cuckoo of Europe and Asia get its chicks raised?",
+   "answers": [
+    "It lays eggs in other birds' nests",
+    "It leaves the father to do it all",
+    "It shares one nest with ten pairs",
+    "It buries its eggs in warm sand"
+   ],
+   "correct": "It lays eggs in other birds' nests",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Smaller birds such as reed warblers and meadow pipits do the work. The newly hatched cuckoo pushes the other eggs out of the nest.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Common_cuckoo",
+    "title": "Common cuckoo, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why is it so easy to float in the Dead Sea?",
+   "answers": [
+    "The water is extremely salty",
+    "The water is unusually warm",
+    "Strong springs push upward",
+    "Gas bubbles rise from below"
+   ],
+   "correct": "The water is extremely salty",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The water was measured at about 34 percent salt in 2011, which makes it very dense. Plants and animals cannot flourish in it, and that is how it got its name.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dead_Sea",
+    "title": "Dead Sea, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Only female mosquitoes bite. What do they need the blood for?",
+   "answers": [
+    "Making eggs",
+    "Growing wings",
+    "Keeping warm",
+    "Feeding males"
+   ],
+   "correct": "Making eggs",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Blood gives the female protein for her eggs. For everyday food, both males and females drink nectar.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mosquito",
+    "title": "Mosquito, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does Africa's baobab tree store in its enormous trunk to get through droughts?",
+   "answers": [
+    "Water",
+    "Honey",
+    "Seeds",
+    "Oil"
+   ],
+   "correct": "Water",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "A big baobab can hold up to 32,000 gallons. It is also known as the \"upside down tree\" because of the way it looks.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Adansonia",
+    "title": "Adansonia, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The red and white toadstool of fairy tales was once powdered into milk to kill what household pest?",
+   "answers": [
+    "Flies",
+    "Rats",
+    "Ants",
+    "Fleas"
+   ],
+   "correct": "Flies",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "That old use may be how the mushroom got its name, the fly agaric. It is poisonous to people too.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Amanita_muscaria",
+    "title": "Amanita muscaria, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You are looking straight at a rainbow. Where is the sun?",
+   "answers": [
+    "Behind you",
+    "Directly overhead",
+    "Behind the rainbow",
+    "Off to your left"
+   ],
+   "correct": "Behind you",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "A rainbow always appears in the part of the sky opposite the sun. In theory every rainbow is a full circle, but from the ground we usually see only the upper half.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rainbow",
+    "title": "Rainbow, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The scarab, sacred to the ancient Egyptians, is what kind of insect?",
+   "answers": [
+    "A dung beetle",
+    "A honey bee",
+    "A desert locust",
+    "A praying mantis"
+   ],
+   "correct": "A dung beetle",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The beetle rolls balls of dung across the ground. This reminded the Egyptians of the god Khepri moving the sun across the sky.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Scarabaeus_sacer",
+    "title": "Scarabaeus sacer, Wikipedia"
    },
    "ai_written": true
   }

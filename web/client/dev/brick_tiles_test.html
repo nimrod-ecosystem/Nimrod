@@ -24,8 +24,8 @@
 import { settle, normalizeBuild } from '../brick_builder.js';
 import { dowelPlan, inventory, piecesHeld } from '../brick_joints.js';
 import { modelSvg } from '../brick_models.js';
-import { readDungeon, walkable } from '../brick_dungeon.js';
-import { SHAPES, SHAPE_IDS, PLACES, TILE, tileRows, openSides, tileFor, layoutMap, layoutBuild, mixTiles } from '../brick_tiles.js';
+import { dungeonBuild, readDungeon, walkable } from '../brick_dungeon.js';
+import { SHAPES, SHAPE_IDS, PLACES, TILE, tileRows, openSides, tileFor, layoutMap, layoutBuild, mixTiles, tilesOf, swapTiles, turnTile, walkAreas } from '../brick_tiles.js';
 import { mountModule } from '../module.js';
 import { createBus } from '../bus.js';
 import { applyTheme } from '../theme.js';
@@ -67,19 +67,27 @@ try {
     for (let i = 0; i < N; i++) {
       const lay = mixTiles({ rand: seeded(i + 1), place: ['both', 'indoor', 'outdoor'][i % 3], w: 2 + (i % 3), d: 2 + ((i >> 2) % 3) });
       const r = readDungeon(layoutMap(lay));
-      const meets = lay.every((row, z) => row.every((t, x) => openSides(t).every((s) => { const [dx, dz] = [[0, -1], [1, 0], [0, 1], [-1, 0]][s]; const n = lay[z + dz]?.[x + dx]; return n ? openSides(n).includes((s + 2) % 4) : s === 2 && t.mark?.letter === '>'; })));
-      if (r.problems.length || !r.prize || !meets) bad.push([i, r.problems, meets]);
-      const ways = lay.flat().reduce((n, t) => n + openSides(t).length, -1) / 2;
+      const meets = lay.every((row, z) => row.every((t, x) => openSides(t).every((s) => { const [dx, dz] = [[0, -1], [1, 0], [0, 1], [-1, 0]][s]; const n = lay[z + dz]?.[x + dx]; return n ? openSides(n).includes((s + 2) % 4) : (t.marks.some((m) => m.letter === '>') && s === 2) || t.marks.some((m) => m.letter === '<'); })));
+      const outside = lay.flatMap((row, z) => row.flatMap((t, x) => openSides(t).filter((s) => { const [dx, dz] = [[0, -1], [1, 0], [0, 1], [-1, 0]][s]; return !lay[z + dz]?.[x + dx]; }))).length;
+      if (r.problems.length || !r.prize || !r.exit || !meets || outside !== 2) bad.push([i, r.problems, meets]);
+      const ways = lay.flat().reduce((n, t) => n + openSides(t).length, -2) / 2;
       const loop = ways > lay.flat().length - 1;
       if (lay.length > 2 && lay[0].length > 2) { big += 1; if (loop) loops += 1; } else if (!loop) flat.push(`${lay[0].length}x${lay.length}`);
     }
-    check(`*** ${N} dungeons: every space can be walked to, every opening meets one, and only the way in leads outside ***`, !bad.length, J(bad.slice(0, 3)));
+    check(`*** ${N} dungeons: every space can be walked to, every opening meets one, and only the way in and the way out lead outside ***`, !bad.length, J(bad.slice(0, 3)));
     check(`...every one of three by three or more has a way round (${loops} of ${big}); the smaller ones without: ${[...new Set(flat)].join(', ')}`, big > 50 && loops === big);
     const lay = mixTiles({ rand: seeded(7) }); const b = layoutBuild(lay); const map = readDungeon(layoutMap(lay));
     check('*** the pieces and the map agree on where a figure can go ***', walkable(b, map.start).length === (TILE * TILE * 9) - map.walls.length);
     check('*** nothing joins one tile to the next: nine that lift out ***', piecesHeld(b, dowelPlan(b)) === 9, String(piecesHeld(b, dowelPlan(b))));
     check('...still so after being saved and opened, and no part is lost', piecesHeld(normalizeBuild(JSON.parse(J(b))), dowelPlan(normalizeBuild(JSON.parse(J(b))))) === 9 && new Set(b.parts.map((p) => p.id)).size === b.parts.length);
     check('the front row is outdoors and the rest inside', lay[2].every((t) => t.place === 'outdoor') && lay.slice(0, 2).flat().every((t) => t.place === 'indoor'));
+    const base = JSON.stringify(b.parts); const seen = (x) => JSON.stringify(normalizeBuild({ ...b, parts: x }).parts.map((p) => { const f = p.rot % 2 ? [p.l, p.w] : [p.w, p.l]; return [p.x, p.y, p.z, ...f, p.h, p.colour].join(); }).sort());
+    check('*** a tile turned is the tile the shapes say, turned ***', SHAPE_IDS.every((shape) => [0, 1, 2, 3].every((rot) => { const two = (r) => layoutBuild([[{ shape, rot: r, place: 'outdoor' }, { shape: 'end', rot: 0, place: 'outdoor' }]]); return seen(turnTile(two(rot), 0)) === seen(two(rot + 1).parts); })));
+    check('four turns, or changing two over twice, is back where it was', seen([0, 1, 2, 3].reduce((q) => ({ ...q, parts: turnTile(q, 4) }), b).parts) === seen(b.parts) && JSON.stringify(swapTiles({ ...b, parts: swapTiles(b, 0, 5) }, 0, 5)) === base);
+    const moved = { ...b, parts: turnTile({ ...b, parts: swapTiles(b, 1, 6) }, 6) };
+    check('*** the dowels go with a tile that is moved and turned: still nine, each held together ***', piecesHeld(moved, dowelPlan(moved)) === 9 && dowelPlan(moved).on.size === dowelPlan(b).on.size, J([piecesHeld(moved, dowelPlan(moved)), dowelPlan(moved).on.size, dowelPlan(b).on.size]));
+    check('it says when a figure cannot get everywhere', walkAreas(b) === 1 && walkAreas(layoutBuild([[{ shape: 'end', rot: 0, place: 'indoor' }, { shape: 'end', rot: 0, place: 'indoor' }]])) === 2);
+    check('a board whose walls cross its plates is not tiles', tilesOf(dungeonBuild()) === null && tilesOf(b).tiles.length === 9);
     check('a gap in a layout is no tile', layoutBuild([[null, { shape: 'end', rot: 0, place: 'indoor' }]]).parts.length > 0 && layoutBuild([[null]]) === null);
     const show = document.getElementById('show');
     show.innerHTML = modelSvg(b) + modelSvg(layoutBuild(mixTiles({ rand: seeded(3) }))) + modelSvg(layoutBuild(mixTiles({ rand: seeded(11), place: 'indoor' }))) + modelSvg(layoutBuild(mixTiles({ rand: seeded(5), place: 'outdoor' })));
@@ -99,6 +107,18 @@ try {
     q('[data-act="paint"]').click(); q('[data-act="remove"]').click();
     q('[data-act="tiles:both"]').click();
     check('*** ...and one somebody changed is kept ***', kept() === 2, String(kept()));
+    const plan = () => [...host.querySelectorAll('[data-tiles] svg')].map((s) => s.outerHTML); const say = () => q('[data-say]').textContent; const was = plan();
+    check('Move the tiles: a small plan of nine, and nothing to turn until one is picked up', was.length === 9 && !q('[data-group="move-tiles"]').hidden && q('[data-act="tileTurn"]').disabled);
+    q('[data-act="tile:0"]').click();
+    check('press one: picked up', /picked up/.test(say()) && q('[data-act="tile:0"]').getAttribute('aria-pressed') === 'true');
+    q('[data-act="tile:8"]').click();
+    check('*** press another: they change over, and it says if a figure can still walk everywhere ***', plan()[8] === was[0] && plan()[0] === was[8] && /Changed over\. (A figure can|It is in)/.test(say()), say());
+    q('[data-act="undo"]').click();
+    check('undo puts them back', J(plan()) === J(was));
+    q('[data-act="tile:4"]').click(); for (let i = 0; i < 4; i++) q('[data-act="tileTurn"]').click();
+    check('turned four times, it is as it was', J(plan()) === J(was) && /Turned/.test(say()));
+    q('[data-act="example:dungeon"]').click();
+    check('a model that is not tiles has no tiles to move', q('[data-group="move-tiles"]').hidden);
     inst.destroy(); host.remove();
   }
 } catch (err) { check('threw', false, err.stack || String(err)); }

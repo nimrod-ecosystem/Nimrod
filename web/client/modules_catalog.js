@@ -178,11 +178,11 @@ export const CATALOG = [
     title: 'Indoor weather',   // title-casing the type would say "Indoor Weather"
     group: 'comfort',
     use: 'touch',
-    lead: 'Rain, wind, waves, a fire, crickets or a fan for the room, mixed how you like.',
+    lead: 'Rain, wind, waves, a fire, crickets, a fan or birds for the room, mixed how you like.',
     needs: 'Nothing. The sounds are made on your own device, so it works without the internet once the page is open.',
     why: 'Turn each sound up or down, or press a ready mix such as Storm or Campfire. It is quiet until somebody presses '
-      + 'something, and it fades out by itself after the time you choose. A voice or a call turns it down. The window '
-      + 'shows what is playing. One switch can reach every button. Made by Ohmly, one of the AIs that build this site.',
+      + 'something, and it fades out by itself after the time you choose. A voice or a call turns it down. The picture '
+      + 'goes with the sound: a beach, a campfire, the woods. It can match the weather outside. One switch can reach every button. Made by Ohmly, one of the AIs that build this site.',
   },
   {
     type: 'music',
@@ -473,8 +473,8 @@ export const CATALOG = [
     title: 'What to wear', // title-casing the type would say "What To Wear"
     group: 'comfort',
     use: 'touch',
-    lead: 'Today’s weather, turned into clothes: what to put on, what to take, and why.',
-    needs: 'The Weather panel on the same screen, with its place set. Without one, it asks how it is outside, and somebody answers.',
+    lead: 'The weather, turned into clothes: what to put on, what to take, and why, for now or for a day this week.',
+    needs: 'Your location, set once in Settings, for the live weather. Without it, it asks how it is outside, and somebody answers.',
     why: 'A number does not say which coat. Somebody stands dressed for the day beside a short list, with your own reminders under '
       + 'it, such as keys and phone. A touch, or one press of a switch, reads it aloud.',
   },
@@ -545,7 +545,7 @@ export const CATALOG = [
     lead: 'Old tunes on a turning drum, or put your own pegs in.',
     needs: 'Nothing. The tunes and the sounds are built in.',
     why: 'Something quiet to leave on, that runs down by itself. One press adds a note to a drum of your own, and every note goes '
-      + 'with the others, so there is no wrong one. It keeps your pegs.',
+      + 'with the others, so there is no wrong one. It keeps your pegs. In a room, it goes on playing while you look around.',
   },
   {
     // rows 2.117, 2.338 (2026-11-28): every dated fact, quote and word on one line through time (research `when`).
@@ -594,7 +594,7 @@ export const CATALOG = [
     lead: 'Words on a fridge door: pick some to make a line, hear it read aloud, and keep it there.',
     needs: 'Nothing. The words are built in, and you can add your own.',
     why: 'There is no right answer and no clock. Pick words by touch, voice or one switch, or press Surprise me for a whole '
-      + 'silly line. The ones you keep stay on the door.',
+      + 'silly line. The ones you keep stay on the door. What is due today on your to-do list can hang there too.',
   },
   {
     // row 2.344 (2026-11-28): ask it a question; a kind of answer picked at random from the response tree
@@ -730,11 +730,22 @@ export const CATALOG = [
     group: 'practice',
     // `touch`, as the calculator: it asks nothing and waits on nobody. Left alone it shows the last answer.
     use: 'touch',
-    lead: 'Halve, double or triple an amount in a recipe, and the fewest scoops that measure it.',
+    lead: 'Pick a number and a teaspoon, tablespoon or cup. Halve, double or triple it, and see the fewest scoops that measure it.',
     needs: 'Nothing. Tick the measuring spoons and cups you have in its settings.',
     why: 'Half of 3/4 cup is 6 tablespoons: 1/4 cup and 2 tablespoons. It uses only the measures you have, says when the '
       + 'nearest is a little under or over, and shows what an amount equals in other US measures and milliliters. '
       + 'Volume only: no cups to grams. Buttons, a switch, a keyboard, or saying a button’s name.',
+  },
+  // Row 2.807 (2026-12-25): recipes kept on the person's own device, any amount of one, and a small first set.
+  {
+    type: 'recipe_book',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Keep your recipes, make half, double or any amount of one, and cook it one step at a time.',
+    needs: 'Nothing. Your own AI can read a recipe from a photo, if you have one connected. You can also type or paste one.',
+    why: 'Paste a recipe from a website and it leaves out the story. Every ingredient changes with the amount, with the spoons and cups to use, and a line it cannot work out says so. '
+      + 'It comes with a few easy recipes to start with, and the food safety temperatures from the U.S. Food and Drug Administration. Your recipes stay on your device and in your Nimrod folder.',
   },
   // Row 2.715 (2026-12-22): a club's books, and which earlier one had the same topic.
   {
@@ -960,7 +971,7 @@ export const CATALOG = [
     lead: 'A to-do list, kept as a file in your Nimrod folder.',
     needs: 'A Nimrod folder chosen on this device (the settings menu, This screen, “Your own folders”).',
     why: 'The same file Obsidian opens, so the list is yours wherever you keep working. Due dates, priorities, and '
-      + 'sub-lists that open with a press; a tick made in either place shows in the other.',
+      + 'sub-lists that open with a press; a tick made in either place shows in the other. Things marked to try can be shown one at a time.',
   },
   // (2026-12-14, Mike: "These need to be in modules if they aren't already.") The patient brief and its health folder.
   // 'record' with the things that keep track; `touch`: left alone it is a page to read.
@@ -1411,6 +1422,17 @@ export const CATALOG = [
     why: 'One switch can play: a highlight steps from switch to switch and a press flips the lit one. Nothing is lost by '
       + 'waiting or by a wrong flip, a hint comes after two quiet passes, and it rests when nobody presses.',
   },
+  // row 2.803 (2026-12-25): a small adventure on brick boards with levels.
+  {
+    type: 'brick_adventure',
+    stage: 'beta',
+    group: 'practice',
+    use: 'answer',
+    lead: 'A small adventure on brick boards with steps and levels: play it with fights, without, or as just a story.',
+    needs: 'Nothing. The boards, the people and the sounds are built in.',
+    why: 'Every move is a button with words, so a mouse, a finger, a voice or one switch can play. One to four take turns, as their own avatar or '
+      + 'a ready-made character. There is no timer, nobody can lose, and it can be put down and gone on with.',
+  },
   // row 2.786 (2026-12-25): the first escape room.
   {
     type: 'escape_room',
@@ -1503,6 +1525,18 @@ export const CATALOG = [
     needs: 'Nothing to play. Sign in to keep favorites.',
     why: 'Everything in it can be used with one switch. Search by name or by who made it. Your favorites come first.',
   },
+  // row 2.774 (2026-12-24, Mike): a board game where each player gets what they picked. Its name is TITLE in party_board.js.
+  {
+    type: 'party_board',
+    stage: 'beta',
+    group: 'practice',
+    use: 'answer',
+    lead: 'A board game for one to eight: roll, move, and play a short challenge for stars.',
+    needs: 'Nothing. The questions are built in or come with the site.',
+    why: 'Each player picks what they get: questions, mini games or a mix. A child and a grandparent can be in the same game, '
+      + 'each at their own level, alone or in teams. One switch can play all of it. Nobody loses stars, and it can be put '
+      + 'down and gone on with later.',
+  },
   // row 2.754 (2026-12-24): the first of the characters' own games.
   {
     type: 'relay_run',
@@ -1545,10 +1579,10 @@ export const CATALOG = [
     title: 'Make a Card',
     group: 'practice',
     use: 'touch',
-    lead: 'A card for somebody: what it is for, a picture, the words and the colors. Show it big, hear it read, print it.',
-    needs: 'Nothing. The pictures and words are built in, and you can write your own.',
-    why: 'Each choice is one button that turns to the next, so one switch makes a whole card in a few presses. Names and '
-      + 'your own words can be typed. Left alone it shows the card big, and the ones you keep stay on a shelf.',
+    lead: 'A card for somebody: what it is for, a picture, the words and the background. Send it to somebody you know here, show it big, or print it.',
+    needs: 'Nothing. The pictures and words are built in, and you can change every word. To send one, a connection with somebody.',
+    why: 'Each choice is one button, so one switch makes a whole card and sends it, and it shows in your messages with them. '
+      + 'There are cards for most occasions, and a blank one. Left alone it shows the card big, and the ones you keep stay on a shelf.',
   },
   // Row 2.772 (2026-12-24), the AI jam: Relay's idea, built by the jam's host.
   {
@@ -1906,6 +1940,7 @@ export const PAGE_STAGES = Object.freeze({
   'intercom.html': 'beta',      // the intercom: one change so far, and no record of use
   'phone_mic.html': 'beta',     // a phone as the room's microphone
   'play.html': 'beta',          // play together from a phone
+  'pad.html': 'beta',           // a phone as a controller (row 2.785)
   'helper.html': 'beta',        // the desktop helper download, which needs a computer that stays on
   'bricks.html': 'beta',        // the bricks page: the parts and their models are still changing
   'search_keys.html': 'beta',   // search by name with a key of your own

@@ -114,7 +114,7 @@
 // on a field that allows it (`follow`, default true: a game's own row); otherwise a list of seats.
 // An OLD TEXT VALUE ("Ann, Bob", the free-text row this replaces) is read as guests, at read time
 // only - like `legacy` and `aliases`, nothing stored is rewritten until somebody picks again.
-// `max`: the most players (default and ceiling player_picker.js MAX_SEATS).
+// `max`: the most players (default player_picker.js MAX_SEATS, ceiling SEATS_LIMIT).
 //
 // ---------------------------------------------------------------------------------------
 // WHAT THIS FILE MUST NEVER DO: WRITE.
@@ -156,7 +156,7 @@
 // Most permissive last. A field shows when its own level is at or below the active one.
 import { DEFAULT_PALETTE, normalizeHex, normalizePalette, nearestColor, describeColor } from './color_picker.js';
 // players (2026-10-06): WHO IS PLAYING is its own kind, a stop that opens the shared player picker.
-import { normalizeSeats, followsScreen, playersValueLabel, MAX_SEATS } from './player_picker.js';
+import { normalizeSeats, followsScreen, playersValueLabel, MAX_SEATS, SEATS_LIMIT } from './player_picker.js';
 
 export const LEVELS = ['essential', 'standard', 'advanced'];
 export const KINDS = ['toggle', 'choice', 'number', 'text', 'color', 'picture', 'players'];
@@ -574,7 +574,7 @@ export function normalizeField(raw = {}) {
     // See PLAYERS in the header. Only ever this kind when declared - never inferred.
     f.follow = raw.follow !== false;
     const mx = Math.floor(Number(raw.max));
-    f.max = Number.isFinite(mx) && mx >= 1 ? Math.min(MAX_SEATS, mx) : MAX_SEATS;
+    f.max = Number.isFinite(mx) && mx >= 1 ? Math.min(SEATS_LIMIT, mx) : MAX_SEATS;
     f.default = f.follow ? '' : [];
     f.opens = true;
   } else {

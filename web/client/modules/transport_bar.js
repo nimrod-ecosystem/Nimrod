@@ -113,7 +113,7 @@ const BUTTONS = [
   { act: 'fs', verb: SHELL_FULLSCREEN, label: '⛶', title: 'full screen' },
   // ▾ Hide (row 2.171, Mike 2026-11-01: "a hide button/hotkey for when it get's in the way of other UI"): the same
   // press as the T key (bar_toggle.js), with its quiet period. A swipe up from the bottom brings the bar back at any time.
-  { act: 'hidebar', verb: BAR_TOGGLE_TOPIC, label: '▾ Hide', title: 'hide this bar (T, or two fingers down). Swipe up from the bottom, or press T, to bring it back' },
+  { act: 'hidebar', verb: BAR_TOGGLE_TOPIC, label: '▾ Hide', title: 'hide this bar (T, or two fingers down). Two fingers up, a swipe up from the bottom, or T brings it back' },
 ];
 
 registerModule(

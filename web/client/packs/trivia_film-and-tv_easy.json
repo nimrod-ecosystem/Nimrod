@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Film and TV trivia (easy)",
- "description": "50 easy questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "100 easy questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -95,7 +95,7 @@
    "correct": "Marlon Brando",
    "difficulty": "easy",
    "category": "Film and TV",
-   "explain": "Brando won Best Actor. Pacino, Caan and Duvall were nominated in the Best Supporting Actor category.",
+   "explain": "Brando won Best Actor. Pacino, Caan, and Duvall were nominated in the Best Supporting Actor category.",
    "answerKind": "person",
    "source": {
     "url": "https://en.wikipedia.org/wiki/The_Godfather",
@@ -938,6 +938,919 @@
    "source": {
     "url": "https://www.ebsco.com/research-starters/film/lord-rings-trilogy-film/",
     "title": "The Lord of the Rings trilogy (film) | EBSCO Research Starters"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which English country house plays the grand family home in Downton Abbey?",
+   "answers": [
+    "Highclere Castle",
+    "Blenheim Palace",
+    "Chatsworth House",
+    "Castle Howard"
+   ],
+   "correct": "Highclere Castle",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "It is still a real family home. Its cellars hold an Egyptian exhibition, because an earlier Lord Carnarvon was there at the opening of Tutankhamun's tomb in 1922.",
+   "source": {
+    "url": "https://www.highclerecastle.co.uk/",
+    "title": "Welcome To Highclere Castle"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which French brothers, pioneers of cinema in the 1890s, filmed a train arriving and workers leaving their factory?",
+   "answers": [
+    "The Montgolfier brothers",
+    "The Lumière brothers",
+    "The Michelin brothers",
+    "The Goncourt brothers"
+   ],
+   "correct": "The Lumière brothers",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Auguste and Louis Lumière called their machine the Cinématographe, and the word cinema comes from that name.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.britannica.com/biography/Lumiere-brothers",
+    "title": "Lumière brothers | Britannica"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1986 comedy Crocodile Dundee, which big city does the Australian bushman find himself in?",
+   "answers": [
+    "Los Angeles",
+    "London",
+    "New York",
+    "Chicago"
+   ],
+   "correct": "New York",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The film starred the popular Australian comedian Paul Hogan and became a major hit around the world.",
+   "source": {
+    "url": "https://www.britannica.com/topic/Crocodile-Dundee",
+    "title": "Crocodile Dundee | Britannica"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the golden figure on an Academy Award statuette holding?",
+   "answers": [
+    "A torch",
+    "A scroll",
+    "A wreath",
+    "A sword"
+   ],
+   "correct": "A sword",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The figure is a knight with a crusader's sword, standing on a reel of film. The statuette weighs eight and a half pounds, or nearly four kilograms.",
+   "source": {
+    "url": "https://www.oscars.org/oscars/statuette",
+    "title": "The statuette | Academy of Motion Picture Arts and Sciences"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The famous steps that Rocky Balboa runs up in Philadelphia lead to what kind of building?",
+   "answers": [
+    "An art museum",
+    "A courthouse",
+    "A cathedral",
+    "A railway station"
+   ],
+   "correct": "An art museum",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "There are 72 steps up to the east entrance of the Philadelphia Museum of Art. A bronze statue of Rocky, made for a scene in Rocky III, was later given to the city.",
+   "source": {
+    "url": "https://www.visitphilly.com/things-to-do/attractions/the-rocky-statue-and-the-rocky-steps/",
+    "title": "Rocky Statue & Rocky Steps | Visit Philadelphia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Italian won the Best Actor Oscar for Life Is Beautiful, a film he also directed?",
+   "answers": [
+    "Marcello Mastroianni",
+    "Roberto Benigni",
+    "Vittorio Gassman",
+    "Massimo Troisi"
+   ],
+   "correct": "Roberto Benigni",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "At the same ceremony in 1999 he was also nominated for directing it, and the film won the award for best foreign language film.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.oscars.org/oscars/ceremonies/1999",
+    "title": "The 71st Academy Awards | 1999"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who won the Best Actress Oscar for Roman Holiday?",
+   "answers": [
+    "Grace Kelly",
+    "Deborah Kerr",
+    "Ingrid Bergman",
+    "Audrey Hepburn"
+   ],
+   "correct": "Audrey Hepburn",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "She received it at the 1954 ceremony, where Frank Sinatra also won, as Best Supporting Actor for From Here to Eternity.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.oscars.org/oscars/ceremonies/1954",
+    "title": "The 26th Academy Awards | 1954"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Hobbiton film set in New Zealand was built on what sort of land?",
+   "answers": [
+    "A golf course",
+    "A vineyard",
+    "A sheep farm",
+    "An army base"
+   ],
+   "correct": "A sheep farm",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Scouts spotted the Alexander family's farm from the air in 1998. Its rolling green hills had no power lines, buildings, or roads in sight.",
+   "source": {
+    "url": "https://www.hobbitontours.com/en/our-story/",
+    "title": "Our Story | Hobbiton Movie Set Tours"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For which film did Julie Andrews win the Best Actress Oscar?",
+   "answers": [
+    "Mary Poppins",
+    "The Sound of Music",
+    "Victor/Victoria",
+    "My Fair Lady"
+   ],
+   "correct": "Mary Poppins",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "She won at the 1965 ceremony. The Sherman brothers won for the film's songs and score on the same night.",
+   "source": {
+    "url": "https://www.oscars.org/oscars/ceremonies/1965",
+    "title": "The 37th Academy Awards | 1965"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who presents the BBC nature series Planet Earth?",
+   "answers": [
+    "Michael Palin",
+    "David Attenborough",
+    "Bill Oddie",
+    "Chris Packham"
+   ],
+   "correct": "David Attenborough",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The first series was filmed over four years in 64 different countries.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.bbc.co.uk/programmes/b006mywy",
+    "title": "BBC One | Planet Earth, Series 1"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Sesame Street character makes his home in a trash can?",
+   "answers": [
+    "Cookie Monster",
+    "Bert",
+    "Elmo",
+    "Oscar"
+   ],
+   "correct": "Oscar",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Big Bird, by contrast, has a nest. Versions of the show have reached children in more than 150 countries.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://sesameworkshop.org/our-work/shows/sesame-street/",
+    "title": "Sesame Street | Sesame Workshop"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which British director won an Academy Award for Slumdog Millionaire?",
+   "answers": [
+    "Danny Boyle",
+    "Ridley Scott",
+    "Ken Loach",
+    "Sam Mendes"
+   ],
+   "correct": "Danny Boyle",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The film also won Best Picture at the 2009 ceremony, along with awards for its photography and editing.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.oscars.org/oscars/ceremonies/2009",
+    "title": "The 81st Academy Awards | 2009"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Palme d'Or is awarded at which film festival?",
+   "answers": [
+    "Venice",
+    "Berlin",
+    "Cannes",
+    "Toronto"
+   ],
+   "correct": "Cannes",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The first one was given in 1955, to the American film Marty, directed by Delbert Mann.",
+   "source": {
+    "url": "https://www.festival-cannes.com/en/the-festival/the-history-of-the-festival/",
+    "title": "The History of the Festival | Festival de Cannes"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In film and radio, what sound are two halves of a coconut shell traditionally used to imitate?",
+   "answers": [
+    "Creaking doors",
+    "Horses' hooves",
+    "Rolling thunder",
+    "Crackling fire"
+   ],
+   "correct": "Horses' hooves",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Monty Python turned the trick into a running joke, with squires clapping coconuts behind knights who had no horses. Such effects are called Foley, after the sound man Jack Foley.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Foley_(sound_design)",
+    "title": "Foley (sound design) | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The political drama Borgen, about a woman who becomes prime minister, comes from which country?",
+   "answers": [
+    "Sweden",
+    "Norway",
+    "Iceland",
+    "Denmark"
+   ],
+   "correct": "Denmark",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The title means The Castle. It is the everyday name for Christiansborg Palace, which houses the parliament, the prime minister's office and the supreme court.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Borgen_(TV_series)",
+    "title": "Borgen (TV series) | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The robbers in the Spanish series Money Heist wear masks of which artist?",
+   "answers": [
+    "Salvador Dalí",
+    "Pablo Picasso",
+    "Francisco Goya",
+    "Joan Miró"
+   ],
+   "correct": "Salvador Dalí",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The makers also considered a Don Quixote mask. The robbers take their code names from cities, such as Tokyo, Berlin, and Nairobi.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Money_Heist",
+    "title": "Money Heist | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why is a clapperboard snapped shut in front of the camera at the start of a take?",
+   "answers": [
+    "To warn the crew to be quiet",
+    "To help match picture and sound",
+    "To test the brightness of the lights",
+    "To tell the actors to begin"
+   ],
+   "correct": "To help match picture and sound",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The writing on the board also identifies each scene and take. It is said to have been invented by the Australian film maker F. W. Thring.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Clapperboard",
+    "title": "Clapperboard | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What make of car is turned into a time machine in Back to the Future?",
+   "answers": [
+    "Ford",
+    "Cadillac",
+    "DeLorean",
+    "Chevrolet"
+   ],
+   "correct": "DeLorean",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "At one point the time machine was going to be a refrigerator. Steven Spielberg objected, worried that children might climb into one at home.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Back_to_the_Future",
+    "title": "Back to the Future | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word Bollywood blends Hollywood with the name of which city?",
+   "answers": [
+    "Bangalore",
+    "Bombay",
+    "Bhopal",
+    "Baroda"
+   ],
+   "correct": "Bombay",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Bombay is another name for Mumbai. Strictly, Bollywood means only films in Hindi, not all of Indian cinema.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bollywood",
+    "title": "Hindi cinema | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which television detective wears a rumpled raincoat and comes back with \"Just one more thing\"?",
+   "answers": [
+    "Kojak",
+    "Magnum",
+    "Ironside",
+    "Columbo"
+   ],
+   "correct": "Columbo",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The shabby raincoat belonged to the actor Peter Falk himself, who supplied the detective's clothes.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Columbo",
+    "title": "Columbo | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What kind of car does Mr. Bean drive, locking it with a bolt and padlock?",
+   "answers": [
+    "A Mini",
+    "A Fiat 500",
+    "A Beetle",
+    "A Citroën 2CV"
+   ],
+   "correct": "A Mini",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "His best-known one was green with a black bonnet, though the first episode had an orange one. In one episode he drives it from an armchair strapped to the roof.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mr._Bean",
+    "title": "Mr. Bean | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the French film Amélie, what is the shy heroine's job in Paris?",
+   "answers": [
+    "Florist",
+    "Librarian",
+    "Waitress",
+    "Dressmaker"
+   ],
+   "correct": "Waitress",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Played by Audrey Tautou, she works at the Café des 2 Moulins in Montmartre and secretly sets out to improve other people's lives.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Am%C3%A9lie",
+    "title": "Amélie | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who directed the martial arts film Crouching Tiger, Hidden Dragon?",
+   "answers": [
+    "John Woo",
+    "Ang Lee",
+    "Zhang Yimou",
+    "Wong Kar-wai"
+   ],
+   "correct": "Ang Lee",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "It was the first film not in English to take more than 100 million dollars in the United States, and it won four Academy Awards.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Crouching_Tiger,_Hidden_Dragon",
+    "title": "Crouching Tiger, Hidden Dragon | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which was the first film in the James Bond series starring Sean Connery?",
+   "answers": [
+    "Goldfinger",
+    "Thunderball",
+    "From Russia with Love",
+    "Dr. No"
+   ],
+   "correct": "Dr. No",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "It came out in 1962. The producers had first wanted to begin with Thunderball, but a legal dispute over that story got in the way.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dr._No_(film)",
+    "title": "Dr. No (film) | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The South Korean series Squid Game takes its title from what?",
+   "answers": [
+    "A children's game",
+    "A seafood dish",
+    "A pirate legend",
+    "A card trick"
+   ],
+   "correct": "A children's game",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Korean children played it in the 1970s and 1980s. Netflix at first used the title Round Six, fearing that viewers abroad would not understand the name.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Squid_Game",
+    "title": "Squid Game | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The real von Trapp family left Austria by train. How do they escape at the end of the film The Sound of Music?",
+   "answers": [
+    "Hidden in a hay wagon",
+    "On foot over the mountains",
+    "By boat down the Danube",
+    "In a borrowed army truck"
+   ],
+   "correct": "On foot over the mountains",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "In the film they walk over the Alps to Switzerland. The real family later settled in Stowe, Vermont, and ran a music camp there.",
+   "source": {
+    "url": "https://www.archives.gov/publications/prologue/2005/winter/von-trapps-html",
+    "title": "The Real Story of the von Trapp Family, National Archives"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The famous Hollywood Sign went up in 1923 as a giant advertisement. What was it advertising?",
+   "answers": [
+    "A new movie studio",
+    "A seaside amusement park",
+    "A real estate development",
+    "A chain of movie theaters"
+   ],
+   "correct": "A real estate development",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "It first read Hollywoodland, the name of the development. The man behind it was Harry Chandler, publisher of the Los Angeles Times.",
+   "source": {
+    "url": "https://hollywoodsign.org/the-history-of-the-sign/",
+    "title": "The History of the Sign, Hollywood Sign Trust"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Agatha Christie's detective Hercule Poirot has appeared in many films and television dramas. What nationality is he?",
+   "answers": [
+    "French",
+    "Swiss",
+    "Dutch",
+    "Belgian"
+   ],
+   "correct": "Belgian",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Poirot is a retired police officer who stands just five feet four. The first actor to play him on screen was Austin Trevor, in the 1931 film Alibi.",
+   "source": {
+    "url": "https://www.agathachristie.com/characters/hercule-poirot",
+    "title": "Hercule Poirot, Agatha Christie"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which New York landmark had one of cinema's most famous moments in the 1933 film King Kong?",
+   "answers": [
+    "The Empire State Building",
+    "The Chrysler Building",
+    "The Statue of Liberty",
+    "The Brooklyn Bridge"
+   ],
+   "correct": "The Empire State Building",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "King Kong premiered in New York City in 1933. It was the first of many screen roles for the building.",
+   "source": {
+    "url": "https://www.esbnyc.com/about/history",
+    "title": "History, Empire State Building"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Pixar film Ratatouille, Remy dreams of becoming a great chef in Paris. What kind of animal is he?",
+   "answers": [
+    "A mouse",
+    "A rat",
+    "A mole",
+    "A cat"
+   ],
+   "correct": "A rat",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Remy has a remarkable sense of smell, so his family puts him to work sniffing food for poison. In Paris he secretly cooks with the help of a timid young man named Linguini.",
+   "source": {
+    "url": "https://www.pixar.com/ratatouille",
+    "title": "Ratatouille, Pixar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Finding Nemo, what problem does Dory, the cheerful blue fish, have?",
+   "answers": [
+    "She is afraid of the dark",
+    "She gets seasick very easily",
+    "She keeps falling asleep",
+    "She forgets things quickly"
+   ],
+   "correct": "She forgets things quickly",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Dory has short-term memory loss. She still helps Marlin, a clown fish, search for his son, a journey that takes them to Sydney Harbor.",
+   "source": {
+    "url": "https://www.pixar.com/finding-nemo",
+    "title": "Finding Nemo, Pixar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the film Monsters, Inc., what do the monsters collect to power their city?",
+   "answers": [
+    "Children's dreams",
+    "Children's screams",
+    "Children's tears",
+    "Children's secrets"
+   ],
+   "correct": "Children's screams",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Household appliances in the monsters' world run on scream energy instead of electricity. The top scarer, Sulley, learns that laughter is more powerful than screams.",
+   "source": {
+    "url": "https://www.pixar.com/monsters-inc",
+    "title": "Monsters, Inc., Pixar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Pixar film Brave follows Merida, a headstrong princess and a fine archer. In which country is it set?",
+   "answers": [
+    "Scotland",
+    "Norway",
+    "Ireland",
+    "Iceland"
+   ],
+   "correct": "Scotland",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The story takes place in the rugged Highlands. Merida's mother, Queen Elinor, is turned into a bear, and the two must work together to undo the spell.",
+   "source": {
+    "url": "https://www.pixar.com/brave",
+    "title": "Brave, Pixar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the film WALL-E, what job does the little robot carry on doing, all alone on an abandoned Earth?",
+   "answers": [
+    "Watering plants",
+    "Guarding a museum",
+    "Repairing satellites",
+    "Cleaning up trash"
+   ],
+   "correct": "Cleaning up trash",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "WALL-E presses the planet's garbage into cubes, one at a time. His lonely routine changes when a sleek probe robot named EVE arrives.",
+   "source": {
+    "url": "https://www.pixar.com/wall-e",
+    "title": "WALL-E, Pixar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who won the Best Actor Oscar for playing the title role in the film Gandhi?",
+   "answers": [
+    "Omar Sharif",
+    "Peter O'Toole",
+    "Ben Kingsley",
+    "Anthony Hopkins"
+   ],
+   "correct": "Ben Kingsley",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Gandhi also won Best Picture at the 1983 ceremony. Its director, Richard Attenborough, won Best Director.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.oscars.org/oscars/ceremonies/1983",
+    "title": "The 55th Academy Awards, 1983"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which pop star won the Best Actress Oscar for the 1987 romantic comedy Moonstruck?",
+   "answers": [
+    "Cher",
+    "Madonna",
+    "Diana Ross",
+    "Bette Midler"
+   ],
+   "correct": "Cher",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Olympia Dukakis won Best Supporting Actress for the same film. That year's Best Actor was Michael Douglas, for Wall Street.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.oscars.org/oscars/ceremonies/1988",
+    "title": "The 60th Academy Awards, 1988"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who won an Academy Award for her supporting role in the 1990 film Ghost?",
+   "answers": [
+    "Demi Moore",
+    "Whoopi Goldberg",
+    "Kathy Bates",
+    "Angela Bassett"
+   ],
+   "correct": "Whoopi Goldberg",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "She won Best Supporting Actress at the 1991 ceremony. Best Picture that night went to Dances With Wolves.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.oscars.org/oscars/ceremonies/1991",
+    "title": "The 63rd Academy Awards, 1991"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which actor won an Academy Award for his leading role in Gladiator, the Best Picture winner set in ancient Rome?",
+   "answers": [
+    "Mel Gibson",
+    "Gerard Butler",
+    "Joaquin Phoenix",
+    "Russell Crowe"
+   ],
+   "correct": "Russell Crowe",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Gladiator won both awards at the 2001 ceremony. Julia Roberts was named Best Actress the same night, for Erin Brockovich.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.oscars.org/oscars/ceremonies/2001",
+    "title": "The 73rd Academy Awards, 2001"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Academy Award-winning song \"Let It Go\" comes from which animated film?",
+   "answers": [
+    "Moana",
+    "Tangled",
+    "Frozen",
+    "Encanto"
+   ],
+   "correct": "Frozen",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "It was named Best Original Song at the 2014 ceremony. Frozen also won the Oscar for Best Animated Feature.",
+   "source": {
+    "url": "https://www.oscars.org/oscars/ceremonies/2014",
+    "title": "The 86th Academy Awards, 2014"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which film beat Monsters, Inc. to the Oscar for Best Animated Feature in 2002?",
+   "answers": [
+    "Finding Nemo",
+    "Shrek",
+    "Ice Age",
+    "Chicken Run"
+   ],
+   "correct": "Shrek",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Only three films were nominated that year. The third was Jimmy Neutron: Boy Genius.",
+   "source": {
+    "url": "https://www.oscars.org/oscars/ceremonies/2002",
+    "title": "The 74th Academy Awards, 2002"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The film Cool Runnings is loosely based on a Jamaican team at the 1988 Winter Olympics. What was their sport?",
+   "answers": [
+    "Ice hockey",
+    "Ski jumping",
+    "Curling",
+    "Bobsled"
+   ],
+   "correct": "Bobsled",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The 1988 Winter Games were held in Calgary, Canada. John Candy played the team's coach, a former champion who had been caught cheating.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cool_Runnings",
+    "title": "Cool Runnings"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the film Cast Away, Tom Hanks is stranded on an island with a companion he calls Wilson. What is Wilson?",
+   "answers": [
+    "A volleyball",
+    "A sea turtle",
+    "A coconut",
+    "A parrot"
+   ],
+   "correct": "A volleyball",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The ball is named after its maker, Wilson Sporting Goods. Filming stopped for a time so that Hanks could lose weight and grow out his hair and beard.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cast_Away",
+    "title": "Cast Away"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The film musical Mamma Mia!, set on a Greek island, is built around the songs of which group?",
+   "answers": [
+    "The Bee Gees",
+    "Fleetwood Mac",
+    "ABBA",
+    "Boney M."
+   ],
+   "correct": "ABBA",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "A bride named Sophie invites three men to her wedding, hoping to learn which one is her father. The island, Kalokairi, is made up, and its name is Greek for summer.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mamma_Mia!_(film)",
+    "title": "Mamma Mia! (film)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the film E.T. the Extra-Terrestrial, what does the boy Elliott use to lure the alien to his house?",
+   "answers": [
+    "A trail of toy cars",
+    "A trail of candy",
+    "A ringing telephone",
+    "A flashing bicycle lamp"
+   ],
+   "correct": "A trail of candy",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Elliott lays down Reese's Pieces. The makers of M&M's had refused to let their candy be used, believing that E.T. would frighten children.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/E.T._the_Extra-Terrestrial",
+    "title": "E.T. the Extra-Terrestrial"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do the Golden Raspberry Awards, often called the Razzies, single out each year?",
+   "answers": [
+    "The funniest comedies",
+    "The best movie food",
+    "The finest stunts",
+    "The worst films"
+   ],
+   "correct": "The worst films",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The name comes from blowing a raspberry, not from the fruit. Halle Berry and Sandra Bullock are among the winners who have accepted theirs.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Golden_Raspberry_Awards",
+    "title": "Golden Raspberry Awards"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Nollywood is the popular name for the film industry of which country?",
+   "answers": [
+    "Nigeria",
+    "Nepal",
+    "Norway",
+    "New Zealand"
+   ],
+   "correct": "Nigeria",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The name is a blend of Nigeria and Hollywood. One scholar traced its earliest known use to a New York Times article from 2002.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nollywood",
+    "title": "Nollywood"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Seven Year Itch, what makes Marilyn Monroe's white dress billow up in the famous scene?",
+   "answers": [
+    "A sudden summer storm",
+    "A large electric fan",
+    "A passing subway train",
+    "A low-flying helicopter"
+   ],
+   "correct": "A passing subway train",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Her character stands on a subway grate to enjoy the breeze from below. The scene was filmed in 1954, partly in Manhattan and partly on a sound stage.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Seven_Year_Itch",
+    "title": "The Seven Year Itch"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the film Jurassic Park, scientists recover dinosaur DNA from mosquitoes preserved in what?",
+   "answers": [
+    "Ice",
+    "Amber",
+    "Tar",
+    "Salt"
+   ],
+   "correct": "Amber",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The DNA was incomplete, so the scientists used frog DNA to help fill the gaps. The park stands on a made-up island off the coast of Costa Rica.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jurassic_Park_(film)",
+    "title": "Jurassic Park (film)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before he turns up at a London railroad station, where does the bear in the film Paddington come from?",
+   "answers": [
+    "India",
+    "Canada",
+    "Romania",
+    "Peru"
+   ],
+   "correct": "Peru",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The Brown family names him after the station where they find him. Colin Firth was first cast as his voice, but Ben Whishaw took over the part.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Paddington_(film)",
+    "title": "Paddington (film)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the comedy Some Like It Hot, how do Tony Curtis and Jack Lemmon hide from the gangsters who are after them?",
+   "answers": [
+    "They pose as women in a band",
+    "They pose as monks in an abbey",
+    "They pose as waiters on a ship",
+    "They pose as clowns in a circus"
+   ],
+   "correct": "They pose as women in a band",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "They call themselves Josephine and Daphne and travel to Miami. Billy Wilder shot the film in black and white because their makeup looked grotesque in color tests.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Some_Like_It_Hot",
+    "title": "Some Like It Hot"
    },
    "ai_written": true
   }

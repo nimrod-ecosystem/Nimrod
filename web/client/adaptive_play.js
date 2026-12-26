@@ -190,7 +190,7 @@ export function adaptiveSettings({ ai = false, appliesWhen = null, startLevels =
 }
 
 /** "Ann, Bob" -> [{ id, name, index }]. Empty -> one unnamed player: the screen's own person. */
-export function parsePlayers(text, { personId = null } = {}) {
+export function parsePlayers(text, { personId = null, max = MAX_PLAYERS } = {}) {
   const names = String(text == null ? '' : text).split(/[,\n;]+/).map((s) => s.trim()).filter(Boolean);
   const seen = new Set();
   const out = [];
@@ -199,7 +199,7 @@ export function parsePlayers(text, { personId = null } = {}) {
     if (seen.has(id)) continue;
     seen.add(id);
     out.push({ id, name, index: out.length });
-    if (out.length >= MAX_PLAYERS) break;
+    if (out.length >= max) break;
   }
   if (out.length) return out;
   return [{ id: personId ? `person:${personId}` : 'player', name: '', index: 0 }];
@@ -209,21 +209,22 @@ export function parsePlayers(text, { personId = null } = {}) {
  * players (2026-10-06): A GAME'S `players` VALUE -> [{ id, name, index, personId? }], in turn order.
  *   value     '' / absent: the screen's players (`host.seats()`); seats; or an old typed string (guests)
  *   personId  the screen's person
+ *   max       the most players, for a game whose `players` row takes more than four (row 2.774)
  *   host      `ctx.screenPlayers` ({ seats(), self() }), or null on a host with none (the screen's person alone)
  * The screen's person is `person:<id>` (or `player` on a screen with no person); somebody else picked from this
  * login is `person:<their id>`; a guest is `name:<x>`, the id a typed name always had (`parsePlayers`), so a guest's
  * level carries over. ONE PLAYER WHO IS THE SCREEN'S PERSON is exactly what an empty row always was: no name, so
  * nothing about turns is drawn.
  */
-export function resolvePlayers(value, { personId = null, host = null } = {}) {
+export function resolvePlayers(value, { personId = null, host = null, max = MAX_PLAYERS } = {}) {
   const ask = (fn, d) => { try { const v = typeof fn === 'function' ? fn() : d; return v == null ? d : v; } catch { return d; } };
   // play as (row 2.80, play_as.js): the seats a game started by voice was told ("play trivia as Robin") win over this
   // game's own row and the screen's, for that panel's sitting only. `host.override()` is null otherwise.
   const forced = ask(host?.override, null);
   const raw = Array.isArray(forced) && forced.length ? forced : (followsScreen(value) ? ask(host?.seats, []) : value);
   // An old typed list is read exactly as it always was (the same names, ids and order).
-  if (typeof raw === 'string') return parsePlayers(raw, { personId });
-  let seats = normalizeSeats(raw, { selfId: personId, max: MAX_PLAYERS });
+  if (typeof raw === 'string') return parsePlayers(raw, { personId, max });
+  let seats = normalizeSeats(raw, { selfId: personId, max });
   // (row 2.220, teams) A voice start ("play trivia as Robin and me") names seats without teams: each keeps the team the
   // screen's own seats give that person, so the screen's teams stand.
   if (Array.isArray(forced) && forced.length) {

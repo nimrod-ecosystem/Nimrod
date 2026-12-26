@@ -63,7 +63,9 @@
 // scanner a choice was made, so both end up in the same place: paused on the choice, then a
 // fresh pass from the top.
 
-import { registerModule } from '../module.js';
+import { registerModule, mountModule, extendCtx } from '../module.js';
+import { createBus } from '../bus.js';
+import { memoryState } from '../memory_state.js';
 import { createScan, SCAN_DEFAULTS } from '../input_scan.js';
 import { symbolSvg } from '../aac_symbols.js';
 // call loadouts (2026-10-09): a word's recorded clip, to send into a live call (aac_clips.js, call_mix.js).
@@ -186,8 +188,9 @@ const SWITCHER_MIN_H = 220;
 const LOPSIDED = 2.2;
 
 export const BOARD_TOPIC = 'board/selected';   // live nudge for anything on the same screen
-// The message bar's buttons as scan stops (row 2.190), after the cards: say the line, take off the last word, empty it.
-export const MSG_STOPS = Object.freeze(['msg:say', 'msg:undo', 'msg:clear']);
+// The message bar's buttons as scan stops (row 2.190), after the cards: say the line, take off the last word, empty it,
+// and (2026-12-25) spell out the last word. Last, so the three that were there stay where a hand or a switch expects them.
+export const MSG_STOPS = Object.freeze(['msg:say', 'msg:undo', 'msg:clear', 'msg:spell']);
 
 // The id under which a board somebody BUILT is offered in the switcher. Not a real entry in
 // `BUILTIN_BOARDS` — it means "the one stored on this instance", whatever that is today.
@@ -475,7 +478,7 @@ export const SETTINGS = [
   { key: 'messageBar', label: 'Keep the words in a line, to say together', kind: 'toggle', default: false,
     level: 'standard', onLabel: 'Yes — a line above the cards, kept when the board changes', offLabel: 'No',
     note: 'Each word is still said when it is pressed. "Say it" says the whole line; ⌫ takes off the last word; Clear '
-      + 'empties it. A switch reaches them at the end of each pass, while the line has words.' },
+      + 'empties it; Spell it spells the last word a letter at a time, then comes back here. A switch reaches them at the end of each pass, while the line has words.' },
   // *** LOCK. AND THE ONLY QUESTION THAT MATTERS ABOUT A LOCK IS HOW YOU GET BACK OUT. ***
   //
   // `CLAUDE.md`: *"a caregiver locked out of their own lock is worse than no lock at all."*
@@ -1185,6 +1188,9 @@ registerModule(
           try { ctx.callTransport?.sendWords?.(text, { source: 'board' }); } catch (err) { console.error('board: line into the call', err); }
         }
         try { bus?.publish?.(BOARD_TOPIC, { message: text, board: board.id }); } catch (err) { console.error('board: publish', err); }
+      } else if (act === 'spell') {
+        openSpell(message[message.length - 1]);
+        return true;
       } else if (act === 'undo') {
         message = message.slice(0, -1);
       } else if (act === 'clear') {
@@ -1195,6 +1201,69 @@ registerModule(
       refreshScanItems();
       paint();
       return true;
+    }
+
+    // ------------------------------------------------------------------------------------
+    // SPELL IT OUT, OVER THE BOARD (2026-12-25)
+    // ------------------------------------------------------------------------------------
+    // Mike: "a nested function within an AAC board ... take this word and put it into the spell it out, and then bounce me over to the spell it out
+    // window, let me spell it to them, and let me get back to my AAC board." So the real Spell It Out panel (modules/spell_it_out.js) opens over
+    // the cards with the word in it, and its last button comes straight back, with the line and the board as they were.
+    // THE SAME PRESSES WORK IT. What reaches the board (next, prev, select, the dual buttons) is passed to it while it is open. Where the board
+    // scans by itself, so does this, at the board's own time on each card, so one switch is enough here too.
+    let spell = null;            // { el, inst, bus, timer }
+    let spellAsked = 0;
+    const SPELL = 'spell_it_out';
+    async function openSpell(text) {
+      if (destroyed || drafting || spell || !String(text || '').trim()) return;
+      const mine = ++spellAsked;
+      stopScan();
+      try { await import('./spell_it_out.js'); } catch (err) {
+        console.error('board: spell it out', err);
+        if (!destroyed && mine === spellAsked) { ctx.output?.say?.(text, { source: 'board' }); startScan(); }
+        return;
+      }
+      if (destroyed || drafting || spell || mine !== spellAsked) return;
+      const el = mount.querySelector('[data-spell-over]'), own = createBus();
+      if (!el) return;
+      el.hidden = false;
+      for (const s of ['[data-msg]', '[data-boards]', '[data-grid]']) { const n = mount.querySelector(s); if (n) n.inert = true; }
+      spell = { el, bus: own, inst: null, timer: null };
+      try {
+        spell.inst = mountModule(SPELL, extendCtx(ctx, { mount: el, bus: own, state: memoryState(), events: null, ...('personId' in ctx ? {} : { personId: null }),
+          instanceId: `${ctx.instanceId || 'board'}:spell`, spell: { text, done: () => closeSpell() } }));
+        spell.inst.init();
+      } catch (err) {
+        // The cards are already out of reach behind it: whatever went wrong, the board has to come back.
+        console.error('board: spell it out', err);
+        closeSpell();
+        ctx.output?.say?.(text, { source: 'board' });
+        return;
+      }
+      if (cfg.scan) { spellPress('next'); spellStep(); }
+    }
+    function spellStep() {
+      if (!spell) return;
+      if (spell.timer != null) clearTimer(spell.timer);
+      spell.timer = cfg.scan ? setTimer(() => { if (spell) { spell.bus.publish(`${SPELL}/next`, {}); spellStep(); } }, Math.max(500, Number(cfg.stepMs) || SCAN_DEFAULTS.stepMs)) : null;
+    }
+    /** A press that came to the board: true when the spelling took it. */
+    function spellPress(verb) {
+      if (!spell) return false;
+      spell.bus.publish(`${SPELL}/${verb}`, {});
+      spellStep();
+      return true;
+    }
+    function closeSpell({ quiet = false } = {}) {
+      spellAsked++;
+      if (!spell) return;
+      const s = spell;
+      spell = null;
+      if (s.timer != null) clearTimer(s.timer);
+      try { s.inst?.destroy(); } catch (err) { console.error('board: spell it out', err); }
+      s.el.innerHTML = ''; s.el.hidden = true;
+      for (const q of ['[data-msg]', '[data-boards]', '[data-grid]']) { const n = mount.querySelector(q); if (n) n.inert = false; }
+      if (!quiet) { startScan(); paint(); }
     }
 
     // ------------------------------------------------------------------------------------
@@ -1210,7 +1279,7 @@ registerModule(
     // this panel. A single aim has to mean the same thing to every module on a screen, or a
     // grid of four panels needs four different coordinate systems.
     function aimAt(a) {
-      if (destroyed) return;
+      if (destroyed || spell) return;
       const w = Number(view?.innerWidth) || 0;
       const h = Number(view?.innerHeight) || 0;
       let hit = -1;
@@ -1292,6 +1361,7 @@ registerModule(
         // (row 2.290 step 3) A card set to "Shown on the screen only": the output bus's `status`, which writes it on the
         // screen and is never spoken (output.js DEFAULT_ROUTING). With no output layer, nothing is spoken either.
         if (cell.out === 'shown') ctx.output?.status?.(text, { source: 'board' });
+        else if (cell.out === 'spelled') { /* Spell It Out says it, then spells it: opened at the end of this press */ }
         else if (ctx.output?.say) {
           // A tone other than plain asks for that tone's recording made ahead (local_voice.js 'tone-<tone>', played when the
           // voice program has one, said live otherwise); a card's own recording, in `clips`, still comes first.
@@ -1343,6 +1413,7 @@ registerModule(
       // then starts a fresh pass from the top — so a touch and a scan-select leave the board in
       // the same state, and the two can never disagree about where they are.
       if (scan) scan.select();
+      if (cell.out === 'spelled') openSpell(text);
     }
 
     // *** THE PRESS STILL COUNTS; ONLY THE FLASH IS RATE-LIMITED. *** (Photosensitivity audit,
@@ -1496,7 +1567,7 @@ registerModule(
     function startScan() {
       stopScan();
       // (row 2.184) Not over a draft: nobody speaks from a half-made board.
-      if (!cfg.scan || drafting) return;
+      if (!cfg.scan || drafting || spell) return;
       scan = createScan({
         items: scanItems(),
         settings: () => ({ stepMs: cfg.stepMs, pauseMs: cfg.pauseMs, restart: 'first' }),
@@ -1901,6 +1972,7 @@ registerModule(
     }
     function startDraft() {
       if (drafting || cfg.locked || !editingMe()) return;
+      closeSpell({ quiet: true });
       const row = state?.get?.() || {};
       const isNew = wantNew;
       wantNew = false;
@@ -2010,7 +2082,7 @@ registerModule(
             { key: 'out', label: 'How it comes out', kind: 'choice', default: 'spoken',
               // (2026-12-02, the strip's "quieter and shorter") an aside: quieter and quicker (tone.js ASIDE).
               options: [{ value: 'spoken', label: 'Spoken' }, { value: 'aside', label: 'Spoken quietly and quickly' },
-                { value: 'shown', label: 'Shown on the screen only' }] },
+                { value: 'shown', label: 'Shown on the screen only' }, { value: 'spelled', label: 'Said, then spelled out a letter at a time' }] },
             // (2026-11-28, tone.js) How it is said: like the rest of the board (the board's own row), or its own tone.
             { key: 'tone', label: 'How it is said', kind: 'choice', default: 'board',
               options: [{ value: 'board', label: 'Like the rest of the board' }, ...TONES.map((t) => ({ value: t, label: TONE_LABELS[t] }))] },
@@ -2026,7 +2098,7 @@ registerModule(
             if ('word' in patch) p.word = patch.word;
             if ('say' in patch) p.say = patch.say ? String(patch.say) : null;
             if ('symbol' in patch) p.symbol = patch.symbol || null;
-            if ('out' in patch) p.out = patch.out === 'shown' || patch.out === 'aside' ? patch.out : undefined;
+            if ('out' in patch) p.out = ['shown', 'aside', 'spelled'].includes(patch.out) ? patch.out : undefined;
             if ('tone' in patch) p.tone = TONES.includes(patch.tone) ? patch.tone : undefined;
             if ('picture' in patch) {
               const ref = patch.picture;
@@ -2213,6 +2285,7 @@ registerModule(
         boardId: board.id, tier: board.tier, cells: board.cells.length,
         // (row 2.204) a person's own symbol set: the packs this page found, and the words that kept Nimrod's own drawing.
         packs: packs ? packs.packs.map((p) => p.id) : null, packMissed: [...packMissed],
+        spelling: spell?.inst?.impl?.__probe?.()?.spelling || null, spellLit: spell?.inst?.impl?.__probe?.()?.lit?.dataset?.act || null,
         message: [...message], litMsg, scanItems: scan ? scan.items() : null,   // (row 2.190) the message bar
         // The shared layers AS DRAWN, so a test asserts the elements rather than the string
         // that made them.
@@ -2293,11 +2366,13 @@ registerModule(
               <button type="button" class="ab-msgb ab-msg-say" data-msg-act="say" disabled>Say it</button>
               <button type="button" class="ab-msgb" data-msg-act="undo" aria-label="take off the last word" title="take off the last word" disabled>⌫</button>
               <button type="button" class="ab-msgb" data-msg-act="clear" disabled>Clear</button>
+              <button type="button" class="ab-msgb" data-msg-act="spell" aria-label="spell the last word, a letter at a time" title="spell the last word, a letter at a time" disabled>Spell it</button>
             </div>
             <div class="ab-boards" data-boards role="group" aria-label="which board" hidden></div>
             <div class="ab-grid" data-grid role="group" aria-label="AAC board"></div>
             <div class="ab-flight" data-flight aria-hidden="true"></div>
             <div class="ab-editor" data-editor hidden role="dialog" aria-label="edit board"></div>
+            <div class="ab-spell" data-spell-over hidden></div>
           </div>`;
 
         cfg = { ...DEFAULTS, ...(state?.get?.() || {}) };
@@ -2376,7 +2451,7 @@ registerModule(
         // takes whatever is lit — so a switch, a key, a dwell or somebody's phone all drive it
         // with no change here. A single-switch setup binds only `board/select` and lets the
         // clock do the advancing.
-        bus?.subscribe?.('board/next', () => { if (scan) scan.next(); });
+        bus?.subscribe?.('board/next', () => { if (spellPress('next')) return; if (scan) scan.next(); });
         // *** PAGES: THE BOARD'S BOARDS (row 2.190; Mike, 2026-11-02: "previous/next page and keep back and next for
         // highlighting buttons on the board"). *** Next page / Previous page (the bar's pair, or a switch bound to them)
         // move through the same list as the board's own row of boards, round and round. A LOCKED board does not change
@@ -2398,6 +2473,7 @@ registerModule(
         bus?.subscribe?.('board/buttons', (p) => {
           const w = p && typeof p.word === 'string' ? p.word : '';
           if (drafting || !w) return;
+          if (spell) { spellPress(w === 'no' ? 'next' : w === 'other' ? 'prev' : 'select'); return; }      // the setup every walked panel has
           const card = board.cells.findIndex((c) => c && c.id === w);
           if (board.id === 'yesno' && card >= 0) { choose(card); return; }
           if (w === 'no') { if (scan) scan.next(); return; }
@@ -2406,6 +2482,7 @@ registerModule(
         });
         bus?.subscribe?.('board/select', () => selectLit());
         function selectLit() {
+          if (spellPress('select')) return;
           // (row 2.184) Over a draft the switch speaks nothing: the board being made is not a board yet.
           if (drafting) return;
           // (row 2.190) The scan on one of the message bar's buttons presses it.
@@ -2429,7 +2506,7 @@ registerModule(
           let i = -1;
           if (raw.index != null && Number.isFinite(Number(raw.index))) i = Number(raw.index);
           else if (raw.id != null) i = board.cells.findIndex((c) => c && c.id === raw.id);
-          if (i >= 0 && board.cells[i] && !drafting) choose(i);
+          if (i >= 0 && board.cells[i] && !drafting && !spell) choose(i);
         });
         // (row 2.184) EDIT MODE LEFT THIS PANEL (Done, Escape, idle, another panel chosen): the real board comes back, and
         // the draft stays kept for next time. Any panel's leaving is heard; `editingMe` says whether it was this one.
@@ -2498,6 +2575,7 @@ registerModule(
         try { offWants(); } catch { /* gone */ }
         scoped?.dispose();
         stopScan();
+        closeSpell({ quiet: true });
         try { ro?.disconnect(); } catch { /* already gone */ } ro = null;
         if (pressTimer != null) { clearTimer(pressTimer); pressTimer = null; }
         sayItClear();   // (big ideas 2 and 4) a character still showing goes with the board

@@ -19,12 +19,14 @@
 //     `makePersonState` (the way unlocks.js keeps what Relay Run earns), else on this dashboard, else in the panel.
 //   * NOTHING FLASHES: a lit bulb and a lit piece of the sign glow steadily. With reduced motion nothing fades either.
 
+import { reducedMotionOf } from '../game_kit.js';
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { whenScanning } from '../walk_light.js';
 import { createGameTones } from '../game_tones.js';
-import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, START_LINES,
+import { autostartFields, startOrWait, createPlayWatch, START_VOICE, START_LINES,
   ensureStartStyle, startOverlayHtml } from '../game_start.js';
+import { roundOf, ROUND_STARS } from '../mini_games.js';
 import {
   SIZES, MIN_SIZE, MAX_SIZE, newBoard, press as pressBoard, flipAt, move, step, dueIn, onCount, wiresOf, labelFor,
   bulbsLine, countLine, SIGNS, PIECE_LABELS, signAt, normalizeProgress, solvedProgress,
@@ -188,10 +190,7 @@ registerModule(
       : () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
-    const still = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const still = reducedMotionOf(ctx);
 
     let cfg = { ...DEFAULTS }, g = null, progress = normalizeProgress({});
     let started = false, paused = false, resting = false, armed = false, dead = false, hidden = false;
@@ -201,6 +200,10 @@ registerModule(
     let score = null, tones = null;
     const drawn = { board: null, sign: null, say: null, score: null };
     const plays = createPlayWatch(bus, ctx);
+    // ONE ROUND FOR ANOTHER GAME (row 2.774, mini_games.js): a star for each board lit, up to three. When the time is up no new
+    // board comes, but the one being worked on is finished: nobody is cut off, as nothing here is ever lost by waiting.
+    const round = roundOf(ctx, GAME);
+    let roundMs = 0;
     let hand = false, over = -1;     // by hand: the highlight shows once a key or a switch moves it; the switch a mouse is on
     const mode = () => (cfg.step === 'press' ? 'press' : whenScanning(ctx, cfg.step) ? 'auto' : 'hand');
     const shown = () => hand || mode() !== 'hand';
@@ -254,7 +257,7 @@ registerModule(
     function advance(dt) {
       if (!running()) return [];
       const d = Math.min(dt, Math.max(0, idleMs() - quietMs));
-      quietMs += dt;
+      quietMs += dt; roundMs += d;
       const events = d > 0 ? handle(step(g, d, opts())) : [];
       if (quietMs >= idleMs()) toRest();
       return events;
@@ -279,7 +282,10 @@ registerModule(
           line = solvedLine(g, got.lit, got.finished);
           save();
         }
-        if (ev === 'next') {
+        if (ev === 'next' && round && (solvedHere >= ROUND_STARS || roundMs >= round.limitMs)) {
+          g.phase = 'over';                       // nothing more happens on this board (switchboard.js acts only in 'play' and 'solved')
+          round.done({ stars: solvedHere, score: solvedHere, label: solvedHere === 1 ? 'board lit' : 'boards lit' });
+        } else if (ev === 'next') {
           progress = normalizeProgress(progress);
           g = newBoard({ level: progress.level, size: cfg.size, rand });
           line = startLine(g);
@@ -542,10 +548,10 @@ registerModule(
         bus.subscribe(`${GAME}/pause`, () => pauseGame());
         bus.subscribe(`${GAME}/resume`, () => resumeGame());
 
-        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) {
-          started = true; resting = true;                  // on the board, resting until a press
-        } else plays.pause();                              // a game waiting for Start tells the shell it is not playing
-        render();
+        if (round) start();   // somebody already pressed Play
+        else startOrWait(ctx, { fallback: DEFAULTS.autostart, waiting: () => !dead && !started,
+          start: () => { started = true; resting = true; render(); },   // on the board, resting until a press
+          wait: () => { plays.pause(); render(); } });     // a game waiting for Start tells the shell it is not playing
       },
       onResize() { render(); },
       onHide() {

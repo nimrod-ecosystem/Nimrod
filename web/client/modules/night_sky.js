@@ -6,17 +6,20 @@
 // the Night theme draws made-up stars; nothing drew the real ones. Built from: seasons.js `sunTimes`, the Weather panel's place
 // (its `weather/now` message), control_walk.js, the settings menu, ctx.output.say.
 //
-// WHERE IT THINKS IT IS, in order: the place typed in its settings; the Weather panel's, when one is on the same screen; else the
-// city this device's time zone is named for (zone_places.js). So it works with nothing set up. NOTHING IS SENT ANYWHERE: every
-// position is worked out here (night_sky.js).
+// WHERE IT THINKS IT IS, in order: a different place typed in its settings; the person's one location (my_place.js, row 2.814); the
+// Weather panel's, when one is on the same screen; else the city this device's time zone is named for (zone_places.js). So it works
+// with nothing set up, and while it is guessing it says so and offers to be told. NOTHING IS SENT by looking: every position is worked
+// out here (night_sky.js). A zip code somebody types goes to Open-Meteo to be found, and the question says that.
 //
 // IT MOVES ON BY ITSELF, every minute by default, so it is worth having on a wall with nobody pressing. Reading aloud by itself is
 // off, as Did you know argues: a panel that talks every minute interrupts everything else on the screen. "Read it" says it.
 // NEXT IS THE FIRST BUTTON, so somebody with one switch and nothing else lights it with one press and then goes round with it.
 
+import { reducedMotionOf } from '../game_kit.js';
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { placeOfDevice } from '../zone_places.js';
+import { typedPosition, askMyPlace } from '../my_place.js';
 import { skyMoment, starsAt, sightsAt, bodyAltAz, moonLit, moonAge, whereWords, tonightWords, timeWords, angleBetween, PLANETS, SIGHTS } from '../night_sky.js';
 import { draw } from '../night_sky_draw.js';
 
@@ -29,8 +32,8 @@ export const SKY_SETTINGS = [
   { key: 'readAloud', label: 'Read each one aloud', default: SKY_DEFAULTS.readAloud, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Read it' },
   { key: 'lines', label: 'Lines between the stars', kind: 'choice', default: SKY_DEFAULTS.lines, level: 'standard',
     options: [{ value: 'one', label: 'On the shape being shown' }, { value: 'all', label: 'On every shape' }, { value: 'none', label: 'None, as it looks outside' }] },
-  { key: 'place', label: 'Where you are', kind: 'text', default: SKY_DEFAULTS.place, level: 'standard', maxLength: 40, placeholder: '40.7, -74.0',
-    note: 'A latitude and longitude (the two numbers that mark a spot on a map). Empty: the Weather panel’s place, or else your time zone. It stays on this screen’s settings and is not sent to anybody.' },
+  { key: 'place', label: 'A different place for this panel', kind: 'text', default: SKY_DEFAULTS.place, level: 'standard', maxLength: 40, placeholder: '40.7, -74.0',
+    note: 'A latitude and longitude (the two numbers that mark a spot on a map). Empty: your location, set once for the whole site in Settings, People; or else your time zone. It stays on this screen’s settings and is not sent to anybody.' },
 ];
 
 /** The settings in force, every value checked. PURE. */
@@ -44,9 +47,7 @@ export function skyConfig(s = {}) {
 }
 /** "40.7, -74" as { lat, lon }, or null. PURE. */
 export function typedPlace(text) {
-  const m = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(String(text ?? ''));
-  const lat = m ? Number(m[1]) : NaN, lon = m ? Number(m[2]) : NaN;
-  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+  return typedPosition(text);
 }
 
 // The picture swings to the next thing in this long: slow enough to follow which way it went. At once when less motion is asked for.
@@ -55,7 +56,8 @@ const SWING_MS = 1600;
 const TURN_MS = 60000;
 // How much sky is shown, in degrees across the shorter side: a wide look for the first card, a closer one for the moon or a planet, and
 // a shape at `ROOMY` times its own size, so it fills the picture and still has its neighbors round it.
-const WIDE = 100, CLOSE = 56, ROOMY = 1.7, SMALLEST = 36;
+// WIDEST is the most the LONGER side may take in: past about half the way round, a flat picture bends the horizon into a bowl.
+const WIDE = 100, WIDEST = 170, CLOSE = 56, ROOMY = 1.7, SMALLEST = 36;
 
 const STYLE = `
 .nsk{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;color:var(--text);font-family:var(--font);container-type:size;box-sizing:border-box}
@@ -68,16 +70,19 @@ const STYLE = `
 .nsk-card h3{margin:0;font-size:clamp(19px,5cqmin,44px);line-height:1.15;color:var(--text-strong, var(--text))}
 .nsk-card p{margin:.25em 0 0;font-size:clamp(16px,3.7cqmin,32px);line-height:1.3}
 .nsk-where{font-weight:700}
-.nsk-acts{flex:none;display:flex;gap:8px;margin-top:clamp(8px,2cqmin,16px)}
+.nsk-acts{flex:none;display:flex;flex-wrap:wrap;gap:8px;margin-top:clamp(8px,2cqmin,16px)}
 .nsk-acts button{flex:1 1 0;min-height:max(48px,8cqmin);padding:0 .5em;border-radius:12px;border:2px solid var(--border);background:var(--surface-raised, var(--surface));color:var(--text);
   font:700 clamp(16px,3.6cqmin,32px)/1.1 var(--font);cursor:pointer}
 .nsk-acts button:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:2px}
 .nsk-acts button.is-scan{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
+.nsk.is-asking :is(.nsk-words,.nsk-acts button:not([data-act="where"])){display:none}   /* the question has the panel to itself */
+.nsk.is-asking .nsk-card{overflow:auto;max-height:100cqh;flex-direction:column;align-items:stretch}
 @container (min-width:640px) and (max-height:460px){
   .nsk-card{flex-direction:row;gap:16px;align-items:center}
   .nsk-words{flex:1;max-height:100%}
   .nsk-acts{margin:0}
   .nsk-acts button{min-width:88px}
+  .nsk-acts:has([data-act="where"]:not([hidden])){max-width:210px}   /* two by two, so the words keep their room */
 }`;
 
 registerModule(
@@ -89,7 +94,7 @@ registerModule(
     const doc = mount.ownerDocument, win = doc.defaultView;
     const clock = ctx.clock || { now: () => performance.now(), request: (f) => requestAnimationFrame(f), cancel: (id) => cancelAnimationFrame(id) };
     const now = typeof ctx.nowMs === 'function' ? ctx.nowMs : () => Date.now();        // `nowMs`: a suite's own time of day
-    const calm = () => { if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion; try { return !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+    const calm = reducedMotionOf(ctx);
     const cfg = () => skyConfig(state?.get?.());
 
     let root = null, canvas = null, paper = null, walk = null, sizes = null;
@@ -100,7 +105,10 @@ registerModule(
     const offs = [];
 
     // ---- the sky at this moment ----------------------------------------------------------------------------------------------
-    const place = () => typedPlace(cfg().place) || weather || placeOfDevice(new Date(now()));
+    const myPlace = ctx.myPlace || null;
+    let asking = false;                 // the question is open: it does not move on to the next thing under somebody typing
+    const told = () => typedPlace(cfg().place) || myPlace?.get() || weather;
+    const place = () => told() || { ...placeOfDevice(new Date(now())), guess: true };
     function look() {
       const p = place(), moment = skyMoment(now(), p), stars = starsAt(moment.ms, p);
       const bodies = ['moon', ...PLANETS].map((id) => ({ id, name: SIGHTS[id].name, ...bodyAltAz(id, moment.ms, p) }));
@@ -112,7 +120,8 @@ registerModule(
       if (chosen === 'tonight') {
         const t = tonightWords(now(), sky.moment, sky.place);
         // A place that is only a guess from the clock is said to be one.
-        return { name: 'Tonight’s sky', where: t.where, story: sky.place.name ? `${t.story} This is the sky over ${sky.place.name}, going by this device’s time zone.` : t.story };
+        return { name: 'Tonight’s sky', where: t.where, story: !sky.place.guess ? t.story
+          : `${t.story} This is the sky over ${sky.place.name || 'a guess at where you are'}, going by this device’s time zone.${myPlace ? ' Press Set my location for the sky over you.' : ''}` };
       }
       const s = sky.sights.find((x) => x.id === chosen);
       return { name: s.name, where: whereWords(s.alt, s.az), story: s.id === 'moon' ? `${Math.round(sky.lit * 100)} percent of its face is lit, ${moonAge(sky.moment.ms) < 180 ? 'more' : 'less'} each night. ${s.story}` : s.story };
@@ -124,7 +133,10 @@ registerModule(
       if (chosen === 'tonight') {
         // The first look is toward the moon when it is up, else toward the middle of the sun's path: south, or north below the equator.
         const m = sky.sights.find((s) => s.id === 'moon');
-        return { alt: 40, az: m ? m.az : sky.place.lat < 0 ? 0 : 180, fov: WIDE };
+        const w = canvas?.clientWidth || 1, h = canvas?.clientHeight || 1, long = Math.max(w, h) / Math.min(w, h), q = Math.PI / 720;
+        const fov = Math.min(WIDE, Math.atan(Math.tan(WIDEST * q) / long) / q);
+        // Tipped so the horizon runs across the lower part, with a little of the sky below it.
+        return { alt: Math.min(40, fov * 0.3), az: m ? m.az : sky.place.lat < 0 ? 0 : 180, fov };
       }
       const s = sky.sights.find((x) => x.id === chosen);
       // Low things are shown with the ground under them, so "low down in the east" can be seen to be so.
@@ -166,6 +178,7 @@ registerModule(
       root.querySelector('[data-name]').textContent = c.name;
       root.querySelector('[data-where]').textContent = c.where;
       root.querySelector('[data-story]').textContent = c.story;
+      if (myPlace) root.querySelector('[data-act="where"]').hidden = !(sky.place.guess || asking);
       canvas.setAttribute('aria-label', `A picture of the sky. ${c.name}. ${c.where}`);
     }
     function say() {
@@ -176,7 +189,7 @@ registerModule(
       if (nextTimer != null) clearTimeout(nextTimer);
       nextTimer = null;
       const ms = cfg().everyMs;
-      if (ms && !hidden && !gone) nextTimer = setTimeout(() => { nextTimer = null; go(1); }, ms);
+      if (ms && !hidden && !gone && !asking) nextTimer = setTimeout(() => { nextTimer = null; go(1); }, ms);
     }
     function go(by) {
       if (!root) return;
@@ -185,6 +198,13 @@ registerModule(
       chosen = ids[(ids.indexOf(chosen) + by + ids.length) % ids.length];
       write(); point(); arm();
       if (cfg().readAloud) say();
+    }
+    async function askWhere() {
+      if (asking) return;
+      asking = true; arm();
+      root.classList.add('is-asking');
+      try { await askMyPlace(root.querySelector('[data-act="where"]'), myPlace, { lang: win.navigator?.language || 'en' }); }
+      finally { asking = false; if (!gone && root) { root.classList.remove('is-asking'); chosen = 'tonight'; turn(); arm(); } }
     }
     /** The same thing, a minute later: it has moved a little, and so has the clock. */
     function turn() {
@@ -202,10 +222,10 @@ registerModule(
         root.className = 'nsk';
         root.innerHTML = `<div class="nsk-sky"><canvas role="img"></canvas><p class="nsk-when" data-when></p></div>
           <div class="nsk-card"><div class="nsk-words"><h3 data-name></h3><p class="nsk-where" data-where></p><p data-story></p></div>
-          <div class="nsk-acts"><button type="button" data-act="next">Next</button><button type="button" data-act="say">Read it</button><button type="button" data-act="prev">Back</button></div></div>`;
+          <div class="nsk-acts"><button type="button" data-act="next">Next</button><button type="button" data-act="say">Read it</button><button type="button" data-act="prev">Back</button>${myPlace ? '<button type="button" data-act="where" hidden>Set my location</button>' : ''}</div></div>`;
         mount.append(style, root);
         canvas = root.querySelector('canvas');
-        const acts = { next: () => go(1), prev: () => go(-1), say };
+        const acts = { next: () => go(1), prev: () => go(-1), say, where: askWhere };
         root.addEventListener('click', (e) => acts[e.target?.closest?.('[data-act]')?.dataset.act]?.());
         walk = createControlWalk(root);
         offs.push(bindWalk(bus, SKY_TYPE, walk));
@@ -216,18 +236,20 @@ registerModule(
           weather = { lat: w.lat, lon: w.lon };
           turn();
         }));
+        if (myPlace) offs.push(myPlace.subscribe(() => { if (!asking) turn(); }));
         look(); write();
+        if (!told()) myPlace?.want();         // a zip code already given to a Weather panel on another dashboard
         cam = aim();
         paint();
         bus.publish('weather/ask', {});
         let last = JSON.stringify(cfg());
         const off = state?.subscribe?.(() => { const s = JSON.stringify(cfg()); if (s !== last) { last = s; turn(); arm(); } });
         if (typeof off === 'function') offs.push(off);
-        if (typeof ResizeObserver === 'function') { sizes = new ResizeObserver(() => paint()); sizes.observe(canvas); }
+        if (typeof ResizeObserver === 'function') { sizes = new ResizeObserver(() => { if (sky && !swing) cam = aim(); paint(); }); sizes.observe(canvas); }
         turnTimer = setInterval(() => { if (!hidden) turn(); }, TURN_MS);
         arm();
       },
-      onResize() { paint(); },
+      onResize() { if (sky && !swing) cam = aim(); paint(); },
       onHide() { hidden = true; stopSwing(); if (sky) cam = aim(); arm(); },
       onShow() { hidden = false; turn(); arm(); },
       destroy() {

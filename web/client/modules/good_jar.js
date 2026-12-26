@@ -160,6 +160,8 @@ registerModule(
     }
     function render(dropped = false) {
       if (dead || !rootEl) return;
+      // In a room (room_things.js) the jar in the picture fills up too. How many, never what they say.
+      ctx.thing?.now({ count: notes.length, note: notes.length ? `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}` : '' });
       const litEl = walk?.current(), lit = litEl?.dataset?.act || (litEl ? 'input' : null);
       const active = rootEl.contains(document.activeElement) ? document.activeElement : null;
       const caret = active?.tagName === 'INPUT' ? active.selectionStart : null;

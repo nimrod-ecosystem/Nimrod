@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>party board — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:absolute;left:-9999px;top:0;width:800px;height:500px}
+</style>
+</head>
+<body>
+<h1>The party board game (row 2.774)</h1>
+<p>The rules (the loop, the die, stars, turns, teams), then the panel: each player's choice, one-switch play, a challenge played as one
+round of Quiz mix, a game kept over a reload, and that everything fits a phone.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+<script type="module">
+import { harness, rig, sleep, liveRow } from './quiz_test_rig.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { mulberry32 } from '../rng.js';
+import { resolvePlayers } from '../adaptive_play.js';
+import * as R from '../party_board.js';
+import { GAME, DEFAULTS, challengeSettings, seatOf, KIND_SOURCES } from '../modules/party_board.js';
+import { GAME as QUIZ, USE_KEYS } from '../modules/quiz_mix.js';
+import { SOURCE_IDS } from '../question_kinds.js';
+import { MINI_GAMES } from '../mini_games.js';
+import { LOOKS, lookFace, lookOf } from '../player_looks.js';
+import { surpriseFigure } from '../avatar_figure.js';
+import * as PB from '../party_boards.js';
+import { boardFromMap } from '../brick_board.js';
+
+const { check, section, finish } = harness();
+const guests = (...n) => n.map((name) => ({ kind: 'guest', name }));
+const ann = resolvePlayers(guests('Ann', 'Bob'));
+const pickAt = (i, n) => () => (i + 0.5) / n;       // a `rand` that lands on item i of n
+/** Put the player now on `at`, roll one, and arrive. */
+function arrive(g, space, rand = () => 0) {
+  R.playerNow(g).at = R.BOARD.indexOf(space, 1) - 1; if (space === 'start') R.playerNow(g).at = R.BOARD.length - 1;
+  R.roll(g, { value: 1 }); return R.step(g, { rand });
+}
+async function until(fn, ms = 5000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (fn()) return true; await sleep(25); } return !!fn(); }
+
+try {
+  section('the board');
+  {
+    const cells = R.BOARD.map((_, i) => R.cellOf(i)), keys = new Set(cells.map((c) => `${c.row},${c.col}`));
+    check('20 spaces, each in its own place, all on the edge', R.BOARD.length === 20 && keys.size === 20
+      && cells.every((c) => [0, 5].includes(c.row) || [0, 5].includes(c.col)));
+    check('*** each space touches the next, the last one the first: it is a road ***', cells.every((c, i) => {
+      const n = R.cellOf(i + 1); return Math.abs(c.row - n.row) + Math.abs(c.col - n.col) === 1; }));
+    check('no two bonuses or surprises touch', R.BOARD.every((k, i) => k === 'challenge' || R.spaceAt(i + 1) === 'challenge'));
+  }
+  section('a turn');
+  {
+    const g = R.newGame({ players: ann, rounds: 2 });
+    check('each roll is 1 to 6', [0, 0.2, 0.5, 0.999999, 1].every((x) => { const h = R.newGame({ players: ann }); const d = R.roll(h, { rand: () => x }); return d >= 1 && d <= 6; }));
+    check('a second roll before the move is over does nothing', R.roll(g, { value: 3 }) === 3 && R.roll(g, { value: 5 }) === null && g.die === 3);
+    R.step(g); R.step(g);
+    check('it moves one space a step and stops where the die says', g.phase === 'move' && R.step(g) !== 'move' && g.players[0].at === 3, JSON.stringify([g.phase, g.players[0].at]));
+    const c = R.newGame({ players: ann, rounds: 1 });
+    check('landing on a challenge waits for the player', arrive(c, 'challenge') === 'ready');
+    R.begin(c);
+    check('*** the stars in the report are the stars earned ***', R.finish(c, { stars: 2, ended: 'finished' }) && c.players[0].stars === 2);
+    check('a second report is dropped', !R.finish(c, { stars: 3 }) && c.players[0].stars === 2);
+    R.next(c); arrive(c, 'challenge'); R.begin(c); R.finish(c, { stars: 99 });
+    check('no challenge is worth more than three', c.players[1].stars === 3);
+    check('after everybody\'s turn in the last round it is over', R.next(c) === 'over' && R.lineFor(c) === 'The end of the road. Bob wins with 3 stars.', R.lineFor(c));
+    const l = R.newGame({ players: ann }); arrive(l, 'challenge'); R.begin(l); R.finish(l, { ended: 'left' });
+    check('a challenge that was left costs nothing and the game goes on', l.players[0].stars === 0 && R.next(l) === 'roll' && R.playerNow(l).name === 'Bob');
+    const b = R.newGame({ players: ann }); arrive(b, 'bonus'); check('a bonus is one star', b.players[0].stars === 1);
+    const s = R.newGame({ players: ann }); arrive(s, 'start'); check('...and so is landing on Start, going round', s.players[0].stars === 1 && s.players[0].at === 0);
+  }
+  section('spaces worth more, and what ends a game');
+  {
+    check('three of the challenges are worth more, and no other kind of space is', R.BOARD.filter((k, i) => R.worthAt(i) > 3).length === 3
+      && R.BOARD.every((k, i) => k === 'challenge' || R.worthAt(i) === 3));
+    check('*** a space worth 5 gives 5 for all of it, a share for less, and nothing for nothing ***', [0, 1, 2, 3].map((n) => R.starsFor(n, 5)).join() === '0,2,3,5'
+      && [0, 1, 2, 3].map((n) => R.starsFor(n, 4)).join() === '0,1,3,4' && [0, 1, 2, 3].map((n) => R.starsFor(n)).join() === '0,1,2,3');
+    const w = R.newGame({ players: ann }); w.players[0].at = 9; R.roll(w, { value: 1 }); R.step(w);
+    check('...and it is said before it is played', /A challenge worth 5 stars:/.test(R.lineFor(w)), R.lineFor(w));
+    R.begin(w); R.finish(w, { stars: 3 }); check('...and it is what is earned', w.players[0].stars === 5);
+    const s = R.newGame({ players: ann, end: 'stars', goal: 3 });
+    arrive(s, 'challenge'); R.begin(s); R.finish(s, { stars: 3 });
+    check('*** first to 3 stars: Ann has them, and Bob still gets the round\'s last turn ***', R.next(s) === 'roll' && R.playerNow(s).name === 'Bob');
+    arrive(s, 'bonus'); check('...then it is over', R.next(s) === 'over' && s.round === 1, s.phase);
+    const t = R.newGame({ players: resolvePlayers(guests('Ann', 'Bob').map((x) => ({ ...x, team: 1 }))), end: 'stars', goal: 2 });
+    t.players.forEach((x) => { x.stars = 1; }); t.turn = 1; t.phase = 'after';
+    check('a team reaches it together', R.next(t) === 'over');
+    check('the words say which', R.roundWords(R.newGame({ players: ann })) === 'Round 1 of 10' && R.roundWords(s) === 'Round 1, first to 3 stars');
+  }
+  section('eight players');
+  {
+    const names = ['Ann', 'Bob', 'Cy', 'Di', 'Ed', 'Fay', 'Gus', 'Hal', 'Ivy'];
+    const eight = resolvePlayers(guests(...names), { max: R.PLAYERS_MAX });
+    check('*** eight can play, and a ninth is left out ***', eight.length === 8 && eight[7].name === 'Hal', String(eight.length));
+    check('...typed as names too', resolvePlayers(names.join(', '), { max: R.PLAYERS_MAX }).length === 8);
+    check('every other game still has four', resolvePlayers(guests(...names)).length === 4);
+    check('each gets a turn a round', new Set(R.newGame({ players: eight }).order).size === 8);
+  }
+  section('surprises are never bad for anybody');
+  {
+    const a = R.newGame({ players: ann }); arrive(a, 'surprise', pickAt(0, 3)); R.next(a);
+    check('roll again: the same player\'s turn', a.phase === 'roll' && R.playerNow(a).name === 'Ann');
+    const e = R.newGame({ players: ann }); arrive(e, 'surprise', pickAt(1, 3)); check('a star for everybody', e.players.every((p) => p.stars === 1));
+    const t = R.newGame({ players: ann }); arrive(t, 'surprise', pickAt(2, 3)); check('two stars', t.players[0].stars === 2 && R.lineFor(t) === 'A surprise: Ann gets 2 stars.', R.lineFor(t));
+    let lost = false; const rand = mulberry32(5);
+    for (let k = 0; k < 40; k++) {
+      const g = R.newGame({ players: ann, rounds: 5 }); let before = 0;
+      for (let i = 0; i < 2000 && g.phase !== 'over'; i++) {
+        if (g.phase === 'roll') R.roll(g, { rand }); else if (g.phase === 'move') R.step(g, { rand });
+        else if (g.phase === 'ready') { R.begin(g); R.finish(g, { stars: Math.floor(rand() * 4) }); } else R.next(g);
+        const sum = g.players.reduce((n, p) => n + p.stars, 0); if (sum < before) lost = true; before = sum;
+      }
+      if (g.phase !== 'over') lost = true;
+    }
+    check('*** 40 whole games: each ends, and nobody\'s stars ever go down ***', !lost);
+  }
+  section('what each player picked, and teams');
+  {
+    const g = R.newGame({ players: ann, picks: { [ann[0].id]: 'games', [ann[1].id]: 'questions' } });
+    check('*** Ann gets mini games and Bob gets questions, in the same game ***', [0, 0.99].every((x) => R.kindFor(g.players[0], () => x) === 'games' && R.kindFor(g.players[1], () => x) === 'questions'));
+    check('a mix gives both', R.kindFor({ play: 'mix' }, () => 0) !== R.kindFor({ play: 'mix' }, () => 0.99));
+    const t = resolvePlayers(guests('Ann', 'Bob', 'Cy').map((s, i) => ({ ...s, team: i < 2 ? 1 : 2 })));
+    const h = R.newGame({ players: t, rounds: 1 });
+    check('*** two against one: the sides take turns and get as many each ***', h.order.map((i) => h.players[i].name).join() === 'Ann,Cy,Bob,Cy', h.order.join());
+    h.players[0].stars = 2; h.players[1].stars = 1; h.players[2].stars = 5;
+    check('a team\'s stars are its players\' together', R.table(h).map((r) => `${r.name} ${r.stars}`).join() === 'Team 2 5,Team 1 3', JSON.stringify(R.table(h)));
+    const u = R.newGame({ players: ann, rounds: 1 }); u.phase = 'over';
+    check('a tie is shared', R.lineFor(u) === 'The end of the road. Ann and Bob finish level with 0 stars.', R.lineFor(u));
+  }
+  section('a kept game');
+  {
+    const g = R.newGame({ players: ann }); arrive(g, 'challenge'); R.begin(g);
+    check('one being played comes back waiting to start that challenge again', R.gameFrom(g)?.phase === 'ready');
+    check('anything that is not a game is not one', [null, 5, {}, { ...g, turn: 9 }, { ...g, players: [] }, { ...g, phase: 'x' }].every((x) => R.gameFrom(x) === null));
+  }
+  section('the challenge\'s settings');
+  {
+    const on = (kind) => { const c = challengeSettings({ kind, seat: { kind: 'self' } }); return SOURCE_IDS.filter((id) => c[USE_KEYS[id]]); };
+    check('*** every one of Quiz mix\'s games is in one kind, and only one ***', [...on('questions'), ...on('games')].sort().join() === [...SOURCE_IDS].sort().join()
+      && Object.values(KIND_SOURCES).flat().length === SOURCE_IDS.length);
+    const aloud = (o) => challengeSettings({ kind: 'questions', seat: { kind: 'self' }, ...o }).sayChoice;
+    check('*** the choices are read aloud only when asked for ***', aloud() === false && aloud({ sayChoice: true }) === true);
+    check('only the screen\'s own person earns this screen\'s points', challengeSettings({ kind: 'games', seat: { kind: 'guest', name: 'Bob' } }).correctPoints === 0
+      && challengeSettings({ kind: 'games', seat: { kind: 'self' } }).correctPoints === undefined);
+    const ps = [{ kind: 'self' }, { kind: 'person', id: 'x', name: 'Xi' }, { kind: 'guest', name: 'Gus' }];
+    const back = resolvePlayers(ps, { personId: 'me' }).map((p) => seatOf(p, 'me'));
+    check('*** a player is handed to the challenge as the seat they came from, so it is their own level ***', JSON.stringify(back) === JSON.stringify(ps), JSON.stringify(back));
+  }
+
+  section('the panel, on one switch');
+  const P = (saved = {}, o = {}) => {
+    const row = liveRow();
+    return rig(GAME, { saved, rand: o.rand || mulberry32(3), reducedMotion: o.reducedMotion !== false,
+      extra: { makeAudioContext: createFakeAudioContext, makeState: () => row, ...(o.extra || {}) } });
+  };
+  const press = (r) => r.publish(`${GAME}/select`);
+  const inQuiz = (r) => r.probe().inner?.impl;
+  const toChallenge = async (r) => {
+    for (let i = 0; i < 60 && r.probe().stage !== 'playing'; i++) press(r);
+    return until(() => inQuiz(r)?.__mix().current?.item);
+  };
+  const asks = { [ann[0].id]: 'questions', [ann[1].id]: 'questions' };
+  {
+    const r = P({ players: guests('Ann', 'Bob') }, { extra: { chooseMode: () => 'step' } });
+    check('*** somebody who steps through choices with a switch sees the ring from the start ***', getComputedStyle(r.host.querySelector('.is-scan')).outlineStyle === 'solid');
+    r.inst.destroy();
+  }
+  {
+    const r = P({ players: guests('Ann', 'Bob'), picks: asks });
+    check('it opens on the choices, silent, with Start lit', r.probe().stage === 'setup' && r.probe().lit === 'start' && r.said.length === 0, r.probe().lit);
+    r.host.querySelector('[data-act="pick"]').click();
+    check('a press changes what that player gets, and only theirs', r.probe().picks[ann[0].id] === 'mix' && r.probe().picks[ann[1].id] === 'questions'
+      && r.host.textContent.includes('Ann: A mix') && r.host.textContent.includes('Bob: Questions'));
+    r.host.querySelector('[data-act="pick"]').click(); r.host.querySelector('[data-act="pick"]').click();
+    r.host.querySelector('[data-act="start"]').click();
+    check('Start: Ann\'s turn, said, and Roll is lit', r.last() === 'Ann, your turn. Roll the die.' && r.probe().lit === 'roll', r.last());
+    check('*** one switch alone gets to a challenge, and Quiz mix is dealt in the panel ***', await toChallenge(r), JSON.stringify(r.probe().g));
+    const p = r.probe(), who = R.playerNow(p.g), mix = inQuiz(r).__mix();
+    check('...for the player whose turn it is', mix.players.length === 1 && mix.players[0].id === who.id, JSON.stringify(mix.players));
+    check('...and it says Question, not Round', /Question 1 of 3/.test(r.host.querySelector('.qm-round')?.textContent || ''), r.host.querySelector('.qm-round')?.textContent);
+    check('no "Play together" inside a challenge', !r.host.querySelector('[data-qm]'));
+    const before = who.stars, scores = r.scores.length;
+    for (let i = 0; i < 3; i++) {
+      await until(() => inQuiz(r)?.__probe().phase === 'asking');
+      const c = inQuiz(r).__mix().current;
+      inQuiz(r).__engine.answer(String(c.source.adapter.answer(c.item)));
+      await sleep(5); r.timers.flush(); await sleep(5);
+    }
+    await until(() => { r.timers.flush(); return r.probe().stage === 'after'; });
+    check('*** three right answers: three stars, the challenge closes by itself, Next is lit ***', r.probe().stage === 'after' && R.playerNow(r.probe().g).stars === before + 3
+      && !r.probe().inner && r.probe().lit === 'next', JSON.stringify([r.probe().stage, R.playerNow(r.probe().g)]));
+    check('a scoreboard never hears the challenge\'s own score', r.scores.length === scores);
+    check('a guest\'s answers pay this screen nothing', r.points().length === 0);
+    r.inst.destroy();
+  }
+  {
+    const r = P({ players: guests('Ann', 'Bob'), picks: asks });
+    const ring = () => getComputedStyle(r.host.querySelector('.is-scan')).outlineStyle;
+    check('*** no ring round a button for somebody who clicks or taps ***', ring() === 'none', ring());
+    press(r); check('...it is there once a switch is used, and gone again after a touch', ring() === 'solid' && (() => { r.host.querySelector('[data-pb]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return ring() === 'none'; })());
+    await toChallenge(r);
+    const other = []; r.bus.subscribe(`${QUIZ}/next`, () => other.push(1));
+    // The lit answer, or the lit key when the question is answered on a letter board.
+    const where = () => JSON.stringify([inQuiz(r).__probe().highlight, inQuiz(r).__board.snapshot()]);
+    const lit = where();
+    r.publish(`${GAME}/next`);
+    check('*** a turn goes to the challenge, and to no other Quiz mix on the screen ***', other.length === 0 && where() !== lit, `${lit} ${where()}`);
+    const saved = r.stored();
+    r.publish(`${GAME}/back`);
+    check('*** back leaves a challenge: no stars, and the game goes on ***', r.probe().stage === 'after' && !r.probe().inner && r.last() === 'On to the next turn.', `${r.probe().stage} ${r.last()}`);
+    r.inst.destroy();
+    const again = P(saved);
+    check('*** a reload in the middle of a challenge offers to go on ***', again.probe().lit === 'goon' && again.host.textContent.includes('Go on: round'));
+    press(again);
+    check('...at that challenge, with everybody where they were', again.probe().stage === 'ready' && JSON.stringify(again.probe().g.players) === JSON.stringify(saved.game.players));
+    again.inst.destroy();
+  }
+  {
+    const r = P({}, { reducedMotion: false });
+    const at0 = () => r.probe().cfg;
+    const tap = (a) => r.host.querySelector(`[data-act="${a}"]`).click();
+    tap('length'); const twenty = at0().rounds; tap('length'); const five = at0().rounds; tap('longer');
+    check('*** 10 rounds to begin with; the picks are 20 and 5, and + makes any number ***', twenty === 20 && five === 5 && at0().rounds === 6, `${twenty} ${five} ${at0().rounds}`);
+    for (let i = 0; i < 8; i++) tap('fewer'); check('never fewer than one', at0().rounds === 1);
+    tap('end'); tap('longer'); check('or first to a number of stars', at0().end === 'stars' && at0().goal === 11 && r.host.textContent.includes('First to 11 stars'));
+    tap('end');
+    check('one person: no name to say', r.host.textContent.includes('What would you like?'));
+    tap('start'); press(r);
+    const at = r.probe().g.players[0].at, die = r.probe().g.die;
+    r.timers.flush();
+    check('with motion on it moves a space at a time', at === 0 && r.probe().g.players[0].at === 1, `${at} ${die}`);
+    r.publish(`${GAME}/back`); r.timers.flush();
+    check('back from the board is the choices, and the game is kept', r.probe().stage === 'setup' && r.probe().lit === 'goon' && !r.probe().moving);
+    r.inst.destroy();
+    check('nothing is left behind', r.timers.count() === 0);
+  }
+  section('a real die, said aloud or pressed');
+  {
+    const r = P({ players: guests('Ann', 'Betty'), realDice: true, picks: asks });
+    // The speech layer, as this panel meets it: it answers an open window, and sends what it hears.
+    const say = (text) => r.bus.publish('speech/answer', { source: GAME, instanceId: `${GAME}-1`, dictation: true, text });
+    const now = () => r.probe().g, open = () => r.grammars.filter((x) => x.source === GAME).at(-1)?.open === true;   // a challenge listens for its own answers
+    check('silent before a game starts: nothing is listened to', !r.grammars.length);
+    r.host.querySelector('[data-act="start"]').click();
+    check('*** a turn listens for a roll, and shows the six numbers to press ***', open() && r.host.querySelectorAll('[data-act="rolled"]').length === 6 && !r.host.querySelector('.pb-die'));
+    check('one switch still has one press: the screen rolls for them', r.probe().lit === 'roll');
+    say('did you roll a 6?'); say('Betty rolled a 3');
+    check('*** somebody else\'s roll moves nobody, and it says whose turn it is ***', now().phase === 'roll' && /It is Ann’s turn/.test(r.host.textContent), r.host.textContent);
+    say('I rolled a 9'); check('nor does a number one die cannot make', now().phase === 'roll' && /1 to 6/.test(r.host.textContent));
+    say('Ann just rolled a 3');
+    const three = now().players[0]; check('*** "Ann just rolled a 3" moves Ann three ***', now().die === 3 && three.at === 3 && now().phase !== 'roll', JSON.stringify(now()));
+    const won = three.stars; say('no, a 6');
+    check('*** "no, a 6" puts it right, and what the wrong number won is not kept ***', won === 1 && now().players[0].at === 6 && now().players[0].stars === 0 && now().die === 6, JSON.stringify([won, now().players[0]]));
+    say('I rolled a 2'); check('only a correction changes a roll that was made', now().players[0].at === 6);
+    r.publish(`${GAME}/select`); check('*** not listened to during a challenge ***', r.probe().stage === 'playing' && !open());
+    say('no, a 1'); check('...and nothing is taken back once it starts', r.probe().stage === 'playing' && now().players[0].at === 6);
+    r.publish(`${GAME}/back`); r.timers.flush(); r.publish(`${GAME}/select`);
+    check('the next player is listened to', now().phase === 'roll' && R.playerNow(now()).name === 'Betty' && open());
+    r.host.querySelector('[data-act="rolled"][data-arg="2"]').click();
+    check('a number can be pressed instead', now().players[1].at === 2 && now().die === 2);
+    r.inst.destroy(); check('closed: no longer listening', !open());
+    const q = P({ players: guests('Ann', 'Betty') }); q.host.querySelector('[data-act="start"]').click();
+    check('*** off unless it is turned on: nothing listens, and Roll rolls ***', !q.grammars.length && !q.host.querySelector('[data-act="rolled"]') && !!q.host.querySelector('.pb-die')); q.inst.destroy();
+  }
+  section('mini games from the shared pool');
+  {
+    const seen = {};
+    for (let n = 0; n < 60 && Object.keys(seen).length < MINI_GAMES.length; n++) {
+      const people = [];
+      const r = P({ players: guests('Ann', 'Bob'), picks: { [ann[0].id]: 'games', [ann[1].id]: 'games' } }, { rand: mulberry32(n + 1),
+        extra: { personId: 'me', makePersonState: (id, k) => { people.push(k); return liveRow(); } } });
+      for (let i = 0; i < 80 && r.probe().stage !== 'playing'; i++) press(r);
+      const { g, inner } = r.probe(), type = g.challenge.game;
+      if (!seen[type]) {
+        seen[type] = true;
+        check(`${type}: it is mounted, named and started`, !!inner && r.host.querySelector('[data-inner]').children.length > 0
+          && (inner.impl.__probe().started ?? inner.impl.__probe().phase !== 'cover'), JSON.stringify(g.challenge));
+        // Quiz mix keeps a guest's level itself, under the guest's own name, as it does on a dashboard.
+        if (type !== 'quiz_mix') check(`${type}: a guest's round touches none of this person's own records`, !people.length, people.join());
+        if (type === 'beanstalk') { const was = inner.impl.__probe().g.dir; press(r); check('...and the one switch reaches it', inner.impl.__probe().g.dir === -was); }
+      }
+      r.publish(`${GAME}/back`); r.timers.flush();
+      check(`left: no stars, and on (${n + 1})`, r.probe().stage === 'after' && !r.probe().inner);
+      r.inst.destroy();
+    }
+    check('*** every game in the pool comes up ***', Object.keys(seen).length === MINI_GAMES.length, Object.keys(seen).join());
+  }
+  section('a finished game is counted for each player');
+  {
+    const rows = {}, asked = [];
+    const r = P({ rounds: 1, players: [{ kind: 'self' }, { kind: 'person', id: 'x', name: 'Xi' }, { kind: 'guest', name: 'Gus' }] }, {
+      extra: { personId: 'me', makeState: () => liveRow(), makePersonState: (id, k) => { asked.push(id); return (rows[`${id}:${k}`] ||= liveRow()); } } });
+    const at = (id) => rows[`${id}:unlockables`]?.get()?.counts?.party_board;
+    for (let i = 0; i < 200 && r.probe().g?.phase !== 'over'; i++) { r.publish(`${GAME}/${r.probe().stage === 'playing' ? 'back' : 'select'}`); r.timers.flush(); }
+    check('the game got to its end', r.probe().g?.phase === 'over');
+    await until(() => at('me') && at('x'), 2000);
+    check('*** one game each, on the row of each person who played ***', at('me')?.games === 1 && at('x')?.games === 1, JSON.stringify([at('me'), at('x')]));
+    check('what was earned is said by name, and nothing is said for nothing', R.earnedWords('Ann', [{ label: 'Party hat' }, { label: 'Brick star' }]) === 'Ann earned the Party hat and Brick star!' && R.earnedWords('Ann') === '');
+    check('...and nothing for a guest', asked.every((id) => id === 'me' || id === 'x'), asked.join());
+    r.inst.destroy();
+  }
+  section('a board built from bricks, with a road that splits');
+  {
+    const ours = PB.playableBoards();
+    check('our own boards can all be played on', ours.length > 0 && ours.every((b) => R.goodRoad(PB.boardFor(b.id)?.road)));
+    const mine = { ...boardFromMap('>##4##\n#..#.#\n#..#.#\n#B#?##', { name: 'My road' }), id: 'mine' };
+    const row = { build_mine: mine, build_shed: { ...boardFromMap('###', { name: 'Shed' }), id: 'shed' }, other: 1 };
+    const list = PB.playableBoards(row).map((b) => b.name);
+    check('*** a board the person built is offered, and a build with no way round is not ***', list.includes('My road') && !list.includes('Shed'), list.join());
+    const { road } = PB.boardFor('own:mine', row), f = road.findIndex((s) => s.next.length > 1);
+    check('(setup) its road splits', f > 0, JSON.stringify(road.map((s) => s.next)));
+    const g = R.newGame({ players: ann, road, board: 'own:mine' }), p = R.playerNow(g);
+    p.at = f - 1; R.roll(g, { value: 3 }); R.step(g);
+    check('a piece goes on to where the road splits', p.at === f && g.phase === 'move');
+    check('*** and waits there to be asked which way ***', R.step(g) === 'fork' && p.at === f && g.stepsLeft === 2 && R.step(g) === 'fork' && p.at === f);
+    check('...in words, with how far there is to go', R.lineFor(g) === 'Ann, which way? 2 spaces to go.', R.lineFor(g));
+    check('a game put down there comes back there', R.gameFrom(g)?.phase === 'fork' && R.gameFrom(g).road.length === road.length);
+    check('a way that is not there does nothing', R.choose(g, 9) === 'fork' && p.at === f);
+    R.choose(g, 1);
+    check('*** the way picked is the way taken, and it uses up one space ***', p.at === road[f].next[1] && g.stepsLeft === 1);
+    const h = R.newGame({ players: ann, road }); R.playerNow(h).at = f; R.roll(h, { value: 1 }); R.step(h); R.choose(h, 0);
+    check('one space to go lands on the way picked', h.phase !== 'move' && h.phase !== 'fork' && R.playerNow(h).at === road[f].next[0]);
+    check('a space worth 4 on the board is worth 4 here', road.some((s, i) => s.stars === 4 && R.worthAt(i, road) === 4));
+    check('a kept game with a broken road is not opened', R.gameFrom({ ...g, road: [{ kind: 'start', next: [7] }] }) === null);
+    const v = PB.boardView(road, 'own:mine', row), gone = PB.boardView(road, 'own:mine', {});
+    const on = (b) => b.at.length === road.length && b.at.every((q) => q.x > 0 && q.x < 1 && q.y > 0 && q.y < 1);
+    check('every space has its place on the picture', on(v));
+    check('*** a board thrown away since is still drawn, from the game\'s own road ***', on(gone) && gone.svg.includes('<svg') && new Set(gone.at.map((q) => `${q.x.toFixed(3)},${q.y.toFixed(3)}`)).size === road.length);
+
+    const host = document.getElementById('host'), kept = {};
+    const makeState = (k) => (kept[k] ||= liveRow(k === PB.SHARED_KEY ? row : {}));
+    const r = P({ board: 'own:mine', players: guests('Ann', 'Bob') }, { extra: { makeState } });
+    await until(() => /My road/.test(host.querySelector('[data-act="board"]')?.textContent || ''));
+    check('the start page names the board', /My road/.test(host.querySelector('[data-act="board"]').textContent));
+    press(r); await until(() => host.querySelector('.pb-map svg'));
+    check('*** the game is played on the picture of the board, each player on it ***', !!host.querySelector('.pb-map svg') && host.querySelectorAll('.pb-on .pb-piece').length === 2);
+    r.inst.destroy();
+    const s = P({ game: { ...R.newGame({ players: ann, road, board: 'own:mine' }), phase: 'fork', stepsLeft: 1, die: 2, players: ann.map((x, i) => ({ ...x, play: 'mix', stars: 0, at: i ? 0 : f })) } }, { extra: { makeState } });
+    await until(() => host.querySelector('.pb-setup')); host.querySelector('[data-act="goon"]')?.click();
+    await until(() => host.querySelector('[data-act="way"]'));
+    const ways = [...host.querySelectorAll('[data-act="way"]')];
+    check('*** a button for each way, saying what is there, and the same letters on the board ***', ways.length === road[f].next.length
+      && ways.every((b, i) => b.textContent.startsWith(`${'ABC'[i]}: `)) && [...host.querySelectorAll('.pb-way')].map((e) => e.textContent).join('') === 'ABC'.slice(0, ways.length), ways.map((b) => b.textContent).join('|'));
+    ways[1]?.click(); await sleep(60);
+    check('pressing one goes that way', !host.querySelector('[data-act="way"]'));
+    s.inst.destroy();
+    for (const [w, hh] of [[360, 560], [360, 330], [800, 500], [1400, 800]]) {
+      host.style.width = `${w}px`; host.style.height = `${hh}px`;
+      const q = P({ board: 'garden', players: guests('Ann', 'Bob', 'Cy', 'Di', 'Ed', 'Fay', 'Gus', 'Hal') }, { extra: { makeState } });
+      press(q); await sleep(40);
+      const box = host.getBoundingClientRect(), m = host.querySelector('.pb-map')?.getBoundingClientRect(), main = host.querySelector('.pb-side [data-main]')?.getBoundingClientRect();
+      const ok = (b) => b && b.width > 0 && b.left >= box.left - 1 && b.right <= box.right + 1 && b.top >= box.top - 1 && b.bottom <= box.bottom + 1;
+      check(`${w} by ${hh}: the built board and its button are both whole, and the board is big enough to see`, ok(m) && ok(main) && m.width >= Math.min(w, hh) * 0.45, JSON.stringify([m, main].map((b) => b && [b.left - box.left, b.top - box.top, b.width, b.height].map(Math.round))));
+      const side = host.querySelector('.pb-side'), sb = side.getBoundingClientRect();
+      const cut = [...side.querySelectorAll('.pb-say,.pb-round,.pb-btn,.gs-btn,.pb-table')].filter((e) => { const x = e.getBoundingClientRect(); return x.left < sb.left - 1 || x.right > sb.right + 1 || e.scrollWidth > e.clientWidth + 1; });
+      check(`${w} by ${hh}: nothing beside the board is cut off at the side`, !cut.length, cut.map((e) => e.className).join());
+      q.inst.destroy();
+    }
+  }
+  section('who each player plays as');
+  {
+    check('the court, Relay, Splice and the pool can be played as, each once', new Set(LOOKS.map((l) => l.id)).size === LOOKS.length && ['king', 'relay', 'splice', 'dowel'].every((id) => lookOf(id) === id) && lookOf('nobody') === '');
+    check('*** each has a face, and no two are drawn the same ***', new Set(LOOKS.map((l) => lookFace(l.id))).size === LOOKS.length && LOOKS.every((l) => lookFace(l.id).startsWith('<svg')), LOOKS.filter((l, i) => LOOKS.findIndex((m) => lookFace(m.id) === lookFace(l.id)) !== i).map((l) => l.name).join());
+    const host = document.getElementById('host'), rows = { me: liveRow({ use: 'figure', figure: surpriseFigure('me') }) };
+    host.style.width = '800px'; host.style.height = '500px';
+    const main = liveRow(), saved = { players: [{ kind: 'self' }, { kind: 'guest', name: 'Bob' }] };
+    const r = P(saved, { extra: { personId: 'me', makePersonState: (id, k) => (k === 'avatar' && rows[id]) || liveRow(), makeState: () => main } });
+    const looks = () => [...host.querySelectorAll('[data-act="look"]')];
+    await until(() => looks()[0]?.querySelector('svg'));
+    check('*** somebody with an avatar plays as it without choosing anything, and a guest is a letter ***', !!looks()[0].querySelector('[data-avatar-shown] svg') && !looks()[1].querySelector('svg') && looks()[1].textContent.trim() === 'B', looks().map((b) => b.outerHTML.slice(0, 160)).join('|'));
+    looks()[1].click();
+    check('a guest can be anybody ready made, or a letter, and has no avatar to pick', host.querySelectorAll('[data-act="be"]').length === LOOKS.length + 1 && !host.querySelector('[data-arg="own"]') && /Bob/.test(host.querySelector('h2').textContent));
+    host.querySelector('[data-arg="splice"]').click();
+    check('*** and then is that character ***', !!looks()[1].querySelector('.pb-face svg'));
+    looks()[0].click();
+    check('nobody else can be the same one', !host.querySelector('[data-arg="splice"]') && !!host.querySelector('[data-arg="own"][aria-pressed="true"]'));
+    r.publish(`${GAME}/back`);
+    check('Back goes back to the start page', looks().length === 2);
+    r.publish(`${GAME}/select`);
+    check('*** the faces are the pieces on the board and beside the stars, with the names still in words ***', host.querySelectorAll('.pb-space .pb-face svg').length === 2 && host.querySelectorAll('.pb-table .pb-face svg').length === 2 && /Bob/.test(host.querySelector('.pb-table').textContent));
+    check('a face says nothing by itself: the name beside it does', [...host.querySelectorAll('.pb-table .pb-face svg')].every((s) => s.closest('[aria-hidden="true"]')));
+    r.inst.destroy();
+  }
+  section('it fits');
+  {
+    const host = document.getElementById('host');
+    for (const [w, h] of [[360, 560], [360, 330], [800, 500], [1400, 800]]) {
+      host.style.width = `${w}px`; host.style.height = `${h}px`;
+      for (const many of [4, 8]) {
+      const who = guests('Ann', 'Bob', 'Cy', 'Di', 'Ed', 'Fay', 'Gus', 'Hal').slice(0, many), looks = Object.fromEntries(resolvePlayers(who, { max: 8 }).map((p, i) => [p.id, i % 3 ? LOOKS[i].id : '']));
+      const r = P({ players: who, looks });
+      press(r); await sleep(30);
+      const box = host.getBoundingClientRect(), mid = host.querySelector('.pb-mid').getBoundingClientRect();
+      const inside = (e, b) => { const x = e.getBoundingClientRect(); return x.left >= b.left - 1 && x.right <= b.right + 1 && x.top >= b.top - 1 && x.bottom <= b.bottom + 1; };
+      const bad = [...host.querySelectorAll('.pb-space,.pb-table')].filter((e) => !inside(e, box)).map((e) => e.className)
+        .concat([...host.querySelectorAll('.pb-mid > *')].filter((e) => e.offsetParent && !inside(e, mid)).map((e) => e.className));
+      for (const e of host.querySelectorAll('.pb-pieces .pb-piece')) if (!inside(e, e.closest('.pb-space').getBoundingClientRect())) bad.push('a piece is off its space');
+      const list = host.querySelector('.pb-table'); if (list.scrollHeight > list.clientHeight + 1) bad.push(`the stars scroll ${list.scrollHeight} in ${list.clientHeight}`);
+      check(`${w} by ${h}, ${many} players: the board is whole, and its middle holds its words, die and button`, !bad.length, bad.join(' | '));
+      r.inst.destroy();
+      }
+    }
+  }
+  finish();
+} catch (err) { finish(err); }
+</script>
+</body>
+</html>

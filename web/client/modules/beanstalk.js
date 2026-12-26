@@ -21,8 +21,10 @@ import { createPointsLedger } from '../points.js';
 import { keepStats } from '../kept_stats.js';
 import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
-import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, ensureStartStyle } from '../game_start.js';
+import { autostartFields, startOrWait, createPlayWatch, START_VOICE, ensureStartStyle } from '../game_start.js';
+import { createGameLoop, gameClock, reducedMotionOf } from '../game_kit.js';
 import { GOAL, PLACES, LEVELS, levelOf, newGame, halfOf, resize, step, turn, feet, gardener, ending } from '../beanstalk.js';
+import { roundOf, starsAt } from '../mini_games.js';
 import { draw } from '../beanstalk_draw.js';
 
 export const GAME = 'beanstalk';
@@ -75,6 +77,13 @@ const TALL = 13, RIDE = 0.36, LOOK_MS = 2600, LATE_MS = 700;
 // Five notes that sound well in any order (C pentatonic), so raindrops make a tune of their own.
 const NOTES = [523, 587, 659, 784, 880];
 
+// ONE ROUND FOR ANOTHER GAME (row 2.774, mini_games.js): a minute of growing, then the vine blooms. Stars are for what it caught,
+// raindrops and flowers together: what 1, 2 and 3 take, by level. MEASURED over 100 vines at three widths (the middle one): on Easy,
+// nobody pressing catches 5 to 7, somebody who takes over a second to press 10 or 11, and a good player 11 or 12. Height and flowers
+// alone did not tell them apart on Easy. On Medium and Hard: 1, 5 or 6, and 15 or 16.
+export const ROUND_MARKS = Object.freeze({ easy: [5, 8, 10], medium: [3, 6, 12], hard: [3, 6, 12] });
+const READ_MS = 1500;     // the last line stays a moment after the look back, long enough to read it
+
 const STYLE_ID = 'beanstalk-style';
 const CSS = `
 .bs{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;color:var(--text);font-family:var(--font);outline:none;container-type:size}
@@ -113,11 +122,7 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     const rand = ctx.rand || Math.random;
-    const clock = ctx.clock || { now: () => performance.now(), request: (cb) => requestAnimationFrame(cb), cancel: (h) => cancelAnimationFrame(h) };
-    const reducedMotion = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const reducedMotion = reducedMotionOf(ctx);
 
     let cfg = { ...DEFAULTS };
     let g = newGame({ rand });
@@ -126,13 +131,21 @@ registerModule(
     let stats = {};            // level -> the best vine there, { feet, flowers }
     let newBest = false;
     let cam = -1.5;            // the height at the bottom of the picture
-    let loop = null, last = null;
     let root = null, stage = null, canvas = null, c2d = null, sayEl = null, scoreEl = null, startEl = null, waterEl = null;
     let lastStart = null;
     let score = null, tones = null, ledger = null, unSpeaker = null;
     const plays = createPlayWatch(bus, ctx);
     const pages = () => cfg.view === 'pages' || (cfg.view === 'auto' && reducedMotion());
     const ended = () => started && g.phase !== 'grow';
+    const round = roundOf(ctx, GAME);
+    let grewMs = 0, roundTimer = null;
+    const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
+    const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
+    function tellRound() {
+      if (dead) return;
+      const caught = g.drops + g.flowers;
+      round.done({ stars: starsAt(caught, ROUND_MARKS[g.level]), score: caught, label: 'raindrops and flowers', level: g.level });
+    }
 
     // ---- sound: only after the first press, only through the audio bus ---------------------------------------------------
     function sound(freq, ms, type = 'triangle', level = 0.6) { if (cfg.sounds && armed && tones) tones.tone(freq, ms, { type, level }); }
@@ -140,23 +153,15 @@ registerModule(
 
     // ---- the loop runs only while something moves --------------------------------------------------------------------------
     const moving = () => !dead && !hidden && started && !paused && !idle && (g.phase === 'grow' || endMs < LOOK_MS);
-    function ensureLoop() { if (loop == null && moving()) { last = null; loop = clock.request(frame); } }
-    function stopLoop() { if (loop != null) { try { clock.cancel(loop); } catch { /* gone */ } } loop = null; last = null; }
-    function frame() {
-      loop = null;
-      if (dead) return;
-      const t = clock.now();
-      const dt = last == null ? 0 : Math.min(250, t - last);   // a stalled tab does not jump the vine up the sky
-      last = t;
-      advance(dt);
-      if (moving()) loop = clock.request(frame); else last = null;
-    }
+    const loop = createGameLoop({ clock: gameClock(ctx), moving, step: (dt) => advance(dt), maxMs: 250 });   // a stalled tab does not jump the vine up the sky
     function advance(dt) {
       if (!moving()) return;
       if (g.phase !== 'grow') { endMs += dt; render(); return; }
       quietMs += dt;
       if (quietMs >= cfg.idleMs) { idle = true; line = 'Resting. Press to grow.'; plays.rest(); syncAudio(); render(); return; }
       for (const e of step(g, dt * (Number(cfg.speed) || 1))) happened(e);
+      grewMs += dt;
+      if (round && g.phase === 'grow' && grewMs >= round.limitMs) { g.phase = 'bloom'; finish('bloom'); }
       follow(dt);
       render();
     }
@@ -184,7 +189,7 @@ registerModule(
       }
       line = `${ending(g)}${newBest ? ' Your best yet.' : ''}`;
       if (ev === 'top') { sound(523, 200); sound(659, 420); sound(784, 700); } else { sound(659, 260); sound(523, 480); }
-      pay();
+      if (round) roundTimer = setT(tellRound, LOOK_MS + READ_MS); else pay();
       plays.pause();
     }
     function pay() {
@@ -213,7 +218,7 @@ registerModule(
       if (level) { cfg = { ...cfg, level }; try { state?.set?.({ level }); } catch (err) { console.error(`${GAME}: level`, err); } }
       fresh();
       started = true; paused = false; idle = false;
-      plays.active(); syncAudio(); render(); ensureLoop();
+      plays.active(); syncAudio(); render(); loop.ensure();
     }
     function press(dir = 0) {
       if (dead) return;
@@ -224,11 +229,12 @@ registerModule(
         if (!ended()) { line = 'Press to turn the vine.'; plays.active(); }
       } else if (ended()) {
         if (endMs < LATE_MS) return;
+        if (round) { tellRound(); return; }
         if (endMs < LOOK_MS) { endMs = LOOK_MS; } else { begin(); return; }
       } else { quietMs = 0; plays.active(); turn(g, dir); sound(330, 60, 'sine', 0.3); }
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
-    function pause() { if (dead || !started || paused || ended()) return; paused = true; line = 'Paused. Press to go on.'; plays.pause(); stopLoop(); syncAudio(); render(); }
+    function pause() { if (dead || !started || paused || ended()) return; paused = true; line = 'Paused. Press to go on.'; plays.pause(); loop.stop(); syncAudio(); render(); }
     function resume() { if (paused || !started || idle || ended()) press(); }
 
     // ---- drawing ------------------------------------------------------------------------------------------------------------
@@ -273,7 +279,7 @@ registerModule(
     }
     function render() {
       if (dead || !root) return;
-      const asking = !started || (ended() && endMs >= LOOK_MS);
+      const asking = !round && (!started || (ended() && endMs >= LOOK_MS));
       const html = asking ? `<div class="gs-start" data-start-overlay><p class="gs-note">${started ? 'Grow another?' : 'How hard?'}</p>${
         Object.entries(LEVELS).map(([id, l]) => `<button type="button" class="gs-btn" data-start-level="${id}"${id === levelOf(cfg.level) ? ' data-on="1"' : ''}>${l.label}</button>`).join('')}</div>` : '';
       if (html !== lastStart) { startEl.innerHTML = html; startEl.hidden = !asking; lastStart = html; }
@@ -312,7 +318,7 @@ registerModule(
 
     return {
       // For a suite: what the game is doing, and a way to move its clock without frames.
-      __probe: () => ({ started, paused, idle, armed, ended: ended(), endMs, g, cam, line, quietMs, looping: loop != null, cfg: { ...cfg }, stats, playing: plays.playing() }),
+      __probe: () => ({ started, paused, idle, armed, ended: ended(), endMs, g, cam, line, quietMs, looping: loop.running(), cfg: { ...cfg }, stats, playing: plays.playing() }),
       __step: (dt) => advance(dt),
       init() {
         const doc = mount.ownerDocument || document;
@@ -349,7 +355,7 @@ registerModule(
         };
         apply(state?.get?.() || {});
         sample();
-        state?.subscribe?.((s) => { apply(s || {}); syncAudio(); render(); ensureLoop(); });
+        state?.subscribe?.((s) => { apply(s || {}); syncAudio(); render(); loop.ensure(); });
 
         bus.subscribe(`${GAME}/press`, () => press());
         bus.subscribe(`${GAME}/left`, () => press(-1));
@@ -358,17 +364,18 @@ registerModule(
         bus.subscribe(`${GAME}/pause`, () => pause());
         bus.subscribe(`${GAME}/resume`, () => resume());
 
-        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) {
-          fresh(); started = true; idle = true; line = 'Press to grow.';
-        } else plays.pause();                        // a game waiting for Start tells the shell it is not playing (game_start.js)
-        render();
+        if (round) { armed = true; begin(round.level && LEVELS[round.level] ? round.level : 'easy'); }   // somebody already pressed Play
+        else startOrWait(ctx, { fallback: DEFAULTS.autostart, waiting: () => !dead && !started,
+          start: () => { fresh(); started = true; idle = true; line = 'Press to grow.'; render(); },
+          wait: () => { plays.pause(); render(); } });   // a game waiting for Start tells the shell it is not playing (game_start.js)
       },
       onResize() { fit(); render(); },
-      onHide() { hidden = true; if (started && !ended()) { paused = true; line = 'Paused. Press to go on.'; plays.pause(); } stopLoop(); syncAudio(); render(); try { state?.flush?.(); } catch { /* nothing */ } },
-      onShow() { hidden = false; syncAudio(); render(); ensureLoop(); },
+      onHide() { hidden = true; if (started && !ended()) { paused = true; line = 'Paused. Press to go on.'; plays.pause(); } loop.stop(); syncAudio(); render(); try { state?.flush?.(); } catch { /* nothing */ } },
+      onShow() { hidden = false; syncAudio(); render(); loop.ensure(); },
       destroy() {
         dead = true;
-        stopLoop();
+        loop.stop();
+        if (roundTimer != null) { try { clearT(roundTimer); } catch { /* gone */ } }
         mount.removeEventListener('pointerdown', onPointer);
         mount.removeEventListener('keydown', onKey);
         try { unSpeaker?.(); } catch { /* gone */ }

@@ -7,8 +7,8 @@
    "adult",
    "caregiver"
   ],
-  "minutes": 9,
-  "length_note": "This class runs a little over the 8-minute aim. It covers three age groups (adult, child, infant), the 911 call, and a caregiver note on swallowing difficulty. You can stop after any beat and pick up again later."
+  "minutes": 10,
+  "length_note": "This class runs over the 8-minute aim. It covers three age groups (adult, child, infant), the 911 call, and a caregiver note on swallowing difficulty. You can stop after any beat and pick up again later."
  },
  "sources": [
   {
@@ -146,6 +146,14 @@
    "date": "undated on page",
    "link": "https://www.redcross.org.uk/first-aid/learn-first-aid/choking",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s18",
+   "title": "Choking - adult or child over 1 year",
+   "publisher": "MedlinePlus, U.S. National Library of Medicine",
+   "date": "undated on page",
+   "link": "https://medlineplus.gov/ency/article/000049.htm",
+   "read": "2026-12-24"
   }
  ],
  "beats": [
@@ -370,6 +378,45 @@
   {
    "say": {
     "who": "B",
+    "text": "Some people need chest thrusts instead of abdominal thrusts. The Red Cross says to give chest thrusts if the person is pregnant, or is too large for you to wrap your arms around. The five back blows stay the same."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Pregnant: chest thrusts instead • Too large to wrap your arms around: chest thrusts instead • 5 back blows, then 5 chest thrusts, and repeat"
+   },
+   "cite": [
+    "s1",
+    "s18"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "MedlinePlus describes chest thrusts for an adult this way. From behind, wrap your arms around the person's chest. Place your fist on the middle of the breastbone. Then make five firm, backward thrusts."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Arms around the chest, from behind • Fist on the middle of the breastbone • 5 firm, backward thrusts"
+   },
+   "cite": [
+    "s18"
+   ],
+   "move": "light-in-turn",
+   "ask": {
+    "q": "A pregnant person is choking and cannot cough, speak or breathe. After five back blows, what do courses teach?",
+    "right": "Five chest thrusts",
+    "wrong": [
+     "Five abdominal thrusts",
+     "A drink of water",
+     "Wait and see if it clears"
+    ],
+    "why": "The Red Cross says to give chest thrusts instead of abdominal thrusts when a person is pregnant, or too large to wrap your arms around."
+   }
+  },
+  {
+   "say": {
+    "who": "B",
     "text": "Children get the same steps, with gentler force. For a small child you may need to kneel behind them. Courses also say never to hang a child upside down."
    },
    "show": {
@@ -385,25 +432,25 @@
   {
    "say": {
     "who": "A",
-    "text": "What if the person uses a wheelchair? A Red Cross resource for healthcare providers says you may need to kneel. A hands-on class is where you practice adapting."
+    "text": "What if the person uses a wheelchair? The Red Cross says to give abdominal thrusts as usual, but you may need to kneel behind the wheelchair. If abdominal thrusts are difficult, give chest thrusts. Remove the armrests if you need to. Take the person out of the wheelchair only as a last resort."
    },
    "show": {
-    "kind": "picture",
-    "text": "A caregiver kneeling behind a person seated in a wheelchair"
+    "kind": "list",
+    "text": "Kneel behind the wheelchair if you need to • Abdominal thrusts as usual • Difficult? Chest thrusts instead • Remove the armrests if needed • Out of the wheelchair only as a last resort"
    },
    "cite": [
-    "s6"
+    "s1"
    ],
-   "move": "slide-in-left"
+   "move": "light-in-turn"
   },
   {
    "say": {
     "who": "B",
-    "text": "Babies are different. Courses teach face-down along your forearm, head lower than the body, with five firm back blows. Then turn the baby face-up for five chest thrusts. Never abdominal thrusts."
+    "text": "Babies are different. Courses teach face-down along your forearm, head lower than the body, with five firm back blows. Then turn the baby face-up, head still lower than the body, for five chest thrusts. Keep alternating until the baby can cough or cry, or becomes unresponsive. Never abdominal thrusts."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Adult and child: 5 back blows, then 5 abdominal thrusts || Infant: 5 back blows, then 5 chest thrusts, never abdominal thrusts"
+    "text": "Adult and child: 5 back blows, then 5 abdominal thrusts, and repeat || Infant: 5 back blows, then 5 chest thrusts, and repeat. Never abdominal thrusts"
    },
    "cite": [
     "s2",
@@ -439,13 +486,14 @@
   {
    "say": {
     "who": "B",
-    "text": "Afterwards, even if the object came out, experts say a child or infant who has had choking first aid should be checked by a doctor soon."
+    "text": "Afterwards, get medical help, even if the object came out. MedlinePlus says anyone who has choked should have a medical exam. The choking can cause harm, and so can the first aid."
    },
    "show": {
     "kind": "key_word",
-    "text": "Get checked by a doctor"
+    "text": "Anyone who choked: get a medical exam"
    },
    "cite": [
+    "s18",
     "s16"
    ],
    "move": "fade"

@@ -4,6 +4,13 @@
 // CHECKED FIRST: "Messages for you" (modules/people.js) shows notes left on a screen, one way, with nothing to answer to;
 // note_visit.js writes those. No panel held a conversation. This adds the answer, and that panel shows it.
 //
+// CARDS AND PICTURES (Mike, 2026-12-25: "instead of just sending a message, send it as a card", and "put this in the message here").
+// A card arrives as its words and choices (web/server/cards.py) and is drawn here as it was in Make a Card (greeting_cards.js). A
+// picture in a message is `:cupcake:` in its words (artwork.js), so nothing new is sent. The drawings are loaded the first time a
+// conversation has one, or Pictures is pressed: most open with neither. Until they are, the words show.
+// The pictures are chosen in this box and not over the page: the switch is walking the panel that holds this one, and would not
+// reach a window it does not know about.
+//
 // MESSAGES ARE ALWAYS TEXT, never HTML: everything somebody wrote goes through `esc`.
 //
 // ONE SWITCH can open a conversation, read it and send a ready-made reply: every button here is a stop in whichever
@@ -17,6 +24,7 @@ import { createSiteFeed, sendToSite } from './site_feed.js';
 import { whenOf, whenWords } from './modules/note.js';
 import { watchShownOn, tellShownOn } from './shown_elsewhere.js';
 import { theirTheme, theirThemeOn, setTheirTheme, THEIR_WORDS } from './their_theme.js';
+import { mayHoldArt } from './art_words.js';
 import { keepMessages, allowKeep, canKeep, copyText, fileWord } from './message_keep.js';
 
 export const CHAT_MAX = 280;      // = chats.py MAX_TEXT
@@ -24,7 +32,8 @@ export const CHAT_MAX = 280;      // = chats.py MAX_TEXT
 export const QUICK = Object.freeze(['Hello!', 'Good one!', 'Thank you', 'Talk soon']);
 export const CHAT_WORDS = Object.freeze({
   title: 'Conversations', none: 'Nothing said yet.', nobody: 'When you connect with somebody, you can write to each other here.',
-  writeTo: 'Write to', back: 'All conversations', earlier: 'Show earlier messages', send: 'Send', type: 'Write a message',
+  writeTo: 'Write to', back: 'All conversations', earlier: 'Show earlier messages', send: 'Send', type: 'Write a message', pictures: 'Pictures', noPictures: 'The pictures could not be opened just now. Try again.',
+  tooLong: 'There is no room for that picture. Take a few words out first.', makeCard: 'Make a card',
   off: 'You cannot write to them now. They have messages turned off, or you are no longer connected.',
   failed: 'That message did not go. Your words are still here: try again.', lost: 'Messages could not be read just now.',
   beta: 'Beta', leaves: (day) => `Leaves this site ${day}`, copy: 'Save a copy', copyFailed: 'That could not be saved just now. Try again in a little while.',
@@ -55,6 +64,9 @@ export const ownChatField = ({ label = 'Messages beside the game', level = 'esse
 });
 
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// How many pictures are shown before "Show more": three rows of four, because each is a stop for one switch on its way to the rest.
+const PICTURES_SHOWN = 12;
+const MAKE_CARD = '/modules?m=greeting_card';
 const base = (pid) => `/api/people/${encodeURIComponent(pid)}/chats`;
 
 /**
@@ -83,9 +95,74 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     <div class="cv-top" data-cv-top></div><div class="cv-log" data-cv-log role="log" aria-live="polite" tabindex="0"></div>
     <p class="cv-said" data-cv-said role="status"></p><div class="cv-quick" data-cv-quick></div>
     <form class="cv-form" data-cv-form><textarea class="cv-text" data-cv-text rows="2" maxlength="${CHAT_MAX}" aria-label="${CHAT_WORDS.type}"
-      placeholder="${CHAT_WORDS.type}"></textarea><button type="submit" class="cv-btn is-go" data-pp-stop data-pp-act="chat" data-cv-act="send">${CHAT_WORDS.send}</button></form></div>`;
+      placeholder="${CHAT_WORDS.type}"></textarea><p class="cv-peek" data-cv-peek aria-hidden="true" hidden></p>
+      <button type="button" class="cv-btn" data-pp-stop data-pp-act="chat" data-cv-act="pictures" aria-expanded="false">${CHAT_WORDS.pictures}</button><button type="submit" class="cv-btn is-go" data-pp-stop data-pp-act="chat" data-cv-act="send">${CHAT_WORDS.send}</button></form></div>`;
   const $ = (k) => host.querySelector(`[data-cv-${k}]`);
-  const text = $('text'), form = $('form');
+  const text = $('text'), form = $('form'), peek = $('peek');
+  // ---- cards and pictures: the drawings, once something needs them
+  let art = null, artAsked = null, picker = null, pickBox = null, undress = null;
+  function needArt() {
+    artAsked ||= Promise.all([import('./artwork.js'), import('./greeting_cards.js'), import('./picture_picker.js')])
+      .then(([a, c, p]) => { art = { ...a, ...c, ...p }; art.ensureCardStyle(host.ownerDocument); if (!dead) { draw(); peeked(); } return art; })
+      .catch((err) => { console.error('messages: the pictures', err); artAsked = null; return null; });
+    return artAsked;
+  }
+  const picture = (id) => `<img class="cv-art" src="${esc(art.artUrl(id))}" alt="${esc(art.artName(id))}" title="${esc(art.artName(id))}" draggable="false">`;
+  /** The words with their pictures drawn, everything else as text. */
+  function wordsHtml(t) {
+    if (!mayHoldArt(t)) return esc(t);
+    if (!art) { needArt(); return esc(t); }
+    return art.artParts(t).map((x) => (typeof x === 'string' ? esc(x) : picture(x.id))).join('');
+  }
+  // A message that is only a picture or two is shown big, as an emoji is in most messages. Three: past that they no longer fit side by side.
+  function onlyArt(t) {
+    if (!art || !mayHoldArt(t)) return false;
+    const parts = art.artParts(t).filter((x) => typeof x !== 'string' || x.trim());
+    return parts.length > 0 && parts.length <= 3 && parts.every((x) => typeof x !== 'string');
+  }
+  function bodyHtml(m) {
+    if (m.card) {
+      if (!art) needArt();
+      const f = art?.readFace(m.card);
+      if (f) return `<span class="cv-card" role="img" aria-label="${esc(art.cardSpoken(f))}">${art.cardHtml(f)}</span>`;
+    }
+    return `<span class="cv-words${onlyArt(m.text) ? ' is-art' : ''}">${wordsHtml(m.text)}</span>`;
+  }
+  /** What is typed, with its pictures, over the box: a text box can only show their names. */
+  function peeked() {
+    const has = mayHoldArt(text.value);
+    if (has && !art) { needArt(); return; }
+    const show = has && art.artParts(text.value).some((x) => typeof x !== 'string');
+    peek.hidden = !show; peek.innerHTML = show ? wordsHtml(text.value) : '';
+  }
+  function shutPictures() {
+    picker?.destroy(); picker = null; pickBox?.remove(); pickBox = null;
+    form.querySelector('[data-cv-act="pictures"]')?.setAttribute('aria-expanded', 'false');
+  }
+  async function openPictures() {
+    if (pickBox) { shutPictures(); onDrawn?.(); return; }
+    const a = await needArt();
+    if (dead || !open || !may) return;
+    if (!a) { said = CHAT_WORDS.noPictures; draw(); return; }
+    if (pickBox) return;
+    pickBox = host.ownerDocument.createElement('div');
+    pickBox.className = 'cv-pick'; pickBox.dataset.cvPick = '';
+    form.before(pickBox);
+    form.querySelector('[data-cv-act="pictures"]').setAttribute('aria-expanded', 'true');
+    picker = a.mountPicturePicker(pickBox, { title: 'Choose a picture', builtIn: a.artSource(), walkAct: 'chat', pageSize: PICTURES_SHOWN, onCancel: () => { shutPictures(); onDrawn?.(); },
+      onPick: (p) => { shutPictures(); if (p) addPicture(p.path); onDrawn?.(); } });
+    onDrawn?.();
+  }
+  /** Put a picture where the cursor is, with a space on each side that has a word. */
+  function addPicture(id) {
+    const v = text.value, from = text.selectionStart ?? v.length, to = text.selectionEnd ?? from;
+    const before = v.slice(0, from), after = v.slice(to);
+    const put = `${before && !/\s$/.test(before) ? ' ' : ''}${art.artWord(id)}${after && !/^\s/.test(after) ? ' ' : ''}`;
+    if ((before + put + after).length > CHAT_MAX) { said = CHAT_WORDS.tooLong; draw(); return; }
+    text.value = before + put + after;
+    text.selectionStart = text.selectionEnd = (before + put).length;
+    said = ''; peeked(); draw();
+  }
   // Their page's theme, when their page is open to this person (server/app.py read_chat). A kiosk that is not a page's own
   // small one is a screen in a room, and keeps its look.
   const look = theirTheme(host.querySelector('[data-cv]'), { onChange: () => draw(),
@@ -124,13 +201,14 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     if (open) {
       top = `${close ? btn('close', `‹ ${esc(close.label)}`) : ''}${only ? '' : btn('list', `‹ ${CHAT_WORDS.back}`)}<b class="cv-name">${esc(nameOf(open))}</b>`
         + (look.offered() ? btn('look', esc(theirThemeOn() ? THEIR_WORDS.off : THEIR_WORDS.on(nameOf(open)))) : '')
+        + (saveCopy && may ? `<a class="cv-btn" data-pp-stop data-pp-act="chat" href="${MAKE_CARD}">${CHAT_WORDS.makeCard}</a>` : '')
         + (saveCopy && rows.length ? btn('copy', CHAT_WORDS.copy) : '');
-      log = `${more ? btn('earlier', CHAT_WORDS.earlier) : ''}${rows.length ? rows.map((m) => `<p class="cv-msg${m.mine ? ' is-mine' : ''}"><span class="cv-who">${m.mine ? 'You' : esc(nameOf(open) || 'They')}</span>`
-        + `${recHtml(m.rec)}<span class="cv-words">${esc(m.text)}</span><small>${esc(small(m))}</small></p>`).join('') : `<p class="cv-note">${CHAT_WORDS.none}</p>`}`;
+      log = `${more ? btn('earlier', CHAT_WORDS.earlier) : ''}${rows.length ? rows.map((m) => `<div class="cv-msg${m.mine ? ' is-mine' : ''}"><span class="cv-who">${m.mine ? 'You' : esc(nameOf(open) || 'They')}</span>`
+        + `${recHtml(m.rec)}${bodyHtml(m)}<small>${esc(small(m))}</small></div>`).join('') : `<p class="cv-note">${CHAT_WORDS.none}</p>`}`;
     } else {
       const rest = (list?.people || []).filter((p) => p.may && !chats.some((c) => c.id === p.id));
       top = `<b class="cv-name">${CHAT_WORDS.title}</b>`;
-      log = chats.map((c) => btn('open', `<b>${esc(c.name || 'Somebody')}</b>${c.new ? ` <span class="cv-new">${c.new} new</span>` : ''}<small>${c.last.mine ? 'You: ' : ''}${esc(lastWords(c.last))}</small>`, c.id, 'cv-row')).join('')
+      log = chats.map((c) => btn('open', `<b>${esc(c.name || 'Somebody')}</b>${c.new ? ` <span class="cv-new">${c.new} new</span>` : ''}<small>${c.last.mine ? 'You: ' : ''}${wordsHtml(lastWords(c.last))}</small>`, c.id, 'cv-row')).join('')
         + (rest.length ? (picking || rest.length === 1 ? rest.map((p) => btn('open', `${CHAT_WORDS.writeTo} ${esc(p.name)}`, p.id)).join('') : btn('pick', `${CHAT_WORDS.writeTo} somebody`)) : '')
         || (list ? `<p class="cv-note">${esc(list.why || CHAT_WORDS.nobody)}</p>` : '');
       if (kept && list) log += keptHtml(chats.length > 0);
@@ -143,13 +221,15 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
       const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;     // about a line: reading the newest
       const held = host.contains(host.ownerDocument.activeElement) ? host.ownerDocument.activeElement?.dataset : null;
       const from = held?.cvAct ? { act: held.cvAct, id: held.id || '' } : null;
+      undress?.(); undress = null;
       $('top').innerHTML = top; box.innerHTML = log; $('quick').innerHTML = quickHtml;
+      if (art) undress = art.dressCards(box);
       if (atEnd || !rows.length) box.scrollTop = box.scrollHeight;
       if (from) [...host.querySelectorAll('[data-cv-act]')].find((b) => b.dataset.cvAct === from.act && (b.dataset.id || '') === from.id)?.focus({ preventScroll: true });
       onDrawn?.();
     }
     // Taken out, not hidden, when there is nobody to write to: a button nobody sees is not a stop. What was typed stays in it.
-    if (!open || !may) form.remove(); else if (!form.isConnected) host.querySelector('[data-cv]').append(form);
+    if (!open || !may) { shutPictures(); form.remove(); } else if (!form.isConnected) host.querySelector('[data-cv]').append(form);
     $('said').textContent = said || (open && !may && list ? why || CHAT_WORDS.off : '');
     const n = fresh();
     if (n !== told) { told = n; onNew?.(n); }
@@ -188,7 +268,8 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
 
   function show(id) {
     look.set('');
-    open = id; rows = []; more = false; may = true; why = ''; said = ''; picking = false; seenSent = 0; text.value = '';
+    shutPictures();
+    open = id; rows = []; more = false; may = true; why = ''; said = ''; picking = false; seenSent = 0; text.value = ''; peeked();
     draw();
     return readOpen();
   }
@@ -200,7 +281,7 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     const r = await sendToSite('POST', `${base(pid())}/${encodeURIComponent(id)}`, { text: t }, opts);
     sending = false;
     if (dead) return r.ok;
-    if (r.ok) { if (id === open) { rows = [...rows.filter((m) => m.id !== r.body.id), r.body]; if (text.value.trim() === t) text.value = ''; } }
+    if (r.ok) { if (id === open) { rows = [...rows.filter((m) => m.id !== r.body.id), r.body]; if (text.value.trim() === t) { text.value = ''; peeked(); } } }
     else said = r.said || CHAT_WORDS.failed;
     draw();
     if (r.ok) { $('log').scrollTop = $('log').scrollHeight; feed.read(); save(true); }
@@ -224,6 +305,8 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     return true;
   }
   host.addEventListener('click', (e) => {
+    // The pictures answer their own presses (picture_picker.js); the page around this one does not act on them too.
+    if (e.target instanceof Element && e.target.closest('[data-cv-pick]')) { e.stopPropagation(); return; }
     const b = e.target instanceof Element ? e.target.closest('[data-cv-act]') : null;
     if (!b || !host.contains(b)) return;
     e.preventDefault(); e.stopPropagation();        // the page around it does not also act on the press
@@ -236,10 +319,14 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     else if (what === 'earlier') readOpen({ before: rows[0]?.id });
     else if (what === 'quick') send(quick[Number(b.dataset.id)]);
     else if (what === 'send') send(text.value);
+    else if (what === 'pictures') openPictures();
     else if (what === 'copy') copy();
     else if (what === 'allow') allowKeep(keep).catch((err) => console.error('messages: the Nimrod folder', err)).then(() => save(true));
   }, { signal: ac.signal });
   form.addEventListener('submit', (e) => { e.preventDefault(); send(text.value); }, { signal: ac.signal });
+  text.addEventListener('input', peeked, { signal: ac.signal });
+  // A key typed in the pictures' search box is not the screen's either.
+  host.addEventListener('keydown', (e) => { if (e.target instanceof Element && e.target.closest('[data-cv-pick]')) e.stopPropagation(); }, { signal: ac.signal });
   // Enter sends, Shift and Enter is a new line; and a key typed here is not the screen's.
   text.addEventListener('keydown', (e) => {
     e.stopPropagation();
@@ -252,6 +339,6 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     ready, send, open: show, look: () => { draw(); $('log').scrollTop = $('log').scrollHeight; seen(); }, focus: () => text.focus({ preventScroll: true }),
     quick: () => (may && list ? quick.slice() : []), unread: fresh,
     __probe: () => ({ open, rows: rows.slice(), list, may, more, said, kept }),
-    destroy() { dead = true; ac.abort(); feed.destroy(); look.destroy(); host.innerHTML = ''; },
+    destroy() { dead = true; shutPictures(); undress?.(); ac.abort(); feed.destroy(); look.destroy(); host.innerHTML = ''; },
   };
 }

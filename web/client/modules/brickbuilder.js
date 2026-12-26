@@ -36,12 +36,11 @@
 
 import { boardBuild, boardWords } from '../brick_board.js';
 import { dungeonBuild } from '../brick_dungeon.js';
-import { mixTiles, layoutBuild } from '../brick_tiles.js';
+import { mixTiles, layoutBuild, tilesOf, swapTiles, turnTile, walkAreas, tilePlan } from '../brick_tiles.js';
 import { SETS, SET_IDS, setBuild, buildSteps, stepPictures, stepsText } from '../brick_sets.js';
 import { registerModule } from '../module.js';
 import {
-  SCHEMA, FLOOR_CELLS, GRID, newBuild, normalizeBuild, toFile, fromFile, fileNameFor, exampleBuild, EXAMPLE_LABELS, cleanName,
-} from '../brick_builder.js';
+  SCHEMA, FLOOR_CELLS, GRID, newBuild, normalizeBuild, toFile, fromFile, fileNameFor, exampleBuild, EXAMPLE_LABELS, cleanName, colourCss } from '../brick_builder.js';
 import { mountBuilderView } from '../brick_builder_view.js';
 import { dowelPlan, dowelFits, piecesHeld, inventory, inventoryText, fitsBed, printId, DOWEL_ID } from '../brick_joints.js';
 import { mergeParts, toStl, dowelTris } from '../brick_merge.js';
@@ -127,6 +126,7 @@ registerModule(
     let holes = false;          // the joined holes are shown, to place dowels by hand
     let holeAt = 0;             // the one the buttons act on
     let printed = { key: '', plan: null, inv: null };
+    let picked = -1, tilesDrawn = '';      // the tile picked up (its place in reading order), and what the little plan shows
     let mixed = null;      // the last tile dungeon: { id, sig }
     let listed = '', stepAt = 0, stepFor = '', stepDrawn = '';
     let lastSaved = '';
@@ -185,6 +185,7 @@ registerModule(
       + `<div class="bb-row" data-group="sets"><p class="bb-lab">Sets to print</p>${SET_IDS.map((k) => btn(`set:${k}`, esc(SETS[k].label))).join('')}</div>`
       + `<div class="bb-row" data-group="start"><p class="bb-lab">Start from</p>${Object.entries(EXAMPLE_LABELS).map(([k, v]) => btn(`example:${k}`, esc(v))).join('')}${btn('example:board', 'A game board')}${btn('example:dungeon', 'A dungeon')}<p data-board-note style="flex-basis:100%;margin:0"></p></div>`
       + `<div class="bb-row" data-group="tiles"><p class="bb-lab">A new dungeon from tiles</p>${btn('tiles:both', 'Outdoors, then in')}${btn('tiles:indoor', 'All indoors')}${btn('tiles:outdoor', 'All outdoors')}</div>`
+      + `<div class="bb-row" data-group="move-tiles"><p class="bb-lab">Move the tiles</p><div data-tiles style="flex-basis:100%;display:grid;gap:.35rem;max-width:18rem"></div><p data-tiles-note style="flex-basis:100%;margin:0"></p>${btn('tileTurn', '↻ Turn this tile')}</div>`
       + `<div class="bb-row" data-group="ours"><p class="bb-lab">Our models</p><div data-ours style="flex:0 0 140px;height:120px"></div>`
       + `${btn('oursPrev', '◀ Previous')}${btn('oursNext', 'Next ▶')}${btn('oursUse', 'Start from this one')}</div>`
       + '<div class="bb-row" data-group="ask"><p class="bb-lab">Let an AI build it</p>'
@@ -212,6 +213,7 @@ registerModule(
       const road = boardWords(b); const roadEl = root.querySelector('[data-board-note]');
       if (roadEl.textContent !== road) roadEl.textContent = road;
       syncOurs();
+      syncTiles(b);
       view.render();
     }
 
@@ -292,6 +294,38 @@ registerModule(
       el('holes').textContent = holes ? 'Back to building' : 'Show the holes';
       el('joint').textContent = plan.on.has(plan.joints[holeAt]?.key) ? 'Take this dowel out' : 'Dowel here';
       el('copyList').disabled = el('stl').disabled = !b.parts.length;
+    }
+    /** The tiles from above, each a button: press one to pick it up, another to change them over. */
+    function syncTiles(b) {
+      const t = tilesOf(b); const root = view.el;
+      root.querySelector('[data-group="move-tiles"]').hidden = !t;
+      if (!t) { picked = -1; tilesDrawn = ''; return; }
+      if (picked >= t.tiles.length) picked = -1;
+      const box = root.querySelector('[data-tiles]');
+      const key = `${b.id}|${JSON.stringify(b.parts)}`;
+      if (key !== tilesDrawn) {
+        tilesDrawn = key;
+        box.style.gridTemplateColumns = `repeat(${t.w}, minmax(0, 1fr))`;
+        const html = t.tiles.map((_, i) => `<button type="button" class="n-btn is-tool bb-btn" data-act="tile:${i}" style="padding:3px;aspect-ratio:1" aria-label="${tileName(t, i)}">${tilePlan(b, i, colourCss)}</button>`);
+        // The buttons themselves are kept when only what is on them changed, so a switch's light stays where it was.
+        if (box.children.length === html.length) [...box.children].forEach((el, i) => { el.innerHTML = tilePlan(b, i, colourCss); el.setAttribute('aria-label', tileName(t, i)); });
+        else box.innerHTML = html.join('');
+        const areas = walkAreas(b);
+        root.querySelector('[data-tiles-note]').textContent = areas === 1 ? 'A figure can walk everywhere.' : `It is in ${areas} parts that a figure cannot walk between.`;
+      }
+      [...box.children].forEach((el, i) => el.setAttribute('aria-pressed', String(i === picked)));
+      root.querySelector('[data-act="tileTurn"]').disabled = picked < 0;
+    }
+    const tileName = (t, i) => `Tile ${(i % t.w) + 1} across, ${Math.floor(i / t.w) + 1} from the back`;
+    function pressTile(i) {
+      const b = view.editor.get(); const t = tilesOf(b);
+      if (!t || !t.tiles[i]) return false;
+      const was = picked;
+      picked = was === i || was >= 0 ? -1 : i;
+      if (was >= 0 && was !== i) view.editor.setParts(swapTiles(b, was, i), 'tiles');
+      syncExtra();
+      view.tell(was === i ? 'Put back.' : was >= 0 ? `Changed over. ${view.el.querySelector('[data-tiles-note]').textContent}` : `${tileName(t, i)}, picked up. Press another to change them over, or turn it.`);
+      return true;
     }
     /** The steps for the model as it is: one shown at a time, where the dowels go first, then how it looks after. */
     function syncSteps(b, plan) {
@@ -516,7 +550,16 @@ registerModule(
         view.tell(`${b.name}${/board|dungeon/.test(act) ? '' : ', from big pieces'}: ${b.parts.length} parts. It is your own model now.`);
         return true;
       }
+      if (act.startsWith('tile:')) return pressTile(Number(act.slice(5)));
+      if (act === 'tileTurn') {
+        if (picked < 0) return false;
+        view.editor.setParts(turnTile(view.editor.get(), picked), 'tiles');
+        syncExtra();
+        view.tell(`Turned. ${view.el.querySelector('[data-tiles-note]').textContent}`);
+        return true;
+      }
       if (act.startsWith('tiles:')) {
+        picked = -1;
         // Pressing again to see another one takes the place of the last, if nobody changed it: a list of forty nearly alike is no use.
         const again = mixed && mixed.id === open && mixed.sig === sigOf(view.editor.get());
         const b = layoutBuild(mixTiles({ place: act.slice(6) }), again ? { id: open } : {});

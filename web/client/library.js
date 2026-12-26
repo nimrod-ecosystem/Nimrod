@@ -122,6 +122,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   music_box: ['visual'],   // round two of the jam, 2026-12-25: Peg Music Box
   switchboard: ['games'],   // game jam: Switchboard
   escape_room: ['games'],   // row 2.786: Escape room
+  brick_adventure: ['games'],   // row 2.803: Brick Adventure
   postcard_train: ['games'],   // row 2.767: Postcard Express
   sleeps: ['tools', 'people'],   // jam round two (2026-12-25): How Many Sleeps? (sleeps)
   quick_change: ['games'],   // game jam (2026-12-24): Quick change (quick_change)
@@ -130,8 +131,10 @@ export const MODULE_CATEGORIES = Object.freeze({
   paint_pots: ['games'],   // game jam: Smudge's Studio
   game_jam: ['games'],   // row 2.767: the game jam
   good_jar: ['people'],   // row 2.771: Good things jar
+  party_board: ['games', 'learning'],   // row 2.774: the party board game
   relay_run: ['games'],   // row 2.754: Relay Run
   kitchen_measures: ['tools'],   // second game jam (2026-12-24): Kitchen measures
+  recipe_book: ['tools'],   // row 2.807 (2026-12-25): the Recipe book
   progress: ['tracking'], calculator: ['tools'], reading_log: ['tracking'], scoreboard: ['tracking', 'games'],
   charts: ['tracking', 'visual'],   // (2026-10-07, row 2.62) what played, drawn: keeping track, and something to look at
   play_objects: ['tracking', 'visual'],   // (2026-10-07, row 2.62 step 4) the same, as a stack, a pie or posters in a room

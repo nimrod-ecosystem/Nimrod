@@ -357,6 +357,10 @@ async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preSt
         return { get: () => doc, set() {}, load: () => new Promise((r) => setTimeout(() => r(doc), 600)),
           subscribe: () => () => {}, flush: async () => {}, startPolling() {}, destroy() {} };
       };
+      // (2026-12-26) Waits for the thing itself, up to 5 s, not a fixed moment: on GitHub's slower machine the Songs turn had
+      // not come up after eight tries 40 ms apart, and every check after it was one turn behind. A thing that never comes
+      // still fails its check.
+      const until = async (cond, ms = 5000) => { for (const t0 = Date.now(); !cond() && Date.now() - t0 < ms;) await sleep(40); };
       async function songsLineup(favs, { seed = 21 } = {}) {
         doc.presets = [{ id: 'L1', type: 'lineup', name: 'Songs and pictures',
           settings: { entries: [{ id: 's', module: 'songs', often: 'often' }, { id: 'pics', module: 'pictures', often: 'often' }] } }];
@@ -381,8 +385,9 @@ async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preSt
         d.bus.subscribe('segment/done', (p) => heard.trace.push(`done:${p?.provider}:${p?.reason}`));
         d.bus.subscribe(PANEL_TITLE_TOPIC, (m) => heard.trace.push(`show:${m?.title}`));
         // Bring the Songs turn up (the first draw may have been either), then let the Music panel load and the list arrive.
-        for (let i = 0; i < 8 && curProv(h) !== 'songs'; i += 1) { timers.fireDue(); await sleep(40); }
+        await until(() => { if (curProv(h) === 'songs') return true; timers.fireDue(); return false; });
         await sleep(1300);
+        if (favs.length) await until(() => heard.shuffle > 0 && heard.now && (heard.now.playing || heard.now.reason));
         return { d, h, timers, stubS, said, heard };
       }
 
@@ -396,17 +401,17 @@ async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preSt
           s.heard.shuffle === 1 && s.stubS.loaded.includes(SONG) && s.heard.now?.playing === true,
           `shuffle=${s.heard.shuffle} loaded=${JSON.stringify(s.stubS.loaded)} now=${JSON.stringify(s.heard.now)}`);
         s.timers.fireDue();
-        await sleep(60);
+        await until(() => curProv(s.h) === 'pictures' && s.heard.now?.paused === true);
         check('*** its time up, the Lineup moves on and the song is PAUSED (no music behind the next turn) ***',
           curProv(s.h) === 'pictures' && s.heard.pause === 1 && s.heard.now?.paused === true,
           `${curProv(s.h)} pause=${s.heard.pause} now=${JSON.stringify(s.heard.now)}`);
         s.timers.fireDue();
-        await sleep(60);
+        await until(() => curProv(s.h) === 'songs' && s.heard.now?.playing === true && !s.heard.now?.paused);
         check('*** the next Songs turn RESUMES the paused song; it does not start a new shuffle ***',
           curProv(s.h) === 'songs' && s.heard.resume === 1 && s.heard.shuffle === 1 && s.heard.now?.playing === true && !s.heard.now?.paused,
           `${curProv(s.h)} resume=${s.heard.resume} shuffle=${s.heard.shuffle} trace=${s.heard.trace.join(' ')}`);
         s.d.bus.publish('music/stop');
-        await sleep(40);
+        await until(() => curProv(s.h) === 'pictures');
         check('*** Stop pressed during the turn: the music stops and the Lineup moves on ***',
           curProv(s.h) === 'pictures' && s.heard.now?.playing === false, `${curProv(s.h)} now=${JSON.stringify(s.heard.now)}`);
         check('nothing was said aloud for any of it', s.said.length === 0, JSON.stringify(s.said));
@@ -418,7 +423,7 @@ async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preSt
         check('*** no favourites: the Songs turn hands back without a sound and without trying ***',
           curProv(s.h) !== 'songs' || s.timers.pending() >= 1, curProv(s.h));
         s.timers.fireDue();
-        await sleep(60);
+        await until(() => curProv(s.h) === 'pictures');
         check('...and the Lineup has moved on; no shuffle was asked for and nothing was said',
           curProv(s.h) === 'pictures' && s.heard.shuffle === 0 && s.said.length === 0, `${curProv(s.h)} shuffle=${s.heard.shuffle} said=${JSON.stringify(s.said)}`);
         s.d.instance.destroy();
@@ -427,6 +432,7 @@ async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preSt
       {
         // A favourite that will not play here (a music file on a source this screen does not have).
         const s = await songsLineup([{ id: 'f1', name: 'Lost song', source: { kind: 'file', sourceId: 'nowhere', path: 'a.mp3' } }]);
+        await until(() => curProv(s.h) === 'pictures');
         check('*** favourites none of which will play: the turn hands back at once ***',
           curProv(s.h) === 'pictures' && s.heard.shuffle === 1, `${curProv(s.h)} shuffle=${s.heard.shuffle}`);
         const saidOnce = s.said.length;

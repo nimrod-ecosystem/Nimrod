@@ -309,6 +309,11 @@ try {
       for (const r of ['J', 'Q', 'K']) CARDS.push([{ rank: r, suit: s }, {}]);
     }
     CARDS.push([{ rank: 'joker' }, {}]);
+    // THE FLOORS ARE THE FONT'S TOO: they were measured in Windows' Segoe UI, and a computer without it draws other glyphs over
+    // other parts of the scene (GitHub's Linux: nimrod's pips 3.12, not 3.41). There, the 3:1 rule is checked and the pins are not.
+    const wide = (font) => { const c = document.createElement('canvas').getContext('2d'); c.font = `800 52px ${font}`; return c.measureText('10 JQK 8').width; };
+    const pinnedFont = wide("'Segoe UI', monospace") !== wide('monospace');
+    if (!pinnedFont) note('No Segoe UI on this computer: the 3:1 rule is checked, the pinned floors are not.');
     const t0 = performance.now();
     const report = [];
     const under3 = [];
@@ -346,7 +351,7 @@ try {
       if (w < 3) under3.push(d);
       const floor = SCENE_FLOORS[d];
       check(`${d}: the edge of a glyph over its scene, median on the worst card: corner index ${wi.med.toFixed(2)}:1 (${wi.at}), pips and big rank ${wm.med.toFixed(2)}:1 (${wm.at}); plain card ${plain.toFixed(2)}${w < 3 ? '. UNDER 3:1: its scenery starts off' : ''}`,
-        (w >= 2.9 || SCENERY_DEFAULT_OFF.includes(d)) && !!floor && wi.med >= floor[0] && wm.med >= floor[1],
+        (w >= 2.9 || SCENERY_DEFAULT_OFF.includes(d)) && !!floor && (!pinnedFont || (wi.med >= floor[0] && wm.med >= floor[1])),
         floor ? `pinned ${floor.join(' / ')}` : 'no floor pinned');
     }
     console.log('contrast at the glyph edge over the scene, both visions, 110px:\n' + report.join('\n'));
@@ -355,7 +360,7 @@ try {
     // HELD BOTH WAYS, with the same 0.10 of room a raster measure needs: every deck measured under 2.90 is on the list
     // (its scenery starts off), and every deck on the list measured under 3.10 (a deck that clearly passes now comes off).
     const unlisted = DECKS.filter((d) => Math.min(...measured[d]) < 2.9 && !SCENERY_DEFAULT_OFF.includes(d));
-    const passing = SCENERY_DEFAULT_OFF.filter((d) => Math.min(...measured[d]) >= 3.1);
+    const passing = !pinnedFont ? [] : SCENERY_DEFAULT_OFF.filter((d) => Math.min(...measured[d]) >= 3.1);
     check(`*** every deck under 3:1 over its scene starts with its scenery off: measured under 3 here: ${under3.join(', ') || 'none'} (SCENERY_DEFAULT_OFF: ${SCENERY_DEFAULT_OFF.length}) ***`,
       unlisted.length === 0 && passing.length === 0, `under 2.90 and not listed: ${unlisted.join()}; listed but 3.10 or better: ${passing.join()}`);
     check('every deck has its floors pinned', DECKS.every((d) => Array.isArray(SCENE_FLOORS[d])), JSON.stringify(measured));

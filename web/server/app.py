@@ -14,6 +14,8 @@ import logging
 import os
 import random
 import re
+import secrets
+import sys
 import time
 from datetime import datetime, timedelta, timezone
 from collections import defaultdict, deque
@@ -38,7 +40,8 @@ from screen_access import SeeAccess, ask_seconds, lend_minutes, name_for, see_de
 # a call is only a call; bringing others in; how long a lend lasts; "always" for guardians (Mike, 2026-10-13/14)
 from screen_access import (ALWAYS_LABEL, LIST_FIELD as SCREEN_LIST_FIELD, MAX_LEND_MIN, may_bring_others, may_call,
                            may_check_in, may_intercom, perms_for, with_switches)
-from game_rooms import SWEEP_S as GAME_SWEEP_S, CallAsks, GameRooms
+from game_rooms import (GUEST_FRAMES_PER_S, GUEST_IDLE_S, MAX_GAME_BYTES, MAX_GUESTS, MAX_GUESTS_PER_ADDRESS,
+                        SWEEP_S as GAME_SWEEP_S, CallAsks, GameRooms)
 from push import PushHub, StreamTickets
 from grants import (DEFAULT_TTL_DAYS, GRANT_ROLES, MAX_TTL_DAYS, may_drive,
                     normalize_kind, normalize_role)
@@ -58,6 +61,7 @@ import notify_groups  # notifications step 3 (2026-11-30): named lists of the ac
 import webpush  # push step 2 (2026-12-11): notices to a phone or tablet while Nimrod is not open
 import turn_games  # a game that waits between two people, and
 import chats       # a conversation between them (row 2.717)
+import cards       # ...and a card in it (row 2.809)
 import handoffs   # work one AI, or a person, gives another, reached from anywhere (row 2.743)
 import relay_bell
 import team_room   # short posts between the site's owner and the AIs working on it (row 2.731)
@@ -2774,7 +2778,7 @@ def _game_relation(account: str, host_account: str, call_person: str | None) -> 
 
 
 _games = GameRooms(relation=_game_relation, may_person=lambda a, p: _may_drive(a, p),
-                   name_of=lambda a: _inviter_name(a))
+                   name_of=lambda a: _inviter_name(a), guest_door=lambda: _guest_door())
 
 
 async def _game_send(out) -> None:
@@ -2822,6 +2826,71 @@ async def game_socket(ws: WebSocket, t: str = ""):
     except Exception as exc:                   # a malformed frame ends this socket, never the room
         log.info("game socket ended: %s", exc)
     finally:
+        await _game_send(_games.dropped(ws))
+
+
+_guest_socks: dict[str, int] = {}              # address -> guest sockets open now
+
+
+def _guest_door(argv=None, prod=None) -> bool:
+    """*** SHUT UNLESS THE SERVER WAS STARTED WITH LIMITS ON WHAT A SOCKET MAY HOLD (render.yaml, --ws-max-size and --ws-max-queue). ***
+    Without them uvicorn keeps up to 32 messages of 16 MB for each socket before any code here sees one, and a few strangers' sockets
+    would fill a 512 MB server."""
+    argv = sys.argv if argv is None else argv
+    if not (_PROD if prod is None else prod):
+        return True
+
+    def given(flag, most):
+        v = next((a.split("=", 1)[1] if "=" in a else (argv[i + 1:] + [""])[0] for i, a in enumerate(argv) if a.split("=")[0] == flag), "")
+        return v.isdigit() and 1 <= int(v) <= most
+    return given("--ws-max-size", 128 * 1024) and given("--ws-max-queue", 1)
+
+
+@app.get("/api/game/guest")
+def game_guest_open():
+    """Whether a phone with no account may join here at all, so the page can ask it to sign in instead of waiting at a shut door."""
+    return {"open": _guest_door()}
+
+
+@app.websocket("/api/game/guest")
+async def game_guest_socket(ws: WebSocket):
+    """A PHONE WITH NO ACCOUNT, as a controller for one game (game_rooms.py, "A guest's phone"). It reads no cookie and no ticket, so
+    it is nobody here: the account below is made up for this socket and is in no table. All it can reach is `_games.handle`, with
+    `guest` set. The address is whatever the proxy passed on and can be made up, so MAX_GUESTS holds without it."""
+    addr = ws.client.host if ws.client else "?"
+    if not _guest_door() or sum(_guest_socks.values()) >= MAX_GUESTS or _guest_socks.get(addr, 0) >= MAX_GUESTS_PER_ADDRESS:
+        await ws.close(code=4429)
+        return
+    _guest_socks[addr] = _guest_socks.get(addr, 0) + 1
+    who, idle = f"guest:{secrets.token_urlsafe(12)}", time.monotonic()
+    second, frames = idle, 0
+    try:
+        await ws.accept()
+        while True:
+            try:
+                raw = await asyncio.wait_for(ws.receive_text(), timeout=GAME_SWEEP_S)
+            except asyncio.TimeoutError:
+                await _game_send(_games.sweep())
+            else:
+                if time.monotonic() - second >= 1:
+                    second, frames = time.monotonic(), 0
+                frames += 1
+                if len(raw) > MAX_GAME_BYTES or frames > GUEST_FRAMES_PER_S:      # no page of ours does either
+                    break
+                await _game_send(_games.handle(ws, who, raw, guest=addr))
+            if _games.in_room(ws):
+                idle = time.monotonic()
+            elif time.monotonic() - idle > GUEST_IDLE_S:
+                break
+        await ws.close(code=1000)
+    except WebSocketDisconnect:
+        pass
+    except Exception as exc:
+        log.info("guest game socket ended: %s", type(exc).__name__)
+    finally:
+        _guest_socks[addr] -= 1
+        if _guest_socks[addr] <= 0:
+            _guest_socks.pop(addr, None)
         await _game_send(_games.dropped(ws))
 
 
@@ -3454,6 +3523,7 @@ def end_turn_game(person_id: str, gid: str, background: BackgroundTasks, user: s
 
 class ChatPost(BaseModel):
     text: str = ""
+    card: dict | None = None        # a card instead of typed words (cards.py)
 
 
 class ChatSeen(BaseModel):
@@ -3464,6 +3534,11 @@ def _chat_seen(user: str, me: str) -> tuple[dict, int]:
     got = store.get_state(user, person_scope(me), chats.SEEN_KEY)
     d = got.get("data") if isinstance(got.get("data"), dict) else {}
     return {k: v for k, v in d.items() if isinstance(v, int)}, got.get("version", 0)
+
+
+def _word_level(account: str, person_id: str) -> str:
+    """Which words this person takes: their own row, the one the word games read."""
+    return cards.level_of(store.get_state(account, person_scope(person_id), notes.PERSON_ROW_KEY).get("data"))
 
 
 def _chats_path(person_id: str) -> str:
@@ -3524,24 +3599,30 @@ def read_chat(person_id: str, other: str, before: int | None = None, limit: int 
 
 @app.post("/api/people/{person_id}/chats/{other}")
 def write_chat(person_id: str, other: str, body: ChatPost, user: str = Depends(current_user)):
-    """Send one message. Who wrote it is this login's word, never the page's."""
+    """Send one message, or a card. Who wrote it is this login's word, never the page's."""
     why = _two_people_me(user, person_id)
     if why:
         raise HTTPException(status_code=409, detail=why)
     other, p = _pick_partner(_partners(user, person_id), other, user=user, me=person_id)
     if not _reaches(user, p["account"], p["link"]):
         raise HTTPException(status_code=403, detail=MESSAGES_OFF)
+    card = None
     try:
-        text = chats.clean_text(body.text)
+        if body.card is None:
+            text = chats.clean_text(body.text)
+        else:
+            card = cards.clean(body.card)
+            cards.check_words(card, cards.strictest(_word_level(user, person_id), _word_level(p["account"], other)))
+            text = cards.words(card)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    _storage_line_content("a message", {"text": text})
+    _storage_line_content("a message", {"text": text, **({"card": card} if card else {})})
     if not _chat_limit.hit(f"{user}|{chats.conversation(person_id, other)}"):
         raise HTTPException(status_code=429, detail="That is a lot of messages in a minute. Wait a moment.")
     known_as = (_partners(p["account"], other).get(person_id) or {}).get("name") or _inviter_name(user) or notes.SOMEONE
-    adding = _event_size(user, person_scope(person_id), "chat", "chat", {"text": text, "names": [known_as, p["name"]]}, user, "human")
+    adding = _event_size(user, person_scope(person_id), "chat", "chat", {"text": text, "names": [known_as, p["name"]], **({"card": card} if card else {})}, user, "human")
     _room_for(user, adding, "message")
-    row = store.chat_add(chats.conversation(person_id, other), (user, person_id, known_as), (p["account"], other, p["name"]), text)
+    row = store.chat_add(chats.conversation(person_id, other), (user, person_id, known_as), (p["account"], other, p["name"]), text, card=card)
     _usage.added(user, adding)
     _push.publish(user, _chats_path(person_id))
     _push.publish(p["account"], _chats_path(other))

@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A module as a thing in a room</title>
+<link rel="stylesheet" href="../modules.css">
+<style>body{font:14px/1.5 system-ui;margin:1rem}.pass{color:#1a7f37}.fail{color:#b42318;font-weight:700}h2{font-size:1rem;margin:1rem 0 .3rem}
+.box{position:relative;width:960px;height:540px;margin:.5rem 0;overflow:hidden}.phone{width:360px;height:640px}</style>
+</head>
+<body>
+<h1>A module as a thing in a room</h1><p id="summary">running</p><div id="results"></div><div id="host"></div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { mountModule, registerModule } from '../module.js';
+import { applyTheme } from '../theme.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { FURNITURE, FURNITURE_GROUPS, HOLDING_PIECES } from '../room_parts.js';
+import { presetRecipe } from '../room_presets.js';
+import { mountRoomScene, normalizeRole, applyRoomOptions, OBJECT_DEFAULTS } from '../room_scene.js';
+import { THINGS, heldBy, asThing, thingKey, holdsField, createRoomThings } from '../room_things.js';
+import { pieceFields, pieceValues, withPieceEdit } from '../room_edits.js';
+import { createArrangement } from '../arrangement.js';
+import { MIXES, mixForWeather, sceneFor } from '../nature_sounds.js';
+import { indoorScene } from '../indoor_scenes.js';
+import { createNaturePlayer } from '../nature_player.js';
+import { notesFor } from '../modules/fridge_magnets.js';
+import '../modules/room.js';
+import '../modules/music_box.js';
+import '../modules/indoor_weather.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(f, ms = 4000) { const end = performance.now() + ms; while (performance.now() < end) { if (f()) return true; await sleep(20); } return false; }
+function rowsStore() {
+  const rows = {};
+  const make = (key) => {
+    rows[key] ??= { data: {}, subs: new Set() };
+    const r = rows[key];
+    return { load: async () => r.data, get: () => structuredClone(r.data), set(p) { r.data = { ...r.data, ...p }; for (const f of [...r.subs]) f(structuredClone(r.data)); },
+      subscribe(f) { r.subs.add(f); f(structuredClone(r.data)); return () => r.subs.delete(f); }, answered: async () => true, flush: async () => {}, startPolling() {}, destroy() {} };
+  };
+  return { rows, make };
+}
+const box = (cls = '') => { const b = document.createElement('div'); b.className = `box ${cls}`; document.getElementById('host').append(b); applyTheme(b, 'default'); return b; };
+
+// A module of the suite's own: what a room must do for ANY module.
+const seen = { made: 0, gone: 0, hide: 0, show: 0, ctx: null, box: null };
+registerModule({ type: 'thing_probe', title: 'Probe', core: 'new', settings: [{ key: 'how', label: 'How', kind: 'choice', default: 'a', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] }] }, (ctx) => ({
+  init() { seen.made++; seen.ctx = ctx; seen.box = ctx.mount; ctx.mount.innerHTML = '<button data-one>One</button><button data-two>Two</button>'; ctx.mount.addEventListener('click', (e) => { seen.last = e.target.textContent; }); },
+  onHide() { seen.hide++; }, onShow() { seen.show++; }, destroy() { seen.gone++; },
+}));
+
+try {
+  section('which piece holds what');
+  check('a piece may hold a module of its own, or one it is given', heldBy({}, { holds: 'music_box' }) === 'music_box' && heldBy({ holds: 'clock' }, { holds: 'music_box' }) === 'clock');
+  check('an empty choice is nothing; so is a role it has already', heldBy({ holds: '' }, { holds: 'music_box' }) === null && heldBy({ role: 'button' }, { holds: 'music_box' }) === null);
+  check('*** never a room or a dashboard (it could hold itself), nor a name that is not a module\'s ***', ['room', 'view', 'director', '../x', 'A B', 5].every((h) => heldBy({ holds: h }) === null));
+  check('every piece that opens is drawn, holds a module, and is on the piece list', HOLDING_PIECES.every((id) => FURNITURE[id].svg && THINGS[FURNITURE[id].holds]) && FURNITURE_GROUPS.some(([, l]) => l === HOLDING_PIECES));
+  const role = normalizeRole(asThing({ id: 'm', kind: 'furniture', part: 'musicBox' }, 'music_box', FURNITURE.musicBox));
+  check('a thing is a display, named, that does not grow the furniture', role.role === 'display' && role.thing === 'music_box' && role.label === 'Music box' && role.grow === false && role.zoom > 1, J(role));
+  check('a saved row\'s name is safe and never too long', /^[A-Za-z0-9_-]{1,64}$/.test(thingKey('a b/c', 'x'.repeat(90), 'music_box')) && thingKey('r', 'a', 'x') !== thingKey('r', 'b', 'x')
+    && thingKey('r', 'y'.repeat(80), 'x') !== thingKey('r', `${'y'.repeat(79)}z`, 'x'));
+
+  section('any module, in any piece');
+  {
+    const host = box(); const bus = createBus(); const { make, rows } = rowsStore(); let scene = null;
+    const things = createRoomThings({ owner: 't', mount: async ({ key, type, thing }, el) => { const state = make(key); const instance = mountModule(type, { mount: el, bus, state, personId: null, instanceId: key, thing }); instance.init(); return { instance, state }; } });
+    const recipe = { shell: 'flat', items: [{ id: 'cab', kind: 'furniture', part: 'cabinet', x: 50, y: 85, holds: 'thing_probe' }, { id: 'sofa', kind: 'furniture', part: 'sofa', x: 20, y: 90 }] };
+    scene = mountRoomScene(host, recipe, { bus, reducedMotion: true, liftReturnMs: 0, onBuilt: (a) => things.sync(a), onLift: (e) => things.lift(e) });
+    check('it is a stop for a switch, and is not mounted before anybody presses it', scene.scanTargets().some((b) => b.dataset.id === 'cab') && seen.made === 0);
+    check('its place is not offered to other panels', !scene.slots().has('cab') && scene.things().get('cab').type === 'thing_probe');
+    scene.press('cab'); await until(() => seen.made);
+    check('*** one press, and you are in the module ***', seen.made === 1 && scene.lifted() === 'cab' && host.querySelector('.rs-lift').contains(seen.box) && getComputedStyle(seen.box).visibility === 'visible' && seen.box.getBoundingClientRect().width > 300);
+    check('it knows it is open', seen.ctx.thing.open() === true);
+    const t = scene.scanTargets();
+    check('*** one switch: "Put it back" first, then every button in the module ***', t.length === 3 && t[0].textContent === 'Put it back' && t[2].hasAttribute('data-two'));
+    scene.focusNext(); scene.focusNext(); scene.focusNext(); scene.select();
+    check('...and select presses it', seen.last === 'Two');
+    scene.back();
+    check('*** put back, it goes on: still mounted, out of sight ***', seen.gone === 0 && !host.querySelector('.rs-lift') && seen.box.isConnected && getComputedStyle(seen.box).visibility === 'hidden' && seen.ctx.thing.open() === false);
+    seen.ctx.thing.now({ on: true, note: 'playing' });
+    check('the picture says what it is doing', host.querySelector('.rs-chip[data-chip-for="cab"]').textContent.endsWith(': playing') && host.querySelector('.rs-item[data-id="cab"]').hasAttribute('data-thing-on') && /playing/.test(host.querySelector('.rs-obj[data-id="cab"]').getAttribute('aria-label')));
+    scene.setOptions({ zoom: 1.2 });
+    check('*** the room drawn again: the same module, in its new piece, and the picture still says it ***', seen.made === 1 && seen.gone === 0 && host.contains(seen.box) && host.querySelector('.rs-chip[data-chip-for="cab"]').textContent.endsWith(': playing'));
+    const r = things.rows('cab'); r.set({ 'thing.how': 'b', x: 5 });
+    check('its own settings are offered with the piece, and saved in its own row', r.fields[0].key === 'thing.how' && r.values()['thing.how'] === 'b' && J(rows[thingKey('t', 'cab', 'thing_probe')].data) === J({ how: 'b' }));
+    things.hide(true); things.hide(true); check('off the screen, it is told once', seen.hide === 1); things.hide(false);
+    scene.setObjectOpens('cab', 'another'); check('a piece made a door holds nothing', seen.gone === 1 && !things.get('cab'));
+    scene.setObjectOpens('cab', null); scene.press('cab'); await until(() => seen.made === 2); check('...and holds it again after', seen.made === 2);
+    scene.setRecipe({ ...recipe, items: [recipe.items[1]] }); check('a piece taken out takes its module with it', seen.gone === 2 && things.ids().length === 0);
+    scene.setRecipe({ ...recipe, items: [{ ...recipe.items[0], holds: 'no_such_module' }] }); scene.press('cab'); await sleep(30);
+    check('a module that is not here says so, and there is a way back', /could not be opened/.test(host.querySelector('.rs-lift').textContent) && scene.back());
+    things.destroy(); scene.destroy();
+  }
+
+  section('the room editor');
+  {
+    const cab = { id: 'c', kind: 'furniture', part: 'cabinet', x: 50, y: 80 }, mb = { id: 'm', kind: 'furniture', part: 'musicBox', x: 50, y: 80 }, r = { shell: 'flat', items: [cab, mb] };
+    check('every piece has "What it holds"; a cat does not', pieceFields(cab).at(-1).key === 'holds' && !pieceFields({ kind: 'cat', x: 1, y: 1 }).some((f) => f.key === 'holds') && holdsField().options.length === Object.keys(THINGS).length + 1);
+    check('it shows what is in it now', pieceValues(cab).holds === '' && pieceValues(mb).holds === 'music_box');
+    const a = withPieceEdit(r, 'c', { holds: 'weather' }), b = withPieceEdit(a, 'c', { holds: '' }), c = withPieceEdit(r, 'm', { holds: '' }), d = withPieceEdit(c, 'm', { holds: 'music_box' });
+    check('put in, taken out, and back to what the piece came with', a.items[0].holds === 'weather' && !('holds' in b.items[0]) && c.items[1].holds === '' && !('holds' in d.items[1]));
+  }
+
+  section('the window');
+  {
+    const w = (opts, it = {}) => applyRoomOptions({ items: [{ id: 'w', kind: 'furniture', part: 'window', x: 50, y: 30, ...it }] }, opts).items[0];
+    check('it opens the weather report, as before', w(OBJECT_DEFAULTS).action === 'module.open');
+    check('*** or the weather sounds, and still shows the weather in its pane ***', w({ ...OBJECT_DEFAULTS, windowPress: 'sounds' }).thing === 'indoor_weather' && w({ ...OBJECT_DEFAULTS, windowPress: 'sounds' }).panes[3] === 'weather');
+    check('a window given a module of its own keeps it', w(OBJECT_DEFAULTS, { holds: 'music_box' }).thing === 'music_box');
+  }
+
+  section('the kitchen, as the Room panel shows it');
+  {
+    const host = box(); const { rows, make } = rowsStore(); const fake = createFakeAudioContext(); const bus = createBus();
+    make('rm').set({ preset: 'kitchen', motion: 'still' });
+    const inst = mountModule('room', { mount: host, bus, state: make('rm'), makeState: make, personId: null, instanceId: 'rm', makeAudioContext: () => fake });
+    inst.init(); const scene = inst.impl.__scene(), things = inst.impl.__things();
+    check('it holds four things', J([...scene.things().values()].map((t) => t.type).sort()) === J(['fridge_magnets', 'good_jar', 'indoor_weather', 'music_box']));
+    await until(() => things.get('fridge')?.rec && things.get('jar')?.rec);
+    check('the fridge and the jar are there from the start; the others wait for a press', things.get('fridge').rec && things.get('jar').rec && !things.get('musicbox').rec && !things.get('sounds').rec);
+    scene.press('musicbox'); await until(() => things.get('musicbox').rec);
+    const mb = things.get('musicbox').rec.instance.impl, lift = () => host.querySelector('.rs-lift');
+    await sleep(60);
+    check('the music box opens at a size to use', lift().querySelector('.mb-stage').clientHeight > 100 && lift().getBoundingClientRect().height <= 540 * 0.93, `${lift().querySelector('.mb-stage').clientHeight}`);
+    lift().querySelector('[data-act="play"]').click(); check('it plays', mb.__probe().running); scene.back();
+    check('*** and goes on playing in the room ***', mb.__probe().running && /playing/i.test(host.querySelector('[data-chip-for="musicbox"]').textContent), host.querySelector('[data-chip-for="musicbox"]').textContent);
+    scene.press('sounds'); await until(() => things.get('sounds').rec); lift().querySelector('[data-act="mix:beach"]').click(); scene.back();
+    check('*** with the waves at the same time ***', mb.__probe().running && things.get('sounds').rec.instance.impl.__probe().playing && /waves/i.test(host.querySelector('[data-chip-for="sounds"]').textContent));
+    inst.onHide(); check('off the screen, both are quiet', !mb.__probe().running && Object.keys(things.get('sounds').rec.instance.impl.__probe().levels).length === 0); inst.onShow();
+    check('*** nothing a thing keeps is in the room\'s own row ***', J(Object.keys(rows.rm.data).sort()) === J(['motion', 'preset']) && rows['rm-sounds--indoor_weather'].data.mix.waves === 3, J(rows.rm.data));
+    const edit = inst.impl.editTargets().find((t) => t.id === 'musicbox');
+    check('in edit mode the piece has the music box\'s settings', edit.fields.some((f) => f.key === 'thing.drum') && edit.fields.some((f) => f.key === 'labels'));
+    inst.destroy(); check('closing the room leaves nothing', host.innerHTML === '');
+  }
+
+  section('on a dashboard');
+  {
+    const root = box(); const el = (c) => { const d = document.createElement('div'); d.className = c; d.style.cssText = 'position:absolute;inset:0'; root.append(d); return d; };
+    const made = []; const gone = [];
+    let doc = { kiosk: { layout: { preset: 'full', slots: [null] } } };
+    const { make } = rowsStore(); const bus = createBus(); const store = new Map();
+    const arr = createArrangement({ bus, user: 'u', embedded: false, kioskEl: root, stageEl: el('k-stage'), mirrorEl: el('k-mirror'), clockEl: el('k-clock'), ambientEl: el('k-ambient'),
+      storage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
+      settings: { get: () => doc, set: (p) => { doc = { ...doc, ...p }; } }, profileId: () => 'p1',
+      runtime: () => ({ router: { focused: () => null, setFocus() {}, focusNext() {}, reachable: () => [] } }), health: () => ({ forget() {} }), renderMods() {}, watchRec: (r) => r,
+      mountInstance: async (def, h) => { made.push(def); const state = make(def.id); const instance = mountModule(def.type, { mount: h, bus, state, personId: null, instanceId: def.id, thing: def.thing, makeAudioContext: createFakeAudioContext }); instance.init(); return { ...def, el: h, instance, state, events: { destroy() {} } }; },
+      destroyRec: (rec) => { if (rec) { gone.push(rec.id); rec.instance.destroy(); } } });
+    arr.setProfile({ id: 'p1', name: 'P', modules: [] });
+    arr.resolve({ preset: 'full', slots: [null], scene: { kind: 'room', preset: 'kitchen' }, placed: [] });
+    arr.partition(); await arr.mountOverlays(); await arr.mountLayout();
+    await until(() => made.length >= 2);
+    check('a dashboard\'s room mounts its things too, each with a row of its own', made.some((d) => d.id === 'room-fridge--fridge_magnets') && made.every((d) => d.thing), J(made.map((d) => d.id)));
+    arr.roomScene().press('musicbox'); await until(() => made.some((d) => d.type === 'music_box'));
+    check('...and opens the music box at a press', arr.roomScene().lifted() === 'musicbox' && !!root.querySelector('.rs-lift .mb'));
+    arr.destroy(); check('closing the dashboard closes them', J([...gone].sort()) === J(made.map((d) => d.id).sort()), J(gone));
+  }
+
+  section('a music box handed to a puzzle');
+  {
+    const host = box(); const told = []; const saved = rowsStore(); const state = saved.make('g');
+    const inst = mountModule('music_box', { mount: host, bus: createBus(), state, personId: null, instanceId: 'g', makeAudioContext: createFakeAudioContext,
+      given: { name: 'The old box', pegs: ['0:0', '1:2', '9:9', 'x'], steps: 4, onPegs: (p) => told.push(p) } });
+    inst.init(); const p = () => inst.impl.__probe(), q = (a) => host.querySelector(`[data-act="${a}"]`);
+    check('it opens with the pegs it was given, and only the ones that fit', J(p().pegs.given) === J(['0:0', '1:2']) && p().steps === 4 && host.querySelector('.mb-name').textContent === 'The old box');
+    q('peg').click(); check('*** one press changes the note at the comb, and the puzzle hears it, with every peg as it is now ***', told.length === 1 && J([...told[0].pegs].sort()) === J(['0:1', '1:2']) && told[0].steps === 4, J(told));
+    q('drum').click(); q('peg').click(); check('one press turns it on by one note', J([...told[1].pegs].sort()) === J(['0:1', '1:3']), J(told));
+    for (let i = 0; i < 5; i++) q('peg').click();
+    check('past the top note there is none', J(told.at(-1).pegs) === J(['0:1']), J(told.at(-1)));
+    q('clear').click(); check('it can be put as it was', J([...told.at(-1).pegs].sort()) === J(['0:0', '1:2']) && q('clear').hidden);
+    check('*** nothing about it is saved ***', J(saved.rows.g.data) === '{}', J(saved.rows.g.data));
+    inst.destroy();
+  }
+
+  section('the weather outside, as sounds');
+  {
+    check('rain, thunder, snow, a warm night, a fine day', mixForWeather({ code: 61 }).rain === 1 && mixForWeather({ code: 95 }).rain === 3 && mixForWeather({ code: 73 }).fire === 1
+      && mixForWeather({ code: 0, isDay: false, tempC: 20 }).crickets === 2 && mixForWeather({ code: 1, isDay: true, tempC: 15 }).birds === 2);
+    check('never silent, and nothing when the weather is not known', !!mixForWeather({ code: 0, isDay: true, tempC: -5 }).wind && mixForWeather({}) === null && mixForWeather(null) === null);
+    check('*** a picture shows every sound that is on ***', Object.values(MIXES).every(({ mix }) => { const s = sceneFor(mix); return s === 'window' || Object.keys(mix).every((k) => indoorScene(s, mix).includes(`data-see="${k}"`)); }));
+    check('a beach for the beach, a campfire for the campfire, the woods for the woods', sceneFor(MIXES.beach.mix) === 'beach' && sceneFor(MIXES.camp.mix) === 'camp' && sceneFor(MIXES.woods.mix) === 'woods' && sceneFor(MIXES.cozy.mix) === 'window');
+    const host = box(); const bus = createBus(); const { make, rows } = rowsStore();
+    const inst = mountModule('indoor_weather', { mount: host, bus, state: make('w'), personId: null, instanceId: 'w', makeAudioContext: createFakeAudioContext }); inst.init();
+    const p = () => inst.impl.__probe(), q = (a) => host.querySelector(`[data-act="${a}"]`);
+    q('mix:beach').click(); q('outside').click();
+    check('asked to match with no weather here, it says so and plays the last mix picked', /no weather here/.test(host.querySelector('[data-sky]').textContent) && p().mix.waves === 3);
+    bus.publish('weather/now', { code: 63, isDay: true, tempC: 9, windKmh: 5, words: 'Rain' });
+    check('*** the weather arrives, and it is rain ***', p().mix.rain === 2 && p().mix.waves === 0 && p().levels.rain > 0 && rows.w.data.mix.waves === 3, J(p()));
+    bus.publish('weather/now', { code: 63, stale: true }); check('old weather is not the weather', p().mix.waves === 3);
+    bus.publish('weather/now', { code: 0, isDay: true, tempC: 20 }); q('snd:crickets').click();
+    check('*** "it\'s not raining out, but I would like to hear" something else: one press, and it is theirs ***', p().cfg.follow === 'mine' && rows.w.data.follow === 'mine' && rows.w.data.mix.crickets === 1);
+    inst.destroy();
+    {
+      const h2 = box(), store2 = rowsStore(), urls = [], b2 = createBus(); let heard = 0; b2.subscribe('weather/now', () => { heard++; });
+      const place = { name: 'Springfield', lat: 40.1, lon: -80.2 };
+      const w2 = mountModule('indoor_weather', { mount: h2, bus: b2, state: store2.make('w2'), personId: null, instanceId: 'w2', makeAudioContext: createFakeAudioContext,
+        myPlace: { get: () => place, offer: () => false, want() {}, subscribe: () => () => {} }, fetch: async (u) => { urls.push(String(u)); return new Promise(() => {}); } });
+      w2.init(); await sleep(50); check('with nothing to match, it asks nobody for the weather', urls.length === 0);
+      h2.querySelector('[data-act="outside"]').click(); await sleep(400);
+      check('no panel here: it says the weather has not come, and goes on with the last mix', /not come yet/.test(h2.querySelector('[data-sky]').textContent) && heard === 0);
+      w2.destroy();
+    }
+    const pl = createNaturePlayer({ makeAudioContext: createFakeAudioContext }); pl.play('camp'); check('a game can have a mix with no panel', pl.state().loops === 3); pl.pause(); check('...and stop it', pl.state().loops === 0 && !pl.state().playing); pl.destroy();
+  }
+
+  section('reminders on the fridge');
+  {
+    const now = new Date(2026, 11, 25, 9); const text = '- [ ] Call the plumber 📅 2026-12-24\n- [ ] Buy milk 📅 2026-12-25\n- [ ] Paint the shed\n- [x] Post the cards 📅 2026-12-20\n';
+    check('what is due today or late, late first', J(notesFor(text, 'due', now)) === J([{ text: 'Call the plumber', late: true }, { text: 'Buy milk', late: false }]), J(notesFor(text, 'due', now)));
+    check('or all of it, or none', notesFor(text, 'all', now).length === 3 && notesFor(text, 'no', now).length === 0);
+    const host = box(), said = []; const { make } = rowsStore();
+    const inst = mountModule('fridge_magnets', { mount: host, bus: createBus(), state: make('f'), personId: null, instanceId: 'f', now: () => +now, readTodo: async () => ({ state: 'ok', text }), thing: { open: () => false, now: (s) => said.push(s) } });
+    inst.init(); await until(() => host.querySelector('.fm-note'));
+    check('*** they hang on the door ***', host.querySelectorAll('.fm-note').length === 2 && /Late: Call/.test(host.querySelector('.fm-note').textContent));
+    check('the picture in the room is told how many, and not what they say', said.at(-1).count === 2 && !/plumber/.test(J(said)));
+    inst.destroy();
+  }
+} catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+</script>
+</body>
+</html>

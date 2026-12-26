@@ -8,7 +8,7 @@
 // there shows here. YouTube, Spotify and Internet Archive links, by the same `parseSource` the panel's form uses; a folder
 // song is added in a Music panel (it needs that screen's connected folders).
 
-import { watchFavourites, normalizeFavourite, parseSource, describeSource, MAX_NAME } from './music_favourites.js';
+import { watchFavourites, normalizeFavourite, parseSource, describeSource, addedWords, MAX_NAME } from './music_favourites.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -60,12 +60,13 @@ export function mountMusicCard(host, { makePersonState = null, personId = null, 
     if (!e.target?.matches?.('[data-music-add]') || !fav) return;
     e.preventDefault();
     const name = String(host.querySelector('[data-music-name]')?.value || '').trim();
-    const source = parseSource(String(host.querySelector('[data-music-link]')?.value || '').trim());
+    const pasted = String(host.querySelector('[data-music-link]')?.value || '').trim();
+    const source = parseSource(pasted);
     if (!source) { note = 'That link is not a YouTube, Spotify or Internet Archive address this can play.'; render(); return; }
     const f = normalizeFavourite({ name, source });
     if (!f) { note = 'It needs a name to say.'; render(); return; }
     if (fav.list().some((x) => x.name.toLowerCase() === f.name.toLowerCase())) { note = `“${f.name}” is already on the list.`; render(); return; }
-    note = `Added “${f.name}”.`;
+    note = addedWords(f.name, f.source, pasted);
     fav.set([...fav.list(), f]);
   };
   host.addEventListener('click', onClick);

@@ -45,6 +45,7 @@
 // THE SCORE is bricks sorted this game, on the score contract (`../score_source.js`). EACH TRAY SORTED PAYS `trayPoints`
 // Play points (1 by default: a tray is sorted by presses, and a game nobody presses comes to rest).
 
+import { reducedMotionOf } from '../game_kit.js';
 import { keepStats } from '../kept_stats.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { registerModule } from '../module.js';
@@ -57,7 +58,7 @@ import { SYSTEM_TOPICS } from '../actions.js';
 import { SHELL_STATE } from '../shell_verbs.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 import {
-  autostartFields, attractFields, shouldAutostart, panelAlone, createPlayWatch, demoLimitMs, demoReturnMs,
+  autostartFields, attractFields, startOrWait, createPlayWatch, demoLimitMs, demoReturnMs,
   ATTRACT_DEFAULTS, START_VOICE, START_LINES, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
 import { gameAgentFor, askAgent } from '../game_agent.js';
@@ -242,10 +243,7 @@ registerModule(
     const { mount, bus, state } = ctx;
     const audio = ctx.audio || null;
     const rand = ctx.rand || Math.random;
-    const reducedMotion = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const reducedMotion = reducedMotionOf(ctx);
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
 
@@ -748,9 +746,11 @@ registerModule(
         });
         bus.subscribe(`${GAME}/attract`, () => toStartScreen());
 
-        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) {
+        startOrWait(ctx, { fallback: DEFAULTS.autostart, waiting: () => !dead && !started, wait: toStartScreen, start: (late) => {
+          // Late: the demo's game is put away for a new one, resting until a press, as if it had opened so.
+          if (late) { clearRest(); stopTimers(); demo = false; agent = null; fresh(); }
           started = true; render();
-        } else toStartScreen();
+        } });
       },
       onResize() { render(); },
       onHide() {

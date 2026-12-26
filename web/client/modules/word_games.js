@@ -78,6 +78,7 @@
 // ladder (`deal`, `onResult`). The same questions are asked inside Quiz mix through `WORD_ADAPTERS`,
 // built from the same pure pieces the engine uses (`askLineOf`, `judgeWord`, ...), not a copy of them.
 
+import { reducedMotionOf } from '../game_kit.js';
 import { registerModule } from '../module.js';
 import { createPointsLedger } from '../points.js';
 import { symbolSvg } from '../aac_symbols.js';
@@ -88,7 +89,7 @@ import {
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder } from '../adaptive_play.js';
 import { ensureQuizStyle, afterAnswerHtml, verdictLine } from '../quiz_view.js';
 import {
-  createPlayWatch, autostartFields, START_VOICE, shouldAutostart, panelAlone, ensureStartStyle, startOverlayHtml,
+  createPlayWatch, autostartFields, START_VOICE, startOrWait, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
 import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
@@ -1050,11 +1051,7 @@ registerModule(
     let ledger = null;
     let lastSpeech = null;
     let dead = false;
-    const reducedMotion = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; }
-      catch { return false; }
-    };
+    const reducedMotion = reducedMotionOf(ctx);
 
     // When a said line has finished (row 2.66: the wait after an answer follows the voice).
     const speech = createSpeechWatch({ output: () => ctx.output });
@@ -1354,8 +1351,8 @@ registerModule(
         let opened = false;
         const open = () => {
           opened = true;
-          if (shouldAutostart(cfg, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) begin();
-          else { plays.pause(); reannounce(); render(); }
+          startOrWait(ctx, { fallback: DEFAULTS.autostart, values: () => cfg, waiting: () => !dead && !begun,
+            start: () => begin(), wait: () => { plays.pause(); reannounce(); render(); } });
         };
         if (state?.subscribe) {
           state.subscribe((snap) => {

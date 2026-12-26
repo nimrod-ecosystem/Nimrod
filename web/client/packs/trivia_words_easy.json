@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Words trivia (easy)",
- "description": "50 easy questions about word meanings, origins, spelling, idioms, grammar. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "99 easy questions about word meanings, origins, spelling, idioms, grammar. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -29,7 +29,7 @@
    "ai_written": true
   },
   {
-   "question": "In the theatre, what do you wish a performer when you tell them to 'break a leg'?",
+   "question": "In the theater, what do you wish a performer when you tell them to 'break a leg'?",
    "answers": [
     "Good luck",
     "Good health",
@@ -914,6 +914,892 @@
    "source": {
     "url": "https://www.lingua.edu/commonly-misspelled-words",
     "title": "100 Commonly Misspelled Words in English [With Tricks]"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Kindergarten' is a German word. What does it literally mean?",
+   "answers": [
+    "First school",
+    "Children's garden",
+    "Little friends",
+    "Morning games"
+   ],
+   "correct": "Children's garden",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "'Kinder' means children and 'Garten' means garden. The German educator Friedrich Fröbel is credited with inventing kindergarten in the 19th century.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/kindergarten",
+    "title": "kindergarten, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Japanese word 'karaoke' joins two parts. The first means 'empty'. What does the second part, 'oke', stand for?",
+   "answers": [
+    "Stage",
+    "Voice",
+    "Microphone",
+    "Orchestra"
+   ],
+   "correct": "Orchestra",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Karaoke is literally an 'empty orchestra'. The music is recorded, so you can sing without having a band.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/karaoke",
+    "title": "karaoke, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which animal's name comes from Malay words meaning 'man of the forest'?",
+   "answers": [
+    "Pangolin",
+    "Chimpanzee",
+    "Cockatoo",
+    "Orangutan"
+   ],
+   "correct": "Orangutan",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "In Malay, 'orang' means person and 'hutan' means forest. The name suits an ape that spends most of its life in the trees.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/orangutan",
+    "title": "orangutan, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name 'dandelion' comes from words meaning 'lion's tooth'. Which part of the plant is said to look like teeth?",
+   "answers": [
+    "The hollow stem",
+    "The jagged leaves",
+    "The yellow petals",
+    "The fluffy seeds"
+   ],
+   "correct": "The jagged leaves",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The leaves have sharply cut edges. The name came into English from the Old French 'dentdelion'.",
+   "source": {
+    "url": "https://www.ahdictionary.com/word/search.html?q=dandelion",
+    "title": "dandelion, American Heritage Dictionary"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "English took the word 'safari' from which African language?",
+   "answers": [
+    "Zulu",
+    "Swahili",
+    "Yoruba",
+    "Somali"
+   ],
+   "correct": "Swahili",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "English borrowed it in the late 1800s. Swahili had it from 'safar', an Arabic word for a journey.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/safari",
+    "title": "safari, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'goodbye' began as a squeezed-together version of which longer farewell?",
+   "answers": [
+    "Good be thy way",
+    "Go by the road",
+    "God be with ye",
+    "Good day to you"
+   ],
+   "correct": "God be with ye",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The shortened form dates from the 1570s, when it was written 'godbwye'.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/goodbye",
+    "title": "goodbye, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'astronaut' is built from two Greek words. What do they mean when put together?",
+   "answers": [
+    "Sky pilot",
+    "Star sailor",
+    "Moon walker",
+    "Night traveler"
+   ],
+   "correct": "Star sailor",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "'Astron' is Greek for star and 'nautes' is Greek for sailor. The same sailor is found in the Argonauts, who sailed on the ship Argo.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/astronaut",
+    "title": "astronaut, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Denim, the cloth used for blue jeans, takes its name from a town in which country?",
+   "answers": [
+    "Italy",
+    "Spain",
+    "France",
+    "Belgium"
+   ],
+   "correct": "France",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The town is Nîmes, known for a sturdy cloth called serge. 'Serge de Nîmes' was shortened to 'denim'.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/denim",
+    "title": "denim, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The tulip got its name because people thought the flower looked like which item of clothing?",
+   "answers": [
+    "A turban",
+    "A cloak",
+    "A glove",
+    "A slipper"
+   ],
+   "correct": "A turban",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The name traces back through Turkish to a Persian word for a turban. Tulips were being grown in Persia in the 10th century.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/tulip",
+    "title": "tulip, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'sauna' came into English from which language?",
+   "answers": [
+    "German",
+    "Icelandic",
+    "Finnish",
+    "Russian"
+   ],
+   "correct": "Finnish",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "In Finnish the word covers both the hot room and the steam bath itself. English borrowed it in the 1880s.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/sauna",
+    "title": "sauna, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'emoji' has nothing to do with the English word 'emotion'. What do its Japanese parts mean?",
+   "answers": [
+    "Smile and face",
+    "Small and message",
+    "Quick and drawing",
+    "Picture and character"
+   ],
+   "correct": "Picture and character",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "In Japanese, 'e' is a picture and 'moji' is a written character. The likeness to 'emotion' and 'emoticon' is pure coincidence.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Emoji",
+    "title": "Emoji, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was the language Esperanto, published in 1887, created to do?",
+   "answers": [
+    "Bring spoken Latin back to life",
+    "Let sailors signal between ships",
+    "Help people of different nations talk",
+    "Send secret messages in wartime"
+   ],
+   "correct": "Help people of different nations talk",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Its inventor, an eye doctor named Zamenhof, was born in a city of many languages. He believed that much of the distrust between its peoples came from not sharing a language.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/esperanto.htm",
+    "title": "Esperanto, Omniglot"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the early 1800s, who invented a way of writing the Cherokee language?",
+   "answers": [
+    "Geronimo",
+    "Tecumseh",
+    "Sequoyah",
+    "Sitting Bull"
+   ],
+   "correct": "Sequoyah",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "He worked on it between 1809 and 1824. It is a syllabary, a kind of writing in which each sign stands for a syllable.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.omniglot.com/writing/cherokee.htm",
+    "title": "Cherokee language and syllabary, Omniglot"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Hangeul is an alphabet brought in during the reign of King Sejong in the 1440s. Which language is it used to write?",
+   "answers": [
+    "Mongolian",
+    "Korean",
+    "Vietnamese",
+    "Thai"
+   ],
+   "correct": "Korean",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Its first name meant 'the correct sounds for the instruction of the people'. The name Hangeul was coined much later by a Korean linguist.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/korean.htm",
+    "title": "Korean language and alphabet, Omniglot"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which language puts an upside-down question mark at the start of a question?",
+   "answers": [
+    "French",
+    "Spanish",
+    "Italian",
+    "Greek"
+   ],
+   "correct": "Spanish",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "In Spanish a statement and a question can have exactly the same words. The opening mark tells the reader that a question is coming.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Inverted_question_and_exclamation_marks",
+    "title": "Inverted question and exclamation marks, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "If someone calls a possession a 'white elephant', what do they mean?",
+   "answers": [
+    "It was bought cheaply and sold well",
+    "It is more trouble than it is worth",
+    "It is so rare that nobody can price it",
+    "It has been in the family for years"
+   ],
+   "correct": "It is more trouble than it is worth",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "White elephants were holy in Thailand and very costly to keep. The story goes that a king would give one to a man who had displeased him, and the expense would ruin him.",
+   "source": {
+    "url": "https://www.phrases.org.uk/meanings/white-elephant.html",
+    "title": "A white elephant, Phrase Finder"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The phrase 'crocodile tears' comes from an old belief that crocodiles weep at what time?",
+   "answers": [
+    "When the river runs dry",
+    "While eating their prey",
+    "When the moon is full",
+    "While guarding their eggs"
+   ],
+   "correct": "While eating their prey",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "That is why the phrase means a false show of sorrow. Crocodiles really do make tears, which keep their eyes moist, but they do not cry from emotion.",
+   "source": {
+    "url": "https://www.phrases.org.uk/meanings/crocodile-tears.html",
+    "title": "Crocodile tears, Phrase Finder"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "We call a weak spot an 'Achilles' heel'. In the myth, why was his heel the weak spot?",
+   "answers": [
+    "His armor had been made too short for him",
+    "The magic river water never touched it",
+    "A snake had bitten it when he was a baby",
+    "He had broken it in a race with a god"
+   ],
+   "correct": "The magic river water never touched it",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "His mother Thetis dipped him in the River Styx so that nothing could harm him, but the water did not cover his heel. An arrow struck him there.",
+   "source": {
+    "url": "https://www.phrases.org.uk/meanings/achilles-heel.html",
+    "title": "Achilles' heel, Phrase Finder"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which naval hero is linked with the phrase 'turn a blind eye', after he put a telescope to his blind eye in battle?",
+   "answers": [
+    "James Cook",
+    "Francis Drake",
+    "Horatio Nelson",
+    "John Paul Jones"
+   ],
+   "correct": "Horatio Nelson",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "At the Battle of Copenhagen in 1801 he ignored a flag signal to withdraw, saying he really did not see it. He never used the phrase itself, but the story is tied to it.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.phrases.org.uk/meanings/turn-a-blind-eye.html",
+    "title": "Turn a blind eye, Phrase Finder"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is special about the sentence 'The quick brown fox jumps over the lazy dog'?",
+   "answers": [
+    "It uses every letter of the alphabet",
+    "It has no letter used more than once",
+    "It reads the same in both directions",
+    "It was the first message sent by wire"
+   ],
+   "correct": "It uses every letter of the alphabet",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "A sentence like this is called a pangram. They are handy for showing off typefaces, testing equipment, and practicing handwriting.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pangram",
+    "title": "Pangram, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the alphabet used by pilots, R is Romeo. Which letter is his sweetheart's name used for?",
+   "answers": [
+    "L",
+    "C",
+    "J",
+    "V"
+   ],
+   "correct": "J",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "J is Juliett, officially spelled with two Ts at the end. The odd spelling helps people who do not know English to say it correctly.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/NATO_phonetic_alphabet",
+    "title": "NATO phonetic alphabet, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The United Nations has six official languages. Which of these is not one of them?",
+   "answers": [
+    "Arabic",
+    "German",
+    "Russian",
+    "Spanish"
+   ],
+   "correct": "German",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The six are Arabic, Chinese, English, French, Russian, and Spanish. Each one has its own Language Day at the United Nations.",
+   "source": {
+    "url": "https://www.un.org/en/our-work/official-languages",
+    "title": "Official Languages, United Nations"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Afrikaans, spoken in South Africa and Namibia, grew out of which European language?",
+   "answers": [
+    "Danish",
+    "French",
+    "Portuguese",
+    "Dutch"
+   ],
+   "correct": "Dutch",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Afrikaans was first written down in the 19th century. It has been written in the Arabic alphabet as well as the Latin one.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/afrikaans.htm",
+    "title": "Afrikaans, Omniglot"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where does the word 'alphabet' come from?",
+   "answers": [
+    "The title of an old schoolbook",
+    "The first two letters in Greek",
+    "The name of a Roman teacher",
+    "The Latin word for writing"
+   ],
+   "correct": "The first two letters in Greek",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Those letters are alpha and beta. It is much like calling the alphabet 'the ABC'.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/alphabet",
+    "title": "alphabet, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the French word 'croissant' mean?",
+   "answers": [
+    "Crescent",
+    "Morning",
+    "Buttery",
+    "Folded"
+   ],
+   "correct": "Crescent",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The pastry is named for its curved shape, like a crescent moon. Its ancestor is an Austrian pastry called the Kipferl.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/croissant",
+    "title": "croissant, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'hippopotamus' comes from Greek. What does it mean?",
+   "answers": [
+    "River horse",
+    "Water pig",
+    "Mud cow",
+    "Lake elephant"
+   ],
+   "correct": "River horse",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The name fits because the animals spend most of the day in water or mud. Whales and dolphins are among their closest living relatives.",
+   "source": {
+    "url": "https://www.nationalgeographic.com/animals/mammals/facts/hippopotamus",
+    "title": "Hippopotamus, National Geographic"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'dinosaur' was built from Greek roots in 1842. How is it usually translated?",
+   "answers": [
+    "Sleeping dragon",
+    "Terrible lizard",
+    "Thunder bird",
+    "Buried monster"
+   ],
+   "correct": "Terrible lizard",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The anatomist Richard Owen first used the term in a report published in 1842. He himself explained it as 'fearfully great', thinking of the animals' size.",
+   "source": {
+    "url": "https://www.nhm.ac.uk/discover/how-dinosaurs-got-their-name.html",
+    "title": "How dinosaurs got their name, Natural History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Roman leader is the month of July named after?",
+   "answers": [
+    "Mark Antony",
+    "Emperor Nero",
+    "Julius Caesar",
+    "Emperor Hadrian"
+   ],
+   "correct": "Julius Caesar",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The month was named in his honor after his death. August honors his grandnephew Augustus, the first Roman emperor.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.almanac.com/how-did-months-get-their-names",
+    "title": "How Did the Months Get Their Names?, The Old Farmer's Almanac"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "October is the tenth month, but its name comes from the Latin word for a different number. Which number?",
+   "answers": [
+    "Six",
+    "Seven",
+    "Nine",
+    "Eight"
+   ],
+   "correct": "Eight",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The Latin word is 'octo'. The names of the fall months go back to an early Roman calendar, in which September was the seventh month.",
+   "source": {
+    "url": "https://www.almanac.com/how-did-months-get-their-names",
+    "title": "How Did the Months Get Their Names?, The Old Farmer's Almanac"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Thursday is named after a Norse god. What was he the god of?",
+   "answers": [
+    "Thunder",
+    "Wine",
+    "The sea",
+    "Sleep"
+   ],
+   "correct": "Thunder",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Thursday is Thor's day, and Thor ruled over thunder, lightning, and storms. The Latin name for the day honored Jupiter, king of the Roman gods.",
+   "source": {
+    "url": "https://www.almanac.com/origin-day-names",
+    "title": "Origin of Day Names, The Old Farmer's Almanac"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Several English day names honor Norse or Anglo-Saxon gods. Which of these days is named after a Roman god instead?",
+   "answers": [
+    "Wednesday",
+    "Saturday",
+    "Friday",
+    "Thursday"
+   ],
+   "correct": "Saturday",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Saturday belongs to Saturn, a Roman god of fun and feasting. In French, Italian, and Spanish, the day's name comes from the word for 'Sabbath' instead.",
+   "source": {
+    "url": "https://www.almanac.com/origin-day-names",
+    "title": "Origin of Day Names, The Old Farmer's Almanac"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which U.S. president gave his name to the teddy bear?",
+   "answers": [
+    "Abraham Lincoln",
+    "Woodrow Wilson",
+    "Theodore Roosevelt",
+    "Ulysses S. Grant"
+   ],
+   "correct": "Theodore Roosevelt",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Roosevelt had refused to shoot a bear on a hunting trip. Morris Michtom, who owned a candy shop in Brooklyn, made a stuffed toy in his honor and called it 'Teddy's Bear'.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.nps.gov/thrb/learn/historyculture/storyofteddybear.htm",
+    "title": "The Story of the Teddy Bear, National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ketchup's name sounds like that of a much older sauce from southern China. What was that sauce made from?",
+   "answers": [
+    "Roasted peanuts",
+    "Sweet plums",
+    "Hot peppers",
+    "Fermented fish"
+   ],
+   "correct": "Fermented fish",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Speakers of the Southern Min dialect had names for the fish sauce such as 'koe-cheup'. There was not a tomato in sight.",
+   "source": {
+    "url": "https://www.history.com/articles/ketchup-surprising-ancient-history",
+    "title": "Ketchup: A Surprisingly Ancient History, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Braille letters are made of raised dots. How many dots are in a full braille cell?",
+   "answers": [
+    "Six",
+    "Three",
+    "Ten",
+    "Twelve"
+   ],
+   "correct": "Six",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The dots sit in two columns of three, which allows 64 combinations. Braille is not a language but a code in which many languages can be written.",
+   "source": {
+    "url": "https://www.afb.org/blindness-and-low-vision/braille/what-braille",
+    "title": "What Is Braille?, American Foundation for the Blind"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "English speakers often raise their voice at the end of a yes-or-no question. What do users of American Sign Language raise?",
+   "answers": [
+    "Their elbows",
+    "Their shoulders",
+    "Their eyebrows",
+    "Their thumbs"
+   ],
+   "correct": "Their eyebrows",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "They also widen their eyes and tilt their bodies forward. American Sign Language is completely separate from English and has its own rules for word order.",
+   "source": {
+    "url": "https://www.nidcd.nih.gov/health/american-sign-language",
+    "title": "American Sign Language, National Institute on Deafness and Other Communication Disorders"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "If you 'let the cat out of the bag', what have you done?",
+   "answers": [
+    "Lost your temper",
+    "Wasted some money",
+    "Missed a chance",
+    "Told a secret"
+   ],
+   "correct": "Told a secret",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "One popular story says dishonest market sellers passed off a cat in a bag as a piglet. It is doubted, since even a gullible buyer would hardly mistake one for the other.",
+   "source": {
+    "url": "https://www.worldwidewords.org/qa/qa-let1.htm",
+    "title": "Let the cat out of the bag, World Wide Words"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Danish are famous for the word 'hygge'. What does it describe?",
+   "answers": [
+    "Cozy time with people you like",
+    "A long bike ride to work",
+    "A brisk swim in icy water",
+    "Strict tidiness around the home"
+   ],
+   "correct": "Cozy time with people you like",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Hygge means stepping away from the daily rush to be with people you care about. You can also enjoy it alone, as a time for life's quieter pleasures.",
+   "source": {
+    "url": "https://denmark.dk/people-and-culture/hygge",
+    "title": "Hygge, Denmark.dk"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'laser' is made from the first letters of a longer phrase. What does the L stand for?",
+   "answers": [
+    "Long",
+    "Light",
+    "Linear",
+    "Lens"
+   ],
+   "correct": "Light",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The full phrase is 'Light Amplification by Stimulated Emission of Radiation'. In a laser beam, all the light waves have very similar wavelengths.",
+   "source": {
+    "url": "https://spaceplace.nasa.gov/laser/en/",
+    "title": "What Is a Laser?, NASA Space Place"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "People complain about 'red tape' when dealing with officials. What was the original red tape used for?",
+   "answers": [
+    "Marking roads that were closed",
+    "Measuring cloth for uniforms",
+    "Tying up official papers",
+    "Roping off royal palaces"
+   ],
+   "correct": "Tying up official papers",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The custom is generally traced to the 1500s and the government of Charles V, King of Spain. Urgent files were bound in red, while routine ones got ordinary string.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Red_tape",
+    "title": "Red tape, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does it mean to 'cross the Rubicon'?",
+   "answers": [
+    "To travel without a plan",
+    "To make peace with a rival",
+    "To repeat an old mistake",
+    "To pass the point of no return"
+   ],
+   "correct": "To pass the point of no return",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The Rubicon is a river in Italy that Julius Caesar crossed with a legion in 49 BC. He is said to have declared that the die had been cast.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Crossing_the_Rubicon",
+    "title": "Crossing the Rubicon, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "We say 'Pandora's box', but the word was mistranslated. What did Pandora open in the original Greek story?",
+   "answers": [
+    "A large jar",
+    "A locked door",
+    "A leather bag",
+    "A stone tomb"
+   ],
+   "correct": "A large jar",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The mix-up is usually blamed on Erasmus, a scholar of the 1500s, who swapped the Greek word for a storage jar with one for a box. Only one thing stayed inside, usually translated as hope.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pandora%27s_box",
+    "title": "Pandora's box, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name 'aardvark' comes from the Dutch spoken in South Africa. What does it mean?",
+   "answers": [
+    "Night bear",
+    "Earth pig",
+    "Ant dog",
+    "Sand rabbit"
+   ],
+   "correct": "Earth pig",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "It joins 'aard', meaning earth, with 'vark', meaning pig. Dutch also gave English everyday words such as 'boss' and 'cookie'.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/List_of_English_words_of_Dutch_origin",
+    "title": "List of English words of Dutch origin, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'coleslaw' comes from the Dutch 'koolsla'. What does the 'cole' part mean?",
+   "answers": [
+    "Cold",
+    "Cream",
+    "Cabbage",
+    "Carrot"
+   ],
+   "correct": "Cabbage",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The Dutch word simply means cabbage salad, and it dates from the 1700s. So the 'slaw' part means salad.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/List_of_English_words_of_Dutch_origin",
+    "title": "List of English words of Dutch origin, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'bungalow' first described a house in the style of which region?",
+   "answers": [
+    "Tuscany",
+    "Bavaria",
+    "Normandy",
+    "Bengal"
+   ],
+   "correct": "Bengal",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "English took the word from Hindi and Urdu. The same languages also gave English 'khaki', which means dust colored.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/List_of_English_words_of_Hindi_or_Urdu_origin",
+    "title": "List of English words of Hindi or Urdu origin, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "If a discovery is called 'a Rosetta Stone', what do people mean by that?",
+   "answers": [
+    "It is a key to understanding",
+    "It is a very clever fake",
+    "It is too heavy to move",
+    "It is worth a fortune"
+   ],
+   "correct": "It is a key to understanding",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The real stone carries the same decree from 196 BC in Egyptian hieroglyphs, Egyptian Demotic script, and Ancient Greek.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rosetta_Stone",
+    "title": "Rosetta Stone, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "We use 'jumbo' for anything huge because of a famous animal named Jumbo. What was he?",
+   "answers": [
+    "A whale",
+    "An elephant",
+    "A gorilla",
+    "A racehorse"
+   ],
+   "correct": "An elephant",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Jumbo was a star of London Zoo in the 1800s. Despite public protest, he was sold to the showman P. T. Barnum, who took him to the United States in 1882.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jumbo",
+    "title": "Jumbo, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name of the Italian dessert 'tiramisu' is a little phrase. What does it mean?",
+   "answers": [
+    "Eat me slowly",
+    "Kiss me twice",
+    "Pick me up",
+    "Save me some"
+   ],
+   "correct": "Pick me up",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "It comes from the Italian 'tirami su', which can also be understood as 'cheer me up'.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tiramisu",
+    "title": "Tiramisu, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Japanese word 'origami' joins two smaller words. One means 'paper'. What does the other mean?",
+   "answers": [
+    "Bird",
+    "Small",
+    "Gift",
+    "Fold"
+   ],
+   "correct": "Fold",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The 'ori' part means to fold, and 'kami' means paper. The best-known origami model is the Japanese paper crane.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Origami",
+    "title": "Origami, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Hawaiian alphabet is much shorter than the English one. How many letters does it have?",
+   "answers": [
+    "13",
+    "19",
+    "22",
+    "24"
+   ],
+   "correct": "13",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Five of the letters are the vowels A, E, I, O, and U. One of the consonants is the 'okina', which looks like a small mark rather than a letter.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hawaiian_alphabet",
+    "title": "Hawaiian alphabet, Wikipedia"
    },
    "ai_written": true
   }

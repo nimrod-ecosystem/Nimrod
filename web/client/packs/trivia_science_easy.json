@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Science trivia (easy)",
- "description": "50 easy questions about physics, chemistry, biology, astronomy, the human body, inventions. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "100 easy questions about physics, chemistry, biology, astronomy, the human body, inventions. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -75,7 +75,7 @@
    "correct": "Carbon dioxide",
    "difficulty": "easy",
    "category": "Science",
-   "explain": "Plants use carbon dioxide, water and sunlight to make food, and they release oxygen in the process.",
+   "explain": "Plants use carbon dioxide, water, and sunlight to make food, and they release oxygen in the process.",
    "source": {
     "url": "https://science.nasa.gov/kids/earth/what-is-the-carbon-cycle/",
     "title": "What is the Carbon Cycle? - NASA Science"
@@ -129,7 +129,7 @@
    "correct": "Eight",
    "difficulty": "easy",
    "category": "Science",
-   "explain": "The planets are Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune. Pluto is classed as a dwarf planet.",
+   "explain": "The planets are Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune. Pluto is classed as a dwarf planet.",
    "source": {
     "url": "https://science.nasa.gov/solar-system/planets/",
     "title": "About the Planets"
@@ -219,7 +219,7 @@
    "correct": "A dwarf planet",
    "difficulty": "easy",
    "category": "Science",
-   "explain": "Pluto is one of the five officially recognized dwarf planets, along with Ceres, Haumea, Makemake and Eris.",
+   "explain": "Pluto is one of the five officially recognized dwarf planets, along with Ceres, Haumea, Makemake, and Eris.",
    "source": {
     "url": "https://science.nasa.gov/solar-system/planets/",
     "title": "About the Planets"
@@ -685,12 +685,12 @@
   {
    "question": "Roughly how fast does light travel in a vacuum?",
    "answers": [
-    "About 3,000 kilometres per second",
-    "About 30,000 kilometres per second",
-    "About 300,000 kilometres per second",
-    "About 3 million kilometres per second"
+    "About 3,000 kilometers per second",
+    "About 30,000 kilometers per second",
+    "About 300,000 kilometers per second",
+    "About 3 million kilometers per second"
    ],
-   "correct": "About 300,000 kilometres per second",
+   "correct": "About 300,000 kilometers per second",
    "difficulty": "easy",
    "category": "Science",
    "explain": "The speed of light in a vacuum is about 299,792 km per second, or roughly 186,000 miles per second.",
@@ -820,7 +820,7 @@
    "correct": "About 93 million miles",
    "difficulty": "easy",
    "category": "Science",
-   "explain": "The Sun is about 93 million miles (150 million kilometres) from Earth.",
+   "explain": "The Sun is about 93 million miles (150 million kilometers) from Earth.",
    "source": {
     "url": "https://science.nasa.gov/sun/facts/",
     "title": "Sun: Facts - NASA Science"
@@ -910,10 +910,916 @@
    "correct": "Brain",
    "difficulty": "easy",
    "category": "Science",
-   "explain": "The brain is the body's main control center. It also handles thinking, learning and problem-solving.",
+   "explain": "The brain is the body's main control center. It also handles thinking, learning, and problem-solving.",
    "source": {
     "url": "https://largest.org/people/largest-human-organs/",
     "title": "6 Largest Human Organs: The Amazing Anatomy of Our Body - Largest.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Chinese scientist Tu Youyou studied old herbal remedies and found a drug in sweet wormwood. Which disease does it treat?",
+   "answers": [
+    "Tuberculosis",
+    "Malaria",
+    "Cholera",
+    "Leprosy"
+   ],
+   "correct": "Malaria",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The drug is called artemisinin. Tu shared the 2015 Nobel Prize in Physiology or Medicine for the discovery.",
+   "source": {
+    "url": "https://www.nobelprize.org/prizes/medicine/2015/tu/facts/",
+    "title": "Tu Youyou Facts, NobelPrize.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Two physicists in Manchester peeled off a layer of carbon one atom thick, called graphene. What household item did they use?",
+   "answers": [
+    "A cheese grater",
+    "A razor blade",
+    "Sticky tape",
+    "A nail file"
+   ],
+   "correct": "Sticky tape",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Andre Geim and Konstantin Novoselov started with graphite, the material found in ordinary pencils. They won the 2010 Nobel Prize in Physics.",
+   "source": {
+    "url": "https://www.nobelprize.org/prizes/physics/2010/press-release/",
+    "title": "The Nobel Prize in Physics 2010, press release"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1901 Karl Landsteiner of Vienna explained why many blood transfusions went disastrously wrong. What had he discovered?",
+   "answers": [
+    "Blood groups",
+    "Blood pressure",
+    "Blood sugar",
+    "Blood clots"
+   ],
+   "correct": "Blood groups",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "He saw that red cells sometimes clumped when blood from different people was mixed. His work made safe transfusions possible.",
+   "source": {
+    "url": "https://www.nobelprize.org/prizes/medicine/1930/landsteiner/facts/",
+    "title": "Karl Landsteiner Facts, NobelPrize.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which organ of the body makes insulin?",
+   "answers": [
+    "The spleen",
+    "The gallbladder",
+    "The kidney",
+    "The pancreas"
+   ],
+   "correct": "The pancreas",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Frederick Banting and Charles Best managed to extract insulin in 1921, in John Macleod's laboratory. It could then be used to treat diabetes.",
+   "source": {
+    "url": "https://www.nobelprize.org/prizes/medicine/1923/banting/facts/",
+    "title": "Frederick G. Banting Facts, NobelPrize.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bluetooth wireless technology is named after Harald Bluetooth. Who was he?",
+   "answers": [
+    "A Swedish engineer",
+    "A Scandinavian king",
+    "A Finnish explorer",
+    "An Icelandic poet"
+   ],
+   "correct": "A Scandinavian king",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Harald was known for uniting Denmark and Norway, and for a dead tooth that had turned dark blue and gray. The name was only meant to be temporary.",
+   "source": {
+    "url": "https://www.bluetooth.com/about-us/bluetooth-origin/",
+    "title": "Origin of the name, Bluetooth Technology Website"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Roughly how often does Halley's Comet come back into Earth's skies?",
+   "answers": [
+    "Every 12 years",
+    "Every 33 years",
+    "Every 76 years",
+    "Every 150 years"
+   ],
+   "correct": "Every 76 years",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "It was last seen in 1986 and is due back in 2061. The same comet appears in the Bayeux Tapestry.",
+   "source": {
+    "url": "https://science.nasa.gov/solar-system/comets/1p-halley/",
+    "title": "1P/Halley, NASA Science"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which planet has such a low average density that it would float in water, if you could find a bathtub big enough?",
+   "answers": [
+    "Saturn",
+    "Neptune",
+    "Mars",
+    "Mercury"
+   ],
+   "correct": "Saturn",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Saturn is the only planet in our solar system that is less dense than water on average. It is made mostly of hydrogen and helium.",
+   "source": {
+    "url": "https://science.nasa.gov/saturn/facts/",
+    "title": "Saturn Facts, NASA Science"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why does the sky look blue on a clear day?",
+   "answers": [
+    "Air reflects the color of the oceans",
+    "Ozone gas is naturally bright blue",
+    "Space beyond the air is dark blue",
+    "Air scatters blue light strongly"
+   ],
+   "correct": "Air scatters blue light strongly",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Blue light travels in shorter, smaller waves than most other colors, so the gases in the air scatter it more in every direction.",
+   "source": {
+    "url": "https://spaceplace.nasa.gov/blue-sky/en/",
+    "title": "Why Is the Sky Blue?, NASA Space Place"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who became the first woman in space, in June 1963?",
+   "answers": [
+    "Sally Ride",
+    "Valentina Tereshkova",
+    "Svetlana Savitskaya",
+    "Mae Jemison"
+   ],
+   "correct": "Valentina Tereshkova",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "She had worked in a textile factory and took up skydiving as a hobby. She flew aboard Vostok 6.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.esa.int/About_Us/ESA_history/50_years_of_humans_in_space/First_woman_in_space_Valentina",
+    "title": "First woman in space: Valentina, ESA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What kind of animal was Laika, the first animal to orbit the Earth?",
+   "answers": [
+    "A monkey",
+    "A cat",
+    "A dog",
+    "A rabbit"
+   ],
+   "correct": "A dog",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Laika flew aboard the Soviet Union's Sputnik 2 in November 1957, less than a month after the first satellite was launched.",
+   "source": {
+    "url": "https://www.nasa.gov/history/60-years-ago-the-first-animal-in-orbit/",
+    "title": "60 years ago: The First Animal in Orbit, NASA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the Scoville scale measure?",
+   "answers": [
+    "The heat of chili peppers",
+    "The strength of coffee",
+    "The sourness of lemons",
+    "The sweetness of wine"
+   ],
+   "correct": "The heat of chili peppers",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "It was created in the early 1900s by the American pharmacist Wilbur Scoville. The burn comes mainly from a substance called capsaicin.",
+   "source": {
+    "url": "https://www.britannica.com/science/capsaicin",
+    "title": "Capsaicin, Encyclopaedia Britannica"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What happens during a solar eclipse?",
+   "answers": [
+    "The Earth passes between the Sun and Moon",
+    "The Sun passes between the Earth and Moon",
+    "Venus passes between the Earth and Moon",
+    "The Moon passes between the Earth and Sun"
+   ],
+   "correct": "The Moon passes between the Earth and Sun",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "A total solar eclipse happens about every year and a half somewhere on Earth. The Moon's shadow is not very big, so only a small part of the world sees each one.",
+   "source": {
+    "url": "https://spaceplace.nasa.gov/eclipses/en/",
+    "title": "Lunar Eclipses and Solar Eclipses, NASA Space Place"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ada Lovelace, remembered for her work on Charles Babbage's computing engines, was the daughter of which poet?",
+   "answers": [
+    "John Keats",
+    "Lord Byron",
+    "William Blake",
+    "Robert Burns"
+   ],
+   "correct": "Lord Byron",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Her mother insisted that she study mathematics, which was unusual for a girl then. She met Babbage at a party when she was seventeen.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.computerhistory.org/babbage/adalovelace/",
+    "title": "Ada Lovelace, Computer History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Al-Khwarizmi was a mathematician in Baghdad about 1,200 years ago. Which computing word comes from his name?",
+   "answers": [
+    "Software",
+    "Database",
+    "Algorithm",
+    "Cursor"
+   ],
+   "correct": "Algorithm",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The title of one of his books also gave us the word algebra. He was a scholar at the House of Wisdom in Baghdad.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Al-Khwarizmi/",
+    "title": "Al-Khwarizmi, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What gave Swiss engineer George de Mestral the idea for Velcro?",
+   "answers": [
+    "Burrs stuck in his dog's fur",
+    "Ivy clinging to a stone wall",
+    "A gecko walking on a ceiling",
+    "Feathers on a duck's wing"
+   ],
+   "correct": "Burrs stuck in his dog's fur",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "After a hunting trip in the Alps he put the burrs under a microscope. He saw hundreds of tiny hooks that caught on anything with a loop.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/George_de_Mestral",
+    "title": "George de Mestral, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The story goes that engineer Percy Spencer noticed a candy bar melting in his pocket beside a radar set. Which kitchen appliance did this lead to?",
+   "answers": [
+    "The electric toaster",
+    "The pressure cooker",
+    "The slow cooker",
+    "The microwave oven"
+   ],
+   "correct": "The microwave oven",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Spencer went on to experiment with other foods. They included popcorn, which popped, and an egg, which exploded.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Percy_Spencer",
+    "title": "Percy Spencer, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When you bang your funny bone, what are you really hitting?",
+   "answers": [
+    "A tendon",
+    "A nerve",
+    "A vein",
+    "A gland"
+   ],
+   "correct": "A nerve",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "It is the ulnar nerve, which is trapped between bone and skin at the elbow. The name may be a pun on humerus, the bone of the upper arm.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ulnar_nerve",
+    "title": "Ulnar nerve, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dolly the sheep, the first mammal cloned from an adult cell, was named after which singer?",
+   "answers": [
+    "Dusty Springfield",
+    "Loretta Lynn",
+    "Dolly Parton",
+    "Patsy Cline"
+   ],
+   "correct": "Dolly Parton",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Dolly was grown from a single mammary cell at the Roslin Institute in Scotland. Before her birth, this was thought to be impossible.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.nms.ac.uk/discover-catalogue/the-story-of-dolly-the-sheep",
+    "title": "The story of Dolly the sheep, National Museums Scotland"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1656 the Dutch scientist Christiaan Huygens made timekeeping far more accurate. What did he add to the clock?",
+   "answers": [
+    "A pendulum",
+    "A battery",
+    "A water wheel",
+    "An alarm bell"
+   ],
+   "correct": "A pendulum",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Huygens wanted better timekeeping for his work in astronomy. He also built pendulum clocks to help find longitude at sea.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Huygens/",
+    "title": "Christiaan Huygens, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Hiccups are sudden spasms of which muscle?",
+   "answers": [
+    "The biceps",
+    "The tongue",
+    "The heart",
+    "The diaphragm"
+   ],
+   "correct": "The diaphragm",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "This thin, dome-shaped muscle separates the chest from the belly. The hic is the sound of the vocal cords closing.",
+   "source": {
+    "url": "https://my.clevelandclinic.org/health/symptoms/17672-hiccups",
+    "title": "Hiccups, Cleveland Clinic"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the year 132 the Chinese scientist Zhang Heng built a device with eight dragon heads, each holding a ball in its mouth. What did it detect?",
+   "answers": [
+    "Coming storms",
+    "Earthquakes",
+    "Solar eclipses",
+    "High tides"
+   ],
+   "correct": "Earthquakes",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "A tremor made a ball drop from a dragon's mouth into the mouth of a frog below. In 138 it signalled a distant quake that had not been felt in the capital.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Zhang_Heng/",
+    "title": "Zhang Heng, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Two Australian researchers introduced the word petrichor in 1964. What does it describe?",
+   "answers": [
+    "The sound of distant thunder",
+    "The glow of the sky at dusk",
+    "The smell of rain on dry ground",
+    "The feel of the air before snow"
+   ],
+   "correct": "The smell of rain on dry ground",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The scent comes partly from oils that build up in rocks and soil in dry weather. The name uses the Greek word for rock.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Petrichor",
+    "title": "Petrichor, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What makes the surface of Mars look red?",
+   "answers": [
+    "Rusty iron in its dirt",
+    "Hot lava under its crust",
+    "Red plants in its soil",
+    "Copper dust in its air"
+   ],
+   "correct": "Rusty iron in its dirt",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The Romans named the planet after their god of war because its color reminded them of blood. The Egyptians called it the red one.",
+   "source": {
+    "url": "https://science.nasa.gov/mars/facts/",
+    "title": "Mars Facts, NASA Science"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Signs filled with pure neon gas glow in only one color. Which is it?",
+   "answers": [
+    "Bright green",
+    "Deep blue",
+    "Pale violet",
+    "Reddish orange"
+   ],
+   "correct": "Reddish orange",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Signs in other colors contain different gases. The name neon comes from the Greek word for new.",
+   "source": {
+    "url": "https://periodic-table.rsc.org/element/10/neon",
+    "title": "Neon, Royal Society of Chemistry Periodic Table"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Alfred Nobel, who founded the Nobel Prizes, made his name by inventing what?",
+   "answers": [
+    "The telegraph",
+    "Dynamite",
+    "The steam turbine",
+    "Matches"
+   ],
+   "correct": "Dynamite",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "He found a way to make nitroglycerin safer to handle. He held 355 patents and left most of his fortune to fund the prizes.",
+   "source": {
+    "url": "https://www.nobelprize.org/alfred-nobel/",
+    "title": "Alfred Nobel, NobelPrize.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The two Voyager spacecraft each carry a message in case anybody out there finds them. What form does the message take?",
+   "answers": [
+    "A gold-plated record",
+    "A roll of steel tape",
+    "A carved glass block",
+    "A sealed paper scroll"
+   ],
+   "correct": "A gold-plated record",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The 12-inch copper disk holds sounds of nature, music from many cultures, and spoken greetings in 55 languages.",
+   "source": {
+    "url": "https://science.nasa.gov/mission/voyager/voyager-golden-record-overview/",
+    "title": "NASA Science: Voyager Golden Record Overview"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why does the Earth have seasons?",
+   "answers": [
+    "Its axis is tilted",
+    "Its orbit is oval",
+    "Its core heats and cools",
+    "Its spin speeds up and slows"
+   ],
+   "correct": "Its axis is tilted",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Distance from the Sun is not the reason. The Earth is actually closest to the Sun in January, in the middle of the northern winter.",
+   "source": {
+    "url": "https://spaceplace.nasa.gov/seasons/en/",
+    "title": "NASA Space Place: What Causes the Seasons?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is moonlight?",
+   "answers": [
+    "Sunlight bouncing off the Moon",
+    "Light from glowing Moon rocks",
+    "Starlight bent around the Moon",
+    "Heat escaping from the Moon"
+   ],
+   "correct": "Sunlight bouncing off the Moon",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The Moon makes no light of its own. We see it only because its surface reflects light from the Sun.",
+   "source": {
+    "url": "https://spaceplace.nasa.gov/moon-phases/en/",
+    "title": "NASA Space Place: What Are the Moon's Phases?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Meteor showers have names such as the Orionids. What are they named after?",
+   "answers": [
+    "The constellation they seem to come from",
+    "The astronomer who first recorded them",
+    "The month when they are easiest to see",
+    "The country where they were first seen"
+   ],
+   "correct": "The constellation they seem to come from",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The Orionids appear to come from near Orion. A shower happens when the Earth passes through debris shed by a comet.",
+   "source": {
+    "url": "https://spaceplace.nasa.gov/meteor-shower/en/",
+    "title": "NASA Space Place: What Is a Meteor Shower?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who was aboard the Soviet spacecraft Vostok 1 in April 1961, on the first human flight into space?",
+   "answers": [
+    "Yuri Gagarin",
+    "Alexei Leonov",
+    "Gherman Titov",
+    "Sergei Korolev"
+   ],
+   "correct": "Yuri Gagarin",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "He did not land inside his capsule. He ejected about 7 kilometers up and came down on his own parachute.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.esa.int/About_Us/ESA_history/50_years_of_humans_in_space/The_flight_of_Vostok_1",
+    "title": "European Space Agency: The Flight of Vostok 1"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The northern lights glow in the sky near the North Pole. Where do the particles that set them off come from?",
+   "answers": [
+    "The Sun",
+    "The Moon",
+    "Passing comets",
+    "Arctic volcanoes"
+   ],
+   "correct": "The Sun",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The Earth's magnetic field steers the particles toward the poles. Oxygen in the air then glows green and red, and nitrogen glows blue and purple.",
+   "source": {
+    "url": "https://spaceplace.nasa.gov/aurora/en/",
+    "title": "NASA Space Place: What Is an Aurora?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In mathematics, the ancient method called the Sieve of Eratosthenes is used to find what?",
+   "answers": [
+    "Prime numbers",
+    "Square roots",
+    "Right angles",
+    "Negative numbers"
+   ],
+   "correct": "Prime numbers",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Eratosthenes was also the third librarian at Alexandria. He was nicknamed Beta, because he was very good at everything but came just short of first place.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Eratosthenes/",
+    "title": "MacTutor, University of St Andrews: Eratosthenes"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which astronomer, born in Toruń, Poland, published a book in 1543 that put the Sun, not the Earth, near the center of everything?",
+   "answers": [
+    "Nicolaus Copernicus",
+    "Johannes Kepler",
+    "Johannes Hevelius",
+    "Giordano Bruno"
+   ],
+   "correct": "Nicolaus Copernicus",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The book came out at the very end of his life. He is said to have been handed a printed copy for the first time on his deathbed.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Copernicus/",
+    "title": "MacTutor, University of St Andrews: Nicolaus Copernicus"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1851 Léon Foucault invited scientists in Paris to watch a long pendulum swing. What did it show?",
+   "answers": [
+    "The Earth is rotating",
+    "The air has weight",
+    "The Moon pulls the tides",
+    "The ground is magnetic"
+   ],
+   "correct": "The Earth is rotating",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "He had first built one in the basement of his house. He later invented the gyroscope to show the same thing in another way.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Foucault/",
+    "title": "MacTutor, University of St Andrews: Léon Foucault"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which is the longest bone in the human body?",
+   "answers": [
+    "The thigh bone",
+    "The shin bone",
+    "The collarbone",
+    "The upper arm bone"
+   ],
+   "correct": "The thigh bone",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Its medical name is the femur. It runs from the hip to the knee, and it is the strongest bone in the body as well.",
+   "source": {
+    "url": "https://my.clevelandclinic.org/health/body/22503-femur",
+    "title": "Cleveland Clinic: Femur"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When sunlight falls on your skin, your body can make something it needs for healthy bones. What is it?",
+   "answers": [
+    "Vitamin D",
+    "Vitamin C",
+    "Calcium",
+    "Iodine"
+   ],
+   "correct": "Vitamin D",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "It helps the body absorb calcium. A serious shortage in children can cause rickets, which makes the bones soft.",
+   "source": {
+    "url": "https://medlineplus.gov/vitaminddeficiency.html",
+    "title": "MedlinePlus: Vitamin D Deficiency"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Soon after the Hubble Space Telescope was launched in 1990, NASA found that it could not focus properly. What was wrong?",
+   "answers": [
+    "Its main mirror had the wrong curve",
+    "Its lens cap had failed to open",
+    "Its camera had been put in backward",
+    "Its orbit was too close to the Sun"
+   ],
+   "correct": "Its main mirror had the wrong curve",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The mirror was slightly too flat near its edge. In 1993 astronauts fitted a device that worked like a pair of eyeglasses.",
+   "source": {
+    "url": "https://science.nasa.gov/mission/hubble/observatory/design/optics/hubbles-mirror-flaw/",
+    "title": "NASA Science: Hubble's Mirror Flaw"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Most people in Iceland heat their homes with energy from which source?",
+   "answers": [
+    "Hot rock underground",
+    "Wind off the ocean",
+    "Burning dried peat",
+    "Waves on the coast"
+   ],
+   "correct": "Hot rock underground",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "This is called geothermal energy, from the Greek words for earth and heat. Iceland also uses it to melt snow and to warm greenhouses.",
+   "source": {
+    "url": "https://education.nationalgeographic.org/resource/geothermal-energy/",
+    "title": "National Geographic Education: Geothermal Energy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Human hair, fingernails, and animal horns are all made largely of the same protein. Which one?",
+   "answers": [
+    "Keratin",
+    "Gluten",
+    "Insulin",
+    "Casein"
+   ],
+   "correct": "Keratin",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "It is also in hooves and in the outer layer of your skin. Feathers, claws, and beaks of birds are made of another form of it.",
+   "source": {
+    "url": "https://my.clevelandclinic.org/health/body/23204-keratin",
+    "title": "Cleveland Clinic: Keratin"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which astronomer worked as an assistant to Tycho Brahe, then used his records to find three laws of how the planets move?",
+   "answers": [
+    "Johannes Kepler",
+    "Galileo Galilei",
+    "Edmond Halley",
+    "Christiaan Huygens"
+   ],
+   "correct": "Johannes Kepler",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Kepler worked with him for only a year before Tycho died in 1601. Tycho had made his careful measurements without a telescope.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tycho_Brahe",
+    "title": "Wikipedia: Tycho Brahe"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dry ice is used to make the low fog seen on theater stages. What is it?",
+   "answers": [
+    "Frozen carbon dioxide",
+    "Frozen salt water",
+    "Frozen nitrogen",
+    "Frozen ammonia"
+   ],
+   "correct": "Frozen carbon dioxide",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "At normal air pressure it does not melt into a liquid. It turns straight from a solid into a gas.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dry_ice",
+    "title": "Wikipedia: Dry ice"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In August 2023, which country landed its Chandrayaan-3 spacecraft near the south pole of the Moon?",
+   "answers": [
+    "India",
+    "Japan",
+    "Israel",
+    "South Korea"
+   ],
+   "correct": "India",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The name comes from the Sanskrit words for Moon and vehicle. India's space agency was the fourth to land successfully on the Moon.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Chandrayaan-3",
+    "title": "Wikipedia: Chandrayaan-3"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ernő Rubik of Hungary came up with his famous Cube in the 1970s. What was his job at the time?",
+   "answers": [
+    "Teaching architecture",
+    "Repairing watches",
+    "Designing trains",
+    "Running a toy store"
+   ],
+   "correct": "Teaching architecture",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "He was looking for a good task for his students. Once he had scrambled his first cube, it took him a month to solve it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ern%C5%91_Rubik",
+    "title": "Wikipedia: Ernő Rubik"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1783 the Montgolfier brothers sent three passengers up in a hot-air balloon at Versailles. Who were they?",
+   "answers": [
+    "A sheep, a duck, and a rooster",
+    "A cat, a dog, and a rabbit",
+    "A king, a cook, and a priest",
+    "A pig, a goat, and a parrot"
+   ],
+   "correct": "A sheep, a duck, and a rooster",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The sheep was chosen because its body was thought to be reasonably like a human's. The brothers came from a family of paper makers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Montgolfier_brothers",
+    "title": "Wikipedia: Montgolfier brothers"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tonic water gets its bitter taste from quinine. What was tonic water first drunk to prevent?",
+   "answers": [
+    "Malaria",
+    "Scurvy",
+    "Toothache",
+    "Seasickness"
+   ],
+   "correct": "Malaria",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "British officials and soldiers in India were advised to take quinine, and mixed it with soda and sugar to hide the taste. Quinine also makes tonic water glow under ultraviolet light.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tonic_water",
+    "title": "Wikipedia: Tonic water"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1840s, the Hungarian doctor Ignaz Semmelweis saved the lives of many new mothers in a Vienna hospital. What did he make the staff do?",
+   "answers": [
+    "Wash their hands",
+    "Open the windows",
+    "Boil the milk",
+    "Wear face masks"
+   ],
+   "correct": "Wash their hands",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The death rate on his ward fell from 18 percent to less than 2 percent. Even so, some doctors were offended by the idea.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ignaz_Semmelweis",
+    "title": "Wikipedia: Ignaz Semmelweis"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The French doctor René Laennec felt awkward about pressing his ear to a woman's chest. What did he invent in 1816 to avoid it?",
+   "answers": [
+    "The stethoscope",
+    "The thermometer",
+    "The microphone",
+    "The hearing aid"
+   ],
+   "correct": "The stethoscope",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "He had noticed that a rolled piece of paper made heart sounds louder. His instrument was a simple wooden tube.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Stethoscope",
+    "title": "Wikipedia: Stethoscope"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Danish astronomer Tycho Brahe wore a false body part, made of metal, for most of his life. Which part?",
+   "answers": [
+    "His nose",
+    "His thumb",
+    "His left ear",
+    "His right foot"
+   ],
+   "correct": "His nose",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "He lost part of the real one in a duel with his third cousin in 1566. Tests on his remains suggest that the false one was brass.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tycho_Brahe",
+    "title": "Wikipedia: Tycho Brahe"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The weak glue on Post-it Notes was an accident. What was the scientist Spencer Silver trying to make in 1968?",
+   "answers": [
+    "A super-strong glue",
+    "A glue for wet surfaces",
+    "A glue safe to eat",
+    "A glue that dries clear"
+   ],
+   "correct": "A super-strong glue",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "His colleague Art Fry found a use for it, holding bookmarks in his hymn book. The yellow color came from scrap paper in the lab next door.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Post-it_note",
+    "title": "Wikipedia: Post-it note"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What color does blue litmus paper turn when it is dipped in an acid such as lemon juice?",
+   "answers": [
+    "Red",
+    "Green",
+    "Black",
+    "Yellow"
+   ],
+   "correct": "Red",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "An alkali turns it back to blue. Litmus is a mixture of natural dyes taken from lichens.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Litmus",
+    "title": "Wikipedia: Litmus"
    },
    "ai_written": true
   }

@@ -20,10 +20,12 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { TYPE, VERBS, SETTINGS, DEFAULTS, PICTURES, PICTURE_IDS, OCCASIONS, COLOUR_SETS, SHELF_HOLDS, NAME_MAX, OWN_MAX,
+import { TYPE, VERBS, SETTINGS, DEFAULTS, PICTURES, PICTURE_IDS, OCCASIONS, COLOUR_SETS, SHELF_HOLDS, NAME_MAX, TOP_MAX, OWN_MAX,
   configOf, freshCard, readCard, readShelf, cardSpoken, cardHtml, heardAs, GRAMMAR, printPage } from '../modules/greeting_card.js';
 import { getManifest, mountModule } from '../module.js';
 import { createBus } from '../bus.js';
+import { isArt, artList } from '../artwork.js';
+import { THEMES } from '../theme.js';
 import { CATALOG } from '../modules_catalog.js';
 
 // Set true once greeting_card is in the module lists (LISTS.md); then the lists are checked too.
@@ -42,7 +44,7 @@ const section = (t) => { const h = document.createElement('h2'); h.textContent =
 const J = JSON.stringify;
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-function rig({ row = {}, answered = true, width, height, print = true } = {}) {
+function rig({ row = {}, answered = true, width, height, print = true, personId = null, site = null } = {}) {
   const host = document.createElement('div');
   host.className = 'stage';
   if (width) { host.style.width = `${width}px`; host.style.height = `${height}px`; }
@@ -57,12 +59,14 @@ function rig({ row = {}, answered = true, width, height, print = true } = {}) {
     set: (o) => { writes.push(structuredClone(o)); now = { ...now, ...structuredClone(o) }; for (const f of subs) f(structuredClone(now)); },
     subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
     ...(answered === true ? {} : { answered: () => new Promise((r) => { answer = r; }) }) };
-  const inst = mountModule(TYPE, { chooseMode: () => 'step', mount: host, bus, personId: null, instanceId: 'gc-1', state, output: { say: (t) => said.push(t) },
+  const inst = mountModule(TYPE, { chooseMode: () => 'step', mount: host, bus, personId, ...(site ? { fetchImpl: site } : {}), instanceId: 'gc-1', state, output: { say: (t) => said.push(t) },
     ...(print ? { print: (html) => printed.push(html) } : {}) });
   const impl = inst.impl || inst;
   impl.init?.();
   const key = (k) => host.querySelector(`[data-key="${k}"]`);
-  return { host, bus, said, heard, writes, printed, inst, impl, probe: () => impl.__probe(), key, click: (k) => key(k).click(),
+  const openRow = (k, label) => { key(k).click(); const d = document.querySelector('.chp-dialog, .pp-dialog');
+    [...d.querySelectorAll('[data-chp-pick]')].find((b) => b.title === label).click(); };
+  return { openRow, host, bus, said, heard, writes, printed, inst, impl, probe: () => impl.__probe(), key, click: (k) => key(k).click(),
     row: () => now, answer: (ok) => answer(ok), lit: () => host.querySelector('.is-scan'),
     type: (name, value) => { const el = host.querySelector(`[name="${name}"]`); el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return el; },
     verb: (v, n = 1) => { for (let i = 0; i < n; i++) bus.publish(VERBS[v]); }, hear: (text) => bus.publish('speech/answer', { text }),
@@ -76,8 +80,13 @@ try {
   check('every duration is in ms, its key ending Ms, and a number', SETTINGS.filter((f) => /ms$/i.test(f.key)).every((f) => /Ms$/.test(f.key) && f.options.every((o) => Number.isFinite(o.value))) && ['restMs', 'turnMs', 'listenMs'].every((k) => SETTINGS.some((f) => f.key === k)));
   check('every default is one of its own choices', SETTINGS.filter((f) => f.kind === 'choice').every((f) => f.options.some((o) => o.value === f.default)));
   check('settings read back: nonsense falls back to the default', J(configOf({ restMs: 7, print: 'x', sayChoices: 'off', from: 'Pat' })) === J({ ...DEFAULTS, sayChoices: 'off', from: 'Pat' }));
-  check('every reason has a picture that exists, a greeting and words', OCCASIONS.every((o) => PICTURES[o.picture] && o.greeting && o.lines.length >= 3));
-  check('every picture is drawn, and none twice as a reason’s own', PICTURE_IDS.every((p) => PICTURES[p].svg.includes('<') && PICTURES[p].name) && new Set(OCCASIONS.map((o) => o.picture)).size === OCCASIONS.length);
+  check('every reason has a picture that exists, a greeting and words', OCCASIONS.every((o) => isArt(o.picture) && o.greeting && o.greeting.length <= TOP_MAX && o.lines.length >= 3));
+  check('every picture is drawn, and none twice as a reason’s own', PICTURE_IDS.every((p) => PICTURES[p].svg.includes('<') && PICTURES[p].name) && OCCASIONS.slice(0, 10).every((o) => PICTURES[o.picture]) && new Set(OCCASIONS.slice(0, 10).map((o) => o.picture)).size === 10);
+  const gone = OCCASIONS.flatMap((o) => o.first.filter((p) => !isArt(p)).map((p) => `${o.id}: ${p}`));
+  check('every picture offered first for a reason is one there is', !gone.length, gone.join(', '));
+  check('the background that goes with each reason is a theme there is', OCCASIONS.every((o) => THEMES[o.theme]), OCCASIONS.filter((o) => !THEMES[o.theme]).map((o) => o.theme).join(', '));
+  check('no two reasons share a name or an id', new Set(OCCASIONS.map((o) => o.name)).size === OCCASIONS.length && new Set(OCCASIONS.map((o) => o.id)).size === OCCASIONS.length);
+  check('one can be written from nothing', OCCASIONS.at(-1).id === 'own');
   check('the words are short enough to read across a room', OCCASIONS.every((o) => o.lines.every((l) => l.length <= 60)));
   const allWords = OCCASIONS.flatMap((o) => [o.name, o.greeting, ...o.lines]).join(' ').toLowerCase();
   check('nothing medical in the words', !/\b(get well|ill|sick|hospital|doctor|medic|surgery|recover|patient|pain|health)\b/.test(allWords), allWords.match(/\b(get well|ill|sick|hospital|doctor|medic|surgery|recover|patient|pain|health)\b/)?.[0]);
@@ -102,9 +111,24 @@ try {
   {
     const r = rig();
     r.click('occ');
-    check('For turns to the next reason, with its own picture, and says it', r.probe().card.occ === 'thanks' && r.probe().card.pic === 'flowers' && r.said.at(-1) === 'Thank you');
-    r.click('pic');
-    check('Picture turns to the next picture, and says it', r.probe().card.pic === PICTURE_IDS[(PICTURE_IDS.indexOf('flowers') + 1) % PICTURE_IDS.length] && r.said.at(-1) === PICTURES[r.probe().card.pic].name);
+    check('For opens the list of everything a card can be for', document.querySelectorAll('.chp-dialog [data-chp-pick]').length === OCCASIONS.length, document.querySelectorAll('.chp-dialog [data-chp-pick]').length);
+    r.click('occ');
+    r.openRow('occ', 'Thank you');
+    check('picking one gives its own picture, and says it', r.probe().card.occ === 'thanks' && r.probe().card.pic === 'flowers' && r.said.at(-1) === 'Thank you');
+    r.click('pic'); await tick(); await tick();
+    const firsts = [...document.querySelectorAll('.pp-dialog [data-path]')].map((b) => b.dataset.path);
+    check('Picture opens the drawings, the ones that go with it first', firsts.join().startsWith(OCCASIONS[1].first.slice(0, 5).join()), firsts.slice(0, 8).join());
+    document.querySelector('.pp-dialog [data-path="heart"]').click();
+    check('picking one puts it on the card, and says it', r.probe().card.pic === 'heart' && r.said.at(-1) === PICTURES.heart.name && !document.querySelector('.pp-dialog'));
+    r.click('theme');
+    const backs = [...document.querySelectorAll('.chp-dialog [data-chp-pick]')];
+    check('Background opens the themes: these colors first, then the one that goes with it', backs.length > 20 && /This screen/.test(backs[0].textContent) && backs[1].textContent.includes(THEMES[OCCASIONS[1].theme].label), backs.slice(0, 3).map((b) => b.textContent.trim()).join(' | '));
+    document.querySelector('.chp-dialog [data-chp-act="cancel"]')?.click();
+    r.impl.__act({ theme: 'christmas' });
+    const worn = r.host.querySelector('.gc-show .gc-card');
+    check('a card wears its background: the theme’s colors, its scene behind, the words on a ground of their own', worn.dataset.pageColours === 'christmas' && worn.classList.contains('gc-scene') && !!worn.querySelector('.gc-behind'));
+    r.impl.__act({ theme: '' });
+    check('and takes it off again', !r.host.querySelector('.gc-show .gc-behind'));
     r.click('line');
     check('Words turn to the next words, and says them', r.probe().card.line === 1 && r.said.at(-1) === OCCASIONS[1].lines[1] && r.host.querySelector('.gc-show .gc-words').textContent === OCCASIONS[1].lines[1]);
     r.click('colours');
@@ -125,13 +149,22 @@ try {
     r.type('to', '  Sam  ');
     check('typing a name puts it on the card and saves it, with no redraw under the fingers', r.probe().card.to === 'Sam' && r.host.querySelector('.gc-show .gc-to').textContent === 'To Sam' && r.host.querySelector('[name="to"]') === before && r.row().card.to === 'Sam');
     r.type('from', 'Pat');
+    check('the boxes hold the ready words, to be changed', r.host.querySelector('[name="top"]').value === 'Happy birthday!' && r.host.querySelector('[name="own"]').value === OCCASIONS[0].lines[0]);
+    r.type('top', 'Such a wonderful day');
+    check('*** the top line can be typed over ***', r.host.querySelector('.gc-show .gc-greet').textContent === 'Such a wonderful day' && r.row().card.top === 'Such a wonderful day');
+    r.type('top', '');
+    check('cleared, it is the ready one again', r.probe().card.top === '' && r.host.querySelector('[name="top"]').value === 'Happy birthday!' && r.host.querySelector('.gc-show .gc-greet').textContent === 'Happy birthday!');
+    const sendBtn = r.key('send');
     r.type('own', 'See you Sunday!');
+    check('*** typing takes no button away, so the press that leaves the box still lands ***', r.key('send') === sendBtn && sendBtn.isConnected);
     check('their own words take the place of the picked ones', r.host.querySelector('.gc-show .gc-words').textContent === 'See you Sunday!' && r.key('line').textContent.includes('your own'));
     r.click('line');
     check('Words then says why it cannot turn, and leaves their words', r.probe().card.own === 'See you Sunday!' && /own words/.test(r.said.at(-1)));
     check('the fold stays open after a redraw', r.host.querySelector('.gc-fold').open);
     r.type('own', 'y'.repeat(OWN_MAX + 30));
     check('their own words are cut to what fits', r.probe().card.own.length === OWN_MAX);
+    r.impl.__act({ occ: 'own' });
+    check('another reason keeps what was typed', r.probe().card.occ === 'own' && r.probe().card.own.length === OWN_MAX && r.probe().card.to === 'Sam');
     r.done();
     const s = rig({ row: { from: 'Grandpa' } });
     check('“Sign new cards from” signs a new card', s.probe().card.from === 'Grandpa');
@@ -141,12 +174,12 @@ try {
   section('the shelf');
   {
     const r = rig();
-    r.click('occ'); r.click('keep');
+    r.impl.__act({ occ: 'thanks' }); r.click('keep');
     check('Keep it puts it on the shelf, and says so', r.probe().shelf.length === 1 && r.said.at(-1) === 'Kept on the shelf.' && r.host.querySelectorAll('.gc-shelf [data-pick]').length === 1);
     check('then the button takes it off instead', r.key('keep').textContent === 'Take it off the shelf');
     r.click('keep');
     check('taken off, the card is still there to change', r.probe().shelf.length === 0 && r.probe().card.occ === 'thanks');
-    r.click('keep'); r.click('pic');
+    r.click('keep'); r.impl.__act({ pic: 'star' });
     check('a kept card that is changed is a new card, so Keep it is back', r.key('keep').textContent === 'Keep it');
     r.click('new');
     check('New card puts a changed card on the shelf first: nothing made is lost by a press', r.probe().shelf.length === 2 && r.probe().card.occ === 'birthday' && !r.probe().changed);
@@ -156,7 +189,7 @@ try {
     r.host.querySelector(`[data-pick="${first.id}"]`).click();
     check('a card on the shelf comes back to be shown or changed', r.probe().card.occ === first.occ && r.probe().card.pic === first.pic);
     const full = rig({ row: { shelf: Array.from({ length: SHELF_HOLDS }, (_, i) => ({ id: `k${i}`, occ: 'hello', line: i % 4 })) } });
-    full.click('occ'); full.click('keep');
+    full.impl.__act({ occ: 'thanks' }); full.click('keep');
     check('a full shelf says so, and drops nothing to make room', full.probe().shelf.length === SHELF_HOLDS && /full/.test(full.said.at(-1)) && full.probe().shelf[0].id === 'k0');
     full.done();
     r.done();
@@ -170,8 +203,13 @@ try {
     r.verb('next');
     check('a turn moves the light, in reading order', r.lit() === r.key('occ'));
     r.verb('select');
-    check('a press presses the lit button, and the light stays on it after the redraw', r.probe().card.occ === 'thanks' && r.lit() === r.key('occ'));
-    r.verb('next', 4);
+    check('a press opens the lit list', !!document.querySelector('.chp-dialog') && !!r.probe().list);
+    r.verb('back');
+    check('*** back leaves it, and nothing changed ***', !document.querySelector('.chp-dialog') && r.probe().card.occ === 'birthday' && r.lit() === r.key('occ'));
+    r.verb('select');
+    for (let i = 0; i < 4 && r.probe().card.occ === 'birthday'; i++) { r.verb('next'); r.verb('select'); }
+    check('*** one switch picks from the list, and the light is back on its button ***', r.probe().card.occ !== 'birthday' && !document.querySelector('.chp-dialog') && r.lit() === r.key('occ'), r.probe().card.occ);
+    r.verb('next', 5);
     check('the fold is one stop while closed', r.lit() === r.key('fold'));
     r.verb('next');
     check('then Read it', r.lit() === r.key('read'));
@@ -194,7 +232,9 @@ try {
   {
     const r = rig({ row: { shelf: [{ id: 'a', occ: 'hello' }, { id: 'b', occ: 'love' }] } });
     check('it will rest by itself after the default two minutes', r.probe().cfg.restMs === 120000);
+    r.click('pic');
     r.impl.__rest();
+    check('*** a list left open closes by itself ***', !document.querySelector('.pp-dialog'));
     check('resting, it shows the card big with nothing lit', r.probe().resting && r.probe().big && !r.lit());
     r.verb('select');
     check('the press that wakes it only shows where the light is', !r.probe().resting && !r.probe().big && r.lit() === r.key('occ') && r.probe().card.occ === 'birthday');
@@ -230,6 +270,7 @@ try {
     r.hear('back');
     check('back comes back', !r.probe().big);
     r.done();
+    check('put away with a list open, the list goes too', !document.querySelector('.chp-dialog, .pp-dialog'));
     const q = rig({ row: { listenMs: 0 } });
     q.click('pic');
     check('“No” never listens', !q.probe().listening && !q.heard.some((g) => g.open));
@@ -239,7 +280,7 @@ try {
   section('printing');
   {
     const r = rig();
-    r.click('occ');
+    r.impl.__act({ occ: 'thanks' });
     check('printing never starts by itself', !r.printed.length);
     r.click('print');
     const page = r.printed[0] || '';
@@ -261,6 +302,36 @@ try {
     check('the printed page is a whole page', printPage(freshCard('love'), {}).startsWith('<!DOCTYPE html>') && printPage(freshCard('love'), {}).includes('@page'));
   }
 
+  section('sending it');
+  {
+    const calls = [];
+    const answers = { list: { chats: [], people: [{ id: 'sam1', name: 'Sam', may: true }, { id: 'jo1', name: 'Jo', may: false }], why: '' }, post: [200, { id: 1 }] };
+    const site = async (url, init = {}) => {
+      const m = init.method || 'GET'; calls.push({ m, url, body: init.body ? JSON.parse(init.body) : null });
+      const [s, b] = m === 'POST' ? answers.post : [200, answers.list];
+      return new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });
+    };
+    const until = async (f) => { for (let i = 0; i < 100; i++) { if (f()) return true; await new Promise((r) => setTimeout(r, 10)); } return !!f(); };
+    const out1 = rig();
+    out1.click('send');
+    check('signed out, it says so and asks nothing of the site', /Sign in/.test(out1.host.querySelector('.gc-note').textContent) && !calls.length);
+    out1.done();
+    const r = rig({ personId: 'pat1', site });
+    r.impl.__act({ occ: 'joke' }); r.type('to', 'Sam'); r.type('own', 'It was wonderful');
+    r.click('send');
+    check('Send it asks who, and lists only somebody who may be written to', await until(() => document.querySelector('.chp-dialog')) && [...document.querySelectorAll('.chp-dialog [data-chp-pick]')].map((b) => b.title).join() === 'Sam' && calls.every((c) => c.m === 'GET'));
+    document.querySelector('.chp-dialog [data-chp-pick]').click();
+    check('*** then it goes the way a message goes, as its words and choices ***', await until(() => /Sent to Sam/.test(r.host.querySelector('.gc-note').textContent))
+      && calls.at(-1).url === '/api/people/pat1/chats/sam1' && J(calls.at(-1).body) === J({ card: { to: 'Sam', top: 'What a masterpiece', words: 'It was wonderful', from: '', pic: 'crown', colours: 0, theme: '' } }), J(calls.at(-1)));
+    answers.post = [400, { detail: 'No room for that.' }];
+    r.click('send'); await until(() => document.querySelector('.chp-dialog')); document.querySelector('.chp-dialog [data-chp-pick]').click();
+    check('refused, it says why in the site’s words, and the card is still there', await until(() => /No room for that/.test(r.host.querySelector('.gc-note').textContent)) && r.probe().card.own === 'It was wonderful');
+    answers.list = { chats: [], people: [], why: '' };
+    r.click('send');
+    check('nobody yet: it says how that comes about', await until(() => /connect with somebody/.test(r.host.querySelector('.gc-note').textContent)) && !document.querySelector('.chp-dialog'));
+    r.done();
+  }
+
   section('saved, and read back');
   {
     const r = rig({ row: { card: { occ: 'sorry', pic: 'sun', line: 1, colours: 2, to: 'Jo', own: '', from: '' }, shelf: [{ id: 'x', occ: 'hello' }] } });
@@ -270,13 +341,13 @@ try {
     check('a broken save starts clean, without an error', bad.probe().card.occ === 'birthday' && bad.probe().shelf.length === 0);
     bad.done();
     const w = rig({ answered: false, row: { shelf: [{ id: 'old', occ: 'love' }] } });
-    w.click('occ'); w.click('keep');
+    w.impl.__act({ occ: 'thanks' }); w.click('keep');
     check('nothing is written before what was saved has been read', !w.writes.length);
     w.answer(true); await tick();
     check('then what was made early joins what was saved', w.probe().shelf.length === 2 && w.probe().shelf.some((k) => k.id === 'old') && w.row().shelf.length === 2);
     w.done();
     const f = rig({ answered: false, row: { shelf: [{ id: 'old', occ: 'love' }] } });
-    f.click('occ');
+    f.impl.__act({ occ: 'thanks' });
     f.answer(false); await tick();
     check('if the read fails, nothing is saved over it', !f.writes.length);
     f.done();

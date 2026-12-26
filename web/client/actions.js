@@ -46,6 +46,7 @@ export const ROLE_CYCLE_TOPIC  = 'system/role-cycle';
 export const PLAY_PAUSE_TOPIC = 'shell/play-pause';
 export const PROMOTE_TOPIC = 'shell/promote';
 export const DEMOTE_TOPIC = 'shell/demote';
+export const FULL_SCREEN_TOPIC = 'shell/full-screen';   // { on }: row 2.806, kiosk.js answers
 // edit_mode.js EDIT_PANEL_TOPIC, the same string (written out so this file imports nothing).
 export const EDIT_PANEL_TOPIC = 'shell/edit-panel';
 // *** THE BAR BY SWITCH (2026-10-02; transport_bar.js `createBarScan`). *** Pressed, the transport bar takes
@@ -182,6 +183,9 @@ export const SYSTEM_ACTIONS = [
   { id: 'shell/play-pause', label: 'Pause or play the panel you picked', topic: PLAY_PAUSE_TOPIC, group: 'System' },
   { id: 'shell/promote', label: 'Make the panel you picked bigger (it fills its dashboard, then the screen)', topic: PROMOTE_TOPIC, group: 'System' },
   { id: 'shell/demote', label: 'Make it smaller again (one level)', topic: DEMOTE_TOPIC, group: 'System' },
+  // Row 2.806: "enter full screen" and "exit full screen". On and off, so said twice it stays; `system/fullscreen` is the toggle.
+  { id: 'shell/full-screen-on', label: 'Full screen on', topic: FULL_SCREEN_TOPIC, payload: { on: true }, group: 'System' },
+  { id: 'shell/full-screen-off', label: 'Full screen off', topic: FULL_SCREEN_TOPIC, payload: { on: false }, group: 'System' },
   // 2026-10-02 (edit_mode.js): edit the chosen (focused) panel; pressed again, stop. `shell/edit-panel` with no
   // id means the focused panel and no `on` toggles (arrangement.js answers it).
   { id: 'shell/edit-panel', label: 'Edit the panel you picked', topic: EDIT_PANEL_TOPIC, payload: {}, group: 'System' },
@@ -856,6 +860,7 @@ export const MODULE_VERBS = {
   good_jar:      { next: 'good_jar/next', prev: 'good_jar/prev', select: 'good_jar/select', play: 'good_jar/take', back: 'good_jar/back' },
   // Kitchen measures (second game jam, 2026-12-24): control_walk.js's walk over its buttons; a press presses the lit one.
   kitchen_measures: { next: 'kitchen_measures/next', prev: 'kitchen_measures/prev', select: 'kitchen_measures/select' },
+  recipe_book: { next: 'recipe_book/next', prev: 'recipe_book/prev', select: 'recipe_book/select' },
   // Relay Run (row 2.754): one press is the whole game, so every "go" verb jumps.
   // Little Lighthouse (row 2.304): one press is the whole game, so every "go" verb turns the light.
   lighthouse:    { select: 'lighthouse/select', next: 'lighthouse/next', up: 'lighthouse/turn', launch: 'lighthouse/turn',
@@ -880,6 +885,9 @@ export const MODULE_VERBS = {
   escape_room:   { select: 'escape_room/select', launch: 'escape_room/select', next: 'escape_room/next', prev: 'escape_room/prev',
                    left: 'escape_room/left', right: 'escape_room/right', back: 'escape_room/back', pause: 'escape_room/pause',
                    play: 'escape_room/resume' },
+  // Brick Adventure (row 2.803): a turn walks its buttons, a press presses the lit one.
+  brick_adventure: { select: 'brick_adventure/select', launch: 'brick_adventure/select', next: 'brick_adventure/next', prev: 'brick_adventure/prev',
+                     back: 'brick_adventure/back' },
   // Postcard Express (row 2.767): next / prev move the light, select sends the train.
   postcard_train: { next: 'postcard_train/next', prev: 'postcard_train/prev', select: 'postcard_train/select', launch: 'postcard_train/launch' },
   // quick_change (game jam, 2026-12-24): a quiz_view game, as whoswho. Before the curtain opens a press only says "ready".
@@ -895,6 +903,10 @@ export const MODULE_VERBS = {
   paint_pots:    { select: 'paint_pots/press', next: 'paint_pots/next', prev: 'paint_pots/prev', down: 'paint_pots/press', launch: 'paint_pots/press',
                    back: 'paint_pots/back', pause: 'paint_pots/pause', play: 'paint_pots/resume' },
   game_jam:      { next: 'game_jam/next', prev: 'game_jam/prev', select: 'game_jam/select' },   // (row 2.767)
+  // The party board game (row 2.774). Back leaves a challenge, then the board.
+  party_board:   { next: 'party_board/next', prev: 'party_board/prev', select: 'party_board/select', skip: 'party_board/skip',
+                   left: 'party_board/left', right: 'party_board/right',
+                   back: 'party_board/back', pause: 'party_board/pause', play: 'party_board/resume' },
   relay_run:     { select: 'relay_run/select', next: 'relay_run/next', up: 'relay_run/jump', launch: 'relay_run/jump',
                    back: 'relay_run/back', pause: 'relay_run/pause', play: 'relay_run/resume' },
   // brick builder (2026-10-09): next / prev walk every button (the light), select presses the lit one (or puts the part

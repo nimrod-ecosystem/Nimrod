@@ -49,9 +49,10 @@ import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '..
 import { SHELL_STATE } from '../shell_verbs.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 import {
-  autostartFields, attractFields, shouldAutostart, panelAlone, createPlayWatch, demoLimitMs, demoReturnMs,
+  autostartFields, attractFields, startOrWait, createPlayWatch, demoLimitMs, demoReturnMs,
   ATTRACT_DEFAULTS, START_VOICE, START_LINES, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
+import { reducedMotionOf } from '../game_kit.js';
 import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD, normalize } from '../input_speech.js';
 import { watchTheme, deckFor } from '../card_deck.js';
 import { createGameMusic } from '../game_music.js';
@@ -406,10 +407,7 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     const rand = ctx.rand || Math.random;
-    const reducedMotion = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const reducedMotion = reducedMotionOf(ctx);
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
     const clear = (h) => { if (h != null) { try { clearT(h); } catch { /* gone */ } } return null; };
@@ -918,9 +916,8 @@ registerModule(
         bus.subscribe(SHELL_STATE, (p) => { if (p && p.menuOpen === true && started && g && g.phase !== 'paused') pauseGame(); });
         bus.subscribe(SPEECH_ANSWER_TOPIC, (r) => heard(r));
 
-        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) {
-          started = false; newRound({ who: firstWho() }); startGame();
-        } else toStartScreen();
+        startOrWait(ctx, { fallback: DEFAULTS.autostart, waiting: () => !dead && !started, wait: toStartScreen,
+          start: () => { started = false; newRound({ who: firstWho() }); startGame(); } });
         openMine();
       },
       onResize() { render(); },

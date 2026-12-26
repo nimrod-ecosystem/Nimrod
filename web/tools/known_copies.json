@@ -297,13 +297,11 @@
    "modules/call.js": 2,
    "modules/come_here.js": 1,
    "modules/helper.js": 1,
-   "modules/lamplighter.js": 1,
    "modules/notifications.js": 1,
    "modules/people.js": 1,
    "modules/town.js": 1,
    "play.html": 1,
-   "storage_view.js": 1,
-   "templates/one_button_game.js": 1
+   "storage_view.js": 1
   },
   "a choice box of its own": {
    "modules/call.js": 1,
@@ -319,6 +317,9 @@
   "a color picker of its own": {
    "modules/avatar.js": 2,
    "theme_editor.js": 1
+  },
+  "a motion loop of its own": {
+   "modules/rhythm.js": 1
   },
   "a search box of its own": {
    "choice_picker.js": 1,
@@ -547,6 +548,10 @@
    "voice_model.js": 1,
    "voice_review.js": 1,
    "word_hands_hub.js": 1
+  },
+  "asking about reduced motion itself": {
+   "modules/comet.js": 1,
+   "modules/solitaire.js": 1
   },
   "asking for a folder itself": {
    "brief_page.js": 2,

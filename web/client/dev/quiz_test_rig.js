@@ -371,7 +371,7 @@ export async function personLadderChecks({ check, mount, name, game, saved = {} 
 export function quizMusicChecks({ check, type, name = type, saved = {}, extra = {}, rigOpts = {} }) {
   const rows = Object.fromEntries((getManifest(type)?.settings || []).map((r) => [r.key, r]));
   check(`${name}: *** row 2.107: the shared music rows, OFF by default here ***`, rows.music?.default === 'off'
-    && (rows.music.options || []).map((o) => o.value).join() === 'mine,folder,favourite,ambient,off'
+    && (rows.music.options || []).map((o) => o.value).join() === 'mine,folder,favourite,ambient,nature,off'
     && !!rows.musicSourceId && !!rows.musicAlbum && !!rows.musicFavourite && rows.musicVolume?.default === 0.3,
   JSON.stringify(rows.music?.default));
   check(`${name}: with the default, only the Music row shows (no "How loud", no "Music from")`,

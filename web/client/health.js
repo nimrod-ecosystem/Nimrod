@@ -112,6 +112,7 @@ export const HEALTH_EXPECT = {
   music_box:   { idle: true },   // round two of the jam, 2026-12-25: Peg Music Box stands still until somebody plays it
   switchboard: { idle: true },   // game jam: with nobody pressing, the board rests
   escape_room: { idle: true },   // row 2.786: a puzzle waits for as long as it takes
+  brick_adventure: { idle: true },   // row 2.803: an adventure waits for as long as it takes
   postcard_train: { idle: true },   // row 2.767: the train waits for as long as it takes
   sleeps: { idle: true },   // jam round two (2026-12-25): How Many Sleeps? rests on the nearest day and waits on nobody
   quick_change: { idle: true },   // game jam (2026-12-24): Quick change waits for an answer; its light rests
@@ -120,6 +121,7 @@ export const HEALTH_EXPECT = {
   paint_pots:  { idle: true },   // game jam: comes to rest with nobody pressing
   game_jam:    { idle: true },   // row 2.767: a list of games and a vote
   good_jar:    { idle: true },   // row 2.771: a jar on a shelf
+  party_board: { idle: true },   // row 2.774: it waits for whoever's turn it is
   relay_run:   { idle: true },   // row 2.754: with nobody pressing, the runner stands still
   // bricks module (row 2.76): a picture of one part. It publishes nothing, and a still picture is not a stall.
   bricks:      { idle: true },
@@ -177,6 +179,7 @@ export const HEALTH_EXPECT = {
   word_finder: { idle: true },   // it waits until somebody has lost a word
   whats_left:  { idle: true },   // row 2.725: two bars, waiting to be read
   kitchen_measures: { idle: true },   // second game jam: the last answer, waiting to be read
+  recipe_book: { idle: true },   // row 2.807: the recipe, on the step it was left on
   // (row 2.344) a ball that answers only when asked: silence is its ordinary state.
   fridge_magnets: { idle: true },   // a door of words, still until somebody picks one
   ask_ball:    { idle: true },

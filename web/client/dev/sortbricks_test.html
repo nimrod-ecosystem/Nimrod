@@ -323,7 +323,7 @@ try {
     // (Row 2.107: the music's "Music from", "Music folder" and "Which favorite" are filled live by a mounted panel -
     // no options declared, or one stand-in marked `liveChoices` - so they are not lists declared here.)
     check('every setting row is labelled, and every choice is a short list', m.settings.every((r) => r.key && r.label)
-      && m.settings.filter((r) => r.kind === 'choice' && Array.isArray(r.options) && !r.liveChoices).every((r) => r.options.length >= 2 && r.options.length <= 6));
+      && m.settings.filter((r) => r.kind === 'choice' && Array.isArray(r.options) && !r.liveChoices).every((r) => r.options.length >= 2 && r.options.length <= 7));
     check('durations are stored in ms', m.settings.filter((r) => /Ms$/.test(r.key)).every((r) => r.options.every((o) => o.value === 0 || o.value >= 1000)));
     const audit = auditManifests([m, getManifest('brickdrop'), getManifest('stackline')], { level: 'advanced' });
     const errs = audit.findings.filter((f) => f.severity === 'error');

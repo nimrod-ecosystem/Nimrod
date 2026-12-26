@@ -54,6 +54,10 @@ export function fullscreenKind(o = {}) {
 }
 export function isFullscreen(o = {}) { return fullscreenKind(o) !== 'none'; }
 
+/** A device used by finger first: a phone or a tablet. */
+export function isTouchFirst(win = defWin()) {
+  try { return !!win?.matchMedia?.('(pointer: coarse)').matches; } catch { return false; }
+}
 /** Put `el` in full screen. -> Promise<{ ok, reason }>; never throws (the browser refusing is not an error to show). */
 export async function enterFullscreen(el) {
   const fn = el && (el.requestFullscreen || el.webkitRequestFullscreen);

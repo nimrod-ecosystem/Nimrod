@@ -23,9 +23,10 @@ import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { SYSTEM_TOPICS } from '../actions.js';
 import { SHELL_STATE } from '../shell_verbs.js';
 import {
-  autostartFields, attractFields, shouldAutostart, panelAlone, createPlayWatch, demoLimitMs, demoReturnMs,
+  autostartFields, attractFields, startOrWait, createPlayWatch, demoLimitMs, demoReturnMs,
   ATTRACT_DEFAULTS, START_VOICE, START_LINES, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
+import { createGameLoop, gameClock, reducedMotionOf } from '../game_kit.js';
 import { gameAgentFor, askAgent } from '../game_agent.js';
 import { figureSvg } from '../character_kit.js';
 import { drawCharacters, CHARACTER_POOL } from '../character_pool.js';
@@ -139,18 +140,7 @@ registerModule(
     const { mount, bus, state } = ctx;
     const audio = ctx.audio || null;
     const rand = ctx.rand || Math.random;
-    const clock = ctx.clock || (() => {
-      const raf = typeof requestAnimationFrame === 'function';
-      return {
-        now: () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
-        request: (cb) => (raf ? requestAnimationFrame(cb) : setTimeout(() => cb(Date.now()), 16)),
-        cancel: (h) => { if (raf) cancelAnimationFrame(h); else clearTimeout(h); },
-      };
-    })();
-    const still = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const still = reducedMotionOf(ctx);
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
 
@@ -158,7 +148,7 @@ registerModule(
     let started = true, idle = true, paused = false, armed = false, dead = false, hidden = false;
     let quietMs = 0, legs = 0, earned = [], stats = { best: 0, legs: 0 };
     let demo = false, demoMs = 0, demoRested = false, demoMemory = {}, agent = null;
-    let loopHandle = null, last = null, restTimer = null, menuAsks = 0;
+    let restTimer = null, menuAsks = 0;
     let score = null, ledger = null, gate = null, gateReady = null, tones = null, music = null, musicHost = null, unSpeaker = null;
     let rootEl = null, stageEl = null, manEl = null, mateEl = null, marksEl = null, pausedEl = null, sayEl = null, scoreEl = null, overlayEl = null;
     const drawn = { man: '', mate: '', say: '', score: '', overlay: null };
@@ -192,16 +182,7 @@ registerModule(
       if (!started) return demo && !demoRested;
       return !paused && !idle;      // waiting at a hurdle too: that is what brings an unplayed game to rest
     }
-    function ensureLoop() { if (loopHandle != null || !needsFrames()) return; last = null; loopHandle = clock.request(frame); }
-    function stopLoop() { if (loopHandle != null) { try { clock.cancel(loopHandle); } catch { /* gone */ } } loopHandle = null; last = null; }
-    function frame() {
-      loopHandle = null;
-      if (dead) return;
-      const t = clock.now(), dt = last == null ? 0 : t - last;
-      last = t;
-      advance(dt);
-      if (needsFrames()) loopHandle = clock.request(frame); else last = null;
-    }
+    const loop = createGameLoop({ clock: gameClock(ctx), moving: needsFrames, step: (dt) => advance(dt) });
     function advance(dt) {
       if (!started) {
         if (!demo || demoRested) return [];
@@ -276,20 +257,20 @@ registerModule(
     const demoWanted = () => cfg.attract !== false && !still();
     function toStartScreen() {
       if (dead) return;
-      clearRest(); stopLoop();
+      clearRest(); loop.stop();
       started = false;
       fresh();
       demo = demoWanted(); demoMs = 0; demoRested = false; demoMemory = {};
       agent = demo ? (gameAgentFor(GAME, 'run') || runComputer) : null;
       plays.pause();
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     function startGame() {
       if (dead || started) return false;
-      stopLoop();
+      loop.stop();
       started = true; demo = false; agent = null;
       fresh(); markInput();
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
       return true;
     }
     function press() {
@@ -299,11 +280,11 @@ registerModule(
       if (paused) paused = false;
       else if (g.phase === 'handoff') handle(setOff(g, { rand }));
       else if (!wasIdle || still() || g.waiting) handle(pressRun(g, opts()));    // a press that wakes a resting run does only that
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     function pauseGame({ menu = false } = {}) {
       if (dead || !g || !started) return;
-      paused = true; stopLoop(); plays.pause();
+      paused = true; loop.stop(); plays.pause();
       syncAudio(); render();
       if (menu && cfg.pauseOpensMenu !== false) {
         menuAsks++;
@@ -313,7 +294,7 @@ registerModule(
     function resumeGame() {
       if (dead || !g || startGame()) return;
       markInput(); paused = false;
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     function onPointerDown(e) {
       if (dead || !(e.target instanceof Element) || !mount.contains(e.target)) return;
@@ -380,7 +361,7 @@ registerModule(
 
     return {
       __probe: () => ({ game: g, cfg: { ...cfg }, started, idle, paused, armed, legs, earned: [...earned], stats: { ...stats }, demo, demoRested,
-        looping: loopHandle != null, restPending: restTimer != null, playing: plays.playing(), menuAsks, tones: tones?.state() || null }),
+        looping: loop.running(), restPending: restTimer != null, playing: plays.playing(), menuAsks, tones: tones?.state() || null }),
       __step: (dt) => (dead ? [] : advance(dt)),
       __ready: () => gateReady,
       init() {
@@ -430,7 +411,7 @@ registerModule(
           const wasLevel = cfg.level;
           applyCfg(s || {});
           if (!started && (demoWanted() !== demo || cfg.level !== wasLevel)) { toStartScreen(); return; }
-          syncAudio(); render(); ensureLoop();
+          syncAudio(); render(); loop.ensure();
         });
 
         for (const t of ['select', 'next', 'jump']) bus.subscribe(`${GAME}/${t}`, () => press());
@@ -440,22 +421,25 @@ registerModule(
         bus.subscribe(SHELL_STATE, (p) => { if (p && p.menuOpen === true && started && !paused) pauseGame(); });
         bus.subscribe(`${GAME}/attract`, () => toStartScreen());
 
-        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) { started = true; render(); }
-        else toStartScreen();
+        startOrWait(ctx, { fallback: DEFAULTS.autostart, waiting: () => !dead && !started, wait: toStartScreen, start: (late) => {
+          // Late: the demo's game is put away for a new one, resting until a press, as if it had opened so.
+          if (late) { clearRest(); loop.stop(); demo = false; agent = null; fresh(); }
+          started = true; render();
+        } });
       },
       onResize() { render(); },
       onHide() {
         hidden = true;
         if (started && !paused && !idle) { paused = true; plays.pause(); }
-        stopLoop(); syncAudio(); render();
+        loop.stop(); syncAudio(); render();
         try { state?.flush?.(); } catch { /* nothing to do */ }
       },
-      onShow() { hidden = false; syncAudio(); render(); ensureLoop(); },
+      onShow() { hidden = false; syncAudio(); render(); loop.ensure(); },
       settingsChoices: () => musicHost?.settingsChoices?.() || {},
       destroy() {
         try { unSpeaker?.(); } catch { /* gone */ }
         dead = true;
-        clearRest(); stopLoop();
+        clearRest(); loop.stop();
         mount.removeEventListener('pointerdown', onPointerDown);
         mount.removeEventListener('keydown', onKey);
         for (const h of [plays, tones, musicHost, score, ledger, gate]) { try { h?.destroy?.(); } catch { /* gone */ } }

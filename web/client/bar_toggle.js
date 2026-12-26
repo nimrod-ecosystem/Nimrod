@@ -104,9 +104,23 @@ export function isBarSwipe(start, end, bottom) {
 /** `a`, `b`: two fingers, each { from: { x, y }, to: { x, y } }; `ms`: how long it took. */
 export function isBarSwipeAway(a, b, ms) {
   if (!a?.from || !a.to || !b?.from || !b.to || !(ms <= BAR_SWIPE_MS)) return false;
-  const down = (f) => f.to.y - f.from.y >= BAR_SWIPE_RISE_PX && Math.abs(f.to.x - f.from.x) < f.to.y - f.from.y;
+  return twoTogether(a, b, 1);
+}
+// *** TWO FINGERS UP BRINGS IT BACK, FROM ANYWHERE (Mike, 2026-12-25, a folding phone: "when I pull up, it pulls up the like
+// the taskbar"). *** The swipe up from the bottom is also the phone's own way to its taskbar, and a page cannot take that edge
+// from the phone. The same gesture as putting it away, the other way up, starts nowhere near the edge. FOR this over a button
+// that stays on the screen: a button covers some of the game, which is what was wrong in the first place. AGAINST: nothing on
+// the screen says so, and it takes two fingers; the one-finger swipe and holding still both stay.
+export function isBarSwipeBack(a, b, ms) {
+  if (!a?.from || !a.to || !b?.from || !b.to || !(ms <= BAR_SWIPE_MS)) return false;
+  return twoTogether(a, b, -1);
+}
+/** Two fingers moved together, `way` 1 down or -1 up. */
+function twoTogether(a, b, way) {
+  const went = (f) => way * (f.to.y - f.from.y);
+  const straight = (f) => went(f) >= BAR_SWIPE_RISE_PX && Math.abs(f.to.x - f.from.x) < went(f);
   const apart = (k) => Math.hypot(a[k].x - b[k].x, a[k].y - b[k].y);
-  return down(a) && down(b) && Math.abs(apart('to') - apart('from')) < BAR_SWIPE_RISE_PX;
+  return straight(a) && straight(b) && Math.abs(apart('to') - apart('from')) < BAR_SWIPE_RISE_PX;
 }
 
 export const BAR_TOGGLE_KEY_BINDINGS = Object.freeze([Object.freeze({
@@ -163,7 +177,7 @@ export const BAR_SELF_FIELD = Object.freeze({
   kind: 'choice', level: 'standard', default: BAR_SELF_YES,
   options: Object.freeze([
     Object.freeze({ value: BAR_SELF_YES, label: 'Yes, when you touch, press or move near it' }),
-    Object.freeze({ value: BAR_SELF_ASKED, label: 'No, only when I ask (its key, or hold still on the screen)' }),
+    Object.freeze({ value: BAR_SELF_ASKED, label: 'No, only when I ask (its key, two fingers up, or hold still on the screen)' }),
   ]),
 });
 
@@ -225,9 +239,9 @@ export const BAR_PLAY_FIELD = Object.freeze({
   label: 'While a game is being played, the bar',
   kind: 'choice', level: 'standard', default: BAR_PLAY_FULL,
   options: Object.freeze([
-    Object.freeze({ value: BAR_PLAY_FULL, label: 'Stays away while the game fills the screen, until I ask (its key, or hold still on the screen)' }),
+    Object.freeze({ value: BAR_PLAY_FULL, label: 'Stays away while the game fills the screen, until I ask (its key, two fingers up, or hold still on the screen)' }),
     Object.freeze({ value: BAR_PLAY_USUAL, label: 'Comes up as usual' }),
-    Object.freeze({ value: BAR_PLAY_AWAY, label: 'Stays away while any game is played, until I ask (its key, or hold still on the screen)' }),
+    Object.freeze({ value: BAR_PLAY_AWAY, label: 'Stays away while any game is played, until I ask (its key, two fingers up, or hold still on the screen)' }),
   ]),
 });
 /** "While a game is being played", from a settings row: 'full' (the default), 'usual' or 'away'. */

@@ -96,7 +96,9 @@ jobs:
       - name: Run this part of the dev/*_test.html suites
         env:
           CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
-          SUITE_CHROME_ARGS: --no-sandbox
+          # These machines have no graphics card, and Chrome no longer draws 3D without one unless it is told it may (the escape
+          # room's page got no WebGL here). "Unsafe" is about pages from strangers; this Chrome opens only our own.
+          SUITE_CHROME_ARGS: --no-sandbox --enable-unsafe-swiftshader
           SUITE_WAIT: '1200'      # seconds for one suite: idle_cost mounts every module and says it takes about eight minutes
           PART: ${{ matrix.part }}
         run: |

@@ -1,0 +1,897 @@
+{
+ "schema": "nimrod.pack.v1",
+ "kind": "trivia",
+ "name": "Literature trivia (easy)",
+ "description": "49 easy questions about novels, plays, poems, authors, characters and literary history, from any country (no long quotations). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "source": {
+  "name": "Web pages cited on each question",
+  "kind": "ai-written-from-sources"
+ },
+ "ai_written": true,
+ "generated": "2026-12-25",
+ "items": [
+  {
+   "question": "In the One Thousand and One Nights, why does Scheherazade keep breaking off her stories before they are finished?",
+   "answers": [
+    "To delay her execution",
+    "To win back her throne",
+    "To hide a lost treasure",
+    "To send the king to sleep"
+   ],
+   "correct": "To delay her execution",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The king had been marrying a new bride each day and having her put to death the next morning. He was so curious to hear how each tale ended that he kept putting it off.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/One_Thousand_and_One_Nights",
+    "title": "One Thousand and One Nights"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A traditional Japanese haiku is made of three phrases. What is the pattern of sounds in them?",
+   "answers": [
+    "Three, five, three",
+    "Five, seven, five",
+    "Seven, five, seven",
+    "Six, eight, six"
+   ],
+   "correct": "Five, seven, five",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "That makes 17 sounds in all. The haiku began as the opening verse of a longer kind of linked poem called renga.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Haiku",
+    "title": "Haiku"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Pippi Longstocking is so strong that she can lift which of her animals with one hand?",
+   "answers": [
+    "Her cow",
+    "Her donkey",
+    "Her horse",
+    "Her pig"
+   ],
+   "correct": "Her horse",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Astrid Lindgren's daughter Karin made up the name Pippi when she was off school and asked her mother for a get-well story. Pippi also shares her house with a monkey called Mr. Nilsson.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pippi_Longstocking",
+    "title": "Pippi Longstocking"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Little Prince, what does the prince ask the stranded pilot to draw for him?",
+   "answers": [
+    "A rose",
+    "A star",
+    "A ship",
+    "A sheep"
+   ],
+   "correct": "A sheep",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The pilot has crashed in the Sahara desert when the boy appears with his request. The author, Antoine de Saint-Exupéry, was an aviator himself, and he drew the book's pictures too.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Little_Prince",
+    "title": "The Little Prince"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Paulo Coelho's novel The Alchemist, a shepherd boy dreams of treasure. Where does he travel to find it?",
+   "answers": [
+    "The pyramids of Egypt",
+    "The temples of Petra",
+    "The ruins of Carthage",
+    "The palaces of Baghdad"
+   ],
+   "correct": "The pyramids of Egypt",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The boy, Santiago, sets out from Andalusia in Spain and crosses North Africa. Coelho is Brazilian and wrote the book in Portuguese.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Alchemist_(novel)",
+    "title": "The Alchemist (novel)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Sherlock Holmes seems to fall to his death with Professor Moriarty at the Reichenbach Falls. Which country are they in?",
+   "answers": [
+    "Austria",
+    "Switzerland",
+    "Germany",
+    "Norway"
+   ],
+   "correct": "Switzerland",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Arthur Conan Doyle had toured Switzerland with his wife in 1893. He meant the story to be the last, because he felt Holmes was keeping him from more serious writing.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Final_Problem",
+    "title": "The Final Problem"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Around the World in Eighty Days, Phileas Fogg thinks he is a day late. Why has he really won his bet?",
+   "answers": [
+    "His friends' club clock was fast",
+    "It turned out to be a leap year",
+    "He gained a day by going east",
+    "His servant had finished first"
+   ],
+   "correct": "He gained a day by going east",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Fogg and his party saw 80 sunrises on the way while London saw only 79. His valet Passepartout discovers the right date just in time for a dash to the club.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Around_the_World_in_Eighty_Days",
+    "title": "Around the World in Eighty Days"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Bram Stoker's novel, at which English seaside town does Count Dracula's ship run aground?",
+   "answers": [
+    "Whitby",
+    "Brighton",
+    "Blackpool",
+    "Margate"
+   ],
+   "correct": "Whitby",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The ship is called the Demeter, and a large dog is seen leaping ashore from it. Stoker did some of his research in Whitby's library in the summer of 1890.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dracula",
+    "title": "Dracula"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the novel Life of Pi, who or what is Richard Parker?",
+   "answers": [
+    "A ship's captain",
+    "A Bengal tiger",
+    "A talking parrot",
+    "A zoo keeper"
+   ],
+   "correct": "A Bengal tiger",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "A clerk's mistake swapped the tiger's name with the name of the man who caught him. Pi survives 227 days at sea after a shipwreck, sharing a lifeboat with him.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Life_of_Pi",
+    "title": "Life of Pi"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Homer's Odyssey, how does Penelope put off the men who want to marry her?",
+   "answers": [
+    "By sending them on hopeless quests",
+    "By pretending to have lost her sight",
+    "By unpicking her weaving every night",
+    "By hiding in the temple of Athena"
+   ],
+   "correct": "By unpicking her weaving every night",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "She promised to choose a husband once she had finished a burial shroud for her father-in-law, Laertes. The trick worked for three years while she waited for Odysseus.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Penelope",
+    "title": "Penelope"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the French play Cyrano de Bergerac, why does Cyrano not dare to tell Roxane that he loves her?",
+   "answers": [
+    "He is far too poor",
+    "He has a bad stammer",
+    "He is already married",
+    "He has a huge nose"
+   ],
+   "correct": "He has a huge nose",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Instead he writes love letters for the handsome but tongue-tied Christian to send her. There was a real Cyrano de Bergerac, a writer in the 17th century.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cyrano_de_Bergerac_(play)",
+    "title": "Cyrano de Bergerac (play)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The poet Rabindranath Tagore wrote and composed the national anthem of India, and that of which other country?",
+   "answers": [
+    "Bangladesh",
+    "Nepal",
+    "Pakistan",
+    "Bhutan"
+   ],
+   "correct": "Bangladesh",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Tagore was a leading figure of the Bengal Renaissance. In 1913 he became the first person from outside Europe to win the Nobel Prize in Literature.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rabindranath_Tagore",
+    "title": "Rabindranath Tagore"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Agatha Christie's detective Hercule Poirot came to England as a refugee. What was his job before that?",
+   "answers": [
+    "Army doctor",
+    "Police officer",
+    "Hotel manager",
+    "Newspaper editor"
+   ],
+   "correct": "Police officer",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Poirot had been one of the most celebrated members of the Belgian police. He went on to appear in 33 novels and more than 50 short stories.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hercule_Poirot",
+    "title": "Hercule Poirot"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Chinese classic Journey to the West, a monk travels with the Monkey King. What is the monk going to India to fetch?",
+   "answers": [
+    "A magic sword",
+    "A cure for the emperor",
+    "Buddhist scriptures",
+    "The secret of silk"
+   ],
+   "correct": "Buddhist scriptures",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The story is based on a real monk, Xuanzang, who made the journey in the 7th century. Many English readers know the book as Monkey, from Arthur Waley's 1942 translation.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Journey_to_the_West",
+    "title": "Journey to the West"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Franz Kafka's The Metamorphosis, what has happened to Gregor Samsa when he wakes up one morning?",
+   "answers": [
+    "He has become invisible",
+    "He has grown very old",
+    "He has shrunk to a doll's size",
+    "He has turned into an insect"
+   ],
+   "correct": "He has turned into an insect",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "People often picture a cockroach, but Kafka's German words mean something like monstrous vermin and do not say which kind. Gregor had been a traveling salesman.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Metamorphosis",
+    "title": "The Metamorphosis"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Dante's Divine Comedy, which ancient poet guides Dante through Hell?",
+   "answers": [
+    "Virgil",
+    "Homer",
+    "Ovid",
+    "Horace"
+   ],
+   "correct": "Virgil",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Virgil leads him through Hell and Purgatory. Beatrice, a woman Dante had admired since childhood, takes over as his guide through Heaven.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Divine_Comedy",
+    "title": "Divine Comedy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Khaled Hosseini's novel The Kite Runner, two boys spend their days flying kites in which city?",
+   "answers": [
+    "Tehran",
+    "Kabul",
+    "Baghdad",
+    "Damascus"
+   ],
+   "correct": "Kabul",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "In the kite fights, Hassan runs to collect the kites that his friend Amir cuts down. The book came out in 2003 and was Hosseini's first novel.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Kite_Runner",
+    "title": "The Kite Runner"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which great event of 1812 is at the heart of Tolstoy's War and Peace?",
+   "answers": [
+    "The burning of the Winter Palace",
+    "The siege of Sevastopol",
+    "The French invasion of Russia",
+    "The freeing of the Russian serfs"
+   ],
+   "correct": "The French invasion of Russia",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Tolstoy was writing about 50 years later, but he talked to people who had lived through it. About 160 real people are named or referred to in the book.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/War_and_Peace",
+    "title": "War and Peace"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the ancient Indian epic the Ramayana, why does Prince Rama go to war with the king of Lanka?",
+   "answers": [
+    "The king has stolen his crown",
+    "The king has burned his city",
+    "The king has insulted his father",
+    "The king has kidnapped his wife"
+   ],
+   "correct": "The king has kidnapped his wife",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Rama's wife is Sita, and the king who takes her is Ravana. Rama wins with the help of his devoted friend Hanuman, then goes home to be crowned king.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ramayana",
+    "title": "Ramayana"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tove Jansson's Moomins look rather like hippos. What are they meant to be?",
+   "answers": [
+    "Trolls",
+    "Bears",
+    "Ghosts",
+    "Elves"
+   ],
+   "correct": "Trolls",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "They live together in a house in Moominvalley. Jansson was Finnish but wrote the books in Swedish.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Moomins",
+    "title": "Moomins"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Anne of Green Gables, why are Matthew and Marilla surprised when the orphan Anne arrives?",
+   "answers": [
+    "They were expecting a baby",
+    "They were expecting a boy",
+    "They were expecting twins",
+    "They were expecting a cook"
+   ],
+   "correct": "They were expecting a boy",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The brother and sister wanted help on their farm on Prince Edward Island in Canada. L. M. Montgomery took the idea from notes she had made as a girl about a mix-up of the same kind.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Anne_of_Green_Gables",
+    "title": "Anne of Green Gables"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Samuel Clemens said that his pen name, Mark Twain, came from his years in which earlier job?",
+   "answers": [
+    "Railway guard",
+    "Gold miner",
+    "Riverboat pilot",
+    "Schoolteacher"
+   ],
+   "correct": "Riverboat pilot",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The cry of mark twain meant the river was two fathoms deep, or 12 feet. That was safe water for a steamboat.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mark_Twain",
+    "title": "Mark Twain"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Hans Christian Andersen's story, what does the Little Mermaid give up in exchange for legs?",
+   "answers": [
+    "Her long hair",
+    "Her memory",
+    "Her name",
+    "Her voice"
+   ],
+   "correct": "Her voice",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The Sea Witch's potion gives her legs, but every step feels like walking on sharp knives. A statue of her stands in Copenhagen, where the story was written.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Little_Mermaid",
+    "title": "The Little Mermaid"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Don Quixote charges at a group of windmills, what does he believe they are?",
+   "answers": [
+    "Giants",
+    "Dragons",
+    "Castles",
+    "Knights"
+   ],
+   "correct": "Giants",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The scene gave English the phrase tilting at windmills, which means attacking imaginary enemies. Tilting is an old word for jousting.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Don_Quixote",
+    "title": "Don Quixote"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Johanna Spyri's Swiss classic, the orphan Heidi is taken up a mountain in the Alps to live with which relative?",
+   "answers": [
+    "Her godmother",
+    "Her older sister",
+    "Her grandfather",
+    "Her great-aunt"
+   ],
+   "correct": "Her grandfather",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "He lives alone, high on the mountain. Heidi is later taken to Frankfurt as a companion for Klara, a wealthy girl who cannot walk.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Heidi",
+    "title": "Heidi - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dr. Seuss wrote Green Eggs and Ham after his editor made a bet with him. What did the editor bet he could not do?",
+   "answers": [
+    "Write a book in one weekend",
+    "Write a book using only 50 different words",
+    "Write a book without a single picture",
+    "Write a book that adults would also buy"
+   ],
+   "correct": "Write a book using only 50 different words",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The editor was Bennett Cerf of Random House, and the bet was for 50 dollars.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Green_Eggs_and_Ham",
+    "title": "Green Eggs and Ham - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Winnie-the-Pooh was partly named after Winnie, a real Canadian black bear. Where did the young Christopher Robin often see her?",
+   "answers": [
+    "At the London Zoo",
+    "At a traveling circus",
+    "At a seaside pier",
+    "At a royal palace"
+   ],
+   "correct": "At the London Zoo",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The bear herself was named for Winnipeg, the adopted hometown of the Canadian soldier who bought her. Christopher Robin was the son of the author, A. A. Milne.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Winnie-the-Pooh",
+    "title": "Winnie-the-Pooh - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Swedish writer Stieg Larsson never saw the success of his thriller The Girl with the Dragon Tattoo. Why not?",
+   "answers": [
+    "He had lost his memory",
+    "He was living in hiding",
+    "He died before it came out",
+    "He had sold it to a friend"
+   ],
+   "correct": "He died before it came out",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The book was published in 2005. Its original Swedish title means Men Who Hate Women.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Girl_with_the_Dragon_Tattoo",
+    "title": "The Girl with the Dragon Tattoo - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Rikki-Tikki-Tavi is the hero of one of the stories in Rudyard Kipling's The Jungle Book. What kind of animal is he?",
+   "answers": [
+    "A monkey",
+    "A mongoose",
+    "A leopard",
+    "A parrot"
+   ],
+   "correct": "A mongoose",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The same book gave us Baloo the bear and Shere Khan the tiger. Kipling wrote the stories while living in Vermont.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Jungle_Book",
+    "title": "The Jungle Book - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Shakespeare's Hamlet is a prince whose father, the king, has just died. Which country is the play set in?",
+   "answers": [
+    "Scotland",
+    "Italy",
+    "Austria",
+    "Denmark"
+   ],
+   "correct": "Denmark",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "It takes place at Elsinore castle. The king's ghost tells Hamlet that he was murdered by his own brother, Claudius, who now wears the crown.",
+   "source": {
+    "url": "https://www.shakespeare.org.uk/explore-shakespeare/shakespedia/shakespeares-plays/hamlet/",
+    "title": "Hamlet - Shakespeare Birthplace Trust"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the famous movie, Dorothy wears ruby slippers. What are her magic shoes made of in L. Frank Baum's original book, The Wonderful Wizard of Oz?",
+   "answers": [
+    "Silver",
+    "Glass",
+    "Emerald",
+    "Gold"
+   ],
+   "correct": "Silver",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "In the book, people in the Emerald City wear green glasses, which make everything look green.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Wonderful_Wizard_of_Oz",
+    "title": "The Wonderful Wizard of Oz - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Victor Hugo's Les Misérables, Jean Valjean spends 19 years in prison. What had he stolen to begin with?",
+   "answers": [
+    "A silver watch",
+    "A winter coat",
+    "A loaf of bread",
+    "A farm horse"
+   ],
+   "correct": "A loaf of bread",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "He took it to feed his sister's hungry children. His first sentence was five years, and most of the rest was added for trying to escape.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Les_Misérables",
+    "title": "Les Misérables - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Mexican novel Like Water for Chocolate, Tita is not allowed to marry the man she loves. Why?",
+   "answers": [
+    "He comes from a family that is her mother's enemy",
+    "He has no money or land of his own to offer",
+    "She has been promised to a convent since birth",
+    "The youngest daughter must look after her mother"
+   ],
+   "correct": "The youngest daughter must look after her mother",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "It is a family tradition, strictly enforced by her mother, Mama Elena. Tita's feelings find their way into her cooking and affect everyone who eats it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Like_Water_for_Chocolate_(novel)",
+    "title": "Like Water for Chocolate (novel) - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Ernest Hemingway's The Old Man and the Sea, Santiago catches a giant marlin. What happens to it on the way home?",
+   "answers": [
+    "It slips off the line",
+    "It is eaten by sharks",
+    "It is lost in a storm",
+    "It is stolen by a rival"
+   ],
+   "correct": "It is eaten by sharks",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Only the skeleton is left when he reaches the shore. Before that trip he had gone 84 days without catching a fish.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Old_Man_and_the_Sea",
+    "title": "The Old Man and the Sea - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Out of Africa, the Danish writer Karen Blixen looks back on her years running a farm in Kenya. What did the farm grow?",
+   "answers": [
+    "Coffee",
+    "Cotton",
+    "Tobacco",
+    "Bananas"
+   ],
+   "correct": "Coffee",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "She took over the management of the farm in 1921, the year she and her husband separated. Out of Africa has also been published under her pen name, Isak Dinesen.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Out_of_Africa",
+    "title": "Out of Africa - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In George Orwell's Animal Farm, the animals drive out the farmer. Which animals then take charge?",
+   "answers": [
+    "The horses",
+    "The dogs",
+    "The pigs",
+    "The sheep"
+   ],
+   "correct": "The pigs",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Their leader, Napoleon, stands for Joseph Stalin. In the end only one rule is left, which says that some animals are more equal than others.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Animal_Farm",
+    "title": "Animal Farm - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How many lines does a traditional sonnet have?",
+   "answers": [
+    "Ten",
+    "Fourteen",
+    "Twenty",
+    "Eight"
+   ],
+   "correct": "Fourteen",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The name comes from the Italian word sonetto, which means a little sound or song.",
+   "source": {
+    "url": "https://poets.org/glossary/sonnet",
+    "title": "Sonnet - Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In H. G. Wells's The War of the Worlds, human weapons cannot stop the Martian invaders. What finally kills them?",
+   "answers": [
+    "Extreme cold",
+    "Salty seawater",
+    "Bright sunlight",
+    "Earthly germs"
+   ],
+   "correct": "Earthly germs",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The Martians' bodies had no defense against the bacteria that live on Earth.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/36/36-h/36-h.htm",
+    "title": "The War of the Worlds by H. G. Wells - Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Roald Dahl wrote Charlie and the Chocolate Factory. What did a chocolate company invite him and his schoolmates to do when he was a boy?",
+   "answers": [
+    "Try out new chocolate bars",
+    "Design a chocolate wrapper",
+    "Work there in the summer",
+    "Sing in an advertisement"
+   ],
+   "correct": "Try out new chocolate bars",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "He was at boarding school at the time. Before he became a writer he was a fighter pilot and a spy in World War II.",
+   "source": {
+    "url": "https://www.roalddahl.com/about/roald-dahl/",
+    "title": "About Roald Dahl - Roald Dahl official site"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Merchant of Venice, Shylock is owed a pound of Antonio's flesh. How does Portia stop him from taking it?",
+   "answers": [
+    "She proves that the signature on the bond was forged",
+    "She says he may not spill any blood",
+    "She pays back the loan with her own jewels",
+    "She persuades the Duke to change the law"
+   ],
+   "correct": "She says he may not spill any blood",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The bond promised him flesh but not a single drop of blood. Portia argues the case in court dressed as a male lawyer called Balthazar.",
+   "source": {
+    "url": "https://www.shakespeare.org.uk/explore-shakespeare/shakespedia/shakespeares-plays/merchant-venice/",
+    "title": "The Merchant of Venice - Shakespeare Birthplace Trust"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In A Midsummer Night's Dream, the mischievous Puck plays a trick on Bottom the weaver. What does he give him?",
+   "answers": [
+    "The tail of a fox",
+    "The wings of a bat",
+    "The head of a donkey",
+    "The feet of a goat"
+   ],
+   "correct": "The head of a donkey",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Titania, the fairy queen, then falls in love with Bottom, because Oberon has anointed her with magic flower juice while she slept.",
+   "source": {
+    "url": "https://www.shakespeare.org.uk/explore-shakespeare/shakespedia/shakespeares-plays/midsummer-nights-dream/",
+    "title": "A Midsummer Night's Dream - Shakespeare Birthplace Trust"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Shakespeare's King Lear, how does the old king decide to share out his kingdom among his three daughters?",
+   "answers": [
+    "By who says she loves him most",
+    "By who has the most children",
+    "By who marries the richest man",
+    "By who can answer his riddle"
+   ],
+   "correct": "By who says she loves him most",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Cordelia, the youngest, cannot put her deep love into words and says nothing. Lear takes this for coldness and sends her away.",
+   "source": {
+    "url": "https://www.shakespeare.org.uk/explore-shakespeare/shakespedia/shakespeares-plays/king-lear/",
+    "title": "King Lear - Shakespeare Birthplace Trust"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Finish the title of Maya Angelou's famous 1969 memoir: I Know Why the Caged Bird...",
+   "answers": [
+    "Waits",
+    "Dreams",
+    "Weeps",
+    "Sings"
+   ],
+   "correct": "Sings",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "It was nominated for the National Book Award. In 1993 Angelou read a poem she had written for the inauguration of President Bill Clinton.",
+   "source": {
+    "url": "https://poets.org/poet/maya-angelou",
+    "title": "Maya Angelou - Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Robert Louis Stevenson's story, how does the respectable Dr. Jekyll first turn himself into Mr. Hyde?",
+   "answers": [
+    "He reads out a spell",
+    "He drinks a potion",
+    "He puts on a ring",
+    "He looks at the moon"
+   ],
+   "correct": "He drinks a potion",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "He mixes the drug himself. Later he goes to bed as Jekyll and is shocked to wake up as Hyde.",
+   "source": {
+    "url": "https://www.gutenberg.org/cache/epub/43/pg43-images.html",
+    "title": "The Strange Case of Dr. Jekyll and Mr. Hyde - Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In A Christmas Carol, the ghost of Jacob Marley comes to warn Ebenezer Scrooge. Who had Marley been in life?",
+   "answers": [
+    "Scrooge's older brother",
+    "Scrooge's schoolteacher",
+    "Scrooge's business partner",
+    "Scrooge's next-door neighbor"
+   ],
+   "correct": "Scrooge's business partner",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Marley's ghost drags a heavy chain, which he says he made for himself link by link during his life.",
+   "source": {
+    "url": "https://www.gutenberg.org/cache/epub/46/pg46-images.html",
+    "title": "A Christmas Carol by Charles Dickens - Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Daniel Defoe's novel, why does Robinson Crusoe give his companion the name Friday?",
+   "answers": [
+    "He saved the man's life on that day",
+    "He was shipwrecked on that day",
+    "He always rested on that day",
+    "He was born on that day himself"
+   ],
+   "correct": "He saved the man's life on that day",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Crusoe says he chose the name in memory of the time.",
+   "source": {
+    "url": "https://www.gutenberg.org/cache/epub/521/pg521-images.html",
+    "title": "The Life and Adventures of Robinson Crusoe - Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who tells the story in Anna Sewell's novel Black Beauty?",
+   "answers": [
+    "A stable boy",
+    "A cab driver",
+    "A farmer's wife",
+    "The horse himself"
+   ],
+   "correct": "The horse himself",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The book is subtitled The Autobiography of a Horse. It begins with his first memory, a pleasant meadow with a pond of clear water.",
+   "source": {
+    "url": "https://www.gutenberg.org/cache/epub/271/pg271-images.html",
+    "title": "Black Beauty by Anna Sewell - Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Oscar Wilde's novel The Picture of Dorian Gray, what does the handsome Dorian wish for when he sees his portrait?",
+   "answers": [
+    "That the picture could speak to him",
+    "That the picture would grow old instead of him",
+    "That the picture would make him famous everywhere",
+    "That the picture could never be sold"
+   ],
+   "correct": "That the picture would grow old instead of him",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "He says he would give his soul for it. The portrait is the work of the painter Basil Hallward.",
+   "source": {
+    "url": "https://www.gutenberg.org/cache/epub/174/pg174-images.html",
+    "title": "The Picture of Dorian Gray by Oscar Wilde - Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Alice's Adventures in Wonderland, the Queen of Hearts plays croquet with live hedgehogs for balls. What are the mallets?",
+   "answers": [
+    "Flamingos",
+    "Lobsters",
+    "Peacocks",
+    "Dormice"
+   ],
+   "correct": "Flamingos",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "In the Queen's garden, Alice also meets gardeners hurriedly painting white roses red because they had planted the wrong tree.",
+   "source": {
+    "url": "https://www.gutenberg.org/cache/epub/11/pg11-images.html",
+    "title": "Alice's Adventures in Wonderland by Lewis Carroll - Project Gutenberg"
+   },
+   "ai_written": true
+  }
+ ]
+}

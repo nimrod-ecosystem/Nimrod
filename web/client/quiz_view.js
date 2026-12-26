@@ -30,6 +30,7 @@
 //   * THE ANSWERS, LIT: in the 'choices' shape (quiz_flow.js `answerBy`) the switch walks the answers
 //     themselves, and the tile it is on is outlined (`data-on`) - the tiles a view draws with `data-pick`.
 
+import { reducedMotionOf } from './game_kit.js';
 import { createPointsLedger } from './points.js';
 import { createScoreSource, ownScoreMode, showOwnScore } from './score_source.js';
 import {
@@ -37,7 +38,7 @@ import {
   esc, fill, fillHtml, defaultChime, STARS, CAT_URL, QUIZ_MUSIC_DEFAULT,
 } from './quiz_flow.js';
 import {
-  shouldAutostart, askAgainWhenAnswered, panelAlone, createPlayWatch, demoLimitMs, ensureStartStyle, startOverlayHtml,
+  shouldAutostart, startOrWait, panelAlone, createPlayWatch, demoLimitMs, ensureStartStyle, startOverlayHtml,
 } from './game_start.js';
 import { gameAgentFor, askAgent } from './game_agent.js';
 import { createGameMusic } from './game_music.js';
@@ -259,11 +260,7 @@ export function quizModule(spec) {
       try { clip = !!view.speechGate?.(); } catch { clip = false; }
       musicHost.follow(plays.playing() && !hidden && !dead && !paused && !clip);
     }
-    const reducedMotion = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; }
-      catch { return false; }
-    };
+    const reducedMotion = reducedMotionOf(ctx);
     const gated = () => { try { return !!view.speechGate?.(); } catch { return false; } };
     const gameOf = (c) => {
       if (!gameKey) return ids[0];
@@ -800,12 +797,8 @@ export function quizModule(spec) {
         if (state?.subscribe) state.subscribe(apply);
         configured = true;
         // OPENS WAITING FOR START (a game that opts in), unless the panel starts by itself (game_start.js).
-        const byItself = () => !gate || shouldAutostart(cfg, { fallback: autostartDefault, alone: panelAlone(ctx) });
-        if (byItself()) begin();
-        else {
-          plays.pause(); startDemo();
-          askAgainWhenAnswered(state, () => { if (!begun && !dead && byItself()) begin(); });
-        }
+        startOrWait(ctx, { decide: () => !gate || shouldAutostart(cfg, { fallback: autostartDefault, alone: panelAlone(ctx) }),
+          waiting: () => !begun && !dead, start: () => begin(), wait: () => { plays.pause(); startDemo(); } });
       },
       onResize() {},
       onHide() {

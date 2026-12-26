@@ -167,6 +167,19 @@ credit.
 
 ---
 
+## Plain meanings of the common words - Word Hands and Data info
+
+`web/client/plain_meanings/*.json`
+
+| | |
+|---|---|
+| **What** | The meanings of about 8,700 common words in plain wording, each with an example sentence, written by AI from the senses in the source below |
+| **Source** | [Open English WordNet](https://en-word.net/) 2025, Global WordNet Association, itself from Princeton WordNet |
+| **Licence** | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Changed:** the wording is rewritten, meanings are chosen, joined, or added, and the example sentences are ours |
+| **Credit shown** | Under each meaning ("Meaning based on Open English WordNet 2025 (CC BY 4.0), reworded") |
+
+---
+
 ## Word meanings - Word Hands and Data info
 
 `web/client/meanings/*.json`
@@ -220,6 +233,23 @@ credit.
 | **Licence** | **Apache-2.0** (its `LICENSE` is beside it); bundles pako (MIT) and atob-lite (MIT) |
 | **Source** | npm `esptool-js` 0.7.1, its own `bundle.js`, unchanged; fetched 2026-12-04, integrity checked (README.txt) |
 | **Used by** | `add_device.html`, to put Nimrod's firmware on a new controller over its USB cable |
+
+---
+
+## The recipes the Recipe book comes with - based.cooking
+
+`web/client/recipes_starter.js`
+
+| | |
+|---|---|
+| **What** | Eleven easy recipes |
+| **Source** | [based.cooking](https://based.cooking), read at commit `a3eca801de59267d54e982a7f7a0e8e043a5532e` of its public repository (2026-10-19) |
+| **Author** | Martin Chrzanowski, Yaroslav Smirnov, Luke Smith, Joel Maxuel, Ryan Wilson, Ricky Linden, robert5800 and Elias Howell, each named on their recipe |
+| **Licence** | Public domain: its README says "This website and all its content is in the public domain", and its licence is the Unlicense. Credit is not asked for. **Changed:** plainer steps, amounts filled in where there were none, and the FDA's cooking temperatures; each recipe says what |
+| **Credit shown** | Under each recipe, with a link to its page |
+
+The food safety advice and temperatures (`web/client/recipe.js`) are from the U.S. Food and Drug Administration's
+[Safe Food Handling](https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling) page, a U.S. government work, in our words; read 2026-12-26.
 
 ---
 

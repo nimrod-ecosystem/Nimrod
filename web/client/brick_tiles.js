@@ -12,10 +12,10 @@
 // THE DOWELS ARE INSIDE EACH TILE, none from one tile to the next: they sit side by side and lift out, which is the whole idea. Add some
 // across (Dowels, "Enough to hold it") for a dungeon that stays as it is.
 
-import { GRID, newId, normalizeBuild } from './brick_builder.js';
+import { GRID, newId, normalizeBuild, worldBoxes, footprint, heightAt } from './brick_builder.js';
 import { mapRows, settleOrder } from './brick_board.js';
 import { dowelPlan } from './brick_joints.js';
-import { mapParts, SAND, SLATE } from './brick_dungeon.js';
+import { mapParts, nearLow, SAND, SLATE } from './brick_dungeon.js';
 
 export const TILE = 4;      // spaces along a side: a 160 mm plate, the largest a 180 mm printer takes
 // The sides are 0 back, 1 right, 2 front, 3 left: a quarter turn clockwise adds one.
@@ -29,8 +29,8 @@ export const SHAPES = Object.freeze({
 export const SHAPE_IDS = Object.freeze(Object.keys(SHAPES));
 /** Indoors and out are the same shapes in other pieces, so a dungeon can start in a wood and go down inside. */
 export const PLACES = Object.freeze({
-  indoor: Object.freeze({ label: 'Indoors', look: { floor: SAND, wall: SLATE } }),
-  outdoor: Object.freeze({ label: 'Outdoors', look: { floor: '#6f9a5b', wall: '#4c8a52' } }),      // grass and hedge
+  indoor: Object.freeze({ label: 'Indoors', look: { floor: SAND, wall: SLATE }, high: true }),
+  outdoor: Object.freeze({ label: 'Outdoors', look: { floor: '#6f9a5b', wall: '#4c8a52' }, high: false }),      // grass, and hedges no higher than a fence
 });
 
 /** A tile's map, turned `rot` quarters clockwise: four rows of four letters. Outdoors its corners are one tree and three
@@ -51,8 +51,8 @@ export function tileFor(sides) {
 }
 
 /**
- * A layout: rows of tiles, back row first, each { shape, rot, place, mark } or null for a gap. `mark` puts one letter of the dungeon map on
- * the tile: { at: [x, z], letter }. As a map for readDungeon (brick_dungeon.js). Pure.
+ * A layout: rows of tiles, back row first, each { shape, rot, place, marks } or null for a gap. `marks` put letters of the dungeon map on
+ * the tile: [{ at: [x, z], letter }]. As a map for readDungeon (brick_dungeon.js). Pure.
  */
 export function layoutMap(layout) {
   const out = [];
@@ -61,17 +61,18 @@ export function layoutMap(layout) {
 }
 function rowsOf(t) {
   const rows = tileRows(t.shape, t.rot, t.place);
-  if (!t.mark) return rows;
-  const [mx, mz] = t.mark.at;
-  return rows.map((r, z) => (z === mz ? r.slice(0, mx) + t.mark.letter + r.slice(mx + 1) : r));
+  return rows.map((r, z) => [...r].map((c, x) => (t.marks || []).find((m) => m.at[0] === x && m.at[1] === z)?.letter || c).join(''));
 }
 
-/** A layout as pieces, each tile held together and none joined to the next. Pure. */
-export function layoutBuild(layout, { name = 'Tile dungeon', id = newId() } = {}) {
+/** A layout as pieces, each tile held together and none joined to the next. Indoor walls are two bricks high but for the near sides of the
+ *  whole layout; `high` false makes them all one. Pure. */
+export function layoutBuild(layout, { name = 'Tile dungeon', id = newId(), high = true } = {}) {
+  const tall = nearLow(Math.max(0, ...layout.map((r) => r.length)) * TILE, layout.length * TILE);
   const parts = []; const own = [];
   layout.forEach((row, tz) => row.forEach((t, tx) => {
     if (!t) return;
-    const mine = settleOrder(mapParts(mapRows(rowsOf(t).join('\n')), (PLACES[t.place] || PLACES.indoor).look))
+    const place = PLACES[t.place] || PLACES.indoor;
+    const mine = settleOrder(mapParts(mapRows(rowsOf(t).join('\n')), { ...place.look, tall: (x, z) => high && place.high && tall(x + tx * TILE, z + tz * TILE) }))
       .map((p) => ({ ...p, id: `t${tz * row.length + tx + 1}${p.id}`, x: p.x + tx * TILE * GRID, z: p.z + tz * TILE * GRID }));
     parts.push(...mine);
     own.push(...dowelPlan({ parts: mine }, { mode: 'practical' }).on);
@@ -83,7 +84,8 @@ export function layoutBuild(layout, { name = 'Tile dungeon', id = newId() } = {}
 
 const STEPS = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0]]);      // by side: back, right, front, left
 /**
- * A dungeon laid out by chance: a layout with a way in at the front and a prize in the tile furthest from it. EVERY TILE CAN BE REACHED:
+ * A dungeon laid out by chance: a layout with a way in at the front, a prize in the tile furthest from it, and a way out (Mike:
+ * "an entrance and an exit door") from the furthest tile that has an outside wall, not on the front unless there is no other. EVERY TILE CAN BE REACHED:
  * a winding way through all of them is made first, then the tiles that have just those openings are put down. One more opening is made
  * so there is a loop: with none, every wrong turn is a walk back. `place`: 'indoor', 'outdoor', or 'both' (the front row outdoors, the
  * rest inside). `rand` is Math.random unless given. Pure but for that.
@@ -110,6 +112,74 @@ export function mixTiles({ w = 3, d = 3, place = 'both', rand = Math.random } = 
   const shut = open.flatMap((r, z) => r.flatMap((s, x) => near(x, z).filter((n) => !s.has(n.side) && end !== `${x},${z}` && end !== `${n.x},${n.z}`).map((n) => ({ x, z, n }))));
   if (shut.length) { const s = pick(shut); join(s.x, s.z, s.n); }
   open[start.z][start.x].add(2);
+  const outer = [...far].flatMap(([k, n]) => { const [x, z] = k.split(',').map(Number); return [0, 1, 2, 3].filter((s) => !near(x, z).some((q) => q.side === s) && !open[z][x].has(s)).map((s) => ({ x, z, s, n: s === 2 ? n - w * d : n })); });
+  const out = outer.length ? outer.reduce((a, b) => (b.n > a.n ? b : a)) : null;
+  if (out) open[out.z][out.x].add(out.s);
+  const OUT_AT = [[1, 0], [TILE - 1, 1], [2, TILE - 1], [0, 1]];      // by side: one of the opening's two spaces
+  const marksOf = (x, z) => [
+    ...(x === start.x && z === start.z ? [{ at: [1, TILE - 1], letter: '>' }] : []),
+    ...(x === ex && z === ez ? [{ at: [1, 2], letter: '$' }] : []),
+    ...(out && x === out.x && z === out.z ? [{ at: OUT_AT[out.s], letter: '<' }] : []),
+  ];
   return open.map((r, z) => r.map((s, x) => ({ ...tileFor([...s]), place: place === 'both' ? (z === d - 1 ? 'outdoor' : 'indoor') : place,
-    ...(x === start.x && z === start.z ? { mark: { at: [1, TILE - 1], letter: '>' } } : x === ex && z === ez ? { mark: { at: [1, 1], letter: '$' } } : {}) })));
+    marks: marksOf(x, z) })));
+}
+
+// ---- moving the tiles of a build --------------------------------------------------------------------------------------------
+// WORKED OUT FROM WHERE THE PIECES ARE, and not kept beside them: a tile somebody has built on moves with what is on it, one built by hand
+// from a 160 mm plate is a tile too, and there is no second record to go wrong.
+
+const SIDE = TILE * GRID;
+/** The tiles of a build: { w, d, tiles: [[parts]] } in reading order, or null when it is not made of tiles: a piece lies across two of
+ *  them, or there are fewer than two. Pure. */
+export function tilesOf(build) {
+  const w = Math.ceil((build?.floor?.w || 0) / SIDE); const d = Math.ceil((build?.floor?.d || 0) / SIDE);
+  const tiles = Array.from({ length: w * d }, () => []);
+  for (const p of build?.parts || []) {
+    const f = footprint(p); const x = Math.floor(p.x / SIDE); const z = Math.floor(p.z / SIDE);
+    if (p.x + f.w > (x + 1) * SIDE || p.z + f.d > (z + 1) * SIDE) return null;
+    tiles[z * w + x].push(p);
+  }
+  return tiles.filter((t) => t.length).length > 1 && (w * SIDE === build.floor.w) && (d * SIDE === build.floor.d) ? { w, d, tiles } : null;
+}
+/** The parts with tile `a` and tile `b` changed over (either may be an empty place). Their dowels go with them. Pure. */
+export function swapTiles(build, a, b) {
+  const t = tilesOf(build);
+  if (!t || a === b || !t.tiles[a] || !t.tiles[b]) return build.parts;
+  const by = (from, to) => ({ x: ((to % t.w) - (from % t.w)) * SIDE, z: (Math.floor(to / t.w) - Math.floor(from / t.w)) * SIDE });
+  const move = new Map([...t.tiles[a].map((p) => [p.id, by(a, b)]), ...t.tiles[b].map((p) => [p.id, by(b, a)])]);
+  return build.parts.map((p) => (move.has(p.id) ? { ...p, x: p.x + move.get(p.id).x, z: p.z + move.get(p.id).z } : p));
+}
+/** The parts with tile `a` turned a quarter clockwise. Pure. */
+export function turnTile(build, a) {
+  const t = tilesOf(build);
+  if (!t || !t.tiles[a]) return build.parts;
+  const mine = new Set(t.tiles[a].map((p) => p.id)); const ox = (a % t.w) * SIDE; const oz = Math.floor(a / t.w) * SIDE;
+  return build.parts.map((p) => (mine.has(p.id) ? { ...p, rot: ((p.rot || 0) + 1) % 4, x: ox + SIDE - (p.z - oz) - footprint(p).d, z: oz + (p.x - ox) } : p));
+}
+/** How many separate places there are to walk about in: 1 when a figure can get everywhere. Pure. */
+export function walkAreas(build) {
+  const w = build.floor.w / GRID; const d = build.floor.d / GRID;
+  const low = (i) => { const y = heightAt(build.parts, i % w, Math.floor(i / w)); return y > 0 && y < GRID; };
+  const been = new Set(); let areas = 0;
+  for (let i = 0; i < w * d; i++) {
+    if (been.has(i) || !low(i)) continue;
+    areas += 1; been.add(i);
+    for (const todo = [i]; todo.length;) {
+      const c = todo.pop();
+      for (const n of [c % w ? c - 1 : -1, c % w < w - 1 ? c + 1 : -1, c - w, c + w]) if (n >= 0 && n < w * d && !been.has(n) && low(n)) { been.add(n); todo.push(n); }
+    }
+  }
+  return areas;
+}
+/** A tile seen from straight above, as SVG: the color on top of each space, walls with a dark edge. `colour(c)` gives a CSS color. Pure. */
+export function tilePlan(build, a, colour) {
+  const t = tilesOf(build); if (!t) return '';
+  const ox = (a % t.w) * SIDE; const oz = Math.floor(a / t.w) * SIDE; let s = '';
+  for (let z = 0; z < TILE; z++) for (let x = 0; x < TILE; x++) {
+    const cx = ox + (x + 0.5) * GRID; const cz = oz + (z + 0.5) * GRID; let top = null;
+    for (const p of t.tiles[a]) for (const b of worldBoxes(p)) if (b.x0 < cx && cx < b.x1 && b.z0 < cz && cz < b.z1 && (!top || b.y1 > top.y)) top = { y: b.y1, c: p.colour };
+    if (top) s += `<rect x="${x * 10 + 0.5}" y="${z * 10 + 0.5}" width="9" height="9" style="fill:${colour(top.c)}"${top.y >= GRID ? ' stroke="#000" stroke-opacity=".7"' : ''}/>`;
+  }
+  return `<svg viewBox="0 0 40 40" aria-hidden="true" style="width:100%;height:100%;display:block">${s}</svg>`;
 }

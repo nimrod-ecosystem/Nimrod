@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "General trivia (hard)",
- "description": "97 hard questions about a broad mix of everyday knowledge that fits none of the other categories. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "122 hard questions about a broad mix of everyday knowledge that fits none of the other categories. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -75,7 +75,7 @@
    "correct": "Apatite",
    "difficulty": "hard",
    "category": "General",
-   "explain": "On the Mohs scale, calcite is 3, fluorite 4, apatite 5 and orthoclase 6.",
+   "explain": "On the Mohs scale, calcite is 3, fluorite 4, apatite 5, and orthoclase 6.",
    "source": {
     "url": "https://www.capetowndiamondmuseum.org/mohs-scale-of-hardness/",
     "title": "Mohs Scale of Hardness"
@@ -102,20 +102,20 @@
    "ai_written": true
   },
   {
-   "question": "Moving from corundum (9) to diamond (10) on the Mohs scale increases hardness by roughly how much?",
+   "question": "Corundum is 9 on the Mohs scale and diamond is 10. In absolute hardness, diamond is about how many times as hard as corundum?",
    "answers": [
-    "About 10 percent",
-    "About 25 percent",
-    "About 100 percent",
-    "More than 300 percent"
+    "About 1.1 times",
+    "About 2 times",
+    "About 4 times",
+    "About 10 times"
    ],
-   "correct": "More than 300 percent",
+   "correct": "About 4 times",
    "difficulty": "hard",
    "category": "General",
-   "explain": "The Mohs scale is not linear. The step from 3 to 4 is about 25 percent, while the step from 9 to 10 is over 300 percent.",
+   "explain": "The Mohs scale only ranks minerals in order, so its steps are not equal. Measured with a sclerometer, corundum scores about 400 and diamond about 1500.",
    "source": {
-    "url": "https://www.britannica.com/science/Mohs-hardness",
-    "title": "Mohs hardness"
+    "url": "https://en.wikipedia.org/wiki/Mohs_scale",
+    "title": "Mohs scale"
    },
    "ai_written": true
   },
@@ -160,7 +160,7 @@
    "answers": [
     "Under Dewey's name as a 300-page book",
     "Anonymously, as a 44-page pamphlet",
-    "As a set of printed catalogue cards",
+    "As a set of printed catalog cards",
     "As an official report for Congress"
    ],
    "correct": "Anonymously, as a 44-page pamphlet",
@@ -392,17 +392,17 @@
    "ai_written": true
   },
   {
-   "question": "According to Coubertin, why were the six colours of the Olympic flag, including the white background, chosen?",
+   "question": "According to Coubertin, why were the six colors of the Olympic flag, including the white background, chosen?",
    "answers": [
-    "Each colour stood for one continent",
+    "Each color stood for one continent",
     "They echoed banners of the ancient Greek Games",
-    "They were the colours of the first medals awarded",
+    "They were the colors of the first medals awarded",
     "Every national flag could be reproduced with them"
    ],
    "correct": "Every national flag could be reproduced with them",
    "difficulty": "hard",
    "category": "General",
-   "explain": "Coubertin said the combined colours reproduce those of every nation's flag. The individual rings do not stand for particular continents.",
+   "explain": "Coubertin said the combined colors reproduce those of every nation's flag. The individual rings do not stand for particular continents.",
    "source": {
     "url": "https://library.bellevue.edu/articles/what-do-the-olympic-rings-symbolize/",
     "title": "What Do the Olympic Rings Symbolize?"
@@ -410,7 +410,7 @@
    "ai_written": true
   },
   {
-   "question": "An early Sholes typewriter layout read 'QWE.TY'. What character stood where the R is today?",
+   "question": "On the 1873 layout of the Sholes and Glidden typewriter, which character sat between the E and the T, where the R is today?",
    "answers": [
     "A comma",
     "A hyphen",
@@ -420,28 +420,28 @@
    "correct": "A period",
    "difficulty": "hard",
    "category": "General",
-   "explain": "The 1872 Sholes machine had a period where R now sits. The layout was later altered into QWERTY.",
+   "explain": "The top letter row began Q, W, E, period, T, Y. Remington later put the R in the period's place, giving QWERTY.",
    "source": {
-    "url": "https://historyfacts.com/science-industry/article/where-did-the-qwerty-keyboard-layout-come-from/",
-    "title": "Where Did the QWERTY Keyboard Layout Come From?"
+    "url": "https://en.wikipedia.org/wiki/QWERTY",
+    "title": "QWERTY"
    },
    "ai_written": true
   },
   {
-   "question": "In 1873, Christopher Sholes sold the manufacturing rights to his typewriter to which company?",
+   "question": "In 1873, the manufacturing rights to the Sholes and Glidden typewriter were sold to which company?",
    "answers": [
     "Colt's Manufacturing Company",
     "Winchester Repeating Arms",
-    "The Remington Arms Company",
+    "E. Remington and Sons",
     "The Singer Manufacturing Company"
    ],
-   "correct": "The Remington Arms Company",
+   "correct": "E. Remington and Sons",
    "difficulty": "hard",
    "category": "General",
-   "explain": "Sholes sold the rights to Remington, which developed the machine further and popularised the QWERTY layout.",
+   "explain": "James Densmore, Christopher Sholes's backer, made the sale. Remington, an arms maker, refined the machine and put it on the market in 1874.",
    "source": {
-    "url": "https://historyfacts.com/science-industry/article/where-did-the-qwerty-keyboard-layout-come-from/",
-    "title": "Where Did the QWERTY Keyboard Layout Come From?"
+    "url": "https://en.wikipedia.org/wiki/QWERTY",
+    "title": "QWERTY"
    },
    "ai_written": true
   },
@@ -572,7 +572,7 @@
    "ai_written": true
   },
   {
-   "question": "In which year was Lizzie Magie's The Landlord's Game, the forerunner of Monopoly, patented?",
+   "question": "In which year was Lizzie Magie's The Landlord's Game, the forerunner of Monopoly, first patented?",
    "answers": [
     "1887",
     "1904",
@@ -582,10 +582,10 @@
    "correct": "1904",
    "difficulty": "hard",
    "category": "General",
-   "explain": "Magie patented The Landlord's Game in 1904, three decades before Parker Brothers sold Monopoly.",
+   "explain": "Magie's first patent was granted on 5 January 1904, three decades before Parker Brothers sold Monopoly. She patented a revised version in 1924.",
    "source": {
-    "url": "https://www.britannica.com/sports/Monopoly-board-game",
-    "title": "Monopoly"
+    "url": "https://en.wikipedia.org/wiki/The_Landlord%27s_Game",
+    "title": "The Landlord's Game"
    },
    "ai_written": true
   },
@@ -674,7 +674,7 @@
    "correct": "Offal dropped from butchers' carts",
    "difficulty": "hard",
    "category": "General",
-   "explain": "The lane was named for the 'puddings' (offal) that fell from carts travelling from Eastcheap meat market to the Thames.",
+   "explain": "The lane was named for the 'puddings' (offal) that fell from carts traveling from Eastcheap meat market to the Thames.",
    "source": {
     "url": "https://onecitylondon.com/article/the-great-fire-of-london-walking-trail/",
     "title": "The Great Fire of London Walking Trail - OneCity"
@@ -682,20 +682,20 @@
    "ai_written": true
   },
   {
-   "question": "Roughly how many people are estimated to have died in the Great Fire of London?",
+   "question": "What is the traditional figure for the number of people killed in the Great Fire of London in 1666?",
    "answers": [
-    "About six",
-    "About sixty",
-    "About six hundred",
-    "About six thousand"
+    "Six",
+    "Sixty",
+    "Six hundred",
+    "Six thousand"
    ],
-   "correct": "About six",
+   "correct": "Six",
    "difficulty": "hard",
    "category": "General",
-   "explain": "Despite the huge destruction, it is estimated that only about six people died, though thousands were left homeless.",
+   "explain": "Only a few deaths were officially recorded, though the fire destroyed more than 13,000 houses. Some historians think the true number was much higher.",
    "source": {
-    "url": "https://kids.britannica.com/kids/article/Great-Fire-of-London/476266",
-    "title": "Great Fire of London - Kids"
+    "url": "https://en.wikipedia.org/wiki/Great_Fire_of_London",
+    "title": "Great Fire of London"
    },
    "ai_written": true
   },
@@ -767,7 +767,7 @@
    "correct": "Hieroglyphic and demotic",
    "difficulty": "hard",
    "category": "General",
-   "explain": "The stone carries the same text in Egyptian hieroglyphic, Egyptian demotic and Greek. Scholars could read the Greek, which made the other two scripts decipherable.",
+   "explain": "The stone carries the same text in Egyptian hieroglyphic, Egyptian demotic, and Greek. Scholars could read the Greek, which made the other two scripts decipherable.",
    "source": {
     "url": "https://www.lindahall.org/experience/digital-exhibitions/napoleon-and-the-scientific-expedition-to-egypt/15-the-rosetta-stone/",
     "title": "15. The Rosetta Stone - The Linda Hall"
@@ -893,7 +893,7 @@
    "correct": "Armes fausses",
    "difficulty": "hard",
    "category": "General",
-   "explain": "Arms that put metal on metal or colour on colour are called armes fausses (or armes à enquérir).",
+   "explain": "Arms that put metal on metal or color on color are called armes fausses (or armes à enquérir).",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Rule_of_tincture",
     "title": "Rule of tincture"
@@ -901,7 +901,7 @@
    "ai_written": true
   },
   {
-   "question": "Which Swiss chocolatier made the first milk chocolate bar in 1875 by using condensed milk rather than powdered milk?",
+   "question": "Which Swiss chocolatier is credited with inventing solid milk chocolate in 1875?",
    "answers": [
     "Henri Nestlé",
     "Rodolphe Lindt",
@@ -911,11 +911,11 @@
    "correct": "Daniel Peter",
    "difficulty": "hard",
    "category": "General",
-   "explain": "Daniel Peter added condensed milk to his recipe in 1875 and produced the first milk chocolate bar.",
+   "explain": "Daniel Peter worked in Vevey, where Henri Nestlé was his neighbor. He launched his Gala Peter milk chocolate brand in 1887.",
    "answerKind": "person",
    "source": {
-    "url": "https://www.cadbury.co.za/cadbury-story",
-    "title": "Cadbury Story"
+    "url": "https://en.wikipedia.org/wiki/Milk_chocolate",
+    "title": "Milk chocolate"
    },
    "ai_written": true
   },
@@ -930,7 +930,7 @@
    "correct": "Chocolat Délicieux à Manger",
    "difficulty": "hard",
    "category": "General",
-   "explain": "Fry's 1847 moulded eating chocolate was sold under this French name.",
+   "explain": "Fry's 1847 molded eating chocolate was sold under this French name.",
    "source": {
     "url": "https://www.cadbury.co.za/cadbury-story",
     "title": "Cadbury Story"
@@ -938,7 +938,7 @@
    "ai_written": true
   },
   {
-   "question": "The solid milk chocolate bar Five Boys, made by Cadbury from 1902 to 1976, was sold under the trademark of which rival, later absorbed by Cadbury?",
+   "question": "The Five Boys chocolate bar, advertised with five expressions on one boy's face, came from which Bristol firm that merged with Cadbury in 1919?",
    "answers": [
     "Rowntree's",
     "Terry's",
@@ -948,10 +948,10 @@
    "correct": "Fry's",
    "difficulty": "hard",
    "category": "General",
-   "explain": "Cadbury made Five Boys using the Fry's trademark. Cadbury merged with Fry's in 1919.",
+   "explain": "Five Boys was a Fry's bar. The adverts took the boy from 'Desperation' to 'Realization' that the chocolate was Fry's.",
    "source": {
-    "url": "https://en.wikipedia.org/wiki/Fry%27s_Chocolate_Cream",
-    "title": "Fry's Chocolate Cream"
+    "url": "https://en.wikipedia.org/wiki/J._S._Fry_%26_Sons",
+    "title": "J. S. Fry & Sons"
    },
    "ai_written": true
   },
@@ -974,7 +974,7 @@
    "ai_written": true
   },
   {
-   "question": "According to Historic Royal Palaces, which monarch's personal guards were the first 'Beefeaters'?",
+   "question": "Which king created the Yeomen of the Guard, the royal bodyguard nicknamed 'Beefeaters', in 1485?",
    "answers": [
     "Henry VII",
     "Henry VIII",
@@ -984,11 +984,11 @@
    "correct": "Henry VII",
    "difficulty": "hard",
    "category": "General",
-   "explain": "Historic Royal Palaces says Henry VII's guards were the first Beefeaters, named for being allowed as much beef as they wanted from the King's table.",
+   "explain": "Henry VII created the guard in 1485, after winning the Battle of Bosworth Field. The Tower of London's Yeomen Warders share the nickname.",
    "answerKind": "person",
    "source": {
-    "url": "https://www.hrp.org.uk/tower-of-london/history-and-stories/the-story-of-the-tower-of-london/",
-    "title": "The Tower of London: A Thousand Years of Royal History, Intrigue, and Legends"
+    "url": "https://en.wikipedia.org/wiki/Yeomen_of_the_Guard",
+    "title": "Yeomen of the Guard"
    },
    "ai_written": true
   },
@@ -1084,7 +1084,7 @@
    "ai_written": true
   },
   {
-   "question": "Which chief engineer of the Canadian Pacific Railway presented a worldwide time-zone scheme to the Canadian Institute in 1876?",
+   "question": "Which chief engineer of the Canadian Pacific Railway presented a worldwide standard time scheme to the Canadian Institute in 1879?",
    "answers": [
     "Sandford Fleming",
     "William F. Allen",
@@ -1094,11 +1094,11 @@
    "correct": "Sandford Fleming",
    "difficulty": "hard",
    "category": "General",
-   "explain": "Sandford Fleming proposed standard time zones in 1876 and later reworked his plan around the Greenwich meridian.",
+   "explain": "Sandford Fleming wrote a memoir on world time in 1876, then presented two papers to the Canadian Institute in Toronto on 8 February 1879.",
    "answerKind": "person",
    "source": {
-    "url": "https://en.wikipedia.org/wiki/International_Meridian_Conference",
-    "title": "International Meridian Conference"
+    "url": "https://en.wikipedia.org/wiki/Sandford_Fleming",
+    "title": "Sandford Fleming"
    },
    "ai_written": true
   },
@@ -1296,7 +1296,7 @@
    "correct": "Edward Wright",
    "difficulty": "hard",
    "category": "General",
-   "explain": "Mercator's projection was not mathematically analysed until Edward Wright did so in 1599.",
+   "explain": "Mercator's projection was not mathematically analyzed until Edward Wright did so in 1599.",
    "answerKind": "person",
    "source": {
     "url": "https://arxiv.org/pdf/1206.2068",
@@ -1363,7 +1363,7 @@
    "answers": [
     "A bound set of Ptolemy's corrected maps",
     "A treatise on the creation and description of the universe",
-    "A catalogue of tables for navigators at sea",
+    "A catalog of tables for navigators at sea",
     "A pair of terrestrial and celestial globes"
    ],
    "correct": "A treatise on the creation and description of the universe",
@@ -1477,7 +1477,7 @@
    "correct": "Fundamento de Esperanto",
    "difficulty": "hard",
    "category": "General",
-   "explain": "The Fundamento de Esperanto (1905) gathered Zamenhof's grammar, exercises and basic dictionary. It was made the unalterable basis of the language.",
+   "explain": "The Fundamento de Esperanto (1905) gathered Zamenhof's grammar, exercises, and basic dictionary. It was made the unalterable basis of the language.",
    "source": {
     "url": "https://esperantopedia.org/about/history/",
     "title": "History of Esperanto: from 1887 to today"
@@ -1576,7 +1576,7 @@
    "ai_written": true
   },
   {
-   "question": "Woad, a common European plant, supplied the pigment for which colour on the Bayeux Tapestry?",
+   "question": "Woad, a common European plant, supplied the pigment for which color on the Bayeux Tapestry?",
    "answers": [
     "The reds",
     "The greens",
@@ -1640,7 +1640,7 @@
    "correct": "Barbershop clippers",
    "difficulty": "hard",
    "category": "General",
-   "explain": "He developed a specialised device, inspired by the mechanics of barbershop clippers, to cut loops into hooks.",
+   "explain": "He developed a specialized device, inspired by the mechanics of barbershop clippers, to cut loops into hooks.",
    "source": {
     "url": "https://www.velcro.com/original-thinking/our-story/",
     "title": "Our Story - USA"
@@ -1648,7 +1648,7 @@
    "ai_written": true
   },
   {
-   "question": "De Mestral took his idea to which French centre of weaving to create a working cotton prototype?",
+   "question": "De Mestral took his idea to which French center of weaving to create a working cotton prototype?",
    "answers": [
     "Roubaix",
     "Mulhouse",
@@ -1658,7 +1658,7 @@
    "correct": "Lyon",
    "difficulty": "hard",
    "category": "General",
-   "explain": "He took the idea to Lyon, a weaving centre at the time, where a cotton prototype was made.",
+   "explain": "He took the idea to Lyon, a weaving center at the time, where a cotton prototype was made.",
    "source": {
     "url": "https://www.hookandloop.com/blog/history-velcro-patent",
     "title": "History of the VELCRO® Patent: Who Invented Hook and Loop?"
@@ -1688,7 +1688,7 @@
    "answers": [
     "Counting type in a newspaper's type cases",
     "Tallying letters in a family Bible",
-    "Analysing a sample of commercial telegrams",
+    "Analyzing a sample of commercial telegrams",
     "Surveying a printer's dictionary"
    ],
    "correct": "Counting type in a newspaper's type cases",
@@ -1721,7 +1721,7 @@
    "ai_written": true
   },
   {
-   "question": "In which city did a conference in 1865 standardise International Morse Code?",
+   "question": "In which city did a conference in 1865 standardize International Morse Code?",
    "answers": [
     "Vienna",
     "Berlin",
@@ -1731,7 +1731,7 @@
    "correct": "Paris",
    "difficulty": "hard",
    "category": "General",
-   "explain": "The International Telegraph Conference in Paris in 1865 standardised International Morse Code.",
+   "explain": "The International Telegraph Conference in Paris in 1865 standardized International Morse Code.",
    "source": {
     "url": "https://inmorsecode.com/learn/history-of-morse-code/",
     "title": "History of Morse Code: From 1838 to Today Explained"
@@ -1749,7 +1749,7 @@
    "correct": "R",
    "difficulty": "hard",
    "category": "General",
-   "explain": "American Morse used an internal pause in a handful of letters: C, O, R, Y and Z.",
+   "explain": "American Morse used an internal pause in a handful of letters: C, O, R, Y, and Z.",
    "source": {
     "url": "https://quickmorse.com/history-of-morse-code/",
     "title": "The History of Morse Code: From Telegraph to Today"
@@ -1771,6 +1771,456 @@
    "source": {
     "url": "https://morsecodecoder.com/blogs/morse-code-history/",
     "title": "Morse Code History: From the Telegraph to Today - Morse Code Translator"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which country do fishers still ride heavy horses breast-deep into the sea to drag nets for shrimp?",
+   "answers": [
+    "Belgium",
+    "Denmark",
+    "Portugal",
+    "Ireland"
+   ],
+   "correct": "Belgium",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The custom survives at Oostduinkerke, where strong Brabant horses pull funnel-shaped nets through the surf. A chain dragged over the sand makes vibrations that cause the shrimp to jump into the net.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/shrimp-fishing-on-horseback-in-oostduinkerke-00673",
+    "title": "Shrimp fishing on horseback in Oostduinkerke, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The first real banknotes in Europe were issued in the 1600s by a bank in which country?",
+   "answers": [
+    "England",
+    "Sweden",
+    "The Netherlands",
+    "Italy"
+   ],
+   "correct": "Sweden",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Johan Palmstruch's Stockholms Banco issued them, and people liked them because copper coins were so heavy. The bank printed too many and failed.",
+   "source": {
+    "url": "https://www.riksbank.se/en-gb/about-the-riksbank/history/historical-timeline/1600-1699/first-banknotes-in-europe/",
+    "title": "First banknotes in Europe, Sveriges Riksbank"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Johan Palmstruch's bank issued Europe's first real banknotes, then collapsed in the 1660s. What sentence did a court give him, before he was reprieved?",
+   "answers": [
+    "Branding",
+    "Hard labor",
+    "Death",
+    "A public whipping"
+   ],
+   "correct": "Death",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "His bank had printed more notes than it could redeem in coins. He was sentenced in 1668, was later reprieved, and died in 1671.",
+   "source": {
+    "url": "https://www.riksbank.se/en-gb/about-the-riksbank/history/historical-timeline/1600-1699/first-banknotes-in-europe/",
+    "title": "First banknotes in Europe, Sveriges Riksbank"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is missing from the traditional saunas of the Võromaa region of Estonia, compared with most wood-heated saunas?",
+   "answers": [
+    "A raised platform",
+    "A chimney",
+    "A set of whisks",
+    "A source of steam"
+   ],
+   "correct": "A chimney",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "They are called smoke saunas because the smoke from the burning wood circulates in the room. Families also use them to smoke meat.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/smoke-sauna-tradition-in-voromaa-00951",
+    "title": "Smoke sauna tradition in Võromaa, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "People on La Gomera, in the Canary Islands, can hold conversations entirely in whistles. Which spoken language do the whistles reproduce today?",
+   "answers": [
+    "Portuguese",
+    "Berber",
+    "Basque",
+    "Spanish"
+   ],
+   "correct": "Spanish",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Two whistles stand for the five Spanish vowels, and four more cover the consonants. The island's schools have taught the system since 1999.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/whistled-language-of-the-island-of-la-gomera-canary-islands-the-silbo-gomero-00172",
+    "title": "Whistled language of the island of La Gomera, the Silbo Gomero, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mongolian herders have a ritual of singing to a female camel at dusk, sometimes with a fiddle or flute. What are they trying to get her to do?",
+   "answers": [
+    "Accept a calf",
+    "Kneel for a rider",
+    "Lead the caravan",
+    "Return to the camp"
+   ],
+   "correct": "Accept a calf",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The song persuades a mother to take a newborn she has rejected, or to adopt an orphan. The singer changes the melody according to how she reacts.",
+   "source": {
+    "url": "https://ich.unesco.org/en/USL/mongolian-coaxing-ritual-for-camels-01061",
+    "title": "Mongolian coaxing ritual for camels, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The traditional barkcloth of Uganda, once worn by kings, is beaten from the inner bark of which kind of tree?",
+   "answers": [
+    "A baobab",
+    "An acacia",
+    "A fig",
+    "A mahogany"
+   ],
+   "correct": "A fig",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The tree is the mutuba, or Ficus natalensis. Common barkcloth is terracotta in color, while that of kings and chiefs is dyed white or black.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/barkcloth-making-in-uganda-00139",
+    "title": "Barkcloth making in Uganda, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "By Armenian wedding custom, what is laid on the shoulders of the newlyweds to bring them fertility and prosperity?",
+   "answers": [
+    "Sheets of flatbread",
+    "Branches of olive",
+    "Fleeces of lambs",
+    "Garlands of wheat"
+   ],
+   "correct": "Sheets of flatbread",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The bread is lavash, baked in under a minute on the wall of a clay oven. It can be kept for up to six months.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/lavash-the-preparation-meaning-and-appearance-of-traditional-bread-as-an-expression-of-culture-in-armenia-00985",
+    "title": "Lavash, the preparation, meaning and appearance of traditional bread as an expression of culture in Armenia, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Bulgaria's Surova festival in January, masked groups go from house to house, and one member dressed as a bear playfully mauls people. What is the mauling meant to bring them?",
+   "answers": [
+    "Rain",
+    "Good health",
+    "Money",
+    "Many children"
+   ],
+   "correct": "Good health",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The feast in the Pernik region marks the New Year by the old calendar. The visiting groups also ritually marry young couples.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/surova-folk-feast-in-pernik-region-00968",
+    "title": "Surova folk feast in Pernik region, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When you are served traditional Arabic coffee, how do you signal that you have had enough?",
+   "answers": [
+    "Tap the cup on the table",
+    "Pass the cup to the left",
+    "Leave the cup half full",
+    "Shake the cup"
+   ],
+   "correct": "Shake the cup",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "There are rules for the server too. The coffee must be poured with the right hand, and older people and guests are served first.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/arabic-coffee-a-symbol-of-generosity-02111",
+    "title": "Arabic coffee, a symbol of generosity, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In ebru, the Turkish art of marbling paper, artists float colors on a pan of liquid. What do they mix into the colors first?",
+   "answers": [
+    "Ox gall",
+    "Fish oil",
+    "Beeswax",
+    "Goat milk"
+   ],
+   "correct": "Ox gall",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "A few drops of this natural acid go into the pigments before they are sprinkled and brushed onto the liquid. The finished patterns are transferred to paper and used in bookbinding.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/ebru-turkish-art-of-marbling-00644",
+    "title": "Ebru, Turkish art of marbling, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Each traditional painted oxcart in Costa Rica was built to make its own \"song\" as it rolled along. What produced the sound?",
+   "answers": [
+    "Small bells hung from the yoke",
+    "A metal ring striking the wheel's hub",
+    "Dried seeds sealed inside the axle",
+    "A wooden clapper hitting the frame"
+   ],
+   "correct": "A metal ring striking the wheel's hub",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The ring made a chime when it struck the hubnut of the wheel. Builders chose the best woods to get the best sound.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/oxherding-and-oxcart-traditions-in-costa-rica-00103",
+    "title": "Oxherding and oxcart traditions in Costa Rica, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The oxcarts that carried Costa Rica's coffee over the mountains had solid wheels without spokes. What problem did this solve?",
+   "answers": [
+    "Mud on the roads",
+    "Theft of the wheels",
+    "Termites in the wood",
+    "Noise in the towns"
+   ],
+   "correct": "Mud on the roads",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Solid wheels could push through the mud without sticking in it. The carts took coffee beans from the central valley to Puntarenas on the Pacific coast.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/oxherding-and-oxcart-traditions-in-costa-rica-00103",
+    "title": "Oxherding and oxcart traditions in Costa Rica, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Among the Wayuu people of Colombia and Venezuela, what is the role of the respected figure called a palabrero?",
+   "answers": [
+    "Healing the sick with herbs",
+    "Teaching weaving to girls",
+    "Settling disputes between clans",
+    "Choosing sites for new wells"
+   ],
+   "correct": "Settling disputes between clans",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The palabrero is an orator who brings the two sides to agree on compensation. It may be paid in necklaces of precious stones or in animals.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/wayuu-normative-system-applied-by-the-putchipuui-palabrero-00435",
+    "title": "Wayuu normative system, applied by the Pütchipü'üi (palabrero), UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The silver Maria Theresa thaler was still being minted in the 20th century, but always with the same old date. Which year does that date record?",
+   "answers": [
+    "The year she was born",
+    "The year she was crowned",
+    "The year she married",
+    "The year she died"
+   ],
+   "correct": "The year she died",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Every new coin has been dated 1780. It was used as money in large parts of Africa and the Middle East until after the Second World War.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Maria_Theresa_thaler",
+    "title": "Maria Theresa thaler, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A paternoster is an elevator made of open compartments that move in an endless loop without stopping. What does its name compare it to?",
+   "answers": [
+    "A church bell rope",
+    "A string of rosary beads",
+    "A monastery cloister",
+    "A priest's long stole"
+   ],
+   "correct": "A string of rosary beads",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Paternoster is Latin for \"Our Father,\" the opening of the Lord's Prayer. Passengers step on and off while the cars keep moving slowly.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Paternoster_lift",
+    "title": "Paternoster lift, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1950, a circus took an animal for a ride on the hanging railway of Wuppertal, Germany, and it fell out into the river below. What was it?",
+   "answers": [
+    "A camel",
+    "A brown bear",
+    "An elephant",
+    "A sea lion"
+   ],
+   "correct": "An elephant",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "She became known as Tuffi. The railway's cars hang from a single rail about 39 feet above the river Wupper.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wuppertal_Schwebebahn",
+    "title": "Wuppertal Schwebebahn, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the middle of the sun on Kyrgyzstan's flag is a circle crossed by curved lines. What does it show?",
+   "answers": [
+    "The roof of a tent",
+    "The wheel of a cart",
+    "The face of a drum",
+    "The boss of a shield"
+   ],
+   "correct": "The roof of a tent",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "It is the tündük, the top of a traditional Kyrgyz tent, as seen from inside. The sun's 40 rays stand for the tribes united by the hero Manas.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_of_Kyrgyzstan",
+    "title": "Flag of Kyrgyzstan, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Every December 23, crowds in the Mexican city of Oaxaca admire scenes carved from which vegetable?",
+   "answers": [
+    "Squashes",
+    "Turnips",
+    "Sweet potatoes",
+    "Radishes"
+   ],
+   "correct": "Radishes",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Farmers first carved them to catch the eye of shoppers at the Christmas market. The city made it a formal contest in 1897.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Night_of_the_Radishes",
+    "title": "Night of the Radishes, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1987, Burma issued banknotes worth 45 and 90 kyats. What explains these odd amounts?",
+   "answers": [
+    "They matched the price of rice",
+    "They used the ruler's favorite number",
+    "They equaled one and two dollars",
+    "They marked years since independence"
+   ],
+   "correct": "They used the ruler's favorite number",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The ruler, Ne Win, favored the number nine. Earlier that month, several other notes had been declared worthless, wiping out about 75 percent of the country's currency.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Burmese_kyat",
+    "title": "Burmese kyat, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which island closes its only airport for a full day each year to keep a religious day of silence?",
+   "answers": [
+    "Mauritius",
+    "Bali",
+    "Zanzibar",
+    "Penang"
+   ],
+   "correct": "Bali",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The day is called Nyepi, and even tourists must stay indoors. The evening before is noisy, with huge demon statues paraded through the villages.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nyepi",
+    "title": "Nyepi, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Oklahoma grocer Sylvan Goldman invented an early shopping cart by adding a basket and wheels to which everyday object?",
+   "answers": [
+    "A folding chair",
+    "A baby carriage",
+    "A garden barrow",
+    "A child's sled"
+   ],
+   "correct": "A folding chair",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Shoppers disliked the carts at first, since men found them unmanly and women were reminded of baby carriages. Goldman hired models to push them around his store until they caught on.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Shopping_cart",
+    "title": "Shopping cart, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1685, an official in New France had no coins left to pay the soldiers. He issued emergency money written on what?",
+   "answers": [
+    "Strips of birch bark",
+    "Squares of sailcloth",
+    "Playing cards",
+    "Beaver skins"
+   ],
+   "correct": "Playing cards",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The official was Jacques de Meulles, who was in charge of the colony's finances. He described the idea in a letter that September.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Card_money_in_New_France",
+    "title": "Card money in New France, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What unusual feature is shared by the money of Mauritania and the money of Madagascar?",
+   "answers": [
+    "The coins are all square",
+    "The notes carry no numbers",
+    "The main unit is named after a king",
+    "The main unit is divided into fifths"
+   ],
+   "correct": "The main unit is divided into fifths",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Other circulating currencies use divisions based on powers of ten. Mauritania's small unit is the khoums, a word that means \"one fifth.\"",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mauritanian_ouguiya",
+    "title": "Mauritanian ouguiya, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "During the German occupation in the Second World War, Norwegians wore which small object on their lapels as a sign of resistance?",
+   "answers": [
+    "A safety pin",
+    "A paper clip",
+    "A fishhook",
+    "A matchstick"
+   ],
+   "correct": "A paper clip",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "An object that binds things together stood for solidarity and unity. The authorities soon banned it, and wearers risked severe punishment.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Paper_clip",
+    "title": "Paper clip, Wikipedia"
    },
    "ai_written": true
   }

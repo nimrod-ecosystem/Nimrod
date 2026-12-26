@@ -331,6 +331,9 @@ class Tools:
                                     'description': 'Who is to do it, one word. Work handed to somebody: leave health details out.'},
                           'check': {'type': 'string', 'optional': True,
                                     'description': 'Who checks it before it counts as done.'},
+                          'kind': {'type': 'string', 'optional': True, 'description': 'What sort of task, one word. "try": something the person has to look at or '
+                                   'try themselves; the To-do panel shows those one at a time under "Try next". When it does not work, a '
+                                   'sub-task of the kind "fix" comes back with what they said: fix it, tick it, and it is shown to them again.'},
                           'tell': {'type': 'string', 'optional': True,
                                    'description': 'Who to tell when it is done. Leave out when that is whoever adds it (by).'},
                           'list': todo_list}, self.add_todo),
@@ -347,6 +350,7 @@ class Tools:
                              'status': {'type': 'string', 'enum': ['todo', 'doing', 'check'], 'optional': True},
                              'owner': {'type': 'string', 'description': 'Who is to do it; "" for nobody.', 'optional': True},
                              'check': {'type': 'string', 'description': 'Who checks it; "" for nobody.', 'optional': True},
+                             'kind': {'type': 'string', 'description': 'What sort of task, as in add_todo; "" for none.', 'optional': True},
                              'tell': {'type': 'string', 'optional': True,
                                       'description': 'Who to tell when it is done; "" for whoever added it.'},
                              'note': {'type': 'string', 'description': 'A line to write under it, such as what to fix.',
@@ -574,8 +578,8 @@ class Tools:
         return (f'{path} - {left} not done of {len(tasks)}.\n'
                 + '\n'.join(T.describe(t, today) for t in tasks))
 
-    def add_todo(self, text, due='', priority='', under='', by='ai', owner='', check='', tell='', list=''):  # noqa: A002
-        who = self._names(owner=owner, check=check, tell=tell)
+    def add_todo(self, text, due='', priority='', under='', by='ai', owner='', check='', tell='', kind='', list=''):  # noqa: A002
+        who = self._names(owner=owner, check=check, tell=tell, kind=kind)
         if due and not T.ISO_DAY.match(str(due)):
             raise ValueError('due: YYYY-MM-DD.')
         path = self._todo_path(list)
@@ -594,7 +598,7 @@ class Tools:
             if owner and owner.casefold() != str(by).casefold() else '')
 
     def change_todo(self, task, done=None, text=None, due=None, priority=None, status=None, owner=None, check=None,
-                    tell=None, note=None, list=''):  # noqa: A002
+                    tell=None, note=None, kind=None, list=''):  # noqa: A002
         if due and not T.ISO_DAY.match(str(due)):
             raise ValueError('due: YYYY-MM-DD, or "" to clear it.')
         path = self._todo_path(list)
@@ -609,7 +613,7 @@ class Tools:
             hit = same[0] if same else None
         if not hit:
             raise ValueError(f'No task "{ref}" (list_todo shows the ids and words).')
-        patch = self._names(owner=owner, check=check, tell=tell)
+        patch = self._names(owner=owner, check=check, tell=tell, kind=kind)
         if done and not hit['done'] and hit['status'] != 'check' and patch.get('checker', hit['checker']):
             patch['status'] = 'check'      # todo_md.js tickPatch: the checker's own tick finishes it
         elif done is not None:
@@ -625,7 +629,7 @@ class Tools:
         if priority:
             patch['priority'] = priority
         if not patch:
-            return 'Nothing to change: give done, status, text, due, priority, owner, check, tell or note.'
+            return 'Nothing to change: give done, status, text, due, priority, owner, check, tell, kind or note.'
         got = T.update_task(now, hit['id'] or hit['line'], patch, now=self.today_fn())
         self._write(path, got['text'])
         after = T.find_task(T.parse_todo(got['text']), got['id'])

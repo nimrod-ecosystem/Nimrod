@@ -109,9 +109,9 @@ try {
       } catch (e) { bad.push(`${p.id}: ${e.message || e}`); }
     }
     check('every pack in PACK_LIBRARY loads, validates and is the kind it is listed as', !bad.length, bad.join(' | '));
-    check('the 46 general trivia packs are listed (ancient world, mythology and religions added 2026-11-03; emergency preparedness easy and medium 2026-11-22; its hard one and literature 2026-12-24)',
-      PACK_LIBRARY.filter((p) => /^trivia_.+_(easy|medium|hard)$/.test(p.id)).length === 46);
-    check('built-in trivia: at least 3,092 questions across the packs (2,848 general and 244 picture, 2026-12-24)', questions >= 3092, questions);
+    check('the 48 general trivia packs are listed (ancient world, mythology, and religions added 2026-11-03; emergency preparedness easy and medium 2026-11-22; its hard one and literature 2026-12-24; literature easy and medium 2026-12-25)',
+      PACK_LIBRARY.filter((p) => /^trivia_.+_(easy|medium|hard)$/.test(p.id)).length === 48);
+    check('built-in trivia: at least 5,115 questions across the packs (2026-12-25)', questions >= 5115, questions);
     check('no two built-in packs share an id', new Set(PACK_LIBRARY.map((p) => p.id)).size === PACK_LIBRARY.length);
   }
 

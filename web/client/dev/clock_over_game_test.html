@@ -131,6 +131,15 @@ try {
     el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [touch(y - 120)] }));
     await sleep(100);
     check(`*** ${at}: a swipe up that starts on the clock brings the bar ***`, s.k.barToggle().showing);
+    // The one-finger swipe is also a phone's own way to its taskbar: two fingers up from the middle, in a game, is not.
+    s.k.bus().publish('system/bar-toggle', {}); await sleep(100);
+    const away = !s.k.barToggle().showing;
+    const mid = document.elementFromPoint(W / 2, H / 2) || s.box;
+    const two = (yy) => [0, 1].map((i) => new Touch({ identifier: i + 1, target: mid, clientX: W / 2 - 40 + i * 80, clientY: yy }));
+    mid.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: two(H / 2), changedTouches: two(H / 2) }));
+    mid.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: two(H / 2 - 100) }));
+    await sleep(100);
+    check(`*** ${at}: two fingers up from the middle of the game brings the bar ***`, away && s.k.barToggle().showing, `away=${away}`);
     check(`${at}: a finger held on the clock does not start choosing its words`, getComputedStyle(s.clock()).userSelect === 'none');
     s.done();
   }

@@ -41,7 +41,7 @@ import { sceneSvg } from '../town_scene.js';
 import { STORIES, STORY_IDS, COURT_NAMES, storyById, pageText, checkPage, nextStoryId } from '../stories.js';
 import { readAvatar, AVATAR_KEY } from '../avatar.js';
 import { describeFigure } from '../avatar_figure.js';
-import { autostartFields, AUTOSTART_ALONE_KEY, START_VOICE, shouldAutostart, panelAlone, ensureStartStyle,
+import { autostartFields, AUTOSTART_ALONE_KEY, START_VOICE, startOrWait, ensureStartStyle,
   startOverlayHtml } from '../game_start.js';
 
 export const TYPE = 'story';
@@ -528,7 +528,8 @@ registerModule(
         bus.subscribe(`${TYPE}/pause`, () => pause());
         bus.subscribe(`${TYPE}/resume`, () => resume());
         // Waiting or not, the first story is dealt now: waiting, its cover is what is on screen behind Start, silent.
-        begun = shouldAutostart(cfg, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) });
+        startOrWait(ctx, { fallback: DEFAULTS.autostart, values: () => cfg, waiting: () => !dead && !begun,
+          start: (late) => { if (late) begin(); else begun = true; } });
         startStory(cfg.storyPick !== 'all' ? cfg.storyPick : STORY_IDS[0]);
       },
       onResize() { /* the layout is CSS */ },

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>phones as controllers — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5;--text:#0A3323;--bg:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:absolute;left:-9999px;top:0;width:800px;height:500px}
+  .ph{position:absolute;left:-9999px;top:600px;width:375px}
+</style>
+</head>
+<body>
+<h1>Phones as controllers (row 2.785)</h1>
+<p>The TV's half in the party board game and the phone's page, over a pretend room. The real room's rules are test_game_rooms.py's.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div><div class="ph" id="ph1"></div><div class="ph" id="ph2"></div><div class="ph" id="ph3"></div>
+<script type="module">
+import { harness, rig, sleep, liveRow, fakeTimers } from './quiz_test_rig.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { mulberry32 } from '../rng.js';
+import { sendable } from '../game_room.js';
+import { placePads, isPhonePlayer, createPhonePads } from '../phone_pads.js';
+import { mountPadPage } from '../pad_page.js';
+import * as R from '../party_board.js';
+import { boardFor, SHARED_KEY } from '../party_boards.js';
+import { boardFromMap } from '../brick_board.js';
+import { GAME } from '../modules/party_board.js';
+
+const { check, section, finish } = harness();
+async function until(fn, ms = 4000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (fn()) return true; await sleep(15); } return !!fn(); }
+
+/** A pretend room with the server's shape: the host's state to all, a phone's buttons to that phone. */
+function hub() {
+  let room = null, asks = 0, guestNo = 9; const passes = {}; const log = [];
+  const tell = (d, m) => { if (d?.L && !d.away) queueMicrotask(() => d.L.deliver(JSON.parse(JSON.stringify(m)))); };
+  const all = () => room?.devices.forEach((d) => tell(d, { kind: 'room', code: room.code, you: d.id, state: room.state, admit: 'ask', call: false, hostAway: !!room.devices[0].away,
+    seats: room.seats.map((s) => ({ ...s, away: !!room.devices.find((x) => x.id === s.device)?.away, ...(d.id === 'd0' ? { ...whose(room.devices.find((x) => x.id === s.device).L), asked: room.devices.find((x) => x.id === s.device).asked } : {}) })), ...(d.id === 'd0' ? { guests: room.guests !== false, waiting: room.waiting.map(({ id, names, L }) => ({ id, names, ...whose(L, true) })) } : {}) }));
+  const whose = (L, wait = false) => ({ mine: !L.friend, guest: L.friend === GUEST, login: L.friend === GUEST ? (wait ? -1 : (L.n ||= (guestNo += 1))) : L.friend ? 1 : 0, from: L.friend === GUEST ? '' : L.friend || '' });
+  const add = (L, names, asked = '', back = '') => { const id = back || `d${room.n++}`; const d = { id, L, asked }; room.devices.push(d); names.forEach((n, i) => room.seats.push({ id: `${id}.${i}`, name: n, device: id }));
+    tell(d, { kind: 'joined', code: room.code, key: `${id}keykeykeykeykeykey`, you: id }); all(); };
+  function handle(L, m) {
+    if (m.kind === 'room' && m.open) { room = { code: 'KX49PM', n: 1, seats: [], waiting: [], shows: [], state: { phase: 'lobby', totals: {} }, devices: [{ id: 'd0', L }] };
+      tell(room.devices[0], { kind: 'opened', code: room.code, key: 'hostkeyhostkeyhostkey', you: 'd0' }); all(); return; }
+    const me = room?.devices.find((d) => d.L === L);
+    if (m.kind === 'join') { const names = m.seats.map((s) => s.name);
+      if (!room || m.code !== room.code) L.deliver({ kind: 'refused', why: 'no-room' });
+      else if (m.key && passes[m.key]) { const p = passes[m.key]; delete passes[m.key]; L.n = p.n; add(L, p.names, '', p.id); }
+      else if (L.friend) { const id = `w${asks += 1}`; room.waiting.push({ id, names, L }); L.deliver({ kind: 'waiting', code: room.code, id }); all(); } else add(L, names); return; }
+    if (!me) return;
+    if (m.kind === 'room') { if (m.state) room.state = m.state; if ('guests' in m) room.guests = m.guests; all(); }
+    if (m.kind === 'admit') { const w = room.waiting.shift(); if (m.yes) add(w.L, w.names, w.id); else w.L.deliver({ kind: 'refused', why: 'declined' }); all(); }
+    if (m.kind === 'show') { room.shows = m.shows; room.devices.slice(1).forEach((d) => tell(d, { kind: 'show', shows: m.shows.filter((s) => s.seat.startsWith(`${d.id}.`)) })); }
+    if (m.kind === 'press') { const s = room.shows.find((x) => x.seat === m.seat); if (s?.serial === m.serial && s.buttons.some((b) => b.id === m.id)) tell(room.devices[0], m); }
+    if (m.kind === 'leave') { if (me.id === 'd0' && m.id) { const x = room.devices.find((d) => d.id === m.id); room.devices = room.devices.filter((d) => d !== x); room.seats = room.seats.filter((s) => s.device !== m.id); tell(x, { kind: 'closed', why: 'removed' }); all(); }
+      else if (me.id === 'd0') { room.devices.slice(1).forEach((d) => tell(d, { kind: 'closed', why: 'host-left' })); room = null; }
+      else { if (L.friend === GUEST) passes[`${me.id}keykeykeykeykeykey`] = { n: L.n, id: me.id, names: room.seats.filter((s) => s.device === me.id).map((s) => s.name) };
+        room.devices = room.devices.filter((d) => d !== me); room.seats = room.seats.filter((s) => s.device !== me.id); all(); } }
+  }
+  return { log, room: () => room, away(id, on) { room.devices.find((d) => d.id === id).away = on; all(); },
+    link(friend = false) { const subs = new Set(); let up = true;
+      const L = { friend, state: () => (up ? 'connected' : 'offline'), onMessage: (f) => { subs.add(f); return () => subs.delete(f); }, onState: () => () => {}, close() { up = false; },
+        deliver(m) { for (const f of [...subs]) f(m); }, send(m) { const t = up && sendable(m); if (!t) return false; log.push(JSON.parse(t)); queueMicrotask(() => handle(L, JSON.parse(t))); return true; } };
+      return L; } };
+}
+const GUEST = 'guest', nobody = async () => ({ ok: false, status: 401, json: async () => ({}) });
+const box = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+const people = (name) => async () => ({ ok: true, status: 200, json: async () => ({ people: [{ kind: 'you', name }] }) });
+async function phone(h, id, name, friend = false, store = box()) {
+  const root = document.getElementById(id), win = { navigator: {} };
+  const page = await mountPadPage(root, { fetchImpl: friend === GUEST ? nobody : people(name), search: '?room=KX49PM', gameLink: () => h.link(friend), win, store });
+  if (friend === GUEST) root.querySelector('[data-name]').value = name;
+  root.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  return { page, root, text: () => root.textContent, buttons: () => [...root.querySelectorAll('[data-press]')].map((b) => b.textContent),
+    press: (w) => [...root.querySelectorAll('[data-press]')].find((b) => b.textContent.startsWith(w))?.click() };
+}
+const tv = (h, saved = {}, extra = {}) => { const row = liveRow();
+  return rig(GAME, { saved: { speak: false, ...saved }, rand: mulberry32(3), reducedMotion: true, extra: { makeAudioContext: createFakeAudioContext, makeState: () => row, gameLink: () => h.link(), roomTimers: { set: (f, ms) => setTimeout(f, Math.min(ms, 40)), clear: (id) => clearTimeout(id) }, ...extra } }); };
+const tap = (r, a) => r.host.querySelector(`[data-act="${a}"]`)?.click();
+
+try {
+  section('which player a phone is: the account decides, the name is a label');
+  {
+    const pad = (seat, name, o = {}) => ({ seat, name, away: false, mine: true, login: 0, ...o }), P = [{ id: 'a', name: 'Ann' }, { id: 'b', name: 'Bob' }];
+    const them = { mine: false, login: 1 }, held = { 'd1.0': { id: 'a', login: 0 } };
+    const one = placePads({ pads: [pad('d1.0', 'ann'), pad('d2.0', 'Cy')], players: P });
+    check('this household\'s phone may be a player chosen on the TV; another name is a new player', one.who['d1.0'].id === 'a' && one.players.length === 3 && one.players[2].name === 'Cy' && one.players[2].index === 2);
+    const f = placePads({ pads: [pad('d1.0', 'Ann', them)], players: P });
+    check('*** somebody else\'s phone that types Ann is not Ann ***', f.who['d1.0'].id !== 'a' && f.players[2].name === 'Ann B');
+    check('...unless the TV was shown that and let them in', placePads({ pads: [pad('d1.0', 'Ann', them)], players: P, ok: new Set(['d1.0']) }).who['d1.0'].id === 'a');
+    const two = placePads({ pads: [pad('d1.0', 'Ann'), pad('d2.0', 'Ann')], players: [] });
+    check('two people with one name are two players', two.players.map((p) => p.name).join() === 'Ann,Ann B' && two.who['d1.0'].id !== two.who['d2.0'].id);
+    const back = placePads({ pads: [pad('d1.0', 'Ann', { away: true }), pad('d3.0', 'Ann')], players: P, playing: true, prev: held });
+    check('*** a phone that was reloaded gets its player back, on the same sign-in ***', back.who['d3.0'].id === 'a' && !back.who['d1.0'] && back.left.join() === 'd1.0');
+    const thief = placePads({ pads: [pad('d1.0', 'Ann', { away: true }), pad('d3.0', 'Ann', them)], players: P, playing: true, prev: held, ok: new Set(['d3.0']) });
+    check('*** ...and on another sign-in it does not, even let in ***', thief.who['d1.0'].id === 'a' && thief.left.join() === 'd3.0');
+    const keep = placePads({ pads: [pad('d1.0', 'Ann'), pad('d2.0', 'Ann')], players: P, playing: true, prev: held });
+    check('nobody takes a player from a phone that is there', keep.who['d1.0'].id === 'a' && keep.left.join() === 'd2.0');
+    check('a ninth waits', placePads({ pads: Array.from({ length: 9 }, (_, i) => pad(`d${i + 1}.0`, `P${i}`)) }).left.join() === 'd9.0');
+  }
+
+  section('a game with two phones');
+  const h = hub(), r = tv(h);
+  check('nothing is opened until somebody asks', h.log.length === 0 && !!r.host.querySelector('[data-act="phones"]'));
+  tap(r, 'phones');
+  await until(() => r.host.querySelector('[data-pads-code]'));
+  check('joining is a screen of its own', r.probe().stage === 'phones' && !r.host.querySelector('[data-act="start"]') && r.probe().lit === 'phonesdone');
+  check('the TV shows a square and a code', r.host.querySelector('[data-pads-code]')?.dataset.padsCode === 'KX49PM' && !!r.host.querySelector('[data-pads-qr] svg'));
+  const a = await phone(h, 'ph1', 'Ann'), b = await phone(h, 'ph2', 'Bob');
+  await until(() => /Joined: Ann, Bob\./.test(r.host.textContent));
+  check('it says who has joined', /Joined: Ann, Bob\./.test(r.host.textContent));
+  tap(r, 'phonesdone');
+  await until(() => /Bob \(phone\)/.test(r.host.textContent) && a.buttons().length && b.buttons().length);
+  check('both are players, and the TV itself is not one', /Ann \(phone\): A mix/.test(r.host.textContent) && r.host.querySelectorAll('[data-act="pick"]').length === 2, r.host.textContent);
+  a.press('You get'); await until(() => /Ann \(phone\): Mini/.test(r.host.textContent)); await sleep(120);
+  a.press('You get'); await until(() => /Ann \(phone\): Questions/.test(r.host.textContent));
+  check('*** a phone picks what its player gets, and nobody else\'s ***', /Ann \(phone\): Questions/.test(r.host.textContent) && /Bob \(phone\): A mix/.test(r.host.textContent));
+  tap(r, 'start');
+  await until(() => a.buttons()[0] === 'Roll');
+  check('*** Ann\'s phone says Roll; Bob\'s says whose turn it is and has no button ***', a.buttons().join() === 'Roll' && !b.buttons().length && /Ann, your turn/.test(b.text()), `${a.buttons()} | ${b.text()}`);
+  check('each shows its own stars', a.text().includes('0 stars') && b.text().includes('0 stars'));
+  const g = () => r.probe().g;
+  a.root.querySelector('[data-press]').click(); a.root.querySelector('[data-press]').click();
+  await until(() => g().phase !== 'roll'); await sleep(150);
+  check('*** a press rolls once, however fast it is pressed ***', g().phase !== 'roll' && g().die >= 1 && g().turn === 0, JSON.stringify([g().phase, g().die]));
+
+  section('answering on the phone');
+  const step = async () => { const w = a.buttons()[0] || b.buttons()[0]; (a.buttons()[0] ? a : b).press(w); await sleep(90); };
+  g().players.forEach((p) => { p.play = 'questions'; });
+  for (let i = 0; i < 30 && r.probe().stage !== 'playing'; i++) await step();
+  const now = R.playerNow(g()), me = now.name === 'Ann' ? a : b, them = me === a ? b : a;
+  const eng = () => r.probe().inner?.impl?.__engine;
+  await until(() => eng()?.snapshot().phase === 'asking' && me.buttons().length > 0);
+  const s = eng().snapshot();
+  if (s.entryMode) check('a question answered on letters: Next and Choose', me.buttons().join() === 'Next,Choose', me.buttons().join());
+  else {
+    check('*** the phone has the question and the answers on the TV ***', me.buttons().length === eng().stops().length && me.text().includes(s.askLine.trim().split(/\s+/).join(' ')), `${me.buttons()} | ${me.text()}`);
+    check('*** the other phone has neither ***', !them.buttons().length && !them.text().includes(s.askLine));
+    const at = s.serial, misses = s.misses; me.press(me.buttons()[0]);
+    await until(() => { const n = eng()?.snapshot(); return !n || n.phase !== 'asking' || n.serial !== at || n.misses !== misses; });
+    const n = eng()?.snapshot(); check('its press is the answer', !n || n.phase !== 'asking' || n.serial !== at || n.misses !== misses, JSON.stringify([n?.phase, n?.misses]));
+  }
+  tap(r, 'leave'); await until(() => me.buttons().join() === 'Next');
+  check('back on the board, that phone has Next', me.buttons().join() === 'Next');
+  tap(r, 'next'); await until(() => them.buttons()[0] === 'Roll' || me.buttons()[0] === 'Roll');
+  check('the TV can press for anybody: nothing waits for a phone', g().phase === 'roll');
+
+  section('somebody asking, somebody late, somebody gone');
+  const c = await phone(h, 'ph3', 'Ann', 'Jamie Lane');
+  await until(() => /asking to join/.test(r.host.textContent));
+  check('*** a friend\'s phone waits, and the TV says somebody is asking ***', /let you in/.test(c.text()) && !c.buttons().length);
+  tap(r, 'phones');
+  check('*** it shows whose sign-in, and what they would be, before the yes ***', /Jamie Lane is asking to play as "Ann"\. They would wait for the next game\./.test(r.host.textContent), r.host.textContent);
+  tap(r, 'letin'); await until(() => /already started/.test(c.text()));
+  check('let in: nobody\'s place is taken, and the game is back by itself', /already started/.test(c.text()) && g().players.length === 2 && r.probe().stage === 'roll', `${c.text()} ${r.probe().stage}`);
+  {
+    const holder = R.playerNow(g()).name === 'Ann' ? a : b;
+    await until(() => holder.buttons()[0] === 'Roll');
+    g().turn = 1 - g().turn; holder.press('Roll'); await sleep(60);
+    check('*** a press for somebody whose turn it is not does nothing, whatever the phone shows ***', g().phase === 'roll');
+    g().turn = 1 - g().turn;
+  }
+  tap(r, 'phones'); await sleep(60);
+  check('*** during a game the TV can open the phones, to take one out ***', r.probe().stage === 'phones' && r.host.querySelectorAll('[data-act="phoneout"]').length === 3, r.probe().stage);
+  await sleep(120); check('*** ...and no phone goes blank for it ***', [...a.buttons(), ...b.buttons()].join() === 'Roll', [...a.buttons(), ...b.buttons()].join());
+  tap(r, 'phonesdone'); check('...and goes back to the game', r.probe().stage === 'roll');
+  h.away('d1', true); await until(() => r.probe().pads.pads()[0].away);
+  check('a phone that drops keeps its player', r.probe().pads.who()['d1.0'].id === g().players[0].id);
+  h.away('d1', false);
+  r.publish(`${GAME}/back`); await until(() => /Ann B \(phone\)/.test(r.host.textContent));
+  check('*** the friend is in the next one, as another Ann ***', /Ann B \(phone\)/.test(r.host.textContent), r.host.textContent);
+  await sleep(250); const n0 = h.log.length; await sleep(300);
+  check('*** nothing is sent while nothing changes ***', h.log.length === n0, String(h.log.length - n0));
+  tap(r, 'phones'); tap(r, 'phonesoff'); await until(() => /has ended/.test(a.text()));
+  check('phones off: each is told, and can type a code again', /has ended/.test(a.text()) && !!a.root.querySelector('[data-code]') && !h.room());
+  check('no message carried a level', !h.log.some((m) => /level|rating/.test(JSON.stringify(m))));
+  for (const x of [a, b, c]) x.page.destroy();
+  r.inst.destroy();
+
+  section('on a mini game, and with this screen playing too');
+  {
+    const h2 = hub(), q = tv(h2, { alsoHere: true }, { screenPlayers: { seats: () => [], self: () => ({ name: 'Pat' }) } });
+    tap(q, 'phones'); await until(() => q.host.querySelector('[data-pads-code]'));
+    const d = await phone(h2, 'ph1', 'Ann'); await until(() => /Joined: Ann/.test(q.host.textContent)); tap(q, 'phonesdone');
+    check('*** this screen has a player when that is chosen ***', /Pat: /.test(q.host.textContent) && /Ann \(phone\)/.test(q.host.textContent), q.host.textContent);
+    tap(q, 'start'); await until(() => /Pat, your turn/.test(d.text()));
+    check('its turn is not a phone\'s', !d.buttons().length);
+    const G = q.probe().g; G.turn = 1; G.phase = 'ready'; G.challenge = { kind: 'games', worth: 3, game: 'beanstalk' };
+    q.inst.impl.__act('play');
+    await until(() => d.buttons().includes('Press'));
+    const dir = q.probe().inner.impl.__probe().g.dir; d.press('Press');
+    await until(() => q.probe().inner.impl.__probe().g.dir !== dir);
+    check('*** a mini game gets its one switch from the phone ***', q.probe().inner.impl.__probe().g.dir === -dir, d.buttons().join());
+    d.page.destroy(); q.inst.destroy(); await sleep(20);
+    check('closing the panel closes the room', !h2.room());
+  }
+  {
+    const signed = document.getElementById('ph2'); signed.innerHTML = '';
+    const signedPage = await mountPadPage(signed, { fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({}) }), search: '?room=KX49PM', win: { navigator: {} } });
+    check('signed out: join as a guest, or a sign-in that comes back to this game', !!signed.querySelector('[data-name]') && /as a guest/.test(signed.textContent) && signed.querySelector('a')?.getAttribute('href') === `/auth/login?next=${encodeURIComponent('/pad.html?room=KX49PM')}`);
+    const wild = document.getElementById('ph3'); wild.innerHTML = '';
+    const wildPage = await mountPadPage(wild, { fetchImpl: people('<img src=x>'), search: '', win: { navigator: {} } });
+    check('a name is only words', !wild.querySelector('img') && wild.querySelector('[data-name]').value === '<img src=x>');
+    const kept = box(); kept.setItem('nimrod.pad.pass', JSON.stringify({ code: 'KX49PM', name: 'Bea' }));
+    const backAt = document.createElement('div'), backPage = await mountPadPage(backAt, { fetchImpl: people('Ann'), search: '?room=KX49PM', win: { navigator: {} }, store: kept });
+    check('a signed-in phone that reloads has the name it played as', backAt.querySelector('[data-name]').value === 'Bea'); backPage.destroy();
+    const shutAt = document.createElement('div'), shutPage = await mountPadPage(shutAt, { fetchImpl: async (u) => (/api\/game\/guest$/.test(u) ? { ok: true, status: 200, json: async () => ({ open: false }) } : { ok: false, status: 401, json: async () => ({}) }), search: '?room=KX49PM', win: { navigator: {} }, store: box() });
+    check('*** where the site takes no guests, a signed-out phone is asked to sign in, and not left waiting ***', !shutAt.querySelector('form') && /auth\/login\?next=.*KX49PM/.test(shutAt.querySelector('a')?.getAttribute('href') || ''), shutAt.innerHTML);
+    shutPage.destroy();
+    signedPage.destroy(); wildPage.destroy();      // a page left here would hear the next one's form
+    const mineKept = box(), hk = hub(), tk = tv(hk); tap(tk, 'phones'); await until(() => hk.room()); const kp = await phone(hk, 'ph3', 'Bea', false, mineKept); await until(() => /You are in/.test(kp.text()));
+    check('...and no pass is kept for it', /"name"/.test(mineKept.getItem('nimrod.pad.pass')) && !/"key"/.test(mineKept.getItem('nimrod.pad.pass')), `${mineKept.getItem('nimrod.pad.pass')} | ${kp.text()} | ${JSON.stringify(hk.room()?.seats)}`); kp.page.destroy(); tk.inst?.destroy?.();
+  }
+  section('a guest with no account');
+  {
+    const P2 = [{ id: 'person:x', name: 'Ann' }, { id: 'name:bob', name: 'Bob' }];
+    const gp = (name) => placePads({ pads: [{ seat: 'd1.0', name, away: false, mine: false, guest: true, login: 1 }], players: P2, ok: new Set(['d1.0']) }).who['d1.0'].id;
+    check('*** a guest is never a person with records here, even let in; a name typed on the TV they may be ***', gp('Ann') !== 'person:x' && gp('Bob') === 'name:bob', `${gp('Ann')} ${gp('Bob')}`);
+    const odd = `Ann${'1'.repeat(37)}`, both = placePads({ pads: [{ seat: 'd1.0', name: odd, away: false, mine: false, guest: true, login: 1 }], players: [{ id: 'name:ann', name: 'Ann' }], make: (name) => ({ id: 'name:ann', name }) });
+    check('*** no two players share an id, however the name is written: a guest gets no turn but their own ***', both.players.length === 2 && both.who['d1.0'].id === 'phone:d1.0' && isPhonePlayer(both.players[1]));
+    const again = (g) => placePads({ pads: [{ seat: 'd9.0', name: 'Cy', away: false, mine: false, guest: g, login: 5 }], players: [{ id: 'phone:d1.0', name: 'Cy' }], playing: true, prev: { 'd1.0': { id: 'phone:d1.0', login: 1, guest: true } }, ok: new Set(['d9.0']) });
+    const old = [{ id: 'phone:a-d1.0', name: 'Ann' }, { id: 'phone:a-d2.0', name: 'Bob' }], late = { seat: 'd1.0', name: 'Mal', away: false, mine: false, guest: true, login: 1 };
+    const lobby = placePads({ pads: [late], players: [], tag: 'b-' }).who, went = placePads({ pads: [late], players: old, playing: true, prev: lobby, tag: 'b-' });
+    check('*** going on with a saved game: the first phone of a new room is nobody in it, unless the TV says so ***', lobby['d1.0'].id === 'phone:b-d1.0' && went.left.join() === 'd1.0');
+    check('a guest let in again gets their player back; somebody signed in does not', again(true).who['d9.0']?.id === 'phone:d1.0' && again(false).left.join() === 'd9.0');
+    {
+      const hx = hub(), x = tv(hx), bad = '<img src=x onerror=window.__pwned=1>'; window.__pwned = 0;
+      tap(x, 'phones'); await until(() => x.host.querySelector('[data-pads-code]'));
+      const e = await phone(hx, 'ph1', bad, GUEST); await until(() => x.host.querySelector('[data-pads-ask]')); const asked = !x.host.querySelector('[data-pads-ask] img');
+      tap(x, 'letin'); await until(() => x.host.querySelector('[data-act="phoneout"]')); const joined = !x.host.querySelector('img');
+      tap(x, 'phonesdone'); await until(() => x.host.querySelector('[data-act="pick"]')); await until(() => e.buttons().length); await sleep(80);
+      x.host.querySelector('[data-act="look"][data-arg^="phone:"]').click(); const face = x.host.querySelector('[data-act="be"]:not([data-arg="own"]):not([data-arg="initial"])'); face.click(); x.setCfg({ sounds: false }); await sleep(40);
+      check('*** a character picked for a phone\'s player holds, and is not saved here ***', !JSON.stringify(x.stored().looks || {}).includes('phone:') && !!x.host.querySelector('[data-act="look"][data-arg^="phone:"] .pb-face'), JSON.stringify(x.stored().looks));
+      e.press('You get'); await until(() => /Mini/.test(e.buttons()[0])); await sleep(120); check('*** a guest chooses what they get, and it holds ***', /Mini/.test(e.buttons()[0]) && /: Mini/.test(x.host.textContent), String(e.buttons())); const setup = !x.host.querySelector('img');
+      tap(x, 'start'); await until(() => x.probe().g); const board = !x.host.querySelector('img'); await sleep(50);
+      check('*** a guest\'s name is only words on the TV: asking, joined, choosing and playing ***', asked && joined && setup && board && !window.__pwned && /onerror/.test(x.host.textContent), JSON.stringify([asked, joined, setup, board, window.__pwned]));
+      check('...and their choice of game is not saved', !JSON.stringify(x.stored().picks || {}).includes('phone:'), JSON.stringify(x.stored().picks));
+      const g = x.probe().g; g.phase = 'ready'; g.challenge = { kind: 'questions', worth: 3 }; x.inst.impl.__act('play');
+      await until(() => x.probe().inner?.impl?.__engine?.snapshot().phase === 'asking' && e.buttons().length);
+      check('*** a guest answers questions from a clean start: none of this account\'s rows are given to that game ***', x.probe().inner?.impl?.__engine?.snapshot().phase === 'asking' && e.buttons().length > 0, x.host.textContent.slice(0, 300));
+      e.page.destroy(); x.inst.destroy(); await sleep(20);
+    }
+    {
+      const hy = hub(), y = tv(hy); tap(y, 'phones'); await until(() => y.host.querySelector('[data-pads-code]'));
+      const enter = async (id, name) => { const e = await phone(hy, id, name, GUEST); await until(() => y.host.querySelector('[data-act="letin"]')); const words = y.host.querySelector('[data-pads-ask]').textContent; tap(y, 'letin'); await until(() => !y.host.querySelector('[data-pads-ask]') && !/let you in/.test(e.text())); return { e, words }; };
+      const enter2 = async (id) => { tap(y, 'phones'); const got = await enter(id, 'Ann'); if (y.probe().stage === 'phones') tap(y, 'phonesdone'); return got; };
+      const ann = await enter('ph1', 'Ann'); tap(y, 'phonesdone'); tap(y, 'start'); await until(() => y.probe().g); const pid = y.probe().g.players[0].id;
+      const mal = await enter2('ph2');
+      check('a second Ann, while Ann plays: told they would wait, and they do', /wait for the next game/.test(mal.words) && y.probe().pads.who()['d2.0'] === undefined, mal.words);
+      ann.e.page.destroy(); await until(() => y.probe().pads.pads().length === 1);
+      const annAgain = await enter2('ph1');
+      check('*** the yes goes to the phone that asked, not to another with its name ***', /would be theirs/.test(annAgain.words) && y.probe().pads.who()['d3.0']?.id === pid && y.probe().pads.who()['d2.0'] === undefined, `${annAgain.words} ${JSON.stringify(y.probe().pads.who())}`);
+      annAgain.e.page.destroy(); mal.e.page.destroy(); y.inst.destroy(); await sleep(20);
+    }
+    {
+      const hz = hub(), z = tv(hz), mine = box(); tap(z, 'phones'); await until(() => z.host.querySelector('[data-pads-code]'));
+      let e = await phone(hz, 'ph1', 'Ann', GUEST, mine); await until(() => z.host.querySelector('[data-act="letin"]')); tap(z, 'letin'); await until(() => /Joined: Ann/.test(z.host.textContent));
+      tap(z, 'phonesdone'); tap(z, 'start'); await until(() => e.buttons()[0] === 'Roll');
+      e.page.destroy(); await until(() => !z.probe().pads.pads().length); await sleep(30);
+      e = await phone(hz, 'ph1', 'Ann', GUEST, mine); await until(() => e.buttons()[0] === 'Roll');
+      check('*** the only phone in a game reloads, and has its player and its turn back, unasked ***', e.buttons()[0] === 'Roll', e.text());
+      e.page.destroy(); z.inst.destroy(); await sleep(20);
+    }
+    const h3 = hub(), q = tv(h3), keep = box(), saved = () => JSON.parse(keep.getItem('nimrod.pad.pass'));
+    tap(q, 'phones'); await until(() => q.host.querySelector('[data-pads-code]'));
+    const e = await phone(h3, 'ph1', 'Cy', GUEST, keep); await until(() => /A guest with no account/.test(q.host.textContent));
+    check('*** the TV says it is a guest with no account ***', /A guest with no account is asking to play as "Cy"/.test(q.host.textContent), q.host.textContent);
+    tap(q, 'letin'); await until(() => /Joined: Cy \(guest\)/.test(q.host.textContent) && saved());
+    check('let in, and marked as a guest', /Joined: Cy \(guest\)/.test(q.host.textContent), q.host.textContent);
+    check('the pass is kept for a reload, with the name', saved()?.code === 'KX49PM' && saved()?.name === 'Cy');
+    tap(q, 'phoneguests'); await until(() => /Let guests ask/.test(q.host.textContent));
+    check('the TV can stop guests asking', h3.room().guests === false && /Let guests ask/.test(q.host.textContent)); tap(q, 'phoneguests');
+    tap(q, 'phoneout'); await until(() => /Nobody has joined/.test(q.host.textContent));
+    check('*** the TV can take a phone out ***', /Nobody has joined/.test(q.host.textContent) && !h3.room().seats.length && /taken out/.test(e.text()), e.text());
+    const had = saved().key;
+    e.page.destroy(); const e2 = await phone(h3, 'ph1', 'Cy', GUEST, keep); await sleep(30);
+    check('a reload shows the pass to the room', h3.log.filter((m) => m.kind === 'join').at(-1)?.key === had);
+    e2.page.destroy(); q.inst.destroy(); await sleep(20);
+  }
+  section('real dice, and a road that splits');
+  {
+    const row = { build_mine: { ...boardFromMap('>##4##\n#..#.#\n#..#.#\n#B#?##', { name: 'My road' }), id: 'mine' } }, { road } = boardFor('own:mine', row), f = road.findIndex((x) => x.next.length > 1);
+    const hd = hub(), q = tv(hd, { realDice: true }, { makeState: (k) => liveRow(k === SHARED_KEY ? row : {}) }); tap(q, 'phones'); await until(() => hd.room()); const e = await phone(hd, 'ph1', 'Ann'); await until(() => /Joined: Ann/.test(q.host.textContent));
+    tap(q, 'phonesdone'); tap(q, 'start'); await until(() => e.buttons().length === 7);
+    check('with a real die, the phone has the six numbers', e.buttons().length === 7 && e.buttons()[2] === 'I rolled a 3', e.buttons().join());
+    e.press('I rolled a 3'); await until(() => q.probe().g.die === 3); check('*** the number pressed on the phone is the roll ***', q.probe().g.die === 3, String(q.probe().g.die));
+    await until(() => !q.probe().moving);
+    // A road that splits, put in front of this player.
+    const g = q.probe().g;
+    Object.assign(g, { road, board: 'own:mine', phase: 'fork', stepsLeft: 1 }); g.players[0].at = f; q.setCfg({ sounds: false });
+    await until(() => e.buttons().length === 2);
+    check('where the road splits, the phone has the ways', e.buttons().length === 2 && /^A/.test(e.buttons()[0]) && /^B/.test(e.buttons()[1]), e.buttons().join());
+    e.press('B'); await until(() => g.phase !== 'fork'); check('*** and the way pressed is the way taken ***', g.players[0].at === road[f].next[1], String(g.players[0].at));
+    e.page.destroy(); q.inst.destroy(); await sleep(20);
+  }
+  section('a game with no turns: everybody at once');
+  {
+    const hw = hub(), log = [], taken = {}; let pads = null;
+    const ctx = { gameLink: () => hw.link(), roomTimers: { set: (f, ms) => setTimeout(f, Math.min(ms, 40)), clear: (id) => clearTimeout(id) } };
+    pads = createPhonePads(ctx, { game: 'whodunit', onChange: () => { pads.place(); pads.tell(); },
+      now: () => ({ players: [], playing: false, turn: null, stars: () => 0, max: 8, make: (name) => ({ id: `name:${name.toLowerCase()}`, name }), ...(race || {}) }),
+      offer: (id) => (race ? { line: `${id} has ${taken[id] || 0}`, buttons: [{ id: 'clue', label: 'Another clue', press: () => { taken[id] = (taken[id] || 0) + 1; log.push(id); } }] } : null) });
+    let race = null; pads.open(); await until(() => hw.room());
+    const all = [await phone(hw, 'ph1', 'Ann'), await phone(hw, 'ph2', 'Bob'), await phone(hw, 'ph3', 'Cy')];
+    await until(() => pads.pads().length === 3); const players = pads.players();
+    race = { players, playing: true, unit: ['case won', 'cases won'], stars: (id) => (id === 'name:ann' ? 1 : 2) }; pads.place(); pads.tell();
+    await until(() => all.every((x) => x.buttons().length));
+    check('all of them have buttons at the same time', all.every((x) => x.buttons().length === 1));
+    for (const x of all) x.press('Another'); await until(() => log.length === 3); await sleep(80);
+    check('*** all press in the same moment: each press is for its own player, once ***', [...log].sort().join() === 'name:ann,name:bob,name:cy', log.join());
+    check('*** a phone shows its own line, and no other ***', all.every((x, i) => x.text().includes(`${players[i].id} has 1`) && players.every((p, j) => j === i || !x.text().includes(p.id))));
+    all[0].press('Another'); all[0].press('Another'); await until(() => log.length > 3); await sleep(120);
+    check('*** a doubled tap counts once ***', taken['name:ann'] === 2, String(taken['name:ann']));
+    check('it says what it counts, one and many', /1 case won/.test(all[0].text()) && /2 cases won/.test(all[1].text()), all[0].text());
+    for (const x of all) x.page.destroy(); pads.destroy(); await sleep(20);
+  }
+  finish();
+} catch (err) { finish(err); }
+</script>
+</body>
+</html>

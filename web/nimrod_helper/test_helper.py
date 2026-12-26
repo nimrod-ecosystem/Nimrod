@@ -1153,6 +1153,13 @@ def todo_tests(tmp: Path, client: Path):
     check('todo: who: the asker sees what was done for them', 'that you asked for' in tt.call('list_todo', {'who': 'relay'})[0])
     later = M.Tools(lambda: None, folder_fn=lambda: root, today_fn=lambda: date(2026, 12, 18))
     check('todo: who: ...for a week', 'Nothing on the lists' in later.call('list_todo', {'who': 'relay'})[0])
+    # (row 2.803) A thing for the person to try: the kind is written, shown, and can be taken off again.
+    txt, err = tt.call('add_todo', {'text': 'Try the bell', 'by': 'claude', 'kind': 'try', 'list': 'Tries'})
+    tries = path.parent / 'Tries.md'
+    check('todo: add_todo writes the kind', not err and '- [ ] Try the bell #by/claude #kind/try ^t' in tries.read_text(encoding='utf-8'), txt)
+    check('todo: list_todo says the kind', 'kind try' in tt.call('list_todo', {'list': 'Tries'})[0])
+    txt, err = tt.call('change_todo', {'task': 'Try the bell', 'kind': '', 'list': 'Tries'})
+    check('todo: change_todo takes the kind off', not err and '#kind/' not in tries.read_text(encoding='utf-8'), txt)
     txt, err = tt.call('add_todo', {'text': 'x', 'owner': 'two words'})
     check('todo: an owner the list cannot write is refused', err and 'owner' in txt, txt)
 

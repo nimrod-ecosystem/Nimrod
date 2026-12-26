@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>hold to talk</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="../layers.css">
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:13px}#summary{margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>hold to talk (row 2.806)</h1>
+<p>A button held down while somebody says a command. The recogniser here is made up; no microphone is opened.</p>
+<div id="stage"></div><div id="results"></div><div id="summary">running…</div>
+<script type="module">
+import { mountHoldToTalk, heldRecognizer, holdOptionsFrom, HOLD_WORDS, HOLD_MAX_MS, SETTLE_MS } from '../hold_to_talk.js';
+import { attachSpeech, switchFor, routeFor, SPEECH_ASK_TARGET_TOPIC, SPEECH_ASK_TOPIC, SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC,
+  SPEECH_OPEN_TOPIC, SPEECH_SWITCH_TOPIC, SPEECH_BINDINGS, SPEECH_ACTIONS } from '../input_speech.js';
+import { createDefaultRegistry, verbTopic } from '../actions.js';
+import { createBus } from '../bus.js';
+import { createInputBus } from '../input.js';
+import { mountKiosk } from '../kiosk.js';
+import { createProfilesClient } from '../profile.js';
+
+const out = document.getElementById('results'), stage = document.getElementById('stage');
+let passed = 0, failed = 0;
+const J = JSON.stringify, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (f, ms = 9000) => { const end = Date.now() + ms; while (Date.now() < end) { if (f()) return true; await sleep(50); } return !!f(); };
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+// The browser's recogniser, made up: `say` is what it has written so far; it ends a moment after stop, as the real one does.
+const SR = { live: 0, made: [], words: '', late: 0 };
+class FakeSR {
+  constructor() { SR.made.push(this); }
+  start() { if (SR.live) throw new Error('one at a time'); SR.live += 1; this.on = true; }
+  stop() { if (!this.on) return; setTimeout(() => this.end(), SR.late); }
+  abort() { this.end(); }
+  end() { if (!this.on) return; this.on = false; SR.live -= 1; const r = [].concat(SR.words).filter(Boolean).map((t) => [{ transcript: t }]); if (r.length) this.onresult?.({ results: r, resultIndex: 0 }); this.onend?.(); }
+}
+const press = (b) => b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerId: 1 }));
+const letGo = (b) => b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+
+try {
+  // ---- the button ----
+  {
+    const heard = [], order = [];
+    let t = 0; const timers = new Map(); let n = 0;
+    let done = null, stops = 0;
+    const h = mountHoldToTalk(stage, { hear: (x) => { heard.push(x); order.push('hear'); return { verb: 'next' }; }, before: () => order.push('before'), after: () => order.push('after'),
+      now: () => t, setTimer: (f, ms) => { timers.set(++n, { f, at: t + ms }); return n; }, clearTimer: (id) => timers.delete(id),
+      makeRecognizer: ({ onDone }) => { done = onDone; return { start() {}, stop() { stops += 1; }, drop() {} }; } });
+    const go = (ms) => { t += ms; for (const [id, x] of [...timers]) if (x.at <= t) { timers.delete(id); x.f(); } };
+    const b = h.el.querySelector('button'), line = h.el.querySelector('p');
+    check('it is not shown until it is turned on', h.el.hidden && !holdOptionsFrom({}).on);
+    press(b); check('...and cannot be pressed', !h.holding());
+    h.set({ on: true, side: 'left' });
+    check('on, at the side asked for, with a name for a screen reader', !h.el.hidden && h.el.dataset.side === 'left' && b.getAttribute('aria-label') === 'Hold to talk');
+    press(b); check('held: it listens and says so', h.holding() && b.getAttribute('aria-pressed') === 'true' && line.textContent === HOLD_WORDS.listening);
+    go(900); letGo(b); check('let go: it stops', !h.holding() && stops === 1 && heard.length === 0);
+    done({ text: 'next', error: null });
+    check('*** the words written after letting go are heard ***', J(heard) === '["next"]' && line.textContent === HOLD_WORDS.heard('next'));
+    check('the screen’s own listening rests first and is back before the command', J(order) === '["before","after","hear"]', J(order));
+    press(b); go(100); letGo(b); done({ text: '', error: null });
+    check('a quick tap says how it works', line.textContent === HOLD_WORDS.tap);
+    press(b); go(2000); letGo(b); done({ text: '', error: 'not-allowed' });
+    check('a blocked microphone is said', line.textContent === HOLD_WORDS.blocked);
+    press(b); go(HOLD_MAX_MS); check('*** a press nobody ended stops by itself ***', !h.holding());
+    done({ text: '', error: null });
+    b.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); check('a key held on it works', h.holding());
+    b.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true })); check('...and let go', !h.holding());
+    done({ text: 'x', error: null });
+    press(b); h.set({ on: false }); check('turned off while held: it stops', !h.holding() && h.el.hidden);
+    h.destroy(); check('it cleans up', !stage.querySelector('.hold-talk'));
+  }
+  // ---- what the browser wrote ----
+  {
+    const run = async (words) => { SR.words = words; let got = null; const r = heldRecognizer({ view: { webkitSpeechRecognition: FakeSR }, onDone: (x) => { got = x; } }); r.start(); r.stop(); await sleep(20); return got?.text; };
+    check('several results are one sentence', await run(['switch this panel', 'to weather']) === 'switch this panel to weather');
+    check('a result that repeats all so far is not said twice', await run(['enter', 'enter full', 'enter full screen']) === 'enter full screen');
+    check('a browser with none gives none', heldRecognizer({ view: {} }) === null);
+  }
+  // ---- the words ----
+  {
+    const bus = createBus(), reg = createDefaultRegistry(); reg.registerAll(SPEECH_ACTIONS);
+    const input = createInputBus({ bus, actions: reg }); SPEECH_BINDINGS.forEach((x) => input.addBinding(x));
+    const log = [];
+    const sub = (topic, f) => bus.subscribe(topic, (p) => log.push(f(p)));
+    sub(verbTopic('next'), () => 'next'); sub('shell/full-screen', (p) => `full:${p.on}`); sub(SPEECH_SWITCH_TOPIC, (p) => `switch:${p.module}`);
+    sub(SPEECH_OPEN_TOPIC, (p) => `open:${p.module}`); sub(`${SPEECH_ASK_TOPIC}#ai`, (p) => `ask:${p.text}`); sub(`${SPEECH_ANSWER_TOPIC}#g`, (p) => `answer:${p.text}`);
+    const modules = [{ id: 'weather', names: ['weather'] }, { id: 'photos', names: ['photos', 'pictures'] }];
+    const waiting = { source: 'game', instanceId: 'g', open: true, words: ['left', 'right'] };
+    const s = attachSpeech(input, { recognizer: { start() {}, stop() {}, running: false, canDictate: true }, bus, tone: () => {}, output: { say: (x) => log.push(`say:${x}`) },
+      playAs: () => ({ games: [], people: [], modules }), already: () => [{ topic: SPEECH_GRAMMAR_TOPIC, payload: waiting }] });
+    const say = (x) => { log.length = 0; const h = s.hear(x); return [log.join('|'), h]; };
+    check('*** no wake phrase is needed ***', say('next')[0] === 'next', J(log));
+    check('...and it is no harm', say('Computer please, next.')[0] === 'next', J(log));
+    check('*** "enter full screen" ***', say('Enter full screen')[0] === 'full:true' && say('go to full screen')[0] === 'full:true', J(log));
+    check('*** "exit full screen" ***', say('exit full screen')[0] === 'full:false', J(log));
+    check('"full screen" alone is still the panel’s', routeFor('full screen') === 'promote');
+    check('*** "switch this panel to weather" ***', say('Switch this panel to the weather.')[0] === 'switch:weather', J(log));
+    check('...and the other ways to say it', ['switch to pictures', 'change this to photos', 'swap this panel for photos'].every((x) => say(x)[0] === 'switch:photos'), J(log));
+    check('..."switch module" is not one', switchFor('switch module') === null);
+    check('"open weather" as before', say('open weather')[0] === 'open:weather', J(log));
+    check('*** a game that was already waiting gets its word ***', say('left')[0] === 'answer:left', J(log));
+    const odd = say('purple monkey dishwasher');
+    check('no command and no AI: nothing is done, nothing is said aloud', odd[0] === '' && odd[1] && !odd[1].verb, J(odd));
+    bus.publish(SPEECH_ASK_TARGET_TOPIC, { source: 'nimrod-ai', instanceId: 'ai', open: true, names: ['jarvis'], talks: true });
+    check('...with an AI on the screen, it is asked', say('how far is the moon')[0] === 'ask:how far is the moon', J(log));
+    check('...and a command is still a command', say('next')[0] === 'next', J(log));
+    s.destroy();
+  }
+  // ---- a real screen ----
+  {
+    const orig = [window.SpeechRecognition, window.webkitSpeechRecognition];
+    window.SpeechRecognition = window.webkitSpeechRecognition = FakeSR; SR.made.length = 0;
+    const m = new Map(), storage = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } };
+    const user = `TEST-hold-${Math.random().toString(36).slice(2, 8)}`, profiles = createProfilesClient({ user });
+    const box = document.createElement('div'); box.style.cssText = 'position:relative;width:375px;height:640px'; stage.append(box);
+    let k = null;
+    try {
+      const p = await profiles.create('TEST-hold'); await profiles.addModule(p.id, 'photos');
+      const bus = createBus();
+      k = await mountKiosk(box, { user, profileId: p.id, profiles, bus, storage, session: storage, navigate: () => {}, reloadPage: () => {} });
+      const item = (id) => k.menu.items().find((r) => r.id === id);
+      check('the row is on the Voice tab', await until(() => item('set:holdToTalk')) && item('set:holdToTalk').tab === 'voice');
+      check('*** off: no button on the screen ***', !box.querySelector('.hold-talk'));
+      item('set:holdToTalk').run?.(); await sleep(50);
+      const b = box.querySelector('.hold-talk button');
+      check('*** turned on in the menu: the button is there, and nothing listens yet ***', !!b && SR.made.length === 0, J(item('set:holdToTalk')));
+      check('...and the row for its side', await until(() => item('set:holdToTalkSide')));   // it is drawn once the first row is saved
+      k.menu.close?.();
+      const r = b.getBoundingClientRect(), o = box.getBoundingClientRect();
+      check('it is on the phone-sized screen and big enough for a thumb', r.width >= 44 && r.right <= o.right && r.bottom <= o.bottom && r.top >= o.top, J(r));
+      const seen = []; for (const t of ['shell/full-screen', 'library/place', SPEECH_SWITCH_TOPIC]) bus.subscribe(t, (x) => seen.push([t, x.module || x.type || x.on]));
+      const say = async (w) => { SR.words = w; press(b); await sleep(350); letGo(b); await sleep(150); };
+      await say('exit full screen');
+      check('a held command reaches the screen, with Spoken commands off', J(seen) === '[["shell/full-screen",false]]' && SR.live === 0, J(seen));
+      const types = () => [...box.querySelectorAll('.k-mod')].map((e) => e.className + e.dataset.type).join() + (k.menu.items().map((x) => x.label).join());
+      await say('switch this panel to the clock');
+      check('*** the panel becomes the clock ***', await until(() => /clock/i.test(types()) && !box.querySelector('.k-libslot'), 12000), types().slice(0, 300) + J(seen));
+    } finally { try { k?.destroy(); } catch { /* gone */ } [window.SpeechRecognition, window.webkitSpeechRecognition] = orig; }
+    check('gone with the screen', !box.querySelector('.hold-talk') && SR.live === 0);
+    box.remove();
+  }
+} catch (e) { console.error(e); failed++; check(`threw: ${e?.message}`, false, e?.stack); }
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>

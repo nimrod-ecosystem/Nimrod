@@ -78,7 +78,7 @@ import { followPerson, personSources, personOf } from '../person_known.js';
 import { backupChoice, backupPanelField, backupPanelChoices, listedSources, degradedLine, BACKUP_KEY, BACKUP_NONE } from '../media_sources.js';
 import { subfoldersField, SUBFOLDERS_KEY } from '../media_sources.js';   // every folder inside (row 2.78)
 import {
-  watchFavourites, normalizeFavourites, parseSource, normalizeSource, describeSource, newFavouriteId,
+  watchFavourites, normalizeFavourites, parseSource, normalizeSource, describeSource, addedWords, newFavouriteId,
   musicSpeechRoutes, DEFAULT_STARTERS, MAX_NAME,
 } from '../music_favourites.js';
 import { createLocalMusic, FOLDER_ORDERS } from '../music_local.js';
@@ -89,13 +89,13 @@ import { connectHelperHtml, copyText, CONNECT_WORDS } from '../spotify_connect.j
 import { createSearchKeyClient, KEY_LEVEL_WORDS } from '../search_key.js';
 import { themeQrColours, hasBrowserWindow } from '../page_links.js';
 import { createMusicPicker } from '../music_pick.js';
-import { panelPlays } from '../plays.js';
+import { panelPlays, devicePlays, pagePlays } from '../plays.js';
 import { spotifyRef, thumbOk, PREVIEW_URL } from '../recommend.js';
 import { authHeaders } from '../auth.js';
 import { createMusicRouter, NEAR_MATCH_MODES, YOUTUBE_WHERE, messageFor, SHUFFLE_MINUTES, SHUFFLE_MINUTES_DEFAULT,
   SEEK_SECONDS, SEEK_SECONDS_DEFAULT } from '../music_player.js';
 // play on (rows 2.61, 2.68)
-import { createEmbedPlayer, EMBED_WORDS } from '../spotify_embed.js';
+import { createEmbedPlayer, EMBED_WORDS, SPOTIFY_SIGN_IN_URL } from '../spotify_embed.js';
 import { parsePlayOn, playOnWords, playOnChoices, sinkIdFor, refreshOutputs, watchOutputs, rememberSpotifySpeakers,
   knownSpotifySpeakers, PLAY_ON_HERE, SPOTIFY_PREFIX } from '../speakers.js';
 
@@ -114,6 +114,7 @@ const DEFAULTS = {
   spotifyClientIdFor: 'account',
   spotifyDevice: '',
   spotifyShuffle: true,
+  youtubeShuffle: true,    // row 2.805: a YouTube playlist played by this panel's own player
   spotifyEveryFirst: true, // 2026-11-26: every song once before any comes back (music_pick.js `everyFirst`)
   songInfo: true,         // Mike, 2026-10-08: "Song info by default"
   playOn: '',              // play on: '' follows the screen's Devices -> Speakers row
@@ -184,16 +185,21 @@ export const SETTINGS = [
       { value: 'device', label: 'this device only' },
       { value: 'panel', label: 'this panel only' },
     ] },
+  // (row 2.805) The YouTube panel always shuffled a playlist by the site's picker; this panel's own player played it from
+  // the top, every time. On by default, as there. ADVANCED: the YouTube panel's own row is the one most people want.
+  { key: 'youtubeShuffle', label: 'YouTube playlists played in this panel', kind: 'toggle', default: true, level: 'advanced',
+    onLabel: 'Shuffled like the YouTube panel (fewer repeats)', offLabel: 'In the playlist’s order' },
   { key: 'spotifyShuffle', label: 'Spotify playlists and albums play', kind: 'toggle', default: true,
     level: 'standard', appliesWhen: spotifyIsOn,
     onLabel: 'Shuffled like the YouTube panel (fewer repeats)', offLabel: 'In Spotify’s own order',
     note: 'Shuffling needs Spotify to list the songs. Spotify does that only for playlists you made or share. '
-      + 'Others play in Spotify’s own order.' },
+      + 'Others play in Spotify’s own order, unless you add their songs as a list of links.' },
   // (2026-11-26) Mike: "Spotify was playing a lot of the same songs on shuffle." Every song once before any comes back,
   // on by default: music_pick.js `everyFirst` argues it, with the measurement.
   { key: 'spotifyEveryFirst', label: 'A shuffled playlist', kind: 'toggle', default: true, level: 'standard',
     appliesWhen: (c) => spotifyIsOn(c) && c.spotifyShuffle !== false,
-    onLabel: 'Plays every song once before any comes back', offLabel: 'Can bring a song back sooner (weights only)' },
+    onLabel: 'Plays every song once before any comes back', offLabel: 'Can bring a song back sooner (weights only)',
+    note: 'For Spotify this starts again when the page is reloaded: Spotify’s rules are why its plays are not saved.' },
   { key: 'songInfo', label: 'While Spotify plays, show', kind: 'toggle', default: true, level: 'standard',
     appliesWhen: spotifyIsOn,
     onLabel: 'The song’s name, artist and picture', offLabel: 'The favorite’s name only' },
@@ -371,10 +377,15 @@ registerModule(
     let spotifyPlayer = null;
     let spotifySig = '';
     let songNow = null;            // { name, artists, image } while the song-info card has something to show
-    // The site's own weighted picker for Spotify (row 2.55): one per panel. Its play history is this panel's plays
-    // ON THIS DEVICE (plays.js, row 2.58), as the YouTube panel keeps its own; the old server rows come down once.
-    const playLog = panelPlays(ctx, 'spotify');
+    // The site's own weighted picker for Spotify (row 2.55): one per panel. Its plays are kept only while the page is
+    // open (plays.js `pagePlays` says why): not saved, not copied to a folder, not sent anywhere.
+    const spPlays = ctx.pagePlays || pagePlays();
+    const playLog = panelPlays(extendCtx(ctx, { events: null, history: null, plays: spPlays }), 'spotify');
     const picker = createMusicPicker({ log: playLog, everyFirst: () => cfg.spotifyEveryFirst !== false });
+    // (row 2.805) YouTube videos this panel plays itself, counted and picked the same way, under their own source.
+    const ytLog = panelPlays(extendCtx(ctx, { events: null }), 'youtube');
+    const ytPicker = createMusicPicker({ log: ytLog,
+      everyFirst: () => cfg.spotifyEveryFirst !== false });
     const favPicker = createMusicPicker({ log: null });   // note FT 3: which favourite a shuffle of all of them plays next
     const setT = ctx.setTimer || ((fn, ms) => setTimeout(fn, ms));
     const clearT = ctx.clearTimer || ((id) => clearTimeout(id));
@@ -533,9 +544,9 @@ registerModule(
       if (embed || !spStageEl || dead) return embed;
       embed = (ctx.spotifyEmbedFactory || createEmbedPlayer)({
         host: () => spStageEl, audio, audioId: `music:${instanceId}:spotify`, picker,
-        tracksFor: (u) => {
+        tracksFor: (u, how) => {
           const sp = cfg.spotifyOn ? spotifyFor() : null;
-          return sp?.connected?.() ? sp.tracks(u) : null;
+          return sp?.connected?.() ? sp.tracks(u, how) : null;
         },
         shuffle: () => cfg.spotifyShuffle !== false,
         // Only with the app connected can anything see where else the account plays; replacing our own song is no question.
@@ -583,8 +594,29 @@ registerModule(
     // audio bus like every other video (music group, video priority, media tier).
     const YT_AUDIO = `music:${instanceId}:youtube`;
     let yt = null;
-    let ytList = [];
-    let ytAt = -1;
+    let ytList = [];             // the playlist's videos
+    let ytOrder = [];            // ...as this pass plays them: whole when in order, chosen one at a time when shuffled
+    let ytAt = -1;               // where in ytOrder
+    let ytNow = null;            // the video asked for and not yet counted as played
+    const ytShuffled = () => cfg.youtubeShuffle !== false;
+    const ytLoad = (id) => { ytNow = id; yt?.load(id); };
+    // One pass through the playlist, each video once, chosen by the site's picker: then it has ended, as before.
+    function ytForward() {
+      if (ytAt < ytOrder.length - 1) { ytAt += 1; ytLoad(ytOrder[ytAt]); return true; }
+      const left = ytList.filter((id) => !ytOrder.includes(id));
+      const id = left.length ? ytPicker.next(left.map((v) => ({ id: v }))) : null;
+      if (!id) return false;
+      ytOrder.push(id);
+      ytAt = ytOrder.length - 1;
+      ytLoad(id);
+      return true;
+    }
+    function ytStart(ids) {
+      ytList = Array.from(new Set(ids || []));
+      ytOrder = ytShuffled() ? [] : ytList.slice();
+      ytAt = -1;
+      return ytForward();
+    }
     let ytGain = 1;
     const ytActive = (on) => { try { audio?.setActive?.(YT_AUDIO, on); } catch { /* advice */ } };
     function ytPush() { try { yt?.setGain?.(ytGain * volume()); } catch { /* not ready */ } }
@@ -592,8 +624,8 @@ registerModule(
       if (yt || !stageEl) return yt;
       yt = makePlayer(stageEl, {
         // (2026-11-10) a playlist's list arrives after it starts: Previous track and Next track come alive with it.
-        onPlaylist: (ids) => { ytList = Array.from(new Set(ids || [])); ytAt = 0; if (ytList.length) yt?.load(ytList[0]); if (!dead) { render(); tellBars(); } },
-        onPlaying: () => { ytActive(true); ytPush(); },
+        onPlaylist: (ids) => { ytStart(ids); if (!dead) { render(); tellBars(); } },
+        onPlaying: () => { ytActive(true); ytPush(); if (ytNow) { ytPicker.played(ytNow); ytNow = null; } },
         onIdle: () => ytActive(false),
         onEnded: () => ytNext(),
         onError: () => ytNext(),
@@ -605,7 +637,7 @@ registerModule(
       return yt;
     }
     function ytNext() {
-      if (ytList.length && ytAt < ytList.length - 1) { ytAt += 1; yt?.load(ytList[ytAt]); return; }
+      if (ytForward()) return;
       ownYoutube.stop();
       router?.ended('youtube-here');
     }
@@ -613,11 +645,11 @@ registerModule(
       play(src) {
         if (!ytEnsure()) return;
         stageEl.hidden = false;
-        ytList = []; ytAt = -1;
-        if (src.videoId) yt.load(src.videoId);
+        ytList = []; ytOrder = []; ytAt = -1; ytNow = null;
+        if (src.videoId) ytLoad(src.videoId);
         else if (src.playlistId) yt.cueList?.(src.playlistId);
       },
-      stop() { try { yt?.stop?.(); } catch { /* fine */ } ytList = []; ytAt = -1; ytActive(false); if (stageEl) stageEl.hidden = true; },
+      stop() { try { yt?.stop?.(); } catch { /* fine */ } ytList = []; ytOrder = []; ytAt = -1; ytNow = null; ytActive(false); if (stageEl) stageEl.hidden = true; },
       pause() { try { yt?.pause?.(); } catch { /* fine */ } ytActive(false); },
       resume() { try { yt?.resume?.(); } catch { /* fine */ } },
       // (2026-11-08) Rewind or fast forward: `sec` from where the video is now.
@@ -631,9 +663,13 @@ registerModule(
       canSkip: () => ytList.length > 1,
       skip(dir) {
         if (ytList.length < 2) return false;
-        ytAt = (((ytAt + (dir < 0 ? -1 : 1)) % ytList.length) + ytList.length) % ytList.length;
-        yt?.load(ytList[ytAt]);
-        return true;
+        if (dir < 0) {
+          // Before the first: round to the last in order; shuffled, there is none yet, so this one starts again.
+          ytAt = ytAt > 0 ? ytAt - 1 : (ytShuffled() ? 0 : ytOrder.length - 1);
+          ytLoad(ytOrder[ytAt]);
+          return true;
+        }
+        return ytForward() || ytStart(ytList);   // past the last: a new pass
       },
     };
 
@@ -723,6 +759,9 @@ registerModule(
         </div>`;
     }
 
+    // A new tab can be opened and come back from: not on a full-screen kiosk (page_links.js hasBrowserWindow).
+    const canOpenTab = () => { try { return ctx.isScreen !== true || hasBrowserWindow(); } catch { return false; } };
+
     function mainHtml() {
       const now = status.playing ? `${status.paused ? 'Paused' : 'Playing'}: ${status.name}` : 'Nothing playing';
       const msg = status.reason && status.reason !== 'did-you-mean' && status.reason !== 'playing-elsewhere' ? status.message : '';
@@ -736,6 +775,8 @@ registerModule(
       // (2026-11-29) Spotify's own player here stopped by itself (between a playlist's songs, or songs that would not
       // start): said after it stops, until something plays (spotify_embed.js EMBED_WORDS.stalled says why).
       if (!status.playing && embedState?.stopped && EMBED_WORDS[embedState.stopped]) here.push(EMBED_WORDS[embedState.stopped]);
+      // (2026-12-25) Previews are still explained after the 30 seconds are up: that is when somebody looks.
+      if (!status.playing && embedState?.preview) here.push(EMBED_WORDS.preview);
       const elsewhere = status.asking && status.askingWhy === 'elsewhere';
       // backup source: a quiet line while a folder favourite plays from the backup ("Playing the backup: ...").
       const bk = status.playing && status.kind === 'local' ? local.state().backup : null;
@@ -747,6 +788,7 @@ registerModule(
         ${songCardHtml()}
         ${why ? `<p class="mu-hint" data-order-note role="status">${esc(why)}</p>` : ''}
         ${here.map((t) => `<p class="mu-hint" data-here-note role="status">${esc(t)}</p>`).join('')}
+        ${here.includes(EMBED_WORDS.preview) && canOpenTab() ? `<div class="mu-btns">${btn('sp-sign-in', 'Sign in to Spotify ↗')}</div>` : ''}
         ${why && why === SPOTIFY_MESSAGES['needs-permission'] ? `<div class="mu-btns">${btn('spotify-connect', 'Connect again')}</div>` : ''}
         ${msg ? `<p class="mu-msg" data-msg role="status">${esc(msg)}</p>` : ''}
         ${status.reason === 'spotify-off' ? `<div class="mu-btns">${btn('spotify-on', 'Turn Spotify on')}</div>` : ''}
@@ -856,6 +898,7 @@ registerModule(
             ? (more.length || renew?.due ? btn('spotify-connect', 'Connect again') : '') + btn('spotify-devices', 'Find speakers') + btn('spotify-disconnect', 'Disconnect Spotify')
             : btn('spotify-connect', 'Connect Spotify')}${btn('sp-change-id', 'Change the Client ID')}</div>
           <p class="mu-hint" data-sp-where>${where}</p>
+          ${connected ? '<p class="mu-hint">Spotify plays are remembered only while this page is open. Disconnecting also removes any saved on this device before.</p>' : ''}
           ${spNote ? `<p class="mu-hint" data-sp-note role="status">${esc(spNote)}</p>` : ''}
           ${spotifyNote ? `<p class="mu-hint" role="status">${esc(spotifyNote)}</p>` : ''}
           ${devices}
@@ -883,6 +926,9 @@ registerModule(
         <p class="mu-hint">Typing needs a keyboard. Each favorite is a name to say and where its music is.</p>
         <label class="mu-field">Name to say <input type="text" data-fav-name maxlength="${MAX_NAME}" value="${esc(draft.name)}" placeholder="the Beatles"></label>
         <label class="mu-field">A YouTube, Spotify or Internet Archive link <input type="text" data-fav-link value="${esc(draft.link)}" placeholder="https://…"></label>
+        <p class="mu-hint" data-songs-how>To have any Spotify playlist shuffled the site’s way, paste its songs instead of its link:
+          in Spotify’s app on a computer, open the playlist, click a song, press Ctrl+A then Ctrl+C, and paste here. Songs
+          added to the playlist later need pasting again.</p>
         <p class="mu-hint">Or music on a connected folder (set up in Media):</p>
         <div class="mu-row">
           <select data-fav-source aria-label="music folder"><option value="">no folder</option>${opts}</select>
@@ -940,12 +986,14 @@ registerModule(
         if (!source) { editMsg = 'Give the name of the music file.'; render(); return; }
       } else { editMsg = 'Paste a link, or pick a music folder.'; render(); return; }
       const before = favs.length;
+      const pasted = draft.link;
       const next = normalizeFavourites([...favs, { id: newFavouriteId(), name, source }]);
       if (next.length === before) { editMsg = `There is already a favorite called “${name}”.`; render(); return; }
       draft = { name: '', link: '', sourceId: draft.sourceId, kind: draft.kind, path: '' };
       editMsg = source.kind === 'spotify' && !cfg.spotifyOn
         ? `Added “${name}”. It plays here in Spotify’s own player. Your own Spotify app (below) adds other speakers.`
         : `Added “${name}”.`;
+      if (source.songs) editMsg = addedWords(name, source, pasted);
       saveList(next);
     }
 
@@ -957,7 +1005,15 @@ registerModule(
         const r = await sp.beginLogin({ returnTo: here });
         if (!r.ok) { spotifyNote = SPOTIFY_MESSAGES[r.reason] || SPOTIFY_MESSAGES.failed; render(); }
       } else if (what === 'disconnect') {
+        // (row 2.805) The plays go with the sign-in: Spotify's developer policy wants a person's data gone after they
+        // disconnect (I.1.2, within five days; read 2026-12-26).
         sp.disconnect(); spotifyDevices = null; spotifyNote = 'Spotify is disconnected on this device.'; render();
+        const gone = await (ctx.plays || devicePlays()).forget('spotify', { who: ctx.personId || null });
+        await spPlays.forget('spotify', { who: ctx.personId || null });
+        if (dead) return;
+        spotifyNote = gone ? 'Spotify is disconnected on this device, and the Spotify plays saved here before are removed.'
+          : 'Spotify is disconnected on this device. The Spotify plays saved here before could not all be removed: try again later.';
+        render();
       } else if (what === 'devices') {
         spotifyNote = 'Looking…'; render();
         const r = await sp.devices();
@@ -1004,6 +1060,7 @@ registerModule(
       if (a === 'try-here') { tryHere(); return; }   // desktop prompt
       if (a === 'decline') { router.stop(); return; }
       if (a === 'edit') { view = 'edit'; lit = -1; editMsg = ''; render(); loadSources(); return; }
+      if (a === 'sp-sign-in') { window.open(SPOTIFY_SIGN_IN_URL, '_blank', 'noopener'); return; }   // previews: the browser's own sign-in
       if (a === 'close') { view = 'main'; lit = -1; render(); return; }
       if (a === 'play-on') { view = 'playon'; lit = -1; spotifyNote = ''; render(); return; }               // play on
       if (a === 'play-on-pick') { view = 'main'; lit = -1; choosePlayOn(b.dataset.value); return; }      // play on
@@ -1194,6 +1251,7 @@ registerModule(
         try { picker.destroy(); } catch { /* gone */ }
         try { playLog.destroy(); } catch { /* gone */ }
         try { folderLog.destroy(); } catch { /* gone */ }
+        try { ytPicker.destroy(); ytLog.destroy(); } catch { /* gone */ }
         try { local.destroy(); } catch { /* gone */ }
         try { ytActive(false); audio?.unregister?.(YT_AUDIO); } catch { /* gone */ }
         try { yt?.destroy?.(); } catch { /* gone */ }

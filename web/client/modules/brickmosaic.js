@@ -49,7 +49,7 @@ import { pick as rngPick, record } from '../rng.js';   // the shared weighted pi
 // hide picture (photos.js): a picture hidden from the slideshow is never made into a mosaic either.
 import { deviceHiddenPictures, pictureKey } from '../hidden_pictures.js';
 import { deviceRemovedPictures } from '../removed_pictures.js';   // remove this picture: nor a removed one
-import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, ensureStartStyle, startOverlayHtml } from '../game_start.js';
+import { autostartFields, startOrWait, createPlayWatch, START_VOICE, ensureStartStyle, startOverlayHtml } from '../game_start.js';
 import { BRICK_COLOURS, BRICK_COLOUR_COUNT, brickColourVar } from '../brick_colours.js';
 import { ALL_BRICK_COLOURS, ORDERS, JOIN_MAX, makeMosaic, restOfRow, parseColour, toHex } from '../brick_mosaic.js';
 
@@ -555,7 +555,8 @@ registerModule(
           return next;
         };
         cfg = applyCfg(state?.get?.() || {});
-        started = shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) });
+        startOrWait(ctx, { fallback: DEFAULTS.autostart, waiting: () => !dead && !started,
+          start: (late) => { if (late) start(); else started = true; }, wait: () => { started = false; } });
         state?.subscribe?.((s) => {
           const was = cfg;
           cfg = applyCfg(s || {});

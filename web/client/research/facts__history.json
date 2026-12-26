@@ -119,19 +119,19 @@
   },
   {
    "kind": "fact",
-   "text": "The Anglo-Zanzibar War of August 27, 1896 lasted no longer than 40 minutes, making it the shortest war in recorded history.",
+   "text": "The Anglo-Zanzibar War of August 27, 1896 lasted only about 38 to 45 minutes, making it the shortest war in recorded history.",
    "topic": "history",
-   "note": "Sources give slightly different lengths, from about 38 to 45 minutes, depending on when the clock starts and stops.",
+   "note": "Sources give slightly different lengths, depending on when the clock starts and stops. 38 minutes is the figure given most often.",
    "sources": [
     {
-     "url": "https://www.britannica.com/event/Anglo-Zanzibar-War",
-     "title": "Anglo-Zanzibar War",
-     "publisher": "Encyclopaedia Britannica"
+     "url": "https://www.guinnessworldrecords.com/world-records/65353-shortest-war",
+     "title": "Shortest war",
+     "publisher": "Guinness World Records"
     },
     {
-     "url": "https://www.historytoday.com/archive/months-past/anglo-zanzibar-war",
-     "title": "The Anglo-Zanzibar War",
-     "publisher": "History Today"
+     "url": "https://en.wikipedia.org/wiki/Anglo-Zanzibar_War",
+     "title": "Anglo-Zanzibar War",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -150,11 +150,11 @@
     "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
    },
    "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://www.britannica.com/event/Anglo-Zanzibar-War",
-    "problem": "",
-    "fix": ""
+    "by": "Claude Code",
+    "on": "2026-12-25",
+    "source_url": "https://www.guinnessworldrecords.com/world-records/65353-shortest-war",
+    "problem": "Guinness times the war from 9:00 to 9:45 am, so 'no longer than 40 minutes' is too firm and contradicts the item's own note; the two old source pages could not be opened, so they are replaced with pages that were read.",
+    "fix": "mended"
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
@@ -162,9 +162,9 @@
   },
   {
    "kind": "fact",
-   "text": "Woolly mammoths outlived the Great Pyramid. A small group survived on Wrangel Island until about 4,000 years ago, so they were contemporaries of the Egyptian pyramids.",
+   "text": "Woolly mammoths were still alive when the Great Pyramid was built. A small group survived on Wrangel Island, in the Arctic Ocean, until about 4,000 years ago.",
    "topic": "history",
-   "note": "Most mammoths died out around 10,000 years ago. The Great Pyramid dates to about 2560 BCE, roughly 4,500 years ago, so the overlap is a few centuries at most for the pyramid builders.",
+   "note": "Most mammoths had died out by around 10,000 years ago. The Great Pyramid was built about 4,600 years ago, so the last mammoths lived on for several centuries after it was finished.",
    "sources": [
     {
      "url": "https://arcticportal.org/ap-library/news/3710-wrangel-island-land-of-mammoths-explorers-and-polar-bears",
@@ -193,11 +193,11 @@
     "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
    },
    "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://arcticportal.org/news-events/news/3710-wrangel-island-land-of-mammoths-explorers-and-polar-bears",
-    "problem": "",
-    "fix": ""
+    "by": "Claude Code",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Woolly_mammoth",
+    "problem": "The Great Pyramid still stands, so mammoths did not outlive it; the pages say only that the last ones on Wrangel Island were alive until centuries after it was built.",
+    "fix": "mended"
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
@@ -368,6 +368,1170 @@
     "by": "claude-sonnet-5-5",
     "on": "2026-11-06",
     "source_url": "https://www.cbc.ca/technology/story/2010/01/11/tech-egypt-pyramid.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A London woman named Ruth Belville made her living by selling the time. She set her watch at the Greenwich Observatory, then charged customers to look at it, and she kept going until 1940.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Ruth_Belville",
+     "title": "Ruth Belville",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "London",
+    "time",
+    "jobs"
+   ],
+   "difficulty": "easy",
+   "id": "facts__history__101",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.rmg.co.uk/stories/blog/ruth-belville-greenwich-time-lady",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1940",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Sweden once had a February 30. The extra day was added in 1712 to undo a calendar change that had gone wrong.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Swedish_calendar",
+     "title": "Swedish calendar",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Sweden",
+    "calendar",
+    "dates"
+   ],
+   "difficulty": "easy",
+   "id": "facts__history__102",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.timeanddate.com/date/february-30.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1712",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Before alarm clocks were cheap, British workers paid a \"knocker-up\" a few pence a week to wake them. Some tapped on bedroom windows with a long stick, and at least two women shot dried peas at the glass through a tube.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Knocker-up",
+     "title": "Knocker-up",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Britain",
+    "jobs",
+    "sleep"
+   ],
+   "difficulty": "easy",
+   "id": "facts__history__103",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Knocker-up",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Archaeologists have dug up more than 100 hollow, 12-sided bronze objects from the Roman Empire, and nobody knows what they were for. No Roman writing or picture that has been found mentions them.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.livescience.com/archaeology/romans/roman-dodecahedron-a-mysterious-12-sided-object-that-has-baffled-archaeologists-for-centuries",
+     "title": "Roman dodecahedron: A mysterious 12-sided object that has baffled archaeologists for centuries",
+     "publisher": "Live Science"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Rome",
+    "archaeology",
+    "mystery"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__104",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Roman_dodecahedron",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0200",
+    "precision": "century",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The United States was still paying a pension from its Civil War in 2020. Irene Triplett, whose father was a veteran and was 83 when she was born, received 73 dollars and 13 cents a month.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://military.com/off-duty/last-person-receive-civil-war-pension-dies-90.html",
+     "title": "Last Person to Receive a Civil War Pension Dies at 90",
+     "publisher": "Military.com"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "United States",
+    "Civil War",
+    "pensions"
+   ],
+   "difficulty": "easy",
+   "id": "facts__history__105",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Irene_Triplett",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2020",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Full-strength beer was illegal in Iceland until March 1, 1989, even though wine and spirits had been allowed again for more than 50 years. Icelanders still mark the date every year as Beer Day.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.bbc.com/news/magazine-31622038",
+     "title": "Why Iceland banned beer",
+     "publisher": "BBC News"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Iceland",
+    "beer",
+    "laws"
+   ],
+   "difficulty": "easy",
+   "id": "facts__history__106",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Prohibition_in_Iceland",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1989-03-01",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "We still have the homework of a boy named Onfim, who lived in the Russian city of Novgorod in the 1200s. He scratched his letters on birch bark, and he also drew a warrior on horseback with his own name beside it, and a creature with the words \"I am a wild beast.\"",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Onfim",
+     "title": "Onfim",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Russia",
+    "children",
+    "Middle Ages"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__107",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Onfim",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1260",
+    "precision": "decade",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A Japanese building company called Kongo Gumi traces its start to the year 578. It ran into money trouble and was taken over by a bigger firm in 2006, but it still works on temples.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Kong%C5%8D_Gumi",
+     "title": "Kongō Gumi",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Japan",
+    "business",
+    "temples"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__108",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.kongogumi.co.jp/about_history.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0578",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "High in the Andes of Peru, villagers rebuild a rope bridge out of straw every year, using Inca methods. The Q'eswachaka bridge hangs over a river gorge, and the work takes just three days.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://ich.unesco.org/en/RL/knowledge-skills-and-rituals-related-to-the-annual-renewal-of-the-q-eswachaka-bridge-00594",
+     "title": "Knowledge, skills and rituals related to the annual renewal of the Q'eswachaka bridge",
+     "publisher": "UNESCO"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Peru",
+    "Inca",
+    "bridges"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__109",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://ich.unesco.org/en/RL/knowledge-skills-and-rituals-related-to-the-annual-renewal-of-the-q-eswachaka-bridge-00594",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "When a Dutch princess was about to be born in Ottawa in 1943, the hospital's maternity ward was declared to be outside Canada's territory. That way, baby Margriet would be a citizen of the Netherlands only.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.thecanadianencyclopedia.ca/en/article/princess-margriet-of-the-netherlands",
+     "title": "Princess Margriet of the Netherlands",
+     "publisher": "The Canadian Encyclopedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Canada",
+    "Netherlands",
+    "royalty"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__110",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Ottawa_Civic_Hospital",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1833 a ship left Boston for Calcutta, India, carrying 180 tons of ice. After four months at sea, crossing the equator on the way, it arrived with about 100 tons still frozen.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.americanheritage.com/cold-mine",
+     "title": "Cold Mine",
+     "publisher": "American Heritage"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "India",
+    "ice",
+    "trade"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__111",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Frederic_Tudor",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1833",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "When Paris was under siege in 1870, pigeons flew letters into the city on tiny pieces of microfilm. Clerks used a magic lantern to project the messages onto a screen and copied them out by hand.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.srlf.ucla.edu/exhibit/text/hist_page4.htm",
+     "title": "The History of Microfilm: The Pigeon Post into Paris 1870-1871",
+     "publisher": "University of California, Southern Regional Library Facility"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "France",
+    "pigeons",
+    "mail"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__112",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Pigeon_post",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1870",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "People were making bread about 14,000 years ago in what is now Jordan. They mixed flour from wild wheat and barley with ground-up plant roots, and the result was a kind of flatbread.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.bbc.com/news/science-environment-44846874",
+     "title": "Prehistoric bake-off: Scientists discover oldest evidence of bread",
+     "publisher": "BBC News"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Jordan",
+    "food",
+    "Stone Age"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__113",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6077754/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-12000",
+    "precision": "millennium",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Until 1798, clocks in the Swiss city of Basel ran one hour ahead of the clocks in the places around it. Basel named each hour when it began instead of when it was finished, so noon was one o'clock.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.hmb.ch/en/museums/eguides/a/e/basel-clock-and-revolutionary-time",
+     "title": "\"Basel Clock\" and \"Revolutionary Time\"",
+     "publisher": "Historical Museum Basel"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Switzerland",
+    "time",
+    "clocks"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__114",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://de.wikipedia.org/wiki/Basler_Zeit",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1798-02-01",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1988 a crowd of West Berliners climbed over the Berlin Wall into the East to get away from West Berlin police. East German officials gave them breakfast and sent them home.",
+   "topic": "history",
+   "note": "Sources give between about 180 and 200 people. They were squatters protesting on a plot called the Lenné Triangle.",
+   "sources": [
+    {
+     "url": "https://www.cabinetmagazine.org/issues/55/coburn.php",
+     "title": "Between the Wall",
+     "publisher": "Cabinet Magazine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Berlin Wall",
+    "Germany",
+    "Cold War"
+   ],
+   "difficulty": "easy",
+   "id": "facts__history__115",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.thelocal.de/20141104/berlin-wall-ring-the-doorbell-and-come-on-through",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1988-07-01",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1404 King Taejong of Korea fell off his horse and ordered that the historians must not find out. The royal records describe the fall, and also his order to keep it quiet.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Veritable_Records_of_the_Joseon_Dynasty",
+     "title": "Veritable Records of the Joseon Dynasty",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Korea",
+    "kings",
+    "records"
+   ],
+   "difficulty": "easy",
+   "id": "facts__history__116",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "http://sillok.history.go.kr/id/kca_10402008_004",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1404",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Britain's old Houses of Parliament burned down in 1834 because of some out-of-date accounts. Workmen were burning piles of notched wooden sticks, once used to keep accounts, in the furnaces under the House of Lords, and the overheated chimneys set the building on fire.",
+   "topic": "history",
+   "note": "The sticks are called tally sticks.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Burning_of_Parliament",
+     "title": "Burning of Parliament",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Britain",
+    "Parliament",
+    "fire"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__117",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.amusingplanet.com/2026/04/the-burning-of-parliament-1834.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1834-10-16",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Soon after the United States began its parcel post service in January 1913, a couple in Ohio mailed their baby son to his grandmother. The stamps cost 15 cents, and the mailman carried him about a mile to her house.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.history.com/articles/mailing-children-post-office",
+     "title": "When People Used the Postal Service to 'Mail' Their Children",
+     "publisher": "HISTORY"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "mail",
+    "Ohio",
+    "babies"
+   ],
+   "difficulty": "easy",
+   "id": "facts__history__118",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.futura-sciences.com/en/in-1913-an-ohio-couple-mailed-their-8-month-old-son-to-his-grandmother-the-postage-cost-15-cents-and-they-insured-him-for-50_902968/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1913-01",
+    "precision": "month"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the 1250s Londoners could watch a white bear fishing in the River Thames. The bear was a present to King Henry III from the king of Norway, and a long rope kept it from swimming away.",
+   "topic": "history",
+   "note": "It was probably a polar bear, but that is not certain.",
+   "sources": [
+    {
+     "url": "https://www.historic-uk.com/CultureUK/Henry-III-Polar-Bear/",
+     "title": "King Henry III's Polar Bear",
+     "publisher": "Historic UK"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "London",
+    "bears",
+    "kings"
+   ],
+   "difficulty": "easy",
+   "id": "facts__history__119",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.historic-uk.com/CultureUK/Henry-III-Polar-Bear/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1250",
+    "precision": "decade"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Sweden once made a coin that weighed more than 43 pounds. It was a big rectangular plate of copper, dated 1644 and worth 10 daler.",
+   "topic": "history",
+   "note": "19.7 kilograms.",
+   "sources": [
+    {
+     "url": "https://www.guinnessworldrecords.com/world-records/66885-heaviest-coin",
+     "title": "Heaviest coin for circulation",
+     "publisher": "Guinness World Records"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Sweden",
+    "money",
+    "coins"
+   ],
+   "difficulty": "easy",
+   "id": "facts__history__120",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.guinnessworldrecords.com/world-records/66885-heaviest-coin",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1644",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Nothing at all happened in the Philippines on December 31, 1844, because the day did not exist there. The islands jumped from Monday, December 30, straight to Wednesday, January 1, to match the calendar of their Asian neighbors.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://webspace.science.uu.nl/~gent0113/idl/idl_philippines.htm",
+     "title": "A History of the International Date Line: Philippine adjustment",
+     "publisher": "Utrecht University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Philippines",
+    "calendar",
+    "date line"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__121",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://webspace.science.uu.nl/~gent0113/idl/idl_philippines.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1844-12-31",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A birthday invitation about 1,900 years old was found at a Roman fort in northern England. An officer's wife named Claudia Severa seems to have added the last lines herself, and they are almost certainly the earliest known Latin handwriting by a woman.",
+   "topic": "history",
+   "note": "The careful wording follows the scholars who published the tablet, Vindolanda tablet 291.",
+   "sources": [
+    {
+     "url": "https://romaninscriptionsofbritain.org/inscriptions/TabVindol291",
+     "title": "Tab.Vindol. 291. Birthday Invitation of Sulpicia Lepidina",
+     "publisher": "Roman Inscriptions of Britain"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Romans",
+    "letters",
+    "women"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__122",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://romaninscriptionsofbritain.org/inscriptions/TabVindol291",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0100",
+    "precision": "decade",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The first labor strike on record was held by the workmen who built the tombs of the pharaohs. When their grain rations stopped coming, more than 3,100 years ago, they walked off the job, sat down behind a royal temple, and shouted that they were hungry.",
+   "topic": "history",
+   "note": "The Museo Egizio calls it the first documented strike. It is recorded on a papyrus in Turin, from the reign of Ramses III.",
+   "sources": [
+    {
+     "url": "https://collezionepapiri.museoegizio.it/en-GB/section/Papyrus-Collection/History-and-content/Highlights-Turin-Strike-Papyrus/",
+     "title": "Highlights: Turin Strike Papyrus",
+     "publisher": "Museo Egizio, Turin"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Egypt",
+    "strikes",
+    "work"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__123",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://collezionepapiri.museoegizio.it/en-GB/section/Papyrus-Collection/History-and-content/Highlights-Turin-Strike-Papyrus/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-1157",
+    "precision": "decade",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "When New York opened its underground mail tubes in 1897, postal workers shot a live cat through them by air pressure. The cat seemed dazed for a minute or two, and then it started to run.",
+   "topic": "history",
+   "note": "From the 1931 memoir of Howard Connelly, a postal supervisor.",
+   "sources": [
+    {
+     "url": "https://hatchingcatnyc.com/2013/03/10/cat-nyc-pneumatic-tube/",
+     "title": "1897: The Cat that Christened the New York City Post Office Pneumatic Mail Tubes",
+     "publisher": "The Hatching Cat"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "New York",
+    "mail",
+    "cats"
+   ],
+   "difficulty": "easy",
+   "id": "facts__history__124",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Pneumatic_tube_mail_in_New_York_City",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1897-10-07",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the 1430s King Sejong of Korea gave new fathers among the state's slaves 30 days off work to look after their wives. The mothers were already allowed 100 days off after a birth.",
+   "topic": "history",
+   "note": "The royal records date the order for fathers to 1434.",
+   "sources": [
+    {
+     "url": "https://www.koreajoongangdaily.com/korea/learning-from-king-sejong/10344670",
+     "title": "Learning from King Sejong",
+     "publisher": "Korea JoongAng Daily"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Korea",
+    "parents",
+    "work"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__125",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Nobi",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1434",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Russia's Peter the Great put a tax on beards. Men who paid up were given a metal token to carry as proof, and men who refused could be shaved by force in public.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Beard_tax",
+     "title": "Beard tax",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Russia",
+    "taxes",
+    "beards"
+   ],
+   "difficulty": "easy",
+   "id": "facts__history__126",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Beard_tax",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1698",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "One of the hills in Rome is an ancient garbage dump. Monte Testaccio is 115 feet high and made of the broken pieces of an estimated 53 million jars, nearly all of them for olive oil.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Monte_Testaccio",
+     "title": "Monte Testaccio",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Rome",
+    "olive oil",
+    "garbage"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__127",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Monte_Testaccio",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Sweden switched from driving on the left to driving on the right early one Sunday morning in 1967. To help people remember, the logo for the big day was printed on milk cartons and even on underwear.",
+   "topic": "history",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Dagen_H",
+     "title": "Dagen H",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Sweden",
+    "driving",
+    "roads"
+   ],
+   "difficulty": "easy",
+   "id": "facts__history__128",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://rarehistoricalphotos.com/dagen-h-sweden-1967/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1967-09-03",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The oldest known written customer complaint is about 3,750 years old. A man named Nanni had it pressed into a clay tablet to tell a merchant that his copper was poor and that he kept sending Nanni's messengers away empty-handed.",
+   "topic": "history",
+   "note": "The merchant was Ea-nasir.",
+   "sources": [
+    {
+     "url": "https://www.guinnessworldrecords.com/world-records/537889-oldest-written-customer-complaint",
+     "title": "Oldest written customer complaint",
+     "publisher": "Guinness World Records"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Mesopotamia",
+    "shopping",
+    "letters"
+   ],
+   "difficulty": "easy",
+   "id": "facts__history__129",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.guinnessworldrecords.com/world-records/537889-oldest-written-customer-complaint",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-1750",
+    "precision": "decade",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "On the Pacific island of Yap, giant stone discs weighing up to several tons have long been used as money. A stone often changes owners without being moved, because everybody simply remembers whose it is.",
+   "topic": "history",
+   "note": "US dollars are used for everyday shopping there now, but the stones still serve for some large payments.",
+   "sources": [
+    {
+     "url": "https://museum.nbb.be/en/node/140",
+     "title": "The stone of Yap",
+     "publisher": "Museum of the National Bank of Belgium"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Yap",
+    "money",
+    "Pacific"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__130",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Yap",
     "problem": "",
     "fix": ""
    },
