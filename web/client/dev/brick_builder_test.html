@@ -320,14 +320,14 @@ try {
     check('*** ...and the model is saved, by itself, in the shared row ***', await until(() => shared.get()[key]?.parts?.length === 1) && p().saved.length === 1, J(Object.keys(shared.get())));
     check('the model opened is remembered for this place', state.get().open === p().build.id);
     bus.publish(`${TYPE}/next`, {});
-    check('*** next lights the first button (Back), and select presses it ***', p().lit === 'up', String(p().lit));
-    bus.publish(`${TYPE}/next`, {}); bus.publish(`${TYPE}/next`, {});
+    check('*** next lights the first button ***', p().lit === 'modePlace', String(p().lit));
+    for (let i = 0; i < 4; i++) bus.publish(`${TYPE}/next`, {});
     check('the light walks the buttons in order', p().lit === 'right', String(p().lit));
     bus.publish(`${TYPE}/select`, {});
     check('select pressed the lit button (the cursor moved right)', J(p().cursor) === J({ x: 1, z: 0 }), J(p().cursor));
     const seen = new Set();
     for (let i = 0; i < 90; i++) { bus.publish(`${TYPE}/next`, {}); seen.add(p().lit); }
-    const need = ['up', 'left', 'right', 'down', 'put', 'shelf:bricks', 'shelf:plates', 'pick', 'colorNext', 'turn', 'h-', 'h+', 'colour', 'undo', 'modelNew', 'toFolder', 'openFile'];
+    const need = ['modeSelect', 'up', 'left', 'right', 'down', 'put', 'shelf:bricks', 'shelf:plates', 'pick', 'colorNext', 'turn', 'h-', 'h+', 'colour', 'undo', 'modelNew', 'toFolder', 'openFile'];
     check('*** every move is a stop for a switch ***', need.every((a) => seen.has(a)), `missing: ${need.filter((a) => !seen.has(a)).join(', ')} (ring: ${[...seen].join(' ')})`);
     // keys
     const view = inst.impl.__view();

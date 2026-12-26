@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>brick_select — selecting, grouping and merging pieces</title>
+<link rel="stylesheet" href="../modules.css"><link rel="stylesheet" href="../settings.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #show{display:grid;grid-template-columns:1fr 1fr;gap:8px} #show svg{width:100%;height:420px}
+</style>
+</head>
+<body>
+<h1>brick_select — selecting, grouping and merging pieces</h1>
+<p>Mike, 2026-12-26: <i>"you would need to be able to like select pieces that you're already placed ... group select ... and merging"</i></p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="show"></div>
+
+<script type="module">
+import { createEditor, newBuild, normalizeBuild, settle, buildSvg, footprint } from '../brick_builder.js';
+import { dowelPlan, inventory, piecesHeld, printPieces } from '../brick_joints.js';
+import { buildSteps, setBuild } from '../brick_sets.js';
+import { mergeParts } from '../brick_merge.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+import '../modules/brickbuilder.js';
+
+const out = document.getElementById('results');
+let done = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? done++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = (v) => JSON.stringify(v);
+const brick = (id, x, y, z, more = {}) => ({ id, part: 'brick', w: 80, l: 40, h: 40, x, y, z, rot: 0, colour: 'theme1', ...more });
+const build = (parts, more = {}) => normalizeBuild({ ...newBuild(), parts, ...more });
+const at = (ed, id) => { const p = ed.get().parts.find((q) => q.id === id); return p && [p.x, p.y, p.z].join(); };
+
+(async () => {
+  try {
+    // ---- the editor ----
+    let ed = createEditor(build([brick('p1', 0, 0, 0), brick('p2', 0, 40, 0), brick('p3', 200, 0, 0)]));
+    check('nothing is selected to begin with, and there is nothing to move', !ed.selected().length && !ed.moveSelected(1, 0) && !ed.removeSelected() && !ed.canUndo());
+    ed.select(['p1']);
+    check('selecting changes nothing in the model', ed.selected().length === 1 && !ed.canUndo());
+    check('*** move the one underneath: the one on top comes down ***', ed.moveSelected(0, 2) && at(ed, 'p1') === '0,0,80' && at(ed, 'p2') === '0,0,0', J(ed.get().parts));
+    check('...one step to undo, and it is still selected', ed.undo() && at(ed, 'p2') === '0,40,0' && ed.selected()[0].id === 'p1');
+    check('not past the back left edge', !ed.moveSelected(-1, 0) && at(ed, 'p1') === '0,0,0');
+    ed.select(['p1', 'p2']);
+    ed.moveSelected(5, 0);
+    check('*** two together go on top of what is there, still one on the other ***', at(ed, 'p1') === '200,40,0' && at(ed, 'p2') === '200,80,0', J(ed.get().parts));
+    ed.undo();
+    ed.moveSelected(0, 20);
+    check('the floor grows when they go past its front', at(ed, 'p2') === '0,40,800' && ed.get().floor.d === 840, J(ed.get().floor));
+    ed.undo();
+    check('copy: beside it, at the same height, and the copy is what is selected', ed.copySelected() && ed.get().parts.length === 5 && ed.selected().map((p) => [p.x, p.y, p.z].join()).join(' ') === '80,0,0 80,40,0', J(ed.selected()));
+    check('take away what is selected', ed.removeSelected() && ed.get().parts.length === 3 && !ed.selected().length);
+    ed.select(['p2']); ed.colourSelected('theme3');
+    check('paint only what is selected', J(ed.get().parts.map((p) => p.colour)) === J(['theme1', 'theme3', 'theme1']));
+    ed.select(['p1', 'p2']); const before = J(ed.get().parts);
+    for (let i = 0; i < 4; i++) ed.turnSelected();
+    check('turned four times, two pieces are back where they were', J(ed.get().parts) === before, J(ed.get().parts));
+
+    // ---- groups ----
+    ed = createEditor(build([brick('p1', 0, 0, 0), brick('p2', 120, 0, 0), brick('p3', 320, 0, 0)]));
+    ed.select(['p1', 'p2']);
+    check('group two: choosing one chooses both', ed.join('grp') && ed.select([]) && ed.select(['p2']) && ed.selected().length === 2);
+    check('a group is not grouped again by itself', !ed.join('grp'));
+    ed.moveSelected(5, 0);
+    check('*** a group moved on to one brick stays level ***', at(ed, 'p1') === '200,40,0' && at(ed, 'p2') === '320,40,0', J(ed.get().parts));
+    check('...and after it is kept and opened again', J(normalizeBuild(ed.get()).parts) === J(ed.get().parts));
+    check('taken apart, the one with nothing under it comes down', ed.split() && at(ed, 'p1') === '200,0,0' && at(ed, 'p2') === '320,40,0' && !ed.get().parts.some((p) => p.grp));
+    ed.undo(); ed.copySelected();
+    const names = new Set(ed.get().parts.map((p) => p.grp).filter(Boolean));
+    check('a copy of a group is a group of its own', names.size === 2 && ed.selected().length === 2);
+    check('a group is still separate pieces to print', inventory(ed.get()).parts === 5);
+
+    // ---- merged ----
+    const row = build([brick('p1', 0, 0, 0), brick('p2', 80, 0, 0), brick('p3', 160, 0, 0), brick('p4', 0, 40, 0)], { dowels: { mode: 'all', own: [] } });
+    ed = createEditor(row);
+    const all = dowelPlan(ed.get()).on.size;
+    ed.select(['p1', 'p2']); ed.join('one');
+    let b = ed.get(); let plan = dowelPlan(b);
+    check('*** merged: one less piece to print, and no dowel inside it ***', inventory(b).parts === 3 && plan.on.size === all - 1 && piecesHeld(b, plan) === 1, J([inventory(b).parts, plan.on.size, all]));
+    const m = inventory(b).rows.find((r) => /^merged_160x40x40_/.test(r.id));
+    check('it is on the list by its size', m && m.count === 1 && m.title === 'Merged piece, 160 × 40 × 40 mm', J(inventory(b).rows));
+    const solid = mergeParts(printPieces(b).find((q) => q.id === m.id).parts);
+    check('*** and its file is one closed solid of that size ***', solid.pieces === 1 && solid.closed && J(solid.size) === '[160,40,40]', J([solid.pieces, solid.closed, solid.size]));
+    ed.copySelected(); ed.turnSelected();
+    check('a copy that is turned is another of the same print', inventory(ed.get()).rows.find((r) => r.id === m.id)?.count === 2, J(inventory(ed.get()).rows));
+    ed.undo(); ed.undo();
+    const steps = buildSteps(b, plan);
+    check('the steps put it on whole', steps.length === 2 && steps[0].ids.length === 3 && steps[0].pieces.reduce((n, q) => n + q.count, 0) === 2, J(steps));
+    const edges = (parts) => (buildSvg(parts).match(/stroke-opacity="0.8"/g) || []).length;
+    const joinLine = (parts) => buildSvg(parts).split('stroke-opacity="0.8"').map((s) => s.slice(s.lastIndexOf(' d="'))).join('').length;
+    check('no line is drawn where the two meet', joinLine(b.parts.filter((p) => p.one)) !== joinLine(row.parts.slice(0, 2)) && edges(b.parts) > 0);
+    ed.setCursor(3, 0);
+    check('Take away, when placing, takes the merged piece whole; and it does not go in a hand', !ed.pickUp() && ed.remove() && ed.get().parts.length === 2 && ed.undo());
+    ed.select(['p1']);
+    check('taken apart it is two pieces again, with every dowel', ed.split() && inventory(ed.get()).parts === 4 && dowelPlan(ed.get()).on.size === all);
+    ed.select(['p1', 'p2', 'p3']); ed.join('one');
+    ed.select(['p2']); ed.removeSelected();
+    check('a name left on one part is dropped', !normalizeBuild({ ...row, parts: [brick('p1', 0, 0, 0, { one: 'm1', grp: 'g1' })] }).parts.some((p) => p.one || p.grp));
+    const rack = setBuild('spice') || setBuild('shelf'); const as = inventory(rack);
+    check('a set with nothing merged lists as it did', as.parts === rack.parts.length && printPieces(rack).length === rack.parts.length);
+    const own = dowelPlan(row, { mode: 'all' }); ed = createEditor({ ...row, dowels: { mode: 'own', own: [...own.on] } });
+    ed.select(['p1', 'p4']); ed.copySelected();
+    check('dowels placed by hand are copied with their pieces', ed.dowels().own.length > own.on.size && ed.dowels().own.every((k) => dowelPlan(ed.get()).joints.some((j) => j.key === k)), J(ed.dowels().own));
+
+    // ---- on the page ----
+    applyTheme(document.documentElement, 'default');
+    const host = document.createElement('div'); host.style.cssText = 'width:1100px;height:640px'; document.getElementById('show').append(host);
+    document.getElementById('show').style.display = 'block';
+    let data = {}; const state = { load: async () => data, get: () => data, set(p) { data = { ...data, ...p }; }, subscribe: () => () => {}, flush() {}, destroy() {} };
+    const bus = createBus();
+    const inst = mountModule('brickbuilder', { mount: host, bus, state, personId: null, instanceId: 'b', profileId: 'p', makeState: () => state });
+    await inst.init();
+    const view = inst.impl.__view(); const e = view.editor; const q = (s) => host.querySelector(s); const say = () => q('[data-say]').textContent;
+    view.load(build([brick('p1', 80, 0, 80), brick('p2', 320, 0, 80), brick('p3', 320, 0, 320)]));
+    const press = (a) => q(`[data-act="${a}"]`).click();
+    /** Where a part is on the screen: the middle of its top face. */
+    const spot = (id) => { const r = q(`[data-board] [data-pid="${id}"] [data-face="top"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    const pointer = (type, [x, y], more = {}) => q('[data-board]').dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'mouse', clientX: x, clientY: y, ...more }));
+    const tap = (id, more) => { pointer('pointerdown', spot(id), more); pointer('pointerup', spot(id), more); };
+    const chosen = () => e.selected().map((p) => p.id).join();
+    check('it starts in Place, and says so', q('[data-act="modePlace"]').getAttribute('aria-pressed') === 'true' && q('[data-group="picked"]').hidden && !q('[data-group="parts"]').hidden);
+    press('modeSelect');
+    check('Select: the parts to place go away, and what to do with a piece comes', !q('[data-group="picked"]').hidden && q('[data-group="parts"]').hidden && !q('[data-ghost]'));
+    tap('p1');
+    check('*** a press selects a piece and places nothing ***', chosen() === 'p1' && e.get().parts.length === 3 && !!q('[data-selected]') && /Selected: Brick/.test(say()), `${chosen()} ${say()}`);
+    tap('p2', { shiftKey: true });
+    check('Shift adds another', chosen() === 'p1,p2', chosen());
+    tap('p2', { shiftKey: true });
+    check('...and lets it go again', chosen() === 'p1', chosen());
+    const [x, y] = spot('p1'); const [x2, y2] = spot('p2'); const cell = (x2 - x) / 6;          // six cells to the right
+    const drop = e.get().parts.length;
+    pointer('pointerdown', [x, y]); pointer('pointermove', [x + 5, y + 2]);
+    check('a small slip is not a drag', !q('[data-board] [data-pid="p1"]').hidden && at(e, 'p1') === '80,0,80');
+    pointer('pointermove', [x + cell * 3, y + ((y2 - y) / 6) * 3]);
+    check('while it is dragged the model is not changed yet', at(e, 'p1') === '80,0,80');
+    pointer('pointerup', [x + cell * 3, y + ((y2 - y) / 6) * 3]);
+    check('*** drag it three cells along and it is there ***', at(e, 'p1') === '200,0,80' && e.get().parts.length === drop, at(e, 'p1'));
+    press('undo');
+    check('one undo puts it back', at(e, 'p1') === '80,0,80');
+    press('view'); tap('p1');
+    const [a, c] = [spot('p1'), spot('p2')];
+    pointer('pointerdown', a); pointer('pointermove', [a[0] + (c[0] - a[0]) / 2, a[1] + (c[1] - a[1]) / 2]); pointer('pointerup', [a[0] + (c[0] - a[0]) / 2, a[1] + (c[1] - a[1]) / 2]);
+    check('*** the same from another side ***', at(e, 'p1') === '200,0,80', at(e, 'p1'));
+    press('undo'); for (let i = 0; i < 3; i++) press('view');
+    const r = q('[data-board] [data-floor]').getBoundingClientRect(); const [bx, by] = spot('p3');
+    pointer('pointerdown', [r.left + 4, r.top + 4]); pointer('pointermove', [r.right, by - 60]);
+    check('a box is drawn from an empty place', !!q('.bb-box'));
+    pointer('pointerup', [r.right, by - 60]);
+    check('*** and it selects what is in it ***', chosen() === 'p1,p2' && !q('.bb-box'), chosen());
+    pointer('pointerdown', [r.left + 4, r.top + 4]); pointer('pointerup', [r.left + 4, r.top + 4]);
+    check('a press on nothing lets go', !chosen());
+
+    // the keys
+    const key = (k, o = {}) => view.el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }));
+    tap('p1'); key('ArrowRight');
+    check('an arrow moves what is selected', at(e, 'p1') === '120,0,80', at(e, 'p1'));
+    key('z', { ctrlKey: true }); key('a', { ctrlKey: true });
+    check('Ctrl+A selects all', chosen() === 'p1,p2,p3');
+    key('g', { ctrlKey: true }); key('Escape'); tap('p3');
+    check('Ctrl+G groups: a press on one selects all three', chosen() === 'p1,p2,p3' && /in a group/.test(say()), say());
+    key('G', { ctrlKey: true, shiftKey: true });
+    check('Ctrl+Shift+G takes it apart', !e.get().parts.some((p) => p.grp));
+    press('selMerge');
+    check('*** pieces that do not touch are not merged, and it says why ***', /do not all touch/.test(say()) && !e.get().parts.some((p) => p.one), say());
+
+    // one switch, no pointer
+    view.load(build([brick('p1', 80, 0, 80), brick('p2', 160, 0, 80), brick('p3', 160, 40, 80)]));
+    const lit = () => view.lit(); const go = (act) => { for (let i = 0; i < 120 && lit() !== act; i++) bus.publish('brickbuilder/next', {}); const ok = lit() === act; if (ok) bus.publish('brickbuilder/select', {}); return ok; };
+    const steps1 = ['pieceNext', 'put', 'selMore', 'pieceNext', 'put'].map(go);
+    check('*** a switch: next piece, select it, one more, select that, though it is under another ***', steps1.every(Boolean) && chosen() === 'p1,p2', `${J(steps1)} ${chosen()} ${say()}`);
+    check('...and merge them', go('selMerge') && e.get().parts.filter((p) => p.one).length === 2 && /prints as one piece/.test(say()), say());
+    check('...and the list to print has it', /Merged piece, 160 × 40 × 40 mm/.test(q('[data-print]').textContent), q('[data-print]').textContent);
+    check('...and move it', go('selDown') && at(e, 'p1') === '80,0,120' && at(e, 'p2') === '160,0,120' && at(e, 'p3') === '160,0,80', J(e.get().parts));
+    press('selNone'); go('selMore'); go('piecePrev');
+    view.load(build([brick('p1', 80, 0, 80)])); tap('p1'); press('selHand');
+    check('Pick it up to change it: it is in your hand, and placing again', !e.get().parts.length && q('[data-act="modePlace"]').getAttribute('aria-pressed') === 'true' && /Change its size/.test(say()), say());
+    view.load(build([brick('p1', 80, 0, 80)]));
+    tap('p1'); tap('p1');
+    check('Place still places: a press puts a piece on top', e.get().parts.length === 2, String(e.get().parts.length));
+    view.load(build([brick('p1', 80, 0, 80), brick('p2', 160, 0, 80), brick('p3', 160, 40, 80), brick('p4', 320, 0, 200)])); press('modeSelect'); tap('p1'); press('selMore'); tap('p2'); press('selMerge');
+  } catch (err) { check('it ran to the end', false, String(err?.stack || err)); }
+  document.getElementById('summary').textContent = failed ? `${failed} FAILED, ${done} passed` : `ALL PASS — ${done} checks`;
+  document.getElementById('summary').className = failed ? 'fail' : 'pass';
+  document.title = document.getElementById('summary').textContent;
+})();
+</script>
+</body>
+</html>

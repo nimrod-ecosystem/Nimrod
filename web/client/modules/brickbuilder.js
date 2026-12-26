@@ -42,7 +42,7 @@ import { registerModule } from '../module.js';
 import {
   SCHEMA, FLOOR_CELLS, GRID, newBuild, normalizeBuild, toFile, fromFile, fileNameFor, exampleBuild, EXAMPLE_LABELS, cleanName, colourCss } from '../brick_builder.js';
 import { mountBuilderView } from '../brick_builder_view.js';
-import { dowelPlan, dowelFits, piecesHeld, inventory, inventoryText, fitsBed, printId, DOWEL_ID } from '../brick_joints.js';
+import { dowelPlan, dowelFits, piecesHeld, inventory, inventoryText, fitsBed, printPieces, DOWEL_ID } from '../brick_joints.js';
 import { mergeParts, toStl, dowelTris } from '../brick_merge.js';
 import { SHARED_KEY, BUILD_PREFIX, modelsFor, modelById, modelSvg, readPlan, planWords, askForModel } from '../brick_models.js';
 import { SHAPE_SIZES, modelFromStl } from '../brick_from_shape.js';
@@ -353,9 +353,10 @@ registerModule(
         view.tell(`Downloaded ${id}.stl. Print ${toPrint().inv.dowels} of it, standing up.`);
         return true;
       }
-      const p = b.parts.find((q) => printId(q) === id);
-      if (!p) return false;
-      const m = mergeParts([{ ...p, x: 0, y: 0, z: 0, rot: 0, tip: p.part === 'flat' ? 2 : 0, to: undefined }]);   // a flat top prints best face down
+      const piece = printPieces(b).find((q) => q.id === id);
+      if (!piece) return false;
+      const p = piece.parts[0];
+      const m = piece.parts.length > 1 ? mergeParts(piece.parts, { joined: cfg.joined }) : mergeParts([{ ...p, x: 0, y: 0, z: 0, rot: 0, tip: p.part === 'flat' ? 2 : 0, to: undefined }]);   // a flat top prints best face down
       if (!m.closed) { view.tell('That piece could not be made here.'); return false; }
       const n = toPrint().inv.rows.find((r) => r.id === id)?.count || 1;
       download(`${id}.stl`, toStl(m.tris, id), 'model/stl');
@@ -645,8 +646,15 @@ registerModule(
       __readFile: (file) => readFile(file),
     };
 
+    /** Why these parts cannot be one solid piece, or null when they can (the same join that makes the file). */
+    function notSolid(parts) {
+      try {
+        const m = mergeParts(parts);
+        return m.pieces > 1 ? 'They do not all touch, so they cannot be one piece. Move them together first, or group them.' : m.closed ? null : 'Those could not be made into one solid piece. You can group them instead.';
+      } catch (err) { console.error('brick builder: merge', err); return 'Those could not be merged here.'; }
+    }
     function mountView(b, hand = null) {
-      view = mountBuilderView(mount, { doc, build: b, hand, sockets: cfg.sockets, sides: cfg.sides, extraHtml: EXTRA, onAct, marks, onChange: (x) => persist(x) });
+      view = mountBuilderView(mount, { doc, build: b, hand, sockets: cfg.sockets, sides: cfg.sides, select: true, solid: notSolid, extraHtml: EXTRA, onAct, marks, onChange: (x) => persist(x) });
       const nameEl = view.el.querySelector('[data-name]');
       nameEl?.addEventListener('change', () => { if (view.editor.rename(nameEl.value)) persist(view.editor.get()); });
       const fileEl = view.el.querySelector('[data-file]');

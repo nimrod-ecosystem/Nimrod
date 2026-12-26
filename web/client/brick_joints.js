@@ -15,7 +15,7 @@
 // small print and a push fit. AGAINST: a thin plate can lift between dowels, and nobody has measured how far; "Every
 // joined hole" and "Place my own" are there for that. A guess to test with a real print.
 
-import { jointsOf, worldSockets, normalizeDowels, specOf } from './brick_builder.js';
+import { jointsOf, worldSockets, normalizeDowels, specOf, solidWith, turnTogether, poseOf } from './brick_builder.js';
 import { baseplateId } from './baseplate_art.js';
 
 export const REACH = 160;
@@ -57,7 +57,8 @@ function nextPractical(left, got) {
  */
 export function dowelPlan(build, dowels = build?.dowels) {
   const parts = build?.parts || [];
-  const joints = jointsOf(parts);
+  const solid = new Map(parts.map((p) => [p.id, p.one || null]));      // inside a merged piece there is nothing to join
+  const joints = jointsOf(parts).filter((j) => !solid.get(j.a) || solid.get(j.a) !== solid.get(j.b));
   const d = normalizeDowels(dowels) || { mode: 'none', own: [] };
   const on = new Set();
   const seams = new Map();
@@ -94,6 +95,7 @@ export function dowelFits(build, own, key) {
 export function piecesHeld(build, plan, touching = false) {
   const root = new Map(build.parts.map((p) => [p.id, p.id]));
   const find = (k) => { while (root.get(k) !== k) k = root.get(k); return k; };
+  for (const p of build.parts) if (p.one) root.set(find(p.id), find(solidWith(build.parts, p)[0].id));
   for (const j of plan.joints) if (touching || plan.on.has(j.key)) root.set(find(j.a), find(j.b));
   return new Set(build.parts.map((p) => find(p.id))).size;
 }
@@ -117,16 +119,42 @@ export function printId(p) {
 /** Whether a size (mm) goes on a square build plate of `bed` mm that is as tall as it is wide. Pure. */
 export const fitsBed = (dims, bed) => Math.max(...dims) <= bed;
 
+/**
+ * The pieces of a model as they are printed: [{ id, title, dims, parts }], a merged piece being one of them. Two merged pieces of the same
+ * shape have the same id, whichever way round they stand. Pure.
+ */
+export function printPieces(build) {
+  const seen = new Set(); const out = [];
+  for (const p of build?.parts || []) {
+    if (seen.has(p.id)) continue;
+    const mine = solidWith(build.parts, p); for (const q of mine) seen.add(q.id);
+    if (mine.length === 1) { out.push({ id: printId(p), title: specOf(p).title, dims: specOf(p).dims, parts: mine }); continue; }
+    let best = null;
+    for (let k = 0, now = mine; k < 4; k++, now = turnTogether(now)) {
+      const lo = ['x', 'y', 'z'].map((a) => Math.min(...now.map((q) => q[a])));
+      const size = ['x', 'y', 'z'].map((a, i) => Math.max(...now.map((q) => q[a] + poseOf(q).size[i])) - lo[i]);
+      const shape = now.map((q) => [printId(q), q.part, q.tip || 0, looksSame(q), q.x - lo[0], q.y - lo[1], q.z - lo[2]].join()).sort().join(';');
+      if (!best || shape < best.shape) best = { shape, dims: [size[0], size[2], size[1]] };
+    }
+    out.push({ id: `merged_${best.dims.join('x')}_${shortName(best.shape)}`, title: `Merged piece, ${best.dims.join(' × ')} mm`, dims: best.dims, parts: mine });
+  }
+  return out;
+}
+/** A brick turned half way round is the same brick, so what it covers says it; for the rest, how it is turned. */
+const looksSame = (q) => (q.part === 'brick' || q.part === 'baseplate' ? poseOf(q).size.join('x') : q.rot);
+/** Four letters and numbers for a shape, the same each time (FNV-1a): enough to tell one model's few merged pieces apart by file name. */
+function shortName(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 1679616).toString(36).padStart(4, '0'); }
+
 /** What to print: { rows: [{ id, title, count, fits }], parts, dowels, tooBig }. Pure. */
 export function inventory(build, { bed = 256, plan = dowelPlan(build) } = {}) {
   const rows = new Map();
-  for (const p of build.parts) {
-    const id = printId(p);
-    if (!rows.has(id)) rows.set(id, { id, title: specOf(p).title, count: 0, fits: fitsBed(specOf(p).dims, bed) });
+  const pieces = printPieces(build);
+  for (const { id, title, dims } of pieces) {
+    if (!rows.has(id)) rows.set(id, { id, title, count: 0, fits: fitsBed(dims, bed) });
     rows.get(id).count += 1;
   }
   const list = [...rows.values()].sort((a, b) => b.count - a.count || a.title.localeCompare(b.title));
-  return { rows: list, parts: build.parts.length, dowels: plan.on.size, tooBig: list.filter((r) => !r.fits).length };
+  return { rows: list, parts: pieces.length, dowels: plan.on.size, tooBig: list.filter((r) => !r.fits).length };
 }
 
 /** The list as plain text, to copy. */

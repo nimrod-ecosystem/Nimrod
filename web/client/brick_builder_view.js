@@ -20,18 +20,19 @@
 //         each part a picture, and its sizes typed in or stepped. [ and ] still step through the kinds.
 //   A SWITCH (next / previous / select): the light walks every button in order and a press presses the lit one, so
 //   every move above is reachable. With nothing lit, select puts the part.
-//   AGAINST dragging parts with a pointer: dragging is the hardest thing for a shaky hand and impossible with a switch,
-//   and pick up + put down is two presses for everyone. A drag could be added for the mouse later; it is not needed.
+//   SELECT MODE (2026-12-26, `select`; brick_select.js): a press chooses pieces that are there, to move, turn, paint, copy, group or merge. A
+//   drag moves them; dragging is the hardest thing for a shaky hand and impossible with a switch, so each of those is a button too.
 //   THE MINIMUM FOR A SWITCH, argued: every action as a stop in one ring, the cursor moved a cell a press. It is slow
 //   for a big model (a cell a press, ~20 stops in the ring) and fine for a small one. What would make it quick -- a
 //   row-then-column scan over the floor, and "the next free spot" -- is the next step, not this one.
 
 import {
   GRID, COLOURS, HAND_DEFAULT, canRoad, createEditor, buildSvg, pickAt, pickSpot, specOf, sizeRows, colourCss, normalizeColour, heightAt,
-  worldSockets, viewFrom, cellFrom, cellBack, MAX_PARTS, FLOOR_MAX,
+  worldSockets, viewFrom, cellFrom, cellBack, floorPoint, footprint, poseOf, MAX_PARTS, FLOOR_MAX,
 } from './brick_builder.js';
 import { nearestColor, mountColorPicker, describeColor, DEFAULT_PALETTE } from './color_picker.js';   // the names too (note FD 4)
-import { PART_GROUPS, groupOf, partSpec, drawPart } from './brick_parts.js';
+import { createSelect, modeHtml, selectHtml } from './brick_select.js';
+import { PART_GROUPS, groupOf, partSpec, drawPart, isoProject } from './brick_parts.js';
 
 const STYLE_ID = 'brick-builder-style';
 const CSS = `
@@ -68,6 +69,7 @@ const CSS = `
 .bb-size input{width:5.5em;min-height:44px;padding:0 .4em;border:2px solid var(--bb-edge);border-radius:10px;background:var(--surface);
   color:var(--text-strong, var(--text));font:700 1rem/1.1 var(--font)}
 .bb-any{flex-basis:100%}
+.bb-box{position:absolute;pointer-events:none;border:2px dashed var(--scan-ring, var(--focus, currentColor));background:color-mix(in srgb, var(--focus, currentColor) 12%, transparent)}
 .bb-hand{margin:0;font-weight:700}
 .bb-say{margin:0;min-height:1.4em;font-weight:600;color:var(--text-strong, var(--text))}
 `;
@@ -105,6 +107,7 @@ export const roadWords = (p) => (p.space === 'start' ? 'a road, the start' : p.s
  *   sockets        draw sockets (default true)
  *   hide           acts not to offer (e.g. ['pickUp'] in a game)
  *   sides          true: parts can go on the sides of others, be tipped, and be looked at from every side (default false)
+ *   select         true: a Place mode and a Select mode (brick_select.js). `solid(parts)` then says why they cannot be merged, or null
  *   marks()        what the holes to show are, or null: [{ key, pid, i, on, lit }]. While it gives a list the model is faint,
  *                  its holes are what a press is for, and pressing one is onAct('joint', { dataset: { joint: key } })
  *   onPress()      any press at all (the host's "being played")
@@ -133,11 +136,13 @@ export function mountBuilderView(host, opts = {}) {
   host.innerHTML = `<div class="bb" data-bb tabindex="0" aria-label="Brick builder"><div class="bb-in">`
     + '<div class="bb-board" data-board role="img"></div>'
     + '<div class="bb-side" data-side>'
+    + (opts.select ? modeHtml(btn) : '')
     + '<div class="bb-row" data-group="move"><p class="bb-lab">Where</p>'
     + `${btn('up', '↗ Back', ' aria-label="Move back"')}${btn('left', '↖ Left', ' aria-label="Move left"')}`
     + `${btn('right', '↘ Right', ' aria-label="Move right"')}${btn('down', '↙ Front', ' aria-label="Move to the front"')}`
     + `${btn('put', '⬇ Put it here')}${btn('sidePrev', '◀ Side')}${btn('sideNext', 'Side ▶')}${btn('slide', 'Slide it along')}`
-    + '</div>'
+    + `${opts.select ? `${btn('piecePrev', '◀ Piece')}${btn('pieceNext', 'Piece ▶')}` : ''}</div>`
+    + (opts.select ? selectHtml(btn) : '')
     + (hide.has('view') ? '' : `<div class="bb-row" data-group="look"><p class="bb-lab">Look at it</p>${btn('view', '⟳ Turn it to see another side')}</div>`)
     + '<div class="bb-row" data-group="here"><p class="bb-lab">The part here</p>'
     + `${btn('pickUp', 'Pick up')}${btn('turnHere', '↻ Turn this one')}${btn('paint', 'Paint it')}${btn('remove', 'Take away')}</div>`
@@ -162,7 +167,27 @@ export function mountBuilderView(host, opts = {}) {
   const handEl = host.querySelector('[data-hand]');
   const ownEl = host.querySelector('[data-own]');
   // The site's own picker: twelve named colors, and any other one. A switch steps through the twelve with "Another color".
-  const picker = ownEl && mountColorPicker(ownEl, { label: 'Any color', onPick: (hex) => { try { opts.onPress?.('ownColour'); } catch { /* fine */ } ed.setColour(hex); tell(`In your hand: ${handWords(ed.hand())}.`); } });
+  const picker = ownEl && mountColorPicker(ownEl, { label: 'Any color', onPick: (hex) => { try { opts.onPress?.('ownColour'); } catch { /* fine */ } if (pick?.colour(hex)) { render(); return; } ed.setColour(hex); tell(`In your hand: ${handWords(ed.hand())}.`); } });
+
+  let held = null;           // the picture's scale, kept while something is dragged: the picture may grow under it
+  const pick = opts.select ? createSelect({
+    ed, root, board, tell: (t) => tell(t), redraw: () => render(), solid: opts.solid,
+    under(e) { const p = pointIn(e); if (!p) return null; const { floor, parts } = ed.get(); const seen = viewFrom(parts, floor, from); return pickAt(seen.parts, seen.floor, p.x, p.y, true); },
+    level(e, y) {
+      const p = pointIn(e); let { x, z } = p ? floorPoint(p.x, p.y, y) : { x: 0, z: 0 };
+      const { floor } = ed.get(); const turns = (4 - from) % 4; let { w, d } = viewFrom([], floor, from).floor;
+      for (let i = 0; i < turns; i++) { [x, z] = [d - z, x]; [w, d] = [d, w]; }
+      return { x, z };
+    },
+    hold(on) { held = on ? board.querySelector('svg')?.getScreenCTM() || null : null; },
+    spotOf(part) {
+      const m = board.querySelector('svg')?.getScreenCTM(); if (!m) return null;
+      const p = viewFrom([part], ed.get().floor, from).parts[0]; const f = footprint(p);
+      const [x, y] = isoProject(p.x + f.w / 2, p.y + poseOf(p).size[1] / 2, p.z + f.d / 2);
+      return { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f };
+    },
+    way(dx, dz) { const { floor } = ed.get(); const [a, b] = [cellBack({ x: 0, z: 0 }, floor, from), cellBack({ x: dx, z: dz }, floor, from)]; return { x: b.x - a.x, z: b.z - a.z }; },
+  }) : null;
 
   const stops = () => [...root.querySelectorAll('[data-act]')].filter((b) => !b.hidden && !b.disabled && !b.closest('[hidden]'));
   function tell(text) { say = text; if (sayEl && sayEl.textContent !== text) sayEl.textContent = text; }
@@ -172,15 +197,16 @@ export function mountBuilderView(host, opts = {}) {
     const b = ed.get();
     const hand = ed.hand();
     const marked = opts.marks?.() || null;
-    const seen = viewFrom(b.parts, b.floor, from);
-    const g = marked ? null : ed.ghost();
+    const picking = pick?.on() ? pick.draw() : null;
+    const seen = viewFrom(picking?.parts || b.parts, b.floor, from);
+    const g = marked || picking ? null : ed.ghost();
     const spot = ed.spot();
     const hole = (pid, i) => worldSockets(seen.parts.find((p) => p.id === pid))[i];
-    const svg = buildSvg(seen.parts, { floor: seen.floor, cursor: marked || spot ? null : cellFrom(ed.cursor(), b.floor, from),
-      ghost: g && viewFrom([g], b.floor, from).parts[0], aim: spot && !marked ? hole(spot.pid, spot.i) : null,
+    const svg = buildSvg(seen.parts, { floor: seen.floor, cursor: marked || spot || picking?.over.size ? null : cellFrom(ed.cursor(), b.floor, from),
+      ghost: g && viewFrom([g], b.floor, from).parts[0], aim: spot && !marked && !picking ? hole(spot.pid, spot.i) : null, selected: marked ? null : picking?.selected, over: marked ? null : picking?.over,
       marks: marked && marked.map((m) => ({ ...m, ...hole(m.pid, m.i) })), sockets: opts.sockets !== false,
       title: `${b.name}: ${b.parts.length} part${b.parts.length === 1 ? '' : 's'}` });
-    if (svg !== lastSvg) { board.innerHTML = svg; lastSvg = svg; }
+    if (svg !== lastSvg) { const box = board.querySelector('.bb-box'); board.innerHTML = svg; if (box) board.append(box); lastSvg = svg; }
     board.setAttribute('aria-label', `${b.name}, ${b.parts.length} part${b.parts.length === 1 ? '' : 's'}. The cursor is ${cursorWords()}.`);
     if (handEl) handEl.textContent = handWords(hand);
     const rows = sizeRows(hand.part);
@@ -221,14 +247,16 @@ export function mountBuilderView(host, opts = {}) {
     const u = root.querySelector('[data-act="undo"]'); if (u) u.disabled = !ed.canUndo();
     const r = root.querySelector('[data-act="redo"]'); if (r) r.disabled = !ed.canRedo();
     for (const [i, sw] of [...root.querySelectorAll('.bb-sw')].entries()) {
-      sw.setAttribute('aria-pressed', String(sw.dataset.colour === hand.colour));
+      sw.setAttribute('aria-pressed', String(sw.dataset.colour === (picking ? pick.colourNow() : hand.colour)));
       // A SWATCH SAYS ITS COLOUR (note FD 4, 2026-11-06): "Theme color 3" is noise to somebody choosing by ear. The swatch is a
       // theme colour (it changes with the theme), so it is named from what it shows NOW, by the shared picker's names.
       const name = swatchName(sw);
       const want = name ? `${name}, theme color ${i + 1}` : `Theme color ${i + 1}`;
       if (sw.getAttribute('aria-label') !== want) sw.setAttribute('aria-label', want);
     }
-    const own = /^#/.test(hand.colour) ? hand.colour : null;
+    pick?.sync();
+    const shown = picking ? pick.colourNow() : hand.colour;
+    const own = /^#/.test(shown || '') ? shown : null;
     if (picker && picker.value() !== own) picker.set(own);
     const list = stops();
     if (lit >= list.length) lit = list.length ? 0 : -1;
@@ -276,12 +304,14 @@ export function mountBuilderView(host, opts = {}) {
     return `It would go ${where} the ${specOf(ed.here()).label.toLowerCase()}${(g.rot !== h.rot || (g.tip || 0) !== (h.tip || 0)) ? ', turned to fit' : ''}.`;
   }
   function doPress(act, el) {
-    let ok = false;
+    let ok = pick ? pick.press(act) : null;
+    if (ok !== null) return ok;
+    ok = false;
     switch (act) {
-      case 'left': ok = move(-1, 0); break;
-      case 'right': ok = move(1, 0); break;
-      case 'up': ok = move(0, -1); break;
-      case 'down': ok = move(0, 1); break;
+      case 'left': case 'right': case 'up': case 'down':
+        ok = move(...{ left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[act]);
+        pick?.aimed();
+        break;
       case 'put': {
         const fits = !!ed.ghost(); const full = ed.get().parts.length >= MAX_PARTS;
         ok = ed.put();
@@ -289,7 +319,7 @@ export function mountBuilderView(host, opts = {}) {
           : `That would be past the biggest floor, ${(FLOOR_MAX * GRID) / 1000} m.`);
         break;
       }
-      case 'pickUp': ok = ed.pickUp(); tell(ok ? `In your hand: ${specOf(ed.hand()).title}. Put it down somewhere.` : 'Nothing here to pick up.'); break;
+      case 'pickUp': ok = ed.pickUp(); tell(!ok && ed.here() ? 'That is a merged piece. Select it to move it.' : ok ? `In your hand: ${specOf(ed.hand()).title}. Put it down somewhere.` : 'Nothing here to pick up.'); break;
       case 'turnHere': ok = ed.turnHere(); tell(ok ? 'Turned.' : 'Nothing here to turn.'); break;
       case 'paint': ok = ed.paint(); tell(ok ? 'Painted.' : (ed.here() ? 'It is like that already.' : 'Nothing here to paint.')); break;
       case 'remove': ok = ed.remove(); tell(ok ? 'Taken away.' : 'Nothing here to take away.'); break;
@@ -315,11 +345,13 @@ export function mountBuilderView(host, opts = {}) {
         break;
       }
       case 'colorNext': {
-        const at = DEFAULT_PALETTE.findIndex((c) => c.hex === ed.hand().colour);
-        ok = ed.setColour(DEFAULT_PALETTE[(at + 1) % DEFAULT_PALETTE.length].hex);
+        const at = DEFAULT_PALETTE.findIndex((c) => c.hex === (pick?.on() ? pick.colourNow() : ed.hand().colour));
+        const next = DEFAULT_PALETTE[(at + 1) % DEFAULT_PALETTE.length].hex;
+        if (pick?.colour(next)) return true;
+        ok = ed.setColour(next);
         break;
       }
-      case 'colour': ok = ed.setColour(el?.dataset?.colour || COLOURS[0]); break;
+      case 'colour': if (pick?.colour(el?.dataset?.colour || COLOURS[0])) return true; ok = ed.setColour(el?.dataset?.colour || COLOURS[0]); break;
       case 'undo': ok = ed.undo(); tell(ok ? 'Undone.' : 'Nothing to undo.'); break;
       case 'redo': ok = ed.redo(); tell(ok ? 'Done again.' : 'Nothing to redo.'); break;
       case 'floor+': ok = ed.resizeFloor(1); tell(ok ? 'A bigger floor.' : 'The floor is as big as it goes.'); break;
@@ -350,14 +382,19 @@ export function mountBuilderView(host, opts = {}) {
   }
 
   // ---- pointer -------------------------------------------------------------------------------------------------
-  function pickFor(e) {
+  /** Where a pointer is, in the picture's own units. */
+  function pointIn(e) {
     const svg = board.querySelector('svg');
     if (!svg || typeof svg.getScreenCTM !== 'function') return null;
-    const m = svg.getScreenCTM();
+    const m = held || svg.getScreenCTM();
     if (!m) return null;
     const pt = svg.createSVGPoint();
     pt.x = e.clientX; pt.y = e.clientY;
-    const p = pt.matrixTransform(m.inverse());
+    return pt.matrixTransform(m.inverse());
+  }
+  function pickFor(e) {
+    const p = pointIn(e);
+    if (!p) return null;
     const b = ed.get();
     const seen = viewFrom(b.parts, b.floor, from);
     const hit = pickAt(seen.parts, seen.floor, p.x, p.y);
@@ -386,6 +423,7 @@ export function mountBuilderView(host, opts = {}) {
       if (m) { e.preventDefault(); press('joint', m); }
       return;
     }
+    if (pick?.on()) { e.preventDefault(); try { opts.onPress?.('select'); } catch { /* fine */ } pick.down(e); return; }
     const hit = pickFor(e);
     if (!hit) return;
     e.preventDefault();
@@ -394,7 +432,9 @@ export function mountBuilderView(host, opts = {}) {
     else { try { opts.onPress?.('cursor'); } catch { /* fine */ } }
   }
   function onBoardMove(e) {
-    if (dead || e.pointerType !== 'mouse' || opts.marks?.()) return;
+    if (dead || opts.marks?.()) return;
+    if (pick?.on()) { pick.drag(e); return; }
+    if (e.pointerType !== 'mouse') return;
     const hit = pickFor(e);
     if (hit) aim(hit);
   }
@@ -419,14 +459,15 @@ export function mountBuilderView(host, opts = {}) {
   }
   const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'put', ' ': 'put',
     r: 'turn', R: 'turn', Delete: 'remove', Backspace: 'remove', p: 'pickUp', P: 'pickUp', '[': 'partPrev', ']': 'partNext',
-    ...(opts.sides ? { t: 'tip', T: 'tip', n: 'sideNext', N: 'sidePrev', l: 'slide', L: 'slide', v: 'view', V: 'view' } : {}) };
+    ...(opts.sides ? { t: 'tip', T: 'tip', n: 'sideNext', N: 'sidePrev', l: 'slide', L: 'slide', v: 'view', V: 'view' } : {}),
+    ...(opts.select ? { b: 'modePlace', B: 'modePlace', s: 'modeSelect', S: 'modeSelect' } : {}) };
   function onKey(e) {
     if (dead) return;
     const t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
     if (t && t.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;   // the button's own press
-    let act = null;
-    if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) act = e.shiftKey ? 'redo' : 'undo';
+    let act = pick?.keyAct(e) || null;
+    if (act) { /* what is selected */ } else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) act = e.shiftKey ? 'redo' : 'undo';
     else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) act = 'redo';
     else if (!e.ctrlKey && !e.metaKey && !e.altKey) act = KEYS[e.key] || null;
     if (!act) return;
@@ -435,6 +476,9 @@ export function mountBuilderView(host, opts = {}) {
   }
   board.addEventListener('pointerdown', onBoardDown);
   board.addEventListener('pointermove', onBoardMove);
+  const onBoardUp = (e) => { if (!dead) pick?.up(e); };
+  board.addEventListener('pointerup', onBoardUp);
+  board.addEventListener('pointercancel', onBoardUp);
   root.addEventListener('click', onClick);
   root.addEventListener('keydown', onKey);
   root.addEventListener('change', onSize);
@@ -450,11 +494,13 @@ export function mountBuilderView(host, opts = {}) {
     lit: () => { const list = stops(); return lit >= 0 && list[lit] ? list[lit].dataset.act : null; },
     say: () => say,
     tell,
-    load(build) { ed.load(build); lit = -1; render(); },
+    load(build) { pick?.reset(); ed.load(build); lit = -1; render(); },
     destroy() {
       dead = true;
       board.removeEventListener('pointerdown', onBoardDown);
       board.removeEventListener('pointermove', onBoardMove);
+      board.removeEventListener('pointerup', onBoardUp);
+      board.removeEventListener('pointercancel', onBoardUp);
       root.removeEventListener('click', onClick);
       root.removeEventListener('keydown', onKey);
       root.removeEventListener('change', onSize);

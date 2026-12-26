@@ -113,7 +113,36 @@ export function normalizePart(p, i = 0) {
     }
   }
   if (typeof p.to === 'string' && /^[\w-]{1,40}$/.test(p.to) && p.to !== id) out.to = p.to;
+  for (const k of ['grp', 'one']) if (typeof p[k] === 'string' && /^[\w-]{1,40}$/.test(p[k])) out[k] = p[k];
   return out;
+}
+
+// ---- parts that go together (2026-12-26; Mike: "group select and things like that, and merging ... like you could do in Tinkercad") ----
+// Two words on a part, each a name it shares with others: `grp` a GROUP, chosen and moved as one and still separate pieces to print; `one`
+// MERGED, one solid piece to print, with no dowels inside. A group is not kept inside a group: grouping again makes one of them all.
+// FOR groups within groups: Tinkercad has them. AGAINST: "Ungroup" would need a way to say which, and 300 parts have not needed it.
+/** The parts that are chosen with part `p`: its group, else what it is merged with, else itself. Pure. */
+export const togetherWith = (parts, p) => (p.grp ? parts.filter((q) => q.grp === p.grp) : solidWith(parts, p));
+/** The parts that print as one piece with `p`. Pure. */
+export const solidWith = (parts, p) => (p.one ? parts.filter((q) => q.one === p.one) : [p]);
+/** A group or a merged piece of one part is just a part. Pure. */
+function tidy(parts) {
+  let list = parts;
+  for (const k of ['grp', 'one']) {
+    const n = new Map(); for (const p of list) if (p[k]) n.set(p[k], (n.get(p[k]) || 0) + 1);
+    if ([...n.values()].includes(1)) list = list.map((p) => { if (n.get(p[k]) !== 1) return p; const { [k]: _gone, ...rest } = p; return rest; });
+  }
+  return list;
+}
+/** Parts turned a quarter clockwise as one thing, about the back left corner they stand in. Pure. */
+export function turnTogether(parts) {
+  const x0 = Math.min(...parts.map((p) => p.x)); const z0 = Math.min(...parts.map((p) => p.z));
+  const depth = Math.max(...parts.map((p) => p.z + footprint(p).d)) - z0;
+  return parts.map((p) => {
+    const q = { ...p, rot: ((p.rot || 0) + 1) % 4, x: x0 + depth - (p.z - z0) - footprint(p).d, z: z0 + (p.x - x0) };
+    if (q.x % GRID || q.z % GRID) q.fine = 1;
+    return q;
+  });
 }
 
 // ---- roads (2026-12-25): the flat-topped pieces a game board's path is made of ----
@@ -212,6 +241,7 @@ export function normalizeBuild(b) {
   parts.forEach((p, i) => { if (seen.has(p.id)) p.id = `p${i + 1}x${i}`; seen.add(p.id); });
   let floor = floorOf(b.floor);
   floor = grownToFit(floor, parts);
+  const whole = tidy(parts);
   const dowels = normalizeDowels(b.dowels);
   return {
     ...(dowels ? { dowels } : {}),
@@ -219,7 +249,7 @@ export function normalizeBuild(b) {
     id: typeof b.id === 'string' && /^[\w-]{1,40}$/.test(b.id) ? b.id : newId(),
     name: cleanName(b.name),
     floor,
-    parts: settle(parts),
+    parts: settle(whole),
     updated: Math.max(0, int(b.updated)),
   };
 }
@@ -273,7 +303,7 @@ export function restingY(p, others) {
 }
 
 /**
- * Everything comes to rest, lowest first (then in the order put down). Parts held together come down together; a part
+ * Everything comes to rest, lowest first (then in the order put down). Parts held together, grouped or merged come down together; a part
  * whose holder is gone holds to another it is still joined to, or falls. Pure: a new array.
  */
 export function settle(parts) {
@@ -291,6 +321,10 @@ export function settle(parts) {
       if (to !== p.to) { const { to: _gone, ...rest } = p; list[i] = to ? { ...rest, to } : rest; }
       if (to) root[find(i)] = find(at.get(to));
     });
+  }
+  for (const k of ['grp', 'one']) {
+    const first = new Map();
+    list.forEach((p, i) => { if (!p[k]) return; if (first.has(p[k])) root[find(i)] = find(first.get(p[k])); else first.set(p[k], i); });
   }
   const groups = new Map();
   list.forEach((p, i) => { const r = find(i); if (!groups.has(r)) groups.set(r, { y: Infinity, first: i, items: [] }); const g = groups.get(r); g.items.push(i); g.y = Math.min(g.y, p.y); });
@@ -390,10 +424,13 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
   let slide = 0;             // which of the ways it fits there
   const undoStack = [];
   const redoStack = [];
-  let seq = b.parts.reduce((m, p) => Math.max(m, Number(String(p.id).replace(/\D/g, '')) || 0), 0);
+  let sel = new Set();       // the ids of the parts that are selected
+  const highest = (parts) => parts.reduce((m, p) => Math.max(m, ...[p.id, p.grp, p.one].map((v) => Number(String(v || '').replace(/\D/g, '')) || 0)), 0);
+  let seq = highest(b.parts);
 
   const snap = () => ({ parts: b.parts, floor: { ...b.floor }, dowels: b.dowels || null });
-  const back = (s) => { const { dowels: _d, ...rest } = b; b = { ...rest, parts: s.parts, floor: s.floor, ...(s.dowels ? { dowels: s.dowels } : {}) }; spot = null; };
+  const back = (s) => { const { dowels: _d, ...rest } = b; b = { ...rest, parts: s.parts, floor: s.floor, ...(s.dowels ? { dowels: s.dowels } : {}) }; spot = null; prune(); };
+  const prune = () => { if (sel.size) sel = new Set(b.parts.filter((p) => sel.has(p.id)).map((p) => p.id)); };
   const cells = () => ({ w: b.floor.w / GRID, d: b.floor.d / GRID });
   const changed = (what) => { try { onChange?.(get(), what); } catch (err) { console.error('brick builder: onChange', err); } };
   function step(next, what) {
@@ -401,6 +438,7 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
     if (undoStack.length > HISTORY_MAX) undoStack.shift();
     redoStack.length = 0;
     b = { ...b, ...next };
+    if (next.parts) { b.parts = tidy(b.parts); prune(); }
     if (!b.dowels) delete b.dowels;
     if (spot && !b.parts.some((p) => p.id === spot.pid)) spot = null;
     changed(what);
@@ -443,6 +481,37 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
     const first = topAt(b.parts, cursor.x, cursor.z);
     const order = first ? [first, ...b.parts.filter((p) => p !== first)] : b.parts;
     return order.flatMap((p) => worldSockets(p).map((s, i) => ({ s, pid: p.id, i })).filter(({ s, i }) => s.n[1] !== 1 && s.at[1] > 0 && !used.has(`${p.id}.${i}`)));
+  }
+  // ---- what is selected ---------------------------------------------------------------------------------------------------------
+  const chosen = () => b.parts.filter((p) => sel.has(p.id));
+  /** `mine` (parts, some new) come down together among `rest`: { parts, floor }, or null past an edge of the biggest floor. */
+  function land(mine, rest) {
+    if (!mine.length || mine.some((p) => p.x < 0 || p.z < 0)) return null;
+    const need = (k, s) => Math.ceil(Math.max(...mine.map((q) => q[k] + footprint(q)[s])) / GRID) * GRID;
+    const floor = { w: Math.max(b.floor.w, need('x', 'w')), d: Math.max(b.floor.d, need('z', 'd')) };
+    if (Math.max(floor.w, floor.d) > FLOOR_MAX * GRID) return null;
+    const there = settle(rest);                       // what stood on them has come down first
+    const lowest = Math.min(...mine.map((p) => p.y)); const boxes = mine.flatMap(bare); const others = there.flatMap(bare);
+    const hit = boxes.some((m) => others.some((q) => clash(m, q)));
+    let up = -lowest;                                 // to the floor; onto what is under them; or, where they would be inside something, on top of it
+    for (const m of boxes) for (const q of others) if ((hit || q.y1 <= m.y0) && xzOverlap(m, q)) up = Math.max(up, q.y1 - m.y0);
+    const got = new Map([...there, ...mine.map((p) => ({ ...p, y: p.y + up }))].map((p) => [p.id, p]));
+    const known = new Set(b.parts.map((p) => p.id));
+    let all = [...b.parts.filter((p) => got.has(p.id)).map((p) => got.get(p.id)), ...mine.filter((p) => !known.has(p.id)).map((p) => got.get(p.id))];
+    // Held to the side of something they have left: not held any more, whatever they are beside now.
+    const ids = new Set(mine.map((p) => p.id)); const held = new Set(mine.filter((p) => p.to && !ids.has(p.to)).map((p) => p.id));
+    if (held.size) {
+      const still = new Set(jointsOf(all).flatMap((j) => [`${j.a}|${j.b}`, `${j.b}|${j.a}`]));
+      all = all.map((p) => { if (!held.has(p.id) || still.has(`${p.id}|${p.to}`)) return p; const { to: _gone, ...rest1 } = p; return rest1; });
+    }
+    return { parts: settle(all), floor };
+  }
+  const without = (ids) => b.parts.filter((p) => !ids.has(p.id));
+  const shifted = (parts, dx, dz) => parts.map((p) => ({ ...p, x: p.x + dx * GRID, z: p.z + dz * GRID }));
+  /** The parts turned where they stand, back inside the floor if a corner went over. */
+  function turnSome(parts, what) {
+    const next = land(turnTogether(parts), without(new Set(parts.map((p) => p.id))));
+    return next ? step(next, what) : false;
   }
   const dowelsNow = () => normalizeDowels(b.dowels) || { mode: 'none', own: [] };
 
@@ -515,16 +584,90 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
       p.id = `p${seq}`;
       return step({ parts: settle([...b.parts, p]), floor }, 'put');
     },
+    // ---- the selection: parts already placed, one or many. A part brings its group, or what it is merged with ----
+    selected: () => chosen().map((p) => ({ ...p })),
+    /** Select these parts (ids), and only these; `add` keeps what was selected. */
+    select(ids, add = false) {
+      const next = new Set(add ? sel : []);
+      for (const id of ids || []) { const p = b.parts.find((q) => q.id === id); if (p) for (const q of togetherWith(b.parts, p)) next.add(q.id); }
+      const same = next.size === sel.size && [...next].every((id) => sel.has(id));
+      sel = next;
+      if (!same) changed('cursor');
+      return !same;
+    },
+    /** Let this part, and what goes with it, out of the selection. */
+    unselect(id) {
+      const p = b.parts.find((q) => q.id === id);
+      if (!p || !sel.has(id)) return false;
+      for (const q of togetherWith(b.parts, p)) sel.delete(q.id);
+      changed('cursor');
+      return true;
+    },
+    /** Where the selection would be, moved by whole cells: { parts, floor }, or null when it cannot go there. Changes nothing. */
+    movedTo: (dx, dz) => land(shifted(chosen(), int(dx), int(dz)), without(sel)),
+    moveSelected(dx, dz) {
+      if (!int(dx) && !int(dz)) return false;
+      const next = api.movedTo(dx, dz);
+      return next ? step(next, 'move') : false;
+    },
+    turnSelected() { const mine = chosen(); return mine.length ? turnSome(mine, 'turn') : false; },
+    removeSelected() { return sel.size ? step({ parts: settle(without(sel)) }, 'remove') : false; },
+    colourSelected(c) {
+      const colour = normalizeColour(c);
+      if (!chosen().some((p) => p.colour !== colour)) return false;
+      return step({ parts: b.parts.map((p) => (sel.has(p.id) ? { ...p, colour } : p)) }, 'paint');
+    },
+    /** Another of what is selected, beside it, and that one selected instead. Its own dowels, groups and merges come too. */
+    copySelected() {
+      const mine = chosen();
+      if (!mine.length || b.parts.length + mine.length > MAX_PARTS) return false;
+      const names = new Map(); let n = seq;
+      const as = (v, letter) => { if (!names.has(letter + v)) { n += 1; names.set(letter + v, `${letter}${n}`); } return names.get(letter + v); };
+      const twins = mine.map((p) => ({ ...p, id: as(p.id, 'p'), ...(p.grp ? { grp: as(p.grp, 'g') } : {}), ...(p.one ? { one: as(p.one, 'm') } : {}) }))
+        .map((q) => (q.to && names.has(`p${q.to}`) ? { ...q, to: names.get(`p${q.to}`) } : q));
+      const far = (k, s) => Math.ceil((Math.max(...mine.map((p) => p[k] + footprint(p)[s])) - Math.min(...mine.map((p) => p[k]))) / GRID);
+      const [w, d] = [far('x', 'w'), far('z', 'd')]; const low = Math.min(...mine.map((p) => p.y));
+      // The first side with room at the same height; failing that, the first side it can go at all.
+      const ways = [[w, 0], [0, d], [-w, 0], [0, -d]].map(([dx, dz]) => land(shifted(twins, dx, dz), b.parts)).filter(Boolean);
+      const lands = (x) => Math.min(...x.parts.filter((p) => twins.some((q) => q.id === p.id)).map((p) => p.y));
+      const next = ways.find((x) => lands(x) === low) || ways[0];
+      if (!next) return false;
+      seq = n;
+      if (b.dowels?.mode === 'own') {
+        const own = b.dowels.own.map((k) => k.split('~').map((e) => { const i = e.lastIndexOf('.'); const id = names.get(`p${e.slice(0, i)}`); return id && id + e.slice(i); })).filter((two) => two.every(Boolean)).map((two) => two.join('~'));
+        next.dowels = normalizeDowels({ mode: 'own', own: [...b.dowels.own, ...own] });
+      }
+      sel = new Set(twins.map((p) => p.id)); const now = sel;
+      step(next, 'copy'); sel = now;
+      return true;
+    },
+    /** What is selected made one group, or one solid piece (`how`: 'grp' | 'one'). Two things or more. */
+    join(how) {
+      const mine = chosen();
+      if (mine.length < 2 || solidWith(b.parts, mine[0]).length === mine.length) return false;        // one piece already
+      if (how === 'grp' && mine[0].grp && togetherWith(b.parts, mine[0]).length === mine.length) return false;
+      seq += 1;
+      const name = `${how === 'one' ? 'm' : 'g'}${seq}`;
+      return step({ parts: b.parts.map((p) => { if (!sel.has(p.id)) return p; if (how === 'grp') return { ...p, grp: name }; const { grp: _g, ...rest } = p; return { ...rest, one: name }; }) }, how === 'one' ? 'merge' : 'group');
+    },
+    /** The groups selected taken apart; with none, the merged pieces. What they were stays selected. */
+    split() {
+      const k = chosen().some((p) => p.grp) ? 'grp' : 'one';
+      if (!chosen().some((p) => p[k])) return false;
+      return step({ parts: settle(b.parts.map((p) => { if (!sel.has(p.id)) return p; const { [k]: _gone, ...rest } = p; return rest; })) }, 'split');
+    },
     /** Take away the part on top here. */
     remove() {
       const p = api.here();
       if (!p) return false;
-      return step({ parts: settle(b.parts.filter((q) => q !== p)) }, 'remove');
+      const gone = new Set(solidWith(b.parts, p).map((q) => q.id));
+      return step({ parts: settle(without(gone)) }, 'remove');
     },
-    /** Pick up the part on top here: it goes into your hand (its part, size, turn and colour), off the model. */
-    pickUp() {
-      const p = api.here();
-      if (!p) return false;
+    /** Pick up the part on top here: it goes into your hand (its part, size, turn and colour), off the model. A merged
+     *  piece does not fit in a hand made for one part: select it and move it. */
+    pickUp(id = null) {
+      const p = id ? b.parts.find((q) => q.id === id) : api.here();
+      if (!p || p.one) return false;
       h = normalizeHand(p);
       cursor = { x: Math.floor(p.x / GRID), z: Math.floor(p.z / GRID) };
       spot = null;
@@ -534,6 +677,7 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
     paint() {
       const p = api.here();
       if (!p) return false;
+      if (p.one) { const all = new Set(solidWith(b.parts, p)); return [...all].some((q) => q.colour !== h.colour) && step({ parts: b.parts.map((q) => (all.has(q) ? { ...q, colour: h.colour } : q)) }, 'paint'); }
       const { road: _r, space: _s, stars: _t, ...bare1 } = p;
       const n = normalizePart(canRoad(p) && canRoad(h) ? { ...bare1, colour: h.colour, ...marksOf(h) } : { ...p, colour: h.colour });
       if (J(marksOf(n)) === J(marksOf(p)) && n.colour === p.colour) return false;
@@ -557,6 +701,7 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
     turnHere() {
       const p = api.here();
       if (!p) return false;
+      if (p.one) return turnSome(solidWith(b.parts, p), 'turnHere');
       const t = { ...p, rot: (p.rot + 1) % 4 };
       const f = footprint(t);
       t.x = Math.max(0, Math.min(Math.max(0, b.floor.w - f.w), t.x));
@@ -652,8 +797,8 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
     /** Open another build: a fresh history, the cursor at the corner. */
     load(build) {
       b = normalizeBuild(build) || newBuild();
-      undoStack.length = 0; redoStack.length = 0;
-      seq = b.parts.reduce((m, p) => Math.max(m, Number(String(p.id).replace(/\D/g, '')) || 0), 0);
+      undoStack.length = 0; redoStack.length = 0; sel = new Set();
+      seq = highest(b.parts);
       cursor = { x: 0, z: 0 };
       spot = null;
       changed('load');
@@ -662,7 +807,7 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
     /** Replace the parts (a game putting a chosen part), as one step. */
     setParts(parts, what = 'set') {
       const list = (parts || []).slice(0, MAX_PARTS).map(normalizePart).filter(Boolean);
-      seq = Math.max(seq, list.reduce((m, p) => Math.max(m, Number(String(p.id).replace(/\D/g, '')) || 0), 0));
+      seq = Math.max(seq, highest(list));
       return step({ parts: settle(list), floor: grownToFit(b.floor, list) }, what);
     },
   };
@@ -727,7 +872,7 @@ export function orderBoxes(boxes) {
 /** Every part's boxes, with what the drawing needs: its colour and its id. */
 export function modelBoxes(parts, extra = {}) {
   const out = [];
-  for (const p of parts || []) for (const b of worldBoxes(p)) out.push({ ...b, fill: colourCss(p.colour), pid: p.id, ...extra });
+  for (const p of parts || []) for (const b of worldBoxes(p)) out.push({ ...b, fill: colourCss(p.colour), pid: p.id, ...(p.one ? { one: p.one } : {}), ...extra });
   return out;
 }
 
@@ -736,6 +881,26 @@ const faceList = (b) => [
   ['left', [[b.x0, b.y0, b.z1], [b.x1, b.y0, b.z1], [b.x1, b.y1, b.z1], [b.x0, b.y1, b.z1]], BRICK_SHADES[1]],
   ['top', [[b.x0, b.y1, b.z0], [b.x1, b.y1, b.z0], [b.x1, b.y1, b.z1], [b.x0, b.y1, b.z1]], BRICK_SHADES[0]],
 ];
+
+/** The edges of one face of a merged piece, less those where the same flat face carries on in the next part. Each edge is looked at every
+ *  20 mm (half a cell, so a part that starts half way along another is seen), a millimeter either side of it. */
+function outerEdges(face, pts, kin) {
+  const n = face === 'top' ? [0, 1, 0] : face === 'right' ? [1, 0, 0] : [0, 0, 1];
+  const solid = (p) => kin.some((k) => p[0] > k.x0 && p[0] < k.x1 && p[1] > k.y0 && p[1] < k.y1 && p[2] > k.z0 && p[2] < k.z1);
+  const mid = [0, 1, 2].map((a) => (pts[0][a] + pts[2][a]) / 2);
+  let out = '';
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % 4]; const along = q.map((v, a) => v - p[a]);
+    const outward = p.map((v, a) => (along[a] || n[a] ? 0 : Math.sign(v - mid[a])));
+    const many = Math.max(1, Math.ceil(Math.max(...along.map(Math.abs)) / (GRID / 2)));
+    for (let k = 0; k < many; k++) {
+      const at = (t) => p.map((v, a) => v + (along[a] * t) / many);
+      const m = at(k + 0.5); const next = (s) => m.map((v, a) => v + outward[a] + s * n[a]);
+      if (!solid(next(-1)) || solid(next(1))) out += isoPath([at(k), at(k + 1)]).replace(/Z$/, '');
+    }
+  });
+  return out;
+}
 
 /** The picture's own bounds for a floor and a height (so a model does not jump about as it grows). */
 export function viewBounds(floor, boxes, minHeight = 2 * GRID) {
@@ -763,12 +928,15 @@ export function viewBounds(floor, boxes, minHeight = 2 * GRID) {
  *   sockets                draw the sockets (default true)
  *   title                  the picture's words (aria-label)
  *   aim { at, n }          one hole ringed: where the part in your hand would snap to
+ *   selected, over         Sets of part ids: ringed, and ringed with dashes (what a press would select). Drawn over everything, so a piece
+ *                          behind others still shows
  *   marks                  the joined holes, drawn over a faint model: [{ key, at, n, on, lit }] (on: a dowel goes there)
  */
-export function buildSvg(parts, { floor = null, cursor = null, ghost = null, focus = null, sockets = true, title = '', marks = null, aim = null, minHeight = 2 * GRID } = {}) {
+export function buildSvg(parts, { floor = null, cursor = null, ghost = null, focus = null, sockets = true, title = '', marks = null, aim = null, selected = null, over = null, minHeight = 2 * GRID } = {}) {
   const list = modelBoxes(parts);
   if (ghost) for (const b of worldBoxes(ghost)) list.push({ ...b, fill: colourCss(ghost.colour), pid: 'ghost', ghost: true });
   const ordered = orderBoxes(list);
+  const kin = new Map(); for (const b of list) if (b.one) { if (!kin.has(b.one)) kin.set(b.one, []); kin.get(b.one).push(b); }
   const roads = roadTops(ghost ? [...parts, ghost] : parts);
   const vb = viewBounds(floor, list, floor ? minHeight : 0);
   let body = '';
@@ -796,8 +964,9 @@ export function buildSvg(parts, { floor = null, cursor = null, ghost = null, foc
     if (lines) body += `<path d="${lines}" fill="none" stroke="black" stroke-opacity="0.1" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
     if (sockets && b.sockets.length) body += `<path data-sockets="${b.sockets.length}" d="${b.sockets.map((s) => isoPath(isoSocketPts(s))).join('')}" fill="black" fill-opacity="0.35" pointer-events="none"/>`;
     // Where a piece ENDS is far darker than the 40 mm lines across it: Mike took those for the joins between pieces (2026-12-25).
-    for (const [, pts] of faceList(b)) {
-      body += `<path d="${isoPath(pts)}" fill="none" stroke="black" stroke-opacity="0.8" stroke-width="2"`
+    for (const [face, pts] of faceList(b)) {
+      const line = b.one ? outerEdges(face, pts, kin.get(b.one)) : isoPath(pts);      // a merged piece has no joins to draw
+      if (line) body += `<path d="${line}" fill="none" stroke="black" stroke-opacity="0.8" stroke-width="2"`
         + `${b.ghost ? ' stroke-dasharray="4 3"' : ''} stroke-linejoin="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
     }
     body += '</g>';
@@ -809,6 +978,13 @@ export function buildSvg(parts, { floor = null, cursor = null, ghost = null, foc
       + `${m.lit ? `<path data-joint-lit="" d="${d}" fill="none" stroke="var(--scan-ring, var(--focus, #1a5fb4))" stroke-width="12" vector-effect="non-scaling-stroke"/>` : ''}`
       + `<path d="${d}" fill="${m.on ? 'var(--text-strong, #111)' : 'var(--surface, #fff)'}" stroke="var(--surface, #fff)" stroke-width="5" vector-effect="non-scaling-stroke"/>`
       + `<path d="${d}" fill="${m.on ? 'var(--text-strong, #111)' : 'var(--surface, #fff)'}" stroke="var(--text-strong, #111)" stroke-width="2" vector-effect="non-scaling-stroke"/></g>`;
+  }
+  for (const [ids, name, dash] of [[over, 'over', ' stroke-dasharray="7 5"'], [selected, 'selected', '']]) {
+    if (!ids?.size) continue;
+    const mine = list.filter((b) => ids.has(b.pid) && !b.ghost);
+    const d = mine.map((b) => isoPath([[b.x0, b.y1, b.z0], [b.x1, b.y1, b.z0], [b.x1, b.y0, b.z0], [b.x1, b.y0, b.z1], [b.x0, b.y0, b.z1], [b.x0, b.y1, b.z1]])).join('');
+    body += `<path data-${name}="${ids.size}" d="${d}" fill="none" stroke="var(--surface, #fff)" stroke-width="7" stroke-linejoin="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`
+      + `<path d="${d}" fill="none" stroke="var(--scan-ring, var(--focus, #1a5fb4))" stroke-width="4"${dash} stroke-linejoin="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
   }
   if (aim) {
     const d = isoPath(isoSocketPts({ at: aim.at, face: aim.n[1] ? 'top' : aim.n[2] ? 'left' : 'right' }));
@@ -911,6 +1087,9 @@ export function pickAt(parts, floor, sx, sy, full = false) {
   if (x < 0 || z < 0 || x >= f.w || z >= f.d) return null;
   return { x: Math.floor(x / GRID), z: Math.floor(z / GRID), pid: null };
 }
+
+/** The place (mm) a point of the picture is over, on the level `y` mm up: what a drag follows. Pure. */
+export function floorPoint(sx, sy, y = 0) { const a = sx / COS30; const s = 2 * (sy + y); return { x: (a + s) / 2, z: (s - a) / 2 }; }
 
 /** The hole a press on a part's SIDE is nearest to: { pid, i }, or null (a top, the floor, or a side with no hole there). Pure. */
 export function pickSpot(parts, floor, sx, sy) {
