@@ -159,11 +159,11 @@ try {
     const f = document.createElement('iframe'); f.style.cssText = 'width:390px;height:844px;border:0'; f.src = './history_look.html';
     document.body.append(f);
     const up = await (async () => { for (let i = 0; i < 600 && !/: up$/.test(f.contentDocument?.title || ''); i++) await new Promise((r) => setTimeout(r, 50)); return /: up$/.test(f.contentDocument?.title || ''); })();
-    const d = f.contentDocument, stage = d.querySelector('.k-stage'), cells = [...d.querySelectorAll('.k-stage > .k-cell')];
+    const d = f.contentDocument, cells = [...d.querySelectorAll('.k-stage > .k-cell')], stage = cells[0]?.parentElement;
     const at = () => cells.map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; });
     const lefts = () => new Set(at().map((r) => r[0])).size;
-    check('*** four panels in one column, each the width of the phone, and it scrolls ***', up && cells.length === 4 && lefts() === 1
-      && at().every((r, i, all) => r[2] >= 380 && (!i || r[1] >= all[i - 1][1] + all[i - 1][3])) && stage.scrollHeight > stage.clientHeight, J([up, at(), stage?.scrollHeight, stage?.clientHeight]));
+    check('*** four panels in one column, each the width of the phone (less a scroll bar), and it scrolls ***', up && cells.length === 4 && lefts() === 1
+      && at().every((r, i, all) => r[2] >= 360 && (!i || r[1] >= all[i - 1][1] + all[i - 1][3])) && stage.scrollHeight > stage.clientHeight, J([up, at(), stage?.scrollHeight, stage?.clientHeight]));
     const chip = [...d.querySelectorAll('button')].find((b) => /^What else was happening$/i.test(b.textContent.trim()) && b.getClientRects().length);
     chip?.click();
     const seen = () => { const c = cells[3]?.getBoundingClientRect(), s = stage.getBoundingClientRect(); return !!c && c.top >= s.top - 1 && c.bottom <= s.bottom + 1; };
