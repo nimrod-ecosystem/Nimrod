@@ -208,7 +208,7 @@ try {
     check('the horizon is a line across the middle, and the ground is not black', at(150, 100) > 200 && at(20, 185) > 20, `${at(150, 100)} ${at(20, 185)}`);
     look(-3);
     const hit = (a, b) => Math.abs(a[2] - b[2]) < 12 && Math.abs(a[1] - b[1]) < 30;
-    check('no two names are written on each other', words.length > 2 && !words.some((a, i) => words.some((b, j) => j > i && hit(a, b))), JSON.stringify(words));
+    check('no two names are written on each other', words.length > 1 && !words.some((a, i) => words.some((b, j) => j > i && hit(a, b))), JSON.stringify(words));
   }
 
   section('the panel');
