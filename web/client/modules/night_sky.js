@@ -74,13 +74,14 @@ const STYLE = `
   font:700 clamp(16px,3.6cqmin,32px)/1.1 var(--font);cursor:pointer}
 .nsk-acts button:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:2px}
 .nsk-acts button.is-scan{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
-.nsk.is-asking .nsk-words{display:none}
-.nsk.is-asking .nsk-card{overflow:auto;flex-direction:column;align-items:stretch}
+.nsk.is-asking :is(.nsk-words,.nsk-acts button:not([data-act="where"])){display:none}   /* the question has the panel to itself */
+.nsk.is-asking .nsk-card{overflow:auto;max-height:100cqh;flex-direction:column;align-items:stretch}
 @container (min-width:640px) and (max-height:460px){
   .nsk-card{flex-direction:row;gap:16px;align-items:center}
   .nsk-words{flex:1;max-height:100%}
   .nsk-acts{margin:0}
   .nsk-acts button{min-width:88px}
+  .nsk-acts:has([data-act="where"]:not([hidden])){max-width:210px}   /* two by two, so the words keep their room */
 }`;
 
 registerModule(
