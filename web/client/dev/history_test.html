@@ -155,6 +155,10 @@ try {
     check('buttons big enough, and inside the panel', !small.length && (x.el.querySelector('.dyk-bar')?.getBoundingClientRect().bottom ?? 0) <= x.el.getBoundingClientRect().bottom + 1, small.map((b) => b.textContent).join());
   }
 
+  const fresh = createHistoryHub(); fresh.start(getIndex, 0); await until(() => fresh.status() === 'ready');
+  fresh.open('gear'); fresh.set({ area: 'sayings' });
+  check('a new choice goes to the nearest in time to what somebody had open', fresh.current().id === 'stoic2', fresh.current().id);
+
   section('left and listed');
   const were = [p, m, t, n]; for (const x of were) x.h.destroy();
   check('gone when removed, and the hub no longer calls them', were.every((x) => x === t || !x.el.innerHTML));

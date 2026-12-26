@@ -84,17 +84,18 @@ export function dayPick(list, day) {
 }
 
 export function createHistoryHub() {
-  let index = null, status = 'none', words = null, choice = cleanChoice(), sel = null, day = 0, all = null, list = null;
+  let index = null, status = 'none', words = null, choice = cleanChoice(), sel = null, opened = false, day = 0, all = null, list = null;
   const subs = new Set();
   const tell = () => { for (const fn of [...subs]) { try { fn(hub); } catch (err) { console.error('history hub', err); } } };
   const pool = () => (all ||= index ? historyItems(index, { wordsAllowed: words }) : []);
   const chosen = () => (list ||= choose(pool(), choice));
-  /** The open one stays open while the choice still has it; else the nearest to it in time; else the day's. */
+  /** The open one stays open while the choice still has it; else the nearest to it in time, when somebody opened it; else the day's
+   *  (the day's has a place when it can, and the nearest to one nobody asked for may not). */
   function settle() {
     const l = chosen();
     if (l.some((x) => x.item.id === sel)) return;
     const was = pool().find((x) => x.item.id === sel);
-    const dated = was?.e ? l.filter((x) => x.e) : [];
+    const dated = opened && was?.e ? l.filter((x) => x.e) : [];
     sel = dated.length ? dated.reduce((p, x) => (Math.abs(x.e.a - was.e.a) < Math.abs(p.e.a - was.e.a) ? x : p)).item.id : dayPick(l, day);
   }
   const hub = {
@@ -117,7 +118,7 @@ export function createHistoryHub() {
     open(id) { if (id === sel || !pool().some((x) => x.item.id === id)) return false;
       // Something from the notes may be outside the choice: the choice opens up to everything, or the timeline and map could not show it.
       if (!chosen().some((x) => x.item.id === id)) { choice = cleanChoice(); list = null; }
-      sel = id; tell(); return true; },
+      sel = id; opened = true; tell(); return true; },
     step(d) { const l = chosen(), i = l.findIndex((x) => x.item.id === sel), to = l[i + d]; return !!to && hub.open(to.item.id); },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
     status: () => status, choice: () => choice, items: chosen, all: pool,
