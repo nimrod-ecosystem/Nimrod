@@ -551,6 +551,13 @@ export function devicePlays() {
   return device;
 }
 
+// (row 2.805) PLAYS KEPT ONLY WHILE THE PAGE IS OPEN, for Spotify. Spotify's developer policy (III.13, read 2026-12-26)
+// says not to analyze its content "for any purpose", usage statistics among them, and its terms (IV.3.1) not to store it
+// indefinitely. So a shuffle still goes round the whole list before a song comes back, from this page's memory, and
+// nothing about it is saved. One handle for the page, so a panel shown again carries on where it was.
+let pageOnly = null;
+export function pagePlays() { return (pageOnly ||= createPlays({ store: memoryPlayStore() })); }
+
 /**
  * ONE PANEL'S PLAYS, for a player module: what it calls instead of appending `play` to its events.
  *   played(id, more?) file a play of `id` from this panel (`more.title` / `more.by` where the source keeps text)
