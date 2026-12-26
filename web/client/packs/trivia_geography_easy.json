@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Geography trivia (easy)",
- "description": "50 easy questions about countries, capitals, rivers, mountains, landmarks, maps. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "99 easy questions about countries, capitals, rivers, mountains, landmarks, maps. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -21,7 +21,7 @@
    "correct": "Nile",
    "difficulty": "easy",
    "category": "Geography",
-   "explain": "The Nile flows north through Uganda, South Sudan, Sudan and Egypt, then drains into the Mediterranean near Cairo. It is generally regarded as the world's longest river.",
+   "explain": "The Nile flows north through Uganda, South Sudan, Sudan, and Egypt, then drains into the Mediterranean near Cairo. It is generally regarded as the world's longest river.",
    "source": {
     "url": "https://www.britannica.com/summary/Nile-River",
     "title": "Nile River summary"
@@ -310,7 +310,7 @@
    "correct": "Egypt",
    "difficulty": "easy",
    "category": "Geography",
-   "explain": "The Sahara covers parts of Morocco, Algeria, Tunisia, Libya, Egypt, Mauritania, Mali, Niger, Chad and Sudan.",
+   "explain": "The Sahara covers parts of Morocco, Algeria, Tunisia, Libya, Egypt, Mauritania, Mali, Niger, Chad, and Sudan.",
    "source": {
     "url": "https://kids.britannica.com/kids/article/Sahara/346205",
     "title": "Sahara - Kids"
@@ -364,7 +364,7 @@
    "correct": "Russia",
    "difficulty": "easy",
    "category": "Geography",
-   "explain": "Russia covers about 17 million square kilometres, by far the largest of any country.",
+   "explain": "Russia covers about 17 million square kilometers, by far the largest of any country.",
    "source": {
     "url": "https://www.britannica.com/place/Russia",
     "title": "Russia"
@@ -454,7 +454,7 @@
    "correct": "Seven",
    "difficulty": "easy",
    "category": "Geography",
-   "explain": "The seven continents are Asia, Africa, North America, South America, Antarctica, Europe and Australia.",
+   "explain": "The seven continents are Asia, Africa, North America, South America, Antarctica, Europe, and Australia.",
    "source": {
     "url": "https://www.britannica.com/science/continent",
     "title": "Continent"
@@ -472,7 +472,7 @@
    "correct": "Asia",
    "difficulty": "easy",
    "category": "Geography",
-   "explain": "Asia is the largest continent, at about 44.6 million square kilometres.",
+   "explain": "Asia is the largest continent, at about 44.6 million square kilometers.",
    "source": {
     "url": "https://www.britannica.com/science/continent",
     "title": "Continent"
@@ -909,6 +909,888 @@
    "source": {
     "url": "https://www.nbcnews.com/news/amp/wbna19652635",
     "title": "New Seven Wonders of the World chosen"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country has the only national flag in the world that is not a rectangle?",
+   "answers": [
+    "Bhutan",
+    "Nepal",
+    "Mongolia",
+    "Sri Lanka"
+   ],
+   "correct": "Nepal",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Nepal's flag is made of two pennants, one above the other. It is also the only national flag that is taller than it is wide.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_of_Nepal",
+    "title": "Flag of Nepal, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which tree stands in the middle of the flag of Lebanon?",
+   "answers": [
+    "Olive",
+    "Cypress",
+    "Date palm",
+    "Cedar"
+   ],
+   "correct": "Cedar",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The green cedar sits on a white stripe between two red ones. The flag was adopted in December 1943, the same year Lebanon declared its independence from France.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_of_Lebanon",
+    "title": "Flag of Lebanon, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Suez Canal joins the Mediterranean to which other sea?",
+   "answers": [
+    "Red Sea",
+    "Black Sea",
+    "Caspian Sea",
+    "Adriatic Sea"
+   ],
+   "correct": "Red Sea",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The canal opened in 1869. It lets ships travel between Europe and Asia without going all the way around Africa.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Suez_Canal",
+    "title": "Suez Canal, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which two countries face each other across the Bering Strait?",
+   "answers": [
+    "Canada and Greenland",
+    "Japan and South Korea",
+    "Russia and the United States",
+    "Norway and Iceland"
+   ],
+   "correct": "Russia and the United States",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "At its narrowest the strait is only about 82 kilometers, or 51 miles, wide. The two Diomede Islands sit in the middle of it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bering_Strait",
+    "title": "Bering Strait, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country's mainland is nicknamed \"the Boot\" because of its shape on the map?",
+   "answers": [
+    "Greece",
+    "Italy",
+    "Portugal",
+    "Croatia"
+   ],
+   "correct": "Italy",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The nickname in Italian is lo Stivale. Calabria is the toe, Salento is the heel, and Gargano is the spur.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Italian_Peninsula",
+    "title": "Italian Peninsula, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bass Strait separates the Australian mainland from which island?",
+   "answers": [
+    "New Guinea",
+    "Norfolk Island",
+    "Kangaroo Island",
+    "Tasmania"
+   ],
+   "correct": "Tasmania",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Tasmania is an island state of Australia. The mainland coast on the other side of the strait belongs to the state of Victoria.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bass_Strait",
+    "title": "Bass Strait, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which country would you find the temple of Angkor Wat?",
+   "answers": [
+    "Cambodia",
+    "Thailand",
+    "Vietnam",
+    "Myanmar"
+   ],
+   "correct": "Cambodia",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Angkor was the center of the Khmer Kingdom for several centuries. The site covers about 400 square kilometers and holds scores of temples, along with reservoirs and canals.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/668",
+    "title": "Angkor, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The great rock called Uluru, in central Australia, was long known by what other name?",
+   "answers": [
+    "Table Mountain",
+    "Sugarloaf",
+    "Ayers Rock",
+    "Devils Tower"
+   ],
+   "correct": "Ayers Rock",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Uluru rises from a vast red sandy plain. Its traditional owners are the Anangu Aboriginal people.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/447",
+    "title": "Uluru-Kata Tjuta National Park, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Giant's Causeway in Northern Ireland is made of about 40,000 stone columns. What created them?",
+   "answers": [
+    "Melting glaciers",
+    "Volcanic activity",
+    "Medieval builders",
+    "Ocean tides"
+   ],
+   "correct": "Volcanic activity",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The columns are black basalt, formed some 50 to 60 million years ago. The sight inspired legends of giants striding over the sea to Scotland.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/369",
+    "title": "Giant's Causeway and Causeway Coast, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Italian city is spread over 118 small islands in a lagoon?",
+   "answers": [
+    "Naples",
+    "Genoa",
+    "Palermo",
+    "Venice"
+   ],
+   "correct": "Venice",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Venice was founded in the 5th century, when people fled to the islands to escape raids. By the 10th century it was a major maritime power.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/394",
+    "title": "Venice and its Lagoon, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Great Barrier Reef runs along the coast of which Australian state?",
+   "answers": [
+    "Queensland",
+    "Victoria",
+    "New South Wales",
+    "South Australia"
+   ],
+   "correct": "Queensland",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The reef stretches for about 2,000 kilometers. It is one of the few living structures that can be seen from space.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/154",
+    "title": "Great Barrier Reef, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which place became the world's first national park in 1872?",
+   "answers": [
+    "Yosemite",
+    "Banff",
+    "Yellowstone",
+    "Serengeti"
+   ],
+   "correct": "Yellowstone",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Its hot springs and geysers, such as Old Faithful, inspired the creation of the park. Yellowstone has nearly 500 geysers.",
+   "source": {
+    "url": "https://www.nps.gov/yell/planyourvisit/exploreoldfaithful.htm",
+    "title": "Old Faithful, U.S. National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which volcano buried the Roman town of Pompeii in the year 79?",
+   "answers": [
+    "Etna",
+    "Vesuvius",
+    "Stromboli",
+    "Santorini"
+   ],
+   "correct": "Vesuvius",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The same eruption also buried the nearby town of Herculaneum. The sites have been dug out bit by bit since the middle of the 18th century.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/829",
+    "title": "Archaeological Areas of Pompei, Herculaneum and Torre Annunziata, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Easter Island, famous for its giant stone statues, belongs to which country?",
+   "answers": [
+    "Peru",
+    "New Zealand",
+    "France",
+    "Chile"
+   ],
+   "correct": "Chile",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The island lies about 3,700 kilometers from the coast of mainland Chile. Its statues are called moai, and its own people call the island Rapa Nui.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/715",
+    "title": "Rapa Nui National Park, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Galápagos Islands, whose wildlife helped inspire Charles Darwin, are part of which country?",
+   "answers": [
+    "Ecuador",
+    "Colombia",
+    "Costa Rica",
+    "Mexico"
+   ],
+   "correct": "Ecuador",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The islands lie about 1,000 kilometers off the coast. Darwin visited in 1835 and saw their giant tortoises, land iguanas, and many kinds of finch.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/1",
+    "title": "Galápagos Islands, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is unusual about the Sargasso Sea?",
+   "answers": [
+    "It freezes every winter",
+    "It has no fish living in it",
+    "It has no land border",
+    "It lies below a desert"
+   ],
+   "correct": "It has no land border",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "It lies entirely within the Atlantic Ocean. Its edges are set by ocean currents, including the Gulf Stream on its western side.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/sargassosea.html",
+    "title": "What is the Sargasso Sea?, NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Switzerland has four national languages. Which of these is not one of them?",
+   "answers": [
+    "Italian",
+    "Dutch",
+    "French",
+    "Romansh"
+   ],
+   "correct": "Dutch",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The four are German, French, Italian, and Romansh. Romansh has Latin roots and is spoken in parts of the canton of Graubünden.",
+   "source": {
+    "url": "https://www.eda.admin.ch/aboutswitzerland/en/home/gesellschaft/sprachen.html",
+    "title": "Languages, About Switzerland, Swiss Federal Department of Foreign Affairs"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which decade did Canada first raise its red and white maple leaf flag as the national flag?",
+   "answers": [
+    "1860s",
+    "1900s",
+    "1930s",
+    "1960s"
+   ],
+   "correct": "1960s",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The flag dates from 1965. Until then Canada used British flags, including the Union Jack and a Red Ensign with the shield of Canada on it.",
+   "source": {
+    "url": "https://www.canada.ca/en/canadian-heritage/services/flag-canada-history.html",
+    "title": "The history of the National Flag of Canada, Government of Canada"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is a yurt, the traditional home of herding families in Mongolia?",
+   "answers": [
+    "A round felt tent",
+    "A mud brick tower",
+    "A log cabin on stilts",
+    "A cave cut in a cliff"
+   ],
+   "correct": "A round felt tent",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "A yurt has a frame of wooden poles covered in felt, and it can be packed up and moved. Mongolians call it a ger.",
+   "source": {
+    "url": "https://education.nationalgeographic.org/resource/yurt/",
+    "title": "Yurt, National Geographic Education"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What job did the famous windmills at Kinderdijk in the Netherlands do?",
+   "answers": [
+    "Sawing timber for ships",
+    "Grinding wheat into flour",
+    "Draining water off the land",
+    "Pressing oil from seeds"
+   ],
+   "correct": "Draining water off the land",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "People in the Netherlands have been draining land for farms and homes since the Middle Ages. Kinderdijk still has 19 of its drainage mills.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/818",
+    "title": "Mill Network at Kinderdijk-Elshout, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which animals do the Saami people of northern Scandinavia traditionally herd?",
+   "answers": [
+    "Yaks",
+    "Reindeer",
+    "Llamas",
+    "Camels"
+   ],
+   "correct": "Reindeer",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Every summer Saami herders lead their reindeer towards the mountains. The Saami live in the north of Norway, Sweden, Finland, and Russia.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/774",
+    "title": "Laponian Area, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which city was the capital of the Eastern Roman Empire and later of the Ottoman Empire?",
+   "answers": [
+    "Alexandria",
+    "Jerusalem",
+    "Damascus",
+    "Istanbul"
+   ],
+   "correct": "Istanbul",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The city stands on the Bosphorus, between the Balkans and Anatolia. Its landmarks include the 6th century Hagia Sophia.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/356",
+    "title": "Historic Areas of Istanbul, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Greenland was a colony of which country until 1953?",
+   "answers": [
+    "Denmark",
+    "Norway",
+    "Sweden",
+    "The Netherlands"
+   ],
+   "correct": "Denmark",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Greenland gained home rule in 1979. In 2009, after a referendum, it took on wider powers to govern itself.",
+   "source": {
+    "url": "https://denmark.dk/people-and-culture/greenland",
+    "title": "Greenland, Denmark.dk"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Ring of Fire, a long chain of volcanoes and earthquake zones, runs around the edge of which ocean?",
+   "answers": [
+    "Atlantic",
+    "Indian",
+    "Pacific",
+    "Arctic"
+   ],
+   "correct": "Pacific",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "It is about 40,000 kilometers long. Most of the world's volcanoes and earthquakes are found along it.",
+   "source": {
+    "url": "https://education.nationalgeographic.org/resource/ring-fire/",
+    "title": "Ring of Fire, National Geographic Education"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is an archipelago?",
+   "answers": [
+    "A deep bay",
+    "A group of islands",
+    "A narrow land bridge",
+    "A flat coastal plain"
+   ],
+   "correct": "A group of islands",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Archipelagos are usually in the ocean, but they can also be in a lake or a river. Many were formed by volcanoes erupting from the ocean floor, and others when rising seas flooded low land.",
+   "source": {
+    "url": "https://education.nationalgeographic.org/resource/archipelago/",
+    "title": "Archipelago, National Geographic Education"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Norway is famous for its fjords, the long, deep, narrow inlets that reach far inland. What carved them?",
+   "answers": [
+    "Glaciers",
+    "Earthquakes",
+    "Ocean waves",
+    "Strong winds"
+   ],
+   "correct": "Glaciers",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Moving ice cut the deep valleys that the sea now fills. Norway's Sognefjorden is more than 160 kilometers long.",
+   "source": {
+    "url": "https://education.nationalgeographic.org/resource/fjord/",
+    "title": "Fjord, National Geographic Education"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "India's summer rains are brought by the monsoon. Strictly speaking, what is a monsoon?",
+   "answers": [
+    "A very large thundercloud",
+    "A seasonal shift in the wind",
+    "A warm current in the ocean",
+    "A sudden flood along a river"
+   ],
+   "correct": "A seasonal shift in the wind",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The summer monsoon brings heavy rain, but there is a winter monsoon too. It blows from the northeast and is often dry, though it carries rain to places such as Indonesia and Malaysia.",
+   "source": {
+    "url": "https://education.nationalgeographic.org/resource/monsoon/",
+    "title": "Monsoon, National Geographic Education"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these would you find very few of on the Arctic tundra?",
+   "answers": [
+    "Mosses",
+    "Grasses",
+    "Lichens",
+    "Trees"
+   ],
+   "correct": "Trees",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Only a thin top layer of the soil thaws in summer, and the ground below it stays frozen. Low shrubs, grasses, mosses, and lichens manage to grow there.",
+   "source": {
+    "url": "https://education.nationalgeographic.org/resource/tundra-biome/",
+    "title": "Tundra Biome, National Geographic Education"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Union Jack combines the crosses of three patron saints. Which of these lands is not represented on it?",
+   "answers": [
+    "England",
+    "Scotland",
+    "Wales",
+    "Ireland"
+   ],
+   "correct": "Wales",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Wales was already united with England when the first version of the flag was made in 1606, so the Welsh dragon was left out.",
+   "source": {
+    "url": "https://www.royal.uk/union-jack",
+    "title": "Union Jack, The Royal Family"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Saint Andrew's cross, a white X on a blue background, is the flag of which country?",
+   "answers": [
+    "Scotland",
+    "Iceland",
+    "Finland",
+    "Ireland"
+   ],
+   "correct": "Scotland",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "In 1606 it was joined with the red cross of Saint George, for England, to make the first Union Flag.",
+   "source": {
+    "url": "https://www.royal.uk/union-jack",
+    "title": "Union Jack, The Royal Family"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mont Blanc is the highest mountain in the Alps. What does its French name mean?",
+   "answers": [
+    "Sharp mountain",
+    "White mountain",
+    "Windy mountain",
+    "Silent mountain"
+   ],
+   "correct": "White mountain",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The great block of mountains it belongs to spreads across the borders of France, Italy, and Switzerland.",
+   "source": {
+    "url": "https://www.worldatlas.com/mountains/mont-blanc.html",
+    "title": "Mont Blanc, WorldAtlas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Asian city was formerly called Saigon?",
+   "answers": [
+    "Phnom Penh",
+    "Kuala Lumpur",
+    "Ho Chi Minh City",
+    "Bandar Seri Begawan"
+   ],
+   "correct": "Ho Chi Minh City",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "It is one of the biggest cities in Vietnam, but it is not the capital. That is Hanoi.",
+   "source": {
+    "url": "https://www.worldatlas.com/maps/vietnam",
+    "title": "Vietnam Maps & Facts, WorldAtlas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Vietnam shares a land border with only three countries. Which of these is not one of them?",
+   "answers": [
+    "China",
+    "Laos",
+    "Cambodia",
+    "Thailand"
+   ],
+   "correct": "Thailand",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "China lies to the north of Vietnam, and Laos and Cambodia lie to the west.",
+   "source": {
+    "url": "https://www.worldatlas.com/maps/vietnam",
+    "title": "Vietnam Maps & Facts, WorldAtlas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Argentina has five neighbors on land. Which of these countries is not one of them?",
+   "answers": [
+    "Peru",
+    "Chile",
+    "Brazil",
+    "Uruguay"
+   ],
+   "correct": "Peru",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The five are Chile, Bolivia, Paraguay, Brazil, and Uruguay.",
+   "source": {
+    "url": "https://www.worldatlas.com/maps/argentina",
+    "title": "Argentina Maps & Facts, WorldAtlas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The flag of Japan is a red disk on a white background. What does the disk stand for?",
+   "answers": [
+    "The full moon",
+    "A cherry",
+    "The sun",
+    "A drum"
+   ],
+   "correct": "The sun",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The sun has an important place in Japan's religion and mythology.",
+   "source": {
+    "url": "https://www.worldatlas.com/flags/japan",
+    "title": "Flags, Symbols, & Currencies of Japan, WorldAtlas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Great Migration is a huge yearly journey across the plains of Tanzania and Kenya. Which animals make up most of the herd?",
+   "answers": [
+    "Elephants",
+    "Wildebeest",
+    "Giraffes",
+    "Buffalo"
+   ],
+   "correct": "Wildebeest",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Zebras and gazelles travel with them. The route runs for about 800 kilometers through the Serengeti and the Masai Mara.",
+   "source": {
+    "url": "https://www.serengeti.com/great-migration-africa.php",
+    "title": "The great migration in Serengeti National Park, Tanzania"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which U.S. state is Everglades National Park, a vast area of protected wetland?",
+   "answers": [
+    "Louisiana",
+    "Georgia",
+    "Texas",
+    "Florida"
+   ],
+   "correct": "Florida",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The park was established in 1947 to protect its great variety of living things. It covers 1.5 million acres of wetland, forest, and sea.",
+   "source": {
+    "url": "https://www.nps.gov/ever/index.htm",
+    "title": "Everglades National Park, U.S. National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which is the only one of the Great Lakes that lies entirely inside the United States?",
+   "answers": [
+    "Lake Superior",
+    "Lake Huron",
+    "Lake Michigan",
+    "Lake Ontario"
+   ],
+   "correct": "Lake Michigan",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Chicago and Milwaukee both stand on its shore. The other Great Lakes are shared with Canada.",
+   "source": {
+    "url": "https://www.worldatlas.com/lakes/lake-michigan.html",
+    "title": "Lake Michigan, WorldAtlas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Scottish lake holds more water than all the lakes of England and Wales put together?",
+   "answers": [
+    "Loch Lomond",
+    "Loch Ness",
+    "Loch Leven",
+    "Loch Awe"
+   ],
+   "correct": "Loch Ness",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "It lies in the Highlands along a great crack in the land called the Great Glen Fault. It is better known for tales of a monster named Nessie.",
+   "source": {
+    "url": "https://www.visitscotland.com/places-to-go/loch-ness",
+    "title": "Loch Ness, VisitScotland"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The people of which country call their capital Krung Thep, though most of the world calls it Bangkok?",
+   "answers": [
+    "Thailand",
+    "Malaysia",
+    "Indonesia",
+    "Myanmar"
+   ],
+   "correct": "Thailand",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Bangkok is also the country's most populous city. Thailand has many islands off its coast too, and Phuket is the most famous.",
+   "source": {
+    "url": "https://www.worldatlas.com/maps/thailand",
+    "title": "Thailand Maps & Facts, WorldAtlas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which mountains run through the middle of Morocco?",
+   "answers": [
+    "The Andes",
+    "The Alps",
+    "The Rockies",
+    "The Atlas"
+   ],
+   "correct": "The Atlas",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The Atlas Mountains dominate the center of the country. The Sahara covers its southeast.",
+   "source": {
+    "url": "https://www.worldatlas.com/maps/morocco",
+    "title": "Morocco Maps & Facts, WorldAtlas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Channel Tunnel runs under the sea between England and France. How does a driver get a car through it?",
+   "answers": [
+    "By driving along a two-lane road",
+    "By putting the car on a train",
+    "By following a slow pilot truck",
+    "By loading it on a moving belt"
+   ],
+   "correct": "By putting the car on a train",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "It is a rail tunnel with no road for cars. Drivers roll onto shuttle trains near Folkestone in England or Coquelles in France.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Channel_Tunnel",
+    "title": "Channel Tunnel, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Aotearoa, often translated as \"land of the long white cloud,\" is the Māori name for which country?",
+   "answers": [
+    "Samoa",
+    "Australia",
+    "New Zealand",
+    "Tonga"
+   ],
+   "correct": "New Zealand",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The name was first used only for the North Island. Later it came to mean the whole country.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Aotearoa",
+    "title": "Aotearoa, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Central American country has a Spanish name meaning \"rich coast\"?",
+   "answers": [
+    "Honduras",
+    "Costa Rica",
+    "El Salvador",
+    "Nicaragua"
+   ],
+   "correct": "Costa Rica",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "It has coasts on both the Caribbean Sea and the Pacific Ocean. The country is also known for abolishing its army in 1948.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Costa_Rica",
+    "title": "Costa Rica, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country handed Hong Kong over to China in 1997?",
+   "answers": [
+    "United Kingdom",
+    "Portugal",
+    "Netherlands",
+    "United States"
+   ],
+   "correct": "United Kingdom",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The handover came at midnight on July 1, after about 156 years of British rule. The name Hong Kong means \"fragrant harbor.\"",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hong_Kong",
+    "title": "Hong Kong, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Russian city was called Leningrad for most of the 20th century?",
+   "answers": [
+    "Moscow",
+    "Volgograd",
+    "Vladivostok",
+    "Saint Petersburg"
+   ],
+   "correct": "Saint Petersburg",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Peter the Great founded it in 1703. It was renamed for Lenin in 1924 and took back its old name in 1991, after the people voted.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Saint_Petersburg",
+    "title": "Saint Petersburg, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Indian city, the home of Bollywood, was officially called Bombay in English until 1995?",
+   "answers": [
+    "Chennai",
+    "Kolkata",
+    "Mumbai",
+    "Bengaluru"
+   ],
+   "correct": "Mumbai",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The city began as seven separate islands, which were later joined by filling in the water between them.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mumbai",
+    "title": "Mumbai, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which U.S. state is made up entirely of islands?",
+   "answers": [
+    "Hawaii",
+    "Alaska",
+    "Florida",
+    "Rhode Island"
+   ],
+   "correct": "Hawaii",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "It is also the only state that is not in North America, since it belongs to Oceania. It joined the Union in 1959.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hawaii",
+    "title": "Hawaii, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Japanese city was called Edo until 1868?",
+   "answers": [
+    "Kyoto",
+    "Tokyo",
+    "Osaka",
+    "Hiroshima"
+   ],
+   "correct": "Tokyo",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The new name means \"Eastern Capital.\" The old one can be translated as \"estuary,\" because the first settlement stood where a river meets the bay.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tokyo",
+    "title": "Tokyo, Wikipedia"
    },
    "ai_written": true
   }

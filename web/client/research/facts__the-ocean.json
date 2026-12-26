@@ -516,7 +516,7 @@
   },
   {
    "kind": "fact",
-   "text": "An octopus's blood is blue because it carries oxygen with copper-rich haemocyanin instead of iron-rich haemoglobin. Some tarantulas, scorpions and horseshoe crabs have blue blood too.",
+   "text": "An octopus's blood is blue because it carries oxygen with copper-rich haemocyanin instead of iron-rich haemoglobin. Some tarantulas, scorpions, and horseshoe crabs have blue blood too.",
    "topic": "the ocean",
    "note": "Haemocyanin is less efficient than haemoglobin at carrying oxygen in warm conditions. It works better in cold water, and the three hearts help make up for this.",
    "sources": [
@@ -660,6 +660,1427 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "There is gold dissolved in seawater, but nobody is getting rich from it. One study of the Atlantic and north Pacific found about one gram of gold in every 100 million metric tons of water.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://oceanservice.noaa.gov/facts/gold.html",
+     "title": "Is there gold in the ocean?",
+     "publisher": "NOAA National Ocean Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "gold",
+    "seawater"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-ocean__101",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://oceanservice.noaa.gov/facts/gold.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The Sargasso Sea has no coast at all. It lies entirely inside the Atlantic Ocean, and its edges are four ocean currents instead of land.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://oceanservice.noaa.gov/facts/sargassosea.html",
+     "title": "What is the Sargasso Sea?",
+     "publisher": "NOAA National Ocean Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "seas",
+    "currents",
+    "Atlantic"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__102",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://oceanservice.noaa.gov/facts/sargassosea.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "During World War II, scientists set off a four-pound explosive deep in the ocean and picked up the sound on a ship 900 miles away. A natural sound channel in the sea had carried it all that distance.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://oceanservice.noaa.gov/facts/sofar.html",
+     "title": "What is SOFAR?",
+     "publisher": "NOAA National Ocean Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sound",
+    "World War II",
+    "science"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__103",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://oceanservice.noaa.gov/facts/sofar.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1940",
+    "precision": "decade",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The greatest migration on Earth happens every single day, and it goes up and down. Billions of small sea animals swim up toward the surface to feed at night, then sink back into the dark before sunrise.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://oceanexplorer.noaa.gov/facts/vertical-migration.html",
+     "title": "What is vertical migration of zooplankton and why does it matter?",
+     "publisher": "NOAA Ocean Exploration"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "migration",
+    "plankton",
+    "deep sea"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-ocean__104",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://oceanexplorer.noaa.gov/facts/vertical-migration.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In 1997 a huge wave knocked a container holding nearly 4.8 million Lego pieces off a ship near Cornwall, England. By chance many of the pieces were sea themed, so tiny flippers, spear guns, and scuba gear washed up on the beaches for years.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.bbc.com/news/magazine-28367198",
+     "title": "The Cornish beaches where Lego keeps washing up",
+     "publisher": "BBC News"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Lego",
+    "beaches",
+    "Cornwall"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-ocean__105",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Tokio_Express",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1997",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the 1970s the CIA built a giant ship to lift a sunken Soviet submarine from more than three miles down in the Pacific. The cover story was that billionaire Howard Hughes was mining minerals from the seabed.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.cia.gov/legacy/museum/exhibit/project-azorian/",
+     "title": "Project AZORIAN",
+     "publisher": "Central Intelligence Agency"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Cold War",
+    "CIA",
+    "submarines"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__106",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.cia.gov/legacy/museum/exhibit/project-azorian/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1970",
+    "precision": "decade"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The barreleye, a deep-sea fish, has a see-through head. Its large green-lensed eyes sit inside the clear dome and can turn to look straight up or straight ahead.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.mbari.org/animal/barreleye/",
+     "title": "Barreleye fish",
+     "publisher": "Monterey Bay Aquarium Research Institute"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "fish",
+    "deep sea",
+    "eyes"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-ocean__107",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.mbari.org/news/researchers-solve-mystery-of-deep-sea-fish-with-tubular-eyes-and-transparent-head/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Researchers off California kept visiting a deep-sea octopus that was guarding her eggs, and found her on the same ledge every time for four and a half years. They knew her by her scars.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.mbari.org/news/deep-sea-octopus-broods-eggs-for-over-four-years-longer-than-any-known-animal/",
+     "title": "Deep-sea octopus broods eggs for over four years, longer than any known animal",
+     "publisher": "Monterey Bay Aquarium Research Institute"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "octopus",
+    "deep sea",
+    "eggs"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-ocean__108",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0103437",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2007",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Sonar operators in World War II were baffled by a seafloor that seemed to rise at night and sink by day. The false bottom was really a thick layer of sea creatures, many of them small fish whose gas-filled swim bladders bounced the sound back.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Deep_scattering_layer",
+     "title": "Deep scattering layer",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sonar",
+    "World War II",
+    "fish"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__109",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Deep_scattering_layer",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1942",
+    "precision": "year",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The surface of the sea has broad dips and bulges in it, because gravity is not the same everywhere. In the Indian Ocean south of India, where gravity is a little weaker, the sea sits as much as 106 meters (348 feet) below the world average.",
+   "topic": "the ocean",
+   "note": "The figure leaves out minor effects such as tides and currents.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Indian_Ocean_Geoid_Low",
+     "title": "Indian Ocean Geoid Low",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "gravity",
+    "Indian Ocean",
+    "sea level"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__110",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Indian_Ocean_Geoid_Low",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Sometimes a huge stretch of ocean glows steadily all night because of luminous bacteria. One glowing patch seen by satellite in 1995 was about the size of Connecticut and shone for three nights in a row.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Milky_seas_effect",
+     "title": "Milky seas effect",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "milky seas",
+    "bacteria",
+    "satellites"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__111",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1242338",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1995",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1929 an earthquake off Newfoundland set off an underwater landslide that snapped 12 transatlantic telegraph cables. Scientists discovered the landslide in 1952 by studying how the cables had broken one after another.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/1929_Grand_Banks_earthquake",
+     "title": "1929 Grand Banks earthquake",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "earthquakes",
+    "cables",
+    "Canada"
+   ],
+   "difficulty": "hard",
+   "id": "facts__the-ocean__112",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/1929_Grand_Banks_earthquake",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1929",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Many geologists think the Mediterranean Sea once dried up almost completely. After its link to the Atlantic closed more than five million years ago, it became a deep, hot basin with a few very salty lakes, until the ocean flooded back in.",
+   "topic": "the ocean",
+   "note": "Some geologists dispute how completely the sea dried out.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Messinian_salinity_crisis",
+     "title": "Messinian salinity crisis",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Mediterranean",
+    "geology",
+    "prehistory"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__113",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Messinian_salinity_crisis",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Insects have conquered almost everywhere except the open ocean. The only ones known to live far out at sea are five kinds of sea skater, small bugs that spend their lives on top of the water.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Halobates",
+     "title": "Halobates",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "insects",
+    "open ocean"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__114",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Halobates",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The most common animals with backbones are thought to be bristlemouths, little deep-sea fish that most people have never heard of. There may be as many as a quadrillion of them, which is a million billion.",
+   "topic": "the ocean",
+   "note": "The number is an estimate.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Cyclothone",
+     "title": "Cyclothone",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "fish",
+    "deep sea",
+    "records"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__115",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Cyclothone",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Metal-rich lumps called manganese nodules grow on the deep seafloor, but you would need patience to watch. They can take several million years to grow by a centimeter, which is less than half an inch.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Manganese_nodule",
+     "title": "Manganese nodule",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "minerals",
+    "seafloor",
+    "geology"
+   ],
+   "difficulty": "hard",
+   "id": "facts__the-ocean__116",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://worldoceanreview.com/en/wor-3/mineral-resources/manganese-nodules/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "New Zealand is the biggest dry part of a sunken landmass called Zealandia. About 94 percent of Zealandia is under the Pacific, and it covers around 1.9 million square miles.",
+   "topic": "the ocean",
+   "note": "Scientists have described Zealandia variously as a continent, a microcontinent, and a continental fragment.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Zealandia",
+     "title": "Zealandia",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "New Zealand",
+    "Zealandia",
+    "geology"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__117",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Zealandia",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The tides for the D-Day landings in 1944 were worked out in advance by brass machines, not electronic computers. Some machines of that kind stayed in use until the 1960s and 1970s.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Tide-predicting_machine",
+     "title": "Tide-predicting machine",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "tides",
+    "D-Day",
+    "machines"
+   ],
+   "difficulty": "hard",
+   "id": "facts__the-ocean__118",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Tide-predicting_machine",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1944",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 2021 scientists towing a camera near the bottom of the Antarctic Weddell Sea came across a vast colony of fish nests. They worked out that about 60 million icefish nests cover a patch of seabed roughly the size of the island of Malta.",
+   "topic": "the ocean",
+   "note": "The total is an estimate, worked out from how densely the nests were packed and the size of the breeding area.",
+   "sources": [
+    {
+     "url": "https://www.awi.de/en/about-us/service/press/single-view/weltweit-groesstes-fischbrutgebiet-in-der-antarktis-entdeckt.html",
+     "title": "World's largest fish breeding area discovered in Antarctica",
+     "publisher": "Alfred Wegener Institute"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "fish",
+    "Antarctica",
+    "nests"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-ocean__119",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.awi.de/en/about-us/service/press/single-view/weltweit-groesstes-fischbrutgebiet-in-der-antarktis-entdeckt.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2021-02",
+    "precision": "month"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Rocks can float on the sea. In 2019, after an undersea volcano erupted near Tonga, a catamaran crew met a raft of pumice so thick that they could not see the water, with pieces ranging from the size of a marble to the size of a basketball.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://science.nasa.gov/earth/earth-observatory/a-raft-of-rock-145490",
+     "title": "A Raft of Rock",
+     "publisher": "NASA Earth Observatory"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "volcanoes",
+    "pumice",
+    "Tonga"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-ocean__120",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://science.nasa.gov/earth/earth-observatory/a-raft-of-rock-145490",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2019-08",
+    "precision": "month"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "When a dead whale sinks to the deep seafloor, it becomes a neighborhood. Its skeleton alone can support a community of sea creatures for years or even decades.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://oceanservice.noaa.gov/facts/whale-fall.html",
+     "title": "What is a whale fall?",
+     "publisher": "NOAA National Ocean Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "whales",
+    "deep sea",
+    "food"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-ocean__121",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://oceanservice.noaa.gov/facts/whale-fall.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Some ocean waves need two or three months to cross the Pacific. They are called Kelvin waves, and they are nearly flat, thousands of miles long, and made of warm water.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://oceanservice.noaa.gov/facts/kelvin-waves.html",
+     "title": "What is a Kelvin wave?",
+     "publisher": "NOAA National Ocean Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "waves",
+    "Pacific",
+    "warm water"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__122",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://content-drupal.climate.gov/news-features/blogs/enso/oceanic-kelvin-waves-next-polar-vortex",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Seawater slowly travels around the world on a giant loop of currents. Scientists estimate that any one bit of water needs about 1,000 years to finish the trip.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://oceanservice.noaa.gov/facts/amoc.html",
+     "title": "What is the Atlantic Meridional Overturning Circulation (AMOC)?",
+     "publisher": "NOAA National Ocean Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "currents",
+    "water",
+    "time"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__123",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://oceanservice.noaa.gov/education/tutorial_currents/05conveyor2.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A message in a bottle found on an Australian beach in 2018 had been thrown from a German ship in 1886. Germany had thousands of bottles dropped into the sea over 69 years to learn how the currents flow.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://visit.museum.wa.gov.au/learn/news-stories/132-year-old-message-bottle-found-on-wa-beach",
+     "title": "132 year-old message in a bottle found on WA beach",
+     "publisher": "Western Australian Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "message in a bottle",
+    "Australia",
+    "currents"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-ocean__124",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://visit.museum.wa.gov.au/learn/news-stories/132-year-old-message-bottle-found-on-wa-beach",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1886-06-12",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "One Cuvier's beaked whale tagged off North Carolina stayed underwater for 222 minutes on a single breath. That is longer than most movies, at 3 hours and 42 minutes.",
+   "topic": "the ocean",
+   "note": "The researchers left this dive out of their main figures because the whale had been exposed to Navy sonar a few weeks earlier. An ordinary deep dive for these whales lasts about an hour.",
+   "sources": [
+    {
+     "url": "https://journals.biologists.com/jeb/article/223/18/jeb222109/225819/Extreme-diving-in-mammals-first-estimates-of",
+     "title": "Extreme diving in mammals: first estimates of behavioural aerobic dive limits in Cuvier's beaked whales",
+     "publisher": "Journal of Experimental Biology"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "whales",
+    "diving",
+    "breath"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-ocean__125",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://journals.biologists.com/jeb/article/223/18/jeb222109/225825/Extending-limits-to-the-physiological-diving",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Snapping shrimp make their noise with a bubble, which pops when a big claw slams shut. In some parts of the world, crowds of them are loud enough to disrupt underwater communications.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://dosits.org/galleries/audio-gallery/marine-invertebrates/snapping-shrimp/",
+     "title": "Snapping Shrimp",
+     "publisher": "Discovery of Sound in the Sea, University of Rhode Island"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "shrimp",
+    "sound",
+    "bubbles"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__126",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://dosits.org/galleries/audio-gallery/marine-invertebrates/snapping-shrimp/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In the Cold War, sailors running a secret United States Navy listening network kept hearing a strange low sound, and they nicknamed it the Jezebel Monster. The monster turned out to be blue whales and fin whales calling.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://dosits.org/people-and-sound/history-of-underwater-acoustics/the-cold-war-history-of-the-sound-surveillance-system-sosus/",
+     "title": "The Cold War: History of the SOund SUrveillance System (SOSUS)",
+     "publisher": "Discovery of Sound in the Sea, University of Rhode Island"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "whales",
+    "Cold War",
+    "sound"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__127",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://dosits.org/people-and-sound/history-of-underwater-acoustics/the-cold-war-history-of-the-sound-surveillance-system-sosus/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "When mapmaker Marie Tharp spotted signs of a huge valley running down the middle of the Atlantic seafloor, her colleague Bruce Heezen brushed it off as girl talk. By about 1953 he had come around, and the valley was real.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://news.climate.columbia.edu/2020/07/24/marie-tharp-connecting-dots/",
+     "title": "Marie Tharp: Connecting the Dots",
+     "publisher": "Columbia Climate School"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Marie Tharp",
+    "maps",
+    "seafloor"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__128",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.whoi.edu/news-insights/content/marie-tharp/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1953",
+    "precision": "year",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Some fish in the icy ocean around Antarctica have colorless blood. They are known as white-blooded fishes, and they lack the red pigment that carries oxygen in our own blood.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.antarctica.gov.au/about-antarctica/animals/fish/",
+     "title": "Fish",
+     "publisher": "Australian Antarctic Program"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "fish",
+    "Antarctica",
+    "blood"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-ocean__129",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Channichthyidae",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "People once hunted on land that is now the bottom of the North Sea. Fishing crews there often find bones and tools about 9,000 years old, left from a drowned land called Doggerland.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://education.nationalgeographic.org/resource/doggerland/",
+     "title": "Doggerland",
+     "publisher": "National Geographic Society"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "North Sea",
+    "Doggerland",
+    "Stone Age"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__130",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://education.nationalgeographic.org/resource/doggerland/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-7000",
+    "precision": "millennium",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Gulf Stream moves more water than all the rivers in the world put together. On average it flows at about four miles per hour, which is a brisk walking pace.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://oceanservice.noaa.gov/facts/gulfstreamspeed.html",
+     "title": "How fast is the Gulf Stream?",
+     "publisher": "NOAA National Ocean Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Gulf Stream",
+    "currents",
+    "rivers"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-ocean__131",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://oceanservice.noaa.gov/facts/gulfstreamspeed.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In 1991 scientists played sounds underwater near Heard Island, far to the southwest of Australia. The signals were picked up at Ascension Island in the Atlantic, about 5,700 miles away, after traveling for an hour and 44 minutes.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/SOFAR_channel",
+     "title": "SOFAR channel",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sound",
+    "Heard Island",
+    "experiments"
+   ],
+   "difficulty": "hard",
+   "id": "facts__the-ocean__132",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/SOFAR_channel",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1991",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "There are places in the open ocean with almost no rise and fall of the tide. The tides wheel around these still points like spokes around a hub, clockwise at some of them and counterclockwise at others.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Amphidromic_point",
+     "title": "Amphidromic point",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "tides",
+    "geography",
+    "open sea"
+   ],
+   "difficulty": "hard",
+   "id": "facts__the-ocean__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Amphidromic_point",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Sailors of the Marshall Islands made sea charts out of coconut palm ribs, with shells tied on for islands. The sticks showed how the islands bend the ocean swells, and navigators memorized the chart before a voyage instead of checking it at sea.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Marshall_Islands_stick_chart",
+     "title": "Marshall Islands stick chart",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "navigation",
+    "Marshall Islands",
+    "maps"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Marshall_Islands_stick_chart",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In 1893 the explorer Fridtjof Nansen felt his ship being held back in the Arctic as if by a mysterious force. The culprit is called dead water, and it happens when a ship wastes its power making waves hidden below the surface.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Dead_water",
+     "title": "Dead water",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Nansen",
+    "ships",
+    "Arctic"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__135",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Dead_water",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1893-08",
+    "precision": "month"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A river of extra salty water runs along the bottom of the Black Sea, complete with rapids and waterfalls. If it flowed on land, it would rank as the sixth largest river in the world by the amount of water it carries.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Black_Sea_undersea_river",
+     "title": "Black Sea undersea river",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Black Sea",
+    "rivers",
+    "salt"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__136",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Black_Sea_undersea_river",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "There is a kind of silk that comes from the sea. It was spun from the fine threads made by a big Mediterranean shellfish, and the oldest piece that still survives is a knitted hat from the 1300s.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Sea_silk",
+     "title": "Sea silk",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sea silk",
+    "textiles",
+    "shellfish"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__137",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://muschelseide.ch/en/historical-aspects/middle-ages/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1300",
+    "precision": "century"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Icicles can form under the sea. When very cold, salty water drains out of new sea ice and sinks, the seawater around it freezes into a hollow tube called a brinicle, and nobody filmed one forming until 2011.",
+   "topic": "the ocean",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Brinicle",
+     "title": "Brinicle",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ice",
+    "salt",
+    "brinicle"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-ocean__138",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Brinicle",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2011",
+    "precision": "year"
+   }
   }
  ]
 }

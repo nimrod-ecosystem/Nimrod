@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "General trivia (medium)",
- "description": "50 medium questions about a broad mix of everyday knowledge that fits none of the other categories. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "99 medium questions about a broad mix of everyday knowledge that fits none of the other categories. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -39,7 +39,7 @@
    "correct": "Fluorite",
    "difficulty": "medium",
    "category": "General",
-   "explain": "The Mohs reference minerals in order are talc, gypsum, calcite, fluorite, apatite, feldspar, quartz, topaz, corundum and diamond, so fluorite is 4.",
+   "explain": "The Mohs reference minerals in order are talc, gypsum, calcite, fluorite, apatite, feldspar, quartz, topaz, corundum, and diamond, so fluorite is 4.",
    "source": {
     "url": "https://www.gemsociety.org/article/select-gems-ordered-mohs-hardness/",
     "title": "The Mohs Hardness Scale And Chart For Select Gems"
@@ -75,7 +75,7 @@
    "correct": "Crystal",
    "difficulty": "medium",
    "category": "General",
-   "explain": "Traditional lists give crystal for the 15th year, with lace at 13, ivory at 14 and china at 20.",
+   "explain": "Traditional lists give crystal for the 15th year, with lace at 13, ivory at 14, and china at 20.",
    "source": {
     "url": "https://www.rosesarered.co.nz/wedding-anniversaries",
     "title": "Traditional Wedding Anniversary Gifts"
@@ -129,7 +129,7 @@
    "correct": "Sapphire",
    "difficulty": "medium",
    "category": "General",
-   "explain": "Sapphire is the standard birthstone for September; opal is October's, ruby is July's and emerald is May's.",
+   "explain": "Sapphire is the standard birthstone for September; opal is October's, ruby is July's, and emerald is May's.",
    "source": {
     "url": "https://geology.com/gemstones/birthstones/",
     "title": "Birthstones by Month: Chart and Photos"
@@ -237,7 +237,7 @@
    "correct": "800s",
    "difficulty": "medium",
    "category": "General",
-   "explain": "The ten main classes include 400 Language, 700 Arts & recreation, 800 Literature and 900 History & geography.",
+   "explain": "The ten main classes include 400 Language, 700 Arts & recreation, 800 Literature, and 900 History & geography.",
    "source": {
     "url": "https://www.oclc.org/content/dam/oclc/dewey/versions/print/intro.pdf",
     "title": "Introduction to the Dewey Decimal Classification (OCLC)"
@@ -410,14 +410,14 @@
    "question": "The ISO A-series of paper sizes is built on a base sheet, A0, with what area?",
    "answers": [
     "One square foot",
-    "Half a square metre",
-    "One square metre",
-    "Two square metres"
+    "Half a square meter",
+    "One square meter",
+    "Two square meters"
    ],
-   "correct": "One square metre",
+   "correct": "One square meter",
    "difficulty": "medium",
    "category": "General",
-   "explain": "A0 is defined as one square metre, and each smaller size in the series is exactly half the area of the previous one.",
+   "explain": "A0 is defined as one square meter, and each smaller size in the series is exactly half the area of the previous one.",
    "source": {
     "url": "https://www.engineeringtoolbox.com/drawings-paper-sheets-sizes-d_349.html",
     "title": "Paper Drafting Sizes - ISO 216 series A, B and C"
@@ -483,7 +483,7 @@
    "answers": [
     "Magic Cube",
     "Puzzle Block",
-    "Colour Cube",
+    "Color Cube",
     "Twist Box"
    ],
    "correct": "Magic Cube",
@@ -651,7 +651,7 @@
    "correct": "1900",
    "difficulty": "medium",
    "category": "General",
-   "explain": "Century years must be divisible by 400 to be leap years, so 1900 was not one, while 1600, 2000 and 2400 are.",
+   "explain": "Century years must be divisible by 400 to be leap years, so 1900 was not one, while 1600, 2000, and 2400 are.",
    "source": {
     "url": "https://aa.usno.navy.mil/faq/leap_years",
     "title": "Leap Years - U.S. Naval Observatory"
@@ -889,6 +889,907 @@
    "source": {
     "url": "https://study.com/academy/lesson/what-is-a-qwerty-keyboard-definition-layout-quiz.html",
     "title": "QWERTY Keyboard Meaning, History & Layout - Study.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to legend, the Frisbee got its name from a Connecticut company. What did that company make?",
+   "answers": [
+    "Bicycles",
+    "Straw hats",
+    "Pies",
+    "Gramophone records"
+   ],
+   "correct": "Pies",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Students at Yale and other New England universities threw the Frisbie company's empty pie tins to each other. A plastic flying disc followed in 1948.",
+   "source": {
+    "url": "https://www.museumofplay.org/toys/frisbee/",
+    "title": "Frisbee, The Strong National Museum of Play"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The inventors of Bubble Wrap were trying to make something quite different in 1957. What was it?",
+   "answers": [
+    "Textured wallpaper",
+    "A child's air mattress",
+    "A waterproof raincoat",
+    "Soundproof flooring"
+   ],
+   "correct": "Textured wallpaper",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Alfred Fielding and Marc Chavannes were after a three-dimensional plastic wallpaper. It failed, but they found that it made good packing material.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bubble_wrap",
+    "title": "Bubble wrap, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Slinky toy was invented by accident in 1943 by an engineer working on springs. What were his springs meant to do?",
+   "answers": [
+    "Cushion pilots during rough landings",
+    "Keep ship equipment steady at sea",
+    "Launch small targets for gunners",
+    "Make army beds more comfortable"
+   ],
+   "correct": "Keep ship equipment steady at sea",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Richard James knocked some samples off a shelf and saw them walk down instead of falling. His wife Betty found the name by searching the dictionary.",
+   "source": {
+    "url": "https://www.museumofplay.org/toys/slinky/",
+    "title": "Slinky, The Strong National Museum of Play"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For Nowruz, the Persian New Year, families set a table with seven special items. What do the seven have in common?",
+   "answers": [
+    "They are all the same color",
+    "They were all gifts from guests",
+    "They all come from one tree",
+    "They all start with the letter S"
+   ],
+   "correct": "They all start with the letter S",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The table is called the haft-sin, meaning the seven S's, after the Persian letter. One of the items is sabzeh, sprouts of wheat, barley, or lentils grown in a dish.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Haft-sin",
+    "title": "Haft-sin, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mary Anderson patented a windscreen wiper in 1903. What had she been riding in when the idea came to her?",
+   "answers": [
+    "A horse-drawn sleigh in Chicago",
+    "A streetcar in New York",
+    "A steam train in Colorado",
+    "A motor taxi in Boston"
+   ],
+   "correct": "A streetcar in New York",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "On a snowy day she saw that drivers had to open their windows or stop and get out to clear the glass. Her wiper was worked by a lever from inside.",
+   "source": {
+    "url": "https://www.invent.org/inductees/mary-anderson",
+    "title": "Mary Anderson, National Inventors Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Pacific island of Yap used giant stone discs as money. According to island tradition, what happened when one sank to the bottom of the sea?",
+   "answers": [
+    "It still counted as good money",
+    "The crew had to carve another",
+    "Its value was shared by everyone",
+    "The island gave up using stones"
+   ],
+   "correct": "It still counted as good money",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Ownership rested on what everyone agreed, not on holding the stone, so a sunken one could still be traded. Most discs were carved from limestone on Palau, about 400 kilometers away.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rai_stones",
+    "title": "Rai stones, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Trans-Siberian Railway starts in Moscow. In which city does it end?",
+   "answers": [
+    "Vladivostok",
+    "Murmansk",
+    "Irkutsk",
+    "Yakutsk"
+   ],
+   "correct": "Vladivostok",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The line runs for more than 9,000 kilometers to the Russian Far East. Building it took from 1891 to 1916.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Trans-Siberian_Railway",
+    "title": "Trans-Siberian Railway, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tin cans were in use for decades before anyone patented a can opener. What did the instructions on early cans tell people to use?",
+   "answers": [
+    "A saw and a pair of pliers",
+    "A hot poker from the fire",
+    "A heavy stone and a nail",
+    "A chisel and a hammer"
+   ],
+   "correct": "A chisel and a hammer",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Early cans were so sturdy that they could weigh more than the food inside. The first can openers were patented in the 1850s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Can_opener",
+    "title": "Can opener, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Venice's gondolas were once many different colors. Why did they all become black?",
+   "answers": [
+    "Black paint kept out woodworm",
+    "A law against showy luxury required it",
+    "The city was mourning a dead ruler",
+    "Colored paint was taxed too heavily"
+   ],
+   "correct": "A law against showy luxury required it",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Rules of this kind, called sumptuary laws, limited extravagant display. Gondolas are still painted black today by custom.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gondola",
+    "title": "Gondola, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1873 Levi Strauss and Jacob Davis patented the idea of putting metal rivets on work trousers. Which part were the rivets meant to strengthen?",
+   "answers": [
+    "The pockets",
+    "The knees",
+    "The hems",
+    "The belt loops"
+   ],
+   "correct": "The pockets",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The patent was for an improvement in fastening pocket openings. The riveted trousers later became known as blue jeans.",
+   "source": {
+    "url": "https://www.levistrauss.com/levis-history/",
+    "title": "Levi's History, Levi Strauss & Co."
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The first euro banknotes had bridges printed on their backs. What was unusual about those bridges?",
+   "answers": [
+    "They had all been demolished",
+    "They all crossed the same river",
+    "None of them was a real bridge",
+    "Each one joined two countries"
+   ],
+   "correct": "None of them was a real bridge",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The designer first drew actual bridges, but they were changed to made-up ones showing different building styles. In 2011 a Dutch town began building concrete copies of all seven.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Euro_banknotes",
+    "title": "Euro banknotes, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1854 Elisha Otis stood on a raised lift platform at a New York exhibition to prove his safety brake worked. What did he then have done?",
+   "answers": [
+    "The platform was set on fire",
+    "The hoisting cable was cut",
+    "An elephant was led aboard",
+    "The engine was run backwards"
+   ],
+   "correct": "The hoisting cable was cut",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The cable was cut with an axe and the platform held fast. Otis did not invent the lift itself, but his brake helped make skyscrapers practical.",
+   "source": {
+    "url": "https://www.invent.org/inductees/elisha-graves-otis",
+    "title": "Elisha Graves Otis, National Inventors Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which African country's flag shows a rifle crossed with a hoe on top of an open book?",
+   "answers": [
+    "Zambia",
+    "Botswana",
+    "Senegal",
+    "Mozambique"
+   ],
+   "correct": "Mozambique",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The design was adopted in 1983 and recalls the country's war of independence. There have been calls to take the rifle off.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_of_Mozambique",
+    "title": "Flag of Mozambique, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which architect designed the Sydney Opera House?",
+   "answers": [
+    "Alvar Aalto",
+    "Jørn Utzon",
+    "Louis Kahn",
+    "Eero Saarinen"
+   ],
+   "correct": "Jørn Utzon",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Utzon was Danish, and he realized the roof shapes could all be taken from the surface of a sphere. The building opened in 1973.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.sydneyoperahouse.com/our-story",
+    "title": "Our Story, Sydney Opera House"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these has been called the most widely and longest used currency in history?",
+   "answers": [
+    "Cowrie shells",
+    "Salt blocks",
+    "Cocoa beans",
+    "Silver rings"
+   ],
+   "correct": "Cowrie shells",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Cowries come from the shallow waters of the Pacific and Indian Oceans and were first used as money in China. Parts of Africa still used them in the twentieth century.",
+   "source": {
+    "url": "https://www.pbs.org/wgbh/nova/moolah/history.html",
+    "title": "The History of Money, NOVA, PBS"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Anzac Day is held on 25 April in Australia and New Zealand. What happened on that date in 1915?",
+   "answers": [
+    "The two countries declared war",
+    "A ceasefire began in France",
+    "Their troops landed at Gallipoli",
+    "Their first soldiers came home"
+   ],
+   "correct": "Their troops landed at Gallipoli",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The landing was meant to help knock Ottoman Turkey out of the war, but it became an eight month stalemate. The day became one of remembrance.",
+   "source": {
+    "url": "https://www.awm.gov.au/commemoration/anzac-day/traditions",
+    "title": "Anzac Day Traditions, Australian War Memorial"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which car maker perfected the modern three-point seat belt in 1959 and then let everyone else use the patent for free?",
+   "answers": [
+    "Mercedes-Benz",
+    "Volvo",
+    "Citroën",
+    "Ford"
+   ],
+   "correct": "Volvo",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The belt was the work of Volvo engineer Nils Bohlin. It has been credited with saving at least a million lives.",
+   "source": {
+    "url": "https://www.volvogroup.com/en/about-us/heritage/three-point-safety-belt.html",
+    "title": "The three-point safety belt, Volvo Group"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Long before they were a fashion for women, high heels were worn by Persian soldiers. What did the heels help them do?",
+   "answers": [
+    "March through deep desert sand",
+    "Look taller than their enemies",
+    "Climb the walls of a fortress",
+    "Shoot arrows from horseback"
+   ],
+   "correct": "Shoot arrows from horseback",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The heels kept a rider's feet in the stirrups while he stood up to shoot. In Europe in the early 1600s, high heels were a sign of manliness and high rank.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/High-heeled_shoe",
+    "title": "High-heeled shoe, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was the picture on the first jigsaw puzzle, made in England around 1760?",
+   "answers": [
+    "A map",
+    "A royal portrait",
+    "A sailing ship",
+    "A Bible scene"
+   ],
+   "correct": "A map",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "John Spilsbury was a mapmaker who glued a map to a board and cut around the borders. Puzzles were then made to teach geography and history.",
+   "source": {
+    "url": "https://www.museumofplay.org/toys/jigsaw-puzzle/",
+    "title": "Jigsaw Puzzle, The Strong National Museum of Play"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Turkey, what are the grounds left in an empty coffee cup often used for?",
+   "answers": [
+    "Dyeing wool",
+    "Telling fortunes",
+    "Polishing copper",
+    "Blessing a house"
+   ],
+   "correct": "Telling fortunes",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "UNESCO lists Turkish coffee culture as part of the world's living heritage. The coffee also has a leading role at engagement ceremonies and holidays.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/turkish-coffee-culture-and-tradition-00645",
+    "title": "Turkish coffee culture and tradition, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which town on the Neretva River is named after the keepers of its Old Bridge, which was destroyed in the 1990s and later rebuilt?",
+   "answers": [
+    "Dubrovnik",
+    "Sarajevo",
+    "Mostar",
+    "Skopje"
+   ],
+   "correct": "Mostar",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The keepers were called mostari, and the bridge is known locally as Stari Most. The Ottoman bridge dated from the sixteenth century, and its replacement opened in 2004.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Stari_Most",
+    "title": "Stari Most, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Inca used bundles of colored, knotted cords called quipus. What were they for?",
+   "answers": [
+    "Catching fish in lakes",
+    "Keeping records and numbers",
+    "Measuring plots of land",
+    "Decorating royal horses"
+   ],
+   "correct": "Keeping records and numbers",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The knots stored numbers in a decimal system, and one quipu could have thousands of cords. Spanish officials later relied on them to settle disputes over tribute.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Quipu",
+    "title": "Quipu, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Japan, colorful windsocks are flown in the weeks around Children's Day on 5 May. Which creature are they shaped like?",
+   "answers": [
+    "Crane",
+    "Dragon",
+    "Butterfly",
+    "Carp"
+   ],
+   "correct": "Carp",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "They are called koinobori, which means carp streamers. They are flown in the hope that children will grow up healthy and strong.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Koinobori",
+    "title": "Koinobori, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Sweden, a girl playing Saint Lucy wears a crown of candles. According to legend, why did Lucy wear candles on her head?",
+   "answers": [
+    "To keep her hands free",
+    "To signal ships at sea",
+    "To frighten away wolves",
+    "To show she was a queen"
+   ],
+   "correct": "To keep her hands free",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "She is said to have been carrying supplies to Christians hiding in the dark catacombs. Her feast day is 13 December.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Saint_Lucy%27s_Day",
+    "title": "Saint Lucy's Day, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did sailors in the Middle Ages prefer the hourglass to the water clock?",
+   "answers": [
+    "It could be read in the dark",
+    "It ran for a whole day at once",
+    "The ship's motion did not upset it",
+    "It was far lighter to carry aboard"
+   ],
+   "correct": "The ship's motion did not upset it",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Sand also coped better with changes in temperature, which could cause condensation inside a water clock. Ships' logbooks mention sandglasses from the fourteenth century.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hourglass",
+    "title": "Hourglass, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The haenyeo of South Korea's Jeju Island are women, some in their eighties, known for which work?",
+   "answers": [
+    "Weaving silk by hand",
+    "Diving for shellfish",
+    "Keeping mountain bees",
+    "Carving volcanic stone"
+   ],
+   "correct": "Diving for shellfish",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "They dive about 10 meters down for catches such as abalone and sea urchins, without oxygen masks. They hold their breath for about a minute each time.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/culture-of-jeju-haenyeo-women-divers-01068",
+    "title": "Culture of Jeju Haenyeo (women divers), UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Every year, families in the Andes of Peru rebuild the Q'eswachaka bridge over a river gorge. What do they make it from?",
+   "answers": [
+    "Twisted straw ropes",
+    "Woven llama wool",
+    "Carved stone blocks",
+    "Split bamboo poles"
+   ],
+   "correct": "Twisted straw ropes",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The bridge crosses the Apurimac River and is made with traditional Inca techniques. The yearly renewal takes only three days.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/knowledge-skills-and-rituals-related-to-the-annual-renewal-of-the-q-eswachaka-bridge-00594",
+    "title": "Annual renewal of the Q'eswachaka bridge, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Mexico's ceremony of the Voladores, or \"flying men,\" how do the performers come down from the top of a tall pole?",
+   "answers": [
+    "Sliding down a long silk banner",
+    "Leaping into a net of flowers",
+    "Gliding on wings made of feathers",
+    "Spinning around it on long ropes"
+   ],
+   "correct": "Spinning around it on long ropes",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Four men launch themselves off a platform at the top while a fifth plays music. The dance expresses respect for the natural and spiritual worlds.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/ritual-ceremony-of-the-voladores-00175",
+    "title": "Ritual ceremony of the Voladores, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Falconry later became a pastime, but what was the original reason people trained birds of prey?",
+   "answers": [
+    "To carry messages",
+    "To get food",
+    "To guard livestock",
+    "To predict weather"
+   ],
+   "correct": "To get food",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Today it is also a social pastime and a way of connecting with nature. Besides falcons, people sometimes fly eagles, hawks, and buzzards.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/falconry-a-living-human-heritage-01708",
+    "title": "Falconry, a living human heritage, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Romania and Bulgaria, people put on a red and white thread on March 1. By custom, what tells them it is time to take it off?",
+   "answers": [
+    "The first clap of spring thunder",
+    "The next full moon in the sky",
+    "The first blossom, swallow, or stork",
+    "The melting of the last snow"
+   ],
+   "correct": "The first blossom, swallow, or stork",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The thread is worn until the wearer sees one of these signs of spring. The custom is also shared by Moldova and North Macedonia.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/cultural-practices-associated-to-the-1st-of-march-01287",
+    "title": "Cultural practices associated to the 1st of March, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Catalonia, teams stand on one another's shoulders to build human towers called castells. Who climbs to the very top?",
+   "answers": [
+    "The team captain",
+    "The oldest member",
+    "The town's mayor",
+    "A young child"
+   ],
+   "correct": "A young child",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The upper levels are made up of young children, held up by heavier people below. A tower usually has between six and ten levels.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/human-towers-00364",
+    "title": "Human towers, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At the Kırkpınar festival, wrestlers in thick leather pants are coated in oil before they compete for a golden belt. Which country hosts the festival?",
+   "answers": [
+    "Turkey",
+    "Mongolia",
+    "Hungary",
+    "Senegal"
+   ],
+   "correct": "Turkey",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The festival takes place in the city of Edirne. The leather pants are called kıspet, and the winner earns the title of Chief Pehlivan.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/kirkpinar-oil-wrestling-festival-00386",
+    "title": "Kırkpınar oil wrestling festival, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the South Pacific nation of Vanuatu, there is a traditional art of drawing with one finger in a single continuous line. What is the drawing made on?",
+   "answers": [
+    "Wet tree bark",
+    "The bare ground",
+    "A woven sail",
+    "A dried leaf"
+   ],
+   "correct": "The bare ground",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The patterns are traced in sand, volcanic ash, or clay. They helped people from some 80 different language groups communicate.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/vanuatu-sand-drawings-00073",
+    "title": "Vanuatu sand drawings, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The peace symbol, a circle with lines inside, was designed in 1958. Its lines combine two letters from which system?",
+   "answers": [
+    "Greek alphabet",
+    "Morse code",
+    "Flag semaphore",
+    "Viking runes"
+   ],
+   "correct": "Flag semaphore",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Designer Gerald Holtom combined the signals for N and D, standing for nuclear disarmament. The symbol was deliberately never copyrighted.",
+   "source": {
+    "url": "https://cnduk.org/the-symbol/",
+    "title": "The symbol, Campaign for Nuclear Disarmament"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At Hogmanay, the Scottish New Year, which visitor is said to bring the best luck by being first through the door after midnight?",
+   "answers": [
+    "A red-haired woman",
+    "A newly married couple",
+    "A barefoot child",
+    "A dark-haired man"
+   ],
+   "correct": "A dark-haired man",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The preference is said to go back to Viking days, when a big blond stranger at the door meant trouble. Traditional gifts include coal, shortbread, and whisky.",
+   "source": {
+    "url": "https://www.historic-uk.com/HistoryUK/HistoryofScotland/The-History-of-Hogmanay/",
+    "title": "The History of Hogmanay, Historic UK"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The barber's pole recalls the days when barbers also drew blood as a medical treatment. What is the pole itself said to stand for?",
+   "answers": [
+    "A stick the patient squeezed",
+    "A candle that lit the shop",
+    "A roll of clean linen cloth",
+    "A razor with its blade shut"
+   ],
+   "correct": "A stick the patient squeezed",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Squeezing the stick made the patient's veins stand out. The red stripes represent blood, and the white ones represent bandages.",
+   "source": {
+    "url": "https://www.history.com/news/why-are-barber-poles-red-white-and-blue",
+    "title": "Why are barber poles red, white and blue?, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was worrying American inventor Walter Hunt when he came up with the modern safety pin?",
+   "answers": [
+    "A torn wedding dress",
+    "A small unpaid debt",
+    "A baby's loose diaper",
+    "A rival's new patent"
+   ],
+   "correct": "A small unpaid debt",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Hunt owed $15, and he sold the rights to his pin to pay it off. He also built an early sewing machine but never patented it.",
+   "source": {
+    "url": "https://www.invent.org/inductees/walter-hunt",
+    "title": "Walter Hunt, National Inventors Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1783, a hot-air balloon carried three animals into the sky above the Palace of Versailles. Which of these was not aboard?",
+   "answers": [
+    "A sheep",
+    "A duck",
+    "A pig",
+    "A rooster"
+   ],
+   "correct": "A pig",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The sheep, duck, and rooster flew for about eight minutes and landed alive. King Louis XVI gave them a home in his menagerie.",
+   "source": {
+    "url": "https://en.chateauversailles.fr/discover/history/key-dates/first-hot-air-balloon-flight",
+    "title": "First hot air balloon flight, Palace of Versailles"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What sight in San Francisco is said to have given Andrew Hallidie the idea for the city's cable cars?",
+   "answers": [
+    "Miners riding in ore buckets",
+    "Children sledding down a street",
+    "Sailors hauling up an anchor",
+    "Horses struggling on a wet hill"
+   ],
+   "correct": "Horses struggling on a wet hill",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "In 1869 he saw a team slipping on wet cobblestones as it pulled a streetcar up Jackson Street. His first cable car was tested on Clay Street in 1873.",
+   "source": {
+    "url": "https://www.cablecarmuseum.org/heritage.html",
+    "title": "Heritage, San Francisco Cable Car Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Open every doll in a traditional set of Russian nesting dolls and you reach one that does not open. Whom does it usually show?",
+   "answers": [
+    "A baby",
+    "A grandmother",
+    "A soldier",
+    "A bride"
+   ],
+   "correct": "A baby",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The smallest doll is typically turned from a single piece of wood. The first Russian set was made in the 1890s and had eight dolls.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Matryoshka_doll",
+    "title": "Matryoshka doll, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is unusual about the national flag of Paraguay?",
+   "answers": [
+    "It is perfectly square in shape",
+    "Its two sides are different",
+    "It contains only one color",
+    "It is flown upside down in May"
+   ],
+   "correct": "Its two sides are different",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "One side shows a yellow star inside a wreath. The other shows a lion and a red cap with the motto \"Peace and Justice\" in Spanish.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_of_Paraguay",
+    "title": "Flag of Paraguay, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The bowler hat became a badge of London businessmen, but whose heads was it first designed to protect in 1849?",
+   "answers": [
+    "Coal miners",
+    "Railway porters",
+    "Gamekeepers",
+    "Bricklayers"
+   ],
+   "correct": "Gamekeepers",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The hard, low hat was meant to guard riders against low branches. The customer is said to have stamped on it twice to test its strength before paying.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bowler_hat",
+    "title": "Bowler hat, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Guatemala's money, the quetzal, is named after what?",
+   "answers": [
+    "A volcano",
+    "A Maya king",
+    "A battle",
+    "A bird"
+   ],
+   "correct": "A bird",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The quetzal is the national bird and also appears on Guatemala's flag. The ancient Maya used its tail feathers as currency.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Guatemalan_quetzal",
+    "title": "Guatemalan quetzal, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The colorful jeepneys that carry passengers around the Philippines were first made from what?",
+   "answers": [
+    "Leftover American army jeeps",
+    "Retired London double-deckers",
+    "Old Spanish horse carriages",
+    "Surplus Japanese fire trucks"
+   ],
+   "correct": "Leftover American army jeeps",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The jeeps were left behind after World War II. The name blends \"jeep\" with \"jitney,\" a slang word from before the war.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jeepney",
+    "title": "Jeepney, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Japanese \"lucky cat\" figure in shop windows holds up one paw. What is the cat actually doing?",
+   "answers": [
+    "Waving goodbye",
+    "Beckoning people in",
+    "Swearing an oath",
+    "Catching a coin"
+   ],
+   "correct": "Beckoning people in",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "In Japan, people beckon with the palm facing down, which visitors can mistake for a wave. A raised left paw is said to bring in customers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Maneki-neko",
+    "title": "Maneki-neko, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The recycling symbol, with its three arrows chasing each other, is based on which mathematical curiosity?",
+   "answers": [
+    "The golden spiral",
+    "The magic square",
+    "The Möbius loop",
+    "The Klein bottle"
+   ],
+   "correct": "The Möbius loop",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Gary Anderson, a 23-year-old college student, designed it for a nationwide contest. More than 500 designs were entered.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Recycling_symbol",
+    "title": "Recycling symbol, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The brightly painted wooden Dala horse, once a simple children's toy, is a symbol of which country?",
+   "answers": [
+    "Poland",
+    "Switzerland",
+    "Estonia",
+    "Sweden"
+   ],
+   "correct": "Sweden",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "It takes its name from the province of Dalarna and is still carved by hand from pine. North America got to know it at the 1939 World's Fair in New York.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dala_horse",
+    "title": "Dala horse, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The reflectors called cat's eyes, set into British roads, can clean themselves. What does the cleaning?",
+   "answers": [
+    "A built-in rubber wiper",
+    "A tiny spinning brush",
+    "A puff of trapped air",
+    "A small heating wire"
+   ],
+   "correct": "A built-in rubber wiper",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The fixed wiper cleans the reflectors as they sink below the road surface, and rainwater held in the base helps. Percy Shaw of Halifax, England, invented them.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cat%27s_eye_(road)",
+    "title": "Cat's eye (road), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Many gold and silver coins were made with tiny ridges around the edge. Which dishonest trick did the ridges discourage?",
+   "answers": [
+    "Painting copper to look gold",
+    "Shaving metal off the edge",
+    "Hiding coins inside others",
+    "Changing the date on a coin"
+   ],
+   "correct": "Shaving metal off the edge",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "This trick was called clipping, and a ridged edge made it harder to get away with. Ridges also help people with poor sight tell coins apart by touch.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Reeding",
+    "title": "Reeding, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Panama hat does not come from Panama. In which country did it originate?",
+   "answers": [
+    "Cuba",
+    "Colombia",
+    "Ecuador",
+    "Costa Rica"
+   ],
+   "correct": "Ecuador",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The hats were shipped through Panama on their way overseas, and gold rush travelers bought them there. The name of the selling place stuck.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Panama_hat",
+    "title": "Panama hat, Wikipedia"
    },
    "ai_written": true
   }

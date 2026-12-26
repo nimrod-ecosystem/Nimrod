@@ -325,7 +325,7 @@ function dashboardFactory(ctx) {
       // getters for the child, so a child mounted before a value arrives still sees it. 2026-09-30.
       const instance = mountModule(def.type, extendCtx(ctx, {
         ...childMakes, mount: host, bus: rootBus, state, events,
-        profileId: viewId, instanceId: def.id,
+        profileId: viewId, instanceId: def.id, ...(def.thing ? { thing: def.thing } : {}),      // (room_things.js)
         // Row 2.38: a dashboard among the children is one level deeper, and finds the unscoped makers.
         // (A host's own unscoped makers win -- the kiosk's `childCtx` hands them -- because a host's
         // `makeState` may itself be bound to one screen; without one, this dashboard's own.)

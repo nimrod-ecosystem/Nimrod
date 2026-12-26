@@ -34,9 +34,12 @@ export const UNLOCKABLES = Object.freeze({
     earn: { game: 'party_board', count: 'games', need: 1, how: 'finish one game of Brick Road' } }),
   'furniture:brickStar': item({ label: 'Brick star', line: 'party', what: 'for a room',
     earn: { game: 'party_board', count: 'stars', need: 10, how: 'win ten stars in Brick Road' } }),
+  // Brick Adventure. Any ending: they are all good ones.
+  'furniture:hillBell': item({ label: 'Hill bell', line: 'adventure', what: 'for a room',
+    earn: { game: 'brick_adventure', count: 'endings', need: 1, how: 'reach an ending in Brick Adventure' } }),
 });
 /** Whose line an item is in: a character who said yes to having one (proposal_characters_20261224.md), or a game of its own. */
-export const LINES = Object.freeze({ relay: 'Relay', party: 'Brick Road' });
+export const LINES = Object.freeze({ relay: 'Relay', party: 'Brick Road', adventure: 'Brick Adventure' });
 
 export const unlockableOf = (key) => (Object.prototype.hasOwnProperty.call(UNLOCKABLES, key) ? UNLOCKABLES[key] : null);
 export const unlockableKeys = () => Object.keys(UNLOCKABLES);

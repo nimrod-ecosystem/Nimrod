@@ -40,7 +40,8 @@ import { dataHub, emptyWords, tableWords, uncheckedWords } from '../data_hub.js'
 import { numWords, rangeWord } from '../data_table.js';
 
 export const TL_TYPE = 'timeline';
-export const TL_SHOW = Object.freeze(['all', 'fact', 'quote', 'word']);
+// A verse only when chosen here, as in Did you know: never in "Facts, quotes and words" (row 2.714).
+export const TL_SHOW = Object.freeze(['all', 'fact', 'quote', 'word', 'verse']);
 export const TL_SCALES = Object.freeze(['auto', 'even', 'recent']);
 export const TL_AUTO_LOG_YEARS = 10000;
 export const TL_ZOOM_MAX = 40;
@@ -59,7 +60,7 @@ export const TL_SETTINGS = [
       { value: 'data', label: 'The data chosen in a Data manager panel' }, { value: 'both', label: 'Both, on one line' }] },
   { key: 'show', label: 'Show only these', kind: 'choice', default: 'all', level: 'essential',
     options: [{ value: 'all', label: 'Facts, quotes and words' }, { value: 'fact', label: 'Facts' },
-      { value: 'quote', label: 'Quotes' }, { value: 'word', label: 'Words' }] },
+      { value: 'quote', label: 'Quotes' }, { value: 'word', label: 'Words' }, { value: 'verse', label: 'Bible verses that have a date' }] },
   { key: 'timeline', label: 'Only this part of history', kind: 'text', default: '', level: 'standard', maxLength: 80,
     placeholder: 'renaissance', note: 'A part of history the items name, like renaissance. Empty: everything.' },
   { key: 'topics', label: 'Which topics', kind: 'text', default: '', level: 'standard', maxLength: 200,

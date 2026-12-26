@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Words trivia (medium)",
- "description": "50 medium questions about word meanings, origins, spelling, idioms, grammar. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "97 medium questions about word meanings, origins, spelling, idioms, grammar. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -142,7 +142,7 @@
    "answers": [
     "A cloak with a built-in hood",
     "A suitcase hinged in two halves",
-    "A hat box for travellers",
+    "A hat box for travelers",
     "A small coach for two"
    ],
    "correct": "A suitcase hinged in two halves",
@@ -885,7 +885,7 @@
    "ai_written": true
   },
   {
-   "question": "Many animal collective nouns trace back to which 1486 English book on hawking, hunting and heraldry?",
+   "question": "Many animal collective nouns trace back to which 1486 English book on hawking, hunting, and heraldry?",
    "answers": [
     "The Canterbury Tales",
     "The Boke of Curtesye",
@@ -917,6 +917,854 @@
    "source": {
     "url": "https://www.loc.gov/everyday-mysteries/meteorology-climatology/item/what-is-the-origin-of-the-phrase-its-raining-cats-and-dogs/",
     "title": "What is the origin of the phrase \"it's raining cats and dogs?\" - Library of Congress"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A German who says 'I only understand train station' is telling you what?",
+   "answers": [
+    "They have no idea what you mean",
+    "They are running late for something",
+    "They would rather be traveling",
+    "They have heard this story before"
+   ],
+   "correct": "They have no idea what you mean",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The German is 'Ich verstehe nur Bahnhof'. English speakers might say 'It's all Greek to me'.",
+   "source": {
+    "url": "https://www.ted.com/blog/40-idioms-that-cant-be-translated-literally/",
+    "title": "40 brilliant idioms that simply can't be translated literally (TED Blog)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Swedish, what has someone done if they 'slid in on a shrimp sandwich'?",
+   "answers": [
+    "Got somewhere without working for it",
+    "Arrived at a party without an invitation",
+    "Made an embarrassing mistake in public",
+    "Spent far more money than they had"
+   ],
+   "correct": "Got somewhere without working for it",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The Swedish is 'Att glida in på en räkmacka'. It describes a person who reached their position without having to work for it.",
+   "source": {
+    "url": "https://www.ted.com/blog/40-idioms-that-cant-be-translated-literally/",
+    "title": "40 brilliant idioms that simply can't be translated literally (TED Blog)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "If a Polish friend asks 'Did an elephant stomp on your ear?', what are they saying you are bad at?",
+   "answers": [
+    "Music",
+    "Cooking",
+    "Dancing",
+    "Arithmetic"
+   ],
+   "correct": "Music",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The phrase is said to someone who has no ear for music. In Polish it is 'Słoń nastąpił ci na ucho?'",
+   "source": {
+    "url": "https://www.ted.com/blog/40-idioms-that-cant-be-translated-literally/",
+    "title": "40 brilliant idioms that simply can't be translated literally (TED Blog)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On La Gomera in the Canary Islands, people can speak Spanish in an unusual way called Silbo Gomero. How is it done?",
+   "answers": [
+    "By whistling",
+    "By drumming",
+    "By clapping",
+    "By humming"
+   ],
+   "correct": "By whistling",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Two different whistles stand for the five Spanish vowels, and four more stand for the consonants. It has been taught in the island's schools since 1999.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/whistled-language-of-the-island-of-la-gomera-canary-islands-the-silbo-gomero-00172",
+    "title": "Whistled language of the island of La Gomera, the Silbo Gomero (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The phrase 'steal my thunder' goes back to an angry man in London in 1709. What was his line of work?",
+   "answers": [
+    "Playwright",
+    "Preacher",
+    "Politician",
+    "Gunsmith"
+   ],
+   "correct": "Playwright",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "John Dennis devised a new way to make the sound of thunder for his play. The play failed, but the same method was soon used in a production of Macbeth.",
+   "source": {
+    "url": "https://www.phrases.org.uk/meanings/steal-ones-thunder.html",
+    "title": "Steal one's thunder (The Phrase Finder)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The British Riot Act really was read aloud to unruly crowds. Once it had been read, how long did they have to leave?",
+   "answers": [
+    "One hour",
+    "Five minutes",
+    "Until sunset",
+    "A full day"
+   ],
+   "correct": "One hour",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The Act took effect in 1715 and applied to groups of twelve or more. Today 'reading the riot act' just means giving someone a stern warning.",
+   "source": {
+    "url": "https://www.phrases.org.uk/meanings/read-the-riot-act.html",
+    "title": "Read the riot act (The Phrase Finder)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Solomana Kante invented the N'Ko alphabet in 1949. On which continent was he born?",
+   "answers": [
+    "Africa",
+    "Asia",
+    "South America",
+    "Europe"
+   ],
+   "correct": "Africa",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Kante was born in Kankan, in what is now Guinea. He made N'Ko for the Manding language.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Solomana_Kante",
+    "title": "Solomana Kante (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Maltese is written in the Latin alphabet and is full of Italian words. Which language did it grow out of?",
+   "answers": [
+    "Arabic",
+    "Greek",
+    "Turkish",
+    "Spanish"
+   ],
+   "correct": "Arabic",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "It comes from a kind of Arabic once spoken in Sicily and Malta. That form died out in Sicily around 1300 but lived on in Malta.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/maltese.htm",
+    "title": "Maltese (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which European language is called 'euskara' by the people who speak it?",
+   "answers": [
+    "Basque",
+    "Welsh",
+    "Finnish",
+    "Albanian"
+   ],
+   "correct": "Basque",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Basque is spoken in parts of northern Spain and southwest France. It has no known relatives among the world's languages.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/basque.htm",
+    "title": "Basque (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bluetooth wireless technology is named after a Viking age king. Why did his name seem to fit?",
+   "answers": [
+    "He had united Scandinavia",
+    "He had sent secret messages",
+    "He had built many roads",
+    "He had explored distant seas"
+   ],
+   "correct": "He had united Scandinavia",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "King Harald Gormsson brought Denmark and Norway together in 958. The engineers hoped to unite the computer and mobile phone industries in the same way.",
+   "source": {
+    "url": "https://www.bluetooth.com/about-us/bluetooth-origin/",
+    "title": "Origin of the Bluetooth name (Bluetooth SIG)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Bluetooth logo is made by joining two letters from which old kind of writing?",
+   "answers": [
+    "Runes",
+    "Hieroglyphs",
+    "Cuneiform",
+    "Ogham"
+   ],
+   "correct": "Runes",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The two runes are Hagall and Bjarkan, the initials of King Harald Bluetooth.",
+   "source": {
+    "url": "https://www.bluetooth.com/about-us/bluetooth-origin/",
+    "title": "Origin of the Bluetooth name (Bluetooth SIG)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Japanese word 'tsunami' is made of two parts. The second means 'wave'. What does the first mean?",
+   "answers": [
+    "Harbor",
+    "Giant",
+    "Earthquake",
+    "Night"
+   ],
+   "correct": "Harbor",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The two Japanese characters are 'tsu', meaning harbor, and 'nami', meaning wave.",
+   "source": {
+    "url": "https://tsunami.gov/?page=tsunamiFAQ",
+    "title": "Tsunami Frequently Asked Questions (U.S. Tsunami Warning System)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What were the shapes of the consonants in the Korean alphabet based on?",
+   "answers": [
+    "The shape of the mouth",
+    "The tracks of birds",
+    "The patterns of stars",
+    "The branches of trees"
+   ],
+   "correct": "The shape of the mouth",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Each basic shape reflects the form the mouth takes when that sound is made.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/korean.htm",
+    "title": "Korean (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1928 Atatürk ordered that Turkish be written in the Latin alphabet. Which script did it replace?",
+   "answers": [
+    "Arabic",
+    "Greek",
+    "Cyrillic",
+    "Armenian"
+   ],
+   "correct": "Arabic",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Turkish had been written in an adapted form of the Perso-Arabic script, known as the Ottoman Turkish script.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/turkish.htm",
+    "title": "Turkish (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Rongorongo is a mysterious set of carved signs that nobody has managed to read. On which island was it found?",
+   "answers": [
+    "Easter Island",
+    "Madagascar",
+    "Tasmania",
+    "Greenland"
+   ],
+   "correct": "Easter Island",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "A visitor named Eugène Eyraud first reported it in the 1860s. The lines run in alternate directions, left to right and then right to left.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/rongorongo.htm",
+    "title": "Rongorongo (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'muscle' comes from the Latin for which little animal?",
+   "answers": [
+    "Mouse",
+    "Frog",
+    "Snail",
+    "Mole"
+   ],
+   "correct": "Mouse",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The Latin 'musculus' means 'little mouse'. Some muscles were thought to look like mice.",
+   "source": {
+    "url": "https://en.wiktionary.org/wiki/muscle",
+    "title": "muscle (Wiktionary)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'silhouette' comes from the surname of an unpopular Frenchman of the 1750s. What was his job?",
+   "answers": [
+    "Finance minister",
+    "Court painter",
+    "Royal tailor",
+    "Prison governor"
+   ],
+   "correct": "Finance minister",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Étienne de Silhouette's harsh savings made his name a byword for anything done cheaply. Cut paper outlines were a cheap way to have a portrait made.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Silhouette",
+    "title": "Silhouette (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'coach', for a carriage, probably comes from the name of a small place called Kocs. Which country is it in?",
+   "answers": [
+    "Hungary",
+    "Belgium",
+    "Portugal",
+    "Denmark"
+   ],
+   "correct": "Hungary",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The Hungarian word 'kocsi' means 'of Kocs'.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Coach_(carriage)",
+    "title": "Coach (carriage) (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which snake's English name used to start with the letter N, until people misheard where the word began?",
+   "answers": [
+    "Adder",
+    "Viper",
+    "Python",
+    "Cobra"
+   ],
+   "correct": "Adder",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "In Middle English it was 'a naddre', which people took to be 'an addre'. The word 'apron' lost its N in the same way.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rebracketing",
+    "title": "Rebracketing (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In everyday Hebrew, the 'at' sign in an email address is named after which rolled up food?",
+   "answers": [
+    "Strudel",
+    "Pancake",
+    "Pretzel",
+    "Cinnamon bun"
+   ],
+   "correct": "Strudel",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Other languages see other things in the curly sign. Italians call it a snail, and the Dutch call it a monkey's tail.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/At_sign",
+    "title": "At sign (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which explorer brought the word 'taboo' into English after hearing it in Tonga in 1777?",
+   "answers": [
+    "James Cook",
+    "Abel Tasman",
+    "Francis Drake",
+    "Ferdinand Magellan"
+   ],
+   "correct": "James Cook",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "He had invited some Tongan nobles to dine aboard his ship. He wrote that the word meant that a thing is forbidden.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Taboo",
+    "title": "Taboo (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Advertisers love a good slogan. What did the Scottish Gaelic phrase behind the word 'slogan' mean?",
+   "answers": [
+    "Battle cry",
+    "Market song",
+    "Family motto",
+    "Church bell"
+   ],
+   "correct": "Battle cry",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The Gaelic is 'sluagh-ghairm'. The words 'clan', 'glen' and 'bog' also came into English from Gaelic.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/List_of_English_words_of_Scottish_Gaelic_origin",
+    "title": "List of English words of Scottish Gaelic origin (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'juggernaut', for a huge unstoppable force, comes from the name of a god worshipped in which country?",
+   "answers": [
+    "India",
+    "Norway",
+    "Egypt",
+    "Mexico"
+   ],
+   "correct": "India",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Jagannath is worshipped at a temple in Puri. At a festival there, thousands of people pull huge, heavy temple carts through the streets.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/List_of_English_words_of_Hindi_or_Urdu_origin",
+    "title": "List of English words of Hindi or Urdu origin (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In handwriting and print, what is a 'tittle'?",
+   "answers": [
+    "The dot over an i or j",
+    "The tail on a q or y",
+    "The bar across a t or f",
+    "The gap between two words"
+   ],
+   "correct": "The dot over an i or j",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "It is the small dot that sits on top of the lowercase forms of those two letters.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tittle",
+    "title": "Tittle (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'window' comes from an Old Norse word made of two parts. What did it literally mean?",
+   "answers": [
+    "Wind eye",
+    "Wall mouth",
+    "Light door",
+    "Sun hole"
+   ],
+   "correct": "Wind eye",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The Old Norse word was vindauga, from vindr for wind and auga for eye. It was in use in English by the early 1200s.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/window",
+    "title": "Dictionary.com: window"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Hawaiian name 'ukulele' literally describes which lively little creature?",
+   "answers": [
+    "A leaping flea",
+    "A singing cricket",
+    "A dancing crab",
+    "A buzzing bee"
+   ],
+   "correct": "A leaping flea",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "It joins the Hawaiian words for flea and jump. It is said to have been the nickname of Edward Purvis, a British officer with a lively playing style who made the instrument popular at the royal court.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/ukulele",
+    "title": "Dictionary.com: ukulele"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Someone who lives far from town is said to live in the 'boondocks'. The word comes from Tagalog, a language of the Philippines. What did it mean there?",
+   "answers": [
+    "Mountain",
+    "Swamp",
+    "Island",
+    "Harbor"
+   ],
+   "correct": "Mountain",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The Tagalog word is bundok. Americans were using it for any remote place by the 1940s.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/boondocks",
+    "title": "Dictionary.com: boondocks"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'candidate' goes back to ancient Rome, where it described how people running for office looked. What did it mean?",
+   "answers": [
+    "Dressed in white",
+    "Crowned with leaves",
+    "Freshly shaved",
+    "Wearing a gold ring"
+   ],
+   "correct": "Dressed in white",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Romans seeking office wore white togas. The word 'candid' is a relative.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/candidate",
+    "title": "Dictionary.com: candidate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'tragedy' comes from two Greek words. One means 'song'. Which animal is the other?",
+   "answers": [
+    "Goat",
+    "Swan",
+    "Wolf",
+    "Horse"
+   ],
+   "correct": "Goat",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Tragos was Greek for goat, and the ending is related to our word 'ode'. Why the Greeks called it a goat song has been explained in various ways.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/tragedy",
+    "title": "Dictionary.com: tragedy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'planet' comes from what the ancient Greeks called certain lights in the night sky. What did the Greek word mean?",
+   "answers": [
+    "Wanderer",
+    "Messenger",
+    "Watcher",
+    "Lantern"
+   ],
+   "correct": "Wanderer",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The Greeks spoke of wandering stars, because the planets seemed to move across the sky while the other stars stayed fixed.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/planet",
+    "title": "Dictionary.com: planet"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'pajamas' traces back to two Persian words. One means 'garment'. What does the other mean?",
+   "answers": [
+    "Leg",
+    "Night",
+    "Silk",
+    "Bed"
+   ],
+   "correct": "Leg",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The Persian parts are pay, for leg, and jama, for garment. The word reached English by way of Hindi.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/pajamas",
+    "title": "Dictionary.com: pajamas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The tuxedo is named after a country club at Tuxedo Park. Which U.S. state is that in?",
+   "answers": [
+    "New York",
+    "Virginia",
+    "Massachusetts",
+    "Louisiana"
+   ],
+   "correct": "New York",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The name is short for 'Tuxedo coat' and dates from the 1890s. One theory says the place name itself comes from an Algonquian word for wolf.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/tuxedo",
+    "title": "Dictionary.com: tuxedo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The leotard is named after Jules Léotard, a Frenchman of the 1800s. How did he make his living?",
+   "answers": [
+    "As an aerial acrobat",
+    "As a ballet teacher",
+    "As a Paris tailor",
+    "As a champion swimmer"
+   ],
+   "correct": "As an aerial acrobat",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Léotard is credited with inventing the garment. He did not name it after himself, and called it a maillot.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/leotard",
+    "title": "Dictionary.com: leotard"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Today a 'tycoon' is a rich and powerful business leader. In the 1850s, the word came into English as the title of which ruler?",
+   "answers": [
+    "The shogun of Japan",
+    "The emperor of China",
+    "The sultan of Turkey",
+    "The king of Siam"
+   ],
+   "correct": "The shogun of Japan",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The Japanese word taikun was built from Chinese words for 'great' and 'prince'. The shogun was Japan's military leader.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/tycoon",
+    "title": "Dictionary.com: tycoon"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'hurricane' reached English through Spanish and Portuguese. Whose language did it first come from?",
+   "answers": [
+    "The Taíno of the Caribbean",
+    "The Inca of Peru",
+    "The Zulu of southern Africa",
+    "The Maori of New Zealand"
+   ],
+   "correct": "The Taíno of the Caribbean",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The Taíno word was huracán. English speakers were writing it down by the middle of the 1500s.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/hurricane",
+    "title": "Dictionary.com: hurricane"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'nickname' was once 'ekename', until people misheard 'an ekename' as 'a nekename'. What did the 'eke' part mean?",
+   "answers": [
+    "Extra",
+    "Secret",
+    "Funny",
+    "Short"
+   ],
+   "correct": "Extra",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "An ekename was an additional name. It goes back to an Old English word for an increase.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/nickname",
+    "title": "Dictionary.com: nickname"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A person of few words is called 'laconic'. Which people of ancient Greece, famous for very short speeches, does the word come from?",
+   "answers": [
+    "The Spartans",
+    "The Athenians",
+    "The Corinthians",
+    "The Thebans"
+   ],
+   "correct": "The Spartans",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Laconia was the region of Greece that the Spartans ruled. English has used the word since the late 1500s.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/laconic",
+    "title": "Dictionary.com: laconic"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When chess players say 'checkmate', they are using words that passed through French and Arabic. Which language did they start in?",
+   "answers": [
+    "Persian",
+    "Turkish",
+    "Russian",
+    "Greek"
+   ],
+   "correct": "Persian",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The phrase was shah mat, and it said that the king was in check and at a loss. English had the word by about 1350.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/checkmate",
+    "title": "Dictionary.com: checkmate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Romansh is one of the four national languages of which country?",
+   "answers": [
+    "Switzerland",
+    "Romania",
+    "Belgium",
+    "Luxembourg"
+   ],
+   "correct": "Switzerland",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Romansh is spoken in the canton of Graubünden, which is also called Grisons.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/romansh.htm",
+    "title": "Omniglot: Romansh"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Some ancient scripts ran left to right on one line, then right to left on the next. The Greek name for this style compares it to what?",
+   "answers": [
+    "An ox plowing a field",
+    "A snake crossing sand",
+    "A weaver working a loom",
+    "A ship sailing upwind"
+   ],
+   "correct": "An ox plowing a field",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The word is boustrophedon, from the Greek for 'ox' and 'to turn'. An ox turns at the end of each row and comes back the other way.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/direction.htm",
+    "title": "Omniglot: Writing direction"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The radio distress call 'Mayday' has nothing to do with the month of May. It copies the sound of a French phrase meaning what?",
+   "answers": [
+    "Help me",
+    "We are sinking",
+    "Bad day",
+    "Answer now"
+   ],
+   "correct": "Help me",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Frederick Mockford, the officer in charge of radio at Croydon Airport in England, based it on the French 'm'aider'. The Morse signal SOS did not suit voice radio, because the letter S was hard to make out.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mayday",
+    "title": "Wikipedia: Mayday"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Spanish letter Ñ is an N with a wavy line on top. What did that line first stand for?",
+   "answers": [
+    "A second letter N",
+    "A rolled letter R",
+    "A silent letter H",
+    "A missing letter I"
+   ],
+   "correct": "A second letter N",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The letter began as a double N. The wavy line, called a tilde, was shorthand for the second one, written over the first.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/%C3%91",
+    "title": "Wikipedia: Ñ"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Nachos are named after Ignacio Anaya, whose nickname was Nacho. What was his job when he came up with the snack in Mexico in 1943?",
+   "answers": [
+    "Restaurant maître d'",
+    "Baseball coach",
+    "Railroad cook",
+    "Corn farmer"
+   ],
+   "correct": "Restaurant maître d'",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Anaya worked at the Victory Club in Piedras Negras. Asked what the dish was called, he suggested 'Nacho's Special'.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nachos",
+    "title": "Wikipedia: Nachos"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "More than 800 living languages are spoken in one country, making it the most linguistically diverse in the world. Which country is it?",
+   "answers": [
+    "Papua New Guinea",
+    "South Africa",
+    "Brazil",
+    "Mexico"
+   ],
+   "correct": "Papua New Guinea",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "One of its best known languages is Tok Pisin, a creole based on English. Papua New Guinean Sign Language has official recognition too.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Languages_of_Papua_New_Guinea",
+    "title": "Wikipedia: Languages of Papua New Guinea"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Designers fill empty pages with scrambled Latin that begins 'Lorem ipsum'. Which Roman's writing does it come from?",
+   "answers": [
+    "Cicero",
+    "Virgil",
+    "Julius Caesar",
+    "Ovid"
+   ],
+   "correct": "Cicero",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "It comes from a work of philosophy that Cicero wrote in the first century BC. The filler lets designers lay out a page before the real words are ready.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lorem_ipsum",
+    "title": "Wikipedia: Lorem ipsum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why are capital letters called 'upper case'?",
+   "answers": [
+    "Printers kept them in the higher tray",
+    "Kings used them to sign laws",
+    "They rise above the ruled line",
+    "Schools taught them in upper grades"
+   ],
+   "correct": "Printers kept them in the higher tray",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Printers stored their metal letters in shallow drawers called type cases. The capitals sat in the case above the small letters.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Letter_case",
+    "title": "Wikipedia: Letter case"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The saying 'the writing is on the wall' comes from a Bible story in which a hand writes a warning during a feast. Which king was the host?",
+   "answers": [
+    "Belshazzar",
+    "Solomon",
+    "Herod",
+    "Pharaoh"
+   ],
+   "correct": "Belshazzar",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The story is in the Book of Daniel. The message meant little to Belshazzar, so he sent for Daniel, who explained that the kingdom would be divided and given to the Medes and Persians.",
+   "source": {
+    "url": "https://www.phrases.org.uk/meanings/the-writing-is-on-the-wall.html",
+    "title": "The Phrase Finder: The writing is on the wall"
    },
    "ai_written": true
   }

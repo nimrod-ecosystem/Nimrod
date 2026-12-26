@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Food trivia (easy)",
- "description": "50 easy questions about dishes, ingredients, cuisines, cooking terms. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "100 easy questions about dishes, ingredients, cuisines, cooking terms. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -112,7 +112,7 @@
    "correct": "Chickpeas",
    "difficulty": "easy",
    "category": "Food",
-   "explain": "Hummus is made from cooked, mashed chickpeas blended with tahini, lemon juice and garlic.",
+   "explain": "Hummus is made from cooked, mashed chickpeas blended with tahini, lemon juice, and garlic.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Hummus",
     "title": "Hummus"
@@ -292,7 +292,7 @@
    "correct": "Basil",
    "difficulty": "easy",
    "category": "Food",
-   "explain": "Classic pesto genovese is built on basil, blended with olive oil, cheese, pine nuts and garlic.",
+   "explain": "Classic pesto genovese is built on basil, blended with olive oil, cheese, pine nuts, and garlic.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Pesto",
     "title": "Pesto"
@@ -534,7 +534,7 @@
    "ai_written": true
   },
   {
-   "question": "White chocolate is made from sugar, milk and which part of the cacao bean?",
+   "question": "White chocolate is made from sugar, milk, and which part of the cacao bean?",
    "answers": [
     "Cocoa butter",
     "Cocoa powder",
@@ -544,7 +544,7 @@
    "correct": "Cocoa butter",
    "difficulty": "easy",
    "category": "Food",
-   "explain": "White chocolate contains cocoa butter, sugar and milk but no cocoa solids, which is why it is pale.",
+   "explain": "White chocolate contains cocoa butter, sugar, and milk but no cocoa solids, which is why it is pale.",
    "source": {
     "url": "https://cocoasupply.com/how-cocoa-beans-become-chocolate-a-step-by-step-guide/",
     "title": "How Cocoa Beans Become Chocolate: A Step-by-Step Guide"
@@ -706,7 +706,7 @@
    "correct": "Mascarpone",
    "difficulty": "easy",
    "category": "Food",
-   "explain": "Tiramisu is covered with a cream of egg yolks, sugar and mascarpone.",
+   "explain": "Tiramisu is covered with a cream of egg yolks, sugar, and mascarpone.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Tiramisu",
     "title": "Tiramisu"
@@ -842,18 +842,18 @@
   {
    "question": "Couscous is traditionally steamed in a special two-part pot. What is it called?",
    "answers": [
-    "A couscousière",
+    "A couscoussier",
     "A tagine",
     "A tandoor",
     "A wok"
    ],
-   "correct": "A couscousière",
+   "correct": "A couscoussier",
    "difficulty": "easy",
    "category": "Food",
-   "explain": "A couscousière has a lower compartment for the stew or broth and an upper perforated part where the couscous steams.",
+   "explain": "A couscoussier has a lower pot for the stew or broth and an upper part with holes in the bottom, where the couscous steams.",
    "source": {
-    "url": "https://britannica.com/EBchecked/topic/140919/couscous",
-    "title": "couscous | Britannica"
+    "url": "https://en.wikipedia.org/wiki/Couscoussier",
+    "title": "Couscoussier | Wikipedia"
    },
    "ai_written": true
   },
@@ -886,7 +886,7 @@
    "correct": "Béchamel",
    "difficulty": "easy",
    "category": "Food",
-   "explain": "Roux is used in three of the five French mother sauces: béchamel, velouté and espagnole.",
+   "explain": "Roux is used in three of the five French mother sauces: béchamel, velouté, and espagnole.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Roux",
     "title": "Roux"
@@ -908,6 +908,908 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Roux",
     "title": "Roux"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which root vegetable gives Ukrainian borscht its deep red color?",
+   "answers": [
+    "Radish",
+    "Carrot",
+    "Beetroot",
+    "Turnip"
+   ],
+   "correct": "Beetroot",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Beetroot is one of the main ingredients of the Ukrainian kind. The name borscht is also used for sour soups with no beetroot in them, such as green borscht made with sorrel.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Borscht",
+    "title": "Borscht - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these does not go into a traditional French baguette?",
+   "answers": [
+    "Butter",
+    "Yeast",
+    "Water",
+    "Salt"
+   ],
+   "correct": "Butter",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "A baguette is made with only four ingredients: flour, water, salt, and a raising agent. The shallow cuts along the top are known as the baker's signature.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/artisanal-know-how-and-culture-of-baguette-bread-01883",
+    "title": "Artisanal know-how and culture of baguette bread - UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Airag, a fermented drink made by the herding families of Mongolia, uses the milk of which animal?",
+   "answers": [
+    "Goat",
+    "Horse",
+    "Sheep",
+    "Reindeer"
+   ],
+   "correct": "Horse",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The mare's milk is cooled and then churned more than 500 times inside a cowhide vessel. A starter left in the vessel helps it to ferment.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/traditional-technique-of-making-airag-in-khokhuur-and-its-associated-customs-01172",
+    "title": "Traditional technique of making Airag in Khokhuur and its associated customs - UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which trained animal helps Italian truffle hunters find truffles hidden underground?",
+   "answers": [
+    "A ferret",
+    "A falcon",
+    "A donkey",
+    "A dog"
+   ],
+   "correct": "A dog",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Once the dog has found the spot, the hunter lifts the truffle out with a special spade that leaves the soil undisturbed. Truffles are fungi that grow among the roots of plants.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/truffle-hunting-and-extraction-in-italy-traditional-knowledge-and-practice-01395",
+    "title": "Truffle hunting and extraction in Italy, traditional knowledge and practice - UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In an Ethiopian legend, a herder named Kaldi discovered coffee after noticing something odd about his goats. What was it?",
+   "answers": [
+    "They had too much energy to sleep",
+    "They would not come down from a hill",
+    "They gave milk that was dark brown",
+    "They fell asleep in the midday sun"
+   ],
+   "correct": "They had too much energy to sleep",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The goats had been eating the cherries of a particular tree. Kaldi told the abbot of a monastery, who made a drink from them to stay awake through evening prayers.",
+   "source": {
+    "url": "https://www.ncausa.org/About-Coffee/History-of-Coffee",
+    "title": "The History of Coffee - National Coffee Association"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1905 an 11-year-old American boy left a soft drink outside on a cold night with the stirring stick still in it. What treat did he invent?",
+   "answers": [
+    "The milkshake",
+    "The snow cone",
+    "The ice pop",
+    "The slush drink"
+   ],
+   "correct": "The ice pop",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Frank Epperson found the drink frozen to the stick in the morning. He waited about 18 years before applying for a patent, and the treat became known as the Popsicle.",
+   "source": {
+    "url": "https://lemelson.mit.edu/resources/frank-epperson",
+    "title": "Frank Epperson - Lemelson-MIT"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What quick meal did Momofuku Ando introduce to the world in Japan in 1958?",
+   "answers": [
+    "Frozen dumplings",
+    "Instant noodles",
+    "Microwave rice",
+    "Tinned curry"
+   ],
+   "correct": "Instant noodles",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Ando found a way to dry and flash-fry noodles so that they were ready minutes after boiling water was added. He had seen people standing in long lines for food during a shortage.",
+   "source": {
+    "url": "https://lemelson.mit.edu/resources/momofuku-ando",
+    "title": "Momofuku Ando - Lemelson-MIT"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1930s Ruth Wakefield broke a chocolate bar into small bits and baked them in her dough at the Toll House Inn. What did she create?",
+   "answers": [
+    "The chocolate brownie",
+    "The chocolate eclair",
+    "The chocolate muffin",
+    "The chocolate chip cookie"
+   ],
+   "correct": "The chocolate chip cookie",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "A popular story says it was an accident and she expected the chocolate to melt, but Wakefield said she invented it on purpose. Her deal with Nestle included a lifetime supply of chocolate.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ruth_Graves_Wakefield",
+    "title": "Ruth Graves Wakefield - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to legend, which snack was born in 1853 when a customer in Saratoga Springs complained that his fried potatoes were too thick?",
+   "answers": [
+    "Potato chips",
+    "Potato skins",
+    "Hash browns",
+    "Tater tots"
+   ],
+   "correct": "Potato chips",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The story says the cook, George Crum, sliced the potatoes as thinly as he could in annoyance and fried them. The guest loved them, though there are several rival claims to the invention.",
+   "source": {
+    "url": "https://lemelson.mit.edu/resources/george-crum",
+    "title": "George Crum - Lemelson-MIT"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A chocolate bar melting in the pocket of engineer Percy Spencer led to which kitchen appliance?",
+   "answers": [
+    "The electric toaster",
+    "The pressure cooker",
+    "The microwave oven",
+    "The slow cooker"
+   ],
+   "correct": "The microwave oven",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Spencer was standing near a magnetron, a part used in radar, when he noticed the melted bar. He tested the idea by holding a bag of popcorn next to it and watching the kernels pop.",
+   "source": {
+    "url": "https://lemelson.mit.edu/resources/percy-spencer",
+    "title": "Percy Spencer - Lemelson-MIT"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Clarence Birdseye changed the way the world shops for food after seeing how people in the Arctic kept their fish. What did he develop?",
+   "answers": [
+    "Vacuum-packed food",
+    "Quick-frozen food",
+    "Freeze-dried food",
+    "Ready-salted food"
+   ],
+   "correct": "Quick-frozen food",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "He saw that fish frozen almost instantly tasted nearly the same as fresh. Fast freezing leaves no time for large ice crystals to form and spoil the texture.",
+   "source": {
+    "url": "https://lemelson.mit.edu/resources/clarence-birdseye",
+    "title": "Clarence Birdseye - Lemelson-MIT"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Long before tomatoes were added, the ancestor of ketchup was a Chinese sauce made from what?",
+   "answers": [
+    "Roasted peppers",
+    "Pickled plums",
+    "Toasted sesame",
+    "Fermented fish"
+   ],
+   "correct": "Fermented fish",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The salty sauce kept well on long sea voyages, and British traders took a liking to it by the early 1700s. Ketchup based on tomatoes did not appear until 1812.",
+   "source": {
+    "url": "https://www.history.com/articles/ketchup-surprising-ancient-history",
+    "title": "Ketchup: A Saucy History - HISTORY"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The croissant is a French favorite, but it was inspired by a crescent-shaped pastry from which country?",
+   "answers": [
+    "Austria",
+    "Portugal",
+    "Denmark",
+    "Greece"
+   ],
+   "correct": "Austria",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Its ancestor is the kipfel. A poem mentions it among the Christmas treats that Viennese bakers gave to Duke Leopold in 1227. It became French when bakers began making it with puff pastry.",
+   "source": {
+    "url": "https://www.smithsonianmag.com/travel/croissant-really-french-180955130/",
+    "title": "Is the Croissant Really French? - Smithsonian Magazine"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which part of the rhubarb plant is poisonous and should never be eaten?",
+   "answers": [
+    "The pink skin",
+    "The leaves",
+    "The thick stalks",
+    "The stringy fibers"
+   ],
+   "correct": "The leaves",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Only the long, thick stalks are edible. Growers advise trimming off the leaves straight after picking, which also stops the stalks from wilting so fast.",
+   "source": {
+    "url": "https://extension.umn.edu/vegetables/growing-rhubarb",
+    "title": "Growing rhubarb in home gardens - University of Minnesota Extension"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Families in Haiti begin every year on 1 January with a bowl of pumpkin soup. What does it celebrate?",
+   "answers": [
+    "The end of the harvest",
+    "The founding of the capital",
+    "The country's independence",
+    "The feast of a patron saint"
+   ],
+   "correct": "The country's independence",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The dish, called joumou soup, was once reserved for slave owners. Haitians made it their own when they won freedom from France, and it is the first meal of the year.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/joumou-soup-01853",
+    "title": "Joumou soup - UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which mountains did people first grow the potato as a crop?",
+   "answers": [
+    "The Alps",
+    "The Himalayas",
+    "The Rockies",
+    "The Andes"
+   ],
+   "correct": "The Andes",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Wild potatoes contain poisonous compounds, yet Andean peoples turned them into a staple food. By the end of the 18th century potatoes were a staple in much of Europe too.",
+   "source": {
+    "url": "https://www.smithsonianmag.com/arts-culture/how-the-potato-changed-the-world-108470605/",
+    "title": "How the Potato Changed the World - Smithsonian Magazine"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the country of Georgia, wine is traditionally made in large egg-shaped clay jars. Where are the jars kept while the wine ferments?",
+   "answers": [
+    "Buried in the ground",
+    "Sunk in a cold river",
+    "Hung from the rafters",
+    "Stood on a sunny roof"
+   ],
+   "correct": "Buried in the ground",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The jar is called a qvevri. Grape juice goes in together with the skins, stalks, and pips, and then the jar is sealed.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/ancient-georgian-traditional-qvevri-wine-making-method-00870",
+    "title": "Ancient Georgian traditional Qvevri wine-making method - UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tequila is made from which plant?",
+   "answers": [
+    "Prickly pear",
+    "Blue agave",
+    "Sugar cane",
+    "Sweet corn"
+   ],
+   "correct": "Blue agave",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The part that is fermented and distilled is nicknamed the pineapple. People in the area were using agave for fermented drinks and cloth at least 2,000 years ago.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/1209",
+    "title": "Agave Landscape and Ancient Industrial Facilities of Tequila - UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which country was Hawaiian pizza, topped with pineapple and ham, invented?",
+   "answers": [
+    "Australia",
+    "The United States",
+    "Canada",
+    "The Philippines"
+   ],
+   "correct": "Canada",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Sam Panopoulos, who was born in Greece, is credited with first making it at his restaurant in Ontario in 1962. He took the name from the brand of tinned pineapple he used.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hawaiian_pizza",
+    "title": "Hawaiian pizza - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Fortune cookies are served in Chinese restaurants, but they most likely grew out of a cookie from which other country?",
+   "answers": [
+    "Japan",
+    "Thailand",
+    "India",
+    "Vietnam"
+   ],
+   "correct": "Japan",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "A very similar cookie was made in Kyoto in the 19th century. It was larger and darker, flavored with sesame and miso, and the paper fortune was tucked into the bend.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fortune_cookie",
+    "title": "Fortune cookie - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did nachos get their name?",
+   "answers": [
+    "From a Spanish word for crunchy",
+    "From the inventor's nickname",
+    "From a village near the border",
+    "From the shape of the chips"
+   ],
+   "correct": "From the inventor's nickname",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Ignacio Anaya, known as Nacho, made them in the Mexican city of Piedras Negras in 1943. Some guests wanted food and he could not find the cook, so he put the dish together himself.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nachos",
+    "title": "Nachos - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The dessert Peach Melba was created in London in honor of Nellie Melba. What was she famous for?",
+   "answers": [
+    "Flying airplanes",
+    "Playing tennis",
+    "Writing novels",
+    "Singing opera"
+   ],
+   "correct": "Singing opera",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The French chef Auguste Escoffier first served the Australian soprano peaches with vanilla ice cream at the Savoy Hotel. He added the raspberry sauce, and the name Peach Melba, a few years later.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Peach_Melba",
+    "title": "Peach Melba - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the difference between black pepper and white pepper?",
+   "answers": [
+    "They come from two unrelated plants",
+    "White pepper is bleached after grinding",
+    "White pepper has had its outer skin removed",
+    "Black pepper is roasted over a wood fire"
+   ],
+   "correct": "White pepper has had its outer skin removed",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Both come from the same plant. Ripe berries are soaked for about a week until the flesh can be rubbed away, and cooks like the pale result in light sauces and mashed potato.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Black_pepper",
+    "title": "Black pepper - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which fruit used to be sold as the Chinese gooseberry, until exporters in New Zealand renamed it?",
+   "answers": [
+    "Lychee",
+    "Kiwifruit",
+    "Star fruit",
+    "Passion fruit"
+   ],
+   "correct": "Kiwifruit",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The exporter Turners and Growers began using the new name in 1959. An American client had warned that the word gooseberry might be causing trouble at quarantine.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kiwifruit",
+    "title": "Kiwifruit - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which red spice is the classic seasoning in Hungarian goulash?",
+   "answers": [
+    "Sumac",
+    "Cayenne",
+    "Paprika",
+    "Annatto"
+   ],
+   "correct": "Paprika",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Goulash may go back to stews eaten by Hungarian shepherds in the 10th century. Those early versions had no paprika, which did not reach Europe until the 16th century.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Goulash",
+    "title": "Goulash - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Peruvian dish ceviche, how is the raw fish traditionally prepared?",
+   "answers": [
+    "It is marinated in citrus juice",
+    "It is smoked over green wood",
+    "It is buried in coarse sea salt",
+    "It is simmered in coconut milk"
+   ],
+   "correct": "It is marinated in citrus juice",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The fish is marinated in lemon and seasoned with chili pepper and salt. UNESCO added Peru's ceviche tradition to its heritage list in 2023.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/practices-and-meanings-associated-with-the-preparation-and-consumption-of-ceviche-an-expression-of-peruvian-traditional-cuisine-01952",
+    "title": "Practices and meanings associated with the preparation and consumption of ceviche, an expression of Peruvian traditional cuisine (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In what kind of business was the first glass of Coca-Cola sold, in Atlanta in 1886?",
+   "answers": [
+    "A pharmacy",
+    "A railroad café",
+    "A hotel bar",
+    "A candy store"
+   ],
+   "correct": "A pharmacy",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "It was sold at Jacobs Pharmacy. The inventor, John Stith Pemberton, was a druggist himself.",
+   "source": {
+    "url": "https://www.georgiaencyclopedia.org/articles/business-economy/coca-cola-company/",
+    "title": "Coca-Cola Company (New Georgia Encyclopedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The spread that became Nutella began in Italy just after World War II. Why did its maker rely so heavily on hazelnuts?",
+   "answers": [
+    "Cocoa was very hard to get",
+    "Peanuts were banned by law",
+    "Butter spoiled in the shops",
+    "Almonds were kept for export"
+   ],
+   "correct": "Cocoa was very hard to get",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The Ferrero company in Piedmont mixed hazelnuts and sugar with just a little cocoa. The first version, from 1946, was named Giandujot after a carnival character.",
+   "source": {
+    "url": "https://www.nutella.com/int/en/history",
+    "title": "History (Nutella)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why were pretzels once a popular food for Christians during Lent?",
+   "answers": [
+    "They held no meat, eggs, or dairy",
+    "They were baked only on Fridays",
+    "They stayed fresh for forty days",
+    "They were blessed by the pope"
+   ],
+   "correct": "They held no meat, eggs, or dairy",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Early pretzels were made of nothing but flour, water, and salt, so they suited the fasting season.",
+   "source": {
+    "url": "https://www.history.com/articles/the-pretzel-a-twisted-history",
+    "title": "The Pretzel: A Twisted History (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to one story, monks gave the first pretzels to their pupils as a reward for what?",
+   "answers": [
+    "Saying their prayers",
+    "Sweeping the chapel",
+    "Ringing the bells",
+    "Copying old books"
+   ],
+   "correct": "Saying their prayers",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "In this story the treats were called pretiolas. Another idea traces the pretzel's name to the Latin word bracellae.",
+   "source": {
+    "url": "https://www.history.com/articles/the-pretzel-a-twisted-history",
+    "title": "The Pretzel: A Twisted History (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which thinker is said to have helped chopsticks catch on by objecting to knives at the dinner table?",
+   "answers": [
+    "Confucius",
+    "Laozi",
+    "Sun Tzu",
+    "Buddha"
+   ],
+   "correct": "Confucius",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "He believed sharp utensils would remind people at the table of the slaughterhouse. The earliest chopsticks were used mainly for cooking, not for eating.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.history.com/articles/a-brief-history-of-chopsticks",
+    "title": "A Brief History of Chopsticks (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which American scientist is often wrongly given credit for inventing peanut butter?",
+   "answers": [
+    "George Washington Carver",
+    "Benjamin Franklin",
+    "Thomas Edison",
+    "Luther Burbank"
+   ],
+   "correct": "George Washington Carver",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "He did a great deal to promote peanuts as a crop, but ground peanut paste is older than his work. Most historians credit John Harvey Kellogg, who patented a way of making nut butters in 1895.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.history.com/articles/who-invented-peanut-butter",
+    "title": "Who Invented Peanut Butter? (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In ancient Babylon, why did people drink their beer through special straws?",
+   "answers": [
+    "To avoid the bitter sediment",
+    "To keep it cold in the hot sun",
+    "To make each jar last longer",
+    "To protect their teeth from acid"
+   ],
+   "correct": "To avoid the bitter sediment",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Babylonian beer was not filtered, so cloudy sediment gathered at the bottom of the vessel. A straw let people sip the drink and leave the muck behind.",
+   "source": {
+    "url": "https://www.history.com/articles/who-invented-beer",
+    "title": "Who Invented Beer? (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which food item did the Aztecs also use as money?",
+   "answers": [
+    "Cacao beans",
+    "Corn kernels",
+    "Dried chilies",
+    "Vanilla pods"
+   ],
+   "correct": "Cacao beans",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The beans could buy food and other goods, and the Aztecs considered cacao more valuable than gold.",
+   "source": {
+    "url": "https://www.history.com/articles/history-of-chocolate",
+    "title": "History of Chocolate (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Daniel Peter is credited with creating milk chocolate in 1876. Which country was he from?",
+   "answers": [
+    "Switzerland",
+    "Belgium",
+    "The Netherlands",
+    "Austria"
+   ],
+   "correct": "Switzerland",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "He made it by adding dried milk powder to chocolate. The Nestlé company later helped bring it to a mass market.",
+   "source": {
+    "url": "https://www.history.com/articles/history-of-chocolate",
+    "title": "History of Chocolate (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Maya drank their chocolate thick and frothy. Which of these did they often mix into it?",
+   "answers": [
+    "Chili peppers",
+    "Black pepper",
+    "Ground ginger",
+    "Cane sugar"
+   ],
+   "correct": "Chili peppers",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Honey or water could go in as well. In many Maya households, chocolate was enjoyed with every meal.",
+   "source": {
+    "url": "https://www.history.com/articles/history-of-chocolate",
+    "title": "History of Chocolate (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tom yum kung is a famous soup from Thailand, flavored with lemongrass and lime leaves. Which seafood goes into it?",
+   "answers": [
+    "Prawns",
+    "Squid",
+    "Clams",
+    "Eel"
+   ],
+   "correct": "Prawns",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The prawns are simmered with herbs that also include galangal root and shallots. The broth is believed to promote wellness, especially in the monsoon season.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/tomyum-kung-01879",
+    "title": "Tomyum Kung (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is inside a kernel of popcorn that makes it burst open when it is heated?",
+   "answers": [
+    "A tiny drop of water",
+    "A small pocket of air",
+    "A thin layer of sugar",
+    "A little bead of oil"
+   ],
+   "correct": "A tiny drop of water",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The water turns to steam and builds up pressure until the hard shell breaks. The soft starch then spills out and cools almost at once into its odd shape.",
+   "source": {
+    "url": "https://www.popcorn.org/All-About-Popcorn/What-Makes-Popcorn-Pop",
+    "title": "What Makes Popcorn Pop? (The Popcorn Board)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Capers are the small green morsels often served with smoked salmon. Which part of the caper plant are they?",
+   "answers": [
+    "Flower buds",
+    "Unripe seeds",
+    "Young leaves",
+    "Root tips"
+   ],
+   "correct": "Flower buds",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The buds are pickled in salt, or in salt and vinegar. The plant's fruit, called the caper berry, is eaten in much the same way.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Caper",
+    "title": "Caper (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Naan bread and tandoori chicken are cooked in a tandoor. What is a tandoor traditionally made of?",
+   "answers": [
+    "Clay",
+    "Copper",
+    "Cast iron",
+    "Marble"
+   ],
+   "correct": "Clay",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "A tandoor is a large oven shaped like a vase. Many modern ones are made of metal.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tandoor",
+    "title": "Tandoor (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The meringue dessert pavlova is named after Anna Pavlova. What was she famous for?",
+   "answers": [
+    "Dancing ballet",
+    "Playing the violin",
+    "Acting in films",
+    "Writing novels"
+   ],
+   "correct": "Dancing ballet",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "She was a Russian prima ballerina. Australia and New Zealand both claim the dessert, which is usually topped with fruit and whipped cream.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pavlova_(dessert)",
+    "title": "Pavlova (dessert) (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "William Morrison helped invent the machine that spins cotton candy. What was his surprising profession?",
+   "answers": [
+    "Dentist",
+    "Undertaker",
+    "Tailor",
+    "Preacher"
+   ],
+   "correct": "Dentist",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "He developed it in 1897 with a candy maker named John C. Wharton. In 1921 another dentist, Joseph Lascaux of New Orleans, invented a similar machine.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cotton_candy",
+    "title": "Cotton candy (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Poutine, the comfort food from Quebec, is french fries topped with gravy and what else?",
+   "answers": [
+    "Cheese curds",
+    "Fried onions",
+    "Sour cream",
+    "Baked beans"
+   ],
+   "correct": "Cheese curds",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The dish appeared in the Centre-du-Québec region in the late 1950s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Poutine",
+    "title": "Poutine (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tonic water contains quinine. Which disease was it originally meant to guard against?",
+   "answers": [
+    "Malaria",
+    "Scurvy",
+    "Cholera",
+    "Smallpox"
+   ],
+   "correct": "Malaria",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The gin and tonic began when the British mixed their medicinal quinine tonic with gin. Quinine also glows under ultraviolet light.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tonic_water",
+    "title": "Tonic water (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which part of a tree is a cinnamon stick made from?",
+   "answers": [
+    "The inner bark",
+    "The young twigs",
+    "The dried roots",
+    "The seed pods"
+   ],
+   "correct": "The inner bark",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The thin strips of bark curl into rolls by themselves as they dry. These rolls are called quills.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cinnamon",
+    "title": "Cinnamon (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At a Swiss cheese fondue, what is a person traditionally said to owe if their bread falls off the fork and into the pot?",
+   "answers": [
+    "A round of drinks",
+    "A new loaf of bread",
+    "A box of chocolates",
+    "A jar of pickles"
+   ],
+   "correct": "A round of drinks",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Other forfeits include singing a song or running around outside. The name fondue comes from a French word meaning melted.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fondue",
+    "title": "Fondue (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which berry gives gin its main flavor?",
+   "answers": [
+    "Juniper",
+    "Elderberry",
+    "Cranberry",
+    "Bilberry"
+   ],
+   "correct": "Juniper",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Even the name comes from the berry. Gin is short for genever, a word that goes back to the Latin for juniper.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gin",
+    "title": "Gin (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where do peanuts grow?",
+   "answers": [
+    "Under the ground",
+    "On tall trees",
+    "On climbing vines",
+    "In flooded fields"
+   ],
+   "correct": "Under the ground",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Peanuts are not true nuts but legumes. The plant is native to South America.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Peanut",
+    "title": "Peanut (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Marzipan, the sweet paste often shaped into little fruits, is made mainly from sugar and which ground nut?",
+   "answers": [
+    "Almond",
+    "Walnut",
+    "Pistachio",
+    "Cashew"
+   ],
+   "correct": "Almond",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The German city of Lübeck is famous for its marzipan. In Scandinavia, people snack on marzipan pigs around Christmas.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Marzipan",
+    "title": "Marzipan (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Earl Grey tea gets its scent from the oil of which fruit?",
+   "answers": [
+    "Bergamot orange",
+    "Passion fruit",
+    "Black currant",
+    "Green apple"
+   ],
+   "correct": "Bergamot orange",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The oil comes from the rind of the fruit. The tea was most likely named after Charles Grey, a British prime minister of the 1830s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Earl_Grey_tea",
+    "title": "Earl Grey tea (Wikipedia)"
    },
    "ai_written": true
   }

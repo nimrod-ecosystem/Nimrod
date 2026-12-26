@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Art trivia (easy)",
- "description": "50 easy questions about visual art: painters, sculptors, famous works, movements, techniques, museums. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "100 easy questions about visual art: painters, sculptors, famous works, movements, techniques, museums. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -288,15 +288,15 @@
   {
    "question": "Which colors did Picasso use for Guernica?",
    "answers": [
-    "Gray, black and white",
-    "Red, yellow and blue",
-    "Green, gold and brown",
-    "Pink, orange and purple"
+    "Gray, black, and white",
+    "Red, yellow, and blue",
+    "Green, gold, and brown",
+    "Pink, orange, and purple"
    ],
-   "correct": "Gray, black and white",
+   "correct": "Gray, black, and white",
    "difficulty": "easy",
    "category": "Art",
-   "explain": "Picasso painted Guernica in a stark palette of gray, black and white.",
+   "explain": "Picasso painted Guernica in a stark palette of gray, black, and white.",
    "source": {
     "url": "https://smarthistory.org/picasso-guernica/",
     "title": "Pablo Picasso, Guernica"
@@ -826,7 +826,7 @@
    "correct": "Vivid self-portraits",
    "difficulty": "easy",
    "category": "Art",
-   "explain": "Kahlo is best known for her brilliantly colored self-portraits that deal with identity, the human body and death.",
+   "explain": "Kahlo is best known for her brilliantly colored self-portraits that deal with identity, the human body, and death.",
    "source": {
     "url": "https://www.britannica.com/biography/Frida-Kahlo",
     "title": "Frida Kahlo"
@@ -922,6 +922,909 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/The_Last_Supper_(Leonardo)",
     "title": "The Last Supper (Leonardo)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Sydney Opera House was designed by an architect from which country?",
+   "answers": [
+    "Denmark",
+    "Australia",
+    "Finland",
+    "Canada"
+   ],
+   "correct": "Denmark",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Jørn Utzon's design was chosen by an international jury in 1957. The building opened in 1973.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/166",
+    "title": "Sydney Opera House, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Taj Mahal was built in memory of whom?",
+   "answers": [
+    "A victorious general",
+    "An emperor's wife",
+    "A Hindu saint",
+    "An emperor's father"
+   ],
+   "correct": "An emperor's wife",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The Mughal emperor Shah Jahan ordered the white marble tomb for his favorite wife, Mumtaz Mahal. It stands in Agra, India.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/252",
+    "title": "Taj Mahal, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The architect Antoni Gaudí is most closely linked with which city?",
+   "answers": [
+    "Lisbon",
+    "Madrid",
+    "Barcelona",
+    "Seville"
+   ],
+   "correct": "Barcelona",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Seven of his buildings in or near Barcelona are protected together as a World Heritage Site. He also designed gardens and sculpture.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/320",
+    "title": "Works of Antoni Gaudí, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The giant stone statues of Easter Island, called moai, are said to represent whom?",
+   "answers": [
+    "Sea monsters",
+    "Foreign sailors",
+    "Enemy warriors",
+    "Ancestors"
+   ],
+   "correct": "Ancestors",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The statues were carved by a Polynesian people who settled the remote island. Its own name is Rapa Nui.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/715",
+    "title": "Rapa Nui National Park, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The clay soldiers of the Terracotta Army were buried near the tomb of which figure?",
+   "answers": [
+    "The first emperor of China",
+    "The philosopher Confucius",
+    "The conqueror Genghis Khan",
+    "The explorer Marco Polo"
+   ],
+   "correct": "The first emperor of China",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Local farmers found the figures near Xi'an in 1974. The faces were shaped in molds, then finished by hand with extra clay so that each soldier would look different.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Terracotta_Army",
+    "title": "Terracotta Army, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Leaning Tower of Pisa was built to serve as what?",
+   "answers": [
+    "A lighthouse",
+    "A bell tower",
+    "A watchtower",
+    "A prison"
+   ],
+   "correct": "A bell tower",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "It belongs to the cathedral beside it. The two share a wide green square with a baptistery and a cemetery.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/395",
+    "title": "Piazza del Duomo, Pisa, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why is the Statue of Liberty green?",
+   "answers": [
+    "It was painted to match the sea",
+    "It is covered in fine moss",
+    "Its copper skin has weathered",
+    "It is carved from green marble"
+   ],
+   "correct": "Its copper skin has weathered",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "When it was finished in 1886 it was brown, like a penny. The green coating took about thirty years to form fully.",
+   "source": {
+    "url": "https://www.nps.gov/stli/faqs.htm",
+    "title": "Frequently Asked Questions, Statue of Liberty National Monument"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which architect designed both Fallingwater in Pennsylvania and the Guggenheim Museum in New York?",
+   "answers": [
+    "Frank Lloyd Wright",
+    "Ludwig Mies van der Rohe",
+    "Louis Sullivan",
+    "Philip Johnson"
+   ],
+   "correct": "Frank Lloyd Wright",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Wright called his approach organic architecture. It used open plans and blurred the line between indoors and outdoors.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/1496",
+    "title": "The 20th-Century Architecture of Frank Lloyd Wright, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Indonesian craft of batik, what is drawn on the cloth to keep the dye out?",
+   "answers": [
+    "Lemon juice",
+    "Fish oil",
+    "Egg white",
+    "Hot wax"
+   ],
+   "correct": "Hot wax",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The cloth is soaked in one color, then the wax is removed with boiling water. The steps are repeated for each further color.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/indonesian-batik-00170",
+    "title": "Indonesian Batik, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The famous painted bust of the Egyptian queen Nefertiti is on show in which European city?",
+   "answers": [
+    "Berlin",
+    "London",
+    "Paris",
+    "Vienna"
+   ],
+   "correct": "Berlin",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The bust was made around 1340 BC and discovered in 1912. It is the star of the city's Neues Museum.",
+   "source": {
+    "url": "https://www.smb.museum/en/museums-institutions/aegyptisches-museum-und-papyrussammlung/collection-research/bust-of-nefertiti/",
+    "title": "The Bust of Nefertiti, Staatliche Museen zu Berlin"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where are the people sitting in Edward Hopper's painting Nighthawks?",
+   "answers": [
+    "In a theater",
+    "In a diner",
+    "In a train car",
+    "In a hotel lobby"
+   ],
+   "correct": "In a diner",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Three customers sit at the counter across from a server late at night. Hopper painted no way in to the building.",
+   "source": {
+    "url": "https://www.artic.edu/artworks/111628/nighthawks",
+    "title": "Nighthawks, Art Institute of Chicago"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The artist Alexander Calder is known as the originator of which kind of sculpture?",
+   "answers": [
+    "The portrait bust",
+    "The wax figure",
+    "The mobile",
+    "The equestrian statue"
+   ],
+   "correct": "The mobile",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "His hanging shapes move with the flow of air. It was the artist Marcel Duchamp who gave them their name.",
+   "source": {
+    "url": "https://www.tate.org.uk/art/art-terms/m/mobile",
+    "title": "Mobile, Tate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is a triptych?",
+   "answers": [
+    "A portrait of three people",
+    "A statue with three faces",
+    "A print made in three colors",
+    "An artwork in three panels"
+   ],
+   "correct": "An artwork in three panels",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The panels can be joined together or shown side by side. The word is now used for video works on three screens too.",
+   "source": {
+    "url": "https://www.tate.org.uk/art/art-terms/t/triptych",
+    "title": "Triptych, Tate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which national park was the chief inspiration for the photographer Ansel Adams?",
+   "answers": [
+    "Yellowstone",
+    "Yosemite",
+    "Everglades",
+    "Acadia"
+   ],
+   "correct": "Yosemite",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Adams was born in San Francisco in 1902. He is remembered for his black and white prints of the American wilderness.",
+   "source": {
+    "url": "https://www.nps.gov/yose/learn/historyculture/ansel-adams.htm",
+    "title": "Ansel Adams, Yosemite National Park"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The dry landscape of which US state inspired Georgia O'Keeffe, who later made it her home?",
+   "answers": [
+    "Florida",
+    "Nevada",
+    "New Mexico",
+    "Oklahoma"
+   ],
+   "correct": "New Mexico",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Her first of many trips there was in 1929, and she moved there for good in 1949. She was already famous for her paintings of flowers and New York skyscrapers.",
+   "source": {
+    "url": "https://www.okeeffemuseum.org/about-georgia-okeeffe/",
+    "title": "About Georgia O'Keeffe, Georgia O'Keeffe Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Bayeux Tapestry tells the story of which event?",
+   "answers": [
+    "The signing of Magna Carta",
+    "The Norman conquest of England",
+    "The voyages of the Vikings",
+    "The trial of Joan of Arc"
+   ],
+   "correct": "The Norman conquest of England",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "It shows how William, Duke of Normandy, took England in 1066. Although it is called a tapestry, it is really an embroidery about 70 meters long.",
+   "source": {
+    "url": "https://www.bayeuxmuseum.com/en/the-bayeux-tapestry/",
+    "title": "The Bayeux Tapestry, Bayeux Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Japanese artist Yayoi Kusama was famous for her obsession with which pattern?",
+   "answers": [
+    "Polka dots",
+    "Tartan checks",
+    "Zebra stripes",
+    "Zigzag lines"
+   ],
+   "correct": "Polka dots",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "She was born in 1929. Her works at the Tate include one of her Infinity Mirrored Rooms.",
+   "source": {
+    "url": "https://www.tate.org.uk/art/artists/yayoi-kusama-8094",
+    "title": "Yayoi Kusama, Tate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What happened to Banksy's Girl with Balloon moments after it was sold at auction in 2018?",
+   "answers": [
+    "It burst into flames",
+    "It was stolen by a bidder",
+    "It changed color",
+    "It began to shred itself"
+   ],
+   "correct": "It began to shred itself",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "A shredder was hidden in the frame, and it stopped partway through. The work was then given a new name, Love Is in the Bin.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Love_is_in_the_Bin",
+    "title": "Love Is in the Bin, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In René Magritte's painting The Son of Man, what hides the face of the man in the bowler hat?",
+   "answers": [
+    "A white dove",
+    "A green apple",
+    "A black umbrella",
+    "A red rose"
+   ],
+   "correct": "A green apple",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Magritte painted it as a self portrait. If you look closely, the man's eyes peek over the edge of the apple.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Son_of_Man",
+    "title": "The Son of Man, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does a craftsperson do in the Japanese art of kintsugi?",
+   "answers": [
+    "Folds paper into animals",
+    "Arranges cut flowers",
+    "Mends broken pottery",
+    "Trims miniature trees"
+   ],
+   "correct": "Mends broken pottery",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The cracks are joined with lacquer dusted with powdered gold, silver, or platinum. The repair is shown off as part of the object's history.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kintsugi",
+    "title": "Kintsugi, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The stern farmer in Grant Wood's painting American Gothic was modeled on the artist's what?",
+   "answers": [
+    "Dentist",
+    "Father",
+    "Landlord",
+    "Teacher"
+   ],
+   "correct": "Dentist",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "He was Dr. Byron McKeeby of Cedar Rapids, Iowa. The woman beside him was modeled on Wood's sister, Nan.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/American_Gothic",
+    "title": "American Gothic, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was the building of the Musée d'Orsay in Paris before it became an art museum?",
+   "answers": [
+    "A royal palace",
+    "A prison",
+    "A hospital",
+    "A railway station"
+   ],
+   "correct": "A railway station",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The station was finished in time for the world's fair of 1900. The museum is now known for its Impressionist paintings.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mus%C3%A9e_d%27Orsay",
+    "title": "Musée d'Orsay, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which animals have long been kept at the Hermitage Museum in Saint Petersburg to control the mice?",
+   "answers": [
+    "Owls",
+    "Cats",
+    "Ferrets",
+    "Terriers"
+   ],
+   "correct": "Cats",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Empress Elizabeth ordered cats for the palace in 1745. Today they live in the basement and have their own caretakers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hermitage_cats",
+    "title": "Hermitage cats, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The prehistoric paintings in the Lascaux cave in France mostly show what?",
+   "answers": [
+    "Large animals",
+    "Human faces",
+    "Fishing boats",
+    "Stars and planets"
+   ],
+   "correct": "Large animals",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The cave was found in 1940 by a teenager, Marcel Ravidat, after his dog explored a hole left by a fallen tree. The dog's name was Robot.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lascaux",
+    "title": "Lascaux, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does a topiary artist work with?",
+   "answers": [
+    "Melted glass",
+    "Woven straw",
+    "Living plants",
+    "Carved ice"
+   ],
+   "correct": "Living plants",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Trees and shrubs are clipped into clear shapes, either geometric or fanciful. The word comes from the Latin for a landscape gardener.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Topiary",
+    "title": "Topiary, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the early 1980s, Keith Haring became known for quick chalk drawings on empty advertising panels. Where were the panels?",
+   "answers": [
+    "In subway stations",
+    "At bus stops",
+    "In airports",
+    "At baseball parks"
+   ],
+   "correct": "In subway stations",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "He drew in white chalk on the black paper that covered unused panels in New York, sometimes making as many as forty drawings in a day.",
+   "source": {
+    "url": "http://www.haring.com/artist/",
+    "title": "Keith Haring, The Keith Haring Foundation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did workers use to remove about 90 percent of the rock carved away at Mount Rushmore?",
+   "answers": [
+    "Dynamite",
+    "Steam shovels",
+    "Hand chisels",
+    "Water jets"
+   ],
+   "correct": "Dynamite",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The carving went on from 1927 to 1941, and not one worker was killed during the construction.",
+   "source": {
+    "url": "https://www.nps.gov/moru/learn/historyculture/carving-history.htm",
+    "title": "Carving History, Mount Rushmore National Memorial"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Japanese woodblock prints of the Edo period are often called ukiyo-e. The name means \"pictures of the floating\" what?",
+   "answers": [
+    "World",
+    "Garden",
+    "Island",
+    "Moon"
+   ],
+   "correct": "World",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The prints showed whatever was current, fashionable, and popular, along with themes from history and classical literature.",
+   "source": {
+    "url": "https://www.loc.gov/exhibits/ukiyo-e/intro.html",
+    "title": "The Floating World of Ukiyo-e, Library of Congress"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Eiffel Tower was meant to be scrapped after 20 years. Which new technology helped save it?",
+   "answers": [
+    "Radio",
+    "The elevator",
+    "Neon lighting",
+    "The airplane"
+   ],
+   "correct": "Radio",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Gustave Eiffel put an antenna on top and paid for wireless experiments. The tower proved so useful for messages, especially to the French military, that it was kept.",
+   "source": {
+    "url": "https://www.history.com/articles/10-things-you-may-not-know-about-the-eiffel-tower",
+    "title": "10 Things You May Not Know About the Eiffel Tower, History"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Hagia Sophia in Istanbul has been both a mosque and a museum. What was it originally built to be?",
+   "answers": [
+    "A Christian church",
+    "A royal palace",
+    "A public bathhouse",
+    "A covered market"
+   ],
+   "correct": "A Christian church",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The city was called Constantinople when the first church on the site was ordered by the Byzantine emperor Constantius in the year 360.",
+   "source": {
+    "url": "https://www.history.com/articles/hagia-sophia",
+    "title": "Hagia Sophia, History"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What gives the Gateway Arch in St. Louis its shiny silver surface?",
+   "answers": [
+    "Stainless steel",
+    "Polished marble",
+    "Mirrored glass",
+    "Silver paint"
+   ],
+   "correct": "Stainless steel",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The outer skin is made of thin panels a quarter of an inch thick, about 900 tons of them in all.",
+   "source": {
+    "url": "https://www.nps.gov/jeff/planyourvisit/architecture.htm",
+    "title": "Architecture, Gateway Arch National Park"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ancient city of Petra, in Jordan, has a nickname that comes from the color of its stone. What is it?",
+   "answers": [
+    "The Rose City",
+    "The White City",
+    "The Golden City",
+    "The Emerald City"
+   ],
+   "correct": "The Rose City",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The Nabateans, an Arab people who set it up as a trading post, carved several of its buildings straight out of the surrounding rock.",
+   "source": {
+    "url": "https://www.history.com/articles/petra",
+    "title": "Petra, History"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1915, glassmakers were asked for a bottle so distinct that people could recognize it by feel in the dark. Which drink was it for?",
+   "answers": [
+    "Coca-Cola",
+    "Perrier water",
+    "Guinness stout",
+    "Dr Pepper"
+   ],
+   "correct": "Coca-Cola",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The winning design came from the Root Glass Company of Indiana. Its long shape and ribs were based on a picture of a cocoa bean.",
+   "source": {
+    "url": "https://www.coca-colacompany.com/about-us/history/the-history-of-the-coca-cola-contour-bottle",
+    "title": "The History of the Coca-Cola Contour Bottle"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these is a common purpose of the totem poles carved by the Tlingit and Haida peoples?",
+   "answers": [
+    "Telling a clan's history",
+    "Marking the time of day",
+    "Warning ships off rocks",
+    "Measuring winter snow"
+   ],
+   "correct": "Telling a clan's history",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Poles can also show a clan's ancestry, tell a legend, or honor an important person. Some were carved as posts that held up a house.",
+   "source": {
+    "url": "https://www.nps.gov/sitk/learn/historyculture/totem-poles.htm",
+    "title": "Totem Poles, Sitka National Historical Park"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The smaller stones at Stonehenge, called bluestones, were brought a long way from the hills they came from. Where are those hills?",
+   "answers": [
+    "Wales",
+    "Ireland",
+    "Cornwall",
+    "France"
+   ],
+   "correct": "Wales",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The bluestones came from the Preseli Hills. The bigger sarsen stones most likely came from West Woods, an area near Marlborough in England.",
+   "source": {
+    "url": "https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/building-stonehenge/",
+    "title": "Building Stonehenge, English Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Nazca Lines of Peru include a giant hummingbird, monkey, and spider. How were these huge desert drawings made?",
+   "answers": [
+    "By clearing away dark surface stones",
+    "By painting the sand with plant dyes",
+    "By planting long rows of desert cactus",
+    "By burning patterns into the dry grass"
+   ],
+   "correct": "By clearing away dark surface stones",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Taking off the top layer of rust-colored rock showed the lighter sand below. The figures are so large that they are best seen from the air.",
+   "source": {
+    "url": "https://www.history.com/articles/nazca-lines",
+    "title": "Nazca Lines, History"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Colombian artist Fernando Botero is instantly recognized by the way he showed people. How do they look?",
+   "answers": [
+    "Large and rounded",
+    "Tall and very thin",
+    "Broken into cubes",
+    "Blurred and faceless"
+   ],
+   "correct": "Large and rounded",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The style is so much his own that it is called Boterismo. As a boy in Colombia he was sent to a school for matadors.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fernando_Botero",
+    "title": "Fernando Botero, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these famous Americans is not carved into Mount Rushmore?",
+   "answers": [
+    "Benjamin Franklin",
+    "Thomas Jefferson",
+    "Abraham Lincoln",
+    "Theodore Roosevelt"
+   ],
+   "correct": "Benjamin Franklin",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The fourth face is George Washington. President Calvin Coolidge attended a dedication there in 1927, long before the faces were finished.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.nps.gov/moru/learn/historyculture/index.htm",
+    "title": "History & Culture, Mount Rushmore National Memorial"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where was designer Milton Glaser when he sketched the \"I Love New York\" logo, with its red heart?",
+   "answers": [
+    "In the back of a taxi",
+    "At a baseball game",
+    "On the Staten Island Ferry",
+    "In a hospital waiting room"
+   ],
+   "correct": "In the back of a taxi",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "He drew it in red crayon on scrap paper in 1976. He did the work for free, expecting the campaign to last only a few months.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/I_Love_New_York",
+    "title": "I Love New York, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Arrangement in Grey and Black No. 1 is the formal title of a famous painting. By what name do most people know it?",
+   "answers": [
+    "Whistler's Mother",
+    "The Laughing Cavalier",
+    "The Blue Boy",
+    "Christina's World"
+   ],
+   "correct": "Whistler's Mother",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Anna McNeill Whistler sat for her son in London in 1871. In 1934 the picture was used on an American stamp honoring mothers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Whistler%27s_Mother",
+    "title": "Whistler's Mother, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "René Magritte painted an everyday object and wrote below it, in French, \"This is not a...\" what?",
+   "answers": [
+    "Pipe",
+    "Hat",
+    "Chair",
+    "Umbrella"
+   ],
+   "correct": "Pipe",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Magritte pointed out that it was only a picture. If he had written that it was a pipe, he said, he would have been lying.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Treachery_of_Images",
+    "title": "The Treachery of Images, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What practical job does a true gargoyle do on an old cathedral?",
+   "answers": [
+    "It drains rainwater",
+    "It holds up the roof",
+    "It lets out smoke",
+    "It rings the hours"
+   ],
+   "correct": "It drains rainwater",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The spout throws water clear of the walls so that it does not wear away the mortar. A carved creature with no spout is often called a grotesque instead.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gargoyle",
+    "title": "Gargoyle, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Edgar Degas showed his wax sculpture of a 14-year-old ballet student in 1881, what unusual thing was on her head?",
+   "answers": [
+    "A wig of human hair",
+    "A crown of real gold",
+    "A hat of peacock feathers",
+    "A wreath of fresh roses"
+   ],
+   "correct": "A wig of human hair",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The Little Dancer also wore a real tutu. The model was Marie van Goethem, a student at the Paris Opera Ballet school.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Little_Dancer_of_Fourteen_Years",
+    "title": "Little Dancer of Fourteen Years, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Harry Beck's famous 1930s map of the London Underground was inspired by what kind of drawing?",
+   "answers": [
+    "An electrical circuit diagram",
+    "A knitting pattern",
+    "A chart of the stars",
+    "A plan of a garden maze"
+   ],
+   "correct": "An electrical circuit diagram",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Beck used only straight lines and 45-degree angles, and spaced the stations more or less evenly. He believed riders cared more about where to change trains than about exact geography.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Harry_Beck",
+    "title": "Harry Beck, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Norman Rockwell painted more than 300 covers over 47 years for which American magazine?",
+   "answers": [
+    "The Saturday Evening Post",
+    "The New Yorker",
+    "Reader's Digest",
+    "National Geographic"
+   ],
+   "correct": "The Saturday Evening Post",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "His first cover for the magazine came in 1916 and his last in 1963. He also worked with the Boy Scouts of America for 64 years.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Norman_Rockwell",
+    "title": "Norman Rockwell, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ikebana is the Japanese art of arranging what?",
+   "answers": [
+    "Flowers",
+    "Stones",
+    "Tea bowls",
+    "Paper lanterns"
+   ],
+   "correct": "Flowers",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The word can be translated as giving life to flowers. Offering flowers at altars became common as Buddhism spread in Japan.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ikebana",
+    "title": "Ikebana, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Van Gogh painted his vases of sunflowers in Arles to decorate the house before which fellow artist came to stay?",
+   "answers": [
+    "Paul Gauguin",
+    "Claude Monet",
+    "Paul Cézanne",
+    "Edgar Degas"
+   ],
+   "correct": "Paul Gauguin",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Van Gogh hoped the two would share a studio in the Yellow House. He told his brother Theo that he wanted to decorate it with nothing but large sunflowers.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sunflowers_(Van_Gogh_series)",
+    "title": "Sunflowers (Van Gogh series), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Scrimshaw is the craft of engraving pictures on bone and teeth. Who developed it to fill long, idle hours?",
+   "answers": [
+    "Sailors on whaling ships",
+    "Cowboys on cattle drives",
+    "Monks in mountain abbeys",
+    "Miners in the gold fields"
+   ],
+   "correct": "Sailors on whaling ships",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "They mostly used the bones and teeth of sperm whales. A person who makes scrimshaw is called a scrimshander.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Scrimshaw",
+    "title": "Scrimshaw, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is unusual about the Pompidou Center, the modern art museum and library in Paris?",
+   "answers": [
+    "Its pipes and ducts are on the outside",
+    "Its galleries are all below the ground",
+    "Its walls are built from old ship parts",
+    "Its rooms slowly turn to follow the sun"
+   ],
+   "correct": "Its pipes and ducts are on the outside",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Architects Renzo Piano and Richard Rogers color-coded the parts: green for plumbing, blue for climate control, and yellow for electrical wiring.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Centre_Pompidou",
+    "title": "Centre Pompidou, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1986, Keith Haring painted a mural on which famous wall?",
+   "answers": [
+    "The Berlin Wall",
+    "Hadrian's Wall",
+    "The Great Wall of China",
+    "The Western Wall"
+   ],
+   "correct": "The Berlin Wall",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "He painted it on the western side, three years before the wall fell. That same year he worked with 900 children on a mural for the hundredth birthday of the Statue of Liberty.",
+   "source": {
+    "url": "http://www.haring.com/artist/",
+    "title": "Keith Haring, The Keith Haring Foundation"
    },
    "ai_written": true
   }

@@ -364,7 +364,7 @@ try {
     // (row 2.110, 2026-10-21: a 2D room also offers "Add a piece", after Home's rows.)
     const want = kind === 'room3d' ? ['drift', 'depth'] : ['shell', 'wall', 'floor', 'light', 'view', 'addPiece'];
     // ...and a 2D room's furniture its place, size and facing first (room_edits.js), then what it opens.
-    const ARRANGE = ['x', 'y', 'size', 'rotate', 'facing'];   // (CO, 2026-10-25: + Rotation)
+    const ARRANGE = ['x', 'y', 'size', 'rotate', 'facing', 'holds'];   // (CO, 2026-10-25: + Rotation; row 2.808: + What it holds)
     const pieceKeys = kind === 'room3d' ? ['opens'] : [...ARRANGE, 'opens'];
     check(`(${kind}) to begin with, the room itself is chosen: Home's Room rows`,
       await until(() => sel()?.target?.id === 'room' && J(sel().fields.map((f) => f.key)) === J(want), 3000), J(sel()?.fields?.map((f) => f.key)));
@@ -448,7 +448,7 @@ try {
     await until(() => sel()?.target?.id === 'room' && (kind === 'room3d' || sel().fields.some((f) => f.key === 'addPiece')), 3000);
     host.querySelector(objSel).click();
     check(`(${kind}) *** choosing it shows Look first, then Opens ***`,
-      sel()?.target?.id === objId && J(sel().fields.map((f) => f.key)) === J([...(kind === 'room' ? ['x', 'y', 'size', 'rotate', 'facing'] : []), 'look', 'opens']), J(sel()?.fields?.map((f) => f.key)));
+      sel()?.target?.id === objId && J(sel().fields.map((f) => f.key)) === J([...(kind === 'room' ? ['x', 'y', 'size', 'rotate', 'facing', 'holds'] : []), 'look', 'opens']), J(sel()?.fields?.map((f) => f.key)));
     check(`(${kind}) Look reads Brick-built to begin with`, sel().values().look === 'bricks', J(sel().values()));
     check(`(${kind}) *** "Built from 32 Nimrod parts" and "Open its bricks" → the bricks page for desk_v1 ***`,
       // (row 2.110: a 2D room's piece has Take it out and Undo first.)
@@ -474,7 +474,7 @@ try {
     check(`(${kind}) ...and it is drawn as its bricks again`, await until(() => !!isBricks(), 4000));
     const cab = kind === 'room3d' ? '.r3-box[data-object="cabinet"]' : '.rs-item[data-id="lamp"]';
     host.querySelector(cab).click();
-    check(`(${kind}) a piece with no build has no Look and no bricks link`, J(sel()?.fields?.map((f) => f.key)) === J(kind === 'room' ? ['x', 'y', 'size', 'rotate', 'facing', 'opens'] : ['opens'])
+    check(`(${kind}) a piece with no build has no Look and no bricks link`, J(sel()?.fields?.map((f) => f.key)) === J(kind === 'room' ? ['x', 'y', 'size', 'rotate', 'facing', 'holds', 'opens'] : ['opens'])
       && !(sel()?.actions || []).some((a) => a.href), J(sel()?.fields?.map((f) => f.key)));
     d.editPanel(ROOM_PANEL_ID, false);
     view.destroy();
@@ -505,7 +505,7 @@ try {
     const { ROOM_SHELLS } = await import('../room_parts.js');
     const door = (r) => r.items.find((x) => x.id === 'door');
     check('*** pure: a thing on a SIDE wall has "Which wall" and moves; it is not turned (drawn through the wall\'s slant) ***',
-      J(pieceFields(door(base), shellOf(base)).map((f) => f.key)) === J(['wall', 'x', 'y', 'size', 'facing']) && !isTurnable(door(base))
+      J(pieceFields(door(base), shellOf(base)).map((f) => f.key)) === J(['wall', 'x', 'y', 'size', 'facing', 'holds']) && !isTurnable(door(base))
         && withPieceEdit(base, 'door', { rotate: 30 }).items.find((x) => x.id === 'door').rot === undefined, J(pieceFields(door(base), shellOf(base)).map((f) => f.key)));
     const across = door(withPieceEdit(base, 'door', { x: 50 }));
     check('*** pure: moved past the corner it is on the back wall (its `wall` gone, as a back-wall thing has none) ***',
@@ -572,7 +572,7 @@ try {
     await until(() => sel()?.target?.id === 'room' && sel().fields.some((f) => f.key === 'addPiece'), 3000);
     host.querySelector('.rs-item[data-id="cab"]').click();
     check('*** the cabinet chosen: its place, size and facing, then Opens; Take it out, Copy it (2026-11-02) and Undo ***',
-      sel()?.target?.id === 'cab' && J(sel().fields.map((f) => f.key)) === J(['x', 'y', 'size', 'rotate', 'facing', 'opens'])
+      sel()?.target?.id === 'cab' && J(sel().fields.map((f) => f.key)) === J(['x', 'y', 'size', 'rotate', 'facing', 'holds', 'opens'])
         && J(sel().actions.map((a) => a.id)) === J(['remove', 'copy', 'undo']), J([sel()?.fields?.map((f) => f.key), sel()?.actions]));
     card().querySelector('[data-em-step="1"][data-em-key="x"]').click();
     check('*** › on "Left or right": it moves right one step, saved on the room\'s recipe, and stays chosen ***',

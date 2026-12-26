@@ -207,7 +207,7 @@ try {
   section('every preset renders');
   {
     const keys = listPresets().map((p) => p.value);
-    check('five presets: the room with controls plus Design’s four', keys.join() === 'theRoom,living,bedroom,study,fireside', keys.join());
+    check('six presets: the room with controls, Design’s four, and the kitchen whose things open', keys.join() === 'theRoom,living,bedroom,study,kitchen,fireside', keys.join());
     check('the default preset is the room with controls', DEFAULT_PRESET === 'theRoom');
     const words = Object.values(ROOM_PRESETS).flatMap((p) => p.recipe.items.filter((i) => i.kind === 'sign').map((i) => i.name)).join(' ');
     check('no preset sign carries a real person’s name', !/\b(Cici|Mike|Rosemary)\b/i.test(words), words);

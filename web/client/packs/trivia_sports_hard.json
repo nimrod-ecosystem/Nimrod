@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Sports trivia (hard)",
- "description": "98 hard questions about rules, famous athletes, events and records that no longer change. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "120 hard questions about rules, famous athletes, events and records that no longer change. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -11,7 +11,7 @@
  "generated": "2026-11-01",
  "items": [
   {
-   "question": "By how many centimetres did Bob Beamon's 8.90 m jump at the 1968 Mexico City Olympics beat the previous long jump world record?",
+   "question": "By how many centimeters did Bob Beamon's 8.90 m jump at the 1968 Mexico City Olympics beat the previous long jump world record?",
    "answers": [
     "15 cm",
     "35 cm",
@@ -21,7 +21,7 @@
    "correct": "55 cm",
    "difficulty": "hard",
    "category": "Sports",
-   "explain": "Beamon's leap beat the old mark by 55 cm, a huge margin in a record that had typically moved only a few centimetres at a time.",
+   "explain": "Beamon's leap beat the old mark by 55 cm, a huge margin in a record that had typically moved only a few centimeters at a time.",
    "source": {
     "url": "https://www.britannica.com/biography/Bob-Beamon",
     "title": "Bob Beamon | Britannica"
@@ -305,7 +305,7 @@
    "ai_written": true
   },
   {
-   "question": "Which company, the Olympic timekeeper, built the electronic scoreboard that could not display a 10.00 in Montreal in 1976?",
+   "question": "Which company, the official timekeeper, was told three digits would be enough for the 1976 Olympic gymnastics scoreboard?",
    "answers": [
     "Seiko",
     "Longines",
@@ -315,7 +315,7 @@
    "correct": "Omega",
    "difficulty": "hard",
    "category": "Sports",
-   "explain": "Omega asked the IOC how many digits to allow and was told three would be enough, since a 10.00 was thought impossible.",
+   "explain": "Omega asked the IOC how many digits to allow and was told three, since a 10.00 was thought impossible. Nadia Comăneci's perfect score showed as 1.00.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Perfect_10_(gymnastics)",
     "title": "Perfect 10 (gymnastics) | Wikipedia"
@@ -378,7 +378,7 @@
    "ai_written": true
   },
   {
-   "question": "In which year was the marathon added to the women's Olympic programme?",
+   "question": "In which year was the marathon added to the women's Olympic program?",
    "answers": [
     "1972",
     "1976",
@@ -608,7 +608,7 @@
    "correct": "Sham",
    "difficulty": "hard",
    "category": "Sports",
-   "explain": "Sham, the second favourite, suffered a leg injury and finished last, more than 45 lengths behind Secretariat.",
+   "explain": "Sham, the second favorite, suffered a leg injury and finished last, more than 45 lengths behind Secretariat.",
    "source": {
     "url": "https://www.bloodhorse.com/horse-racing/articles/269243/rivals-had-a-different-view-of-secretariats-belmont",
     "title": "Rivals Had a Different View of Secretariat's Belmont | BloodHorse"
@@ -671,7 +671,7 @@
    "ai_written": true
   },
   {
-   "question": "Which British favourite did Emil Zátopek famously ask whether the pace was too fast during the 1952 Olympic marathon?",
+   "question": "Which British favorite did Emil Zátopek famously ask whether the pace was too fast during the 1952 Olympic marathon?",
    "answers": [
     "Reinaldo Gorno",
     "Jim Peters",
@@ -774,7 +774,7 @@
    "correct": "1958, 1962, 1970",
    "difficulty": "hard",
    "category": "Sports",
-   "explain": "Pelé won the World Cup with Brazil in 1958, 1962 and 1970, and remains the only player to win three.",
+   "explain": "Pelé won the World Cup with Brazil in 1958, 1962, and 1970, and remains the only player to win three.",
    "source": {
     "url": "https://footballopedia.com/players/pele/",
     "title": "Pelé (1940–2022): Complete Biography | Footballopedia"
@@ -818,7 +818,7 @@
    "ai_written": true
   },
   {
-   "question": "Which German long jumper advised Jesse Owens on his run-up after two fouls in qualifying, then took silver?",
+   "question": "Which German long jumper took silver behind Jesse Owens in 1936 and was the first to congratulate him?",
    "answers": [
     "Hans Woellke",
     "Luz Long",
@@ -828,11 +828,11 @@
    "correct": "Luz Long",
    "difficulty": "hard",
    "category": "Sports",
-   "explain": "Luz Long suggested Owens mark a take-off point behind the board. Owens qualified and won gold, with Long second.",
+   "explain": "Luz Long jumped 7.87 meters to Owens's 8.06. Owens often said Long had advised him in qualifying, but reportedly later admitted that was just a good story.",
    "answerKind": "person",
    "source": {
-    "url": "https://www.cbssports.com/olympics/news/luz-longs-silver-medal-from-1936-berlin-olympics-long-jump-duel-with-jesse-owens-up-for-auction",
-    "title": "Luz Long's silver medal from 1936 Berlin Olympics long jump duel with Jesse Owens | CBS Sports"
+    "url": "https://en.wikipedia.org/wiki/Luz_Long",
+    "title": "Luz Long | Wikipedia"
    },
    "ai_written": true
   },
@@ -948,7 +948,7 @@
    "ai_written": true
   },
   {
-   "question": "The last time the straddle technique was used in an Olympic high jump competition was at which Games?",
+   "question": "At which Olympics did Christian Schenk win the decathlon, using the old straddle technique to clear 2.27 m in the high jump?",
    "answers": [
     "Los Angeles 1984",
     "Moscow 1980",
@@ -958,10 +958,10 @@
    "correct": "Seoul 1988",
    "difficulty": "hard",
    "category": "Sports",
-   "explain": "Olympics.com notes the previously dominant straddle was last used at an Olympics in Seoul 1988.",
+   "explain": "Schenk used the old-fashioned straddle in Seoul in 1988, when nearly every other high jumper had switched to the Fosbury flop.",
    "source": {
-    "url": "https://www.olympics.com/en/news/dick-fosbury-fosbury-flop-game-changing-sport-techniques",
-    "title": "Dick Fosbury, the Fosbury Flop and four other techniques that revolutionised sport"
+    "url": "https://en.wikipedia.org/wiki/Christian_Schenk",
+    "title": "Christian Schenk"
    },
    "ai_written": true
   },
@@ -1021,7 +1021,7 @@
    "ai_written": true
   },
   {
-   "question": "Which Belgian rider is credited with the first mention of wearing a coloured top as Tour leader, in 1913, at organiser Henri Desgrange's request?",
+   "question": "Which Belgian rider is credited with the first mention of wearing a colored top as Tour leader, in 1913, at organiser Henri Desgrange's request?",
    "answers": [
     "Odile Defraye",
     "Philippe Thys",
@@ -1031,7 +1031,7 @@
    "correct": "Philippe Thys",
    "difficulty": "hard",
    "category": "Sports",
-   "explain": "Philippe Thys said Desgrange asked him to wear a coloured top while leading in 1913, though the official yellow jersey dates from 1919.",
+   "explain": "Philippe Thys said Desgrange asked him to wear a colored top while leading in 1913, though the official yellow jersey dates from 1919.",
    "answerKind": "person",
    "source": {
     "url": "https://edition.cnn.com/2017/07/21/sport/tour-de-france-yellow-jersey/index.html",
@@ -1185,7 +1185,7 @@
    "ai_written": true
   },
   {
-   "question": "Which contender did Foreman knock out in two rounds in January 1974 while preparing for Ali?",
+   "question": "Which contender did George Foreman stop in two rounds in March 1974, seven months before facing Ali?",
    "answers": [
     "Jerry Quarry",
     "Ron Lyle",
@@ -1195,11 +1195,11 @@
    "correct": "Ken Norton",
    "difficulty": "hard",
    "category": "Sports",
-   "explain": "Foreman defended his title against Ken Norton, stopping him in the second round.",
+   "explain": "Foreman defended his title against Ken Norton in Caracas on March 26, 1974, stopping him in the second round.",
    "answerKind": "person",
    "source": {
-    "url": "https://philboxing.com/story-172173",
-    "title": "50 Years of the Rumble in the Jungle: Little Known Facts"
+    "url": "https://en.wikipedia.org/wiki/George_Foreman_vs._Ken_Norton",
+    "title": "George Foreman vs. Ken Norton"
    },
    "ai_written": true
   },
@@ -1512,7 +1512,7 @@
    "ai_written": true
   },
   {
-   "question": "How many wickets did Laker take in the 1956 Ashes series, a record for a five-Test series?",
+   "question": "How many wickets did Jim Laker take in the 1956 Ashes series, a record for an Ashes series?",
    "answers": [
     "38",
     "42",
@@ -1522,10 +1522,10 @@
    "correct": "46",
    "difficulty": "hard",
    "category": "Sports",
-   "explain": "He took 46 wickets at 9.60.",
+   "explain": "He took 46 wickets at 9.60. The record for any Test series is 49, by Sydney Barnes in South Africa in 1913-14.",
    "source": {
-    "url": "https://en.wikipedia.org/wiki/Australian_cricket_team_in_England_in_1956",
-    "title": "Australian cricket team in England in 1956"
+    "url": "https://en.wikipedia.org/wiki/Jim_Laker",
+    "title": "Jim Laker"
    },
    "ai_written": true
   },
@@ -1544,24 +1544,6 @@
    "source": {
     "url": "https://wisden.com/stories/historical/watch-jim-laker-first-bowler-19-wickets-test-match-10-innings-old-trafford-1956-ashes",
     "title": "The Story Of Jim Laker's Magical 19-90 - Wisden"
-   },
-   "ai_written": true
-  },
-  {
-   "question": "How much a week was Jim Thorpe paid for playing minor-league baseball, the violation that cost him his 1912 medals?",
-   "answers": [
-    "$15",
-    "$50",
-    "$100",
-    "$25"
-   ],
-   "correct": "$25",
-   "difficulty": "hard",
-   "category": "Sports",
-   "explain": "He had briefly been paid $25 a week, breaching amateur rules.",
-   "source": {
-    "url": "https://www.smithsonianmag.com/smart-news/jim-thorpe-olympic-gold-medals-reinstated-180980444/",
-    "title": "Jim Thorpe's 1912 Olympic Gold Medals Are Finally Reinstated"
    },
    "ai_written": true
   },
@@ -1622,7 +1604,7 @@
    "ai_written": true
   },
   {
-   "question": "In what year did the IOC give duplicate gold medals to Thorpe's family while listing him only as co-champion?",
+   "question": "In what year did the IOC agree to restore Jim Thorpe's 1912 Olympic medals, while naming him only as co-champion?",
    "answers": [
     "1972",
     "1992",
@@ -1632,10 +1614,10 @@
    "correct": "1982",
    "difficulty": "hard",
    "category": "Sports",
-   "explain": "The IOC acted in 1982, 29 years after his death.",
+   "explain": "The IOC approved it in October 1982, 29 years after his death. His children were given the medals in January 1983.",
    "source": {
-    "url": "https://www.nbcsports.com/olympics/news/jim-thorpe-olympic-gold-medals-1912",
-    "title": "Jim Thorpe restored as sole gold medalist in 1912 Olympic events - NBC Sports"
+    "url": "https://en.wikipedia.org/wiki/Jim_Thorpe",
+    "title": "Jim Thorpe"
    },
    "ai_written": true
   },
@@ -1715,7 +1697,7 @@
    "ai_written": true
   },
   {
-   "question": "What colour shirts did England wear in the 1966 World Cup final?",
+   "question": "What color shirts did England wear in the 1966 World Cup final?",
    "answers": [
     "White",
     "Blue",
@@ -1803,6 +1785,424 @@
    "source": {
     "url": "https://www.foxsports.com/stories/mlb/on-this-day-in-1939-lou-gehrig-ended-his-streak-and-never-played-again",
     "title": "On this day in 1939, Lou Gehrig ended his streak and never played again"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Schwingen, the traditional wrestling of Switzerland, what does the winner customarily do for the loser after a bout?",
+   "answers": [
+    "Brushes the sawdust off his back",
+    "Pours him a glass of fresh milk",
+    "Hangs a cowbell around his neck",
+    "Hands him a wreath of oak leaves"
+   ],
+   "correct": "Brushes the sawdust off his back",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Schwingen bouts take place in a circle covered with sawdust. Successful wrestlers receive goods such as cowbells, furniture, or livestock instead of cash.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Schwingen",
+    "title": "Schwingen"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ringette is a Canadian ice sport played with a straight stick and a rubber ring. What must a player do when she reaches a blue line?",
+   "answers": [
+    "Pass the ring across to a teammate",
+    "Stop and wait for the referee's signal",
+    "Lift the ring off the ice with her stick",
+    "Hand the ring back to her own goalie"
+   ],
+   "correct": "Pass the ring across to a teammate",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Players may not carry the ring over a blue line, which makes ringette a game of team play. Sam Jacks invented it in North Bay, Ontario, in 1963.",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/ringette",
+    "title": "Ringette, The Canadian Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Japanese home run king Sadaharu Oh batted while balancing on one leg. What did he swing for years in training to build that balance?",
+   "answers": [
+    "A samurai sword",
+    "A bamboo fishing rod",
+    "A blacksmith's hammer",
+    "A wooden boat oar"
+   ],
+   "correct": "A samurai sword",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Oh called his one-legged position the flamingo stance. His coach, Hiroshi Arakawa, was a former outfielder who studied Zen.",
+   "source": {
+    "url": "https://sabr.org/bioproj/person/sadaharu-oh/",
+    "title": "Sadaharu Oh, Society for American Baseball Research"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Moe Berg, a major league catcher turned wartime spy, was sent to Switzerland with orders to kill which scientist if necessary?",
+   "answers": [
+    "Werner Heisenberg",
+    "Wernher von Braun",
+    "Otto Hahn",
+    "Max Planck"
+   ],
+   "correct": "Werner Heisenberg",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Heisenberg was suspected of working on an atomic bomb. Berg decided that Germany was far from having one, and he did not carry out the order.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://sabr.org/bioproj/person/moe-berg/",
+    "title": "Moe Berg, Society for American Baseball Research"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A grenade badly injured the right hand of Hungarian Károly Takács in 1938. In which sport did he win Olympic gold in 1948 and 1952 by switching to his left?",
+   "answers": [
+    "Pistol shooting",
+    "Saber fencing",
+    "Table tennis",
+    "Javelin throwing"
+   ],
+   "correct": "Pistol shooting",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Takács practiced with his left hand in secret after the accident. He won the rapid fire pistol event in London and again in Helsinki.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/K%C3%A1roly_Tak%C3%A1cs",
+    "title": "Károly Takács"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bernard Moitessier quit the 1968 Golden Globe, a solo sailing race around the world, instead of returning to England to finish. How did he send word of his decision?",
+   "answers": [
+    "He fired a note onto a ship with a slingshot",
+    "He sealed a letter in a bottle and dropped it overboard",
+    "He tied a message to the leg of a homing pigeon",
+    "He spelled it out in signal flags near a lighthouse"
+   ],
+   "correct": "He fired a note onto a ship with a slingshot",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "His message said that he was happy at sea and perhaps wanted to save his soul. He sailed on to Tahiti.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bernard_Moitessier",
+    "title": "Bernard Moitessier"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "American Eddie Eagan won gold at the Summer Olympics in 1920 and at the Winter Olympics in 1932. In which two sports did he win?",
+   "answers": [
+    "Boxing and bobsled",
+    "Rowing and ice hockey",
+    "Wrestling and speed skating",
+    "Swimming and ski jumping"
+   ],
+   "correct": "Boxing and bobsled",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Eagan was the light heavyweight boxing champion in Antwerp. Twelve years later he was in Billy Fiske's four-man sled at Lake Placid.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Eddie_Eagan",
+    "title": "Eddie Eagan"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In fencing, what sets the épée apart from both the foil and the saber?",
+   "answers": [
+    "Both fencers can score at the same moment",
+    "Points can be scored with the edge of the blade",
+    "Only hits to the torso are counted",
+    "Hits below the waist are not counted"
+   ],
+   "correct": "Both fencers can score at the same moment",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The foil and the saber use right of way rules to decide which fencer gets the point. The épée has no such rule, and its target is the entire body.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Fencing",
+    "title": "Fencing, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Water polo began as a kind of rugby played in water. Where does the word \"polo\" in its name come from?",
+   "answers": [
+    "A Balti word for ball",
+    "A Greek word for swimmer",
+    "A Hindi word for river",
+    "A Persian word for goal"
+   ],
+   "correct": "A Balti word for ball",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The early game was described as water rugby. The new name came from the way English speakers pronounced the Balti word.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Water_polo",
+    "title": "Water polo, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ned Hanlan, who won his world title in 1880, was the first Canadian to be world champion in an individual event. What was his sport?",
+   "answers": [
+    "Rowing",
+    "Speed skating",
+    "Wrestling",
+    "Cycling"
+   ],
+   "correct": "Rowing",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Hanlan beat Edward Trickett for the title. He was a showman who blew kisses to spectators and could row in a straight line with only one oar.",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/ned-hanlan",
+    "title": "Ned Hanlan, The Canadian Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Iran's zoorkhaneh, men exercise together in a sunken arena under a dome. What does their leader, the morshed, do during the session?",
+   "answers": [
+    "Recites poetry and beats a drum",
+    "Wrestles each man in turn",
+    "Tends a fire and burns incense",
+    "Walks the rim and calls out scores"
+   ],
+   "correct": "Recites poetry and beats a drum",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Ten to twenty men take part, using instruments that symbolize ancient weapons. The arena is octagonal, with seats for an audience.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/pahlevani-and-zoorkhanei-rituals-00378",
+    "title": "Pahlevani and Zoorkhanei rituals, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Antonín Panenka won the 1976 European soccer championship for Czechoslovakia with a gently chipped penalty kick. Which goalkeeper dived the wrong way?",
+   "answers": [
+    "Sepp Maier",
+    "Dino Zoff",
+    "Jan Jongbloed",
+    "Harald Schumacher"
+   ],
+   "correct": "Sepp Maier",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Maier, the West German goalkeeper, dived to his left while the ball floated into the middle of the net. Panenka played most of his career for Bohemians Prague.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Anton%C3%ADn_Panenka",
+    "title": "Antonín Panenka"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "English cricketer Bernard Bosanquet invented the googly, a ball that spins the opposite way from what the batter expects. What gave him the idea?",
+   "answers": [
+    "A game of bouncing a tennis ball on a table",
+    "A trick shot he saw in a billiards hall",
+    "A spinning top that belonged to his son",
+    "A curveball he faced on a trip to America"
+   ],
+   "correct": "A game of bouncing a tennis ball on a table",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The game was called Twisti-Twosti, and the aim was to stop an opponent from catching the ball. Australians named the googly a Bosie after him.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bernard_Bosanquet_(cricketer)",
+    "title": "Bernard Bosanquet (cricketer)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Real tennis is the old indoor game that came before lawn tennis. On its court, what is the dedans?",
+   "answers": [
+    "An opening with spectators seated behind it",
+    "A slanted buttress that sticks out of a wall",
+    "A painted line that marks where a ball died",
+    "A wooden box where spare balls are stored"
+   ],
+   "correct": "An opening with spectators seated behind it",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The dedans is the largest of three winning openings and the only one at the serving end. The angled part of the main wall is called the tambour.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Real_tennis",
+    "title": "Real tennis"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Victor Starffin was the first pitcher to win 300 games in Japan's professional league. In which country was he born?",
+   "answers": [
+    "Russia",
+    "Germany",
+    "Poland",
+    "Finland"
+   ],
+   "correct": "Russia",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "His family fled east during the Russian Revolution and eventually settled on the island of Hokkaido. During the war he was made to use the name Hiroshi Suda.",
+   "source": {
+    "url": "https://sabr.org/bioproj/person/victor-starffin/",
+    "title": "Victor Starffin, Society for American Baseball Research"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Pitcher Candy Cummings said he got the idea for the curveball as a boy in Brooklyn in 1863. What was he throwing at the time?",
+   "answers": [
+    "Clamshells",
+    "Snowballs",
+    "Horseshoes",
+    "Barrel lids"
+   ],
+   "correct": "Clamshells",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "He was at the beach with friends and thought a curving baseball would be a good joke on them. His nickname came from a Civil War era word for the best of anything.",
+   "source": {
+    "url": "https://sabr.org/bioproj/person/candy-cummings/",
+    "title": "Candy Cummings, Society for American Baseball Research"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tahteeb began as a martial art in ancient Egypt and survives there as a festive game set to folk music. What do the two players hold?",
+   "answers": [
+    "Long sticks",
+    "Curved swords",
+    "Leather shields",
+    "Knotted ropes"
+   ],
+   "correct": "Long sticks",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The two players must keep full control because striking each other is not allowed. The game is most popular in Upper Egypt.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/tahteeb-stick-game-01189",
+    "title": "Tahteeb, stick game, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Kazakh game of assyk, players try to knock each other's pieces off the playing area. What are the pieces traditionally made from?",
+   "answers": [
+    "Sheep bones",
+    "Goat horns",
+    "Apricot pits",
+    "River stones"
+   ],
+   "correct": "Sheep bones",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Each assyk is the talus, a bone from the ankle. Every player also has a special piece called a saka, which is dyed in bright colors.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/kazakh-traditional-assyk-games-01086",
+    "title": "Kazakh traditional Assyk games, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Soviet gymnast Natalia Yurchenko gave her name to a family of vaults first seen in 1982. How does a gymnast begin a Yurchenko?",
+   "answers": [
+    "With a round-off onto the springboard",
+    "With a front handspring off the runway",
+    "With a half turn in the air before the table",
+    "With a jump from both feet at a standstill"
+   ],
+   "correct": "With a round-off onto the springboard",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "After the round-off, the gymnast does a back handspring onto the vaulting table. Yurchenko first performed the vault at a competition in Moscow.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Yurchenko_(vault)",
+    "title": "Yurchenko (vault)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which racing driver was kidnapped by Cuban rebels in February 1958 and later set free?",
+   "answers": [
+    "Juan Manuel Fangio",
+    "Stirling Moss",
+    "Mike Hawthorn",
+    "Phil Hill"
+   ],
+   "correct": "Juan Manuel Fangio",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Fangio, from Argentina, had started out as a mechanic. He dominated the first decade of Formula One racing.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Juan_Fangio",
+    "title": "Juan Fangio, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "French tennis star Suzanne Lenglen shocked British spectators with her short skirts. What else did she do at matches that surprised them?",
+   "answers": [
+    "She sipped brandy between sets",
+    "She smoked cigars at the net",
+    "She sang to the crowd between games",
+    "She played in high-heeled shoes"
+   ],
+   "correct": "She sipped brandy between sets",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Her white outfits were designed by Jean Patou. Her last Wimbledon was in 1926, when a mix-up over her starting time kept Queen Mary waiting.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Suzanne_Lenglen",
+    "title": "Suzanne Lenglen, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Chidaoba is a style of wrestling performed to the music of drums and a wind instrument. After a bout, wrestlers sometimes leave the arena with a folk dance. Which country is it from?",
+   "answers": [
+    "Georgia",
+    "Bulgaria",
+    "Albania",
+    "Uzbekistan"
+   ],
+   "correct": "Georgia",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Wrestlers wear a garment called a chokha and follow a chivalric code of conduct. There are about 200 holds and counter-holds to combine.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/chidaoba-wrestling-in-georgia-01371",
+    "title": "Chidaoba, wrestling in Georgia, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Judo made its Olympic debut in Tokyo in 1964. Who beat Japan's Kaminaga to win the gold medal in the division open to all weights?",
+   "answers": [
+    "Anton Geesink",
+    "Willem Ruska",
+    "Doug Rogers",
+    "Angelo Parisi"
+   ],
+   "correct": "Anton Geesink",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Geesink came from the Netherlands. His win helped judo lose its image as a purely Japanese sport.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Judo",
+    "title": "Judo, New World Encyclopedia"
    },
    "ai_written": true
   }

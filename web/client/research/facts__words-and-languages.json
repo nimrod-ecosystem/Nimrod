@@ -43,13 +43,18 @@
   },
   {
    "kind": "fact",
-   "text": "Even experts don't agree on exactly how many languages Papua New Guinea has. Ethnologue's 14th edition lists 826, while Glottolog counts 928.",
+   "text": "Even experts don't agree on exactly how many languages Papua New Guinea has. Ethnologue, a well-known catalog of languages, counts 840 living indigenous ones, but other estimates differ.",
    "topic": "words and languages",
    "note": "Counts differ because linguists draw the line between a language and a dialect in different places.",
    "sources": [
     {
-     "url": "https://en.wikipedia.org/wiki/Indigenous_people_of_New_Guinea",
-     "title": "Indigenous people of New Guinea",
+     "url": "https://www.ethnologue.com/country/PG/",
+     "title": "Papua New Guinea",
+     "publisher": "Ethnologue"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Languages_of_Papua_New_Guinea",
+     "title": "Languages of Papua New Guinea",
      "publisher": "Wikipedia"
     }
    ],
@@ -68,11 +73,11 @@
     "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
    },
    "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://en.wikipedia.org/wiki/Indigenous_people_of_New_Guinea",
-    "problem": "",
-    "fix": ""
+    "by": "Claude Code",
+    "on": "2026-12-25",
+    "source_url": "https://www.ethnologue.com/country/PG/",
+    "problem": "Ethnologue's own archived page for that edition gives 832, not 826, and its current page gives 840 living indigenous languages; the 928 for Glottolog rests only on Wikipedia.",
+    "fix": "mended"
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
@@ -80,7 +85,7 @@
   },
   {
    "kind": "fact",
-   "text": "Papua New Guinean Sign Language became an officially recognised language of its country in May 2015. It sits alongside Tok Pisin, English and Hiri Motu.",
+   "text": "Papua New Guinean Sign Language became an officially recognized language of its country in May 2015. It sits alongside Tok Pisin, English, and Hiri Motu.",
    "topic": "words and languages",
    "note": "This page mirrors Wikipedia text.",
    "sources": [
@@ -117,10 +122,15 @@
   },
   {
    "kind": "fact",
-   "text": "Tok Pisin, an English-based language in Papua New Guinea, has only about 130,000 native speakers. About 4 million more speak it as a second language, so far more people learn it than grow up with it.",
+   "text": "Tok Pisin, an English-based language in Papua New Guinea, has an estimated 3 to 5 million speakers. Only up to about 500,000 of them speak it as a first language, so far more people learn it than grow up with it.",
    "topic": "words and languages",
-   "note": "Figures are estimates from 2004–2016 and are listed in Wikipedia's infobox.",
+   "note": "Estimates vary: Wikipedia lists only about 130,000 native speakers, and about 4 million who speak it as a second language.",
    "sources": [
+    {
+     "url": "https://apics-online.info/surveys/22",
+     "title": "Tok Pisin",
+     "publisher": "Atlas of Pidgin and Creole Language Structures Online"
+    },
     {
      "url": "https://en.wikipedia.org/wiki/Tok_Pisin",
      "title": "Tok Pisin",
@@ -142,11 +152,11 @@
     "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
    },
    "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://en.wikipedia.org/wiki/Tok_Pisin",
-    "problem": "",
-    "fix": ""
+    "by": "Claude Code",
+    "on": "2026-12-25",
+    "source_url": "https://apics-online.info/surveys/22",
+    "problem": "The specialist survey by Smith and Siegel gives up to 500,000 first-language speakers, so 130,000 cannot be stated flatly, though the main point holds.",
+    "fix": "mended"
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
@@ -270,14 +280,19 @@
   },
   {
    "kind": "fact",
-   "text": "The lice-comb sentence was written in letters only 1–3 millimetres tall. Nobody noticed it until 2021, when a researcher zoomed in on a photo of the comb.",
+   "text": "The sentence on an ancient ivory lice comb from Lachish, Israel, was written in letters only 1–3 millimeters wide. Nobody noticed it until years after the comb was dug up, when a researcher zoomed in on a photo.",
    "topic": "words and languages",
-   "note": "",
+   "note": "The sentence, in Canaanite script, asks that the comb root out the lice of the hair and beard. Reports differ on whether it was noticed in 2021 or 2022.",
    "sources": [
     {
      "url": "https://www.smithsonianmag.com/smart-news/scientists-translate-the-oldest-sentence-written-in-the-first-alphabet-180981101/",
      "title": "Scientists Translate the Oldest Sentence Written in the First Alphabet",
      "publisher": "Smithsonian Magazine"
+    },
+    {
+     "url": "https://www.eurekalert.org/news-releases/970428",
+     "title": "First sentence ever written in Canaanite language discovered: Plea to eradicate beard lice",
+     "publisher": "The Hebrew University of Jerusalem, via EurekAlert!"
     }
    ],
    "status": "verified",
@@ -295,11 +310,11 @@
     "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
    },
    "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://archaeology.org/issues/online/collection/digs-israel-canaanite-comb-alphabet/",
-    "problem": "",
-    "fix": ""
+    "by": "Claude Code",
+    "on": "2026-12-25",
+    "source_url": "https://www.eurekalert.org/news-releases/970428",
+    "problem": "The university release and Archaeology magazine both say the letters are 1–3 mm wide, not tall, and the sources disagree on 2021 or 2022.",
+    "fix": "mended"
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
@@ -465,7 +480,7 @@
   },
   {
    "kind": "fact",
-   "text": "Even as newborns, humans recognise their native language. They also remember stories they heard often in the womb.",
+   "text": "Even as newborns, humans recognize their native language. They also remember stories they heard often in the womb.",
    "topic": "words and languages",
    "note": "This is a summary of research from American Scientist. It is not a single experiment.",
    "sources": [
@@ -544,7 +559,7 @@
   },
   {
    "kind": "fact",
-   "text": "When Nicaraguan Sign Language first appeared, school staff didn't recognise it as a language. They thought the children's gesturing was mime and a failure to learn Spanish.",
+   "text": "When Nicaraguan Sign Language first appeared, school staff didn't recognize it as a language. They thought the children's gesturing was mime and a failure to learn Spanish.",
    "topic": "words and languages",
    "note": "",
    "sources": [
@@ -609,6 +624,1392 @@
     "by": "claude-sonnet-5-5",
     "on": "2026-11-06",
     "source_url": "https://www.sciencefriday.com/segments/the-origin-of-the-word-robot/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "On La Gomera, one of Spain's Canary Islands, people can whistle in Spanish. Two whistles stand for the five vowels and four stand for all the consonants, and children learn the skill at school.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://ich.unesco.org/en/RL/whistled-language-of-the-island-of-la-gomera-canary-islands-the-silbo-gomero-00172",
+     "title": "Whistled language of the island of La Gomera (Canary Islands), the Silbo Gomero",
+     "publisher": "UNESCO"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "whistling",
+    "Spain",
+    "islands"
+   ],
+   "difficulty": "easy",
+   "id": "facts__words-and-languages__101",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://ich.unesco.org/en/RL/whistled-language-of-the-island-of-la-gomera-canary-islands-the-silbo-gomero-00172",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In a mountainous part of Turkey, farming people whistle whole words to each other across long distances. UNESCO says one of the main threats to their whistled language is the mobile phone.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://ich.unesco.org/en/USL/whistled-language-00658",
+     "title": "Whistled language",
+     "publisher": "UNESCO"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "whistling",
+    "Turkey",
+    "telephones"
+   ],
+   "difficulty": "easy",
+   "id": "facts__words-and-languages__102",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://ich.unesco.org/en/USL/whistled-language-00658",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The little word \"huh?\" may be universal. Researchers looked closely at ten languages from around the world, including Icelandic, Lao, and Mandarin Chinese, and all of them had a very similar sound for \"what did you say?\"",
+   "topic": "words and languages",
+   "note": "The claim that it is universal is the researchers' own conclusion, from ten languages studied in detail and others compared from published sources.",
+   "sources": [
+    {
+     "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0078273",
+     "title": "Is \"Huh?\" a Universal Word? Conversational Infrastructure and the Convergent Evolution of Linguistic Items",
+     "publisher": "PLOS One"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "conversation",
+    "research",
+    "sounds"
+   ],
+   "difficulty": "easy",
+   "id": "facts__words-and-languages__103",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0078273",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2013",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "American Sign Language and British Sign Language are two different languages, and people who know one may not understand the other. The American one includes elements of French Sign Language.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nidcd.nih.gov/health/american-sign-language",
+     "title": "American Sign Language",
+     "publisher": "National Institute on Deafness and Other Communication Disorders"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sign language",
+    "America",
+    "France"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__104",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nidcd.nih.gov/health/american-sign-language",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The word \"OK\" started out as a joke. In 1839 a Boston newspaper printed \"o.k.\" as short for \"oll korrect\", a silly misspelling of \"all correct\".",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.history.com/news/the-birth-of-ok-175-years-ago",
+     "title": "How 'OK' Became America's Favorite Word",
+     "publisher": "History.com"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "OK",
+    "Boston",
+    "newspapers"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__105",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.history.com/this-day-in-history/march-23/ok-enters-national-vernacular",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1839-03-23",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Welsh is spoken in Argentina. About 150 settlers sailed from Liverpool to Patagonia in 1865, and roughly 150 years later perhaps as many as 5,000 people there still spoke the language.",
+   "topic": "words and languages",
+   "note": "The figure of 5,000 is an estimate given in 2014 by a professor at Cardiff University.",
+   "sources": [
+    {
+     "url": "https://www.bbc.co.uk/news/magazine-29611380",
+     "title": "Viewpoint: The Argentines who speak Welsh",
+     "publisher": "BBC News"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Welsh",
+    "Argentina",
+    "settlers"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__106",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Welsh_settlement_in_Argentina",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1865",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The word \"shampoo\" comes from Hindi and Urdu, where it was a command to press or massage. In English, to shampoo somebody once meant to give them a massage.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.merriam-webster.com/dictionary/shampoo",
+     "title": "Shampoo",
+     "publisher": "Merriam-Webster"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "shampoo",
+    "Hindi",
+    "word origins"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__107",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.ahdictionary.com/word/search.html?q=shampoo",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The sideways smiley face typed with a colon, a hyphen, and a bracket has a birthday, September 19, 1982. Computer scientist Scott Fahlman suggested using it to mark jokes, because people online kept taking them seriously.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.cs.cmu.edu/~sef/sefSmiley.htm",
+     "title": "Smiley Lore :-)",
+     "publisher": "Carnegie Mellon University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "smiley",
+    "computers",
+    "jokes"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__108",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.cs.cmu.edu/~sef/sefSmiley.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1982-09-19",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The word \"emoji\" has nothing to do with \"emotion\". It joins the Japanese words for picture and character, and the likeness to the English word is pure coincidence.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Emoji",
+     "title": "Emoji",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "emoji",
+    "Japanese",
+    "word origins"
+   ],
+   "difficulty": "easy",
+   "id": "facts__words-and-languages__109",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Emoji",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The name of the \"&\" sign began as a mumble. When spelling aloud, people called the sign \"and per se and\", meaning \"and, by itself, and\", and slurring the phrase turned it into \"ampersand\".",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Ampersand",
+     "title": "Ampersand",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ampersand",
+    "alphabet",
+    "word origins"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__110",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Ampersand",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "To read the old rongorongo writing of Easter Island, you usually had to turn the tablet upside down at the end of every line. One passage seems to be a moon calendar, but nobody today can actually read the writing.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Rongorongo",
+     "title": "Rongorongo",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Easter Island",
+    "writing",
+    "mysteries"
+   ],
+   "difficulty": "hard",
+   "id": "facts__words-and-languages__111",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Rongorongo",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Afrikaans, a South African language that grew out of Dutch, was once written in Arabic letters. Muslim schools in Cape Town began doing it in the 1830s, and 74 of the texts still survive.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Arabic_Afrikaans",
+     "title": "Arabic Afrikaans",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Afrikaans",
+    "South Africa",
+    "alphabets"
+   ],
+   "difficulty": "hard",
+   "id": "facts__words-and-languages__112",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Arabic_Afrikaans",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1830",
+    "precision": "decade"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "When the last native speaker of Alaska's Eyak language died in 2008, a young man in France was already teaching it to himself. Guillaume Leduey had started at about age 12, and he later helped with the work to revive the language.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Eyak_language",
+     "title": "Eyak language",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Eyak",
+    "Alaska",
+    "France"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__113",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Eyak_language",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2008-01-21",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Speakers of Kuuk Thaayorre, an Aboriginal language of Australia, use compass directions where English speakers would say left or right. When researchers asked them to put pictures in time order, they laid them out from east to west, whichever way they were facing.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Kuuk_Thaayorre_language",
+     "title": "Kuuk Thaayorre language",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Australia",
+    "directions",
+    "time"
+   ],
+   "difficulty": "hard",
+   "id": "facts__words-and-languages__114",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.edge.org/conversation/lera_boroditsky-how-does-our-language-shape-the-way-we-think",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Women in one county of southern China had a writing system of their own for several centuries. At a time when women were not usually taught ordinary Chinese writing, close friends used the script, called Nüshu, to send each other letters.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nüshu",
+     "title": "Nüshu",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "China",
+    "women",
+    "writing"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__115",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/N%C3%BCshu",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The man known as the father of pinyin, the system for spelling Chinese in Roman letters, was an economist when he was asked to lead the work in 1955. Zhou Youguang lived to be 111.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Zhou_Youguang",
+     "title": "Zhou Youguang",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Chinese",
+    "pinyin",
+    "spelling"
+   ],
+   "difficulty": "hard",
+   "id": "facts__words-and-languages__116",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Zhou_Youguang",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1955",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "On the American island of Martha's Vineyard, hearing people as well as deaf people used the local sign language for some 200 years. So many islanders were born deaf that signing was a normal part of life.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Martha%27s_Vineyard_Sign_Language",
+     "title": "Martha's Vineyard Sign Language",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sign language",
+    "America",
+    "islands"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__117",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Martha%27s_Vineyard_Sign_Language",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "We know the exact date of the last known inscription in Egyptian hieroglyphs. A priest carved it at the temple of Philae on August 24 in the year 394, and he hoped it would last for all time.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Graffito_of_Esmet-Akhom",
+     "title": "Graffito of Esmet-Akhom",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Egypt",
+    "hieroglyphs",
+    "temples"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__118",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Graffito_of_Esmet-Akhom",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0394-08-24",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Whether a language says something like \"tea\" or something like \"chai\" often depends on how the drink first arrived. Dutch traders picked up \"te\" in the Chinese port of Amoy and spread it across much of Europe, while places that got their tea overland tend to say \"chai\".",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://wals.info/chapter/138",
+     "title": "Tea",
+     "publisher": "World Atlas of Language Structures Online"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "tea",
+    "trade",
+    "China"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__119",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://wals.info/chapter/138",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "For speakers of Aymara, a language of the Andes, the past lies in front and the future lies behind. Their word for the past also means eye, front, or sight, and older speakers wave back over their shoulders when they talk about the future.",
+   "topic": "words and languages",
+   "note": "Reported from a 2006 study by Rafael Nunez and Eve Sweetser. Younger speakers fluent in Spanish gestured the more common way.",
+   "sources": [
+    {
+     "url": "https://www.sciencedaily.com/releases/2006/06/060613185239.htm",
+     "title": "Backs To The Future: Aymara Language And Gesture Point To Mirror-Image View Of Time",
+     "publisher": "ScienceDaily"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "time",
+    "Andes",
+    "gestures"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__120",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.sciencedaily.com/releases/2006/06/060613185239.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Many languages do not bother with separate words for hand and arm. In a survey of 617 languages, 228 had a single word covering both, and Czech was one of them.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://wals.info/chapter/129",
+     "title": "Hand and Arm",
+     "publisher": "World Atlas of Language Structures Online"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "body",
+    "Czech",
+    "survey"
+   ],
+   "difficulty": "easy",
+   "id": "facts__words-and-languages__121",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://wals.info/chapter/129",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "People who speak Kobon, in the highlands of New Guinea, can count past ten by carrying on from the fingers to other parts of the body. The word for shoulder can mean 10, 14, 33, 37, or 56.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://wals.info/chapter/131",
+     "title": "Numeral Bases",
+     "publisher": "World Atlas of Language Structures Online"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "counting",
+    "New Guinea",
+    "body"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__122",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://wals.info/chapter/131",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Michif, a language of the Métis people of Canada, takes most of its nouns from French and its verbs from Cree. It grew up on the Plains in the early 1800s, out of long contact with French-speaking traders.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.thecanadianencyclopedia.ca/en/article/michif",
+     "title": "Michif",
+     "publisher": "The Canadian Encyclopedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Canada",
+    "French",
+    "Cree"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__123",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.thecanadianencyclopedia.ca/en/article/michif",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1800",
+    "precision": "decade",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The country of Georgia has three alphabets of its own, and all three are still in use. Schools and daily life run on one of them, while the two older ones live on mainly in the Georgian Orthodox Church.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://ich.unesco.org/en/RL/living-culture-of-three-writing-systems-of-the-georgian-alphabet-01205",
+     "title": "Living culture of three writing systems of the Georgian alphabet",
+     "publisher": "UNESCO"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Georgia",
+    "alphabets",
+    "church"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__124",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://ich.unesco.org/en/RL/living-culture-of-three-writing-systems-of-the-georgian-alphabet-01205",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Some languages sound much faster than others, but they all seem to deliver information at about the same speed. A study of 17 languages put it at roughly 39 bits per second, because the fast talkers pack less into each syllable.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6984970/",
+     "title": "Different languages, similar encoding efficiency: Comparable information rates across the human communicative niche",
+     "publisher": "Science Advances"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "speech",
+    "speed",
+    "information"
+   ],
+   "difficulty": "hard",
+   "id": "facts__words-and-languages__125",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6984970/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2019",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Chinook Jargon, a trading language of the Pacific Northwest, got by with only about 700 words, borrowed from Indigenous languages, French, and English. Around 100,000 people could speak it in 1875.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.thecanadianencyclopedia.ca/en/article/chinook-jargon",
+     "title": "Chinook Jargon",
+     "publisher": "The Canadian Encyclopedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "trade",
+    "Pacific Northwest",
+    "Canada"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__126",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.thecanadianencyclopedia.ca/en/article/chinook-jargon",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1875",
+    "precision": "year",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "More than half the languages in one worldwide survey had a single word covering both green and blue. Linguists call a color word of that kind \"grue\".",
+   "topic": "words and languages",
+   "note": "The survey covered 120 languages. 68 had a green-or-blue word, and others had a word covering green, blue, and a further color.",
+   "sources": [
+    {
+     "url": "https://wals.info/chapter/134",
+     "title": "Green and Blue",
+     "publisher": "World Atlas of Language Structures Online"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "colors",
+    "survey",
+    "linguistics"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__127",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://wals.info/chapter/134",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The traditional Mongolian script is built from six main strokes, and most of their names sound like parts of an animal. They are the head, the tooth, the stem, the stomach, the bow, and the tail.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://ich.unesco.org/en/RL/mongolian-calligraphy-00873",
+     "title": "Mongolian calligraphy",
+     "publisher": "UNESCO"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Mongolia",
+    "writing",
+    "calligraphy"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__128",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://ich.unesco.org/en/USL/mongolian-calligraphy-00873",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Clicks used as ordinary speech sounds belong to languages of Africa, with one known exception. Damin, a ceremonial language once used by initiated Aboriginal men in northern Australia, had clicks too, and it managed with only about 200 basic words.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Damin",
+     "title": "Damin",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Australia",
+    "clicks",
+    "ceremony"
+   ],
+   "difficulty": "hard",
+   "id": "facts__words-and-languages__129",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Damin",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In the 1600s, Basque whalers and the people of northwest Iceland talked to each other in a simple mixed language based on Basque. What we know of it comes from a few old handwritten word lists, and nobody knows who first wrote them.",
+   "topic": "words and languages",
+   "note": "The mixed language may have started elsewhere and been brought to Iceland by the sailors.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Basque%E2%80%93Icelandic_pidgin",
+     "title": "Basque–Icelandic pidgin",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Iceland",
+    "Basque",
+    "whaling"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__130",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Basque%E2%80%93Icelandic_pidgin",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1600",
+    "precision": "century"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Ubykh language had 84 different consonants but only two or three vowels. It died out on October 7, 1992, with its last fluent speaker, Tevfik Esenç.",
+   "topic": "words and languages",
+   "note": "Linguists count either two or three vowels, depending on the analysis.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Ubykh_language",
+     "title": "Ubykh language",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sounds",
+    "lost languages",
+    "consonants"
+   ],
+   "difficulty": "hard",
+   "id": "facts__words-and-languages__131",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Ubykh_phonology",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1992-10-07",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Children at a mission orphanage in Papua New Guinea turned German into a new language of their own, now called Unserdeutsch, or \"our German\". Most of the hundred or so people who still speak it live in Australia.",
+   "topic": "words and languages",
+   "note": "Speaker numbers come from fieldwork done between 2014 and 2017.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Unserdeutsch",
+     "title": "Unserdeutsch",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "German",
+    "Papua New Guinea",
+    "children"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__132",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Unserdeutsch",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A French music teacher in the 1800s invented a language, Solresol, made entirely from the seven notes do, re, mi, fa, sol, la, and si. Turning a word around can flip its meaning, so \"fala\" is good and \"lafa\" is bad.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Solresol",
+     "title": "Solresol",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "music",
+    "invented languages",
+    "France"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Solresol",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1817",
+    "precision": "decade",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "People in the isolated valley around Boonville, California, made up their own lingo in the 1890s, with more than a thousand words and phrases. A telephone was a \"Walter Levi\", after the first person in the valley to own one.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Boontling",
+     "title": "Boontling",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "California",
+    "slang",
+    "telephone"
+   ],
+   "difficulty": "easy",
+   "id": "facts__words-and-languages__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Boontling",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1890",
+    "precision": "decade"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1962 the head of an American advertising agency invented a punctuation mark that joins a question mark and an exclamation point. Some Remington typewriters had a key for the interrobang in 1968, and an Australian state library uses it as a logo.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Interrobang",
+     "title": "Interrobang",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "punctuation",
+    "typewriters",
+    "advertising"
+   ],
+   "difficulty": "easy",
+   "id": "facts__words-and-languages__135",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Interrobang",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1962",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "For almost 30 years, Finland's national broadcaster read the world news in Latin once a week. The five-minute radio program began in 1989 and still had about 40,000 listeners in 2019, the year it ended.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nuntii_Latini",
+     "title": "Nuntii Latini",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Latin",
+    "Finland",
+    "radio"
+   ],
+   "difficulty": "easy",
+   "id": "facts__words-and-languages__136",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.rte.ie/news/world/2019/0624/1057298-latin/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1989",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "When Icelanders needed a word for the telephone, they did not borrow the foreign one. They brought back \"sími\", an old word for a long thread, and gave it a new job.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Linguistic_purism_in_Icelandic",
+     "title": "Linguistic purism in Icelandic",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Iceland",
+    "telephone",
+    "old words"
+   ],
+   "difficulty": "easy",
+   "id": "facts__words-and-languages__137",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Linguistic_purism_in_Icelandic",
     "problem": "",
     "fix": ""
    },

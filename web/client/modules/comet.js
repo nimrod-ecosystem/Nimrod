@@ -125,6 +125,7 @@ const DEFAULTS = {
   musicSourceId: '',
   musicAlbum: '',
   musicFavourite: '',
+  musicNature: 'beach',   // which nature sounds, when the music is those (row 2.808)
   musicVolume: 0.3,
   challenge: false,   // row 2.165: off by default (CHALLENGE, above)
   challengeTop: 2,

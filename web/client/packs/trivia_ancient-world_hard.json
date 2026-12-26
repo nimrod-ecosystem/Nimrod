@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Ancient world trivia (hard)",
- "description": "88 hard questions about prehistory and the early civilizations: Mesopotamia, Egypt, the Indus, China, the Americas. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "111 hard questions about prehistory and the early civilizations: Mesopotamia, Egypt, the Indus, China, the Americas. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -106,7 +106,7 @@
   {
    "question": "Unlike the later 'eye for an eye' approach of Babylonian law, how did the Code of Ur-Nammu mostly punish bodily injury?",
    "answers": [
-    "With forced labour on temple lands",
+    "With forced labor on temple lands",
     "With fines of monetary compensation",
     "With public flogging in the city",
     "With banishment from the home city"
@@ -225,7 +225,7 @@
    "correct": "Inventories of goods and commodities",
    "difficulty": "hard",
    "category": "Ancient world",
-   "explain": "The earliest Sumerian tablets from Uruk are mainly inventories, with drawings of commodities, numerals and personal names.",
+   "explain": "The earliest Sumerian tablets from Uruk are mainly inventories, with drawings of commodities, numerals, and personal names.",
    "source": {
     "url": "https://www.britannica.com/topic/cuneiform",
     "title": "Cuneiform"
@@ -324,7 +324,7 @@
    "ai_written": true
   },
   {
-   "question": "The Rosetta Stone carries a royal decree of 196 BCE issued in honour of which ruler?",
+   "question": "The Rosetta Stone carries a royal decree of 196 BCE issued in honor of which ruler?",
    "answers": [
     "Ptolemy I Soter",
     "Ptolemy II Philadelphus",
@@ -334,7 +334,7 @@
    "correct": "Ptolemy V Epiphanes",
    "difficulty": "hard",
    "category": "Ancient world",
-   "explain": "Scholars deduced from the Greek text that it was a 196 BCE decree honouring the boy king Ptolemy V Epiphanes on the first anniversary of his coronation.",
+   "explain": "Scholars deduced from the Greek text that it was a 196 BCE decree honoring the boy king Ptolemy V Epiphanes on the first anniversary of his coronation.",
    "source": {
     "url": "https://www.livescience.com/archaeology/science-history-rosetta-stone-is-deciphered-opening-a-window-into-ancient-egyptian-civilization-sept-27-1822",
     "title": "Science history: Rosetta stone is deciphered, opening a window into ancient Egyptian civilization — Sept. 27, 1822"
@@ -343,7 +343,7 @@
    "ai_written": true
   },
   {
-   "question": "Which French officer recognised the significance of the Rosetta Stone when Napoleon's forces uncovered it while building fortifications?",
+   "question": "Which French officer recognized the significance of the Rosetta Stone when Napoleon's forces uncovered it while building fortifications?",
    "answers": [
     "Dominique Vivant Denon",
     "Pierre-François Bouchard",
@@ -353,7 +353,7 @@
    "correct": "Pierre-François Bouchard",
    "difficulty": "hard",
    "category": "Ancient world",
-   "explain": "Officer Pierre-François Xavier Bouchard immediately recognised the juxtaposed Greek and hieroglyphic scripts and predicted correctly that they were translations of one text.",
+   "explain": "Officer Pierre-François Xavier Bouchard immediately recognized the juxtaposed Greek and hieroglyphic scripts and predicted correctly that they were translations of one text.",
    "source": {
     "url": "https://arce.org/resource/rosetta-stone-unlocking-ancient-egyptian-language/",
     "title": "The Rosetta Stone: Unlocking the Ancient Egyptian Language - ARCE"
@@ -399,7 +399,7 @@
    "ai_written": true
   },
   {
-   "question": "The Rosetta Stone is a slab of which kind of stone, inscribed in Greek, hieroglyphics and demotic?",
+   "question": "The Rosetta Stone is a slab of which kind of stone, inscribed in Greek, hieroglyphics, and demotic?",
    "answers": [
     "Limestone",
     "Sandstone",
@@ -491,20 +491,20 @@
    "ai_written": true
   },
   {
-   "question": "In the sixth year of Akhenaten's reign, Nefertiti's name was changed to what?",
+   "question": "When Amenhotep IV changed his name to Akhenaten, what name did Nefertiti add in front of her own?",
    "answers": [
     "Meritaten",
     "Ankhesenpaaten",
     "Meketaten",
-    "Nefernefruaten"
+    "Neferneferuaten"
    ],
-   "correct": "Nefernefruaten",
+   "correct": "Neferneferuaten",
    "difficulty": "hard",
    "category": "Ancient world",
-   "explain": "World History Encyclopedia reports that in the sixth year Nefertiti's name was changed to Nefernefruaten, meaning 'Beautiful in beauty is Aten'.",
+   "explain": "She became known as Neferneferuaten-Nefertiti. The added name means 'Beautiful are the beauties of Aten'. The other three names belonged to her daughters.",
    "source": {
-    "url": "https://www.worldhistory.org/Nefertiti/",
-    "title": "Nefertiti - World History Encyclopedia"
+    "url": "https://en.wikipedia.org/wiki/Nefertiti",
+    "title": "Nefertiti - Wikipedia"
    },
    "answerKind": "person",
    "ai_written": true
@@ -529,7 +529,7 @@
    "ai_written": true
   },
   {
-   "question": "Which English archaeologist initiated and directed the original excavations at Harappa beginning in 1921?",
+   "question": "Which English archaeologist was head of the Archaeological Survey of India when its excavations at Harappa began in 1921?",
    "answers": [
     "Mortimer Wheeler",
     "Alexander Cunningham",
@@ -539,10 +539,10 @@
    "correct": "John Marshall",
    "difficulty": "hard",
    "category": "Ancient world",
-   "explain": "Britannica says Sir John Hubert Marshall initiated and directed the original excavations at Harappa from 1921.",
+   "explain": "Sir John Marshall was Director-General of the Survey from 1902 to 1928. The digging at Harappa in 1921 was led on the site by Daya Ram Sahni.",
    "source": {
-    "url": "https://www.britannica.com/place/Harappa",
-    "title": "Harappa"
+    "url": "https://en.wikipedia.org/wiki/John_Marshall_(archaeologist)",
+    "title": "John Marshall (archaeologist) - Wikipedia"
    },
    "answerKind": "person",
    "ai_written": true
@@ -594,7 +594,7 @@
    "correct": "A unicorn",
    "difficulty": "hard",
    "category": "Ancient world",
-   "explain": "Seals from Mohenjo-daro are carved with animals such as bulls, elephants and especially unicorns, and carry Indus script inscriptions.",
+   "explain": "Seals from Mohenjo-daro are carved with animals such as bulls, elephants, and especially unicorns, and carry Indus script inscriptions.",
    "source": {
     "url": "https://kids.britannica.com/students/article/Mohenjo-daro/601116",
     "title": "Mohenjo-daro"
@@ -630,7 +630,7 @@
    "correct": "Luo Zhenyu",
    "difficulty": "hard",
    "category": "Ancient world",
-   "explain": "In 1908 Luo Zhenyu discovered the source of the bones near Anyang and realised it was the site of the last Shang capital.",
+   "explain": "In 1908 Luo Zhenyu discovered the source of the bones near Anyang and realized it was the site of the last Shang capital.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Oracle_bone",
     "title": "Oracle bone"
@@ -676,24 +676,6 @@
    "ai_written": true
   },
   {
-   "question": "The weapons found with the terra-cotta army, still sharp today, were cast from an unusual alloy of how many elements?",
-   "answers": [
-    "3",
-    "7",
-    "13",
-    "21"
-   ],
-   "correct": "13",
-   "difficulty": "hard",
-   "category": "Ancient world",
-   "explain": "Britannica notes that the swords and other weapons were cast from an unusual 13-element alloy and are still shiny and sharp.",
-   "source": {
-    "url": "https://britannica.com/topic/terra-cotta-army",
-    "title": "Terra-cotta army | Britannica"
-   },
-   "ai_written": true
-  },
-  {
    "question": "In which direction does the buried terra-cotta army face, poised for battle?",
    "answers": [
     "West",
@@ -730,7 +712,7 @@
    "ai_written": true
   },
   {
-   "question": "Around 900 BC, which Olmec centre succeeded San Lorenzo as the civilization's main centre?",
+   "question": "Around 900 BC, which Olmec center succeeded San Lorenzo as the civilization's main center?",
    "answers": [
     "Chalcatzingo",
     "Teopantecuanitlán",
@@ -740,7 +722,7 @@
    "correct": "La Venta",
    "difficulty": "hard",
    "category": "Ancient world",
-   "explain": "San Lorenzo was succeeded as the main Olmec centre by La Venta in about 900 BC.",
+   "explain": "San Lorenzo was succeeded as the main Olmec center by La Venta in about 900 BC.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Olmec_colossal_heads",
     "title": "Olmec colossal heads"
@@ -885,7 +867,7 @@
    "correct": "Tzolk'in",
    "difficulty": "hard",
    "category": "Ancient world",
-   "explain": "The original name of the 260-day cycle is unknown. It is variously called the Tzolkin ('Count of Days'), divinatory calendar, ritual calendar or day calendar.",
+   "explain": "The original name of the 260-day cycle is unknown. It is variously called the Tzolkin ('Count of Days'), divinatory calendar, ritual calendar, or day calendar.",
    "source": {
     "url": "https://www.britannica.com/topic/Maya-calendar",
     "title": "Maya calendar"
@@ -1097,7 +1079,7 @@
    "ai_written": true
   },
   {
-   "question": "Which pharaoh first captured Kadesh but then conceded it to Muwatalli of Hatti in an informal peace?",
+   "question": "Which pharaoh captured Kadesh from the Hittites, only for it to return to their control before Ramesses II tried to retake it?",
    "answers": [
     "Seti I",
     "Thutmose III",
@@ -1107,10 +1089,10 @@
    "correct": "Seti I",
    "difficulty": "hard",
    "category": "Ancient world",
-   "explain": "Seti I took Kadesh and then gave it up to the Hittite king Muwatalli, which set the stage for his son Ramesses II's campaigns.",
+   "explain": "Seti I took Kadesh and set up a victory stela there, but the city soon went back to the Hittites. His son Ramesses II later tried and failed to recapture it.",
    "source": {
-    "url": "https://en.wikipedia.org/wiki/Nineteenth_Dynasty_of_Egypt",
-    "title": "Nineteenth Dynasty of Egypt"
+    "url": "https://en.wikipedia.org/wiki/Seti_I",
+    "title": "Seti I"
    },
    "answerKind": "person",
    "ai_written": true
@@ -1134,7 +1116,7 @@
    "ai_written": true
   },
   {
-   "question": "The Hittite-language cuneiform copy of the Egyptian–Hittite treaty was discovered at which site?",
+   "question": "The Hittite version of the Egyptian–Hittite peace treaty, on cuneiform tablets, was discovered at which site?",
    "answers": [
     "Boğazköy",
     "Ugarit",
@@ -1144,10 +1126,10 @@
    "correct": "Boğazköy",
    "difficulty": "hard",
    "category": "Ancient world",
-   "explain": "The Hittite version was found at Boğazköy in Türkiye, the site of the Hittite capital Hattusa, and is now in Istanbul.",
+   "explain": "The Hittite version, written in Akkadian, was found at Boğazköy in Türkiye, the site of the Hittite capital Hattusa.",
    "source": {
-    "url": "https://egypt-museum.com/battle-of-kadesh/",
-    "title": "Battle of Kadesh - Egypt Museum"
+    "url": "https://en.wikipedia.org/wiki/Egyptian%E2%80%93Hittite_peace_treaty",
+    "title": "Egyptian–Hittite peace treaty"
    },
    "ai_written": true
   },
@@ -1299,7 +1281,7 @@
    "ai_written": true
   },
   {
-   "question": "Which archaeologist unearthed the first plastered skulls at Jericho and read them as venerated male ancestors?",
+   "question": "Which archaeologist unearthed seven plastered skulls at Jericho in 1953 and read them as venerated ancestors?",
    "answers": [
     "Kathleen Kenyon",
     "John Garstang",
@@ -1311,7 +1293,7 @@
    "category": "Ancient world",
    "explain": "Kenyon found seven plastered skulls at Jericho in 1953. Her reading of them as ancestors became widely influential.",
    "source": {
-    "url": "https://repositories.lib.utexas.edu/server/api/core/bitstreams/492f0189-db77-47d7-8dae-c7dec76a7001/content",
+    "url": "https://sites.utexas.edu/dsb/ain-ghazal/the-plastered-skulls/",
     "title": "The Plastered Skulls - Denise Schmandt-Besserat"
    },
    "answerKind": "person",
@@ -1332,24 +1314,6 @@
    "source": {
     "url": "https://tastepeler.net/learn/why-were-neolithic-people-obsessed-with-heads/",
     "title": "Why were Neolithic people so interested in human heads?"
-   },
-   "ai_written": true
-  },
-  {
-   "question": "At Çatalhöyük, which group of burials was treated differently, with beads and red ochre?",
-   "answers": [
-    "Children",
-    "Elderly men",
-    "Women",
-    "Elite warriors"
-   ],
-   "correct": "Children",
-   "difficulty": "hard",
-   "category": "Ancient world",
-   "explain": "Çatalhöyük burials show little variation by wealth or gender. Only children's bodies were decorated with beads and covered with ochre.",
-   "source": {
-    "url": "https://openwa.pressbooks.pub/worldhistoryto500ce/chapter/art-of-the-stone-age-2/",
-    "title": "Primary Sources: Neolithic Art and Architecture"
    },
    "ai_written": true
   },
@@ -1552,7 +1516,7 @@
    "ai_written": true
   },
   {
-   "question": "The stepped Temple of the Sun at Moche, 41 metres high, was built entirely from what?",
+   "question": "The stepped Temple of the Sun at Moche, 41 meters high, was built entirely from what?",
    "answers": [
     "Sun-dried unfired bricks",
     "Cut limestone blocks",
@@ -1620,6 +1584,461 @@
    "source": {
     "url": "https://www.sciencenews.org/article/lasers-lidar-mexican-pyramid-maya-teotihuacan-temple-feathered-serpent-tikal",
     "title": "Lasers reveal construction inspired by Mexican pyramids in Maya ruins"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The rules of which ancient Sanskrit grammarian are seen as a forerunner of the notation used to define computer languages?",
+   "answers": [
+    "Patanjali",
+    "Panini",
+    "Kautilya",
+    "Sushruta"
+   ],
+   "correct": "Panini",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "His great work, the Astadhyayi, has eight chapters. Its rules have been compared in power to the Backus notation, worked out independently in 1959.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Panini/",
+    "title": "Panini - MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did the ancient Indian astronomer Aryabhata explain the way the heavens seem to turn around us?",
+   "answers": [
+    "The Sun circles the stars",
+    "The Earth spins on its axis",
+    "The sky is a rolling wheel",
+    "The Moon pulls the stars along"
+   ],
+   "correct": "The Earth spins on its axis",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "He also taught that the Moon and planets shine by reflected sunlight, and he correctly explained what causes eclipses.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Aryabhata_I/",
+    "title": "Aryabhata the Elder - MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Plato was held by the ruler Dionysius the Second in Sicily, which mathematician friend sent a ship to rescue him?",
+   "answers": [
+    "Archytas",
+    "Eudoxus",
+    "Theaetetus",
+    "Philolaus"
+   ],
+   "correct": "Archytas",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Archytas lived in Tarentum, a Greek city in southern Italy. He is also credited with inventing a mechanical bird.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Archytas/",
+    "title": "Archytas - MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Chinese scholar of the fifth century AD gave the fraction 355 over 113 as a remarkably close value for pi?",
+   "answers": [
+    "Liu Hui",
+    "Zhang Heng",
+    "Sima Qian",
+    "Zu Chongzhi"
+   ],
+   "correct": "Zu Chongzhi",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The fraction is correct to six decimal places. His book is lost, so nobody knows exactly how he found it.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Zu_Chongzhi/",
+    "title": "Zu Chongzhi - MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Herodotus says that a solar eclipse, usually dated to 585 BC, made two armies stop fighting and seek peace. One side was the Lydians. Who were the other?",
+   "answers": [
+    "The Scythians",
+    "The Assyrians",
+    "The Medes",
+    "The Phrygians"
+   ],
+   "correct": "The Medes",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The philosopher Thales was said to have predicted this eclipse.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Thales/",
+    "title": "Thales of Miletus - MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The philosopher Diogenes was said to have been captured by pirates and sold as a slave. When asked what he was able to do, what did he answer?",
+   "answers": [
+    "Teach geometry",
+    "Govern men",
+    "Live on nothing",
+    "Speak the truth"
+   ],
+   "correct": "Govern men",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "He ended up enslaved in Corinth. Earlier, in Athens, he had made his home in a large tub.",
+   "source": {
+    "url": "https://iep.utm.edu/diogenes-of-sinope/",
+    "title": "Diogenes of Sinope - Internet Encyclopedia of Philosophy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which city on the Tigris was a capital of both the Parthian and the Sasanian empires?",
+   "answers": [
+    "Ecbatana",
+    "Susa",
+    "Persepolis",
+    "Ctesiphon"
+   ],
+   "correct": "Ctesiphon",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Parthian kings used it as a winter residence. Roman armies captured it three times in the second century AD.",
+   "source": {
+    "url": "https://www.livius.org/articles/place/ctesiphon/",
+    "title": "Ctesiphon - Livius"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Greek-style city of Ai Khanum, beside the Amu Darya river in Central Asia, a man named Clearchus set up a list of wise sayings. Where had he copied them?",
+   "answers": [
+    "At Delphi",
+    "At Olympia",
+    "At Athens",
+    "At Alexandria"
+   ],
+   "correct": "At Delphi",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The city also had a gymnasium and a theater with 5,000 seats, far from the Greek homeland.",
+   "source": {
+    "url": "https://www.livius.org/articles/place/ai-khanum/",
+    "title": "Ai Khanum - Livius"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which female ruler of Halicarnassus commanded a naval squadron for the Persian king Xerxes when he invaded Greece in 480 BC?",
+   "answers": [
+    "Tomyris",
+    "Atossa",
+    "Artemisia",
+    "Olympias"
+   ],
+   "correct": "Artemisia",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "A later ruler of the same city, with the same name, built the famous Mausoleum for Mausolus.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.livius.org/articles/place/halicarnassus-bodrum/",
+    "title": "Halicarnassus (Bodrum) - Livius"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which walled city between the Tigris and the Euphrates held out against sieges by two Roman emperors, Trajan and Septimius Severus?",
+   "answers": [
+    "Palmyra",
+    "Hatra",
+    "Seleucia",
+    "Nineveh"
+   ],
+   "correct": "Hatra",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "It finally surrendered to the Sasanian king Shapur the First, who sacked it in AD 241. The city had a temple of the sun god Shamash.",
+   "source": {
+    "url": "https://www.livius.org/articles/place/hatra/",
+    "title": "Hatra - Livius"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Japan's Yayoi period, when rice farming took hold, is named after what?",
+   "answers": [
+    "A legendary early empress",
+    "A type of bronze bell",
+    "A strain of short-grain rice",
+    "A district of Tokyo"
+   ],
+   "correct": "A district of Tokyo",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Archaeologists first uncovered objects from the period there. The Yayoi people also worked bronze and iron.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Yayoi",
+    "title": "Yayoi - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At which ancient city in Syria did Italian archaeologists led by Paolo Matthiae find a great store of clay tablets, some in a Semitic language nobody had known about?",
+   "answers": [
+    "Ebla",
+    "Mari",
+    "Ugarit",
+    "Alalakh"
+   ],
+   "correct": "Ebla",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The language is now called Eblaite. The city seems to have made much of its living from linen and wool.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ebla",
+    "title": "Ebla - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Darius the Great had his story carved on the cliff at Behistun in three languages. Which of these is not one of them?",
+   "answers": [
+    "Elamite",
+    "Babylonian",
+    "Aramaic",
+    "Old Persian"
+   ],
+   "correct": "Aramaic",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The text tells how Darius overthrew Gaumata, whom he called a usurper. The carving above it shows Darius with the rebels he defeated.",
+   "source": {
+    "url": "https://www.livius.org/articles/place/behistun/",
+    "title": "Behistun - Livius"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Greek city of Cyrene, in what is now Libya, was founded by settlers from which crowded island?",
+   "answers": [
+    "Rhodes",
+    "Thera",
+    "Samos",
+    "Aegina"
+   ],
+   "correct": "Thera",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Their leader became known as Battus. Cyrene went on to control the trade in silphium, a prized plant whose identity is still debated.",
+   "source": {
+    "url": "https://www.livius.org/articles/place/cyrene/",
+    "title": "Cyrene - Livius"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "About 2,000 years ago, people of the Hopewell culture built huge earthworks in Ohio. Objects found there show contact with people as far away as Florida and which western area?",
+   "answers": [
+    "The Mojave Desert",
+    "The Columbia Gorge",
+    "San Francisco Bay",
+    "The Yellowstone basin"
+   ],
+   "correct": "The Yellowstone basin",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The builders laid out precise squares, circles, and octagons on a vast scale, using a standard unit of measure.",
+   "source": {
+    "url": "https://www.nps.gov/hocu/learn/historyculture/hopewell-ceremonial-earthworks.htm",
+    "title": "Hopewell Ceremonial Earthworks - U.S. National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Uluburun ship sank off Turkey in the Late Bronze Age with a heavy load of copper ingots. Where had the copper come from?",
+   "answers": [
+    "Cyprus",
+    "Sardinia",
+    "Crete",
+    "Sinai"
+   ],
+   "correct": "Cyprus",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "A sponge diver found the wreck. It also held raw glass and a small gold scarab with the name of Queen Nefertiti.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Uluburun_shipwreck",
+    "title": "Uluburun shipwreck - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Monte Testaccio in Rome is an artificial hill made almost entirely of broken jars. What had most of the jars carried?",
+   "answers": [
+    "Wine",
+    "Fish sauce",
+    "Olive oil",
+    "Honey"
+   ],
+   "correct": "Olive oil",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Most of the jars came from what is now southern Spain. Lime seems to have been sprinkled over the pieces to cut the smell of rancid oil.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Monte_Testaccio",
+    "title": "Monte Testaccio - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Kikkuli, an expert from the land of Mitanni, is known for a Hittite text that sets out a program lasting 214 days. What was the program for?",
+   "answers": [
+    "Teaching young scribes",
+    "Conditioning war horses",
+    "Aging fine barley beer",
+    "Preparing a royal burial"
+   ],
+   "correct": "Conditioning war horses",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The text covers both exercise and feeding. Some of its number words come from an early Indo-Aryan language.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kikkuli",
+    "title": "Kikkuli - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A famous Etruscan bronze, kept in the Italian city of Piacenza, is marked with the names of gods and was linked to reading omens. What is it a model of?",
+   "answers": [
+    "An eagle's wing",
+    "A bull's horn",
+    "An ox's heart",
+    "A sheep's liver"
+   ],
+   "correct": "A sheep's liver",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "It is life-sized and divided into sections, each with the name of an Etruscan god.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Liver_of_Piacenza",
+    "title": "Liver of Piacenza - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 138 BC the Han court of China sent Zhang Qian far to the west. Which people was he meant to win as allies against the Xiongnu?",
+   "answers": [
+    "The Yuezhi",
+    "The Parthians",
+    "The Sogdians",
+    "The Xianbei"
+   ],
+   "correct": "The Yuezhi",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The Xiongnu captured him on the way and held him for years. When he reached the Yuezhi, they were too settled to want a war.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Zhang_Qian",
+    "title": "Zhang Qian - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which woman helped complete the official history of China's Western Han dynasty after her brother died in prison?",
+   "answers": [
+    "Cai Wenji",
+    "Wang Zhaojun",
+    "Ban Zhao",
+    "Zhuo Wenjun"
+   ],
+   "correct": "Ban Zhao",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Her brother, the historian Ban Gu, died in AD 92. She also wrote Lessons for Women, and another brother, Ban Chao, was a general.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ban_Zhao",
+    "title": "Ban Zhao - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Piye, the king of Kush who conquered Egypt, had four of his favorite animals buried at the edge of the cemetery where he lies. What were they?",
+   "answers": [
+    "Hunting dogs",
+    "Horses",
+    "Lions",
+    "Long-horned cattle"
+   ],
+   "correct": "Horses",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "His campaign in Egypt is recorded on a victory stela at Gebel Barkal. It included a siege of Hermopolis that lasted five months.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Piye",
+    "title": "Piye - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which early Mexican city, known for its round pyramid and now inside Mexico City, was covered by lava from the volcano Xitle?",
+   "answers": [
+    "Cholula",
+    "Xochicalco",
+    "Tula",
+    "Cuicuilco"
+   ],
+   "correct": "Cuicuilco",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "It stood on the southern shore of Lake Texcoco. The eruption has been linked to the city being abandoned.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cuicuilco",
+    "title": "Cuicuilco - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Nebra sky disc, a Bronze Age object found in Germany, has a cluster of seven gold dots. Which stars are they thought to show?",
+   "answers": [
+    "The Pleiades",
+    "Orion's Belt",
+    "The Big Dipper",
+    "The Southern Cross"
+   ],
+   "correct": "The Pleiades",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Two gold arcs on the sides, one now missing, are thought to mark the angle between the solstices. Some of the gold has been traced to Cornwall in England.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nebra_sky_disc",
+    "title": "Nebra sky disc - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A volcano buried the Bronze Age town of Akrotiri on Santorini. What makes archaeologists think the people got away in time?",
+   "answers": [
+    "A painting shows them sailing off",
+    "The harbor gates were left open",
+    "No unburied skeletons were found",
+    "A clay tablet describes the escape"
+   ],
+   "correct": "No unburied skeletons were found",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "This points to an orderly departure with little or no loss of life. Spyridon Marinatos began the main excavation in 1967.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Akrotiri_(prehistoric_city)",
+    "title": "Akrotiri (prehistoric city) - Wikipedia"
    },
    "ai_written": true
   }

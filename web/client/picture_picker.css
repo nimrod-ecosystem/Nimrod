@@ -36,6 +36,10 @@
 .pp-tile[aria-pressed="true"]{border-color:var(--accent, Highlight);border-width:3px}
 .pp-thumb{display:block;width:100%;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--surface-alt, Canvas)}
 .pp-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+/* the site's own drawings: whole, not cut to a square; and two lines for a name, since the name is what tells two apart */
+.pp-drawn .pp-thumb{background:transparent}
+.pp-drawn .pp-thumb img{object-fit:contain}
+.pp-drawn .pp-name{white-space:normal}
 .pp-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(11px, 2.4cqi, 15px)}
 
 .pp-search{display:flex;flex-direction:column;gap:3px;font-size:clamp(12px, 2.8cqi, 16px);font-weight:700}

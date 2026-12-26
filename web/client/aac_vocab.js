@@ -196,7 +196,9 @@ export function normalizeBoard(raw) {
       // screen and not spoken (a quiet "mm-hmm" while somebody else talks).
       // (2026-12-02) or `out: 'aside'`, spoken quieter and quicker (tone.js ASIDE): a "mm-hmm" that keeps a conversation
       // going without talking over it.
-      ...(c.out === 'shown' || c.out === 'aside' ? { out: c.out } : {}),
+      // (2026-12-25) or `out: 'spelled'`: said, then spelled out a letter at a time (modules/spell_it_out.js, over the board), for a
+      // last name or an email on the phone.
+      ...(['shown', 'aside', 'spelled'].includes(c.out) ? { out: c.out } : {}),
       // (2026-11-28, tone.js) HOW IT IS SAID: the card's own tone, when it has one (else the board's row decides).
       ...(TONES.includes(c.tone) ? { tone: c.tone } : {}),
     };

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>lesson_edge - every answer in every lesson is on the screen</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:relative}
+  #host > div{font:16px/normal system-ui,sans-serif}
+</style>
+</head>
+<body>
+<h1>lesson_edge - a question page that does not fit comes in two steps, and no answer is under the edge</h1>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+<script type="module">
+// WHY (2026-12-26): on the live safety lessons, at 1280x800, "You are safely outside, but one person is still in the
+// house" showed its three wrong answers and had "Call 911 now" under the edge. 317 of 3,392 question pages were cut off
+// there. Two parts: what the two steps do, on a made-up class; then EVERY class that comes with the site, page by page.
+//   ?course=<id>   only that course in the second part      ?quick   only the first part
+import '../modules/lesson_player.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+import { COURSES } from '../lessons/courses_index.js';
+import { stepBeat, canSplit, spokenLines } from '../modules/lesson_player.js';
+
+applyTheme(document.documentElement, 'default');
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+function fakeRow(initial = {}) {
+  let v = { ...initial };
+  const subs = new Set();
+  return { get: () => v, set(p) { v = { ...v, ...p }; [...subs].forEach((f) => f(v)); }, subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
+    load: async () => v, flush: async () => {}, startPolling() {}, destroy() {} };
+}
+function open(w, h, values = {}, extra = {}) {
+  const box = document.createElement('div');
+  box.style.cssText = `width:${w}px;height:${h}px;position:relative`;
+  document.getElementById('host').append(box);
+  const said = [], armed = [];
+  let seq = 0;
+  const state = fakeRow({ form: 'slides', autostart: 'on', at: 0, questions: 'during', ...values });
+  const bus = createBus();
+  const inst = mountModule('lessons', { mount: box, bus, state, user: null, instanceId: `edge-${Math.random().toString(36).slice(2)}`, personId: null,
+    output: { say: (t) => { said.push(t); return said.length; }, cancel() {} },
+    setTimer: (fn, ms) => { armed.push({ id: ++seq, fn, ms }); return seq; },
+    clearTimer: (id) => { const i = armed.findIndex((t) => t.id === id); if (i >= 0) armed.splice(i, 1); }, ...extra });
+  inst.init();
+  const q = (s) => box.querySelector(s);
+  return { box, state, said, inst, q, bus, probe: () => inst.impl.__probe(), stage: () => q('.lp-stage'),
+    step: () => q('.lp-stage')?.dataset.lpStep || '', press: (a) => q(`[data-lp-act="${a}"]`)?.click(),
+    fire: () => armed.splice(0).forEach((t) => t.fn()), answers: () => [...box.querySelectorAll('.lp-ask button')],
+    async ready() { for (let i = 0; i < 300 && !(this.probe().total > 0); i++) await wait(10); }, done() { inst.destroy(); box.remove(); } };
+}
+const size = (s) => s.scrollHeight - s.clientHeight;
+/** How many answers the bottom (or top) edge cuts off, before any scroll. */
+const cutOff = (p) => { const r = p.stage().getBoundingClientRect(); return p.answers().filter((b) => { const a = b.getBoundingClientRect(); return a.bottom > r.bottom + 1 || a.top < r.top - 1; }).length; };
+
+try {
+  const LIST = ['Get out', 'Call 911 from outside', 'Say who is inside', 'Never go back in', 'Wait at the meeting spot'];
+  const beat = (o) => ({ cite: ['s1'], ...o });
+  const ASK = { q: 'You are outside, and one person is still in the house. What do you do?', right: 'Call 911 now, and say who is inside.',
+    wrong: ['Go back in to look for them.', 'Ask a neighbor to go in with you.', 'Wait until everyone is out.'], why: 'Waiting costs time.' };
+  const TEACH = 'Call 911 as soon as you are safely outside, even if someone is still inside. Say who it is, and which room. Never go back in for people, pets, or things.';
+  const raw = { about: { title: 'A test class' }, format: 'nimrod.lesson.v1', sources: [{ id: 's1', title: 'A page', author: 'A test', year: '2026' }],
+    charts: [{ id: 'c1', title: 'Counts', rows: [1, 2, 3, 4, 5, 6].map((n) => ({ label: `Row number ${n}`, value: n })) }],
+    beats: [
+      beat({ say: { who: 'A', text: TEACH }, show: { kind: 'list', text: LIST.join(' | ') }, ask: ASK }),
+      beat({ say: { who: 'B', text: 'Short.' }, show: { kind: 'heading', text: 'Short' }, ask: { q: 'Two and two?', right: '4', wrong: ['3', '5'], why: 'It is.' } }),
+      beat({ say: { who: 'A', text: TEACH }, show: { kind: 'chart', chart: 'c1' }, ask: { q: 'Which row is the longest?', right: 'Row number 6', wrong: ['Row number 1', 'Row number 2'], why: 'It is 6.' } }),
+      beat({ say: { who: 'A', text: 'The last one.' }, show: { kind: 'heading', text: 'Last' } }),
+    ] };
+  const courses = [{ id: 'test', title: 'Test', otherSide: false, classes: [{ n: 1, title: 'One', file: 'x.json' }] }];
+  const mount = async (w, h, values = {}) => { const p = open(w, h, { lessonId: 'course:test', classN: 1, ...values }, { courses, fetchClass: async () => raw }); await p.ready(); await wait(0); return p; };
+
+  section('the two steps, as data');
+  const b0 = { say: { text: 'A.' }, show: { kind: 'word', text: 'w' }, ask: { question: 'Q?' }, cite: ['s1'] };
+  check('the teaching has no question; the question has no narration; the whole is the beat itself', !stepBeat(b0, 'teach').ask && stepBeat(b0, 'teach').say
+    && !stepBeat(b0, 'ask').say && stepBeat(b0, 'ask').ask && stepBeat(b0, 'ask').show && !stepBeat(b0, 'ask', { show: false }).show && stepBeat(b0, null) === b0);
+  check('a page that is only a question, or has none, has no steps', !canSplit({ ask: {} }) && !canSplit({ say: { text: 'x' } }) && canSplit(b0));
+  const lines = spokenLines(raw, { otherSide: false }).map((l) => l.text);
+  check('*** both halves are among the lines a recording is made of ***', lines.includes(TEACH) && lines.includes(ASK.q) && lines.includes(`${TEACH} ${ASK.q}`));
+
+  section('Slides, a page that does not fit');
+  {
+    const p = await mount(640, 420);
+    const total = p.probe().total;
+    check('the teaching comes first, with no answers', p.step() === 'teach' && !p.answers().length && p.box.textContent.includes(TEACH), p.step());
+    check('...and only the teaching is said', p.said.join('|') === TEACH, p.said.join('|'));
+    p.press('next');
+    check('*** Next brings the question and its answers, on the same page ***', p.step() === 'ask' && p.answers().length === 4 && p.probe().at === 0 && p.q('.lp-top').textContent.includes(`1 of ${total}`));
+    check('*** every answer is in view, with no scroll ***', cutOff(p) === 0 && size(p.stage()) <= 1, `${cutOff(p)} cut off, ${size(p.stage())} over`);
+    check('...and the question is said by itself', p.said.at(-1) === ASK.q, p.said.at(-1));
+    check('the first page\'s Back works on the question', !p.q('[data-lp-act="back"]').disabled);
+    p.press('back');
+    check('*** Back returns to the teaching, and says it again ***', p.step() === 'teach' && p.probe().at === 0 && p.said.at(-1) === TEACH);
+    p.press('repeat');
+    check('Repeat says the step showing', p.said.at(-1) === TEACH && p.step() === 'teach');
+    p.press('next');
+    p.answers().find((b) => b.textContent === ASK.right).click();
+    check('an answer is taken and said', p.q('[data-lp-result="right"]') && /^Yes, Call 911 now/.test(p.said.at(-1)), p.said.at(-1));
+    p.press('back');
+    check('Back from the answer is the teaching', p.step() === 'teach' && !p.q('[data-lp-result]'));
+    p.press('next'); p.press('next');
+    check('Next from the question is the next page', p.probe().at === 1);
+    check('*** a page that fits stays one step ***', p.step() === '' && p.answers().length === 3 && p.said.at(-1) === 'Short. Two and two?', p.said.at(-1));
+    p.press('next');
+    check('a chart: the teaching, then the question WITH its chart', p.step() === 'teach' && (p.press('next'), p.step() === 'ask') && !!p.q('.lp-bars') && p.answers().length === 3);
+    check('...made small enough to fit', cutOff(p) === 0, `${cutOff(p)} cut off, ${size(p.stage())} over`);
+    p.press('next');
+    check('a page with no question is one step', p.step() === '' && p.probe().at === 3);
+    p.press('back');
+    check('Back from the next page opens a two-step page at its teaching', p.probe().at === 2 && p.step() === 'teach');
+    check('the place kept is the page, nothing else', p.state.get().at === 2 && !('step' in p.state.get()));
+    p.done();
+  }
+  {
+    const p = await mount(640, 420, { at: 2 });
+    check('*** a saved place opens on its page, at the teaching ***', p.probe().at === 2 && p.step() === 'teach');
+    p.done();
+    const big = await mount(1280, 1000);
+    check('the same page is one step where it fits', big.step() === '' && big.answers().length === 4 && big.said[0] === `${TEACH} ${ASK.q}`);
+    big.done();
+  }
+
+  section('one switch');
+  {
+    const p = await mount(640, 420);
+    p.bus.publish('lesson/select', {});
+    check('*** select, with nothing lit, goes from the teaching to the question ***', p.step() === 'ask');
+    p.bus.publish('lesson/back', {});
+    check('the switch\'s back returns to the teaching', p.step() === 'teach' && p.probe().at === 0);
+    p.bus.publish('lesson/next', {}); p.bus.publish('lesson/next', {}); p.bus.publish('lesson/next', {});
+    const lit = () => p.q('[data-lit]')?.textContent;
+    const seen = new Set();
+    for (let i = 0; i < 6 && lit() !== 'Next'; i++) { seen.add(lit()); p.bus.publish('lesson/next', {}); }
+    check('on the teaching it walks Back, Repeat and Next', lit() === 'Next', lit());
+    p.bus.publish('lesson/select', {});
+    for (let i = 0; i < 8 && lit() !== ASK.right; i++) p.bus.publish('lesson/next', {});
+    check('*** then it reaches every answer, and select gives it ***', lit() === ASK.right && (p.bus.publish('lesson/select', {}), !!p.q('[data-lp-result="right"]')));
+    p.done();
+  }
+
+  section('Watch: it goes through both steps by itself');
+  {
+    const p = await mount(640, 420, { form: 'watch', speak: false });
+    check('the teaching first', p.step() === 'teach');
+    p.fire(); await wait(0);
+    for (let i = 0; i < 4 && p.step() === 'teach'; i++) { p.fire(); await wait(0); }
+    check('*** then the question, with no press ***', p.step() === 'ask' && p.probe().at === 0, `${p.step()} at ${p.probe().at}`);
+    for (let i = 0; i < 6 && !p.q('[data-lp-result]'); i++) { p.fire(); await wait(0); }
+    check('...then its answer, shown', !!p.q('[data-lp-result="shown"]'));
+    for (let i = 0; i < 6 && p.probe().at === 0; i++) { p.fire(); await wait(0); }
+    check('...then the next page', p.probe().at === 1);
+    p.done();
+    const none = await mount(640, 420, { form: 'watch', pressable: 'no', speak: false });
+    check('nothing to press (a recording): the teaching, then the choices to read', none.step() === 'teach' && !none.q('.lp-choices'));
+    for (let i = 0; i < 6 && none.step() !== 'ask'; i++) { none.fire(); await wait(0); }
+    check('...the choices fit', none.q('.lp-choices') && size(none.stage()) <= 1, `${size(none.stage())} over`);
+    none.done();
+  }
+
+  section('a panel that changes size');
+  {
+    const p = await mount(1280, 1000);
+    p.box.style.height = '420px'; p.box.style.width = '640px'; p.inst.impl.onResize();
+    check('made smaller while the question shows: the question stays, and fits', p.step() === 'ask' && p.answers().length === 4 && cutOff(p) === 0);
+    p.press('back');
+    check('...Back shows its teaching', p.step() === 'teach');
+    p.press('next');
+    p.box.style.height = '1000px'; p.box.style.width = '1280px'; p.inst.impl.onResize();
+    check('made bigger: the whole page again', p.step() === '' && p.answers().length === 4 && p.box.textContent.includes(TEACH));
+    p.done();
+    const hid = open(640, 420, { lessonId: 'course:test', classN: 1 }, { courses, fetchClass: async () => raw });
+    hid.box.style.display = 'none'; await hid.ready(); await wait(0);
+    hid.box.style.display = ''; hid.inst.impl.onResize();
+    check('opened while hidden: at its first size it starts with the teaching', hid.step() === 'teach' && hid.said.at(-1) === TEACH, `${hid.step()} ${hid.said.at(-1)}`);
+    hid.done();
+  }
+
+  const args = new URLSearchParams(location.search);
+  if (!args.has('quick')) {
+    section('EVERY CLASS THAT COMES WITH THE SITE');
+    const only = args.get('course');
+    const cache = new Map();
+    const get = (c, f) => { const k = `${c}/${f}`; if (!cache.has(k)) cache.set(k, fetch(`../lessons/courses/${c}/${f}`).then((r) => r.json())); return cache.get(k); };
+    // A laptop and a phone, and each with a browser's own bars taken off.
+    for (const [w, h] of [[1280, 800], [1280, 660], [390, 844], [390, 700]]) {
+      const bad = [], long = []; let questions = 0, two = 0, small = 0, left = 0, classes = 0;
+      for (const c of COURSES) {
+        if (only && c.id !== only) continue;
+        for (const x of c.classes) {
+          const p = open(w, h, { lessonId: `course:${c.id}`, classN: x.n, speak: false }, { fetchClass: get });
+          await p.ready(); await wait(0);
+          classes += 1;
+          const total = p.probe().total;
+          for (let guard = 0; p.probe().at < total && guard < 400; guard++) {
+            const where = `${c.id} ${x.n} page ${p.probe().at + 1}`;
+            if (p.answers().length) {
+              questions += 1;
+              const { step, shrink } = p.probe();
+              if (step === 'ask') { two += 1; if (shrink === 1) small += 1; if (shrink === 2) { if (p.q('.lp-show')) small += 1; else left += 1; } }
+              if (cutOff(p)) bad.push(`${where} (${size(p.stage())} over)`);
+            } else if (p.step() === 'teach' && size(p.stage()) > 1) long.push(`${where} (${size(p.stage())})`);
+            p.press('next');
+          }
+          p.done();
+        }
+      }
+      check(`*** ${w}x${h}: all ${questions} questions in ${classes} classes show every answer *** (${two} in two steps: ${small} with a small picture or list, ${left} without)`,
+        questions > 0 && !bad.length, `${bad.length} cut off: ${bad.slice(0, 12).join('; ')}`);
+      if (long.length) { const d = document.createElement('div'); d.textContent = `note  ${w}x${h}: ${long.length} teaching steps still need a scroll: ${long.slice(0, 6).join('; ')}`; out.append(d); }
+      window.edge = { ...(window.edge || {}), [`${w}x${h}`]: { questions, two, small, left, bad, long } };
+    }
+  }
+} catch (e) { check('the suite ran to the end', false, String(e?.stack || e)); }
+const s = document.getElementById('summary');
+s.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS - ${passed} checks`;
+s.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

@@ -1,0 +1,313 @@
+// brick_adventure.js — THE RULES OF BRICK ADVENTURE: walk a brick board, meet who is on it, and roll when it could go either way
+// (row 2.803, beta). No DOM and no clock; the panel is modules/brick_adventure.js, the adventures are brick_adventures.js.
+//
+// Mike, 2026-12-25: "a little game like that where people could play as their own characters", and "non-combat versions of that idea as
+// well ... an interactive story, where you can see the scenery or the boards".
+//
+// ONE ADVENTURE, THREE WAYS TO PLAY IT (`mode`), not three adventures:
+//   calm    no fights. What could go either way is rolled for
+//   fight   the same, and a watchman can be fought as well. The kind ways past it are still there
+//   story   nothing is rolled: whatever is tried works, so it is a story to walk through
+// THE RULES ARE OURS. One six-sided die. A roll of `need` or more works. Each miss makes the next try at the same thing one easier, so
+// nobody is ever stuck; a friend within two spaces adds one. In a fight a hit takes a heart and a 6 takes two; then it swings back,
+// unless you held your shield up. Out of hearts, you are back at the way in with all of them.
+// NOBODY LOSES: there is no end but the good ones, nothing is taken away, and what a fight has done stays done.
+// WALKING IS FREE, any distance the steps allow. Argued: a move limit makes a board more of a puzzle (FOR), and makes most turns
+// "walk some more" for somebody with one switch (AGAINST, and it wins for a small board).
+// TURNS: with one player there are none. With more, doing something ends a turn; walking and talking do not.
+
+import { boardPoint } from './brick_board.js';
+import { STEP_MM } from './brick_dungeon.js';
+import { readLevels } from './brick_levels.js';
+import { ADVENTURES, adventureById } from './brick_adventures.js';
+
+export const TITLE = 'Brick Adventure';
+export const DIE = 6;
+export const MODES = Object.freeze(['calm', 'fight', 'story']);
+export const MODE_WORDS = Object.freeze({ calm: 'No fights', fight: 'With fights', story: 'Just the story' });
+export const MODE_NOTES = Object.freeze({
+  calm: 'Meet people, find things, and roll a die now and then.',
+  fight: 'Meet people, find things, and fight whoever is in the way, if you like. The kind ways past them still work.',
+  story: 'Nothing to roll. Walk through it and see what happens.' });
+/** What a roll has to reach. 3 is two in three. */
+export const LUCK = Object.freeze({ easy: 2, usual: 3, hard: 4 });
+export const HEARTS = 3;
+/** What a fight says when the adventure has no words of its own. */
+const FIGHT = Object.freeze({ hit: 'A good hit.', big: 'A very good hit!', beat: 'It has had enough. It sits down, out of the way, and shuts its eyes.', tired: 'It is still out of breath too.' });
+const BACK_NEED = 4;        // its swing lands half the time
+const SHIELD = 2;           // what a raised shield adds to your next swing
+const NEAR = 2;             // spaces away a friend can be and still help
+export const PLAYERS_MAX = 4;
+
+const key = (x, z) => `${x},${z}`;
+const cellKey = ([x, z]) => key(x, z);
+const nameOf = (p) => p?.name || 'You';
+
+// ---- boards, worked out once ----
+const read = new Map();
+/** A board as it is walked: { build, start, tops: Map(cell -> mm), problems }. */
+export function boardOf(adventure, id) {
+  const k = `${adventure.id}/${id}`;
+  if (!read.has(k)) {
+    const b = adventure.boards[id], r = readLevels(b);
+    read.set(k, { ...r, tops: new Map(r.cells.map((c) => [key(c.x, c.z), c.y])) });
+  }
+  return read.get(k);
+}
+
+export const adventureNow = (g) => adventureById(g.adventure);
+export const sceneNow = (g) => adventureNow(g).boards[g.board];
+export const playerNow = (g) => g.players[g.turn];
+
+/** Does `when` hold? Words with a space between: a flag, '!flag', 'has:item'. All of them have to. PURE. */
+export const holds = (g, when = '') => when.split(/\s+/).filter(Boolean).every((w) => {
+  const not = w[0] === '!', t = not ? w.slice(1) : w;
+  return (t.startsWith('has:') ? g.bag.includes(t.slice(4)) : g.flags.includes(t)) !== not;
+});
+const sayOf = (g, spot) => (typeof spot.say === 'string' ? spot.say : (spot.say || []).find(([when]) => holds(g, when))?.[1] || '');
+const asleep = (g, spot) => !!spot.foe && g.flags.includes(spot.id);
+const isSolid = (spot) => !!(spot.solid || spot.who || spot.foe);
+/** What is on the board now, a sleeping watchman left out. PURE. */
+export const spotsHere = (g) => sceneNow(g).spots.filter((s) => holds(g, s.when) && !asleep(g, s));
+
+const WAYS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+/** Every cell this player can walk to: Map(cell -> the cell before it). Around people and watchmen, never through. */
+export function reachNow(g, p = playerNow(g)) {
+  const { tops } = boardOf(adventureNow(g), g.board), shut = new Set(spotsHere(g).filter(isSolid).map((s) => cellKey(s.on)));
+  const from = new Map([[key(p.x, p.z), null]]), todo = [{ x: p.x, z: p.z }];
+  while (todo.length) {
+    const c = todo.shift(), y = tops.get(key(c.x, c.z));
+    for (const [dx, dz] of WAYS) {
+      const n = { x: c.x + dx, z: c.z + dz }, k = key(n.x, n.z);
+      if (from.has(k) || shut.has(k) || !tops.has(k) || Math.abs(tops.get(k) - y) > STEP_MM) continue;
+      from.set(k, c); todo.push(n);
+    }
+  }
+  return from;
+}
+/** The cells walked to get there, the first step first. */
+function wayTo(from, x, z) {
+  const out = [];
+  for (let c = { x, z }; c && from.get(key(c.x, c.z)); c = from.get(key(c.x, c.z))) out.unshift(c);
+  return out;
+}
+/** Where to stand for a spot, and the way there: null when it cannot be reached. A solid one is reached from beside it, on a level to touch it. */
+function standFor(g, spot, from) {
+  const [x, z] = spot.on;
+  if (!isSolid(spot)) return from.has(key(x, z)) ? wayTo(from, x, z) : null;
+  const { tops } = boardOf(adventureNow(g), g.board), y = tops.get(key(x, z));
+  const ways = WAYS.map(([dx, dz]) => ({ x: x + dx, z: z + dz })).filter((c) => from.has(key(c.x, c.z)) && Math.abs(tops.get(key(c.x, c.z)) - y) <= STEP_MM)
+    .map((c) => wayTo(from, c.x, c.z)).sort((a, b) => a.length - b.length);
+  return ways[0] || null;
+}
+/** Where this player can go now: [{ spot, way: [cell] }], in the board's order. */
+export function placesNow(g) {
+  const from = reachNow(g);
+  return spotsHere(g).map((spot) => ({ spot, way: standFor(g, spot, from) })).filter((p) => p.way);
+}
+
+// ---- a game ----
+export function newGame({ players = [{ id: 'player', name: '' }], adventure = ADVENTURES[0].id, mode = 'calm', luck = 'usual' } = {}) {
+  const a = adventureById(adventure);
+  const g = { v: 1, adventure: a.id, mode: MODES.includes(mode) ? mode : 'calm', luck: LUCK[luck] ? luck : 'usual', board: a.start, turn: 0,
+    players: players.slice(0, PLAYERS_MAX).map((p, i) => ({ id: p.id, name: p.name || '', index: i, ...(p.personId ? { personId: p.personId } : {}), x: 0, z: 0, hearts: HEARTS, shield: false, at: null })),
+    flags: [], bag: [], misses: {}, foes: {}, line: '', die: null, end: null };
+  arrive(g, null);
+  g.line = `${a.about} ${sceneNow(g).say}`;
+  return g;
+}
+/** Everybody on to this board: by the door that leads back where they came from, or by the way in. */
+function arrive(g, cameFrom) {
+  const board = boardOf(adventureNow(g), g.board);
+  const door = cameFrom && sceneNow(g).spots.find((s) => s.choices.some((c) => c.go === cameFrom));
+  const at = door ? { x: door.on[0], z: door.on[1] } : board.start;
+  g.players.forEach((p) => { p.x = at.x; p.z = at.z; p.at = null; p.shield = false; });
+  // The first stands in the doorway; the rest are on the nearest spaces to it.
+  const near = [...reachNow(g, g.players[0]).keys()];
+  const free = near.filter((k) => k !== key(at.x, at.z) && !spotsHere(g).some((s) => cellKey(s.on) === k));
+  g.players.slice(1).forEach((p, i) => { const k = free[i] || near[0]; [p.x, p.z] = k.split(',').map(Number); });
+}
+
+/** The spot this player is at, or null while they are only walking. */
+export const spotNow = (g) => (g.end ? null : spotsHere(g).find((s) => s.id === playerNow(g).at) || null);
+
+/** Walk to a spot and look at it. Returns the cells walked, or null when it cannot be. */
+export function go(g, id) {
+  const to = !g.end && placesNow(g).find((p) => p.spot.id === id);
+  if (!to) return null;
+  const p = playerNow(g);
+  if (to.way.length) { const c = to.way.at(-1); p.x = c.x; p.z = c.z; }
+  p.at = id; g.die = null; g.line = sayOf(g, to.spot);
+  return to.way;
+}
+/** Walk to a space with nothing on it. Returns the cells walked, or null. */
+export function stroll(g, x, z) {
+  if (g.end) return null;
+  const from = reachNow(g), p = playerNow(g);
+  if (!from.has(key(x, z)) || (p.x === x && p.z === z)) return null;
+  const way = wayTo(from, x, z);
+  p.x = x; p.z = z; p.at = null;
+  return way;
+}
+
+const friendNear = (g, p) => g.players.some((o) => o !== p && Math.abs(o.x - p.x) + Math.abs(o.z - p.z) <= NEAR);
+/** What has to be rolled for a try, 1 to 6: a miss and a friend each make it one less. PURE. */
+export const needFor = (g, tryId, extra = 0) => Math.max(1, LUCK[g.luck] - (g.misses[tryId] || 0) - (friendNear(g, playerNow(g)) ? 1 : 0) - extra);
+const heartsOf = (g, spot) => g.foes[spot.id] ?? spot.foe.hearts;
+export const foeHearts = (g, spot) => (g.mode === 'fight' && spot?.foe ? heartsOf(g, spot) : 0);
+
+/** What can be done here: [{ id, label, need }]; `need` only where a die is rolled. The last is always to walk on. PURE. */
+export function choicesNow(g) {
+  const spot = spotNow(g);
+  if (!spot) return [];
+  const p = playerNow(g), story = g.mode === 'story';
+  const out = spot.choices.filter((c) => holds(g, c.when)).map((c) => ({ id: c.id, label: c.label, ...(c.try && !story ? { need: needFor(g, `${spot.id}.${c.id}`) } : {}) }));
+  if (spot.foe && g.mode === 'fight') {
+    out.push({ id: 'swing', label: 'Swing at it', need: needFor(g, `${spot.id}.swing`, p.shield ? SHIELD : 0) });
+    if (!p.shield) out.push({ id: 'shield', label: 'Hold up your shield' });
+  }
+  out.push({ id: 'on', label: 'Walk on' });
+  return out;
+}
+const rollDie = (rand) => 1 + Math.min(DIE - 1, Math.floor(rand() * DIE));
+
+/** Do one of them. Returns what happened, for the sounds: 'talk' | 'yes' | 'miss' | 'hit' | 'sleep' | 'go' | 'end' | 'on', or null. */
+export function choose(g, id, rand = Math.random) {
+  const spot = spotNow(g), mine = choicesNow(g).find((c) => c.id === id);
+  if (!mine) return null;
+  const p = playerNow(g);
+  g.die = null;
+  if (id === 'on') { p.at = null; p.shield = false; g.line = ''; return 'on'; }
+  if (id === 'shield') {
+    p.shield = true; g.line = `${nameOf(p)} ${p.name ? 'holds' : 'hold'} up a shield. The next swing is easier, and nothing can reach you through it.`;
+    nextTurn(g); return 'yes';
+  }
+  if (id === 'swing') return swing(g, spot, p, mine.need, rand);
+  const c = spot.choices.find((x) => x.id === id), tryId = `${spot.id}.${id}`;
+  let rolled = '';
+  if (mine.need) {
+    g.die = rollDie(rand); rolled = `${nameOf(p)} rolled a ${g.die}. `;
+    if (g.die < mine.need) {
+      g.misses[tryId] = (g.misses[tryId] || 0) + 1;
+      g.line = `${rolled}${c.miss}${needFor(g, tryId) < mine.need ? ' It will be a bit easier next time.' : ''}`;
+      nextTurn(g); return 'miss';
+    }
+  }
+  for (const f of c.set || []) if (!g.flags.includes(f)) g.flags.push(f);
+  g.bag = [...g.bag.filter((i) => !(c.take || []).includes(i)), ...(c.give || []).filter((i) => !g.bag.includes(i))];
+  if (c.end) { g.end = c.end; g.line = `${rolled}${adventureNow(g).endings[c.end].say}`; return 'end'; }
+  if (c.go) {
+    const was = g.board; g.board = c.go;
+    arrive(g, was); g.line = sceneNow(g).say;
+    nextTurn(g); return 'go';
+  }
+  g.line = `${rolled}${c.say}`;
+  if (c.sleep) { putToSleep(g, spot); nextTurn(g); return 'sleep'; }
+  if (c.talk) return 'talk';
+  nextTurn(g);
+  return 'yes';
+}
+function putToSleep(g, spot) {
+  if (!g.flags.includes(spot.id)) g.flags.push(spot.id);
+  for (const p of g.players) if (p.at === spot.id) { p.at = null; p.shield = false; }
+}
+function swing(g, spot, p, need, rand) {
+  g.die = rollDie(rand);
+  const words = { ...FIGHT, ...adventureNow(g).fight }, guarded = p.shield, tryId = `${spot.id}.swing`, hit = g.die >= need;
+  p.shield = false;
+  let line = `${nameOf(p)} rolled a ${g.die}. `;
+  if (hit) {
+    g.misses[tryId] = 0;
+    g.foes[spot.id] = Math.max(0, heartsOf(g, spot) - (g.die === DIE ? 2 : 1));
+    if (!g.foes[spot.id]) {
+      putToSleep(g, spot); nextTurn(g);
+      g.line = `${line}${words.beat}`;
+      return 'sleep';
+    }
+    line += `${g.die === DIE ? words.big : words.hit} `;
+  } else { g.misses[tryId] = (g.misses[tryId] || 0) + 1; line += 'It only just misses. '; }
+  if (guarded) line += 'It swings back, and hits your shield.';
+  else if (rollDie(rand) < BACK_NEED) line += 'It swings back, and misses.';
+  else {
+    p.hearts -= 1;
+    if (p.hearts > 0) line += `It swings back, and gets ${p.name || 'you'}: ${p.hearts} ${p.hearts === 1 ? 'heart' : 'hearts'} left.`;
+    else {
+      const { start } = boardOf(adventureNow(g), g.board);
+      Object.assign(p, { hearts: HEARTS, x: start.x, z: start.z, at: null });
+      line += `It swings back, and ${p.name || 'you'} ${p.name ? 'sits' : 'sit'} down with a bump. After a rest by the way in, all ${HEARTS} hearts are back. ${words.tired}`;
+    }
+  }
+  g.line = line;
+  nextTurn(g);
+  return hit ? 'hit' : 'miss';
+}
+const nextTurn = (g) => { g.turn = (g.turn + 1) % g.players.length; };
+
+// ---- for the panel ----
+/** Everybody and everything drawn on the board now: [{ kind, id, x, z, y, ... }], the back first. PURE. */
+export function figuresNow(g) {
+  const { tops } = boardOf(adventureNow(g), g.board), top = (x, z) => tops.get(key(x, z)) || 0;
+  const out = sceneNow(g).spots.filter((s) => holds(g, s.when)).map((s) => {
+    const down = asleep(g, s), [x, z] = down ? s.foe.rest : s.on;
+    return { kind: s.foe ? 'foe' : s.who ? 'who' : 'art', id: s.id, spot: s, asleep: down, x, z, y: top(x, z), hearts: down ? 0 : foeHearts(g, s) };
+  });
+  for (const p of g.players) {
+    const with_ = g.players.filter((o) => o.x === p.x && o.z === p.z);
+    out.push({ kind: 'player', id: p.id, player: p, x: p.x, z: p.z, y: top(p.x, p.z), beside: with_.indexOf(p), of: with_.length });
+  }
+  return out.sort((a, b) => a.x + a.z - b.x - b.z);
+}
+/** Where a cell's middle is in the picture of the board. */
+export const pointOf = (g, x, z) => boardPoint({ x, z, y: boardOf(adventureNow(g), g.board).tops.get(key(x, z)) || 0 });
+/** The space somebody can walk to nearest a point in the picture, within `most` of it; or null. */
+export function cellNear(g, px, py, most) {
+  let best = null;
+  for (const k of reachNow(g).keys()) {
+    const [x, z] = k.split(',').map(Number), q = pointOf(g, x, z), far = Math.hypot(q.x - px, (q.y - py) * 1.7);     // a space is drawn 1.7 times as wide as it is deep
+    if (far <= most && (!best || far < best.far)) best = { x, z, far };
+  }
+  return best;
+}
+/** The bag in words, '' when it is empty. PURE. */
+export const bagWords = (g) => g.bag.map((i) => adventureNow(g).items[i] || i).join(', ');
+
+/** A game kept earlier, checked against the adventure as it is now, or null. PURE. */
+export function gameFrom(saved) {
+  try {
+    const g = JSON.parse(JSON.stringify(saved)), a = ADVENTURES.find((x) => x.id === g.adventure);
+    if (g.v !== 1 || !a || !a.boards[g.board] || !MODES.includes(g.mode) || !LUCK[g.luck] || g.end) return null;
+    if (!Array.isArray(g.players) || !g.players.length || g.players.length > PLAYERS_MAX || !g.players[g.turn]) return null;
+    if (![g.flags, g.bag].every((l) => Array.isArray(l) && l.every((s) => typeof s === 'string')) || typeof g.line !== 'string') return null;
+    if (![g.misses, g.foes].every((o) => o && typeof o === 'object')) return null;
+    const { tops, start } = boardOf(a, g.board);
+    for (const p of g.players) {
+      if (!p.id || !Number.isInteger(p.hearts) || p.hearts < 1 || p.hearts > HEARTS) return null;
+      if (!tops.has(key(p.x, p.z))) Object.assign(p, { x: start.x, z: start.z, at: null });      // the board was changed since
+    }
+    return g;
+  } catch { return null; }
+}
+
+/** What is wrong with an adventure's data, as sentences: every place reachable, every name known. PURE. */
+export function problemsIn(a) {
+  const out = [], boards = Object.entries(a.boards);
+  const say = (b, s, t) => out.push(`${b}${s ? `, ${s}` : ''}: ${t}`);
+  for (const [id, b] of boards) {
+    const r = boardOf(a, id);
+    r.problems.forEach((t) => say(id, '', t));
+    const seen = new Set();
+    for (const s of b.spots) {
+      if (seen.has(s.id)) say(id, s.id, 'two spots with one name');
+      seen.add(s.id);
+      for (const c of [s.on, s.foe?.rest].filter(Boolean)) if (!r.tops.has(cellKey(c))) say(id, s.id, `${c} cannot be walked to`);
+      for (const c of s.choices) {
+        if (c.go && !a.boards[c.go]) say(id, s.id, `no board ${c.go}`);
+        if (c.end && !a.endings[c.end]) say(id, s.id, `no ending ${c.end}`);
+        if (c.try && !c.miss) say(id, s.id, `${c.id} has nothing to say for a miss`);
+        if (!c.say && !c.go && !c.end) say(id, s.id, `${c.id} says nothing`);
+        for (const i of [...(c.give || []), ...(c.take || [])]) if (!a.items[i]) say(id, s.id, `no item ${i}`);
+      }
+    }
+  }
+  return out;
+}

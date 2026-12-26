@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Music trivia (hard)",
- "description": "98 hard questions about composers, instruments, genres, famous songs and musicians (no lyrics quoted). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "122 hard questions about composers, instruments, genres, famous songs and musicians (no lyrics quoted). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -177,7 +177,7 @@
    "ai_written": true
   },
   {
-   "question": "Bartók's Concerto for Orchestra includes a satirical treatment of a march theme from which Shostakovich symphony?",
+   "question": "Bartók's Concerto for Orchestra is often said to poke fun at a march theme from which Shostakovich symphony?",
    "answers": [
     "Symphony No. 5",
     "Symphony No. 10",
@@ -187,10 +187,10 @@
    "correct": "Symphony No. 7",
    "difficulty": "hard",
    "category": "Music",
-   "explain": "Bartók mocked the march theme from Shostakovich's Seventh (\"Leningrad\") Symphony, which he had heard on a radio broadcast.",
+   "explain": "The fourth movement is often heard as mocking the march from Shostakovich's Seventh (\"Leningrad\") Symphony. The tune also resembles a song from Lehár's The Merry Widow, and which of the two Bartók was parodying is still disputed.",
    "source": {
-    "url": "https://sofiaphilharmonic.com/en/works/bela-bartok-concerto-for-orchestra",
-    "title": "Béla Bartók: Concerto for Orchestra – Sofia Philharmonic"
+    "url": "https://en.wikipedia.org/wiki/Concerto_for_Orchestra_(Bart%C3%B3k)",
+    "title": "Concerto for Orchestra (Bartók)"
    },
    "ai_written": true
   },
@@ -268,7 +268,7 @@
    "ai_written": true
   },
   {
-   "question": "Which Harlem venue hosted the early-1940s jam sessions where Gillespie, Parker, Monk and Kenny Clarke helped shape bebop?",
+   "question": "Which Harlem venue hosted the early-1940s jam sessions where Gillespie, Parker, Monk, and Kenny Clarke helped shape bebop?",
    "answers": [
     "Cotton Club",
     "Savoy Ballroom",
@@ -278,7 +278,7 @@
    "correct": "Minton's Playhouse",
    "difficulty": "hard",
    "category": "Music",
-   "explain": "From 1941 Gillespie, Parker, Monk and Clarke played together at Minton's Playhouse on 118th Street in Harlem.",
+   "explain": "From 1941 Gillespie, Parker, Monk, and Clarke played together at Minton's Playhouse on 118th Street in Harlem.",
    "source": {
     "url": "https://www.ebsco.com/research-starters/music/bebop/",
     "title": "Bebop – EBSCO Research Starters"
@@ -286,7 +286,7 @@
    "ai_written": true
   },
   {
-   "question": "Which guitarist is named alongside Gillespie, Monk, Clarke and Parker among the originators of bebop?",
+   "question": "Which guitarist is named alongside Gillespie, Monk, Clarke, and Parker among the originators of bebop?",
    "answers": [
     "Django Reinhardt",
     "Charlie Christian",
@@ -426,7 +426,7 @@
    "correct": "Ætherphone",
    "difficulty": "hard",
    "category": "Music",
-   "explain": "The theremin was originally known as the ætherphone, etherphone, thereminophone or termenvox.",
+   "explain": "The theremin was originally known as the ætherphone, etherphone, thereminophone, or termenvox.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Theremin",
     "title": "Theremin"
@@ -488,7 +488,7 @@
    "ai_written": true
   },
   {
-   "question": "Messiaen's Quartet for the End of Time is scored for violin, cello, piano and which wind instrument?",
+   "question": "Messiaen's Quartet for the End of Time is scored for violin, cello, piano, and which wind instrument?",
    "answers": [
     "Flute",
     "Oboe",
@@ -498,7 +498,7 @@
    "correct": "Clarinet",
    "difficulty": "hard",
    "category": "Music",
-   "explain": "The eight-movement quartet is for clarinet, violin, cello and piano, the instruments and players available in the prison camp.",
+   "explain": "The eight-movement quartet is for clarinet, violin, cello, and piano, the instruments and players available in the prison camp.",
    "source": {
     "url": "https://www.britannica.com/topic/Quartet-for-the-End-of-Time",
     "title": "Quartet for the End of Time"
@@ -534,7 +534,7 @@
    "correct": "Prime numbers",
    "difficulty": "hard",
    "category": "Music",
-   "explain": "Britannica notes his patterns are frequently based on prime numbers, especially 5, 7, 11 and 13.",
+   "explain": "Britannica notes his patterns are frequently based on prime numbers, especially 5, 7, 11, and 13.",
    "source": {
     "url": "https://www.britannica.com/topic/Quartet-for-the-End-of-Time",
     "title": "Quartet for the End of Time"
@@ -607,7 +607,7 @@
    "correct": "Jacopo Peri",
    "difficulty": "hard",
    "category": "Music",
-   "explain": "Jacopo Peri's Dafne is generally recognised as the first opera, and his Euridice is the earliest that survives. Monteverdi's L'Orfeo is the earliest still regularly performed.",
+   "explain": "Jacopo Peri's Dafne is generally recognized as the first opera, and his Euridice is the earliest that survives. Monteverdi's L'Orfeo is the earliest still regularly performed.",
    "answerKind": "person",
    "source": {
     "url": "https://en.wikipedia.org/wiki/L'Orfeo",
@@ -772,7 +772,7 @@
    "correct": "San Antonio",
    "difficulty": "hard",
    "category": "Music",
-   "explain": "Johnson's first session took place on 23, 26 and 27 November 1936 at the Gunter Hotel in San Antonio. His second round of recordings was made in Dallas in 1937.",
+   "explain": "Johnson's first session took place on 23, 26, and 27 November 1936 at the Gunter Hotel in San Antonio. His second round of recordings was made in Dallas in 1937.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/The_Complete_Recordings_(Robert_Johnson_album)",
     "title": "The Complete Recordings (Robert Johnson album)"
@@ -835,7 +835,7 @@
    "ai_written": true
   },
   {
-   "question": "Who played the prominent harpsichord part on the Beatles' \"Fixing a Hole\"?",
+   "question": "Besides Paul McCartney, who is credited with playing harpsichord on the Beatles' \"Fixing a Hole\"?",
    "answers": [
     "Billy Preston",
     "Nicky Hopkins",
@@ -845,11 +845,11 @@
    "correct": "George Martin",
    "difficulty": "hard",
    "category": "Music",
-   "explain": "Producer George Martin played the harpsichord part because McCartney felt it important to perform the bass part himself.",
+   "explain": "The Beatles Bible credits McCartney with harpsichord on the basic track and producer George Martin with a second harpsichord part, added on 21 February 1967 while McCartney played bass.",
    "answerKind": "person",
    "source": {
-    "url": "https://en.wikipedia.org/wiki/Fixing_a_Hole",
-    "title": "Fixing a Hole"
+    "url": "https://www.beatlesbible.com/songs/fixing-a-hole/",
+    "title": "Fixing A Hole – The Beatles Bible"
    },
    "ai_written": true
   },
@@ -890,7 +890,7 @@
    "ai_written": true
   },
   {
-   "question": "Which band, recording in a neighbouring studio, gained entry to a Beatles session for \"Lovely Rita\"?",
+   "question": "Which band, recording in a neighboring studio, gained entry to a Beatles session for \"Lovely Rita\"?",
    "answers": [
     "The Kinks",
     "The Rolling Stones",
@@ -964,7 +964,7 @@
    "ai_written": true
   },
   {
-   "question": "Part I of Mahler's Eighth, with its optimism, is described as an obvious rejection of which earlier symphony?",
+   "question": "In her Boston Symphony program note, Karen Painter calls the optimistic Part I of Mahler's Eighth an obvious rejection of which earlier symphony?",
    "answers": [
     "The Sixth, sometimes called \"Tragic\"",
     "The Fifth, with its Adagietto",
@@ -974,7 +974,7 @@
    "correct": "The Sixth, sometimes called \"Tragic\"",
    "difficulty": "hard",
    "category": "Music",
-   "explain": "The Boston Symphony's notes call Part I an obvious rejection of the Sixth Symphony and its sometime subtitle \"Tragic\".",
+   "explain": "Karen Painter's note for the Boston Symphony calls Part I an obvious rejection of the Sixth Symphony, which is sometimes subtitled \"Tragic\".",
    "source": {
     "url": "https://www.bso.org/works/mahler-symphony-no-8",
     "title": "BSO: Mahler Symphony No. 8"
@@ -1048,7 +1048,7 @@
    "correct": "Eleven",
    "difficulty": "hard",
    "category": "Music",
-   "explain": "The work is based on cycles, or \"pulses\", of 11 chords that shift in tone colour through repetition.",
+   "explain": "The work is based on cycles, or \"pulses\", of 11 chords that shift in tone color through repetition.",
    "source": {
     "url": "https://classical.music.apple.com/us/album/1452312720",
     "title": "Reich: Music for 18 Musicians - Apple Music Classical"
@@ -1066,7 +1066,7 @@
    "correct": "Four",
    "difficulty": "hard",
    "category": "Music",
-   "explain": "The scoring lists four pianos, along with three marimbas, two xylophones, a metallophone, strings, clarinets and four women's voices.",
+   "explain": "The scoring lists four pianos, along with three marimbas, two xylophones, a metallophone, strings, clarinets, and four women's voices.",
    "source": {
     "url": "https://www.amazon.com/Music-18-Musicians-Steve-Reich/dp/B000026258",
     "title": "Steve Reich Ensemble - Music For 18 Musicians"
@@ -1174,7 +1174,7 @@
    "correct": "Billy Higgins",
    "difficulty": "hard",
    "category": "Music",
-   "explain": "The quartet was Coleman, Don Cherry, Charlie Haden and Billy Higgins.",
+   "explain": "The quartet was Coleman, Don Cherry, Charlie Haden, and Billy Higgins.",
    "answerKind": "person",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Lonely_Woman_(composition)",
@@ -1256,24 +1256,6 @@
    "ai_written": true
   },
   {
-   "question": "Which French title was given to the French release of Coleman's The Shape of Jazz to Come?",
-   "answers": [
-    "Le Jazz De Demain",
-    "La Forme du Jazz",
-    "Le Jazz Nouveau",
-    "Demain Sans Fin"
-   ],
-   "correct": "Le Jazz De Demain",
-   "difficulty": "hard",
-   "category": "Music",
-   "explain": "The French edition on Atlantic in 1959 was titled Le Jazz De Demain.",
-   "source": {
-    "url": "https://www.jazzmusicarchives.com/album/ornette-coleman/the-shape-of-jazz-to-come-aka-le-jazz-de-demain",
-    "title": "Ornette Coleman: The Shape of Jazz to Come - Jazz Music Archives"
-   },
-   "ai_written": true
-  },
-  {
    "question": "Which Mantuan duke's court hosted the 1607 premiere of Monteverdi's L'Orfeo?",
    "answers": [
     "Vincenzo Gonzaga",
@@ -1303,7 +1285,7 @@
    "correct": "Peri's Dafne and Caccini's Euridice",
    "difficulty": "hard",
    "category": "Music",
-   "explain": "Monteverdi built on the recitative of Peri's Dafne and Caccini's Euridice and added arias, duets, dances and instrumental interludes.",
+   "explain": "Monteverdi built on the recitative of Peri's Dafne and Caccini's Euridice and added arias, duets, dances, and instrumental interludes.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/List_of_musical_items_in_Claudio_Monteverdi's_L'Orfeo",
     "title": "List of musical items in Claudio Monteverdi's L'Orfeo - Wikipedia"
@@ -1352,7 +1334,7 @@
     "Maestro della musica",
     "Maestro di cappella of San Marco",
     "Organist of the cathedral",
-    "Director of the ducal theatre"
+    "Director of the ducal theater"
    ],
    "correct": "Maestro della musica",
    "difficulty": "hard",
@@ -1600,7 +1582,7 @@
    "correct": "Hans von Bülow",
    "difficulty": "hard",
    "category": "Music",
-   "explain": "Hans von Bülow conducted the premiere on 10 June 1865 at the Munich court theatre.",
+   "explain": "Hans von Bülow conducted the premiere on 10 June 1865 at the Munich court theater.",
    "answerKind": "person",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Tristan_und_Isolde",
@@ -1750,7 +1732,7 @@
    "correct": "Knee plays",
    "difficulty": "hard",
    "category": "Music",
-   "explain": "The 'knee plays' serve as prologue, interludes between acts and epilogue. The name reflects their joining function.",
+   "explain": "The 'knee plays' serve as prologue, interludes between acts, and epilogue. The name reflects their joining function.",
    "source": {
     "url": "https://www.ebsco.com/research-starters/music/einstein-beach-introduces-minimalist-music-mainstream-audiences/",
     "title": "Einstein on the Beach Introduces Minimalist Music to Mainstream Audiences"
@@ -1810,6 +1792,461 @@
    "source": {
     "url": "https://thestrangebrew.co.uk/kraftwerk-autobahn/",
     "title": "Kraftwerk - Autobahn at 50 - The Strange Brew"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The duduk is a double-reed pipe with a warm, soft, slightly nasal sound, beloved in Armenia. The wood of which tree is considered ideal for making it?",
+   "answers": [
+    "Pomegranate",
+    "Apricot",
+    "Cypress",
+    "Almond"
+   ],
+   "correct": "Apricot",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The soft wood of the apricot tree is prized for the body of the instrument. The reed comes from a plant that grows beside the Arax River.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/duduk-and-its-music-00092",
+    "title": "Duduk and its music, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Scholars in old China were expected to master four arts. Three were calligraphy, painting, and playing the seven-stringed guqin. What was the fourth?",
+   "answers": [
+    "Archery",
+    "Pottery",
+    "A board game",
+    "A tea ceremony"
+   ],
+   "correct": "A board game",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The fourth art was an ancient form of chess. The guqin was played by noblemen and scholars in intimate settings and was never meant for public performance.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/guqin-and-its-music-00061",
+    "title": "Guqin and its music, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1955, the physicist and composer Hugh Le Caine made a tape piece entirely out of one short recorded sound. What was the sound?",
+   "answers": [
+    "A creaking door",
+    "A drop of water",
+    "A ticking clock",
+    "A striking match"
+   ],
+   "correct": "A drop of water",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The piece is called Dripsody. Le Caine composed it for one of the tape-based instruments he had built himself.",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/hugh-le-caine-emc",
+    "title": "Hugh Le Caine, The Canadian Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Electronic Sackbut, with a keyboard that responded to pressure both downward and sideways, has been called the first synthesizer. In which country was it built?",
+   "answers": [
+    "Sweden",
+    "Australia",
+    "The Netherlands",
+    "Canada"
+   ],
+   "correct": "Canada",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Its inventor worked for the National Research Council in Ottawa. Pressing the keys in different ways changed the volume and the pitch.",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/hugh-le-caine-emc",
+    "title": "Hugh Le Caine, The Canadian Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the pastoral singing known as cantu a tenore, four men stand in a close circle, and two of them sing in deep, throaty voices. Which island is it from?",
+   "answers": [
+    "Sardinia",
+    "Corsica",
+    "Sicily",
+    "Malta"
+   ],
+   "correct": "Sardinia",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "One singer chants a poem while the other three form a chorus around him. It is often heard in local bars, and also at weddings and sheep shearings.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/canto-a-tenore-sardinian-pastoral-songs-00165",
+    "title": "Canto a tenore, Sardinian pastoral songs, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The khaen is at the heart of village festivals in Laos. What kind of instrument is it?",
+   "answers": [
+    "A two-stringed fiddle",
+    "A hammered zither",
+    "A bamboo mouth organ",
+    "A boat-shaped xylophone"
+   ],
+   "correct": "A bamboo mouth organ",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "It looks like a set of panpipes, but each bamboo tube has a metal reed inside. The player blows through an air chamber.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/khaen-music-of-the-lao-people-01296",
+    "title": "Khaen music of the Lao people, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Chopi people are famous for whole orchestras of wooden xylophones, called timbila. In which country do most of the Chopi live?",
+   "answers": [
+    "Malawi",
+    "Mozambique",
+    "Zambia",
+    "Ghana"
+   ],
+   "correct": "Mozambique",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The Chopi live mainly in the south of the country, in Inhambane province. Each wooden slat has its own calabash, sealed with beeswax, to make the sound ring.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/chopi-timbila-00133",
+    "title": "Chopi Timbila, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Maloya began as a song of lament among enslaved people on sugar plantations, and later became a voice for political rights. To which island is it native?",
+   "answers": [
+    "Martinique",
+    "Barbados",
+    "Zanzibar",
+    "Réunion"
+   ],
+   "correct": "Réunion",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Maloya was created by Malagasy and African slaves. It started as a dialogue between a soloist and a choir, with only percussion behind them.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/maloya-00249",
+    "title": "Maloya, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In June 1933, conductor Frederick Stock led his orchestra in the Symphony in E Minor by the Arkansas-born composer Florence Price. Which city's orchestra was it?",
+   "answers": [
+    "Philadelphia",
+    "Chicago",
+    "Cleveland",
+    "Boston"
+   ],
+   "correct": "Chicago",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The symphony had won Price a Wanamaker award in 1932. In 1939, Marian Anderson included a spiritual arranged by Price in her famous Easter Sunday concert in Washington.",
+   "source": {
+    "url": "https://encyclopediaofarkansas.net/entries/florence-beatrice-smith-price-1742/",
+    "title": "Florence Beatrice Smith Price, Encyclopedia of Arkansas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1951, thousands of people bought tickets to see the gospel guitarist Sister Rosetta Tharpe at Griffith Stadium in Washington, D.C. What was the occasion?",
+   "answers": [
+    "Her wedding",
+    "Her baptism",
+    "Her farewell concert",
+    "Her birthday party"
+   ],
+   "correct": "Her wedding",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "It was her third marriage. Little Richard, Elvis Presley, and Johnny Cash are among the musicians said to have been influenced by her.",
+   "source": {
+    "url": "https://encyclopediaofarkansas.net/entries/sister-rosetta-tharpe-1781/",
+    "title": "Sister Rosetta Tharpe, Encyclopedia of Arkansas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Vallenato, the accordion music of northern Colombia, has some of its roots in the songs of which workers?",
+   "answers": [
+    "Coffee pickers",
+    "Emerald miners",
+    "Cattle herders",
+    "Pearl divers"
+   ],
+   "correct": "Cattle herders",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The herders' songs mixed with the chants of African slaves, Indigenous dance rhythms, and Spanish poetry. The words of the songs often blend realism and fantasy.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/traditional-vallenato-music-of-the-greater-magdalena-region-01095",
+    "title": "Traditional Vallenato music of the Greater Magdalena region, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A singer of Azerbaijani mugham is accompanied by a tar, which is a lute, a daf, which is a large tambourine, and a kamancha. What is a kamancha?",
+   "answers": [
+    "A hammered dulcimer",
+    "A double-reed oboe",
+    "An end-blown flute",
+    "A spiked fiddle"
+   ],
+   "correct": "A spiked fiddle",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The kamancha has four strings. Mugham leaves a great deal to improvisation, and the singer may be a man or a woman.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/azerbaijani-mugham-00039",
+    "title": "Azerbaijani Mugham, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a zydeco band from Louisiana, one musician plays the frottoir. What is it?",
+   "answers": [
+    "A one-row accordion",
+    "A rubboard",
+    "An iron triangle",
+    "A box drum"
+   ],
+   "correct": "A rubboard",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The rubboard and the accordion are the lead instruments in zydeco. The music is rooted in the Black Creole traditions of southwest Louisiana.",
+   "source": {
+    "url": "https://64parishes.org/entry/zydeco",
+    "title": "Zydeco, 64 Parishes"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Chevalier de Saint-Georges, a brilliant fencer and violinist born in Guadeloupe, conducted the first performances of six symphonies written for a Paris orchestra. Who composed them?",
+   "answers": [
+    "Luigi Boccherini",
+    "Wolfgang Amadeus Mozart",
+    "Joseph Haydn",
+    "Christoph Willibald Gluck"
+   ],
+   "correct": "Joseph Haydn",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "They are known as the Paris Symphonies. A count ordered them for the orchestra of the Concert Olympique, and Saint-Georges helped arrange it.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Chevalier_de_Saint-Georges",
+    "title": "Chevalier de Saint-Georges, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Delia Derbyshire turned Ron Grainer's score into the eerie electronic theme of Doctor Who in 1963. Why was she not credited as its co-composer?",
+   "answers": [
+    "Grainer refused to share the credit",
+    "The BBC kept its workshop staff anonymous",
+    "She asked for her name to be left off",
+    "Her union did not count tape as music"
+   ],
+   "correct": "The BBC kept its workshop staff anonymous",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Grainer himself tried to get her a credit. When he first heard her version, he asked whether he had really written it, and she answered that he had written most of it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Delia_Derbyshire",
+    "title": "Delia Derbyshire, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1922, a contest was held at the Alhambra in Granada to rescue the old flamenco style of deep song. The poet Federico García Lorca helped promote it. Which composer was the main organizer?",
+   "answers": [
+    "Joaquín Turina",
+    "Joaquín Rodrigo",
+    "Federico Mompou",
+    "Manuel de Falla"
+   ],
+   "correct": "Manuel de Falla",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Adult professionals could not compete for the prize money. The top singing winners were a retired singer in his seventies and a boy of twelve.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Concurso_de_Cante_Jondo",
+    "title": "Concurso de Cante Jondo, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the last movement of Smetana's first string quartet, called From My Life, one long, high note suddenly breaks in. What does it stand for?",
+   "answers": [
+    "Ringing in his ears",
+    "A distant train whistle",
+    "The bell of his village",
+    "The cry of a newborn child"
+   ],
+   "correct": "Ringing in his ears",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The held note recalls the ringing that came before Smetana went deaf. An earlier movement is a polka, looking back on his love of dancing.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/String_Quartet_No._1_(Smetana)",
+    "title": "String Quartet No. 1 (Smetana), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "As a boy in New York, Astor Piazzolla was invited to join a star's tour, but his father said no. The star then died in a plane crash on that tour. Who was the star?",
+   "answers": [
+    "Aníbal Troilo",
+    "Carlos Gardel",
+    "Francisco Canaro",
+    "Osvaldo Pugliese"
+   ],
+   "correct": "Carlos Gardel",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The tour was in 1935, when Piazzolla was a young bandoneon player. He later studied in Paris with Nadia Boulanger, who encouraged him to stay with tango.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Astor_Piazzolla",
+    "title": "Astor Piazzolla, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the player's crank do inside a hurdy-gurdy?",
+   "answers": [
+    "Pumps air through reeds",
+    "Turns a drum covered in pins",
+    "Rubs a wheel against strings",
+    "Lifts a row of small hammers"
+   ],
+   "correct": "Rubs a wheel against strings",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The wheel is coated with rosin and works like a violin bow that never has to stop. The tune is played on keys, while other strings hold a steady drone.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hurdy-gurdy",
+    "title": "Hurdy-gurdy, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Boléro was not what the dancer Ida Rubinstein first asked Ravel for. She wanted him to orchestrate piano pieces by which composer?",
+   "answers": [
+    "Isaac Albéniz",
+    "Enrique Granados",
+    "Claude Debussy",
+    "Emmanuel Chabrier"
+   ],
+   "correct": "Isaac Albéniz",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "She wanted six pieces from his piano set Iberia, but the conductor Enrique Fernández Arbós had already orchestrated them. Arbós offered to give up his rights, but Ravel chose to write a new piece based on a Spanish dance.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bol%C3%A9ro",
+    "title": "Boléro, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Rossini's The Barber of Seville opened in Rome in 1816, the audience hissed and jeered. Which older composer had already written a popular opera on the same story?",
+   "answers": [
+    "Domenico Cimarosa",
+    "Antonio Salieri",
+    "Niccolò Piccinni",
+    "Giovanni Paisiello"
+   ],
+   "correct": "Giovanni Paisiello",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Rossini's opera was billed under a different title at its premiere, and its second performance was a success. The older opera triumphed for a time, but it is Rossini's that became a mainstay of the opera house.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Barber_of_Seville",
+    "title": "The Barber of Seville, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "King Tubby of Jamaica helped create dub by playing the mixing desk as if it were an instrument. What was his trade before he became a producer?",
+   "answers": [
+    "Tuning pianos",
+    "Repairing radios",
+    "Driving a city bus",
+    "Pressing records"
+   ],
+   "correct": "Repairing radios",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "His skill with electronics brought him plenty of work from Jamaica's sound systems. In 1968, he started one of his own, called Tubby's Hometown Hi-Fi.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/King_Tubby",
+    "title": "King Tubby, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Toru Takemitsu's November Steps, written for the New York Philharmonic, sets two Japanese soloists against a Western orchestra. One plays the shakuhachi flute. What does the other play?",
+   "answers": [
+    "Koto",
+    "Shamisen",
+    "Biwa",
+    "Taiko"
+   ],
+   "correct": "Biwa",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Seiji Ozawa conducted the premiere in November 1967, for the orchestra's 125th anniversary. The word \"steps\" also hints at a Japanese form of variations.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/November_Steps",
+    "title": "November Steps, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Wagner's Siegfried Idyll was a surprise for his wife, Cosima, on Christmas morning in 1870. The conductor Hans Richter learned an instrument just to play its 13-bar part. Which one?",
+   "answers": [
+    "Trumpet",
+    "Bassoon",
+    "Oboe",
+    "Clarinet"
+   ],
+   "correct": "Trumpet",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Richter is said to have practiced out on Lake Lucerne so that nobody would hear. Wagner meant the piece to stay private, but money troubles led him to sell it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Siegfried_Idyll",
+    "title": "Siegfried Idyll, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Caetano Veloso and Gilberto Gil, leaders of Brazil's tropicália movement, were arrested in December 1968 and later forced out of the country. In which city did they live in exile?",
+   "answers": [
+    "Lisbon",
+    "Paris",
+    "New York",
+    "London"
+   ],
+   "correct": "London",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Tropicália drew on a 1928 manifesto by the poet Oswald de Andrade. The movement shares its name with a 1967 work by the artist Hélio Oiticica.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tropic%C3%A1lia",
+    "title": "Tropicália, Wikipedia"
    },
    "ai_written": true
   }

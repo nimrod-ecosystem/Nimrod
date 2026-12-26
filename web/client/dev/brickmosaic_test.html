@@ -257,7 +257,7 @@ try {
       DEFAULTS.mode === 'watch' && DEFAULTS.paceMs === 1000 && DEFAULTS.cols === 24 && DEFAULTS.palette === 'theme'
       && DEFAULTS.holdMs === 60000 && DEFAULTS.autostart === true && DEFAULTS.stretch === true && DEFAULTS.dither === false);
     check('every setting row is labelled, and every choice is a short list', m.settings.every((r) => r.key && r.label)
-      && m.settings.filter((r) => r.kind === 'choice').every((r) => r.options.length >= 1 && r.options.length <= 6));
+      && m.settings.filter((r) => r.kind === 'choice').every((r) => r.options.length >= 1 && r.options.length <= 7));
   }
 
   section('*** no photo source: the built-in painting, read for real, built a brick at a time with nobody pressing ***');

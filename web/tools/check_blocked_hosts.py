@@ -63,6 +63,11 @@ LINKS = {
     # (2026-11-29) the Tailscale app's store pages, linked from the private-network setup (private_network.js), and
     # where a symbol pack came from, named in a comment (symbol_pack.js).
     'apps.apple.com', 'play.google.com', 'mulberrysymbols.org',
+    # (2026-12-25) read one by one in the code: sources and credits shown as links, pages a person opens, and examples
+    # of an address typed in a box or a comment.
+    'based.cooking', 'en-word.net', 'en.wiktionary.org', 'science.nasa.gov', 'www.fda.gov', 'www.nationalgeographic.com',
+    'www.nps.gov', 'claude.ai', 'platform.claude.com', 'www.improv-wifi.com', 'desk.tailnet.ts.net',
+    'your-computer.your-tailnet.ts.net',
 }
 SKIP_DIRS = {'dev', 'packs_review', 'lessons', 'node_modules'}
 HOST_RE = re.compile(r'(?:https?|wss?|stuns?|turns?):(?://)?([a-z0-9.-]+\.[a-z]{2,})', re.I)

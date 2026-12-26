@@ -1861,14 +1861,14 @@ crushingly crushproof crusily crustacea crustacean crustal crustiest crustily cr
 crutching cruzado cruzadoes cruzados cruzeiro cruzeiros crwth crwths crybabies cryingly cryogen cryogenic cryogenics
 cryogenies cryogens cryogeny cryolite cryolites cryology cryometer cryometers cryonic cryonics cryophilic cryoprobe
 cryoprobes cryoscope cryoscopes cryoscopic cryoscopy cryostat cryostatic cryostats cryotron cryotrons cryptal crypto
-cryptogam cryptogams cryptogram cryptology cryptonym cryptonyms cryptos cryptozoic crystalize csc csch ctenidia
-ctenidium ctenoid ctenophore cuadrilla cuadrillas cubage cubages cubature cubatures cubbies cubbish cubby cubbyhole
-cubbyholes cubeb cubebs cuber cubers cubically cubicities cubicity cubicly cubics cubicula cubiculum cubiform cubisms
-cubistic cubital cubitiere cuboid cuboidal cuboids cuckolded cuckolding cuckoldry cuckooed cuckooing cuckoopint
-cuculiform cucullate cucumbers cucurbit cucurbits cudbear cudbears cuddie cuddies cuddler cuddlers cuddlesome
-cuddliest cuddy cudgeler cudgelers cudgeling cudgelings cudgelled cudgelling cudweed cudweeds cueing cuesta cuestas
-cuffless cuif cuifs cuirass cuirassed cuirasses cuirassier cuirassing cuish cuishes cuisse cuisses cuittle cuittled
-cuittles cuittling cuke cukes culch culches culet culets culex culices culicid culicids culicine culicines culinarian
+cryptogam cryptogams cryptogram cryptology cryptonym cryptonyms cryptos cryptozoic crystalize ctenidia ctenidium
+ctenoid ctenophore cuadrilla cuadrillas cubage cubages cubature cubatures cubbies cubbish cubby cubbyhole cubbyholes
+cubeb cubebs cuber cubers cubically cubicities cubicity cubicly cubics cubicula cubiculum cubiform cubisms cubistic
+cubital cubitiere cuboid cuboidal cuboids cuckolded cuckolding cuckoldry cuckooed cuckooing cuckoopint cuculiform
+cucullate cucumbers cucurbit cucurbits cudbear cudbears cuddie cuddies cuddler cuddlers cuddlesome cuddliest cuddy
+cudgeler cudgelers cudgeling cudgelings cudgelled cudgelling cudweed cudweeds cueing cuesta cuestas cuffless cuif
+cuifs cuirass cuirassed cuirasses cuirassier cuirassing cuish cuishes cuisse cuisses cuittle cuittled cuittles
+cuittling cuke cukes culch culches culet culets culex culices culicid culicids culicine culicines culinarian
 culinarily cullay cullays cullender cullenders culler cullers cullet cullets cullied cullies cullion cullions cullis
 cullises cully cullying culm culmed culminant culminate culminated culminates culming culms culpa culpably culpae
 cultch cultches culti cultic cultigen cultigens cultish cultishly cultism cultisms cultist cultists cultivable
@@ -2239,23 +2239,23 @@ divination divinatory divineness divinise divinised divinises divinising divinit
 divinizing divisible divisional divisions divisively divorcee divorcees divorcer divorcers divorcing divulgate
 divulgence divulger divulgers divulging divulsion diwan diwans dixie dixieland dixies dixit dixits dizen dizened
 dizening dizens dizygotic dizygous dizziness dizzyingly djebel djebels djellaba djellabah djellabahs djellabas djin
-djinn djinni djinns djinny djins dkl doat doated doating doats dob dobbed dobber dobbers dobbies dobbin dobbing
-dobbins dobby doberman dobermans dobie dobies dobla doblas doblon doblones doblons dobra dobras dobro dobs dobson
-dobsonfly dobsons doby docetic docilities dockage dockages docker dockers docketing dockhand dockhands dockland
-docklands dockmaster dockside docksides dockworker dockyards doctorate doctorates doctoring doctorless doctorship
-doctrinal doctrines docudrama docudramas documental documented documenter documents dodderer dodderers doddering
-doddery doddle dodecagon dodecagons dodgeball dodgeballs dodgem dodgems dodgeries dodgery dodgier dodgiest dodginess
-dodgy dodoes dodoism dodoisms doeskin doeskins doest doeth doffer doffers dogbane dogbanes dogberries dogberry dogcart
-dogcarts dogcatcher dogdom dogdoms doge dogear dogeared dogearing dogears dogedom dogedoms doges dogeship dogeships
-dogey dogeys dogface dogfaces dogfights dogfishes dogfought doggedness dogger doggerels doggeries doggers doggery
-doggie doggish doggishly doggo doggoned doggoneder doggonest doggoning doggrel doggrels doghouses dogleg doglegged
-doglegging doglegs doglike dogmata dogmatical dogmatics dogmatism dogmatisms dogmatist dogmatists dogmatize dogmatized
-dogmatizer dogmatizes dognap dognaped dognaper dognapers dognaping dognapped dognapper dognappers dognapping dognaps
-dogsbodies dogsbody dogsled dogsledded dogsledder dogsleds dogteeth dogtooth dogtrotted dogvane dogvanes dogwatch
-dogwatches dogy doiled doit doited doits dojo dojos dol dolce dolci dolefuller dolefully dolerite dolerites doleritic
-dolesome dollarbird dollarfish dollhouse dollhouses dollied dollish dollishly dolloping dollying dolma dolmades dolman
-dolmans dolmas dolomite dolomites dolomitic dolomitize dolor doloroso dolorously dolors dolour dolours dols doltishly
-dom domaine domainial domal domelike domesday domesdays domestics domic domical domicil domiciled domiciles domiciling
+djinn djinni djinns djinny djins doat doated doating doats dob dobbed dobber dobbers dobbies dobbin dobbing dobbins
+dobby doberman dobermans dobie dobies dobla doblas doblon doblones doblons dobra dobras dobro dobs dobson dobsonfly
+dobsons doby docetic docilities dockage dockages docker dockers docketing dockhand dockhands dockland docklands
+dockmaster dockside docksides dockworker dockyards doctorate doctorates doctoring doctorless doctorship doctrinal
+doctrines docudrama docudramas documental documented documenter documents dodderer dodderers doddering doddery doddle
+dodecagon dodecagons dodgeball dodgeballs dodgem dodgems dodgeries dodgery dodgier dodgiest dodginess dodgy dodoes
+dodoism dodoisms doeskin doeskins doest doeth doffer doffers dogbane dogbanes dogberries dogberry dogcart dogcarts
+dogcatcher dogdom dogdoms doge dogear dogeared dogearing dogears dogedom dogedoms doges dogeship dogeships dogey
+dogeys dogface dogfaces dogfights dogfishes dogfought doggedness dogger doggerels doggeries doggers doggery doggie
+doggish doggishly doggo doggoned doggoneder doggonest doggoning doggrel doggrels doghouses dogleg doglegged doglegging
+doglegs doglike dogmata dogmatical dogmatics dogmatism dogmatisms dogmatist dogmatists dogmatize dogmatized dogmatizer
+dogmatizes dognap dognaped dognaper dognapers dognaping dognapped dognapper dognappers dognapping dognaps dogsbodies
+dogsbody dogsled dogsledded dogsledder dogsleds dogteeth dogtooth dogtrotted dogvane dogvanes dogwatch dogwatches dogy
+doiled doit doited doits dojo dojos dol dolce dolci dolefuller dolefully dolerite dolerites doleritic dolesome
+dollarbird dollarfish dollhouse dollhouses dollied dollish dollishly dolloping dollying dolma dolmades dolman dolmans
+dolmas dolomite dolomites dolomitic dolomitize dolor doloroso dolorously dolors dolour dolours dols doltishly dom
+domaine domainial domal domelike domesday domesdays domestics domic domical domicil domiciled domiciles domiciling
 domicils dominance dominances dominantly dominants dominated dominates dominating domination dominative dominator
 dominators dominatrix domine domineered domineers domines dominical dominick dominicker dominicks dominie dominies
 dominions dominique dominiques dominium dominiums dominos doms dona donas donations donative donatives donator
@@ -3397,21 +3397,21 @@ hetman hetmans hets heuch heuchs heugh heughs heulandite heuristic heuristics he
 hexade hexades hexadic hexads hexaemeron hexagonal hexagram hexagrams hexahedra hexahedron hexamerous hexameter
 hexameters hexametric hexamine hexamines hexane hexanes hexangular hexapla hexaplar hexaplas hexaploid hexaploids
 hexaploidy hexapod hexapodies hexapods hexapody hexarchies hexarchy hexastich hexastyle hexavalent hexer hexerei
-hexereis hexers hexokinase hexone hexones hexosan hexosans hexose hexoses hexyl hexyls heydey heydeys hhd hiatal
-hibakusha hibernal hibernate hibernated hibernates hibernator hibiscuses hic hiccoughed hiccoughs hiccuping hiccupped
-hiccupping hickies hickish hickories hidable hidalgo hidalgos hiddenite hiddenites hiddenly hiddenness hideaways
-hidebound hideless hideosity hideously hider hiders hidings hidroses hidrosis hidrotic hidrotics hiemal hierarch
-hierarchal hierarchic hierarchs hierarchy hieratic hierocracy hierodule hierodules hieroglyph hierogram hierolatry
-hierology hierophant hifalutin higgle higgled higgler higglers higgles higgling highballed highballs highbinder
-highbred highbrowed highbrows highbush highchair highchairs highers highflier highfliers highflyer highflyers
-highhanded highish highjack highjacked highjacks highlander highlands highlife highlifes highlight highlights highline
-highnesses highpoint highroad highroads highspot highspots hight hightailed hightails highted hightest highth highths
-highting hights highwayman highwaymen hijab hijabs hijackers hijacking hijackings hijinks hila hilar hilarious
-hilarities hilding hildings hili hillbilly hillcrest hillcrests hilled hiller hillers hilliness hilling hillo hilloa
-hilloaed hilloaing hilloas hillocky hilloed hilloes hilloing hillos hillsides hilted hilting hiltless hilum hilus
-himatia himation himations hin hindbrain hindbrains hinderer hinderers hindering hindermost hindgut hindguts
-hindquarter hindrance hindrances hindsight hindsights hindward hinger hingers hinnied hinnies hinny hinnying hins
-hinter hinterland hinters hipbath hipbaths hipbone hipbones hiphop hiphuggers hipless hiplike hipline hiplines hipness
+hexereis hexers hexokinase hexone hexones hexosan hexosans hexose hexoses hexyl hexyls heydey heydeys hiatal hibakusha
+hibernal hibernate hibernated hibernates hibernator hibiscuses hic hiccoughed hiccoughs hiccuping hiccupped hiccupping
+hickies hickish hickories hidable hidalgo hidalgos hiddenite hiddenites hiddenly hiddenness hideaways hidebound
+hideless hideosity hideously hider hiders hidings hidroses hidrosis hidrotic hidrotics hiemal hierarch hierarchal
+hierarchic hierarchs hierarchy hieratic hierocracy hierodule hierodules hieroglyph hierogram hierolatry hierology
+hierophant hifalutin higgle higgled higgler higglers higgles higgling highballed highballs highbinder highbred
+highbrowed highbrows highbush highchair highchairs highers highflier highfliers highflyer highflyers highhanded
+highish highjack highjacked highjacks highlander highlands highlife highlifes highlight highlights highline highnesses
+highpoint highroad highroads highspot highspots hight hightailed hightails highted hightest highth highths highting
+hights highwayman highwaymen hijab hijabs hijackers hijacking hijackings hijinks hila hilar hilarious hilarities
+hilding hildings hili hillbilly hillcrest hillcrests hilled hiller hillers hilliness hilling hillo hilloa hilloaed
+hilloaing hilloas hillocky hilloed hilloes hilloing hillos hillsides hilted hilting hiltless hilum hilus himatia
+himation himations hin hindbrain hindbrains hinderer hinderers hindering hindermost hindgut hindguts hindquarter
+hindrance hindrances hindsight hindsights hindward hinger hingers hinnied hinnies hinny hinnying hins hinter
+hinterland hinters hipbath hipbaths hipbone hipbones hiphop hiphuggers hipless hiplike hipline hiplines hipness
 hipnesses hipparch hipparchs hippiedom hippiedoms hippieness hippier hippiest hippiness hippish hippocampi hippocras
 hippodrome hippogriff hipshot hipster hipsterism hipsters hirable hiragana hiraganas hircine hireable hirelings hirer
 hirers hirple hirpled hirples hirpling hirsel hirseled hirseling hirselled hirselling hirsels hirsle hirsled hirsles
@@ -3864,14 +3864,14 @@ kasbahs kasha kashas kasher kashered kashering kashers kashmir kashmirs kashrut 
 katabasis katabatic katabolism katakana katakanas katas katchina katchinas katcina katcinas katharses katharsis
 kathodal kathode kathodes kathodic kation kations kats kauri kauries kauris kaury kava kavakava kavakavas kavas kavass
 kavasses kay kayaker kayakers kayakings kayles kayo kayoed kayoes kayoing kayos kays kazachki kazachok kazatski
-kazatskies kazatsky kbar kbars kcal kea keas kebar kebars kebbie kebbies kebbock kebbocks kebbuck kebbucks keblah
-keblahs kebob kebobs keck kecked kecking keckle keckled keckles keckling kecks ked keddah keddahs kedge kedged
-kedgeree kedgerees kedges kedging keef keefs keek keeked keeking keeks keelage keelages keelboat keelboats keelhale
-keelhaled keelhales keelhaling keelhaul keelhauled keelhauls keelless keelson keelsons keeners keennesses keepable
-keepings keepsakes keeshond keeshonden keeshonds keester keesters keet keets keeve keeves kef keffiyeh keffiyehs kefir
-kefirs kefs kegeler kegelers kegler keglers kegling keglings keir keirs keister keisters keitloa keitloas kelep keleps
-kelim kelims kellies kelly keloid keloidal keloids kelped kelpie kelpies kelping kelps kelpy kelson kelsons kelt
-kelter kelters kelvin kelvins kemp kemps kempt kenaf kenafs kench kenches kendo kendos kenneling kennelled kennelling
+kazatskies kazatsky kbar kbars kea keas kebar kebars kebbie kebbies kebbock kebbocks kebbuck kebbucks keblah keblahs
+kebob kebobs keck kecked kecking keckle keckled keckles keckling kecks ked keddah keddahs kedge kedged kedgeree
+kedgerees kedges kedging keef keefs keek keeked keeking keeks keelage keelages keelboat keelboats keelhale keelhaled
+keelhales keelhaling keelhaul keelhauled keelhauls keelless keelson keelsons keeners keennesses keepable keepings
+keepsakes keeshond keeshonden keeshonds keester keesters keet keets keeve keeves kef keffiyeh keffiyehs kefir kefirs
+kefs kegeler kegelers kegler keglers kegling keglings keir keirs keister keisters keitloa keitloas kelep keleps kelim
+kelims kellies kelly keloid keloidal keloids kelped kelpie kelpies kelping kelps kelpy kelson kelsons kelt kelter
+kelters kelvin kelvins kemp kemps kempt kenaf kenafs kench kenches kendo kendos kenneling kennelled kennelling
 kennings keno kenos kenosis kenosises kenotic kenotron kenotrons kenspeckle kent kente kentledge kentledges kep
 kephalin kephalins kepi kepis kepped keppen kepping keps keramic keramics keratinize keratinous keratins keratitis
 keratoid keratoma keratomas keratomata keratose keratoses keratosis keratotic keratotomy kerb kerbed kerbing kerbs
@@ -5615,12 +5615,12 @@ pruritic pruritus prurituses prussiate prussic pruta prutah prutot prutoth pryer
 prythee psalmbook psalmbooks psalmed psalmic psalming psalmists psalmodies psalmody psalter psalteria psalteries
 psalterium psalters psaltery psaltries psaltry psammite psammites psammon psammons pschent pschents psephite psephites
 psephology pseud pseudaxis pseudocarp pseudocoel pseudonym pseudonyms pseudopod pseudopods pseudos pseuds pseudy
-pshawed pshawing psi psia psid psilocin psilocins psilocybin psilophyte psiloses psilosis psilotic psis psittacine
-psoae psoai psoas psoatic psocid psocids psoralea psoraleas psoralen psoralens psoriases psoriasis psoriatic
-psoriatics psychiatry psychical psychism psychology psychopath psychoses psychosis psychotic psychotics psylla psyllas
-psyllid psyllids psyllium psylliums psywar psywars ptarmigan ptarmigans pteranodon pteridine pteridines pterin pterins
-pteropod pteropods pterosaur pterosaurs pterygia pterygium pterygiums pterygoid pterygoids pteryla pterylae ptisan
-ptisans ptomain ptomaines ptomains ptoses ptosis ptotic ptyalin ptyalins ptyalism ptyalisms puberal pubertal puberties
+pshawed pshawing psi psilocin psilocins psilocybin psilophyte psiloses psilosis psilotic psis psittacine psoae psoai
+psoas psoatic psocid psocids psoralea psoraleas psoralen psoralens psoriases psoriasis psoriatic psoriatics psychiatry
+psychical psychism psychology psychopath psychoses psychosis psychotic psychotics psylla psyllas psyllid psyllids
+psyllium psylliums psywar psywars ptarmigan ptarmigans pteranodon pteridine pteridines pterin pterins pteropod
+pteropods pterosaur pterosaurs pterygia pterygium pterygiums pterygoid pterygoids pteryla pterylae ptisan ptisans
+ptomain ptomaines ptomains ptoses ptosis ptotic ptyalin ptyalins ptyalism ptyalisms puberal pubertal puberties
 puberulent pubes pubescence pubescent pubis publically publicans publicise publicised publicises publicist publicists
 publicity publicize publicized publicizes publicness publics published publisher publishers publishes publishing puca
 puccoon puccoons puce puces pucka puckerer puckerers puckerier puckeriest puckering puckery puckishly pud puddler

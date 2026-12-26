@@ -112,6 +112,7 @@ export const HEALTH_EXPECT = {
   music_box:   { idle: true },   // round two of the jam, 2026-12-25: Peg Music Box stands still until somebody plays it
   switchboard: { idle: true },   // game jam: with nobody pressing, the board rests
   escape_room: { idle: true },   // row 2.786: a puzzle waits for as long as it takes
+  brick_adventure: { idle: true },   // row 2.803: an adventure waits for as long as it takes
   escape_maker: { idle: true },  // row 2.786: a room nobody is building is a room, not a stall
   game_maker: { idle: true },    // row 2.825: a list of games waits for as long as it takes, and a game nobody plays rests
   postcard_train: { idle: true },   // row 2.767: the train waits for as long as it takes
@@ -180,6 +181,7 @@ export const HEALTH_EXPECT = {
   word_finder: { idle: true },   // it waits until somebody has lost a word
   whats_left:  { idle: true },   // row 2.725: two bars, waiting to be read
   kitchen_measures: { idle: true },   // second game jam: the last answer, waiting to be read
+  recipe_book: { idle: true },   // row 2.807: the recipe, on the step it was left on
   // (row 2.344) a ball that answers only when asked: silence is its ordinary state.
   fridge_magnets: { idle: true },   // a door of words, still until somebody picks one
   ask_ball:    { idle: true },

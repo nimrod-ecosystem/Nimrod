@@ -6,7 +6,7 @@
  "items": [
   {
    "kind": "fact",
-   "text": "The Popsicle was invented by an 11-year-old. In 1905, Frank Epperson left soda powder, water and a stir stick outside on a freezing night, and it froze solid.",
+   "text": "The Popsicle was invented by an 11-year-old. In 1905, Frank Epperson left soda powder, water, and a stir stick outside on a freezing night, and it froze solid.",
    "topic": "inventions",
    "note": "The overnight-freeze origin story can't be independently verified, and sources disagree on whether Epperson lived in San Francisco or Oakland.",
    "sources": [
@@ -756,6 +756,1382 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Around the year 1900, close to a third of all the cars on American roads were electric. New York City even had a fleet of more than 60 electric taxis.",
+   "topic": "inventions",
+   "note": "Horse-drawn vehicles are not counted. Estimates vary: some give 28 percent.",
+   "sources": [
+    {
+     "url": "https://www.energy.gov/articles/history-electric-car",
+     "title": "The History of the Electric Car",
+     "publisher": "U.S. Department of Energy"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "electric cars",
+    "transport",
+    "united states"
+   ],
+   "difficulty": "easy",
+   "id": "facts__inventions__101",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.energy.gov/articles/history-electric-car",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1900",
+    "precision": "year",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Abraham Lincoln held a patent. In 1849, years before he became president, he patented a way to float riverboats off sandbars, but nobody ever manufactured it.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.smithsonianmag.com/smart-news/abraham-lincoln-only-president-have-patent-131184751/",
+     "title": "Abraham Lincoln Is the Only President Ever to Have a Patent",
+     "publisher": "Smithsonian Magazine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "abraham lincoln",
+    "patents",
+    "boats"
+   ],
+   "difficulty": "easy",
+   "id": "facts__inventions__102",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.abrahamlincolnonline.org/lincoln/education/patent.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1849",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Canned food was around for almost 50 years before anybody invented the can opener. The makers of the early cans told customers to use a hammer and chisel.",
+   "topic": "inventions",
+   "note": "The page dates the first can opener to Ezra Warner's American patent of 1858. Some histories credit Robert Yeates of England, in 1855.",
+   "sources": [
+    {
+     "url": "https://www.smithsonianmag.com/smart-news/why-the-can-opener-wasnt-invented-until-almost-50-years-after-the-can-180964590/",
+     "title": "Why the Can Opener Wasn't Invented Until Almost 50 Years After the Can",
+     "publisher": "Smithsonian Magazine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "can opener",
+    "food",
+    "kitchen"
+   ],
+   "difficulty": "easy",
+   "id": "facts__inventions__103",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Tin_can",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1858",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Liquid Paper was invented by the mother of one of the Monkees. Bette Nesmith, a secretary, mixed the first batches of the correction fluid in her kitchen blender, and in 1979 she sold her company for 47.5 million dollars.",
+   "topic": "inventions",
+   "note": "Her son was the guitarist Michael Nesmith. She was later known as Bette Graham.",
+   "sources": [
+    {
+     "url": "https://lemelson.mit.edu/resources/bette-graham",
+     "title": "Bette Graham",
+     "publisher": "Lemelson-MIT"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "liquid paper",
+    "office",
+    "the monkees"
+   ],
+   "difficulty": "easy",
+   "id": "facts__inventions__104",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Bette_Nesmith_Graham",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The board game Candy Land was created to cheer up children who were recovering from polio. Its inventor, Eleanor Abbott, had suffered from the disease herself.",
+   "topic": "inventions",
+   "note": "Milton Bradley introduced the game in 1949.",
+   "sources": [
+    {
+     "url": "https://www.museumofplay.org/toys/candy-land/",
+     "title": "Candy Land",
+     "publisher": "The Strong National Museum of Play"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "board games",
+    "toys",
+    "candy land"
+   ],
+   "difficulty": "easy",
+   "id": "facts__inventions__105",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.museumofplay.org/toys/candy-land/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1949",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "An implantable heart pacemaker came out of a mistake. In the 1950s Wilson Greatbatch was building a device to record heart sounds, put in the wrong electrical part, and noticed that it gave off a steady pulse.",
+   "topic": "inventions",
+   "note": "The wrong part was a resistor.",
+   "sources": [
+    {
+     "url": "https://lemelson.mit.edu/resources/wilson-greatbatch",
+     "title": "Wilson Greatbatch",
+     "publisher": "Lemelson-MIT"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "pacemaker",
+    "medicine",
+    "accidents"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__106",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://lemelson.mit.edu/resources/wilson-greatbatch",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1950",
+    "precision": "decade"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The modern safety pin was invented by a man fretting over a 15 dollar debt. Walter Hunt twisted a piece of wire while he worried, came up with the design, and sold the rights to pay what he owed.",
+   "topic": "inventions",
+   "note": "Hunt's patent was granted in 1849. He sold the rights for more than he owed and kept the rest.",
+   "sources": [
+    {
+     "url": "https://www.invent.org/inductees/walter-hunt",
+     "title": "Walter Hunt",
+     "publisher": "National Inventors Hall of Fame"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "safety pin",
+    "patents",
+    "money"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__107",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://lemelson.mit.edu/resources/walter-hunt",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1849",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A Japanese bullet train was given a nose shaped like a kingfisher's beak. The bird dives with hardly a splash, and copying its beak helped stop the loud boom the train made when it came out of tunnels.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://asknature.org/innovation/high-speed-train-inspired-by-the-kingfisher/",
+     "title": "High Speed Train Inspired by the Kingfisher",
+     "publisher": "AskNature"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "trains",
+    "japan",
+    "birds"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__108",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://trellis.net/article/how-one-engineers-birdwatching-made-japans-bullet-train-better",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1997",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The world's first computer disk drive used 50 spinning disks, each two feet across. All of them together held less than 4 megabytes, about as much as a single photo from a phone.",
+   "topic": "inventions",
+   "note": "The drive was IBM's RAMAC 350, which held about 3.75 megabytes. The phone photo is our own rough comparison, not the museum's.",
+   "sources": [
+    {
+     "url": "https://www.computerhistory.org/revolution/memory-storage/8/233",
+     "title": "The First Disk Drive: RAMAC 350",
+     "publisher": "Computer History Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "computers",
+    "ibm",
+    "storage"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__109",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.computerhistory.org/storageengine/first-commercial-hard-disk-drive-shipped/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "London had a traffic light in 1868, long before it had cars. The signal was lit by gas, and it blew up within weeks because of a leak.",
+   "topic": "inventions",
+   "note": "It was put up in December 1868 and exploded on 2 January 1869.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/History_of_traffic_lights",
+     "title": "History of traffic lights",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "traffic lights",
+    "london",
+    "transport"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__110",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/History_of_traffic_lights",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1868-12",
+    "precision": "month"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A New York building was given an elevator shaft before there was a safe passenger elevator to put in it. Peter Cooper, who began building in 1853, was sure that one would soon be invented, and he made the shaft round.",
+   "topic": "inventions",
+   "note": "The building is the Cooper Union. Otis later designed a special elevator for it.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Elevator",
+     "title": "Elevator",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "elevators",
+    "new york",
+    "buildings"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__111",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Elevator",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1853",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Modern chewing gum owes its start to a Mexican general. Santa Anna, a former president of Mexico, brought a tree sap called chicle to New York in the 1860s as a possible substitute for rubber, and Thomas Adams ended up selling it as gum.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Chewing_gum",
+     "title": "Chewing gum",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "chewing gum",
+    "mexico",
+    "rubber"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__112",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Chewing_gum",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1860",
+    "precision": "decade"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The look of the QR code was influenced by the black and white stones of the board game Go. A Japanese company created the code in 1994 to keep track of car parts.",
+   "topic": "inventions",
+   "note": "The company was Denso Wave, and the team was led by Masahiro Hara.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/QR_code",
+     "title": "QR code",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "qr code",
+    "japan",
+    "board games"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__113",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/QR_code",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1994",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Before rubber erasers, people rubbed out pencil marks with bread. Edward Nairne, who sold rubber erasers in London in 1770, said he discovered the idea by picking up a piece of rubber instead of his breadcrumbs.",
+   "topic": "inventions",
+   "note": "The story of the mix-up is Nairne's own account.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Eraser",
+     "title": "Eraser",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "erasers",
+    "rubber",
+    "bread"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__114",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Edward_Nairne",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1770",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1839 a portrait of the French inventor Joseph Marie Jacquard was woven in silk by a loom that followed 24,000 punched cards. Charles Babbage owned a copy, and he planned to use punched cards like the loom's in his own design for a computing machine.",
+   "topic": "inventions",
+   "note": "Babbage's machine was the Analytical Engine.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Jacquard_machine",
+     "title": "Jacquard machine",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "weaving",
+    "computers",
+    "france"
+   ],
+   "difficulty": "hard",
+   "id": "facts__inventions__115",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Jacquard_machine",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1839",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Three brothers in Baghdad designed a flute that played itself more than 1,100 years ago. It may have been the first machine that could be programmed.",
+   "topic": "inventions",
+   "note": "The brothers are known as the Banu Musa. The page says only that the flute player may have been the first programmable machine.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Banu_Musa",
+     "title": "Banu Musa",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "baghdad",
+    "music",
+    "machines"
+   ],
+   "difficulty": "hard",
+   "id": "facts__inventions__116",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Book_of_Ingenious_Devices",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0850",
+    "precision": "century",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Cruise control was invented by a blind man. Ralph Teetor got the idea in 1936 while riding with his lawyer, who kept speeding up and slowing down as he talked.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.invent.org/inductees/ralph-teetor",
+     "title": "Ralph Teetor",
+     "publisher": "National Inventors Hall of Fame"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cars",
+    "cruise control",
+    "blindness"
+   ],
+   "difficulty": "easy",
+   "id": "facts__inventions__117",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.invent.org/inductees/ralph-teetor",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1936",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Josephine Cochrane invented a dishwasher because her fine china kept getting chipped in the sink. She worked in a shed behind her house, patented the machine in 1886, and found that hotels and restaurants wanted it long before most homes did.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://lemelson.mit.edu/resources/josephine-cochrane",
+     "title": "Josephine Cochrane",
+     "publisher": "Lemelson-MIT Program"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "dishwasher",
+    "kitchen",
+    "women inventors"
+   ],
+   "difficulty": "easy",
+   "id": "facts__inventions__118",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.uspto.gov/learning-and-resources/journeys-innovation/historical-stories/ill-do-it-myself",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1886",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The hovercraft grew out of an experiment with a cat food can and a coffee can. In the 1950s Christopher Cockerell set one inside the other, blew air through the gap between them, and saw that the ring of fast air could trap a cushion of air inside it.",
+   "topic": "inventions",
+   "note": "Accounts differ on whether the air came from a hair dryer or a vacuum cleaner.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Hovercraft",
+     "title": "Hovercraft",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "hovercraft",
+    "England",
+    "experiments"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__119",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Hovercraft",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1950",
+    "precision": "decade",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The cash register was inspired by a ship. James Ritty, who owned a saloon in Ohio, was on a steamboat trip in 1878 when he saw a device that counted the turns of the propeller, and he wondered whether something like it could count his sales.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.invent.org/inductees/james-ritty",
+     "title": "James Ritty",
+     "publisher": "National Inventors Hall of Fame"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cash register",
+    "ships",
+    "shops"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__120",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/James_Ritty",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1878",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The automatic telephone exchange, which let callers get through without an operator, was invented by an undertaker. Almon Strowger of Kansas City is said to have been fed up with operators who sent his customers' calls to the wrong place.",
+   "topic": "inventions",
+   "note": "That he was an undertaker is certain. His reason is an often repeated story, and the source itself says only that it is said to have inspired him.",
+   "sources": [
+    {
+     "url": "https://www.invent.org/inductees/almon-brown-strowger",
+     "title": "Almon Brown Strowger",
+     "publisher": "National Inventors Hall of Fame"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "telephone",
+    "undertaker",
+    "Kansas City"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__121",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.invent.org/inductees/almon-brown-strowger",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1891",
+    "precision": "year",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The first Band-Aids were 18 inches long. They sold badly until the company gave away free ones to Boy Scout troops across the United States.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://lemelson.mit.edu/resources/earle-dickson",
+     "title": "Earle Dickson",
+     "publisher": "Lemelson-MIT Program"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Band-Aid",
+    "Boy Scouts",
+    "household"
+   ],
+   "difficulty": "easy",
+   "id": "facts__inventions__122",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://lemelson.mit.edu/resources/earle-dickson",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1920",
+    "precision": "decade",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "American soldiers in Vietnam used Slinky toys as radio antennas. The Slinky had started out by accident in 1943, when an engineer working on springs for ship instruments knocked one off a shelf and it walked its way down.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://lemelson.mit.edu/resources/richard-james",
+     "title": "Richard James",
+     "publisher": "Lemelson-MIT Program"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Slinky",
+    "toys",
+    "radio"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__123",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://lemelson.mit.edu/resources/richard-james",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The inventor Garrett Morgan once wore his own smoke hood into a real disaster, dressed in pajama bottoms. After an explosion in a tunnel under Lake Erie in 1916, he was called out with four of the hoods, and he and three other men went in and brought people to safety.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://lemelson.mit.edu/resources/garrett-morgan",
+     "title": "Garrett Morgan",
+     "publisher": "Lemelson-MIT Program"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "smoke hood",
+    "rescue",
+    "Lake Erie"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__124",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://lemelson.mit.edu/resources/garrett-morgan",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1916",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A windshield wiper patented in 1903 was inspired by a trolley ride, not a car trip. Mary Anderson was visiting New York on a snowy day and noticed that streetcar drivers had to open the window or step outside to clear the glass.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.invent.org/inductees/mary-anderson",
+     "title": "Mary Anderson",
+     "publisher": "National Inventors Hall of Fame"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "windshield wiper",
+    "New York",
+    "women inventors"
+   ],
+   "difficulty": "easy",
+   "id": "facts__inventions__125",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.invent.org/inductees/mary-anderson",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1903",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The first bar code was drawn in the sand on a beach. Joseph Woodland was thinking about Morse code, and he stretched the dots and dashes downward to make thin and thick lines.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Barcode",
+     "title": "Barcode",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "bar code",
+    "Morse code",
+    "beach"
+   ],
+   "difficulty": "easy",
+   "id": "facts__inventions__126",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Norman_Joseph_Woodland",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "When shopping carts were introduced in Oklahoma in 1937, shoppers did not want them. Men thought they looked unmanly and women said they were too much like baby carriages, so the store owner hired models to push them around.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Shopping_cart",
+     "title": "Shopping cart",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "shopping cart",
+    "Oklahoma",
+    "shops"
+   ],
+   "difficulty": "easy",
+   "id": "facts__inventions__127",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Shopping_cart",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1937-06-04",
+    "precision": "day",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A digital camera built at Kodak in 1975 weighed 8 pounds and saved its pictures on a cassette tape. Each picture took 23 seconds to record.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Steven_Sasson",
+     "title": "Steven Sasson",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "camera",
+    "Kodak",
+    "photography"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__128",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Steven_Sasson",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1975",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A patent for an early kind of fax machine was granted in 1843, more than 30 years before the telephone was patented. The inventor was a Scottish clockmaker named Alexander Bain, who had already patented an electric clock.",
+   "topic": "inventions",
+   "note": "The 1843 patent covered copying a surface by electricity. Bain's own machines gave poor images and never became a practical service. The telephone patent is from 1876.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Alexander_Bain_(inventor)",
+     "title": "Alexander Bain (inventor)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "fax",
+    "Scotland",
+    "clocks"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__129",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Alexander_Bain_(inventor)",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1843-05-27",
+    "precision": "day",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The treadmill was once a punishment. An English engineer introduced it to prisons in 1818, and prisoners climbed its endless steps for hours a day, sometimes to grind corn or pump water.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Penal_treadmill",
+     "title": "Penal treadmill",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "treadmill",
+    "prisons",
+    "England"
+   ],
+   "difficulty": "easy",
+   "id": "facts__inventions__130",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Penal_treadmill",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1818",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The ancient Greek engineer Hero of Alexandria described a coin-operated machine for holy water. The coin landed on a pan and tipped a lever, which opened a valve until the coin slid off.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Vending_machine",
+     "title": "Vending machine",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "vending machine",
+    "ancient world",
+    "Alexandria"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__131",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Vending_machine",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0001",
+    "precision": "century",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "When the London store Harrods put in an early escalator in 1898, the ride rattled some customers. Staff stood by with free smelling salts and cognac to revive them.",
+   "topic": "inventions",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Escalator",
+     "title": "Escalator",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "escalator",
+    "London",
+    "Harrods"
+   ],
+   "difficulty": "easy",
+   "id": "facts__inventions__132",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Escalator",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1898",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In China in the year 132, Zhang Heng showed the imperial court a machine for detecting faraway earthquakes. A dragon's head would drop a bronze ball into the mouth of a metal toad, and which dragon let go was said to show the direction of the quake.",
+   "topic": "inventions",
+   "note": "Old records say it worked, but modern replicas have not matched the accuracy they describe.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Zhang_Heng",
+     "title": "Zhang Heng",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "earthquakes",
+    "China",
+    "dragons"
+   ],
+   "difficulty": "medium",
+   "id": "facts__inventions__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Zhang_Heng",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0132",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the 1920s a ship crossed the Atlantic using tall spinning cylinders where its sails would have been. Wind pushing against a turning cylinder makes a sideways force, and some modern ships use the same trick to save fuel.",
+   "topic": "inventions",
+   "note": "The ship was the Buckau, later renamed Baden-Baden. Its engines turned the cylinders.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Flettner_rotor",
+     "title": "Flettner rotor",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ships",
+    "wind power",
+    "Atlantic"
+   ],
+   "difficulty": "hard",
+   "id": "facts__inventions__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Rotor_ship",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1920",
+    "precision": "decade",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A popular lighter of the 1820s was a small chemistry set in a jar. Zinc and acid made hydrogen gas inside, and the gas caught fire when it blew onto a bit of platinum.",
+   "topic": "inventions",
+   "note": "It is called Döbereiner's lamp, after the German chemist who invented it in 1823.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/D%C3%B6bereiner%27s_lamp",
+     "title": "Döbereiner's lamp",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "lighter",
+    "chemistry",
+    "Germany"
+   ],
+   "difficulty": "hard",
+   "id": "facts__inventions__135",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/D%C3%B6bereiner%27s_lamp",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1823",
+    "precision": "year",
+    "about": false
+   }
   }
  ]
 }

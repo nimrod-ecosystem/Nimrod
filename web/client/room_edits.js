@@ -32,6 +32,7 @@
 import { FURNITURE, FURNITURE_GROUPS, MOUNT_KINDS, ROOM_SHELLS } from './room_parts.js';
 import { recipeItemIds } from './room_doors.js';
 import { defaultsEntry } from './nimrod_defaults.js';
+import { heldBy, holdsField } from './room_things.js';
 import { WALL_Y, FLOOR_Y, X_RANGE, SCALE_RANGE, SCALE_STEP, RECIPE_MAX_ITEMS } from './town_edits.js';
 
 // One press of "Left or right" or "Nearer or further": Town's Rearrange's step (modules/town.js MOVE_STEP), so a
@@ -119,17 +120,20 @@ export function pieceFields(it, shell = ROOM_SHELLS.room) {
     default: 0, unit: '°', note: '‹ turns it left, › right; the round handle above a chosen piece turns it too' });
   out.push({ key: 'facing', label: 'Facing', kind: 'choice', level: 'essential', default: 'drawn',
     options: [{ value: 'drawn', label: 'As drawn' }, { value: 'turned', label: 'Turned round' }] });
+  // (row 2.808) A module in the piece (room_things.js). Any drawn piece may hold one; a cat and a brick model do not.
+  if (it.kind === 'furniture') out.push(holdsField(FURNITURE[it.part]?.holds || ''));
   return out;
 }
 /** What those rows show now. */
 export function pieceValues(it) {
   if (!isEditablePiece(it)) return {};
   return { x: Number(it.x) || 0, y: Number(it.y) || 0, size: Number(it.scale) || 1, rotate: Number(it.rot ?? it.rotate) || 0, facing: it.flip ? 'turned' : 'drawn',
+    ...(it.kind === 'furniture' ? { holds: heldBy(it, FURNITURE[it.part]) || '' } : {}),
     ...(standsOnFloor(it) ? {} : { wall: it.wall === 'left' || it.wall === 'right' ? it.wall : 'back' }) };
 }
 
 /**
- * The recipe with piece `id` changed by `patch` ({ x?, y?, size?, facing? }), each kept inside its bounds; a thing
+ * The recipe with piece `id` changed by `patch` ({ x?, y?, size?, facing?, holds? }), each kept inside its bounds; a thing
  * standing on another (a lamp on a table, `ground`) moves up and down with it, as in Town. Null: no such piece, or
  * not one this edits.
  */
@@ -161,6 +165,10 @@ export function withPieceEdit(recipe, id, patch = {}) {
   if ('size' in patch && Number.isFinite(Number(patch.size))) {
     const s = round1(clamp(Number(patch.size), SCALE_RANGE[0], SCALE_RANGE[1]));
     if (s === 1) delete it.scale; else it.scale = s;
+  }
+  if ('holds' in patch && it.kind === 'furniture') {
+    const made = FURNITURE[it.part]?.holds || '', next = heldBy({ holds: patch.holds }) || '';
+    if (next === made) delete it.holds; else it.holds = next;
   }
   if ('facing' in patch) { if (patch.facing === 'turned') it.flip = true; else delete it.flip; }
   // Kept as `rot` (Design's village format: x, y = the foot, scale, rot, flip; README 2026-10-25), in -180..180.

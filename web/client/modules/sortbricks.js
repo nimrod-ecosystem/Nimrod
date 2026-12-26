@@ -112,7 +112,7 @@ export const DEFAULTS = Object.freeze({
   sounds: true,
   trayPoints: 1,
   // Row 2.107: the music rows, off by default here (the header argues why).
-  music: 'off', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicVolume: 0.3,
+  music: 'off', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
 });
 export const MUSIC_DEFAULT = 'off';
 

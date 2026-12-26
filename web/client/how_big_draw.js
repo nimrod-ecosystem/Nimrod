@@ -3,7 +3,7 @@
 // Each thing is drawn in its own box, `r.w` by `r.h` with its size as 1, y down. The scene keeps its own colours, as a photo does:
 // pale under the microscope, a sky for what you could walk up to, dark for space. The words round it are the theme's.
 
-import { RUNGS, placed } from './how_big.js';
+import { RUNGS, placed, likePair } from './how_big.js';
 
 const TAU = Math.PI * 2;
 const INK = '#22303f';
@@ -236,6 +236,22 @@ export function drawRung(c, i, x, base, px) {
   c.save(); c.translate(x - (r.w * px) / 2, base - r.h * px); c.scale(px, px); c.lineCap = 'round'; c.lineJoin = 'round';
   DRAW[r.id](c);
   c.restore();
+}
+
+/** The everyday pair for rung `i` (how_big.js likePair), side by side at one scale on a plain ground, `w` by `h`. `ink`: the words' color. */
+export function drawLike(c, { w, h, i, ink = INK }) {
+  c.clearRect(0, 0, w, h);
+  const p = likePair(i);
+  if (!p) return;
+  const a = RUNGS[p.small], b = RUNGS[p.big], base = h - 5, gap = Math.max(8, w * 0.05);
+  // The big one as large as the box allows, with the small one, at the same scale, still beside it.
+  const px = Math.min((h - 9) / b.h, (w - gap - 8) / (b.w + a.w * (a.size / b.size))), small = px * (a.size / b.size);
+  const wide = b.w * px + gap + a.w * small, x0 = (w - wide) / 2 + (a.w * small) / 2;
+  drawRung(c, p.big, x0 + (a.w * small) / 2 + gap + (b.w * px) / 2, base, px);
+  drawRung(c, p.small, x0, base, small);
+  c.fillStyle = ink; c.globalAlpha = 0.35; c.fillRect(4, base, w - 8, 1.5); c.globalAlpha = 1;
+  // Too small to find without being shown where: a ring round it.
+  if (small < 9) { c.beginPath(); c.arc(x0, base - Math.max(1, small / 2), 7, 0, TAU); line(c, ink, 1.5); }
 }
 
 /**

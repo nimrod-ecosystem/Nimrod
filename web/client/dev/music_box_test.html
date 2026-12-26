@@ -86,7 +86,7 @@ try {
   section('the drums');
   check('a note, its length and a rest', J(readTune('C2 - E')) === J([[0], [], [], [2]]));
   for (const t of TUNES) {
-    check(`${t.name}: whole bars, a first note, and every note has a tooth`, t.steps === t.at.length && t.steps % (['lullaby', 'row'].includes(t.id) ? 6 : t.id === 'twinkle' ? 4 : 8) === 0
+    check(`${t.name}: whole bars, a first note, and every note has a tooth`, t.steps === t.at.length && t.steps % (['lullaby', 'row', 'grace'].includes(t.id) ? 6 : t.id === 'twinkle' ? 4 : 8) === 0
       && t.at[0].length === 1 && t.at.flat().every((x) => x >= 0 && x < TEETH), String(t.steps));
   }
   const letters = (id, k) => TUNES.find((t) => t.id === id).at.flat().slice(0, k).map((x) => SCALES.plain[x]).join('');

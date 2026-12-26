@@ -100,6 +100,9 @@ export const SUBFOLDERS = Object.freeze({
   // person already uses (symbol_packs.js), read by the AAC board on this device. A POINTER: point it at the folder a set
   // is already in, or put sets here.
   symbols: 'Symbols',
+  // row 2.807 (2026-12-25): a person's own recipes, one plain text file each (recipes_kept.js). Written when somebody presses Save in the
+  // recipe book, read by the book on any device with this folder. Not Data: that is what Nimrod keeps about use; these are to open.
+  recipes: 'Recipes',
 });
 // Folders made INSIDE a kind's folder (2026-10-07): one per kind of artwork, from the art kit's own table. Made by
 // `ensureTree` like the rest - only what is missing, nothing changed.
@@ -153,6 +156,10 @@ export const README = Object.freeze({
     + 'says "format": "nimrod.symbols.v1", the set\'s "name" and its "licence". Or point Nimrod at the folder a set is\n'
     + 'already in. An AAC board then offers each set under "Symbols". A word the set has no picture for keeps Nimrod\'s\n'
     + 'own. Nothing is copied: the pictures are read where they are, on this device, and never sent to the Nimrod site.\n',
+  // row 2.807 (2026-12-25)
+  recipes: 'Your own recipes, one plain text file each. The recipe book saves them here when you press Save, and reads them back on any\n'
+    + 'device with this folder. You can edit one, or put your own in: a .txt file with an "Ingredients:" line and a "Steps:" line.\n'
+    + 'Nothing here is sent to the Nimrod site.\n',
 });
 
 export function available(view = (typeof window !== 'undefined' ? window : null)) {
@@ -460,6 +467,21 @@ export async function kindFolder(kind, { store = handleStore(), names = SUBFOLDE
   const actual = (sub && sub.name) || subName;
   return { kind, source: 'root', permission, name: `${root.name || ''}/${actual}`, sub: actual, holder: root, mode: ROOT_MODE,
     dir: sub, missing: permission === 'granted' && !sub };
+}
+
+/**
+ * THE FOLDER TO WRITE ONE KIND'S FILES INTO, *** FROM A PRESS ***: it asks the browser again when it has to. { dir } or { why:
+ * 'no-folder' | 'not-allowed' | 'failed' }. Makes the kind's subfolder when it is missing. Lifted out of board_sounds.js (2026-12-25),
+ * for the recipe book to use too.
+ */
+export async function folderToWrite(kind, { store = handleStore(), names = SUBFOLDERS } = {}) {
+  let k;
+  try { k = await kindFolder(kind, { store, names }); } catch { return { why: 'no-folder' }; }
+  if (!k || k.source === 'none' || !k.holder) return { why: 'no-folder' };
+  if (await allowAgain(k.holder, 'readwrite') !== 'granted') return { why: 'not-allowed' };
+  if (k.source === 'own') return { dir: k.holder };
+  const dir = await subfolder(k.holder, kind, { names }) || await dirIn(k.holder, names[kind] || kind, true);
+  return dir ? { dir } : { why: 'failed' };
 }
 
 const extOf = (name) => {

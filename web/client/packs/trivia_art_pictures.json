@@ -664,7 +664,7 @@
    "needsPicture": true
   },
   {
-   "question": "This tiny, castle-like Gothic structure with enamel panels, towers and lion heads was made in which place?",
+   "question": "This tiny, castle-like Gothic structure with enamel panels, towers, and lion heads was made in which place?",
    "answers": [
     "France, Paris",
     "Spain, Toledo",
@@ -819,7 +819,7 @@
    "correct": "Hinoki cypress wood with lacquer",
    "difficulty": "medium",
    "category": "Art",
-   "explain": "The record gives the technique as Hinoki cypress wood with lacquer, metal staples and fittings. It is Japanese, Kamakura period.",
+   "explain": "The record gives the technique as Hinoki cypress wood with lacquer, metal staples, and fittings. It is Japanese, Kamakura period.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1970.67",
@@ -1247,7 +1247,7 @@
    "answerKind": "person"
   },
   {
-   "question": "This carved pillar with drinking scenes, women and musicians comes from Mathura. What is it made of?",
+   "question": "This carved pillar with drinking scenes, women, and musicians comes from Mathura. What is it made of?",
    "answers": [
     "Red sandstone",
     "White marble",
@@ -1276,7 +1276,7 @@
    "needsPicture": true
   },
   {
-   "question": "This colorful landscape of a mountain, painted in patches of blue, orange and green, is by which artist?",
+   "question": "This colorful landscape of a mountain, painted in patches of blue, orange, and green, is by which artist?",
    "answers": [
     "Paul Cezanne",
     "Pierre-Auguste Renoir",
@@ -2895,7 +2895,7 @@
    "correct": "Amenhotep III",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "The record titles it Head of Amenhotep III Wearing the Blue Crown (Dynasty 18, c. 1391–1353 BCE). The Blue Crown is a New Kingdom crown; Narmer, Khufu and Mentuhotep II all reigned long before it.",
+   "explain": "The record titles it Head of Amenhotep III Wearing the Blue Crown (Dynasty 18, c. 1391–1353 BCE). The Blue Crown is a New Kingdom crown; Narmer, Khufu, and Mentuhotep II all reigned long before it.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1952.513",
@@ -3004,7 +3004,7 @@
    "needsPicture": true
   },
   {
-   "question": "This misty landscape with pavilions, a bridge and boats was painted in what format and medium?",
+   "question": "This misty landscape with pavilions, a bridge, and boats was painted in what format and medium?",
    "answers": [
     "Hanging scroll, ink on silk",
     "Folding screen, color on paper",
@@ -3072,7 +3072,7 @@
    "correct": "House of Fabergé",
    "difficulty": "easy",
    "category": "Art",
-   "explain": "The Imperial Red Cross Easter Egg of 1915 was made by Peter Carl Fabergé, Henrik Wigström and the House of Fabergé in St. Petersburg.",
+   "explain": "The Imperial Red Cross Easter Egg of 1915 was made by Peter Carl Fabergé, Henrik Wigström, and the House of Fabergé in St. Petersburg.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1963.673",
@@ -3179,7 +3179,7 @@
    "answerKind": "person"
   },
   {
-   "question": "These red chalk studies of a muscular nude figure, a foot and a head were made in preparation for which famous project?",
+   "question": "These red chalk studies of a muscular nude figure, a foot, and a head were made in preparation for which famous project?",
    "answers": [
     "The Sistine Chapel ceiling",
     "The Last Supper",
@@ -3237,7 +3237,7 @@
    "needsPicture": true
   },
   {
-   "question": "This cross is covered in gold with gems, pearls and enamel plaques. In what era was it made?",
+   "question": "This cross is covered in gold with gems, pearls, and enamel plaques. In what era was it made?",
    "answers": [
     "11th century, medieval",
     "15th century, Renaissance",
@@ -3422,7 +3422,7 @@
    "correct": "A thangka on cotton",
    "difficulty": "medium",
    "category": "Art",
-   "explain": "The record describes Green Tara as a thangka in gum tempera, ink and gold on sized cotton, with a silk mount.",
+   "explain": "The record describes Green Tara as a thangka in gum tempera, ink, and gold on sized cotton, with a silk mount.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1970.156",
@@ -4592,7 +4592,7 @@
    "correct": "A raptor, such as an eagle",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "The handle ends in a carved bird head with a hooked beak, the shape of an eagle or another raptor; a duck, swan or owl would look different. The museum lists the ladle as horn, bone, copper and abalone shell inlay.",
+   "explain": "The handle ends in a carved bird head with a hooked beak, the shape of an eagle or another raptor; a duck, swan, or owl would look different. The museum lists the ladle as horn, bone, copper, and abalone shell inlay.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1953.386",
@@ -4843,7 +4843,7 @@
    "needsPicture": true
   },
   {
-   "question": "This powerful figure, covered with beads, metal studs, a horn and cloth, comes from which region of Africa?",
+   "question": "This powerful figure, covered with beads, metal studs, a horn, and cloth, comes from which region of Africa?",
    "answers": [
     "Central Africa (Democratic Republic of Congo)",
     "West Africa (Mali)",
@@ -5307,7 +5307,7 @@
    "needsPicture": true
   },
   {
-   "question": "This dark, misty landscape of snowy mountains, a lake and a small boat was painted in what format and medium?",
+   "question": "This dark, misty landscape of snowy mountains, a lake, and a small boat was painted in what format and medium?",
    "answers": [
     "Hanging scroll, ink on silk",
     "Folding screen, color on paper",
@@ -5423,7 +5423,7 @@
    "needsPicture": false
   },
   {
-   "question": "These paired six-panel folding screens show peacocks, hawks, a crane and flowering plants against a gold ground. Which period of Japan are they from?",
+   "question": "These paired six-panel folding screens show peacocks, hawks, a crane, and flowering plants against a gold ground. Which period of Japan are they from?",
    "answers": [
     "Momoyama period",
     "Nara period",
@@ -5481,7 +5481,7 @@
    "needsPicture": true
   },
   {
-   "question": "This carved wooden mask has long ridged curling horns, pointed ears and an open mouth. Which animal does it represent?",
+   "question": "This carved wooden mask has long ridged curling horns, pointed ears, and an open mouth. Which animal does it represent?",
    "answers": [
     "Ram",
     "Elephant",
@@ -5598,7 +5598,7 @@
    "needsPicture": true
   },
   {
-   "question": "This painting shows a standing figure with a halo, a staff and a jewel in a raised hand, on dark silk. Which tradition does it come from?",
+   "question": "This painting shows a standing figure with a halo, a staff, and a jewel in a raised hand, on dark silk. Which tradition does it come from?",
    "answers": [
     "Korean Buddhist painting",
     "Egyptian tomb painting",
@@ -5608,7 +5608,7 @@
    "correct": "Korean Buddhist painting",
    "difficulty": "medium",
    "category": "Art",
-   "explain": "The record identifies it as Standing Ksitigarbha, a Goryeo dynasty Korean hanging scroll of 1300–1350 in ink, color and gold on silk.",
+   "explain": "The record identifies it as Standing Ksitigarbha, a Goryeo dynasty Korean hanging scroll of 1300–1350 in ink, color, and gold on silk.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/2025.141",
@@ -6968,7 +6968,7 @@
    "needsPicture": true
   },
   {
-   "question": "This richly embroidered robe with flowers, birds and waves was made for a bride in which culture?",
+   "question": "This richly embroidered robe with flowers, birds, and waves was made for a bride in which culture?",
    "answers": [
     "Korea, Joseon dynasty",
     "Japan, Edo period",

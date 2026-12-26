@@ -93,6 +93,8 @@ export const PACK_LIBRARY = [
   // HARDER ONES (2026-12-24, row 2.762; Mike: "800 harder questions"): about 48 more in each subject's hard pack, written above the
   // ones there from cited pages and checked by a second pass; what it could not settle was left out. Added to the hard packs, not
   // beside them, so "Which pack" stays as long as it was. Literature and Emergency preparedness had none, so each has a new one.
+  { id: 'trivia_literature_easy', kind: 'trivia', label: 'Literature trivia (easy)', url: '/packs/trivia_literature_easy.json' },
+  { id: 'trivia_literature_medium', kind: 'trivia', label: 'Literature trivia (medium)', url: '/packs/trivia_literature_medium.json' },
   { id: 'trivia_literature_hard', kind: 'trivia', label: 'Literature trivia (hard)', url: '/packs/trivia_literature_hard.json' },
   // Picture questions (2026-11-02, row 2.175): 244 about works in the Cleveland Museum of Art's open-access (CC0)
   // collection, each written from the museum's own record and checked by a second pass; of the 30 it flagged, 16 were

@@ -59,7 +59,7 @@ export const VOICE = Object.freeze({ ...START_VOICE });
 export const DEFAULTS = Object.freeze({
   autostart: false, autostartAlone: 'same', level: 1, from: 'levels', how: 'level', colours: true, lightMs: 2000, sounds: true, buildPoints: 1,
   // Row 2.107: your Music folder, else the quiet hum (game_music_host.js; the header argues the default).
-  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicVolume: 0.3,
+  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
 });
 const SETTINGS = [
   ownScoreField({ level: 'essential', note: 'Models built this game. A Scoreboard on the same screen can show it instead.' }),

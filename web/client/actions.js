@@ -860,6 +860,7 @@ export const MODULE_VERBS = {
   good_jar:      { next: 'good_jar/next', prev: 'good_jar/prev', select: 'good_jar/select', play: 'good_jar/take', back: 'good_jar/back' },
   // Kitchen measures (second game jam, 2026-12-24): control_walk.js's walk over its buttons; a press presses the lit one.
   kitchen_measures: { next: 'kitchen_measures/next', prev: 'kitchen_measures/prev', select: 'kitchen_measures/select' },
+  recipe_book: { next: 'recipe_book/next', prev: 'recipe_book/prev', select: 'recipe_book/select' },
   // Relay Run (row 2.754): one press is the whole game, so every "go" verb jumps.
   // Little Lighthouse (row 2.304): one press is the whole game, so every "go" verb turns the light.
   lighthouse:    { select: 'lighthouse/select', next: 'lighthouse/next', up: 'lighthouse/turn', launch: 'lighthouse/turn',
@@ -884,6 +885,9 @@ export const MODULE_VERBS = {
   escape_room:   { select: 'escape_room/select', launch: 'escape_room/select', next: 'escape_room/next', prev: 'escape_room/prev',
                    left: 'escape_room/left', right: 'escape_room/right', back: 'escape_room/back', pause: 'escape_room/pause',
                    play: 'escape_room/resume' },
+  // Brick Adventure (row 2.803): a turn walks its buttons, a press presses the lit one.
+  brick_adventure: { select: 'brick_adventure/select', launch: 'brick_adventure/select', next: 'brick_adventure/next', prev: 'brick_adventure/prev',
+                     back: 'brick_adventure/back' },
   // Escape room maker (row 2.786): the control walk goes from button to button; words and long lists need a hand.
   escape_maker:  { next: 'escape_maker/next', prev: 'escape_maker/prev', select: 'escape_maker/select' },
   // Game Maker (row 2.825): the shared light goes from button to button, and through a game's own buttons while one is played.

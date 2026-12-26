@@ -62,3 +62,44 @@ export function nextHoliday(id, from = new Date(), years = 2) {
   }
   return null;
 }
+
+// ---- days somebody may ask for, beside the ones above (2026-12-25) ----------------------------------------------------
+// Mike, of How Many Sleeps: "You could type in Easter or whatever date." These are found when asked for and are not in HOLIDAY_DAY, so no
+// panel gains a row of ticks and nothing counts to them by itself. The rules are the United States ones: the federal holidays as the Office of
+// Personnel Management lists them, and Mother's Day and Father's Day as the law names them (the second Sunday of May, the third of June).
+/** The nth `weekday` (0 is Sunday) of a month; n = -1 is the last one. */
+const nth = (y, month, weekday, n) => {
+  if (n < 0) { const end = new Date(y, month + 1, 0); return new Date(y, month, end.getDate() - ((end.getDay() - weekday + 7) % 7)); }
+  return new Date(y, month, 1 + ((weekday - new Date(y, month, 1).getDay() + 7) % 7) + 7 * (n - 1));
+};
+const before = (id) => (y) => { const d = HOLIDAY_DAY[id](y); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1); };
+const onDay = (month, day) => (y) => new Date(y, month, day);
+const ASKED = [      // [what it is called, its day in a year, the other ways to say it]
+  ['Martin Luther King Jr. Day', (y) => nth(y, 0, 1, 3), ['mlk day', 'martin luther king day']],
+  ['Groundhog Day', onDay(1, 2), []],
+  ['Presidents’ Day', (y) => nth(y, 1, 1, 3), ['presidents day', 'washingtons birthday']],
+  ['April Fools’ Day', onDay(3, 1), ['april fools', 'april fools day']],
+  ['Earth Day', onDay(3, 22), []],
+  ['Mother’s Day', (y) => nth(y, 4, 0, 2), ['mothers day']],
+  ['Memorial Day', (y) => nth(y, 4, 1, -1), []],
+  ['Father’s Day', (y) => nth(y, 5, 0, 3), ['fathers day']],
+  ['Juneteenth', onDay(5, 19), []],
+  ['Labor Day', (y) => nth(y, 8, 1, 1), []],
+  ['Columbus Day', (y) => nth(y, 9, 1, 2), ['indigenous peoples day']],
+  ['Veterans Day', onDay(10, 11), []],
+  ['Christmas Eve', before('christmas'), ['xmas eve']],
+  ['New Year’s Eve', onDay(11, 31), ['new years eve', 'new year eve']],
+];
+const SAID = { newYear: ['new years', 'new year', 'new years day'], lunarNewYear: ['lunar new year', 'chinese new year'], valentines: ['valentines', 'valentines day'],
+  stPatricks: ['st patricks', 'st patricks day', 'saint patricks day'], easter: ['easter', 'easter sunday'], july4: ['july 4th', 'fourth of july', '4th of july', 'independence day'],
+  halloween: ['halloween'], diwali: ['diwali'], thanksgiving: ['thanksgiving', 'thanksgiving day'], hanukkah: ['hanukkah', 'chanukah'], christmas: ['christmas', 'christmas day', 'xmas'] };
+const plain = (t) => String(t || '').toLowerCase().replace(/['’.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+/** A holiday by any of its names -> { name, dayIn: (year) => Date | null }, or null. PURE. */
+export function holidayNamed(text) {
+  const t = plain(text);
+  if (!t) return null;
+  const id = HOLIDAY_DAY_IDS.find((k) => plain(holidayLabel(k)) === t || (SAID[k] || []).includes(t));
+  if (id) return { name: holidayLabel(id), dayIn: HOLIDAY_DAY[id] };
+  const row = ASKED.find(([name, , also]) => plain(name) === t || also.includes(t));
+  return row ? { name: row[0], dayIn: row[1] } : null;
+}

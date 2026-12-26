@@ -51,25 +51,15 @@
 import { registerModule } from '../module.js';
 import { iconSvg } from '../weather_icons.js';
 import { reachTrouble, cantReachWords, cantReachWhy } from '../outside_reach.js';
+// (row 2.814) The place lookup is shared: the site's one location (my_place.js) uses it too.
+import { OPEN_METEO_GEOCODE, OPEN_METEO_HOST, COORD_DECIMALS, MATCHES, FETCH_TIMEOUT_MS, roundCoord, typedPosition, geocodeUrl, placesFrom, getJson, placeShort, askMyPlace } from '../my_place.js';
+export { OPEN_METEO_GEOCODE, COORD_DECIMALS, MATCHES, FETCH_TIMEOUT_MS, roundCoord, geocodeUrl, placesFrom };
 
 export const OPEN_METEO_FORECAST = 'https://api.open-meteo.com/v1/forecast';
-export const OPEN_METEO_GEOCODE = 'https://geocoding-api.open-meteo.com/v1/search';
 export const CREDIT = 'Weather data by Open-Meteo.com (CC BY 4.0)';
-// The address to allow in a blocker: both hosts above are under it.
-const OPEN_METEO_HOST = 'open-meteo.com';
 
 export const REFRESH_OPTIONS = Object.freeze([15, 30, 60, 120, 180]);   // minutes
 export const MAX_REFRESH_MIN = Math.max(...REFRESH_OPTIONS);
-// Rounding a position before it is stored or sent. One decimal is ~11 km: Open-Meteo's own models
-// run at 1-11 km, so a finer position buys little forecast and gives away a street. Kept equal to
-// live_weather.js's rule so the site has ONE answer to "how precisely do we say where you are".
-export const COORD_DECIMALS = 1;
-// How many places a typed name offers. Five is enough to tell the Springfields apart and short
-// enough for a switch to walk; a sixth-best match for a name is almost never the one wanted.
-export const MATCHES = 5;
-// A request with no answer after this long counts as failed, so a hung connection shows the stale
-// notice instead of a panel that silently never updates. Well past a slow facility connection.
-export const FETCH_TIMEOUT_MS = 20000;
 // Data is called old once this many refreshes have gone by without a new one, even if no request
 // visibly failed (a sleeping laptop, a suspended tab). One missed refresh is ordinary; two is news.
 export const STALE_AFTER_REFRESHES = 2;
@@ -80,8 +70,8 @@ export const MAX_DAYS = 7;
 const FAHRENHEIT_REGIONS = new Set(['US', 'LR', 'MM', 'PR', 'GU', 'VI', 'AS', 'MP', 'BS', 'KY', 'PW', 'FM', 'MH']);
 
 const SETTINGS = [
-  { key: 'place', label: 'Place (sent to Open-Meteo to look up the weather)', kind: 'text', default: '', level: 'standard',
-    note: 'A town name, or a latitude and longitude (the two numbers that mark a spot on a map), like 40.7, -74.0. The name, or the position '
+  { key: 'place', label: 'A different place for this panel (sent to Open-Meteo to look up the weather)', kind: 'text', default: '', level: 'standard',
+    note: 'Empty: your location, set once for the whole site in Settings, People. Or a town name, or a latitude and longitude (the two numbers that mark a spot on a map), like 40.7, -74.0. The name, or the position '
       + 'rounded to about 11 km, is sent to Open-Meteo (open-meteo.com), a free weather service. Nothing is sent until a place is set.' },
   { key: 'units', label: 'Temperature', kind: 'choice', default: 'auto', level: 'standard',
     options: [{ value: 'auto', label: 'Automatic (from the screen’s language)' },
@@ -126,8 +116,6 @@ export function describeCode(code, isDay = true) {
   return { words, short, icon, snow: kind === 'snow' };
 }
 
-export const roundCoord = (n) => { const f = 10 ** COORD_DECIMALS; return Math.round(Number(n) * f) / f; };
-
 /**
  * What the `place` setting says: nothing, a position, or a name to look up. A remembered pick is
  * used only while the setting still says the name it was picked for.
@@ -135,14 +123,8 @@ export const roundCoord = (n) => { const f = 10 ** COORD_DECIMALS; return Math.r
 export function resolvePlace(text, chosen = null) {
   const t = String(text == null ? '' : text).trim();
   if (!t) return { kind: 'none' };
-  const m = /^(-?\d{1,2}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)$/.exec(t);
-  if (m) {
-    const lat = Number(m[1]), lon = Number(m[2]);
-    if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
-      const la = roundCoord(lat), lo = roundCoord(lon);
-      return { kind: 'coords', lat: la, lon: lo, name: `${la}, ${lo}`, key: `${la},${lo}` };
-    }
-  }
+  const at = typedPosition(t);
+  if (at) return { kind: 'coords', ...at, name: `${at.lat}, ${at.lon}`, key: `${at.lat},${at.lon}` };
   if (chosen && chosen.query === t && Number.isFinite(chosen.lat) && Number.isFinite(chosen.lon)) {
     const la = roundCoord(chosen.lat), lo = roundCoord(chosen.lon);
     return { kind: 'chosen', lat: la, lon: lo, name: String(chosen.name || t), key: `${la},${lo}` };
@@ -161,10 +143,6 @@ export const temp = (c, units) => (Number.isFinite(c) ? Math.round(units === 'f'
 export const windWords = (kmh, units) => (!Number.isFinite(kmh) ? ''
   : units === 'f' ? `${Math.round(kmh / 1.609344)} mph` : `${Math.round(kmh)} km/h`);
 
-export function geocodeUrl(query, lang = 'en') {
-  const l = /^[a-z]{2}/i.exec(String(lang || 'en'))?.[0]?.toLowerCase() || 'en';
-  return `${OPEN_METEO_GEOCODE}?name=${encodeURIComponent(String(query).trim())}&count=${MATCHES}&language=${l}&format=json`;
-}
 /** The forecast request. Always metric: units are converted here, so switching them needs no request. */
 export function forecastUrl({ lat, lon }, days = DEFAULTS.days) {
   const d = Math.min(Math.max(Math.round(Number(days)) || 1, 2), MAX_DAYS);   // at least 2, so 12 hours can cross midnight
@@ -173,15 +151,6 @@ export function forecastUrl({ lat, lon }, days = DEFAULTS.days) {
     + '&hourly=temperature_2m,weather_code,precipitation_probability,is_day'
     + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
     + `&timezone=auto&forecast_days=${d}`;
-}
-
-/** Geocoder answer -> up to MATCHES places. Nothing found is an empty list, never a throw. */
-export function placesFrom(json) {
-  const list = Array.isArray(json?.results) ? json.results : [];
-  return list
-    .filter((r) => r && Number.isFinite(r.latitude) && Number.isFinite(r.longitude))
-    .slice(0, MATCHES)
-    .map((r) => ({ name: [r.name, r.admin1, r.country].filter(Boolean).join(', '), lat: roundCoord(r.latitude), lon: roundCoord(r.longitude) }));
 }
 
 const num = (v) => (v == null || v === '' ? null : (Number.isFinite(Number(v)) ? Number(v) : null));
@@ -251,7 +220,6 @@ const chanceWords = (pct, snow, { spoken = false } = {}) => {
   if (spoken) return pct === 0 ? `no chance of ${what}` : `${Math.round(pct)} percent chance of ${what}`;
   return `${what[0].toUpperCase()}${what.slice(1)} ${Math.round(pct)}%`;
 };
-const placeShort = (name) => String(name || '').split(',')[0].trim();
 
 /** The weather now, as a sentence to read aloud. */
 export function spokenNow(model, units, { place = '', staleSince = '' } = {}) {
@@ -285,26 +253,13 @@ export function spokenDay(model, i, units, { lead = '' } = {}) {
   return `${lead || dayLabel(d.date, i, { long: true })}: ${bits.join(', ')}.`;
 }
 
-/** fetch with a timeout, resolving to JSON or throwing. The timer is always cleared. */
-async function getJson(url, { fetchImpl, setT, clearT, timeoutMs = FETCH_TIMEOUT_MS, onAbort }) {
-  const ac = typeof AbortController === 'function' ? new AbortController() : null;
-  onAbort?.(ac);
-  let timer = null;
-  const timeout = new Promise((_, reject) => { timer = setT(() => { try { ac?.abort(); } catch { /* gone */ } reject(new Error('timed out')); }, timeoutMs); });
-  try {
-    const res = await Promise.race([fetchImpl(url, ac ? { signal: ac.signal } : undefined), timeout]);
-    if (!res || !res.ok) throw new Error(`HTTP ${res && res.status}`);
-    return await Promise.race([res.json(), timeout]);
-  } finally { if (timer != null) clearT(timer); }
-}
-
 // ---------------------------------------------------------------------------------------
 // THE MODULE
 // ---------------------------------------------------------------------------------------
 
 registerModule(
   { type: 'weather', title: 'Weather', core: 'new',
-    description: 'The weather now, the next few hours and the next few days, for a place you set. '
+    description: 'The weather now, the next few hours and the next few days, where you are or for a place you set. '
       + 'The place is sent to Open-Meteo, a free weather service. Nothing is sent until a place is set.',
     // `network`: it needs the internet to update, and shows the last weather it had without it.
     dependsOn: 'network', importance: 'optional', settings: SETTINGS },
@@ -338,11 +293,31 @@ registerModule(
     let lastSpeech = null;
     let dead = false;
     let rootEl = null;
+    let offPlace = null;
 
     const refreshMs = () => (REFRESH_OPTIONS.includes(Number(cfg.refreshMin)) ? Number(cfg.refreshMin) : DEFAULTS.refreshMin) * 60000;
     const clampInt = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(Math.max(n, lo), hi) : d; };
     const units = () => resolveUnits(cfg.units, lang());
-    const place = () => resolvePlace(cfg.place, chosen);
+    // (row 2.814) This panel's own place, when it was given a different one; else the person's one location for the whole site.
+    const myPlace = ctx.myPlace || null;
+    let asking = false;           // the question is open in the panel: a redraw would take it away
+    const place = () => {
+      const own = resolvePlace(cfg.place, chosen);
+      const mine = own.kind === 'none' ? myPlace?.get() : null;
+      return mine ? { kind: 'chosen', lat: mine.lat, lon: mine.lon, name: mine.name, key: `${mine.lat},${mine.lon}` } : own;
+    };
+    // A place typed here before there was one for the whole site becomes that one, and this panel then follows it. The same place in
+    // two rows would be two answers the day one of them is changed.
+    function carryOver() {
+      const own = resolvePlace(cfg.place, chosen);
+      if (!myPlace || (own.kind !== 'chosen' && own.kind !== 'coords') || !myPlace.offer(own)) return;
+      try { state?.set?.({ place: '', chosenPlace: null }); } catch { /* kept here as well, which does no harm */ }
+    }
+    async function askWhere(button) {
+      asking = true;
+      try { await askMyPlace(button, myPlace, { lang: lang(), fetchImpl, setT, clearT }); }
+      finally { asking = false; lit = -1; if (!dead) { render(); onSettings(); } }
+    }
     const shown = () => { const p = place(); return p.key && lastGood && lastGood.key === p.key ? lastGood : null; };
     const isStale = () => { const g = shown(); return !!g && (lastFailed || now() - g.at > STALE_AFTER_REFRESHES * refreshMs()); };
 
@@ -468,11 +443,13 @@ registerModule(
     }
     function act(el) {
       if (!el || dead) return;
+      if (asking) { if (el.matches('input')) el.focus(); else el.click(); return; }
       const a = el.dataset.act;
       if (a === 'pick') { choose(matches[Number(el.dataset.i)]); return; }
       if (a === 'day') { lit = Number(el.dataset.i); paintLit(); readDay(lit); return; }
       if (a === 'now') { readNow(); return; }
-      if (a === 'retry') { restart(); }
+      if (a === 'retry') { restart(); return; }
+      if (a === 'where') askWhere(el);
     }
 
     // ---- drawing ---------------------------------------------------------------------------
@@ -498,7 +475,10 @@ registerModule(
         // Row 2.148 (2026-10-28): the browser asks Open-Meteo itself, so a blocker on this browser or network can stop it.
         case 'failed': return messageHtml('Could not reach the weather service.', `${esc(cantReachWhy({ host: OPEN_METEO_HOST, trouble }))} It will try again in ${mins} minutes.`,
           '<button type="button" class="wx-btn" data-walk data-act="retry">Try again now</button>');
-        default: return messageHtml('No place set for the weather yet.',
+        default: if (myPlace) return messageHtml('No place set for the weather yet.',
+          'Set your location once, and the weather and the rest of the site use it. It is sent to Open-Meteo, a free weather service, to look up the weather. Nothing is sent until a place is set.',
+          '<div><button type="button" class="wx-btn" data-walk data-act="where">Set my location</button></div>');
+          return messageHtml('No place set for the weather yet.',
           'Open this panel’s settings. In Place, type a town, or a latitude and longitude (the two numbers that mark a spot on a map). '
           + 'The place is sent to Open-Meteo, a free weather service, to look up the weather. Nothing is sent until a place is set.');
       }
@@ -547,7 +527,7 @@ registerModule(
     }
 
     function render() {
-      if (dead || !rootEl) return;
+      if (dead || !rootEl || asking) return;
       const g = shown();
       rootEl.innerHTML = `<div class="wx" data-weather data-status="${isStale() ? 'stale' : status}">${g ? forecastHtml(g) : setupHtml()}</div>`;
       paintLit();
@@ -574,7 +554,7 @@ registerModule(
     // ---- the walk ----------------------------------------------------------------------------
     // Only what is on show: a short box hides the days (weather.css), and a switch must not light
     // something nobody can see.
-    const walk = () => [...mount.querySelectorAll('[data-walk]')].filter((b) => b.getClientRects().length > 0);
+    const walk = () => [...mount.querySelectorAll(asking ? '.aip input, .aip button' : '[data-walk]')].filter((b) => b.getClientRects().length > 0);
     function paintLit() {
       const list = walk();
       if (lit >= list.length) lit = list.length ? list.length - 1 : -1;
@@ -582,13 +562,17 @@ registerModule(
       // A panel shorter than the forecast scrolls; the lit day is brought into view for a switch user.
       try { list[lit]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); } catch { /* not laid out */ }
     }
+    // The question's box is not this panel's own drawing: a new one (which town?) starts with nothing lit.
+    const freshBox = () => { if (asking && !walk().some((b) => b.dataset.on)) lit = -1; };
     function moveLit(d) {
+      freshBox();
       const n = walk().length;
       if (!n) return;
       lit = lit < 0 ? (d > 0 ? 0 : n - 1) : ((lit + d) % n + n) % n;
       paintLit();
     }
     function selectLit() {
+      freshBox();
       const list = walk();
       if (shown() && lit < 0) { readNow(); return; }       // one press: the weather now
       if (!list.length) { readNow(); return; }
@@ -611,12 +595,15 @@ registerModule(
         rootEl = mount.querySelector('[data-weather-root]');
         mount.addEventListener('click', onClick);
         applyState(state?.get?.());
-        state?.subscribe?.((s) => { if (dead) return; applyState(s); onSettings(); });
+        state?.subscribe?.((s) => { if (dead) return; applyState(s); carryOver(); onSettings(); });
+        offPlace = myPlace?.subscribe(() => { if (dead) return; carryOver(); onSettings(); }) || null;
         bus.subscribe('weather/next', () => moveLit(1));
         bus.subscribe('weather/prev', () => moveLit(-1));
         bus.subscribe('weather/select', () => selectLit());
         bus.subscribe('weather/back', () => { lit = -1; paintLit(); });
         bus.subscribe('weather/ask', () => render());   // a room's window, just mounted, wants the weather now
+        carryOver();
+        if (place().kind === 'none') myPlace?.want();
         render();
         onSettings();
       },
@@ -625,6 +612,7 @@ registerModule(
       destroy() {
         dead = true;
         seq++;
+        try { offPlace?.(); } catch { /* gone */ }
         tickTimer = null;
         for (const id of [...liveTimers]) clearT(id);
         try { inflight?.abort(); } catch { /* gone */ }

@@ -196,7 +196,7 @@
   },
   {
    "kind": "fact",
-   "text": "Astronauts say space smells like seared steak, hot metal and gunpowder. They notice it when they take their helmets off after a spacewalk.",
+   "text": "Astronauts say space smells like seared steak, hot metal, and gunpowder. They notice it when they take their helmets off after a spacewalk.",
    "topic": "space",
    "note": "Nobody smells open space directly, because they would need to take their helmet off. The smell is on suits and gear brought back into the airlock, and scientists don't fully agree on its cause.",
    "sources": [
@@ -233,7 +233,7 @@
   },
   {
    "kind": "fact",
-   "text": "The Sun holds about 99.8 percent of all the mass in our solar system. Every planet, moon and asteroid together make up just a sliver of what's left.",
+   "text": "The Sun holds about 99.8 percent of all the mass in our solar system. Every planet, moon, and asteroid together make up just a sliver of what's left.",
    "topic": "space",
    "note": "Some sources give 99.86%, for example the Natural History Museum in London. Both numbers round to about 99.8–99.9%.",
    "sources": [
@@ -315,6 +315,1428 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "There are trees growing on Earth that went around the Moon as seeds. Apollo 14 astronaut Stuart Roosa carried hundreds of tree seeds with him in 1971, and the seedlings were later planted across the United States and in other countries.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://nssdc.gsfc.nasa.gov/planetary/lunar/moon_tree.html",
+     "title": "The Moon Trees",
+     "publisher": "NASA Space Science Data Coordinated Archive"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "apollo",
+    "trees",
+    "moon"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__101",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://nssdc.gsfc.nasa.gov/planetary/lunar/moon_tree.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1971",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The man who discovered Uranus tried to name the planet after King George III of Britain. William Herschel wanted to call it Georgium Sidus, but the name did not stick.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://science.nasa.gov/uranus/facts/",
+     "title": "Uranus: Facts",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "uranus",
+    "names",
+    "history"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__102",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://science.nasa.gov/uranus/facts/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1781",
+    "precision": "year",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Miranda, a small moon of Uranus, has a cliff so high and gravity so weak that a rock dropped from the top would take about 10 minutes to reach the bottom.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://science.nasa.gov/uranus/moons/miranda/",
+     "title": "Miranda",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "uranus",
+    "moons",
+    "gravity"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__103",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://science.nasa.gov/uranus/moons/miranda/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Neptune was discovered in 1846, but it took until 2011 to finish its first full trip around the Sun since that discovery. One year on Neptune lasts about 165 Earth years.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://science.nasa.gov/neptune/neptune-facts/",
+     "title": "Neptune Facts",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "neptune",
+    "orbits",
+    "planets"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__104",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://science.nasa.gov/neptune/facts/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2011",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Apollo 11 astronauts signed a customs form for their return from the Moon. For their cargo, they declared moon rock and moon dust. NASA says the form is real, but was a little joke at the time.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.space.com/7044-moon-apollo-astronauts-customs.html",
+     "title": "Back from the Moon, Apollo Astronauts Had to Go Through Customs",
+     "publisher": "Space.com"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "apollo",
+    "customs",
+    "moon"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__105",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.space.com/7044-moon-apollo-astronauts-customs.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1969",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Yuri Gagarin, the first person in space, did not land in his spacecraft. He was ejected at about 20,000 feet and came down on his own parachute, and the Soviet paperwork for his flight record left that part out.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://airandspace.si.edu/stories/editorial/why-yuri-gagarin-remains-first-man-space-even-though-he-did-not-land-inside-his",
+     "title": "Why Yuri Gagarin Remains the First Man in Space, Even Though He Did Not Land Inside His Spacecraft",
+     "publisher": "Smithsonian National Air and Space Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "gagarin",
+    "vostok",
+    "secrets"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__106",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://airandspace.si.edu/stories/editorial/why-yuri-gagarin-remains-first-man-space-even-though-he-did-not-land-inside-his",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1961-04-12",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Astronomers at the Parkes radio telescope in Australia were puzzled for years by strange radio bursts that mostly came around lunchtime. In 2015 they found the cause: people opening a microwave oven before it had finished.",
+   "topic": "space",
+   "note": "These bursts are called perytons. They are different from fast radio bursts, which really do come from space.",
+   "sources": [
+    {
+     "url": "https://www.planetary.org/articles/0417-the-cosmic-microwave-oven-background",
+     "title": "The Cosmic Microwave Oven Background",
+     "publisher": "The Planetary Society"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "telescopes",
+    "australia",
+    "radio"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__107",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "http://www.skyandtelescope.com/astronomy-news/microwave-ovens-spark-radio-signals-peryton-05122015/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2015",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The software that guided Apollo astronauts to the Moon was threaded by hand. Factory workers, usually women, passed wires through tiny magnetic rings, and a wire through a ring meant a 1 while an empty ring meant a 0.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://spectrum.ieee.org/software-as-hardware-apollos-rope-memory",
+     "title": "Software as Hardware: Apollo's Rope Memory",
+     "publisher": "IEEE Spectrum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "apollo",
+    "computers",
+    "women"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__108",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "http://www.righto.com/2019/07/software-woven-into-wire-core-rope-and.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1960",
+    "precision": "decade"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The dwarf planet Makemake was nicknamed Easterbunny by its discoverers, because they found it just days after Easter in 2005.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://science.nasa.gov/dwarf-planets/makemake/",
+     "title": "Makemake",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "dwarf planets",
+    "names",
+    "easter"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__109",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://science.nasa.gov/dwarf-planets/makemake/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2005",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The rocket carrying Apollo 12 was struck by lightning less than a minute after it took off in 1969. The mission carried on, and two of the three astronauts landed on the Moon anyway.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nasa.gov/missions/apollo/apollo-12-the-pinpoint-mission/",
+     "title": "Apollo 12: The Pinpoint Mission",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "apollo",
+    "lightning",
+    "rockets"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__110",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Apollo_12",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1969-11-14",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "When student Jocelyn Bell picked up a mysterious repeating signal from the sky in 1967, she jokingly labeled it LGM, for Little Green Men. She had discovered pulsars, tiny spinning stars that sweep a beam of radio waves around like a lighthouse.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.cam.ac.uk/stories/journeysofdiscovery-pulsars",
+     "title": "Journeys of discovery: Jocelyn Bell Burnell and pulsars",
+     "publisher": "University of Cambridge"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "pulsars",
+    "stars",
+    "women"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__111",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.cam.ac.uk/stories/journeysofdiscovery-pulsars",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1967",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Moon is slowly shrinking as it cools, and the shrinking sets off moonquakes. Some of them can last for more than 10 minutes.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://science.nasa.gov/moon/moonquakes/",
+     "title": "Moonquakes",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "moon",
+    "quakes"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__112",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://science.nasa.gov/moon/moonquakes/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Two tortoises flew around the Moon before any person did. The Soviet Union sent them on the Zond 5 spacecraft in September 1968, and it brought them back to Earth a week later.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Zond_5",
+     "title": "Zond 5",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "animals",
+    "moon",
+    "soviet union"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__113",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "http://www.russianspaceweb.com/zond5.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1968-09",
+    "precision": "month"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A satellite launched in 1958 is still circling the Earth, although nobody has heard from it since 1964. Vanguard 1 is the oldest satellite still in orbit.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Vanguard_1",
+     "title": "Vanguard 1",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "satellites",
+    "vanguard",
+    "records"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__114",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Vanguard_1",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1958-03-17",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 2002 an amateur astronomer found what looked like an asteroid near Earth. It turned out to be, most likely, a piece of the Apollo 12 rocket that had been circling the Sun for 31 years, and traces of its paint helped give it away.",
+   "topic": "space",
+   "note": "The identification as the Apollo 12 third stage is the most likely explanation, not a certainty. The object is called J002E3.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/J002E3",
+     "title": "J002E3",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "apollo",
+    "asteroids",
+    "space junk"
+   ],
+   "difficulty": "hard",
+   "id": "facts__space__115",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.jpl.nasa.gov/news/first-confirmed-capture-into-earth-orbit-is-likely-apollo-rocket",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2002-09-03",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "When pieces of the Skylab space station fell on Western Australia in 1979, the local council at Esperance jokingly fined NASA 400 Australian dollars for littering. A radio host raised the money from his listeners and paid the fine in 2009.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Skylab",
+     "title": "Skylab",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "skylab",
+    "australia",
+    "space junk"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__116",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Skylab",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1979",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Cosmonaut Sergei Krikalev was in orbit when his country stopped existing. He left the Soviet Union in May 1991, stayed up 311 days, about twice as long as planned, and came home in 1992 after it had broken up.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Sergei_Krikalev",
+     "title": "Sergei Krikalev",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cosmonauts",
+    "soviet union",
+    "mir"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__117",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.gw2ru.com/mgr/59196-last-soviet-citizen-cosmonaut",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1991-12-26",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Woodpeckers once delayed a space shuttle. In 1995 they pecked about 200 holes in the foam on Discovery's fuel tank while it stood on the launch pad in Florida.",
+   "topic": "space",
+   "note": "NASA's mission page says about 200 holes. Other accounts count as few as about 70.",
+   "sources": [
+    {
+     "url": "https://www.nasa.gov/mission/sts-70",
+     "title": "STS-70",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "space shuttle",
+    "woodpeckers",
+    "Florida"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__118",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nasa.gov/mission/sts-70",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1995",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A Soviet rover on the Moon was lost for almost 40 years. In 2010 scientists in the United States bounced a laser off its mirror, and it sent back a stronger signal than its newer twin.",
+   "topic": "space",
+   "note": "The rover is Lunokhod 1. About 2,000 photons came back on the first try, against a best of 750 from Lunokhod 2 over several years.",
+   "sources": [
+    {
+     "url": "https://phys.org/news191604289.html",
+     "title": "Lost Reflector Found on the Moon",
+     "publisher": "Phys.org"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Moon",
+    "rover",
+    "laser"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__119",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://phys.org/news191604289.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2010",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Comet Lovejoy was caught giving off alcohol, the same kind found in drinks. At its busiest in 2015, it released as much every second as you would find in at least 500 bottles of wine.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nasa.gov/solar-system/researchers-catch-comet-lovejoy-giving-away-alcohol",
+     "title": "Researchers Catch Comet Lovejoy Giving Away Alcohol",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "comet",
+    "alcohol",
+    "chemistry"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__120",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nasa.gov/solar-system/researchers-catch-comet-lovejoy-giving-away-alcohol",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2015",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A giant black hole in the Perseus galaxy cluster is humming a B flat. The note is 57 octaves below middle C, far too deep for any human to hear.",
+   "topic": "space",
+   "note": "The sound travels as pressure waves through the hot gas that fills the cluster.",
+   "sources": [
+    {
+     "url": "https://chandra.harvard.edu/press/03_releases/press_090903.html",
+     "title": "Chandra \"Hears\" a Black Hole for the First Time",
+     "publisher": "Chandra X-ray Center"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "black hole",
+    "sound",
+    "music"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__121",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://chandra.harvard.edu/press/03_releases/press_090903.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "While Neil Armstrong and Buzz Aldrin were still on the Moon in 1969, a Soviet robot spacecraft crashed there. Astronomers in England were listening in, and a voice on their recording calls it \"drama of the highest order.\"",
+   "topic": "space",
+   "note": "The spacecraft was Luna 15. It came down a few hours before the Americans lifted off.",
+   "sources": [
+    {
+     "url": "https://www.manchester.ac.uk/about/news/recording-of-ussrs-lunar-gatecrash-attempt-released/",
+     "title": "Recording of USSR's lunar gatecrash attempt released",
+     "publisher": "University of Manchester"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Moon",
+    "Apollo 11",
+    "Soviet Union"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__122",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.jb.man.ac.uk/news/2009/luna15-apollo11/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1969-07-21",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Astronaut John Young hid a corned beef sandwich in his spacesuit and took it into orbit in 1965. A congressman complained, and NASA wrote rules about what astronauts could bring along.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nasa.gov/missions/gemini/gemini-iii/fallout-from-the-unauthorized-gemini-iii-space-sandwich/",
+     "title": "Fallout from the Unauthorized Gemini III Space Sandwich",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "astronauts",
+    "food",
+    "Gemini"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__123",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nasa.gov/missions/gemini/gemini-iii/fallout-from-the-unauthorized-gemini-iii-space-sandwich/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1965",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Galileo saw the planet Neptune in 1612, but he took it for a star. Another 234 years went by before anybody identified Neptune as a planet.",
+   "topic": "space",
+   "note": "Physicist David Jamieson has argued that Galileo may have suspected it was a planet. That idea is not proven.",
+   "sources": [
+    {
+     "url": "https://www.scientificamerican.com/article/galileos-sighting-of-neptune/",
+     "title": "Galileo's Sighting of Neptune",
+     "publisher": "Scientific American"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Galileo",
+    "Neptune",
+    "discovery"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__124",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.scientificamerican.com/article/galileos-sighting-of-neptune/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1612",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "People have flown balloons on another planet. In 1985 two Soviet spacecraft each dropped one into the air of Venus, and both balloons kept sending signals for more than 46 hours.",
+   "topic": "space",
+   "note": "The balloons floated about 54 kilometers above the ground. Several other countries took part in the Vega missions.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Vega_program",
+     "title": "Vega program",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Venus",
+    "balloons",
+    "Soviet Union"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__125",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Vega_program",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1985-06",
+    "precision": "month"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "When a fender broke off the Apollo 17 Moon buggy, the astronauts made a new one from four taped maps and a pair of clamps. The maps came home and are now in the National Air and Space Museum in Washington, DC.",
+   "topic": "space",
+   "note": "Without the fender, the wheel threw Moon dust over everything.",
+   "sources": [
+    {
+     "url": "https://airandspace.si.edu/stories/editorial/duct-tape-auto-repair-moon",
+     "title": "Duct Tape Auto Repair on the Moon",
+     "publisher": "National Air and Space Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Moon",
+    "Apollo 17",
+    "repairs"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__126",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://airandspace.si.edu/stories/editorial/duct-tape-auto-repair-moon",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1972",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "NASA sent spiders to the Skylab space station in 1973 because a high school student suggested it. Judith Miles wanted to know if they could spin webs while weightless, and they could.",
+   "topic": "space",
+   "note": "The two spiders were named Anita and Arabella.",
+   "sources": [
+    {
+     "url": "https://www.nasa.gov/image-article/judiths-web-student-experiment-aboard-skylab-3",
+     "title": "Judith's Web: Student Experiment Aboard Skylab 3",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Skylab",
+    "spiders",
+    "students"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__127",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nasa.gov/image-article/judiths-web-student-experiment-aboard-skylab-3",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1973",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Mars may have a ring one day. Its moon Phobos is creeping closer, and in about 50 million years it will either crash into the planet or break up into a ring.",
+   "topic": "space",
+   "note": "Phobos gets about 6 feet (1.8 meters) closer every hundred years.",
+   "sources": [
+    {
+     "url": "https://science.nasa.gov/mars/moons/phobos/",
+     "title": "Phobos",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Mars",
+    "Phobos",
+    "rings"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__128",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://science.nasa.gov/mars/moons/phobos/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "One of Saturn's rings is made by a moon. Enceladus sprays icy water into space at about 800 miles per hour, and the spray feeds the planet's E ring.",
+   "topic": "space",
+   "note": "Most of the ice falls back on Enceladus like snow.",
+   "sources": [
+    {
+     "url": "https://science.nasa.gov/saturn/moons/enceladus/",
+     "title": "Enceladus",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Saturn",
+    "Enceladus",
+    "rings"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__129",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://science.nasa.gov/mission/cassini/science/enceladus",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Pluto was named by an 11-year-old girl. In 1930 Venetia Burney of Oxford, England, told her grandfather that the new world should be called after the Roman god of the underworld.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://science.nasa.gov/dwarf-planets/pluto/facts/",
+     "title": "Pluto: Facts",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Pluto",
+    "names",
+    "England"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__130",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.mentalfloss.com/article/48673/venetia-burney-11-year-old-girl-who-named-pluto",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1930",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A farmer in Namibia found a meteorite of more than 60 metric tons in 1920 when his plow scraped against it and stopped. The Hoba meteorite is so heavy that it has never been moved from where it fell.",
+   "topic": "space",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Hoba_meteorite",
+     "title": "Hoba meteorite",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "meteorite",
+    "Namibia",
+    "farming"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__131",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Hoba_meteorite",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1920",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Sweden has a model of the solar system that stretches across the country. A round arena in Stockholm stands for the Sun, and the model's most distant site is 950 kilometers (590 miles) away in Kiruna.",
+   "topic": "space",
+   "note": "The scale is 1 to 20 million. The arena is now called Avicii Arena and was long known as the Globe. The Kiruna site stands for the termination shock, not a planet, and so far has only a foundation for a future sculpture.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Sweden_Solar_System",
+     "title": "Sweden Solar System",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Sweden",
+    "solar system",
+    "models"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__132",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Sweden_Solar_System",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "For about 20 years, cosmonauts regularly flew with a survival gun whose detachable stock doubled as a machete. It was meant for crews who came down in the Siberian wilderness and had to wait for rescue.",
+   "topic": "space",
+   "note": "The gun is the TP-82, carried regularly from 1986 to 2006. Alexei Leonov, who was once stranded in Siberia after landing, had worried that an ordinary pistol would be no use against wild animals.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/TP-82",
+     "title": "TP-82",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cosmonauts",
+    "Siberia",
+    "survival"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/TP-82",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1986",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The dwarf planet Haumea is shaped like a football because it spins so fast. A full day there lasts only about 4 hours.",
+   "topic": "space",
+   "note": "The football meant here is an American one.",
+   "sources": [
+    {
+     "url": "https://science.nasa.gov/dwarf-planets/haumea/",
+     "title": "Haumea Facts",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Haumea",
+    "dwarf planet",
+    "spin"
+   ],
+   "difficulty": "medium",
+   "id": "facts__space__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://science.nasa.gov/dwarf-planets/haumea/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Uranus has clouds that contain hydrogen sulfide, the gas that makes rotten eggs stink. A scientist who helped find it said the cold and the lack of air would get you long before the smell did.",
+   "topic": "space",
+   "note": "The finding was published in 2018. The scientist is Patrick Irwin of the University of Oxford.",
+   "sources": [
+    {
+     "url": "https://www.jpl.nasa.gov/news/what-uranus-cloud-tops-have-in-common-with-rotten-eggs/",
+     "title": "What Uranus Cloud Tops Have in Common With Rotten Eggs",
+     "publisher": "NASA Jet Propulsion Laboratory"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Uranus",
+    "smell",
+    "chemistry"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__135",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.jpl.nasa.gov/news/what-uranus-cloud-tops-have-in-common-with-rotten-eggs/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2018",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "On the first anniversary of landing on Mars, the Curiosity rover played \"Happy Birthday\" to itself. Engineers used one of its science instruments to make the tune.",
+   "topic": "space",
+   "note": "The instrument is called Sample Analysis at Mars, or SAM.",
+   "sources": [
+    {
+     "url": "https://science.nasa.gov/svs/happy-birthday-curiosity",
+     "title": "Happy Birthday, Curiosity!",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Mars",
+    "Curiosity",
+    "music"
+   ],
+   "difficulty": "easy",
+   "id": "facts__space__136",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://science.nasa.gov/svs/happy-birthday-curiosity",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2013-08",
+    "precision": "month"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Even an asteroid can have rings. Chariklo, only about 250 kilometers (155 miles) wide, has two, and their discoverers nicknamed them Oiapoque and Chuí after rivers at opposite ends of Brazil.",
+   "topic": "space",
+   "note": "The rings were found when Chariklo passed in front of a star and the star dimmed briefly before and after. The discovery was announced in 2014.",
+   "sources": [
+    {
+     "url": "https://www.eso.org/public/news/eso1410/",
+     "title": "First Ring System Around Asteroid",
+     "publisher": "European Southern Observatory"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "asteroid",
+    "rings",
+    "Brazil"
+   ],
+   "difficulty": "hard",
+   "id": "facts__space__137",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.eso.org/public/news/eso1410/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2014",
+    "precision": "year"
+   }
   }
  ]
 }

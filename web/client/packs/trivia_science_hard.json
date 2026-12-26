@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Science trivia (hard)",
- "description": "100 hard questions about physics, chemistry, biology, astronomy, the human body, inventions. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "125 hard questions about physics, chemistry, biology, astronomy, the human body, inventions. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -112,7 +112,7 @@
    "correct": "Igor Tamm",
    "difficulty": "hard",
    "category": "Science",
-   "explain": "The 1958 physics prize went to Cherenkov, Frank and Tamm for experimentally demonstrating and explaining the Cherenkov glow.",
+   "explain": "The 1958 physics prize went to Cherenkov, Frank, and Tamm for experimentally demonstrating and explaining the Cherenkov glow.",
    "source": {
     "url": "https://www.iaea.org/newscenter/news/what-is-cherenkov-radiation",
     "title": "What is Cherenkov Radiation?"
@@ -428,7 +428,7 @@
    "ai_written": true
   },
   {
-   "question": "Which German scientist first identified the tardigrade's suspended state in 1922, calling it a tönnchenform, later shortened to \"tun\"?",
+   "question": "Which German scientist, in 1922, called the tardigrade's suspended state a tönnchenform, a name later shortened to \"tun\"?",
    "answers": [
     "Johann Goeze",
     "H. Baumann",
@@ -438,7 +438,7 @@
    "correct": "H. Baumann",
    "difficulty": "hard",
    "category": "Science",
-   "explain": "H. Baumann coined tönnchenform in 1922 for the barrel-shaped dormant state, and the term was later shortened to tun.",
+   "explain": "H. Baumann called the dormant state a tönnchenform in 1922, and the term was later shortened to tun. Tardigrades had already been seen reviving after drying out in the 18th century, by Lazzaro Spallanzani.",
    "source": {
     "url": "https://www.ebsco.com/research-starters/zoology/tardigrade/",
     "title": "Tardigrade"
@@ -596,7 +596,7 @@
    "answers": [
     "Mercury and niobium",
     "Tin and lead",
-    "Aluminium and zinc",
+    "Aluminum and zinc",
     "Copper and silver"
    ],
    "correct": "Tin and lead",
@@ -668,13 +668,13 @@
    "answers": [
     "Stainless steel",
     "Copper",
-    "Aluminium",
+    "Aluminum",
     "Titanium"
    ],
-   "correct": "Aluminium",
+   "correct": "Aluminum",
    "difficulty": "hard",
    "category": "Science",
-   "explain": "Liquid gallium infiltrates aluminium's structure and compromises its integrity, making a can feel like tin foil.",
+   "explain": "Liquid gallium infiltrates aluminum's structure and compromises its integrity, making a can feel like tin foil.",
    "source": {
     "url": "https://www.odditycentral.com/technology/gallium-the-rare-metal-that-melts-in-your-hand-and-attacks-other-metals.html",
     "title": "Gallium"
@@ -765,7 +765,7 @@
    "correct": "Leonhard Euler",
    "difficulty": "hard",
    "category": "Science",
-   "explain": "Euler solved the gravitational equations in 1765 and found L1, L2 and L3, which lie on a straight line.",
+   "explain": "Euler solved the gravitational equations in 1765 and found L1, L2, and L3, which lie on a straight line.",
    "source": {
     "url": "https://www.popsci.com/science/james-webb-telescope-destination-lagrange-point/",
     "title": "James Webb telescope is headed for Lagrange point 2"
@@ -820,7 +820,7 @@
    "correct": "L4 and L5",
    "difficulty": "hard",
    "category": "Science",
-   "explain": "L1, L2 and L3 lie in a line with the two large bodies, while L4 and L5 sit at the points of equilateral triangles.",
+   "explain": "L1, L2, and L3 lie in a line with the two large bodies, while L4 and L5 sit at the points of equilateral triangles.",
    "source": {
     "url": "https://science.nasa.gov/mission/webb/orbit/",
     "title": "Webb's Orbit"
@@ -1190,11 +1190,11 @@
    "ai_written": true
   },
   {
-   "question": "How did Meselson and Stahl separate parental, hybrid and newly made DNA by density in 1958?",
+   "question": "How did Meselson and Stahl separate parental, hybrid, and newly made DNA by density in 1958?",
    "answers": [
     "Gel electrophoresis through agarose slabs",
     "Paper chromatography of DNA fragments",
-    "X-ray fibre diffraction of single strands",
+    "X-ray fiber diffraction of single strands",
     "Equilibrium sedimentation in a cesium chloride gradient"
    ],
    "correct": "Equilibrium sedimentation in a cesium chloride gradient",
@@ -1411,14 +1411,14 @@
    "question": "A Roche limit quoted for a planet and moon is conventionally what kind of distance?",
    "answers": [
     "From the primary's surface to the satellite's surface",
-    "From the primary's surface to the satellite's centre",
-    "From the primary's centre to the satellite's centre",
-    "From the primary's centre to the satellite's nearest point"
+    "From the primary's surface to the satellite's center",
+    "From the primary's center to the satellite's center",
+    "From the primary's center to the satellite's nearest point"
    ],
-   "correct": "From the primary's centre to the satellite's centre",
+   "correct": "From the primary's center to the satellite's center",
    "difficulty": "hard",
    "category": "Science",
-   "explain": "The Roche limit is a centre-to-centre separation, not an altitude above the primary's surface.",
+   "explain": "The Roche limit is a center-to-center separation, not an altitude above the primary's surface.",
    "source": {
     "url": "https://toursinspace.com/space-academy/what-is-the-roche-limit/",
     "title": "What Is the Roche Limit? Tidal Disruption and Planetary Rings"
@@ -1485,12 +1485,12 @@
     "Irregular spacing of kernel rows",
     "Stunted growth of the seedlings",
     "Branching of the male tassels",
-    "Mosaic colour patterns in the kernels"
+    "Mosaic color patterns in the kernels"
    ],
-   "correct": "Mosaic colour patterns in the kernels",
+   "correct": "Mosaic color patterns in the kernels",
    "difficulty": "hard",
    "category": "Science",
-   "explain": "Mobile elements switching a pigment gene on or off gave each ear a mosaic of colours, and McClintock read this as evidence of transposition.",
+   "explain": "Mobile elements switching a pigment gene on or off gave each ear a mosaic of colors, and McClintock read this as evidence of transposition.",
    "source": {
     "url": "https://carnegiescience.edu/news/barbara-mcclintock-visionary-ahead-her-time",
     "title": "Barbara McClintock: A Visionary Ahead of Her Time"
@@ -1534,7 +1534,7 @@
    "ai_written": true
   },
   {
-   "question": "Moseley's X-ray work revealed gaps in the atomic-number sequence at 43, 61, 72 and 75. Which element eventually filled the gap at 75?",
+   "question": "Moseley's X-ray work revealed gaps in the atomic-number sequence at 43, 61, 72, and 75. Which element eventually filled the gap at 75?",
    "answers": [
     "Osmium",
     "Tantalum",
@@ -1607,9 +1607,9 @@
    "ai_written": true
   },
   {
-   "question": "In 1990 Woese, Kandler and Wheelis replaced 'archaebacteria' and 'eubacteria' with 'Archaea' and 'Bacteria'. Why?",
+   "question": "In 1990 Woese, Kandler, and Wheelis replaced 'archaebacteria' and 'eubacteria' with 'Archaea' and 'Bacteria'. Why?",
    "answers": [
-    "To honour the first microbiologists to culture them",
+    "To honor the first microbiologists to culture them",
     "To show that archaea lack ribosomes",
     "To mark bacteria as the older lineage",
     "To avoid implying that archaea are a kind of bacterium"
@@ -1753,7 +1753,7 @@
    "ai_written": true
   },
   {
-   "question": "Before Kevlar, Stephanie Kwolek worked out the solvents and conditions for which flame-resistant DuPont fibre, released in 1961?",
+   "question": "Before Kevlar, Stephanie Kwolek worked out the solvents and conditions for which flame-resistant DuPont fiber, released in 1961?",
    "answers": [
     "Orlon",
     "Lycra",
@@ -1771,17 +1771,17 @@
    "ai_written": true
   },
   {
-   "question": "What application was Kwolek working toward when she discovered the fibre that became Kevlar?",
+   "question": "What application was Kwolek working toward when she discovered the fiber that became Kevlar?",
    "answers": [
-    "A heat-proof fibre for racing suits",
-    "A light fibre for radial car tyres",
+    "A heat-proof fiber for racing suits",
+    "A light fiber for radial car tires",
     "A strong cord for parachute rigging",
-    "A waterproof fibre for fishing line"
+    "A waterproof fiber for fishing line"
    ],
-   "correct": "A light fibre for radial car tyres",
+   "correct": "A light fiber for radial car tires",
    "difficulty": "hard",
    "category": "Science",
-   "explain": "Around 1964–65 she was developing a lightweight fibre for radial car tyres. Body armour came later as a use of Kevlar.",
+   "explain": "Around 1964–65 she was developing a lightweight fiber for radial car tires. Body armor came later as a use of Kevlar.",
    "source": {
     "url": "https://eshalloffame.org/inductee/stephanie-louise-kwolek/",
     "title": "Stephanie Louise Kwolek - Engineering & Science Hall of Fame"
@@ -1799,7 +1799,7 @@
    "correct": "It was cloudy and low in viscosity",
    "difficulty": "hard",
    "category": "Science",
-   "explain": "Conventional polymer solutions are thick and translucent, but hers was cloudy and runny. She had it spun anyway, and the fibre proved extraordinarily strong.",
+   "explain": "Conventional polymer solutions are thick and translucent, but hers was cloudy and runny. She had it spun anyway, and the fiber proved extraordinarily strong.",
    "source": {
     "url": "https://eshalloffame.org/inductee/stephanie-louise-kwolek/",
     "title": "Stephanie Louise Kwolek - Engineering & Science Hall of Fame"
@@ -1821,6 +1821,459 @@
    "source": {
     "url": "https://www.nist.gov/news-events/news/2024/02/henry-moseley-and-periodic-table-elements",
     "title": "Henry Moseley and the Periodic Table of the Elements"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1930s, mathematicians in the city of Lwów wrote unsolved problems in a café notebook and offered prizes. What did Per Enflo receive for solving one of them in 1972?",
+   "answers": [
+    "A live goose",
+    "A smoked ham",
+    "A barrel of beer",
+    "A wheel of cheese"
+   ],
+   "correct": "A live goose",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Stanisław Mazur had offered the goose as the prize, and he handed it over in a ceremony broadcast across Poland. The notebook is called the Scottish Book, after the Scottish Café.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Scottish_Book",
+    "title": "Scottish Book"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1801 Andrés Manuel del Río found a new element in Mexican ore, but he withdrew the claim after a French chemist said it was only impure chromium. Which element was it?",
+   "answers": [
+    "Vanadium",
+    "Tungsten",
+    "Manganese",
+    "Molybdenum"
+   ],
+   "correct": "Vanadium",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Del Río was right all along. Nils Gabriel Sefström found the element again about 30 years later and named it after Vanadís, another name for the Norse goddess Freyja.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Vanadium",
+    "title": "Vanadium"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Technetium was the first element to be produced artificially. In 1937 two scientists in Sicily found it in a piece of used metal foil. What had the foil been part of?",
+   "answers": [
+    "A cyclotron",
+    "An X-ray tube",
+    "A nuclear reactor",
+    "A mass spectrometer"
+   ],
+   "correct": "A cyclotron",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Ernest Lawrence mailed the molybdenum foil to Emilio Segrè, who studied it with Carlo Perrier at the University of Palermo. The element's name comes from the Greek word for artificial.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Technetium",
+    "title": "Technetium"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1921 Otto Loewi dreamed of an experiment, then went to his laboratory and tried it on two beating frog hearts. What did it show?",
+   "answers": [
+    "Nerves can signal using chemicals",
+    "Hearts make their own electricity",
+    "Nerves carry signals in one direction",
+    "Hearts can beat without any oxygen"
+   ],
+   "correct": "Nerves can signal using chemicals",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "He slowed one heart by stimulating its nerve, and the fluid around it then slowed the second heart too. He had dreamed the idea the night before as well, but could not read his own notes in the morning.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Otto_Loewi",
+    "title": "Otto Loewi"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "British scientist Kathleen Drew-Baker is honored in Japan for solving the puzzle of how nori seaweed grows. Where did she find that it passes a hidden stage of its life?",
+   "answers": [
+    "In the shells of shellfish",
+    "On the roots of sea grass",
+    "In the guts of grazing fish",
+    "Under the ice of cold seas"
+   ],
+   "correct": "In the shells of shellfish",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The tiny shell stage had been mistaken for a completely different alga. She never traveled to Japan, but a monument to her stands there above the nori fields of the Ariake Sea.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kathleen_Mary_Drew-Baker",
+    "title": "Kathleen Mary Drew-Baker"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Fujio Masuoka invented flash memory while working at Toshiba. According to the company, why did a colleague suggest the name \"flash\"?",
+   "answers": [
+    "Erasing it was like a camera flash",
+    "It read data as quickly as lightning",
+    "The first chips sparked when tested",
+    "The idea had come in a flash of insight"
+   ],
+   "correct": "Erasing it was like a camera flash",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The colleague was Shōji Ariizumi. The way the contents of the memory were erased reminded him of the flash of a camera.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flash_memory",
+    "title": "Flash memory"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Physicist Chien-Shiung Wu chilled radioactive cobalt almost to absolute zero and watched which way its electrons flew. Which belief did her experiment overturn?",
+   "answers": [
+    "Nature treats mirror images alike",
+    "Energy is never created or destroyed",
+    "Nothing travels faster than light",
+    "Electric charge is always conserved"
+   ],
+   "correct": "Nature treats mirror images alike",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "More electrons came out opposite to the spin of the nuclei than along it, so the mirror version would look different. The theorists who proposed the test won the 1957 Nobel Prize, but Wu did not share it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wu_experiment",
+    "title": "Wu experiment"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Quasicrystals have orderly patterns that never repeat exactly, and they were first recognized in a laboratory alloy. Where did the first known natural one come from?",
+   "answers": [
+    "A meteorite",
+    "A diamond mine",
+    "A volcanic crater",
+    "A deep-sea vent"
+   ],
+   "correct": "A meteorite",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The mineral is called icosahedrite, and it was officially approved in 2010. The sample is kept at the Museum of Natural History in Florence, Italy.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Icosahedrite",
+    "title": "Icosahedrite"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where did Brazilian doctor Carlos Chagas first find the parasite that causes the disease named after him?",
+   "answers": [
+    "In blood-sucking insects",
+    "In the blood of a sick child",
+    "In a village's drinking water",
+    "In the meat of wild animals"
+   ],
+   "correct": "In blood-sucking insects",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "He found it in the insects' intestines, and in 1909 he found the same parasite in the blood of a two-year-old girl. He named it after his friend and mentor, Oswaldo Cruz.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Carlos_Chagas",
+    "title": "Carlos Chagas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Dutch East Indies, Christiaan Eijkman was puzzled when his sick laboratory chickens suddenly got well, a clue that led toward the discovery of vitamins. What had changed?",
+   "answers": [
+    "They were back on unpolished rice",
+    "They were given fresh fruit to eat",
+    "They were moved into the sunshine",
+    "They were kept apart from new birds"
+   ],
+   "correct": "They were back on unpolished rice",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The birds had been eating leftover polished rice from the military until a new cook put a stop to it. Eijkman shared a Nobel Prize in 1929 for his part in the discovery of vitamins.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Christiaan_Eijkman",
+    "title": "Christiaan Eijkman"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Camillo Golgi and Santiago Ramón y Cajal shared the 1906 Nobel Prize for their work on the nervous system. What was awkward about it?",
+   "answers": [
+    "They disagreed about how it is built",
+    "They had both copied a third scientist",
+    "They were brothers-in-law who had fallen out",
+    "They had each asked for the other to be left out"
+   ],
+   "correct": "They disagreed about how it is built",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Golgi believed the nervous system was one continuous network, while Cajal saw it as separate cells. Cajal was right, and electron microscopes settled the matter in the 1950s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Neuron_doctrine",
+    "title": "Neuron doctrine"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Giovanni Cassini discovered Saturn's moon Iapetus in 1671, he could see it only when it was on one side of the planet. Why?",
+   "answers": [
+    "One half of the moon is very dark",
+    "Saturn's rings hid it from his view",
+    "It passed through Saturn's shadow",
+    "Its orbit carried it too far from Saturn"
+   ],
+   "correct": "One half of the moon is very dark",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "One side of Iapetus is as dark as coal and the other is bright. Cassini correctly worked out that the moon always keeps the same face toward Saturn.",
+   "source": {
+    "url": "https://science.nasa.gov/saturn/moons/iapetus/",
+    "title": "Iapetus, NASA Science"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The biggest crater on Phobos, a moon of Mars, is called Stickney. Who or what is it named after?",
+   "answers": [
+    "The wife of the moon's discoverer",
+    "The ship that carried his telescope",
+    "The town where the discoverer was born",
+    "The engineer whose probe photographed it"
+   ],
+   "correct": "The wife of the moon's discoverer",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Angeline Stickney Hall was a mathematician married to the astronomer Asaph Hall, who found Phobos in 1877. The crater is about 5.6 miles wide.",
+   "source": {
+    "url": "https://science.nasa.gov/mars/moons/phobos/",
+    "title": "Phobos, NASA Science"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Around the year 1400, Madhava of Kerala, in India, gave pi correctly to 11 decimal places. Which method, discovered by Madhava himself, produces that value?",
+   "answers": [
+    "Adding up a long series of fractions",
+    "Drawing polygons with many sides",
+    "Rolling a wheel along a measured track",
+    "Weighing discs and squares of metal"
+   ],
+   "correct": "Adding up a long series of fractions",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Taking just 21 terms of one of his series is enough to get that far. James Gregory and Isaac Newton rediscovered similar series in Europe in the 1600s.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Madhava/",
+    "title": "Madhava, MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1858 Florence Nightingale became the first woman to be elected a Fellow of which body, as it is known today?",
+   "answers": [
+    "The Royal Statistical Society",
+    "The Royal Society of Chemistry",
+    "The Royal College of Physicians",
+    "The Royal Astronomical Society"
+   ],
+   "correct": "The Royal Statistical Society",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "She was honored for her work on army and hospital statistics. Her famous diagrams showed that far more soldiers in the Crimean War died of disease than of wounds.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Nightingale/",
+    "title": "Florence Nightingale, MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Particles called bosons are named in honor of the Indian physicist Satyendranath Bose. Which physicist coined the word?",
+   "answers": [
+    "Paul Dirac",
+    "Enrico Fermi",
+    "Albert Einstein",
+    "Wolfgang Pauli"
+   ],
+   "correct": "Paul Dirac",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Einstein helped in a different way. He translated Bose's 1924 paper into German himself and sent it to a leading physics journal with a strong recommendation.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Bose/",
+    "title": "Satyendranath Bose, MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1823 the English fossil hunter Mary Anning found the first complete plesiosaur skeleton. Which famous expert suggested that it might be a fake?",
+   "answers": [
+    "Georges Cuvier",
+    "Charles Lyell",
+    "Louis Agassiz",
+    "William Buckland"
+   ],
+   "correct": "Georges Cuvier",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The Geological Society of London held a special meeting about the fossil, but Mary Anning was not invited. She also pioneered the study of fossilized droppings.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.nhm.ac.uk/discover/mary-anning-unsung-hero.html",
+    "title": "Mary Anning, Natural History Museum, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 2014 the European spacecraft Rosetta sent a lander named Philae down to a comet. Where does the name Philae come from?",
+   "answers": [
+    "An island in the Nile",
+    "A Greek goddess of night",
+    "A queen of ancient Egypt",
+    "A harbor near Alexandria"
+   ],
+   "correct": "An island in the Nile",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "An obelisk from Philae gave Jean-François Champollion the last clues he needed to read the hieroglyphs on the Rosetta Stone.",
+   "source": {
+    "url": "https://www.esa.int/Science_Exploration/Space_Science/Rosetta/Frequently_asked_questions",
+    "title": "Rosetta: Frequently Asked Questions, European Space Agency"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Curta, designed by Curt Herzstark, was turned by a hand crank and had more than 600 parts. What was it?",
+   "answers": [
+    "A pocket calculator",
+    "A miniature movie camera",
+    "A portable code machine",
+    "A clockwork star finder"
+   ],
+   "correct": "A pocket calculator",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "It was the smallest fully mechanical calculator ever built that could add, subtract, multiply, and divide. Sports car rally fans kept using it even after electronic calculators appeared.",
+   "source": {
+    "url": "https://www.computerhistory.org/revolution/calculators/1/49",
+    "title": "The Leibniz Step Reckoner and Curta Calculators, Computer History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Jupiter does not exactly circle the Sun. Both of them move around a shared balance point. Where is that point?",
+   "answers": [
+    "Just outside the Sun's surface",
+    "At the exact center of the Sun",
+    "Close to the orbit of Mercury",
+    "Halfway from the Sun to Jupiter"
+   ],
+   "correct": "Just outside the Sun's surface",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "A shared balance point like this is called a barycenter. Astronomers find planets around other stars by looking for the small wobble it gives the star.",
+   "source": {
+    "url": "https://spaceplace.nasa.gov/barycenter/en/",
+    "title": "What Is a Barycenter?, NASA Space Place"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What makes Triton, the giant moon of Neptune, different from every other large moon in the solar system?",
+   "answers": [
+    "It orbits backward",
+    "It has no craters at all",
+    "It has a moon of its own",
+    "It spins on its side"
+   ],
+   "correct": "It orbits backward",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Triton travels in the opposite direction to Neptune's spin. Scientists think it was once an independent object in the Kuiper Belt that was captured by Neptune's gravity.",
+   "source": {
+    "url": "https://science.nasa.gov/neptune/moons/triton/",
+    "title": "Triton, NASA Science"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "One of Saturn's rings, the E ring, is made of icy particles sprayed into space by one of its moons. Which moon?",
+   "answers": [
+    "Enceladus",
+    "Hyperion",
+    "Mimas",
+    "Titan"
+   ],
+   "correct": "Enceladus",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The jets burst from warm cracks nicknamed tiger stripes. Much of the ice falls back as well, which helps make Enceladus the most reflective body in the solar system.",
+   "source": {
+    "url": "https://science.nasa.gov/saturn/moons/enceladus/",
+    "title": "Enceladus, NASA Science"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1879 Alfred Kempe announced a proof that four colors are enough for any flat map. What became of his proof?",
+   "answers": [
+    "A mistake was found 11 years later",
+    "A computer confirmed it in 1976",
+    "It was lost until after his death",
+    "It was turned down by every journal"
+   ],
+   "correct": "A mistake was found 11 years later",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Percy Heawood pointed out the flaw in 1890. The theorem was finally proved in 1976 by Kenneth Appel and Wolfgang Haken, with about 1,200 hours of computer time.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/HistTopics/The_four_colour_theorem/",
+    "title": "The Four Colour Theorem, MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "About a thousand years ago, the great optics scientist Ibn al-Haytham pretended to be mad to stay safe from the ruler of Egypt. Which project had he failed to carry out for him?",
+   "answers": [
+    "Controlling the flow of the Nile",
+    "Turning copper coins into gold",
+    "Building a lighthouse at Alexandria",
+    "Predicting the date of an eclipse"
+   ],
+   "correct": "Controlling the flow of the Nile",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "He was confined to his house until the caliph al-Hakim died in 1021. He gave the first correct explanation of vision, that light travels from an object into the eye.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Al-Haytham/",
+    "title": "Al-Haytham, MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which ruler, a grandson of a famous conqueror, built a great observatory in Samarkand in the 1400s and published a catalog of nearly a thousand stars?",
+   "answers": [
+    "Ulugh Beg",
+    "Shah Jahan",
+    "Kublai Khan",
+    "Akbar the Great"
+   ],
+   "correct": "Ulugh Beg",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "His grandfather was Timur, also known as Tamerlane. Ulugh Beg's star catalog of 1437 has been called the first comprehensive one since Ptolemy's.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Ulugh_Beg/",
+    "title": "Ulugh Beg, MacTutor History of Mathematics"
    },
    "ai_written": true
   }

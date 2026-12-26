@@ -88,6 +88,12 @@ class Check(unittest.TestCase):
             self.assertIn(col, props)
         self.assertEqual(props['content']['items']['enum'], ['slur', 'swear', 'sexual', 'adult'])
 
+    def test_a_place_says_how_it_is_known(self):
+        item = {'id': 'f1', 'kind': 'fact', 'text': 't', 'place': {'name': 'Rome', 'lat': 41.9, 'lon': 12.5, 'known': 'a hunch'}}
+        with tempfile.TemporaryDirectory() as d:
+            errs = C.check_packs([write_pack(d, 'a.json', {'schema': 'nimrod.research.v1', 'items': [item]})])['a.json']['errors']
+        self.assertEqual(len(errs), 2, errs)      # no source, and not a way of knowing
+
 
 class Notes(unittest.TestCase):
     def test_one_note_per_item_with_columns_and_links(self):

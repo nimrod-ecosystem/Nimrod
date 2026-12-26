@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Sports trivia (easy)",
- "description": "50 easy questions about rules, famous athletes, events and records that no longer change. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "100 easy questions about rules, famous athletes, events and records that no longer change. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -256,7 +256,7 @@
    "correct": "Four",
    "difficulty": "easy",
    "category": "Sports",
-   "explain": "Owens won gold in the long jump, the 100 m, the 200 m and the 4 x 100 m relay.",
+   "explain": "Owens won gold in the long jump, the 100 m, the 200 m, and the 4 x 100 m relay.",
    "source": {
     "url": "https://www.britannica.com/biography/Jesse-Owens",
     "title": "Jesse Owens"
@@ -266,15 +266,15 @@
   {
    "question": "Which of these events did Jesse Owens NOT win gold in at the 1936 Olympics?",
    "answers": [
-    "200-metre dash",
+    "200-meter dash",
     "Long jump",
-    "110-metre hurdles",
-    "4 x 100-metre relay"
+    "110-meter hurdles",
+    "4 x 100-meter relay"
    ],
-   "correct": "110-metre hurdles",
+   "correct": "110-meter hurdles",
    "difficulty": "easy",
    "category": "Sports",
-   "explain": "Owens won the long jump, the 100 m, the 200 m and the 4 x 100 m relay, but not the hurdles.",
+   "explain": "Owens won the long jump, the 100 m, the 200 m, and the 4 x 100 m relay, but not the hurdles.",
    "source": {
     "url": "https://www.britannica.com/biography/Jesse-Owens",
     "title": "Jesse Owens"
@@ -439,7 +439,7 @@
    "correct": "Three",
    "difficulty": "easy",
    "category": "Sports",
-   "explain": "Pelé won the World Cup in 1958, 1962 and 1970, and he is the only player to have won it three times.",
+   "explain": "Pelé won the World Cup in 1958, 1962, and 1970, and he is the only player to have won it three times.",
    "source": {
     "url": "https://www.fifa.com/en/tournaments/mens/worldcup/articles/pele-three-world-cup-titles-only-player",
     "title": "Pele's three titles"
@@ -457,7 +457,7 @@
    "correct": "Brazil",
    "difficulty": "easy",
    "category": "Sports",
-   "explain": "Pelé was part of the Brazilian teams that won the World Cup in 1958, 1962 and 1970.",
+   "explain": "Pelé was part of the Brazilian teams that won the World Cup in 1958, 1962, and 1970.",
    "source": {
     "url": "https://www.britannica.com/biography/Pele-Brazilian-football-player",
     "title": "Pelé"
@@ -610,7 +610,7 @@
    "ai_written": true
   },
   {
-   "question": "Which colour is NOT one of the five Olympic ring colours?",
+   "question": "Which color is NOT one of the five Olympic ring colors?",
    "answers": [
     "Blue",
     "Purple",
@@ -620,7 +620,7 @@
    "correct": "Purple",
    "difficulty": "easy",
    "category": "Sports",
-   "explain": "The rings are blue, yellow, black, green and red on a white background, with no purple.",
+   "explain": "The rings are blue, yellow, black, green, and red on a white background, with no purple.",
    "source": {
     "url": "https://www.olympics.com/ioc/news/the-power-of-the-rings",
     "title": "The Power of the Rings - Olympic News"
@@ -692,7 +692,7 @@
    "correct": "147",
    "difficulty": "easy",
    "category": "Sports",
-   "explain": "A maximum break is 147: all 15 reds each followed by the black, then all six colours.",
+   "explain": "A maximum break is 147: all 15 reds each followed by the black, then all six colors.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Maximum_break",
     "title": "Maximum break"
@@ -914,6 +914,908 @@
    "source": {
     "url": "https://www.history.com/articles/miracle-on-ice-hockey-olympic-game",
     "title": "When the US Olympic Hockey Team Stunned the World"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do sumo wrestlers toss into the ring to purify it before a bout?",
+   "answers": [
+    "Rice",
+    "Salt",
+    "Tea leaves",
+    "Flower petals"
+   ],
+   "correct": "Salt",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The ritual has religious roots. Sumo began in ancient times as a performance to entertain the Shinto deities.",
+   "source": {
+    "url": "https://www.japan-guide.com/e/e2080.html",
+    "title": "Sumo, japan-guide.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Apart from being forced out of the ring, how can a sumo wrestler lose a bout?",
+   "answers": [
+    "Touching the ground with a hand",
+    "Falling behind on judges' points",
+    "Failing to win within one minute",
+    "Weighing more than his opponent"
+   ],
+   "correct": "Touching the ground with a hand",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Only the soles of the feet may touch the ground. Most bouts are over in a few seconds, and there are no weight classes.",
+   "source": {
+    "url": "https://www.japan-guide.com/e/e2080.html",
+    "title": "Sumo, japan-guide.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What are the heavy stones used in the sport of curling made of?",
+   "answers": [
+    "Marble",
+    "Slate",
+    "Granite",
+    "Sandstone"
+   ],
+   "correct": "Granite",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Two teams take turns sliding the stones over the ice towards a target known as the house.",
+   "source": {
+    "url": "https://worldcurling.org/about/curling/",
+    "title": "What is curling?, World Curling"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why do curling players sweep the ice in front of a moving stone?",
+   "answers": [
+    "To stop it hitting other stones",
+    "To leave a trail for the next player",
+    "To make it stop more quickly",
+    "To make it travel further"
+   ],
+   "correct": "To make it travel further",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Sweeping gently warms the surface of the ice. Done well, it can carry a stone two or three meters further and keep its path straighter.",
+   "source": {
+    "url": "https://worldcurling.org/about/curling/",
+    "title": "What is curling?, World Curling"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What job does a Zamboni machine do at a sports venue?",
+   "answers": [
+    "Cutting the grass",
+    "Smoothing the ice",
+    "Drying the court",
+    "Raking the sand"
+   ],
+   "correct": "Smoothing the ice",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "It is named after Frank J. Zamboni, who introduced his ice resurfacer in 1949 at his own rink in Paramount, California.",
+   "source": {
+    "url": "https://zamboni.com/about/",
+    "title": "Company Profile, Zamboni"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which tennis champion beat Bobby Riggs in the 1973 match called the \"Battle of the Sexes\"?",
+   "answers": [
+    "Chris Evert",
+    "Margaret Court",
+    "Billie Jean King",
+    "Martina Navratilova"
+   ],
+   "correct": "Billie Jean King",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "She won in straight sets at the Houston Astrodome. Riggs had already beaten Margaret Court before King agreed to play him.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.billiejeanking.com/battle-of-the-sexes/",
+    "title": "Battle of the Sexes, Billie Jean King"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why are golf balls covered in dimples?",
+   "answers": [
+    "They help the ball fly further",
+    "They make the ball easier to see",
+    "They stop the ball from cracking",
+    "They keep the ball from sinking"
+   ],
+   "correct": "They help the ball fly further",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "A smooth ball hit by a professional would travel only about half as far. Most golf balls have between 300 and 500 dimples.",
+   "source": {
+    "url": "https://www.scientificamerican.com/article/how-do-dimples-in-golf-ba/",
+    "title": "How do dimples in golf balls affect their flight?, Scientific American"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Hurling, a fast field game played with wooden sticks and a small ball, is a treasured part of which country's culture?",
+   "answers": [
+    "Iceland",
+    "Portugal",
+    "Denmark",
+    "Ireland"
+   ],
+   "correct": "Ireland",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The flat-ended stick is called a hurley and the ball a sliotar. Each adult team has fifteen players.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/hurling-01263",
+    "title": "Hurling, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The winter sport of biathlon combines cross-country skiing with what?",
+   "answers": [
+    "Ski jumping",
+    "Rifle shooting",
+    "Speed skating",
+    "Ice climbing"
+   ],
+   "correct": "Rifle shooting",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Olympic biathlon includes sprint, individual, pursuit, mass start, and relay races. In the mixed relay, women and men race on the same team.",
+   "source": {
+    "url": "https://olympic.ca/sports/biathlon/",
+    "title": "Biathlon, Team Canada"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which sport is a match divided into periods called chukkers?",
+   "answers": [
+    "Polo",
+    "Cricket",
+    "Lacrosse",
+    "Water polo"
+   ],
+   "correct": "Polo",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "In the United States, a match has four to six chukkers. Riders strike the ball with a bamboo mallet at speeds of up to 35 miles an hour.",
+   "source": {
+    "url": "https://www.uspolo.org/sport/rules",
+    "title": "Rules of polo, United States Polo Association"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which two countries' cricket teams play each other for the Ashes?",
+   "answers": [
+    "India and Pakistan",
+    "England and Australia",
+    "South Africa and England",
+    "Australia and New Zealand"
+   ],
+   "correct": "England and Australia",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The name comes from a joke obituary for English cricket, printed after England lost to Australia at The Oval in 1882.",
+   "source": {
+    "url": "https://www.lords.org/lords/our-history/the-ashes",
+    "title": "The Ashes, Lord's"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What kind of object is the small, delicate original symbol of cricket's Ashes?",
+   "answers": [
+    "A silver cup",
+    "A wooden shield",
+    "A terracotta urn",
+    "A leather belt"
+   ],
+   "correct": "A terracotta urn",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "It was given to the England captain Ivo Bligh near Melbourne on Christmas Eve 1882. He kept it on his mantelpiece at home until he died.",
+   "source": {
+    "url": "https://www.lords.org/lords/our-history/the-ashes",
+    "title": "The Ashes, Lord's"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Paralympic Games grew out of a small 1948 archery contest in England. Who took part in it?",
+   "answers": [
+    "Retired Olympic champions",
+    "Injured servicemen and women",
+    "Hospital doctors and nurses",
+    "University students and teachers"
+   ],
+   "correct": "Injured servicemen and women",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Dr. Ludwig Guttmann held the contest for sixteen wheelchair athletes on the day the London Olympics opened. The first Paralympic Games followed in Rome in 1960.",
+   "source": {
+    "url": "https://www.paralympic.org/ipc/history",
+    "title": "Paralympics History, International Paralympic Committee"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What everyday sight gave a referee the idea for football's yellow and red cards?",
+   "answers": [
+    "Traffic lights",
+    "Autumn leaves",
+    "Playing cards",
+    "Postage stamps"
+   ],
+   "correct": "Traffic lights",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "English referee Ken Aston had the idea while stopped at a junction in London. He saw that colors would be understood whatever language the players spoke.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ken_Aston",
+    "title": "Ken Aston, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What color jersey does the leader of the Giro d'Italia, Italy's great cycling race, wear?",
+   "answers": [
+    "Green",
+    "White",
+    "Orange",
+    "Pink"
+   ],
+   "correct": "Pink",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The race was created by La Gazzetta dello Sport, a newspaper printed on pink paper. The jersey was added in 1931.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Giro_d%27Italia",
+    "title": "Giro d'Italia, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Caribbean country's bobsleigh team won hearts at the 1988 Winter Olympics and inspired the film \"Cool Runnings\"?",
+   "answers": [
+    "Barbados",
+    "Jamaica",
+    "Cuba",
+    "The Bahamas"
+   ],
+   "correct": "Jamaica",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The team made its debut in Calgary, Canada, with very little experience of the sport. Disney released the film in 1993.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jamaica_national_bobsleigh_team",
+    "title": "Jamaica national bobsleigh team, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the score for a perfect game in ten-pin bowling?",
+   "answers": [
+    "100",
+    "200",
+    "300",
+    "500"
+   ],
+   "correct": "300",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "In traditional scoring it takes twelve strikes in a row. Ritsuko Nakayama of Japan was the first woman to bowl one on national television, in 1970.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ten-pin_bowling",
+    "title": "Ten-pin bowling, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How long does the famous motor race at Le Mans in France last?",
+   "answers": [
+    "6 hours",
+    "12 hours",
+    "48 hours",
+    "24 hours"
+   ],
+   "correct": "24 hours",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The winner is the car that covers the greatest distance in that time. The race was first run in 1923.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/24_Hours_of_Le_Mans",
+    "title": "24 Hours of Le Mans, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which piece of music did Torvill and Dean skate to when they won Olympic ice dance gold in 1984?",
+   "answers": [
+    "Ravel's Boléro",
+    "Bizet's Carmen",
+    "Holst's The Planets",
+    "Tchaikovsky's Swan Lake"
+   ],
+   "correct": "Ravel's Boléro",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Every judge gave the pair a perfect 6.0 for artistic impression. More than 24 million people watched on British television.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Torvill_and_Dean",
+    "title": "Torvill and Dean, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Capoeira, a martial art that blends kicks, acrobatics, dance, and music, comes from which country?",
+   "answers": [
+    "Mexico",
+    "Brazil",
+    "Spain",
+    "Cuba"
+   ],
+   "correct": "Brazil",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "It has been practised among Black Brazilians for centuries. An instrument called the berimbau sets the rhythm of the game.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Capoeira",
+    "title": "Capoeira, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which sport do players hit a shuttlecock instead of a ball?",
+   "answers": [
+    "Squash",
+    "Pickleball",
+    "Badminton",
+    "Table tennis"
+   ],
+   "correct": "Badminton",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "A feathered shuttlecock has about sixteen goose or duck feathers set in a cork base. However it is hit, it turns to fly cork first.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Shuttlecock",
+    "title": "Shuttlecock, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the South Asian sport of kabaddi, why does the raider keep chanting the word \"kabaddi\"?",
+   "answers": [
+    "To show he is not taking a breath",
+    "To tell his teammates where to run",
+    "To count the seconds that are left",
+    "To name the player he will tackle"
+   ],
+   "correct": "To show he is not taking a breath",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The whole raid must be completed on a single breath, and the chant lets the referees check it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kabaddi",
+    "title": "Kabaddi, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Duke Kahanamoku, an Olympic swimming champion from Hawaii, made which other sport popular around the world?",
+   "answers": [
+    "Sailing",
+    "Water skiing",
+    "Surfing",
+    "Beach volleyball"
+   ],
+   "correct": "Surfing",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "He gave surfing displays on his swimming tours. One at Freshwater Beach in Sydney in 1914 helped the sport take hold in Australia.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Duke_Kahanamoku",
+    "title": "Duke Kahanamoku, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The martial art of taekwondo comes from which country?",
+   "answers": [
+    "Japan",
+    "Thailand",
+    "Vietnam",
+    "Korea"
+   ],
+   "correct": "Korea",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "It was a demonstration sport at the Olympics of 1988 and 1992, and has been a full Olympic sport since 2000.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Taekwondo",
+    "title": "Taekwondo, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these swords is NOT one of the three used in modern Olympic fencing?",
+   "answers": [
+    "Foil",
+    "Cutlass",
+    "Épée",
+    "Sabre"
+   ],
+   "correct": "Cutlass",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Foil, épée, and sabre each have their own blade and their own rules. Fencing has been part of the Olympics since the first modern Games in 1896.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fencing",
+    "title": "Fencing, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do winners of the Indianapolis 500 traditionally drink in Victory Circle?",
+   "answers": [
+    "Champagne",
+    "Milk",
+    "Lemonade",
+    "Beer"
+   ],
+   "correct": "Milk",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Louis Meyer, a fan of buttermilk, celebrated his 1936 win with it. Drivers now choose whole, skim, or 2% before the race.",
+   "source": {
+    "url": "https://www.indianapolismotorspeedway.com/history/traditions",
+    "title": "Traditions, Indianapolis Motor Speedway"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "NASCAR driver Dale Jarrett and his crew chief started a tradition after winning at Indianapolis in 1996. What did they kneel down and kiss?",
+   "answers": [
+    "The trophy",
+    "The front tire",
+    "The checkered flag",
+    "The track's bricks"
+   ],
+   "correct": "The track's bricks",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Crew chief Todd Parrott suggested it before the race, the Brickyard 400. It was only the third time that race had been run.",
+   "source": {
+    "url": "https://www.indianapolismotorspeedway.com/history/traditions",
+    "title": "Traditions, Indianapolis Motor Speedway"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Basketball star Michael Jordan spent the 1994 season playing which other sport?",
+   "answers": [
+    "Baseball",
+    "Football",
+    "Golf",
+    "Tennis"
+   ],
+   "correct": "Baseball",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "He played for the Birmingham Barons, a minor league team linked to the Chicago White Sox, and later returned to the NBA.",
+   "source": {
+    "url": "https://www.nba.com/news/history-nba-legend-michael-jordan",
+    "title": "Legends profile: Michael Jordan, NBA.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tennis champion Björn Borg, known for staying ice cool on court, came from which country?",
+   "answers": [
+    "Norway",
+    "Denmark",
+    "Sweden",
+    "Finland"
+   ],
+   "correct": "Sweden",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Borg won the French Open six times and Wimbledon five times. He also led his country to the 1975 Davis Cup title.",
+   "source": {
+    "url": "https://www.tennisfame.com/hall-of-famers/inductees/bjorn-borg",
+    "title": "Björn Borg, International Tennis Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tennis great Martina Navratilova became a United States citizen. In which country was she born?",
+   "answers": [
+    "Yugoslavia",
+    "Czechoslovakia",
+    "Hungary",
+    "Romania"
+   ],
+   "correct": "Czechoslovakia",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "She was born in Prague in 1956. Her long rivalry with Chris Evert became one of the most famous in sports.",
+   "source": {
+    "url": "https://www.tennisfame.com/hall-of-famers/inductees/martina-navratilova",
+    "title": "Martina Navratilova, International Tennis Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "There were no gold medals at the earliest Olympics in ancient Greece. What did the winners receive?",
+   "answers": [
+    "A bronze shield",
+    "A silver cup",
+    "A purple robe",
+    "A crown of leaves"
+   ],
+   "correct": "A crown of leaves",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The crown was made of olive leaves. Only men were allowed to compete, and they did so without clothes.",
+   "source": {
+    "url": "https://kids.nationalgeographic.com/history/article/first-olympics",
+    "title": "The First Olympics, National Geographic Kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In track and field's hammer throw, what does the modern \"hammer\" actually look like?",
+   "answers": [
+    "A metal ball on a wire",
+    "A stone block on a rope",
+    "A wooden mallet",
+    "A heavy iron bar"
+   ],
+   "correct": "A metal ball on a wire",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The wire is attached to a grip. Irish legend traces the sport to the hero Cuchulainn, who is said to have hurled a chariot wheel an enormous distance.",
+   "source": {
+    "url": "https://worldathletics.org/disciplines/throws/hammer-throw",
+    "title": "Hammer Throw, World Athletics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How many different events does an athlete complete in a heptathlon?",
+   "answers": [
+    "Five",
+    "Six",
+    "Seven",
+    "Eight"
+   ],
+   "correct": "Seven",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "In the women's outdoor event they are the 100-meter hurdles, high jump, shot put, 200 meters, long jump, javelin throw, and 800 meters.",
+   "source": {
+    "url": "https://worldathletics.org/disciplines/combined-events/heptathlon",
+    "title": "Heptathlon, World Athletics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these is NOT one of the ten events in the men's decathlon?",
+   "answers": [
+    "Pole vault",
+    "Hammer throw",
+    "Shot put",
+    "Long jump"
+   ],
+   "correct": "Hammer throw",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The throwing events in a decathlon are the shot put, discus, and javelin. The contest is spread over two days and ends with the 1500 meters.",
+   "source": {
+    "url": "https://worldathletics.org/disciplines/combined-events/decathlon",
+    "title": "Decathlon, World Athletics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In track and field, which event is made up of a hop, a step, and a jump?",
+   "answers": [
+    "The triple jump",
+    "The high jump",
+    "The long jump",
+    "The pole vault"
+   ],
+   "correct": "The triple jump",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "At the first modern Olympics in 1896 it was two hops and a jump. The hop, step, and jump became standard in 1908.",
+   "source": {
+    "url": "https://worldathletics.org/disciplines/jumps/triple-jump",
+    "title": "Triple Jump, World Athletics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the running race called the steeplechase, what were the original \"steeples\"?",
+   "answers": [
+    "Piles of hay",
+    "Church towers",
+    "Garden walls",
+    "Mountain peaks"
+   ],
+   "correct": "Church towers",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The name comes from horse racing, where riders once raced toward a church steeple. The modern running race has barriers and water jumps instead.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Steeplechase_(athletics)",
+    "title": "Steeplechase (athletics), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before steel and fiberglass came along, pole vaulters switched from heavy wooden poles to poles made from which plant?",
+   "answers": [
+    "Sugarcane",
+    "Willow",
+    "Cactus",
+    "Bamboo"
+   ],
+   "correct": "Bamboo",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Early poles were ash or hickory with iron spikes. The first recorded use of bamboo was in 1857, and steel followed in the 1940s.",
+   "source": {
+    "url": "https://worldathletics.org/disciplines/jumps/pole-vault",
+    "title": "Pole Vault, World Athletics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lacrosse, played with a netted stick, was first played by which people?",
+   "answers": [
+    "Vikings who settled in Greenland",
+    "Indigenous peoples of North America",
+    "Monks in medieval France",
+    "British soldiers in India"
+   ],
+   "correct": "Indigenous peoples of North America",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The Haudenosaunee call it the Creator's Game. It was played for recreation, for religious reasons, and to prepare young men for war.",
+   "source": {
+    "url": "https://worldlacrosse.sport/the-game/origin-history/",
+    "title": "Origin and History, World Lacrosse"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which martial art was founded by Jigoro Kano in Tokyo in 1882?",
+   "answers": [
+    "Kung fu",
+    "Kickboxing",
+    "Judo",
+    "Tai chi"
+   ],
+   "correct": "Judo",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Kano opened his school, the Kodokan, in rented space at a small Buddhist monastery. The \"ju\" in the name comes from an idea of suppleness.",
+   "source": {
+    "url": "https://www.ijf.org/history/judo-corner",
+    "title": "Judo Corner, International Judo Federation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which NFL team has no single wealthy owner, but belongs to hundreds of thousands of shareholders?",
+   "answers": [
+    "Green Bay Packers",
+    "Dallas Cowboys",
+    "Chicago Bears",
+    "Pittsburgh Steelers"
+   ],
+   "correct": "Green Bay Packers",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The team has been a publicly owned, nonprofit corporation since 1923. Shareholders receive no dividends on their investment.",
+   "source": {
+    "url": "https://www.packers.com/community/shareholders",
+    "title": "Shareholders, Green Bay Packers"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What position did baseball legend Cy Young play?",
+   "answers": [
+    "Catcher",
+    "Pitcher",
+    "Shortstop",
+    "First base"
+   ],
+   "correct": "Pitcher",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The right-hander won 511 games, almost 100 more than any other pitcher in history.",
+   "source": {
+    "url": "https://baseballhall.org/hall-of-famers/young-cy",
+    "title": "Cy Young, National Baseball Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "By what name was boxer Muhammad Ali known when he won Olympic gold in 1960?",
+   "answers": [
+    "Joe Louis",
+    "Sonny Liston",
+    "Floyd Patterson",
+    "Cassius Clay"
+   ],
+   "correct": "Cassius Clay",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "He was 18 when he won the light heavyweight title. In 1996 he lit the flame to open the Atlanta Olympics.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Muhammad_Ali",
+    "title": "Muhammad Ali, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Muhammad Ali took up boxing at age 12 after a thief stole something from him. What was stolen?",
+   "answers": [
+    "His bicycle",
+    "His watch",
+    "His radio",
+    "His dog"
+   ],
+   "correct": "His bicycle",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The angry boy said he was going to \"whup\" the thief. Police officer Joe Martin told him he had better learn how to box first.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Muhammad_Ali",
+    "title": "Muhammad Ali, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The chess term \"checkmate\" comes from a Persian phrase. What does it mean?",
+   "answers": [
+    "The battle is over",
+    "The queen has fallen",
+    "The king is helpless",
+    "The castle is taken"
+   ],
+   "correct": "The king is helpless",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The Persian phrase is \"shah mat.\" Some sources translate it as \"the king is dead,\" but in chess the king is trapped, not killed.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Checkmate",
+    "title": "Checkmate, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Spanish city holds the most famous running of the bulls every July?",
+   "answers": [
+    "Seville",
+    "Pamplona",
+    "Valencia",
+    "Granada"
+   ],
+   "correct": "Pamplona",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The runs are part of the nine-day San Fermín festival. Ernest Hemingway's descriptions helped make them known around the world.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Running_of_the_bulls",
+    "title": "Running of the bulls, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do New Zealand's All Blacks rugby players perform to challenge their opponents before an international match?",
+   "answers": [
+    "A haka",
+    "A hula",
+    "A limbo",
+    "A conga"
+   ],
+   "correct": "A haka",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Haka are traditional dances of the Māori, the Indigenous people of New Zealand. Other sports teams perform them too.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Haka_in_sports",
+    "title": "Haka in sports, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What pulls the competitors in Alaska's long and famous Iditarod race?",
+   "answers": [
+    "Reindeer",
+    "Horses",
+    "Snowmobiles",
+    "Dogs"
+   ],
+   "correct": "Dogs",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Mushers drive their sled teams from Anchorage to Nome. The last to finish is awarded a red lantern for perseverance.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Iditarod_Trail_Sled_Dog_Race",
+    "title": "Iditarod Trail Sled Dog Race, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a standard triathlon, which part comes first?",
+   "answers": [
+    "Running",
+    "Cycling",
+    "Swimming",
+    "Rowing"
+   ],
+   "correct": "Swimming",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Cycling comes next and running is last. The time spent changing from one sport to another counts toward the final result.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Triathlon",
+    "title": "Triathlon, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does a golfer shout to warn people that a ball may be heading their way?",
+   "answers": [
+    "Duck!",
+    "Fore!",
+    "Timber!",
+    "Heads!"
+   ],
+   "correct": "Fore!",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The warning is meant for both other players and spectators who might be hit.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Glossary_of_golf",
+    "title": "Glossary of golf, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the highest score a darts player can make with three darts on a standard board?",
+   "answers": [
+    "180",
+    "150",
+    "200",
+    "120"
+   ],
+   "correct": "180",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "All three darts must land in the triple 20. That beats three hits in the center, which is worth 50 points a dart.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Darts",
+    "title": "Darts, Wikipedia"
    },
    "ai_written": true
   }

@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Emergency preparedness trivia (hard)",
- "description": "48 hard questions about preparing for and getting through emergencies: storms, fire, earthquakes, floods, power cuts, first aid facts from official bodies; facts, not personal medical advice. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "71 hard questions about preparing for and getting through emergencies: storms, fire, earthquakes, floods, power cuts, first aid facts from official bodies; facts, not personal medical advice. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -29,7 +29,7 @@
    "ai_written": true
   },
   {
-   "question": "When Herbert Saffir's proposed hurricane scale went to the National Hurricane Center, which meteorologist changed \"grade\" to \"category\" and organised the ratings by 1-minute sustained winds?",
+   "question": "When Herbert Saffir's proposed hurricane scale went to the National Hurricane Center, which meteorologist changed \"grade\" to \"category\" and organized the ratings by 1-minute sustained winds?",
    "answers": [
     "Herbert Saffir",
     "Neil Frank",
@@ -120,7 +120,7 @@
    "ai_written": true
   },
   {
-   "question": "Which Modified Mercalli intensity does USGS describe as felt quite noticeably indoors, with vibrations like a passing truck that many people do not recognise as an earthquake?",
+   "question": "Which Modified Mercalli intensity does USGS describe as felt quite noticeably indoors, with vibrations like a passing truck that many people do not recognize as an earthquake?",
    "answers": [
     "II",
     "IV",
@@ -130,7 +130,7 @@
    "correct": "III",
    "difficulty": "hard",
    "category": "Emergency preparedness",
-   "explain": "USGS lists intensity III as felt noticeably by people indoors, especially on upper floors, with vibrations like a passing truck. Many people do not recognise it as an earthquake.",
+   "explain": "USGS lists intensity III as felt noticeably by people indoors, especially on upper floors, with vibrations like a passing truck. Many people do not recognize it as an earthquake.",
    "source": {
     "url": "https://prod-earthquake.cr.usgs.gov/learn/topics/mercalli.php",
     "title": "The Modified Mercalli Intensity Scale"
@@ -216,7 +216,7 @@
     "Its original frost-free wrapping intact",
     "Ice crystals and feels refrigerator-cold",
     "No change in smell once thawed",
-    "A firm outer layer with a soft centre"
+    "A firm outer layer with a soft center"
    ],
    "correct": "Ice crystals and feels refrigerator-cold",
    "difficulty": "hard",
@@ -473,7 +473,7 @@
    "correct": "Specific Area Message Encoding",
    "difficulty": "hard",
    "category": "Emergency preparedness",
-   "explain": "SAME stands for Specific Area Message Encoding. It lets a radio filter alerts for the counties you programme.",
+   "explain": "SAME stands for Specific Area Message Encoding. It lets a radio filter alerts for the counties you program.",
    "source": {
     "url": "https://www.chaseday.com/how-to-use-noaa-weather-radios-for-tornado-alerts/",
     "title": "How to Use NOAA Weather Radios for Tornado Alerts: Complete Guide"
@@ -581,7 +581,7 @@
    "correct": "IPAWS",
    "difficulty": "hard",
    "category": "Emergency preparedness",
-   "explain": "The Integrated Public Alert and Warning System (IPAWS) is the channel organisations use to send alerts through WEA and other public alerting systems.",
+   "explain": "The Integrated Public Alert and Warning System (IPAWS) is the channel organizations use to send alerts through WEA and other public alerting systems.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Wireless_Emergency_Alerts",
     "title": "Wireless Emergency Alerts"
@@ -708,7 +708,7 @@
    "correct": "Information statement",
    "difficulty": "hard",
    "category": "Emergency preparedness",
-   "explain": "The U.S. Tsunami Warning Centers list four alert levels: warning, advisory, watch and information statement.",
+   "explain": "The U.S. Tsunami Warning Centers list four alert levels: warning, advisory, watch, and information statement.",
    "source": {
     "url": "https://www.tsunami.gov/?page=tsunamiFAQ",
     "title": "U.S. Tsunami Warning Centers"
@@ -718,15 +718,15 @@
   {
    "question": "The U.S. Tsunami Warning Centers generally issue an advisory, rather than a warning, when the forecast tsunami height falls in which range?",
    "answers": [
-    "Under 0.3 metres",
-    "0.3 to 1.0 metre",
-    "1.0 to 3.0 metres",
-    "Over 3.0 metres"
+    "Under 0.3 meters",
+    "0.3 to 1.0 meter",
+    "1.0 to 3.0 meters",
+    "Over 3.0 meters"
    ],
-   "correct": "0.3 to 1.0 metre",
+   "correct": "0.3 to 1.0 meter",
    "difficulty": "hard",
    "category": "Emergency preparedness",
-   "explain": "A warning is issued if forecast or observed height exceeds 1.0 metre, or the impact is unknown. An advisory covers forecast heights between 0.3 and 1.0 metre.",
+   "explain": "A warning is issued if forecast or observed height exceeds 1.0 meter, or the impact is unknown. An advisory covers forecast heights between 0.3 and 1.0 meter.",
    "source": {
     "url": "https://www.tsunami.gov/?page=tsunamiFAQ",
     "title": "U.S. Tsunami Warning Centers"
@@ -816,7 +816,7 @@
    "correct": "200 feet",
    "difficulty": "hard",
    "category": "Emergency preparedness",
-   "explain": "NFPA says experiments, models and post-fire studies show homes ignite because of the home and everything around it, up to 200 feet from the foundation.",
+   "explain": "NFPA says experiments, models, and post-fire studies show homes ignite because of the home and everything around it, up to 200 feet from the foundation.",
    "source": {
     "url": "https://www.nfpa.org/education-and-research/wildfire/preparing-homes-for-wildfire",
     "title": "NFPA - Preparing homes for wildfire"
@@ -874,6 +874,423 @@
    "source": {
     "url": "https://www.healthline.com/health/first-aid/cpr",
     "title": "How to Perform CPR: Hands-Only and Mouth-to-Mouth"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lake Nyos in Cameroon released a deadly cloud of gas in 1986. What was later installed in the lake to stop it from happening again?",
+   "answers": [
+    "Pipes that lift water from the bottom",
+    "Nets that catch rocks from the cliffs",
+    "Pumps that add lime to the shallows",
+    "Heaters that keep the surface warm"
+   ],
+   "correct": "Pipes that lift water from the bottom",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The gas was carbon dioxide dissolved in the deep water. The first permanent pipe went in during 2001, and it lifts gas-rich water from the bottom so the gas escapes slowly.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lake_Nyos_disaster",
+    "title": "Lake Nyos disaster"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A person has fallen into cold water and cannot reach safety. What does the H.E.L.P. position, taught by the U.S. National Weather Service, ask them to do?",
+   "answers": [
+    "Draw the knees up to the chin",
+    "Float on the back with arms spread",
+    "Tread water with slow, wide kicks",
+    "Hang upright with the legs straight"
+   ],
+   "correct": "Draw the knees up to the chin",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The legs stay together and the arms press against the sides. This protects the critical areas of the body and slows the loss of heat.",
+   "source": {
+    "url": "https://www.weather.gov/safety/coldwater",
+    "title": "Cold Water Hazards and Safety, National Weather Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Fire extinguishers in Britain are red, with a small panel in a second color to show what is inside. What does a black panel mean?",
+   "answers": [
+    "Carbon dioxide",
+    "Dry powder",
+    "Wet chemical",
+    "Foam"
+   ],
+   "correct": "Carbon dioxide",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Foam has a cream panel, dry powder has blue, and wet chemical has canary yellow. The second color covers only 5 to 10 percent of the extinguisher.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fire_extinguisher",
+    "title": "Fire extinguisher"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After the 1942 Cocoanut Grove nightclub fire in Boston, new laws said a revolving door used as an exit must either fold flat in a panic or have what?",
+   "answers": [
+    "An outward-swinging door beside it",
+    "A guard posted beside it",
+    "A fire hose mounted near it",
+    "A brake to slow its turning"
+   ],
+   "correct": "An outward-swinging door beside it",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The club's main entrance was a single revolving door, which jammed as the crowd rushed for it. Massachusetts and other states also banned exit doors that swing inward.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cocoanut_Grove_fire",
+    "title": "Cocoanut Grove fire"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Until 1980, which country marked its medical relief services with a red lion and sun instead of a red cross or red crescent?",
+   "answers": [
+    "Iran",
+    "Ethiopia",
+    "Sri Lanka",
+    "Afghanistan"
+   ],
+   "correct": "Iran",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The sign dated from the time when the country was known as Persia. In 1980 Iran dropped it and took up the red crescent.",
+   "source": {
+    "url": "https://www.icrc.org/en/document/emblems",
+    "title": "The emblems, International Committee of the Red Cross"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The red crescent was first used in place of the red cross by the Ottoman Empire. During a war against which opponent did this happen?",
+   "answers": [
+    "Russia",
+    "Italy",
+    "Greece",
+    "Britain"
+   ],
+   "correct": "Russia",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "It happened in the Russo-Turkish war, a little over a decade after the red cross emblem was created. The Ottomans still recognized the red cross used by the other side.",
+   "source": {
+    "url": "https://www.icrc.org/en/document/emblems",
+    "title": "The emblems, International Committee of the Red Cross"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After the North Sea flood of 1953, the Dutch planned to dam the Oosterschelde estuary completely. Why did they build a barrier with gates that normally stay open instead?",
+   "answers": [
+    "To save its saltwater wildlife and oysters",
+    "To let warships reach a naval base",
+    "To keep a new tidal power station running",
+    "To avoid flooding neighboring Belgium"
+   ],
+   "correct": "To save its saltwater wildlife and oysters",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Environmentalists and fishermen persuaded parliament to change the plan. The tide flows in and out as usual, and the barrier closes only when very high water is expected.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Delta_Works",
+    "title": "Delta Works"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a radiation emergency, about how much of the radioactive material on a person can be removed just by taking off the outer layer of clothing, according to Ready.gov?",
+   "answers": [
+    "Up to 90 percent",
+    "Up to 60 percent",
+    "Up to 40 percent",
+    "Up to 20 percent"
+   ],
+   "correct": "Up to 90 percent",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Ready.gov then says to wash any skin or hair that was not covered. It warns that hand sanitizer does not protect against radioactive material.",
+   "source": {
+    "url": "https://www.ready.gov/radiation",
+    "title": "Radiation Emergencies, Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The U.S. Geological Survey ranks volcanoes with four alert levels for people on the ground. A volcano at \"Normal\" starts to show unrest. Which level comes next?",
+   "answers": [
+    "Advisory",
+    "Watch",
+    "Warning",
+    "Caution"
+   ],
+   "correct": "Advisory",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Watch and Warning are the two higher levels. A separate set of colors tells pilots about the danger from ash in the air.",
+   "source": {
+    "url": "https://www.usgs.gov/programs/VHP/volcanic-alert-levels-characterize-conditions-us-volcanoes",
+    "title": "Volcanic alert levels characterize conditions at U.S. volcanoes, USGS"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why does the U.S. National Weather Service warn against lying flat on the ground when lightning is close?",
+   "answers": [
+    "Current spreading through the ground can reach you",
+    "The heat of your body draws the next strike to you",
+    "Damp soil gives off gas that a spark can light",
+    "A flat body makes a wider target from above"
+   ],
+   "correct": "Current spreading through the ground can reach you",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Lying flat raises the chance of being affected by deadly ground current. The advice is to keep moving toward a safe shelter.",
+   "source": {
+    "url": "https://www.weather.gov/safety/lightning-myths",
+    "title": "Lightning Myths, National Weather Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Strong winds can pile up water at one end of a lake, which then sloshes back and forth in a wave called a seiche. Which Great Lake does the U.S. ocean agency NOAA single out as known for them?",
+   "answers": [
+    "Lake Erie",
+    "Lake Superior",
+    "Lake Huron",
+    "Lake Ontario"
+   ],
+   "correct": "Lake Erie",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Once the wind and air pressure ease, the water can keep rocking for hours or even days. A seiche is a standing wave, unlike a meteotsunami, which is a wave that travels forward.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/seiche.html",
+    "title": "What is a seiche? NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The earliest known report of animals acting strangely before a big earthquake dates from 373 BC. In which country were rats, weasels, and snakes said to have left their homes days ahead?",
+   "answers": [
+    "Greece",
+    "China",
+    "Egypt",
+    "India"
+   ],
+   "correct": "Greece",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Centipedes were said to have fled as well. The U.S. Geological Survey says reliable animal behavior before earthquakes, and a way to explain it, still eludes scientists.",
+   "source": {
+    "url": "https://www.usgs.gov/faqs/can-animals-predict-earthquakes",
+    "title": "Can animals predict earthquakes? USGS"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Boiling is the surest way to kill germs in emergency water. According to the CDC, which germ can survive treatment with iodine tablets?",
+   "answers": [
+    "Cryptosporidium",
+    "Salmonella",
+    "Vibrio cholerae",
+    "E. coli"
+   ],
+   "correct": "Cryptosporidium",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Cryptosporidium is a parasite, and standard chlorine tablets do not kill it either. A rolling boil for one minute works, or three minutes at high elevations.",
+   "source": {
+    "url": "https://www.cdc.gov/water-emergency/about/index.html",
+    "title": "How to Make Water Safe in an Emergency, CDC"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ready.gov advises wearing a helmet in avalanche country to reduce head injuries. What second benefit does it say a helmet can offer?",
+   "answers": [
+    "It can help create an air pocket",
+    "It can help you float on the snow",
+    "It can reflect a rescuer's radar",
+    "It can muffle the roar of the slide"
+   ],
+   "correct": "It can help create an air pocket",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Suffocation is one of the main dangers for people who are caught. When an avalanche stops, the snow sets like concrete and people cannot dig themselves out.",
+   "source": {
+    "url": "https://www.ready.gov/avalanche",
+    "title": "Avalanche, Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "North America's public avalanche danger scale has five levels. Low, Moderate, High, and Extreme are four of them. Which word names the middle level?",
+   "answers": [
+    "Considerable",
+    "Substantial",
+    "Elevated",
+    "Serious"
+   ],
+   "correct": "Considerable",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "It is level three of five. The danger does not climb in even steps, but increases exponentially from one level to the next.",
+   "source": {
+    "url": "https://www.avalanche.org/avalanche-encyclopedia/human/resources/north-american-public-avalanche-danger-scale/",
+    "title": "North American Public Avalanche Danger Scale, Avalanche.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Venice is protected from high tides by gates that lie on the seabed until they are needed. What makes them rise?",
+   "answers": [
+    "Compressed air pushes out the water inside",
+    "Cables haul them up from towers on shore",
+    "The incoming tide swings them up by itself",
+    "Giant screws turn slowly underneath the hinges"
+   ],
+   "correct": "Compressed air pushes out the water inside",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The system is called MOSE, a name that also hints at Moses parting the Red Sea. When the tide falls, the gates fill with water again and sink back into place.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/MOSE",
+    "title": "MOSE"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The vigiles were the firefighters of ancient Rome. For what did they use ballistae, the giant crossbows of the Roman army?",
+   "answers": [
+    "Knocking down burning houses",
+    "Shooting ropes to high windows",
+    "Hurling water jars onto roofs",
+    "Signaling to other fire crews"
+   ],
+   "correct": "Knocking down burning houses",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Clearing buildings made a gap that the fire could not cross. The emperor Augustus set up the force, whose members were nicknamed \"little bucket fellows.\"",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Vigiles",
+    "title": "Vigiles"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Great Fire of London in 1666 led to the first fire insurance companies. Who started the earliest of them, known as the Fire Office?",
+   "answers": [
+    "Nicholas Barbon",
+    "Christopher Wren",
+    "Samuel Pepys",
+    "Robert Hooke"
+   ],
+   "correct": "Nicholas Barbon",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "After the fire, new rules also banned wood from the outside of buildings. Brick and stone were required instead.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Great_Fire_of_London",
+    "title": "Great Fire of London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Swedes call their public warning sirens \"Hesa Fredrik.\" What does the nickname say about Fredrik?",
+   "answers": [
+    "He is hoarse",
+    "He is angry",
+    "He is sleepless",
+    "He is frightened"
+   ],
+   "correct": "He is hoarse",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "\"Hoarse Fredrik\" refers to the sound of the sirens, which were first tested in 1931. They are tested four times a year, on a Monday at three in the afternoon.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Civil_defense_siren",
+    "title": "Civil defense siren"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before the 2009 earthquake in L'Aquila, Italy, technician Giampaolo Giuliani said a major quake was coming. On what did he base his claim?",
+   "answers": [
+    "Radon gas rising from the ground",
+    "Water levels falling in old wells",
+    "Toads leaving their breeding pond",
+    "Lights glowing above the mountains"
+   ],
+   "correct": "Radon gas rising from the ground",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Officials called him alarmist and made him take his findings off the internet. A leading Italian scientist later repeated that earthquakes cannot be predicted.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/2009_L%27Aquila_earthquake",
+    "title": "2009 L'Aquila earthquake"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Trapped by a wildfire in open grass, a person may burn a patch of ground and shelter on it. Which author described this \"escape fire\" in the 1827 novel \"The Prairie\"?",
+   "answers": [
+    "James Fenimore Cooper",
+    "Nathaniel Hawthorne",
+    "Washington Irving",
+    "Herman Melville"
+   ],
+   "correct": "James Fenimore Cooper",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The idea became well known only after 1949, when Montana firefighter Wagner Dodge came up with it on his own. He survived the Mann Gulch fire by using it.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Escape_fire",
+    "title": "Escape fire"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the early 1860s, British ports began hoisting cones to warn ships that a gale was expected. Who introduced the system?",
+   "answers": [
+    "Robert FitzRoy",
+    "Francis Beaufort",
+    "Samuel Plimsoll",
+    "James Glaisher"
+   ],
+   "correct": "Robert FitzRoy",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The warnings followed a storm in 1859 that wrecked the ship Royal Charter. In 1861 the first daily weather forecasts appeared in The Times.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Robert_FitzRoy",
+    "title": "Robert FitzRoy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "From 1884, Hong Kong fired a gun to warn of approaching typhoons. Residents were confused because the same gun also announced something else. What was it?",
+   "answers": [
+    "Mail arriving from London",
+    "Ships leaving quarantine",
+    "The opening of the market",
+    "The governor's birthday"
+   ],
+   "correct": "Mail arriving from London",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Firing the gun for the mail was stopped in 1886. As a storm warning, one shot meant strong gales were expected, and two shots meant hurricane-force winds were possible.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hong_Kong_tropical_cyclone_warning_signals",
+    "title": "Hong Kong tropical cyclone warning signals"
    },
    "ai_written": true
   }

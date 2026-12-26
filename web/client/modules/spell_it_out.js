@@ -21,6 +21,10 @@
 // press), voice (the words in VOICE), touch and a keyboard (ordinary buttons and fields). Nothing needs a quick press: in the
 // default "at your pace" mode nothing moves until a press. LEFT ALONE it shows the list of things kept, and waits on nobody.
 
+// INSIDE A TALKING BOARD (2026-12-25). Mike: "take this word and put it into the spell it out ... let me spell it to them, and let me get back to
+// my AAC board." board.js mounts this over itself with `ctx.spell = { text, done }`: it opens on that word, its last button says "Back to
+// the board", and `done()` is called instead of showing the list, which belongs to the panel of its own and is not read or written here.
+
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
 import { esc } from '../quiz_flow.js';
@@ -201,7 +205,13 @@ registerModule(
       say(part(spelling.at).say);
       arm();
     }
-    function close() { stopTimer(); spelling = null; render(); }
+    const nested = typeof ctx.spell?.done === 'function' ? ctx.spell : null;
+    const doneLabel = nested ? 'Back to the board' : 'Done';
+    function close() {
+      stopTimer();
+      if (nested) { try { nested.done(); } catch (err) { console.error(`${TYPE}: back`, err); } return; }
+      spelling = null; render();
+    }
 
     // ---- the list ----------------------------------------------------------------------------------------------------
     function keep(text, label) {
@@ -242,10 +252,10 @@ registerModule(
           : `<span class="sio-letter">${esc(p.show)}</span>${p.as ? `<span class="sio-as">${esc(p.as)}</span>` : ''}`}</div>`
         + `<p class="sio-count">${end ? `${esc(s.label || 'Done')}` : `${s.at + 1} of ${s.parts.length}`}</p>`
         + `<div class="sio-btns">${end
-          ? '<button type="button" data-act="again">Start over</button><button type="button" data-act="close">Done</button>'
+          ? '<button type="button" data-act="again">Start over</button><button type="button" data-act="close">' + doneLabel + '</button>'
           : '<button type="button" data-act="next">Next letter</button><button type="button" data-act="again">Say it again</button>'
             + `<button type="button" data-act="back"${s.at === 0 ? ' disabled' : ''}>Back a letter</button>`
-            + '<button type="button" data-act="close">Done</button>'}</div></div>`;
+            + `<button type="button" data-act="close">${doneLabel}</button>`}</div></div>`;
     }
     // A redraw replaces the buttons, and the walk lights a redrawn stop's place without pressing it (control_walk.js). With
     // one switch that would make every letter two presses. So when a stop was lit, the light is put back on the same
@@ -320,7 +330,7 @@ registerModule(
         };
         apply(state?.get?.() || {});
         state?.subscribe?.((s) => { apply(s || {}); render(); });
-        render();
+        if (nested && partsOf(nested.text).length) begin(nested.text); else render();
       },
       onResize() { /* the layout is all CSS */ },
       onHide() { hidden = true; stopTimer(); try { state?.flush?.(); } catch { /* nothing */ } },

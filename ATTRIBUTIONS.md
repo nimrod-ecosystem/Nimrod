@@ -167,6 +167,19 @@ credit.
 
 ---
 
+## Bible verses - Did you know
+
+`web/client/research/verses__douay-rheims.json`
+
+| | |
+|---|---|
+| **What** | 366 verses for the Bible verse of the day, each copied whole by `web/tools/verse_pack.py` |
+| **Source** | [The Holy Bible, Douay-Rheims, 1899 American Edition](https://ebible.org/details.php?id=engDRA), from eBible.org |
+| **Licence** | Public domain. **Changed:** nothing in the words; a psalm's reference also gives the number most Bibles use |
+| **Credit shown** | On each card ("From eBible.org (public domain)", under the verse's place and its Bible) |
+
+---
+
 ## Word meanings - Word Hands and Data info
 
 `web/client/meanings/*.json`
@@ -220,6 +233,23 @@ credit.
 | **Licence** | **Apache-2.0** (its `LICENSE` is beside it); bundles pako (MIT) and atob-lite (MIT) |
 | **Source** | npm `esptool-js` 0.7.1, its own `bundle.js`, unchanged; fetched 2026-12-04, integrity checked (README.txt) |
 | **Used by** | `add_device.html`, to put Nimrod's firmware on a new controller over its USB cable |
+
+---
+
+## The recipes the Recipe book comes with - based.cooking
+
+`web/client/recipes_starter.js`
+
+| | |
+|---|---|
+| **What** | Eleven easy recipes |
+| **Source** | [based.cooking](https://based.cooking), read at commit `a3eca801de59267d54e982a7f7a0e8e043a5532e` of its public repository (2026-10-19) |
+| **Author** | Martin Chrzanowski, Yaroslav Smirnov, Luke Smith, Joel Maxuel, Ryan Wilson, Ricky Linden, robert5800 and Elias Howell, each named on their recipe |
+| **Licence** | Public domain: its README says "This website and all its content is in the public domain", and its licence is the Unlicense. Credit is not asked for. **Changed:** plainer steps, amounts filled in where there were none, and the FDA's cooking temperatures; each recipe says what |
+| **Credit shown** | Under each recipe, with a link to its page |
+
+The food safety advice and temperatures (`web/client/recipe.js`) are from the U.S. Food and Drug Administration's
+[Safe Food Handling](https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling) page, a U.S. government work, in our words; read 2026-12-26.
 
 ---
 

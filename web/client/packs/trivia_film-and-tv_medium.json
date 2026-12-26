@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Film and TV trivia (medium)",
- "description": "50 medium questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "98 medium questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -244,7 +244,7 @@
    "correct": "Three",
    "difficulty": "medium",
    "category": "Film and TV",
-   "explain": "It won three: Best Picture, Best Director and Best Adapted Screenplay.",
+   "explain": "It won three: Best Picture, Best Director, and Best Adapted Screenplay.",
    "source": {
     "url": "https://www.britannica.com/topic/Casablanca-film-by-Curtiz",
     "title": "Casablanca"
@@ -335,7 +335,7 @@
    "correct": "Four",
    "difficulty": "medium",
    "category": "Film and TV",
-   "explain": "It won four Academy Awards: Best Picture, Best Director, Best Original Screenplay and Best International Feature.",
+   "explain": "It won four Academy Awards: Best Picture, Best Director, Best Original Screenplay, and Best International Feature.",
    "source": {
     "url": "https://www.britannica.com/topic/Parasite-2019-film",
     "title": "Parasite"
@@ -491,7 +491,7 @@
    "ai_written": true
   },
   {
-   "question": "At which festival did Spirited Away share the top prize in 2002, becoming the first animated feature to win it?",
+   "question": "At which festival did Spirited Away share the top prize in 2002?",
    "answers": [
     "Cannes Film Festival",
     "Venice Film Festival",
@@ -501,10 +501,10 @@
    "correct": "Berlin International Film Festival",
    "difficulty": "medium",
    "category": "Film and TV",
-   "explain": "Spirited Away was a co-recipient of the Golden Bear at the 2002 Berlin festival, the first animated feature to win the festival's highest prize.",
+   "explain": "Spirited Away shared the Golden Bear, the top prize at the 2002 Berlin festival, with Bloody Sunday.",
    "source": {
-    "url": "https://time.com/6081937/spirited-away-changed-animation-studio-ghibli/",
-    "title": "Spirited Away Changed Animation Forever. Here's How"
+    "url": "https://en.wikipedia.org/wiki/Golden_Bear",
+    "title": "Golden Bear"
    },
    "ai_written": true
   },
@@ -825,7 +825,7 @@
    "ai_written": true
   },
   {
-   "question": "In M*A*S*H, what is the number of the Mobile Army Surgical Hospital unit at the centre of the story?",
+   "question": "In M*A*S*H, what is the number of the Mobile Army Surgical Hospital unit at the center of the story?",
    "answers": [
     "8055th",
     "4077th",
@@ -931,6 +931,874 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Basil_Fawlty",
     "title": "Basil Fawlty"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On April Fools' Day 1957 the BBC program Panorama showed a family picking spaghetti from trees. In which country was this harvest said to be?",
+   "answers": [
+    "Italy",
+    "Switzerland",
+    "Austria",
+    "Portugal"
+   ],
+   "correct": "Switzerland",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The spoof was narrated by the respected broadcaster Richard Dimbleby. Hundreds of people rang the BBC the next day, some of them asking how to grow a spaghetti tree of their own.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Spaghetti-tree_hoax",
+    "title": "Wikipedia: Spaghetti-tree hoax"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Puerto Rican actress Rita Moreno won an Academy Award for playing Anita in which 1961 film musical?",
+   "answers": [
+    "Flower Drum Song",
+    "Bye Bye Birdie",
+    "The Music Man",
+    "West Side Story"
+   ],
+   "correct": "West Side Story",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "She later added a Grammy, a Tony, and an Emmy, which she won for appearing on The Muppet Show. That made her the first Latina to win all four awards.",
+   "source": {
+    "url": "https://www.womenshistory.org/education-resources/biographies/rita-moreno",
+    "title": "National Women's History Museum: Rita Moreno"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The original Star Trek series was made by a production company set up by which comedy star and her husband?",
+   "answers": [
+    "Lucille Ball",
+    "Carol Burnett",
+    "Mary Tyler Moore",
+    "Doris Day"
+   ],
+   "correct": "Lucille Ball",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Lucille Ball and Desi Arnaz created Desilu Productions in 1950. After their divorce he sold her his share, which made her the first woman to own a major studio.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.womenshistory.org/education-resources/biographies/lucille-ball",
+    "title": "National Women's History Museum: Lucille Ball"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Cannes Film Festival was planned in the 1930s as a rival to which older festival, whose prizes had been swayed by fascist pressure?",
+   "answers": [
+    "Berlin",
+    "Locarno",
+    "Venice",
+    "San Sebastián"
+   ],
+   "correct": "Venice",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "In 1938 the jury at Venice favored an American film, but the top prize went to a Nazi propaganda film and an Italian one. The French then set about making a festival free of such pressure.",
+   "source": {
+    "url": "https://www.festival-cannes.com/en/the-festival/the-history-of-the-festival/",
+    "title": "Festival de Cannes: The history of the Festival"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Metal was scarce during the Second World War, so for three years the Academy Award statuettes were made of what?",
+   "answers": [
+    "Carved wood",
+    "Painted plaster",
+    "Colored glass",
+    "Glazed pottery"
+   ],
+   "correct": "Painted plaster",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "After the war, winners were invited to swap their plaster figures for gold-plated metal ones.",
+   "source": {
+    "url": "https://www.oscars.org/oscars/statuette",
+    "title": "Academy of Motion Picture Arts and Sciences: The statuette"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1940 Hattie McDaniel became the first African American to win an Academy Award. For which film did she win?",
+   "answers": [
+    "Show Boat",
+    "Imitation of Life",
+    "Gone with the Wind",
+    "Jezebel"
+   ],
+   "correct": "Gone with the Wind",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "She won Best Supporting Actress for playing Mammy, the house servant of Scarlett O'Hara. She had also been one of the first Black women to perform on radio.",
+   "source": {
+    "url": "https://www.biography.com/actors/hattie-mcdaniel",
+    "title": "Biography.com: Hattie McDaniel"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before he was a martial arts star, the young Bruce Lee won a Hong Kong competition in which dance?",
+   "answers": [
+    "Cha-cha",
+    "Tango",
+    "Waltz",
+    "Foxtrot"
+   ],
+   "correct": "Cha-cha",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Lee studied dance as a youth. He had also appeared in roughly 20 films as a child actor.",
+   "source": {
+    "url": "https://www.biography.com/actors/bruce-lee",
+    "title": "Biography.com: Bruce Lee"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Four big names of silent cinema joined forces in 1919 to found the studio United Artists. Which of these was not one of the four?",
+   "answers": [
+    "Mary Pickford",
+    "Charlie Chaplin",
+    "Douglas Fairbanks",
+    "Buster Keaton"
+   ],
+   "correct": "Buster Keaton",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The fourth founder was the director D. W. Griffith. Keaton did work with the studio later, and Chaplin's The Gold Rush was one of its early successes.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.history.com/this-day-in-history/february-5/united-artists-created",
+    "title": "History.com: United Artists created"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Richard Hollingshead opened the first drive-in cinema in New Jersey in 1933. What is said to have given him the idea?",
+   "answers": [
+    "His dog was barred from cinemas",
+    "His town had no cinema building",
+    "His mother found cinema seats uncomfortable",
+    "His children talked through films"
+   ],
+   "correct": "His mother found cinema seats uncomfortable",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "He tried the idea out in his own driveway, with a projector on the hood of his car and a screen pinned to some trees.",
+   "source": {
+    "url": "https://www.history.com/this-day-in-history/first-drive-in-movie-theater-opens",
+    "title": "History.com: First drive-in movie theater opens"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which playwright, already a winner of the Nobel Prize in Literature, won an Academy Award for the 1938 film of his own play Pygmalion?",
+   "answers": [
+    "Eugene O'Neill",
+    "George Bernard Shaw",
+    "W. B. Yeats",
+    "Luigi Pirandello"
+   ],
+   "correct": "George Bernard Shaw",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Shaw's Nobel Prize was for 1925, and he shared the Oscar for the Pygmalion screenplay in 1939. He was the first person to win both, and the only one until Bob Dylan received the Nobel Prize in 2016.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/11th_Academy_Awards",
+    "title": "Wikipedia: 11th Academy Awards"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the early talking picture The Jazz Singer was shown in 1927, where did its recorded sound come from?",
+   "answers": [
+    "A strip along the film's edge",
+    "A reel of magnetic tape",
+    "A live radio broadcast",
+    "A separate record disc"
+   ],
+   "correct": "A separate record disc",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The system was called Vitaphone, and each reel of film had its own disc. It proved unreliable and was soon replaced by sound recorded along the edge of the film.",
+   "source": {
+    "url": "https://www.scienceandmediamuseum.org.uk/objects-and-stories/very-short-history-of-cinema",
+    "title": "National Science and Media Museum: A very short history of cinema"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "An early version of Kermit the Frog first appeared in the 1950s on which local American television show?",
+   "answers": [
+    "Sam and Friends",
+    "Sesame Street",
+    "The Muppet Show",
+    "Fraggle Rock"
+   ],
+   "correct": "Sam and Friends",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Jim Henson made the five-minute show while he was a student at the University of Maryland. Fellow student Jane Nebel helped him, and they later married.",
+   "source": {
+    "url": "https://www.biography.com/movies-tv/jim-henson",
+    "title": "Biography.com: Jim Henson"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Grace Kelly starred in three Alfred Hitchcock films in the 1950s. Which of these Hitchcock films was not one of them?",
+   "answers": [
+    "Rear Window",
+    "North by Northwest",
+    "Dial M for Murder",
+    "To Catch a Thief"
+   ],
+   "correct": "North by Northwest",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Kelly gave up acting at 26 to marry Prince Rainier of Monaco in 1956. She had turned down the chance to star with Marlon Brando in On the Waterfront, and made Rear Window.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Grace_Kelly",
+    "title": "Wikipedia: Grace Kelly"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Godzilla's Japanese name, Gojira, is a blend of the Japanese words for which two animals?",
+   "answers": [
+    "Lizard and bear",
+    "Dragon and shark",
+    "Crocodile and lion",
+    "Gorilla and whale"
+   ],
+   "correct": "Gorilla and whale",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "In the most widely accepted story, it was first the nickname of a sturdy employee of the Toho studio who was fond of whale meat.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Godzilla",
+    "title": "Wikipedia: Godzilla"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Dadasaheb Phalke made the pioneering Indian film Raja Harishchandra, shown in 1913, how did he fill the women's roles?",
+   "answers": [
+    "He used painted puppets",
+    "He gave them to men",
+    "He hired British actresses",
+    "He kept them off screen"
+   ],
+   "correct": "He gave them to men",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Phalke advertised for actresses, but could not find a suitable one who would stay. The queen was played by Anna Salunke, a man he had spotted working at a restaurant.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Raja_Harishchandra",
+    "title": "Wikipedia: Raja Harishchandra"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word paparazzi comes from the name of a news photographer in which Italian film?",
+   "answers": [
+    "La Dolce Vita",
+    "Cinema Paradiso",
+    "Bicycle Thieves",
+    "Il Postino"
+   ],
+   "correct": "La Dolce Vita",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The character Paparazzo appears in Federico Fellini's film of 1960. Fellini said the name suggested to him a buzzing, darting insect.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Paparazzi",
+    "title": "Wikipedia: Paparazzi"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The western The Good, the Bad and the Ugly is set in the American Civil War. In which country was it mainly filmed?",
+   "answers": [
+    "Mexico",
+    "Italy",
+    "Spain",
+    "Morocco"
+   ],
+   "correct": "Spain",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Much of it was shot in the Tabernas Desert in Almería. The great cemetery in the story was built specially for the film.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Good,_the_Bad_and_the_Ugly",
+    "title": "Wikipedia: The Good, the Bad and the Ugly"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Australian series Skippy the Bush Kangaroo, what souvenir shop item was used for close-ups of Skippy's paws picking things up?",
+   "answers": [
+    "Boomerangs",
+    "Glove puppets",
+    "Back scratchers",
+    "Bottle openers"
+   ],
+   "correct": "Bottle openers",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "They were kangaroo-paw bottle openers, of a kind sold in any souvenir shop. At least nine different kangaroos played Skippy, and a stuffed one was used for some shots from behind.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Skippy_the_Bush_Kangaroo",
+    "title": "Wikipedia: Skippy the Bush Kangaroo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the puppet series Thunderbirds, the Tracy brothers Scott, John, Virgil, Gordon, and Alan were named after real people. Who were they?",
+   "answers": [
+    "Racing drivers",
+    "Astronauts",
+    "Fighter pilots",
+    "Film stars"
+   ],
+   "correct": "Astronauts",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "They were named after members of America's Mercury Seven: Scott Carpenter, John Glenn, Virgil Grissom, Gordon Cooper, and Alan Shepard.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Thunderbirds_(TV_series)",
+    "title": "Wikipedia: Thunderbirds (TV series)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The American series Ugly Betty was a remake of a hit telenovela from which country?",
+   "answers": [
+    "Colombia",
+    "Mexico",
+    "Brazil",
+    "Argentina"
+   ],
+   "correct": "Colombia",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The original, Yo soy Betty, la fea, began in 1999 and is set mainly in Bogotá. Versions of it have been made in many countries.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Yo_soy_Betty,_la_fea",
+    "title": "Wikipedia: Yo soy Betty, la fea"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 1962 French film La Jetée, about time travel, inspired the Hollywood film 12 Monkeys. What is unusual about how it was made?",
+   "answers": [
+    "It is filmed in a mirror",
+    "It is acted by children",
+    "It is almost all still photographs",
+    "It is shown in reverse order"
+   ],
+   "correct": "It is almost all still photographs",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Chris Marker's film is 28 minutes long and in black and white. He called it a photo novel.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/La_Jet%C3%A9e",
+    "title": "Wikipedia: La Jetée"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is remarkable about Russian Ark, a 2002 film set inside the Winter Palace in St Petersburg?",
+   "answers": [
+    "It has no human actors",
+    "It was shot in one single take",
+    "It was filmed by candlelight",
+    "It has no sound at all"
+   ],
+   "correct": "It was shot in one single take",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The shot lasts 87 minutes. Three attempts had failed, and there was only enough battery power left for one more.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Russian_Ark",
+    "title": "Wikipedia: Russian Ark"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 2012 Saudi Arabian film Wadjda, what is the ten-year-old heroine determined to buy?",
+   "answers": [
+    "A camera",
+    "A piano",
+    "A horse",
+    "A bicycle"
+   ],
+   "correct": "A bicycle",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "It was the first feature film shot entirely in Saudi Arabia. The director, Haifaa al-Mansour, often had to work from the back of a van because she could not mix with the men of her crew in public.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wadjda",
+    "title": "Wikipedia: Wadjda"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did animator Nick Park choose Wensleydale as a favorite cheese of Wallace in the Wallace and Gromit films?",
+   "answers": [
+    "He grew up beside the dairy",
+    "The word was good to animate",
+    "The cheese makers paid him",
+    "It was easy to model in clay"
+   ],
+   "correct": "The word was good to animate",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "He thought the name would be interesting to lip sync. He did not know that the makers were in financial trouble, and the films gave their sales a boost.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wensleydale_cheese",
+    "title": "Wikipedia: Wensleydale cheese"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Academy Award statuette stands on a reel of film with five spokes. What do the five spokes stand for?",
+   "answers": [
+    "The first five winning films",
+    "The Academy's original branches",
+    "The five big Hollywood studios",
+    "The continents of the world"
+   ],
+   "correct": "The Academy's original branches",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The five branches were actors, directors, producers, technicians, and writers. The statuette was designed by Cedric Gibbons, the chief art director at MGM.",
+   "source": {
+    "url": "https://www.oscars.org/oscars/statuette",
+    "title": "The statuette, Academy of Motion Picture Arts and Sciences"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "UNESCO recognizes a 1906 drama about an outlaw gang, running more than an hour, as the first full-length feature film made anywhere. In which country was it made?",
+   "answers": [
+    "Australia",
+    "Italy",
+    "Mexico",
+    "The United States"
+   ],
+   "correct": "Australia",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The film was The Story of the Kelly Gang, directed by Charles Tait. Only fragments are known to survive, and they are kept in Canberra.",
+   "source": {
+    "url": "https://www.unesco.org/en/memory-world/story-kelly-gang-1906",
+    "title": "The Story of the Kelly Gang (1906), UNESCO Memory of the World"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Akira Kurosawa's film Ran, about an aging warlord in old Japan, is based on which Shakespeare play?",
+   "answers": [
+    "Hamlet",
+    "Othello",
+    "Richard III",
+    "King Lear"
+   ],
+   "correct": "King Lear",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Kurosawa turned to Shakespeare more than once. His earlier film Throne of Blood is based on Macbeth.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Akira_Kurosawa",
+    "title": "Akira Kurosawa, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Kurosawa's samurai film Yojimbo was the basis for which western?",
+   "answers": [
+    "The Magnificent Seven",
+    "Once Upon a Time in the West",
+    "A Fistful of Dollars",
+    "The Man Who Shot Liberty Valance"
+   ],
+   "correct": "A Fistful of Dollars",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Sergio Leone directed the western version. Another Kurosawa film, The Hidden Fortress, had an influence on Star Wars.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Akira_Kurosawa",
+    "title": "Akira Kurosawa, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What line of work was the Indian director Satyajit Ray in before he made his first film, Pather Panchali?",
+   "answers": [
+    "Advertising",
+    "Medicine",
+    "Banking",
+    "Railroads"
+   ],
+   "correct": "Advertising",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "He was a junior visualizer at a British advertising firm. He decided to become a filmmaker after seeing the Italian film Bicycle Thieves in London.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Satyajit_Ray",
+    "title": "Satyajit Ray, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did Federico Fellini give his 1963 film the title 8½?",
+   "answers": [
+    "It took that many months to shoot",
+    "It was his count of films directed",
+    "It was the hero's age in the story",
+    "It was the size of his favorite hat"
+   ],
+   "correct": "It was his count of films directed",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "By Fellini's own count, this was film number eight and a half. The working title had been La bella confusione, or The Beautiful Confusion.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/8%C2%BD",
+    "title": "8½, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1946 the French critic Nino Frank applied the term film noir to movies made in which place?",
+   "answers": [
+    "Paris",
+    "Berlin",
+    "Rome",
+    "Hollywood"
+   ],
+   "correct": "Hollywood",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The term is French for black film. The style owed much to directors who had moved to Hollywood from Germany.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Film_noir",
+    "title": "Film noir, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the silent comedy Steamboat Bill Jr., the whole front of a house falls on Buster Keaton. Why is he not hurt?",
+   "answers": [
+    "He leaps into a passing car",
+    "He is saved by a thick tree",
+    "An open window passes over him",
+    "He drops down into a cellar"
+   ],
+   "correct": "An open window passes over him",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Keaton had to stand on exactly the right spot for the opening to pass around him. His calm expression earned him the nickname The Great Stone Face.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Buster_Keaton",
+    "title": "Buster Keaton, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the New Zealand film Whale Rider, a Māori girl named Pai defies tradition. What does she work toward?",
+   "answers": [
+    "Captaining a fishing boat",
+    "Winning a swimming race",
+    "Leading her people",
+    "Becoming a tattoo artist"
+   ],
+   "correct": "Leading her people",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Keisha Castle-Hughes played Pai and became one of the youngest actors nominated for a leading role at the Academy Awards. The story comes from a novel by Witi Ihimaera.",
+   "source": {
+    "url": "https://www.nzonscreen.com/title/whale-rider-2002",
+    "title": "Whale Rider, NZ On Screen"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bruce Lee played the hero's helper in the 1960s American series The Green Hornet. Under what name was the series marketed in Hong Kong?",
+   "answers": [
+    "The Dragon Show",
+    "The Kato Show",
+    "The Masked Driver",
+    "The Little Dragon"
+   ],
+   "correct": "The Kato Show",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Kato was the name of Lee's character. The series ran for only one season, but it made him famous.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Bruce_Lee",
+    "title": "Bruce Lee, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which composer worked closely with Sergei Eisenstein on the film Alexander Nevsky, known for its battle on the ice?",
+   "answers": [
+    "Igor Stravinsky",
+    "Dmitri Shostakovich",
+    "Sergei Rachmaninoff",
+    "Sergei Prokofiev"
+   ],
+   "correct": "Sergei Prokofiev",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The film's most famous sequence shows the Russians fighting the Teutons on the ice. Eisenstein had worked in the theater before he turned to film.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Sergei_Eisenstein",
+    "title": "Sergei Eisenstein, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1930 film The Blue Angel, Marlene Dietrich plays a cabaret singer who brings about the downfall of a respected man. What is his job?",
+   "answers": [
+    "Judge",
+    "Banker",
+    "Schoolmaster",
+    "Clergyman"
+   ],
+   "correct": "Schoolmaster",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Josef von Sternberg directed the film, which was Dietrich's breakthrough. It also introduced her signature song, Falling in Love Again.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Marlene_Dietrich",
+    "title": "Marlene Dietrich, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the much-loved Mexican sitcom El Chavo del Ocho, where does the boy El Chavo like to hide?",
+   "answers": [
+    "In a laundry basket",
+    "In a barrel",
+    "In a phone booth",
+    "In a tree house"
+   ],
+   "correct": "In a barrel",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The barrel stands at the entrance to the neighborhood. The boy was played by a grown man, the show's creator Roberto Gómez Bolaños.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/El_Chavo_del_Ocho",
+    "title": "El Chavo del Ocho, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Scandinavian crime series The Bridge opens with a body lying exactly on the border between two countries. In the British and French remake, where is the body found?",
+   "answers": [
+    "On a cross-Channel ferry",
+    "On a beach in Normandy",
+    "On a high-speed train",
+    "In the Channel Tunnel"
+   ],
+   "correct": "In the Channel Tunnel",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The remake is called The Tunnel. The original is set around the Øresund Bridge, which links Malmö in Sweden with Copenhagen in Denmark.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Bridge_(2011_TV_series)",
+    "title": "The Bridge (2011 TV series), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Indian film Lagaan, set in 1893, poor villagers take on British officers in a high-stakes match. What sport do they play?",
+   "answers": [
+    "Polo",
+    "Field hockey",
+    "Cricket",
+    "Soccer"
+   ],
+   "correct": "Cricket",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The title means land tax. Aamir Khan starred in the film and produced it, and it was nominated for an Academy Award.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lagaan",
+    "title": "Lagaan, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For his film Fitzcarraldo, Werner Herzog had something enormous moved over a hill without special effects. What was it?",
+   "answers": [
+    "A steamship",
+    "A locomotive",
+    "A stone temple",
+    "A pipe organ"
+   ],
+   "correct": "A steamship",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The ship weighed 320 tons. The hardships of making the film are shown in a documentary called Burden of Dreams.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fitzcarraldo",
+    "title": "Fitzcarraldo, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did a court order every copy of the 1922 German vampire film Nosferatu to be destroyed?",
+   "answers": [
+    "It was judged too frightening",
+    "It broke the copyright of Dracula",
+    "It was made with stolen money",
+    "It insulted the Romanian king"
+   ],
+   "correct": "It broke the copyright of Dracula",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Bram Stoker's widow Florence sued, even though Count Dracula had been renamed Count Orlok. Several prints survived.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nosferatu",
+    "title": "Nosferatu, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the comedy The Gods Must Be Crazy, what falls from an airplane and causes trouble among a group of people in the Kalahari?",
+   "answers": [
+    "A pocket radio",
+    "A gold wristwatch",
+    "A leather suitcase",
+    "A glass soda bottle"
+   ],
+   "correct": "A glass soda bottle",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "It is a Coca-Cola bottle, thrown out by the pilot. The hero Xi sets off to throw it away at the edge of the world.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Gods_Must_Be_Crazy",
+    "title": "The Gods Must Be Crazy, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Foley artists add everyday sounds to films. Which sound do they make by squeezing cornstarch in a leather pouch?",
+   "answers": [
+    "Rain on a tin roof",
+    "Fire in a grate",
+    "Footsteps in snow",
+    "Waves on a beach"
+   ],
+   "correct": "Footsteps in snow",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The cornstarch crunches the way snow does. The craft is named after a sound effects artist, Jack Foley.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Foley_(sound_design)",
+    "title": "Foley (sound design), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Rome's great film studio Cinecittà was put to a very different use for several years from 1944. What was it?",
+   "answers": [
+    "A refugee camp",
+    "A car factory",
+    "A royal palace",
+    "A public zoo"
+   ],
+   "correct": "A refugee camp",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "About 3,000 displaced people are thought to have lived there. The studio had been founded in 1937 by Benito Mussolini, who saw cinema as a powerful weapon.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cinecitt%C3%A0",
+    "title": "Cinecittà, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Danish filmmakers drew up strict rules for a plain style of film called Dogme 95. Under the rules, who must not be named in the credits?",
+   "answers": [
+    "The leading actor",
+    "The director",
+    "The screenwriter",
+    "The composer"
+   ],
+   "correct": "The director",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The movement was founded by Lars von Trier and Thomas Vinterberg. Other rules said that the camera must be held by hand and that filming must be done on location.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dogme_95",
+    "title": "Dogme 95, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ousmane Sembène of Senegal was already a published writer. Why did he turn to making films?",
+   "answers": [
+    "To pay off his publishing debts",
+    "To get around a ban on his books",
+    "To follow his father's profession",
+    "To reach far more Africans"
+   ],
+   "correct": "To reach far more Africans",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "He felt that books would reach only an educated few, and he called films the people's night school. Before that he had worked on the docks in Marseille.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ousmane_Semb%C3%A8ne",
+    "title": "Ousmane Sembène, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Adventures of Prince Achmed, made in Germany in 1926, is thought to be the oldest surviving animated feature. What did Lotte Reiniger use for its characters?",
+   "answers": [
+    "Painted clay models",
+    "Carved wooden dolls",
+    "Cut-out silhouettes",
+    "Drawings in chalk"
+   ],
+   "correct": "Cut-out silhouettes",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Her figures were made of card and joined with wire, and some had as many as 50 pieces. The story comes from One Thousand and One Nights.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lotte_Reiniger",
+    "title": "Lotte Reiniger, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the film Black Panther, the people of the imaginary country Wakanda speak which real African language?",
+   "answers": [
+    "Xhosa",
+    "Swahili",
+    "Amharic",
+    "Yoruba"
+   ],
+   "correct": "Xhosa",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The actor John Kani taught the language to Chadwick Boseman. The rival Jabari tribe was given a version of Igbo, from Nigeria, to set it apart.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Black_Panther_(film)",
+    "title": "Black Panther (film), Wikipedia"
    },
    "ai_written": true
   }

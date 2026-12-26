@@ -80,7 +80,7 @@
   },
   {
    "kind": "fact",
-   "text": "Octopus blood loses its blue colour and turns clear if it runs low on oxygen, for example when the animal dies.",
+   "text": "Octopus blood loses its blue color and turns clear if it runs low on oxygen, for example when the animal dies.",
    "topic": "animals",
    "note": "",
    "sources": [
@@ -191,7 +191,7 @@
   },
   {
    "kind": "fact",
-   "text": "Wombat poop gets its cube shape inside the intestines, not at the exit. The intestine is about 10 metres long, roughly ten times the length of the wombat.",
+   "text": "Wombat poop gets its cube shape inside the intestines, not at the exit. The intestine is about 10 meters long, roughly ten times the length of the wombat.",
    "topic": "animals",
    "note": "",
    "sources": [
@@ -270,14 +270,19 @@
   },
   {
    "kind": "fact",
-   "text": "After coming back from space, the tardigrades were back to full vigor within about 30 minutes of getting water.",
+   "text": "In 2007, dried-out tardigrades spent 10 days in the vacuum of space. Most of those shielded from the sun's ultraviolet light came back to life once they were given water.",
    "topic": "animals",
-   "note": "",
+   "note": "Far fewer survived when they faced both the vacuum and the sun's ultraviolet light.",
    "sources": [
     {
-     "url": "https://www.space.com/the-universe/new-tardigrade-species-reveals-clues-to-surviving-lethal-space-radiation",
-     "title": "Teeny tardigrades can survive space and lethal radiation. Scientists may finally know how",
-     "publisher": "Space.com"
+     "url": "https://www.nationalgeographic.com/science/article/tardigrades-become-first-animals-to-survive-vacuum-of-space",
+     "title": "Tardigrades become first animals to survive vacuum of space",
+     "publisher": "National Geographic"
+    },
+    {
+     "url": "https://scientificamerican.com/article/first-animal-that-can-survive-in-space",
+     "title": "Space Suits Them: First Animal That Can Survive in Orbit",
+     "publisher": "Scientific American"
     }
    ],
    "status": "verified",
@@ -295,11 +300,11 @@
     "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
    },
    "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://www.space.com/the-universe/new-tardigrade-species-reveals-clues-to-surviving-lethal-space-radiation",
-    "problem": "",
-    "fix": ""
+    "by": "Claude Code",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalgeographic.com/science/article/tardigrades-become-first-animals-to-survive-vacuum-of-space",
+    "problem": "The cited page does say this, but it reads as if every animal fully recovered, when most of those exposed to the sun's ultraviolet light died.",
+    "fix": "mended"
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
@@ -307,14 +312,24 @@
   },
   {
    "kind": "fact",
-   "text": "A tardigrade can survive being frozen to -272 °C. It can also survive about 500 times the X-ray dose that would kill a human.",
+   "text": "Some tardigrades can survive being frozen to -272 °C. Some can also survive, at least for a few days, hundreds of times the radiation dose that would kill a human.",
    "topic": "animals",
-   "note": "These tolerances apply to tardigrades in their dried-out, dormant state.",
+   "note": "They survive the extreme cold in their dried-out, dormant state, but they resist radiation about as well when they are wet and active.",
    "sources": [
     {
-     "url": "https://www.sciencenews.org/article/tardigrades-space-travel-survival-humans",
-     "title": "What makes tardigrades so tough?",
-     "publisher": "Science News"
+     "url": "https://en.wikipedia.org/wiki/Environmental_tolerance_in_tardigrades",
+     "title": "Environmental tolerance in tardigrades",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5492148",
+     "title": "DNA Protection Protein, a Novel Mechanism of Radiation Tolerance: Lessons from Tardigrades",
+     "publisher": "Life (PubMed Central)"
+    },
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6770827",
+     "title": "Radiation Tolerance in Tardigrades: Current Knowledge and Potential Applications in Medicine",
+     "publisher": "Cancers (PubMed Central)"
     }
    ],
    "status": "verified",
@@ -332,11 +347,11 @@
     "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
    },
    "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://www.sciencenews.org/article/tardigrades-space-travel-survival-humans",
-    "problem": "",
-    "fix": ""
+    "by": "Claude Code",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6770827",
+    "problem": "The note is wrong for radiation, which wet and dried tardigrades resist about equally, and the exact 500 could not be checked because the cited page would not open, while measured doses support 'hundreds of times'.",
+    "fix": "mended"
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
@@ -381,7 +396,7 @@
   },
   {
    "kind": "fact",
-   "text": "Flamingos get their pink color from their food. Many plants make natural red, yellow or orange pigments called carotenoids, which also make carrots orange.",
+   "text": "Flamingos get their pink color from their food. Many plants make natural red, yellow, or orange pigments called carotenoids, which also make carrots orange.",
    "topic": "animals",
    "note": "",
    "sources": [
@@ -462,7 +477,7 @@
    "kind": "fact",
    "text": "A group of flamingos is called a flamboyance.",
    "topic": "animals",
-   "note": "The National Zoo also lists stand, colony and pat as collective nouns for flamingos.",
+   "note": "The National Zoo also lists stand, colony, and pat as collective nouns for flamingos.",
    "sources": [
     {
      "url": "https://nationalzoo.si.edu/animals/news/why-are-flamingos-pink-and-other-flamingo-facts",
@@ -488,6 +503,1504 @@
     "by": "claude-sonnet-5-5",
     "on": "2026-11-06",
     "source_url": "https://nationalzoo.si.edu/animals/news/why-are-flamingos-pink-and-other-flamingo-facts",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The British Museum once glued a desert snail to a card, thinking it was dead. Four years later, in 1850, somebody noticed it was alive. After a warm bath it crawled up the side of the basin, and it lived for two more years.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Eremina_desertorum",
+     "title": "Eremina desertorum",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "snails",
+    "museums",
+    "survival"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__101",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Eremina_desertorum",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1850",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Cheetahs cannot roar like lions. The sound they make most often is a chirp, and they also purr like a house cat.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://nationalzoo.si.edu/animals/cheetah",
+     "title": "Cheetah",
+     "publisher": "Smithsonian's National Zoo"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cheetahs",
+    "sounds",
+    "cats"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__102",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalzoo.si.edu/node/6886",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A coconut crab starts life in the sea, but as an adult it would drown there. It breathes air with a special organ that is something between a gill and a lung.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Coconut_crab",
+     "title": "Coconut crab",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "crabs",
+    "islands",
+    "breathing"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__103",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Coconut_crab",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Nesting chinstrap penguins nod off more than 10,000 times a day, for about four seconds at a time. All those tiny naps add up to around 11 hours of sleep for each half of the brain.",
+   "topic": "animals",
+   "note": "The two halves of a penguin's brain can sleep separately or together.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Chinstrap_penguin",
+     "title": "Chinstrap penguin",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "penguins",
+    "sleep",
+    "Antarctica"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__104",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.mpg.de/21169426/penguins-nesting-in-a-dangerous-environment-obtain-large-quantities-of-sleep-via-seconds-long-microsleeps",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A king penguin at Edinburgh Zoo in Scotland holds the rank of major general in Norway. Sir Nils Olav is the mascot of the Norwegian King's Guard, and he was promoted to that rank in 2023.",
+   "topic": "animals",
+   "note": "The name and rank have passed through three penguins since 1972; the 2023 promotion went to Nils Olav III.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nils_Olav",
+     "title": "Nils Olav",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "penguins",
+    "Norway",
+    "Scotland"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__105",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Nils_Olav",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2023-08-21",
+    "precision": "day",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Sea otters have pockets. A flap of loose skin under each front leg holds the food they collect on a dive, so their paws stay free to hunt for more.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.montereybayaquarium.org/animals/animals-a-to-z/sea-otter",
+     "title": "Sea otter",
+     "publisher": "Monterey Bay Aquarium"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "otters",
+    "pockets",
+    "ocean"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__106",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.ifaw.org/animals/sea-otters",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Researchers trained pigeons to tell paintings by Picasso from paintings by Monet. The birds could even sort pictures by the two artists that they had never seen before.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pigeon_intelligence",
+     "title": "Pigeon intelligence",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "pigeons",
+    "art",
+    "experiments"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__107",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1334394/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1995",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1948 the state of Idaho moved 76 beavers into the wilderness by dropping them from a plane. They floated down in wooden boxes under parachutes left over from World War II, and all but one survived.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Beaver_drop",
+     "title": "Beaver drop",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "beavers",
+    "Idaho",
+    "parachutes"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__108",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.boisestatepublicradio.org/environment/2015-01-14/parachuting-beavers-into-idahos-wilderness-yes-it-really-happened",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1948",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Horseshoe crabs are not crabs at all. They are more closely related to spiders and scorpions, and their kind was around more than 200 million years before the dinosaurs.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://oceanservice.noaa.gov/facts/horseshoe-crab.html",
+     "title": "Are horseshoe crabs really crabs?",
+     "publisher": "NOAA National Ocean Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sea life",
+    "spiders",
+    "living fossils"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__109",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalzoo.si.edu/node/16576",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "One kind of tiny fish lives naturally in only one place on Earth, a flooded cavern in the Nevada desert called Devils Hole. Big earthquakes as far away as Japan and Chile can make the water there slosh like a bathtub.",
+   "topic": "animals",
+   "note": "The fish is the Devils Hole pupfish.",
+   "sources": [
+    {
+     "url": "https://www.nps.gov/deva/learn/nature/devils-hole.htm",
+     "title": "Devils Hole",
+     "publisher": "U.S. National Park Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "fish",
+    "deserts",
+    "earthquakes"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__110",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nps.gov/deva/learn/nature/devils-hole.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Old stone harpoon tips found in bowhead whales helped show that the animals live well over 100 years. Newer studies suggest that some may pass 200.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.fisheries.noaa.gov/species/bowhead-whale",
+     "title": "Bowhead Whale",
+     "publisher": "NOAA Fisheries"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "whales",
+    "lifespan",
+    "Arctic"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__111",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.gi.alaska.edu/alaska-science-forum/bowhead-whales-may-be-worlds-oldest-mammals",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A rat named Magawa won a gold medal for sniffing out landmines in Cambodia. He could search an area the size of a tennis court in 30 minutes, a job that could take a person with a metal detector up to four days.",
+   "topic": "animals",
+   "note": "The medal was the PDSA Gold Medal, a British award for animals.",
+   "sources": [
+    {
+     "url": "https://www.pdsa.org.uk/what-we-do/animal-awards-programme/pdsa-gold-medal/magawa",
+     "title": "Magawa",
+     "publisher": "PDSA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "rats",
+    "Cambodia",
+    "medals"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__112",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.pdsa.org.uk/what-we-do/animal-awards-programme/pdsa-gold-medal/magawa",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2020",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A kiwi has its nostrils near the tip of its long beak, which no other bird does. It pushes the beak into the soil and leaves and sniffs out its dinner in the dark.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://nationalzoo.si.edu/animals/north-island-brown-kiwi",
+     "title": "North Island brown kiwi",
+     "publisher": "Smithsonian's National Zoo"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "birds",
+    "New Zealand",
+    "smell"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__113",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://savethekiwi.nz/about-kiwi/kiwi-facts/an-unusual-beak/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The binturong, a furry tree climber from Asia, smells like buttered popcorn. Its urine contains the same chemical that gives popcorn its aroma.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://nationalzoo.si.edu/animals/binturong",
+     "title": "Binturong",
+     "publisher": "Smithsonian's National Zoo"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "mammals",
+    "smells",
+    "popcorn"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__114",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://today.duke.edu/2016/04/popcornscentedbinturong",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Baby burrowing owls scare off predators by sounding like a rattlesnake. They live in underground nests, often in burrows that prairie dogs or other animals dug and left behind.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://nationalzoo.si.edu/animals/burrowing-owl",
+     "title": "Burrowing owl",
+     "publisher": "Smithsonian's National Zoo"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "owls",
+    "snakes",
+    "mimicry"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__115",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://nationalzoo.si.edu/animals/burrowing-owl",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A huddle of emperor penguins creeps along as the birds take turns in the warm middle. In a two-day blizzard the whole crowd can drift as much as 200 meters downwind.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.antarctica.gov.au/about-antarctica/animals/penguins/emperor-penguin/",
+     "title": "Emperor penguins",
+     "publisher": "Australian Antarctic Program"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "penguins",
+    "Antarctica",
+    "weather"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__116",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.antarctica.gov.au/about-antarctica/animals/penguins/emperor-penguin/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Dung beetles can steer by the Milky Way. Scientists tested them inside a planetarium and found that the glowing band of stars alone was enough to keep them rolling in a straight line.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.bbc.com/news/science-environment-21150721",
+     "title": "Dung beetles guided by Milky Way",
+     "publisher": "BBC News"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "beetles",
+    "stars",
+    "navigation"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__117",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalgeographic.com/animals/article/dung-beetles-milky-way-navigation",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2013",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The electric eel is not a true eel. It is closer kin to catfish and carp, and it has to come up to the surface to breathe air, even though it is a fish.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://nationalzoo.si.edu/animals/electric-eel",
+     "title": "Electric eel",
+     "publisher": "Smithsonian's National Zoo"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "fish",
+    "electricity",
+    "breathing"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__118",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://nationalzoo.si.edu/node/10093",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The hellbender, a giant salamander from North America, has lungs that barely work. It takes in up to 95 percent of its oxygen through its loose, wrinkled skin.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://nationalzoo.si.edu/animals/hellbender",
+     "title": "Hellbender",
+     "publisher": "Smithsonian's National Zoo"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "salamanders",
+    "breathing",
+    "rivers"
+   ],
+   "difficulty": "hard",
+   "id": "facts__animals__119",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://encyclopedia.com/science/encyclopedias-almanacs-transcripts-and-maps/asiatic-giant-salamanders-and-hellbenders-cryptobranchidae",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A two-toed sloth takes about a month to digest its food. It climbs down to the foot of its tree to go to the bathroom only about once a week.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://nationalzoo.si.edu/animals/two-toed-sloth",
+     "title": "Two-toed sloth",
+     "publisher": "Smithsonian's National Zoo"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sloths",
+    "digestion",
+    "rainforest"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__120",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://nationalzoo.si.edu/node/6968",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Bumblebees seem to play. In a London experiment, bees went out of their way to roll little wooden balls again and again with no food as a reward, and one of them did it 117 times.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.qmul.ac.uk/news/latest-news/2022/se/first-ever-study-shows-bumble-bees-play.html",
+     "title": "First-ever study shows bumble bees 'play'",
+     "publisher": "Queen Mary University of London"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "bees",
+    "play",
+    "insects"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__121",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalgeographic.com/animals/article/bees-can-play-study-shows-bumblebees-insect-intelligence",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2022",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Scientists at the University of Cambridge taught eight sheep to pick out photographs of Barack Obama and Emma Watson. Shown a famous face beside a stranger's, the sheep chose the celebrity about eight times out of ten.",
+   "topic": "animals",
+   "note": "The four celebrities were Fiona Bruce, Jake Gyllenhaal, Barack Obama, and Emma Watson. The sheep were trained with these photographs first.",
+   "sources": [
+    {
+     "url": "https://www.cam.ac.uk/research/news/sheep-are-able-to-recognise-human-faces-from-photographs",
+     "title": "Sheep are able to recognise human faces from photographs",
+     "publisher": "University of Cambridge"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sheep",
+    "faces",
+    "memory"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__122",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.cam.ac.uk/research/news/sheep-are-able-to-recognise-human-faces-from-photographs",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2017",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Researchers in Israel taught six goldfish to drive. Each fish steered a water tank on wheels across a room by swimming toward the side it wanted to go, and it got a snack when it reached a pink target.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nbcnews.com/news/world/israeli-scientists-teach-goldfish-drive-robotic-car-land-rcna11734",
+     "title": "Israeli scientists teach goldfish to drive a robotic car on land",
+     "publisher": "NBC News"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "goldfish",
+    "driving",
+    "experiment"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__123",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://gizmodo.com/not-to-alarm-anyone-but-scientists-taught-goldfish-to-1848302575",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2022",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Wild African elephants seem to call one another by name. When researchers in Kenya played back recorded rumbles, elephants reacted strongly to the calls that had been meant for them and took less interest in calls meant for others.",
+   "topic": "animals",
+   "note": "The researchers say much more data is needed to pick out the names inside the calls.",
+   "sources": [
+    {
+     "url": "https://warnercnr.source.colostate.edu/elephants-have-names-like-people",
+     "title": "Elephants have names for each other like people do, new study shows",
+     "publisher": "Colorado State University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "elephants",
+    "names",
+    "kenya"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__124",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://warnercnr.source.colostate.edu/elephants-have-names-like-people",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2024",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A red kangaroo walks on five legs. When it moves slowly to graze, it pushes off the ground with its tail, which gives as much forward push as its front and back legs put together.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.unsw.edu.au/newsroom/news/2014/07/kangaroos-use-tail-as-fifth-leg",
+     "title": "Kangaroos use tail as fifth leg",
+     "publisher": "UNSW Sydney"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "kangaroos",
+    "australia",
+    "walking"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__125",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.unsw.edu.au/newsroom/news/2014/07/kangaroos-use-tail-as-fifth-leg",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Spiders can take to the air with the help of electricity. In laboratory tests by the University of Bristol in England, airborne spiders rose when an electric field like the one in the atmosphere was switched on, and sank when it was switched off.",
+   "topic": "animals",
+   "note": "Wind also helps spiders travel this way, which is called ballooning.",
+   "sources": [
+    {
+     "url": "https://www.bristol.ac.uk/news/2018/july/spiders-electric-fields-.html",
+     "title": "Spiders go ballooning on electric fields",
+     "publisher": "University of Bristol"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "spiders",
+    "electricity",
+    "flight"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__126",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.bristol.ac.uk/news/2018/july/spiders-electric-fields-.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2018",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A moth can remember things it learned as a caterpillar. Caterpillars that were trained to avoid a certain smell shortly before they changed still avoided it after they came out as moths.",
+   "topic": "animals",
+   "note": "Caterpillars trained at a younger age did not remember as adults.",
+   "sources": [
+    {
+     "url": "https://www.eurekalert.org/news-releases/642170",
+     "title": "Can moths or butterflies remember what they learned as caterpillars?",
+     "publisher": "EurekAlert!"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "moths",
+    "caterpillars",
+    "memory"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__127",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2248710",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2008",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The camel family began in North America, not in the deserts of Africa or Asia. Around 3.4 million years ago, a giant camel even lived in what is now Canada's High Arctic, where winter darkness lasted about half the year.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nationalgeographic.com/science/article/the-giant-camels-of-the-prehistoric-high-arctic",
+     "title": "The Giant Camels of the Prehistoric High Arctic",
+     "publisher": "National Geographic"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "camels",
+    "arctic",
+    "fossils"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__128",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3615376",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-3400000",
+    "precision": "millennium",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The tuatara, a reptile from New Zealand, looks like a lizard but is not one. In very cold weather it may take just one breath an hour, and its eggs can need 16 months to hatch.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.aucklandzoo.co.nz/animals/tuatara",
+     "title": "Tuatara",
+     "publisher": "Auckland Zoo"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "tuatara",
+    "reptiles",
+    "new zealand"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__129",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://aucklandzoo.co.nz/animals/tuatara",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The hoatzin, a South American bird, digests leaves much the way a cow does and smells like fresh cow manure. Its chicks have working claws on their wings, which they use to climb through the branches before they can fly.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.gi.alaska.edu/alaska-science-forum/peculiarities-airborne-leafeater",
+     "title": "Peculiarities of an Airborne Leafeater",
+     "publisher": "Geophysical Institute, University of Alaska Fairbanks"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "hoatzin",
+    "birds",
+    "south america"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__130",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.discoverwildlife.com/animal-facts/birds/hoatzin-guide",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Cats cannot taste sweetness the way people do, because one of the genes needed for it is broken. Lions and tigers have the same broken gene.",
+   "topic": "animals",
+   "note": "One of the researchers says a few cats may possibly notice very strong sugar.",
+   "sources": [
+    {
+     "url": "https://www.scientificamerican.com/article/strange-but-true-cats-cannot-taste-sweets/",
+     "title": "Strange but True: Cats Cannot Taste Sweets",
+     "publisher": "Scientific American"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cats",
+    "taste",
+    "genes"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__131",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.scientificamerican.com/article/strange-but-true-cats-cannot-taste-sweets/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Beavers have orange teeth because there is iron in the enamel. The iron makes the teeth stronger and helps them stand up to acid.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.mcgill.ca/oss/article/did-you-know/beavers-have-metal-teeth",
+     "title": "Beavers Have Metal Teeth",
+     "publisher": "McGill University Office for Science and Society"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "beavers",
+    "teeth",
+    "iron"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__132",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.mcgill.ca/oss/article/did-you-know/beavers-have-metal-teeth",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A garden snail named Jeremy had a shell that coiled to the left, a one in a million rarity, so in 2016 a British scientist went on the radio to find him a mate. Two other lefties turned up, but at first they preferred each other.",
+   "topic": "animals",
+   "note": "Jeremy did become a parent shortly before dying in 2017, and all the babies had ordinary right-coiling shells.",
+   "sources": [
+    {
+     "url": "https://www.nottingham.ac.uk/news/pressreleases/2017/october/rip-jeremy-the-lefty-garden-snail.aspx",
+     "title": "RIP Jeremy the lefty garden snail",
+     "publisher": "University of Nottingham"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "snails",
+    "rarity",
+    "radio"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nottingham.ac.uk/news/pressreleases/2017/october/rip-jeremy-the-lefty-garden-snail.aspx",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2016-10",
+    "precision": "month"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Some wild parrots in Venezuela get their names from their parents. Each green-rumped parrotlet has its own call that works like a name, and when scientists swapped eggs between nests, the chicks learned their calls from the foster parents.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://news.cornell.edu/stories/July11/ParrotNaming.html",
+     "title": "Parrots learn their 'names' from their parents, study shows",
+     "publisher": "Cornell Chronicle"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "parrots",
+    "names",
+    "venezuela"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://news.cornell.edu/stories/July11/ParrotNaming.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2011",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1971 a ferret named Felicia helped clean the pipes of a giant particle accelerator near Chicago. She ran through 300 feet of pipe with a string on her collar, and workers then used the string to pull a cleaning swab through the pipe.",
+   "topic": "animals",
+   "note": "The laboratory is now called Fermilab. A device that its engineer called a magnetic ferret later took over the job.",
+   "sources": [
+    {
+     "url": "https://mag.uchicago.edu/science-medicine/fuzzy-concept",
+     "title": "A fuzzy concept",
+     "publisher": "University of Chicago Magazine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ferrets",
+    "physics",
+    "jobs"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__135",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://mag.uchicago.edu/science-medicine/fuzzy-concept",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1971",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Matabele ants in Africa nurse their injured nestmates. They can tell when a wound is infected, and they treat it with antibiotics made in their own bodies, which cuts deaths among the infected ants by about 90 percent.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.biozentrum.uni-wuerzburg.de/en/news/archive/news-single/news/ants-recognise-infected-wounds-and-treat-them/",
+     "title": "Ants Recognise Infected Wounds and Treat Them",
+     "publisher": "University of Würzburg"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ants",
+    "medicine",
+    "africa"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__136",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.biozentrum.uni-wuerzburg.de/en/news/archive/news-single/news/ants-recognise-infected-wounds-and-treat-them/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Sperm whales nap standing up. They float upright and motionless with their heads near the surface, and tagged whales spent only about 7 percent of their time resting in that position.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://news.st-andrews.ac.uk/archive/drifting-off-to-sleep/",
+     "title": "Drifting off to sleep",
+     "publisher": "University of St Andrews"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "whales",
+    "sleep",
+    "ocean"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__137",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://news.st-andrews.ac.uk/archive/drifting-off-to-sleep/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A platypus closes its eyes, ears, and nose when it dives, and hunts by sensing the electric signals of its prey. When scientists in Britain first examined a preserved one in 1799, they suspected a fake sewn together from several animals.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Platypus",
+     "title": "Platypus",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "platypus",
+    "australia",
+    "electricity"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__138",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.discovermagazine.com/when-scientists-believed-the-adorable-platypus-was-a-hoax-45324",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1799",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The common shrew shrinks its own head for the winter. The height of its skull drops by about 15 percent in the cold months, then partly grows back in spring.",
+   "topic": "animals",
+   "note": "Researchers think a smaller body helps the shrew save energy when food is scarce.",
+   "sources": [
+    {
+     "url": "https://www.mpg.de/11667328/shrews-shrink-in-winter-and-regrow-in-spring",
+     "title": "Shrews shrink in winter and regrow in spring",
+     "publisher": "Max Planck Society"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "shrews",
+    "winter",
+    "bones"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__139",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.mpg.de/11667328/shrews-shrink-in-winter-and-regrow-in-spring",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Painted lady butterflies make a 9,000-mile round trip between tropical Africa and the Arctic Circle, but no single butterfly does the whole journey. It works like a relay race that can take six generations to finish.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://york.ac.uk/news-and-events/features/painted-lady-migration",
+     "title": "Painted Lady migration secrets unveiled",
+     "publisher": "University of York"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "butterflies",
+    "migration",
+    "africa"
+   ],
+   "difficulty": "medium",
+   "id": "facts__animals__140",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.scientificamerican.com/blog/lab-rat/butterfly-watch-multi-generational-migrations/",
     "problem": "",
     "fix": ""
    },

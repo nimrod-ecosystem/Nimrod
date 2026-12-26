@@ -1,4 +1,4 @@
-// nature_sounds.js — RAIN, WIND, WAVES, A FIRE, CRICKETS AND A FAN, WORKED OUT AS NUMBERS (2026-12-24, row 2.771).
+// nature_sounds.js — RAIN, WIND, WAVES, A FIRE, CRICKETS, A FAN AND BIRDS, WORKED OUT AS NUMBERS (2026-12-24, row 2.771).
 //
 // Each sound is made here from noise and a few sines, so there is no recording, no licence and nothing to download. It is
 // a file of its own because a scene, a story or a game may want rain too: `renderSound('rain')` gives samples, and
@@ -26,7 +26,52 @@ export const SOUNDS = Object.freeze({
   fire: { label: 'Fire', words: 'a fire', seconds: 13, rms: 0.07 },
   crickets: { label: 'Crickets', words: 'crickets', seconds: 9, rms: 0.03 },
   fan: { label: 'Fan', words: 'a fan', seconds: 7, rms: 0.11 },
+  birds: { label: 'Birds', words: 'birds', seconds: 17, rms: 0.03 },      // last: a sound's seed is its place in this list
 });
+
+// ---- ready mixes, and what goes with the weather (row 2.808) ---------------------------------------------------------------
+// Each sound 0 to 3. Here and not in the panel, so a game or a scene can use them without loading it.
+export const LEVEL_GAIN = Object.freeze([0, 0.3, 0.6, 1]);   // a best guess at even steps to the ear
+export const MIXES = Object.freeze({
+  storm: { label: 'Storm', mix: { rain: 3, wind: 2 } },
+  beach: { label: 'Beach', mix: { waves: 3, wind: 1 } },
+  cozy: { label: 'Rain and a fire', mix: { rain: 2, fire: 3 } },
+  camp: { label: 'Campfire', mix: { fire: 3, crickets: 2, wind: 1 } },
+  woods: { label: 'Woods', mix: { birds: 3, wind: 1 } },
+  night: { label: 'Summer night', mix: { crickets: 2, wind: 1 } },
+  fan: { label: 'Just a fan', mix: { fan: 3 } },
+});
+/**
+ * The mix that sounds like the weather outside, from what the Weather panel says (`weather/now`: a WMO `code`, `isDay`,
+ * `windKmh`, `tempC`), or null when it does not say. Rain is as loud as its code says; wind from about where leaves move
+ * (12 km/h), where branches do (29) and where walking is hard (50), the Beaufort scale's 3, 5 and 7. Snow makes no sound, so
+ * it is the wind and a fire. A dry night above 12 C has crickets (they stop in the cold; a best guess at where), a dry day
+ * above freezing has birds. Never silent: a still winter day is a quiet wind. PURE.
+ */
+export function mixForWeather(w) {
+  const code = w?.code == null ? NaN : Number(w.code);
+  if (!Number.isFinite(code)) return null;
+  const kmh = Number(w.windKmh) || 0, mix = {};
+  const wind = kmh >= 50 ? 3 : kmh >= 29 ? 2 : kmh >= 12 ? 1 : 0;
+  if (wind) mix.wind = wind;
+  if (code >= 95) { mix.rain = 3; mix.wind = Math.max(2, wind); }                                    // thunder
+  else if ([71, 73, 75, 77, 85, 86].includes(code)) { mix.wind = Math.max(1, wind); mix.fire = 1; }  // snow
+  else if ([65, 67, 82].includes(code)) mix.rain = 3;
+  else if ([55, 57, 63, 66, 81].includes(code)) mix.rain = 2;
+  else if (code >= 51) mix.rain = 1;
+  else if (w.isDay === false || w.isDay === 0) { if (Number(w.tempC) >= 12) mix.crickets = 2; }
+  else if (!(Number(w.tempC) < 0)) mix.birds = 2;
+  if (!Object.keys(mix).length) mix.wind = 1;
+  return mix;
+}
+/** Which picture goes with a mix: the one place where every sound in it could be. A window, for a mix that is nowhere else. PURE. */
+export function sceneFor(mix = {}) {
+  const has = (k) => mix[k] > 0;
+  if (has('fan')) return 'window';
+  if (has('waves')) return has('fire') || has('crickets') ? 'window' : 'beach';
+  if (has('fire')) return has('rain') ? 'window' : 'camp';
+  return has('birds') || has('crickets') ? 'woods' : 'window';
+}
 
 function randomFrom(seed) {
   let a = seed >>> 0;
@@ -147,6 +192,25 @@ const RECIPES = {
 };
 
 const made = new Map();
+/** A few birds, not always the same one, with quiet between them: each song is some short notes that slide. */
+RECIPES.birds = (n, m, rate, rand) => {
+  const out = new Float32Array(m);
+  // [first note, how far it slides, how long, how many, apart, how loud]: a thrush, a tit and one far off.
+  const songs = [[2600, 700, 0.11, 5, 0.17, 0.9], [4300, -900, 0.07, 7, 0.11, 0.6], [3200, 250, 0.2, 3, 0.3, 0.3]];
+  for (let c = 0; c < 11; c++) {
+    const [hz, slide, secs, times, apart, loud] = songs[Math.floor(rand() * songs.length)];
+    const from = ((c + 0.15 + rand() * 0.6) / 11) * n, shift = 0.92 + rand() * 0.16;
+    for (let k = 0; k < times; k++) {
+      const start = Math.floor(from + (k * apart + rand() * 0.02) * rate), len = Math.floor(secs * rate), up = k % 2 ? -0.6 : 1;
+      let turn = 0;
+      for (let i = 0; i < len; i++) {
+        turn += (TAU * (hz * shift + slide * up * (i / len))) / rate;
+        put(out, start + i, n, loud * Math.sin(turn) * Math.sin((Math.PI * i) / len) ** 2);
+      }
+    }
+  }
+  return out;
+};
 /** One sound's samples (Float32Array, a loop), made once and kept. Null for a name there is no recipe for. */
 export function renderSound(name, rate = SOUND_RATE) {
   const spec = SOUNDS[name];

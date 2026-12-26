@@ -912,8 +912,8 @@ try {
     check('by switch: with nothing in the line, the scan is the three cards alone', JSON.stringify(p().scanItems) === '[0,1,2]',
       JSON.stringify(p().scanItems));
     bus.publish('board/select');                 // Yes
-    check('*** a word in the line adds Say it, ⌫ and Clear at the END of the pass ***',
-      JSON.stringify(p().scanItems) === '[0,1,2,"msg:say","msg:undo","msg:clear"]', JSON.stringify(p().scanItems));
+    check('*** a word in the line adds Say it, ⌫, Clear and Spell it at the END of the pass ***',
+      JSON.stringify(p().scanItems) === '[0,1,2,"msg:say","msg:undo","msg:clear","msg:spell"]', JSON.stringify(p().scanItems));
     clock.advance(1200 + 15000 * 3);             // the pause, then past the three cards
     check('the scan reaches Say it after the cards, and lights it', p().litMsg === 'msg:say'
       && host.querySelector('[data-msg-act="say"]').classList.contains('ab-lit'), String(p().litMsg));
@@ -923,9 +923,52 @@ try {
     clock.advance(1200 + 15000 * 4);
     check('...then ⌫ the next time round', p().litMsg === 'msg:undo', String(p().litMsg));
     bus.publish('board/select');
-    check('⌫ empties a one-word line, and the three stops leave the scan with it',
+    check('⌫ empties a one-word line, and the stops leave the scan with it',
       p().message.length === 0 && JSON.stringify(p().scanItems) === '[0,1,2]' && p().litMsg === null, JSON.stringify(p()));
     inst.destroy();
+  }
+
+  // =====================================================================================
+  // 2026-12-25: a word goes to Spell It Out, over the board, and the person comes straight back.
+  section('*** spell a word out, and come back to the board ***');
+  {
+    const host = document.getElementById('host');
+    const clock = fakeClock(), bus = createBus(), said = [];
+    const own = { id: 'mine', name: 'Mine', cols: 2, rows: 1, cells: [{ id: 'a', word: 'Hello' }, { id: 'b', word: 'My name', say: 'Moss', out: 'spelled' }] };
+    const st = fakeState({ boardId: 'custom', board: own, messageBar: true });
+    const make = () => { const i = mountModule('board', { mount: host, bus, events: fakeEvents(), state: st, output: { say: (t) => said.push(t) },
+      setTimer: clock.setTimer, clearTimer: clock.clearTimer, now: clock.now }); i.init(); return i; };
+    let inst = make();
+    await sleep(20);
+    const p = () => inst.impl.__probe(), over = () => host.querySelector('[data-spell-over]');
+    const until = async (f) => { for (let i = 0; i < 100 && !f(); i++) await sleep(20); return !!f(); };
+    const act = (a) => over().querySelector(`[data-act="${a}"]`);
+    bus.publish('board/pick', { index: 0 });
+    host.querySelector('[data-msg-act="spell"]').click();
+    check('*** Spell it opens the last word over the board, on its first letter ***', await until(() => p().spelling) && p().spelling.text === 'Hello' && !over().hidden && /H, as in/.test(said[said.length - 1]), JSON.stringify(said));
+    check('...and the cards behind it cannot be pressed', host.querySelector('[data-grid]').inert === true && (bus.publish('board/pick', { index: 0 }), p().message.length === 1));
+    act('next').click(); check('the next letter', p().spelling.at === 1 && /E, as in/.test(said[said.length - 1]));
+    check('its last button says where it goes', /Back to the board/.test(act('close').textContent));
+    act('close').click();
+    check('*** and back: the board, with its line as it was ***', !p().spelling && over().hidden && !over().innerHTML && host.querySelector('[data-grid]').inert === false && p().message.join() === 'Hello');
+    said.length = 0;
+    bus.publish('board/pick', { index: 1 });
+    check('a card can be set to be spelled: said once, then its letters', await until(() => p().spelling) && p().spelling.text === 'Moss' && said.filter((t) => /Moss/.test(t)).length === 1 && /M, as in/.test(said[said.length - 1]), JSON.stringify(said));
+    inst.destroy(); check('a board taken away in the middle leaves nothing', !host.innerHTML);
+
+    // One switch: the board scans by itself, and so does the spelling.
+    st.set({ scan: true, stepMs: 15000 }); said.length = 0;
+    inst = make(); await sleep(20);
+    bus.publish('board/pick', { index: 1 });
+    await until(() => p().spelling);
+    check('with the board scanning, the first button there is lit already', p().spellLit === 'next', String(p().spellLit));
+    bus.publish('board/select'); bus.publish('board/select'); bus.publish('board/select');
+    check('*** one switch: each press is a letter, with the light staying on Next letter ***', p().spelling.at === 3 && p().spellLit === 'next', JSON.stringify(p().spelling));
+    bus.publish('board/select'); check('at the end the light is on Start over', p().spelling.at === 4 && p().spellLit === 'again', String(p().spellLit));
+    clock.advance(15000); check('...then by itself on Back to the board', p().spellLit === 'close', String(p().spellLit));
+    bus.publish('board/select'); check('*** and the switch goes back, with the board scanning again ***', !p().spelling && p().scanning);
+    inst.destroy();
+    check('"spelled" is kept by the board\'s own reading', normalizeBoard(own).cells[1].out === 'spelled');
   }
 
   // =====================================================================================

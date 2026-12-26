@@ -578,8 +578,9 @@ const toTab = (m, id) => {
       // Home (15); with "Keep this theme on this dashboard" and "Theme for the whole account" on the Theme tab, three old rows (81); and "Use my theme everywhere it can", a fourth (82).)
       // (2026-12-25, DELIBERATELY: "Small clock and mirror over a full-screen game", on Display beside the small clock. One more of the old rows (83).)
       // (row 2.806, 2026-12-25, DELIBERATELY: "Hold-to-talk button on this device", off by default, on the Voice tab. One more of the old rows (84).)
-      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 17 stops (was every row: 84) ***',
-        lapStops.length === 17 && oldStops.length === 84 && lapStops.includes('set:instanceTheme') && oldStops.some((i) => i.id === 'ck:ckUrl') && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
+      // (row 2.814, 2026-12-25, DELIBERATELY: "Your location: zip code or town" on People. One more of the old rows (85); the panel's lap is unchanged.)
+      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 17 stops (was every row: 85) ***',
+        lapStops.length === 17 && oldStops.length === 85 && oldStops.some((i) => i.id === 'set:myPlace') && lapStops.includes('set:instanceTheme') && oldStops.some((i) => i.id === 'ck:ckUrl') && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
         && oldStops.some((i) => i.id === 'set:dndCalls') && oldStops.some((i) => i.id === 'set:dndRing')
         && oldStops.some((i) => i.id === 'set:dndPicture') /* the Do not disturb picture */
         && oldStops.some((i) => i.id === 'set:nightTheme') /* after dark, another theme */

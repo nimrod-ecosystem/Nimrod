@@ -282,6 +282,1432 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In an Australian experiment, a funnel of solid-looking pitch has been dripping since 1930. It lets go of only about one drop every ten years.",
+   "topic": "science",
+   "note": "The pitch was poured in 1927 and the funnel was opened in 1930. Recent drops have taken 12 to 13 years.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pitch_drop_experiment",
+     "title": "Pitch drop experiment",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "physics",
+    "experiments",
+    "australia"
+   ],
+   "difficulty": "easy",
+   "id": "facts__science__101",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Pitch_drop_experiment",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1930",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A battery-powered bell at the University of Oxford has been ringing almost without a break since 1840. Nobody knows exactly what its batteries are made of.",
+   "topic": "science",
+   "note": "The ringing is too quiet to hear. High humidity has caused occasional short interruptions.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Oxford_Electric_Bell",
+     "title": "Oxford Electric Bell",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "electricity",
+    "experiments",
+    "oxford"
+   ],
+   "difficulty": "easy",
+   "id": "facts__science__102",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Oxford_Electric_Bell",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1840",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Nature built nuclear reactors long before people did. About 1.7 billion years ago, uranium underground at Oklo in Gabon started splitting atoms by itself, and it kept going on and off for a few hundred thousand years.",
+   "topic": "science",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Natural_nuclear_fission_reactor",
+     "title": "Natural nuclear fission reactor",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "nuclear",
+    "geology",
+    "gabon"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__103",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Natural_nuclear_fission_reactor",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Helium was spotted on the Sun before anybody found it on Earth. Astronomers saw its yellow light in 1868, and chemists only collected the gas from a uranium ore in 1895.",
+   "topic": "science",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Helium",
+     "title": "Helium",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "helium",
+    "chemistry",
+    "sun"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__104",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Helium",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1868",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The metal bismuth was thought to be completely stable until 2003, when it was found to be very slightly radioactive. Half of it would take about a billion times the age of the universe to decay.",
+   "topic": "science",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Bismuth",
+     "title": "Bismuth",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "bismuth",
+    "radioactivity",
+    "elements"
+   ],
+   "difficulty": "hard",
+   "id": "facts__science__105",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Bismuth",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2003",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Time runs a tiny bit faster at the top of a staircase than at the bottom. Atomic clocks can measure the difference when one is raised by only about a foot.",
+   "topic": "science",
+   "note": "A foot of height adds up to roughly 90 billionths of a second over a 79-year lifetime.",
+   "sources": [
+    {
+     "url": "https://www.nist.gov/news-events/news/2010/09/nist-pair-aluminum-atomic-clocks-reveal-einsteins-relativity-personal-scale",
+     "title": "NIST Pair of Aluminum Atomic Clocks Reveal Einstein's Relativity at a Personal Scale",
+     "publisher": "National Institute of Standards and Technology"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "time",
+    "relativity",
+    "clocks"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__106",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nist.gov/news-events/news/2010/09/nist-pair-aluminum-atomic-clocks-reveal-einsteins-relativity-personal-scale",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2010",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "If you bend a stick of dry spaghetti until it breaks, it nearly always snaps into three or more pieces. Researchers at MIT found that you can get just two pieces if you twist it far enough before bending it slowly.",
+   "topic": "science",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://news.mit.edu/2018/mit-mathematicians-solve-age-old-spaghetti-mystery-0813",
+     "title": "MIT mathematicians solve age-old spaghetti mystery",
+     "publisher": "MIT News"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "physics",
+    "spaghetti",
+    "food"
+   ],
+   "difficulty": "easy",
+   "id": "facts__science__107",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://news.mit.edu/2018/mit-mathematicians-solve-age-old-spaghetti-mystery-0813",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2018",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Four chemical elements are named after one small Swedish village, Ytterby. They are yttrium, terbium, erbium, and ytterbium, and they were found in rock from its quarry.",
+   "topic": "science",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Ytterby",
+     "title": "Ytterby",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "elements",
+    "chemistry",
+    "sweden"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__108",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Ytterby",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "To hide two gold Nobel medals from the Nazis, the chemist George de Hevesy dissolved them in acid and left the liquid on a laboratory shelf in Copenhagen. After the war he got the gold back out, and the medals were made again.",
+   "topic": "science",
+   "note": "The medals belonged to the physicists Max von Laue and James Franck.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/George_de_Hevesy",
+     "title": "George de Hevesy",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "chemistry",
+    "gold",
+    "nobel prize"
+   ],
+   "difficulty": "easy",
+   "id": "facts__science__109",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/George_de_Hevesy",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1940",
+    "precision": "decade"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1879 a botanist in Michigan buried 20 bottles of seeds to find out how long seeds can stay alive. Scientists are still digging the bottles up, and the experiment is due to end in 2100.",
+   "topic": "science",
+   "note": "The botanist was William James Beal. The bottles are on the campus of Michigan State University.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/William_James_Beal",
+     "title": "William James Beal",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "seeds",
+    "botany",
+    "experiments"
+   ],
+   "difficulty": "easy",
+   "id": "facts__science__110",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/William_James_Beal",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1879",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A tadpole-shaped glass bead called a Prince Rupert's drop can survive a hammer blow on its fat end. Damage its thin tail even slightly, and the whole drop explodes into bits.",
+   "topic": "science",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Prince_Rupert%27s_drop",
+     "title": "Prince Rupert's drop",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "glass",
+    "physics",
+    "materials"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__111",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Prince_Rupert%27s_drop",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Nobody has ever seen a solid lump of the element astatine. It is so radioactive that any piece big enough to see would instantly turn to vapor from its own heat.",
+   "topic": "science",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Astatine",
+     "title": "Astatine",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "astatine",
+    "elements",
+    "radioactivity"
+   ],
+   "difficulty": "hard",
+   "id": "facts__science__112",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Astatine",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The color mauve became a fashion craze because of a failed medicine experiment. In 1856, 18-year-old William Perkin was trying to make the malaria drug quinine and ended up with a purple dye instead.",
+   "topic": "science",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Mauveine",
+     "title": "Mauveine",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "chemistry",
+    "dye",
+    "accidents"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__113",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Mauve",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1856",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The LIGO observatory listens for ripples in space with laser beams sent down arms 4 kilometers long. At its best it is built to notice its mirrors moving by one ten-thousandth of the width of a proton.",
+   "topic": "science",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.ligo.caltech.edu/page/facts",
+     "title": "Facts",
+     "publisher": "LIGO Laboratory, Caltech"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ligo",
+    "physics",
+    "measurement"
+   ],
+   "difficulty": "hard",
+   "id": "facts__science__114",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.ligo.caltech.edu/page/facts",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Unrolling ordinary sticky tape in a vacuum gives off X-rays. Soviet scientists noticed the effect in 1953.",
+   "topic": "science",
+   "note": "The X-rays were seen in a vacuum, not in ordinary air.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Triboluminescence",
+     "title": "Triboluminescence",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "x-rays",
+    "tape",
+    "physics"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__115",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Triboluminescence",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1953",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "For more than a century, the kilogram was defined by one small metal cylinder kept in a triple-locked vault near Paris. It was nicknamed Le Grand K, and in 2018 countries voted to replace it with a constant of nature.",
+   "topic": "science",
+   "note": "The constant is the Planck constant.",
+   "sources": [
+    {
+     "url": "https://www.nist.gov/si-redefinition/kilogram-introduction",
+     "title": "Kilogram: Introduction",
+     "publisher": "National Institute of Standards and Technology"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "kilogram",
+    "measurement",
+    "paris"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__116",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/International_Prototype_of_the_Kilogram",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2018",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 2005, scientists in Israel sprouted a date palm from a seed about 2,000 years old. They named the tree Methuselah, and it grew taller than a person.",
+   "topic": "science",
+   "note": "The seed came from an ancient jar dug up at Masada in the 1960s. The tree was about 3.5 meters tall by 2020.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Judean_date_palm",
+     "title": "Judean date palm",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "seeds",
+    "plants",
+    "israel"
+   ],
+   "difficulty": "easy",
+   "id": "facts__science__117",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Judean_date_palm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2005",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Spain and Portugal once gave lengths for their shared border that differed by more than 200 kilometers. Both could be right, because a wiggly line gets longer when you measure it with a shorter ruler.",
+   "topic": "science",
+   "note": "Portugal reported 987 km and Spain 1,214 km. Lewis Fry Richardson noticed the mismatch shortly before 1951.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Coastline_paradox",
+     "title": "Coastline paradox",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "mathematics",
+    "measurement",
+    "borders"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__118",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Coastline_paradox",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The physicist Andre Geim won a joke prize, the Ig Nobel, for making a live frog float with magnets. Ten years later, in 2010, he won a real Nobel Prize for other work.",
+   "topic": "science",
+   "note": "He shared the 2000 Ig Nobel with Michael Berry. The Nobel was for work on graphene.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Ig_Nobel_Prize",
+     "title": "Ig Nobel Prize",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "nobel prize",
+    "magnets",
+    "frogs"
+   ],
+   "difficulty": "easy",
+   "id": "facts__science__119",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/List_of_Ig_Nobel_Prize_winners",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2000",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Diamonds can burn. In 1772 the French chemist Antoine Lavoisier used a big lens to focus sunlight on a diamond, and it burned away into carbon dioxide, the same gas we breathe out.",
+   "topic": "science",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Diamond",
+     "title": "Diamond",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "diamond",
+    "chemistry",
+    "carbon"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__120",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Diamond",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1772",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A Siamese cat named Chester is listed as an author of a 1975 physics paper. His owner had written \"we\" all the way through, and adding a second author was easier than retyping the paper.",
+   "topic": "science",
+   "note": "The cat appears under the pen name F. D. C. Willard, and the paper was in Physical Review Letters.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/F._D._C._Willard",
+     "title": "F. D. C. Willard",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "physics",
+    "cats",
+    "publishing"
+   ],
+   "difficulty": "easy",
+   "id": "facts__science__121",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.mentalfloss.com/animals/cats/1975-physics-paper-was-co-authored-siamese-cat",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1975",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Thunderstorms can make antimatter. A NASA space telescope called Fermi detected beams of antimatter particles that storms on Earth had flung up into space.",
+   "topic": "science",
+   "note": "NASA announced the finding in January 2011.",
+   "sources": [
+    {
+     "url": "https://www.nasa.gov/mission_pages/GLAST/news/fermi-thunderstorms.html",
+     "title": "NASA's Fermi Catches Thunderstorms Hurling Antimatter into Space",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "antimatter",
+    "thunderstorms",
+    "NASA"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__122",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nasa.gov/universe/nasas-fermi-catches-thunderstorms-hurling-antimatter-into-space/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2011",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Celsius temperature scale started out upside down. When Anders Celsius proposed his scale in 1742, water boiled at 0 degrees and froze at 100, and the numbers were flipped only after he died.",
+   "topic": "science",
+   "note": "The page credits Carl Linnaeus with reversing the scale in 1745.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Anders_Celsius",
+     "title": "Anders Celsius",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "temperature",
+    "Celsius",
+    "Sweden"
+   ],
+   "difficulty": "easy",
+   "id": "facts__science__123",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.lindahall.org/about/news/scientist-of-the-day/anders-celsius",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1742",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The meter was meant to be exactly one ten-millionth of the distance from the North Pole to the equator, but the first official one came out about 0.2 millimeters too short. The people who worked it out had made a mistake about the curve of the Earth.",
+   "topic": "science",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nist.gov/si-redefinition/meter",
+     "title": "Meter",
+     "publisher": "National Institute of Standards and Technology"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "meter",
+    "measurement",
+    "France"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__124",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nist.gov/si-redefinition/meter",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1790",
+    "precision": "decade",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Scientists have made silicon balls so smooth that if one were blown up to the size of the Earth, its highest mountain and its deepest ocean would be only a few meters apart in height. The balls were made to help count atoms and redefine the kilogram.",
+   "topic": "science",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nist.gov/si-redefinition/kilogram-silicon-spheres-and-international-avogadro-project",
+     "title": "Kilogram: Silicon Spheres and the International Avogadro Project",
+     "publisher": "National Institute of Standards and Technology"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "silicon",
+    "kilogram",
+    "atoms"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__125",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nist.gov/si-redefinition/kilogram/kilogram-silicon-spheres-and-international-avogadro-project",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Two Hungarian scientists worked out a solid shape in 2006 that rolls back to the same resting position however you set it down, with no hidden weight inside. The shape is called a gömböc, and the shell of the Indian star tortoise looks a lot like one.",
+   "topic": "science",
+   "note": "The scientists are Gábor Domokos and Péter Várkonyi. The Russian mathematician Vladimir Arnold had suggested in 1995 that such a shape could exist.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/G%C3%B6mb%C3%B6c",
+     "title": "Gömböc",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "mathematics",
+    "shapes",
+    "Hungary"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__126",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://plus.maths.org/content/story-gomboc",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2006",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 2022 a hobbyist named David Smith found a tile shape that can cover an endless floor, but only in a pattern that never repeats itself. Mathematicians proved it the next year, and the shape is known as the hat.",
+   "topic": "science",
+   "note": "Covering the plane with the hat uses some tiles flipped over as mirror images.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Einstein_problem",
+     "title": "Einstein problem",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "mathematics",
+    "tiles",
+    "patterns"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__127",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.scientificamerican.com/article/inside-mathematicians-search-for-the-mysterious-einstein-tile/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2022-11",
+    "precision": "month",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The giant particle collider near Geneva really does turn lead into gold. From 2015 to 2018 it made about 86 billion gold nuclei, but all of them together weighed only 29 trillionths of a gram, and each one lasted a tiny fraction of a second.",
+   "topic": "science",
+   "note": "",
+   "sources": [
+    {
+     "url": "http://home.cern/alice-detects-conversion-lead-gold-lhc",
+     "title": "ALICE detects the conversion of lead into gold at the LHC",
+     "publisher": "CERN"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "gold",
+    "CERN",
+    "physics"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__128",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://home.cern/alice-detects-conversion-lead-gold-lhc/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2015",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Ancient Roman concrete may be able to mend its own cracks. When researchers made some with a Roman-style recipe, cracked it, and ran water through it, the cracks sealed themselves within two weeks.",
+   "topic": "science",
+   "note": "The study credits white lumps of lime that had been blamed on sloppy mixing.",
+   "sources": [
+    {
+     "url": "https://news.mit.edu/2023/roman-concrete-durability-lime-casts-0106",
+     "title": "Riddle solved: Why was Roman concrete so durable?",
+     "publisher": "MIT News"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "concrete",
+    "Rome",
+    "materials"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__129",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://news.mit.edu/2023/roman-concrete-durability-lime-casts-0106",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2023",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Crunch a wintergreen candy in front of a mirror in a dark room, and you can see blue sparks in your mouth. Breaking the sugar crystals creates tiny flashes, and the wintergreen oil makes the light easier to see.",
+   "topic": "science",
+   "note": "The effect is called triboluminescence.",
+   "sources": [
+    {
+     "url": "https://annex.exploratorium.edu/cooking/candy/activity-lightning.html",
+     "title": "Science of Candy: Lightning in Your Mouth Activity",
+     "publisher": "Exploratorium"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "light",
+    "candy",
+    "chemistry"
+   ],
+   "difficulty": "easy",
+   "id": "facts__science__130",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.webexhibits.org/causesofcolor/4AE.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Scientists have kept the same 12 families of bacteria growing since 1988 so that they can watch evolution happen. Samples are frozen along the way, so the bacteria can be brought back to life and compared with their own descendants tens of thousands of generations later.",
+   "topic": "science",
+   "note": "The bacteria are E. coli, and the experiment began under Richard Lenski.",
+   "sources": [
+    {
+     "url": "https://msutoday.msu.edu/news/2025/11/evolution-under-a-microscope-going-strong-at-msu",
+     "title": "'Evolution under a microscope' going strong at MSU",
+     "publisher": "Michigan State University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "evolution",
+    "bacteria",
+    "experiments"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__131",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://msutoday.msu.edu/news/2025/11/evolution-under-a-microscope-going-strong-at-msu",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1988",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The earthy smell of soil works like an advertisement put out by bacteria. The scent attracts tiny creatures called springtails, which eat the bacteria and then spread their spores around.",
+   "topic": "science",
+   "note": "The scent compound is geosmin, made by Streptomyces bacteria. The page says people can smell it at one hundred parts per trillion.",
+   "sources": [
+    {
+     "url": "https://www.jic.ac.uk/press-release/research-unearths-the-science-behind-the-smell-of-spri",
+     "title": "Research unearths the science behind the smell of spring",
+     "publisher": "John Innes Centre"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "smell",
+    "soil",
+    "bacteria"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__132",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.jic.ac.uk/press-release/research-unearths-the-science-behind-the-smell-of-spri",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Moss that had been frozen in the Antarctic for about 1,500 years started growing again in a British laboratory. Scientists sliced up a frozen core from Signy Island, put it in an incubator, and new shoots came up from the old ones.",
+   "topic": "science",
+   "note": "The researchers said they could not completely rule out contamination, but that the evidence against it was very strong.",
+   "sources": [
+    {
+     "url": "https://www.scientificamerican.com/article/1500-year-old-antarctic-moss-brought-back-to-life/",
+     "title": "1,500-Year-Old Antarctic Moss Brought Back to Life",
+     "publisher": "Scientific American"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "moss",
+    "Antarctica",
+    "plants"
+   ],
+   "difficulty": "easy",
+   "id": "facts__science__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.scientificamerican.com/article/1500-year-old-antarctic-moss-brought-back-to-life/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2014",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The mold strains used to make penicillin commercially trace back to a moldy cantaloupe from a market in Peoria, Illinois. Nobody is certain who found the melon in the 1940s, although a laboratory worker nicknamed Moldy Mary often gets the credit.",
+   "topic": "science",
+   "note": "The page names Mary Hunt as the best-known candidate and describes other accounts.",
+   "sources": [
+    {
+     "url": "https://scientificdiscoveries.ars.usda.gov/tellus/stories/articles/enduring-mystery-moldy-mary",
+     "title": "The Enduring Mystery of \"Moldy Mary\"",
+     "publisher": "USDA Agricultural Research Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "penicillin",
+    "mold",
+    "Illinois"
+   ],
+   "difficulty": "easy",
+   "id": "facts__science__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://scientificdiscoveries.ars.usda.gov/tellus/stories/articles/enduring-mystery-moldy-mary",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943",
+    "precision": "year",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The first atomic bomb test, in 1945, accidentally made a kind of crystal that scientists long thought was impossible. The blast fused desert sand with copper wires, and the strange crystal was not noticed in the leftover glass until many decades later.",
+   "topic": "science",
+   "note": "The material is a quasicrystal, whose atoms are arranged in an orderly way that never repeats. The discovery was published in 2021.",
+   "sources": [
+    {
+     "url": "https://www.aip.org/inside-science/atomic-testing-site-hosts-oldest-known-quasicrystals",
+     "title": "Atomic Testing Site Hosts Oldest Known Quasicrystals",
+     "publisher": "American Institute of Physics"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "crystals",
+    "New Mexico",
+    "atoms"
+   ],
+   "difficulty": "hard",
+   "id": "facts__science__135",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.scientificamerican.com/article/first-nuclear-detonation-created-impossible-quasicrystals/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1945-07-16",
+    "precision": "day",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Water found deep in a Canadian mine had been trapped in the rock for more than two billion years. It is about eight times saltier than today's oceans.",
+   "topic": "science",
+   "note": "The mine is Kidd Creek in Ontario.",
+   "sources": [
+    {
+     "url": "https://www.earthdate.org/episodes/worlds-oldest-water",
+     "title": "World's Oldest Water",
+     "publisher": "EarthDate"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "water",
+    "geology",
+    "Canada"
+   ],
+   "difficulty": "easy",
+   "id": "facts__science__136",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.earthdate.org/episodes/worlds-oldest-water",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Particles raining down from the sky helped scientists find a hidden space about 30 meters long inside Egypt's Great Pyramid. The particles, called muons, pass through air more easily than through stone, so extra ones reaching the detectors pointed to a gap.",
+   "topic": "science",
+   "note": "The find was reported in 2017. The researchers could not say whether it is one chamber or several.",
+   "sources": [
+    {
+     "url": "https://physicsworld.com/a/muons-reveal-hidden-void-in-egyptian-pyramid",
+     "title": "Muons reveal hidden void in Egyptian pyramid",
+     "publisher": "Physics World"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "muons",
+    "pyramids",
+    "Egypt"
+   ],
+   "difficulty": "medium",
+   "id": "facts__science__137",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://physicsworld.com/a/muons-reveal-hidden-void-in-egyptian-pyramid",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2017",
+    "precision": "year",
+    "about": false
+   }
   }
  ]
 }

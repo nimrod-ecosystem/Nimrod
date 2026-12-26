@@ -18,7 +18,7 @@
 <div id="summary">running…</div>
 <script type="module">
 import { readPack, buildIndex, find, mayShow, itemLine, topicsOf, cleanItem, RESEARCH_SCHEMA, LEVEL_FROM_DIFFICULTY, itemLanguage,
-  whenWords } from '../research_index.js';
+  whenWords, whenKnownWords, placeWords } from '../research_index.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -129,6 +129,13 @@ try {
     && J(col({ when: { from: '1896' } }).when) === J({ from: '1896', to: '1896', precision: 'year', about: false })
     && J(col({ when: { from: '1543-05-24', about: true, note: 'first printed' } }).when)
       === J({ from: '1543-05-24', to: '1543-05-24', precision: 'day', about: true, note: 'first printed' }));
+  // (2026-12-26, row 2.714) where, and how a date or a place is known
+  const rome = { name: 'Rome', lat: 41.9, lon: 12.5, known: 'text', source: 'https://example.org/rome' };
+  check('*** a place, and how it is known; one off the globe or with no name is dropped ***', J(col({ place: rome }).place) === J(rome)
+    && !('place' in col({ place: { ...rome, lat: 141 } })) && !('place' in col({ place: { ...rome, name: '' } })) && !('place' in col({}))
+    && !('known' in col({ place: { ...rome, known: 'a hunch' } }).place));
+  check('in words: the date or place, then how it is known', placeWords(rome) === 'Rome (named in the text itself)'
+    && whenKnownWords({ from: '-0006', to: '-0004', about: true, known: 'estimate' }) === 'about 6 BC to 4 BC (scholars’ best estimate)');
   check('when: a span, turned round if backwards; BC with a minus; junk dropped',
     J(col({ when: { from: '1550', to: '1543', precision: 'year' } }).when) === J({ from: '1543', to: '1550', precision: 'year', about: false })
     && col({ when: { from: '-0753' } }).when.from === '-0753' && !('when' in col({ when: { from: 'long ago' } }))

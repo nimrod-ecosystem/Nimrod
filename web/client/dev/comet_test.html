@@ -336,7 +336,7 @@ section('*** row 2.107: music - the shared rows, your Music folder by default, o
 {
   const R = Object.fromEntries((getManifest('comet').settings || []).map((r) => [r.key, r]));
   check('*** the music rows are the shared ones, "your music" by default ***', R.music?.default === 'mine'
-    && R.music.options.map((o) => o.value).join() === 'mine,folder,favourite,ambient,off' && !!R.musicSourceId && !!R.musicAlbum
+    && R.music.options.map((o) => o.value).join() === 'mine,folder,favourite,ambient,nature,off' && !!R.musicSourceId && !!R.musicAlbum
     && !!R.musicFavourite && R.musicVolume?.default === 0.3, JSON.stringify(R.music?.default));
   const audio = createAudioBus();
   const contexts = [];

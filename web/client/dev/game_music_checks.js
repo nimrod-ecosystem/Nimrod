@@ -11,7 +11,7 @@ import { createFakeAudioContext } from '../game_tones.js';
 export function musicRowChecks({ check, manifest, name, defaultMode = 'mine' }) {
   const R = Object.fromEntries((manifest?.settings || []).map((r) => [r.key, r]));
   check(`${name}: *** row 2.107: the shared music rows, "${defaultMode}" by default ***`, R.music?.default === defaultMode
-    && (R.music.options || []).map((o) => o.value).join() === 'mine,folder,favourite,ambient,off'
+    && (R.music.options || []).map((o) => o.value).join() === 'mine,folder,favourite,ambient,nature,off'
     && !!R.musicSourceId && !!R.musicAlbum && !!R.musicFavourite && R.musicVolume?.default === 0.3, JSON.stringify(R.music?.default));
 }
 

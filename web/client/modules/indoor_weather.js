@@ -1,8 +1,8 @@
-// modules/indoor_weather.js — INDOOR WEATHER: RAIN, WIND, WAVES, A FIRE, CRICKETS OR A FAN, FOR THE ROOM (2026-12-24, row 2.771).
+// modules/indoor_weather.js — INDOOR WEATHER: RAIN, WIND, WAVES, A FIRE, CRICKETS, A FAN OR BIRDS, FOR THE ROOM (2026-12-24, row 2.771).
 //
 // Made for the second jam ("anything but a game ... something practical, or entertaining") by Ohmly, one of the AIs that build
-// this site. Six sounds, each off, low, medium or high; ready mixes; and it fades out by itself. The picture is a window that
-// shows what is on, so somebody who cannot hear it can see what is playing.
+// this site. Seven sounds, each off, low, medium or high; ready mixes; and it fades out by itself. The picture shows
+// what is on, so somebody who cannot hear it can see what is playing.
 //
 // BUILT FROM: control_walk.js (one switch), game_tones.js and the screen's audio bus (sound), ../nature_sounds.js (the sounds
 // themselves, new, for anybody to use), the settings menu (declared below), ctx.state (the mix).
@@ -15,6 +15,15 @@
 //   AGAINST ending by default: somebody asleep to rain may wake when it goes. That is why it fades over FADE_MS, and why the
 //   choice is on the panel and not only in the menu.
 //
+// *** THE PICTURE GOES WITH THE SOUND (row 2.808; Mike: a beach for the beach, a campfire for the campfire). *** nature_sounds.js
+//   `sceneFor` picks it from the mix, and only a picture that can show every sound that is on; anything else is the window.
+// *** THE WEATHER OUTSIDE, OR ANYTHING ELSE. *** Mike: "make the weather sounds match the weather report, or you can change it
+//   ... it's not raining out, but I would like to hear rain". `follow` is 'mine' (what was picked, the default) or 'outside'
+//   (`mixForWeather`, from the Weather panel on the same screen; with none, from the Weather module itself, run unseen for this
+//   one with the person's one location, ctx.myPlace: so one part of the site asks for the weather, and one place says where). A sound or a mix
+//   pressed while it follows is a change of mind: it is their own mix again. With no weather to go by it plays the last one
+//   picked, and says so. A match is not saved over that one.
+//
 // UNDER EVERYTHING ELSE: it is the quietest kind of sound on the bus (the 'sfx' tier game_tones.js registers), so a voice, a
 // call, music or a video turns it down. Its fader is the media one, because it is something to listen to, not a game's blips.
 
@@ -22,30 +31,23 @@ import { registerModule } from '../module.js';
 import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
-import { SOUNDS, SOUND_RATE, renderSound } from '../nature_sounds.js';
+import { SOUNDS, SOUND_RATE, renderSound, MIXES, LEVEL_GAIN, mixForWeather, sceneFor } from '../nature_sounds.js';
 import { ensureStartStyle } from '../game_start.js';
+import { indoorScene } from '../indoor_scenes.js';
 
 export const TYPE = 'indoor_weather';
 export const TITLE = 'Indoor weather';
 export const LEVELS = Object.freeze(['off', 'low', 'medium', 'high']);
-export const LEVEL_GAIN = Object.freeze([0, 0.3, 0.6, 1]);   // a best guess at even steps to the ear
 export const FADE_MS = 20000;            // argued: slow enough that it goes without being noticed; a guess, not tried on a sleeper
 const STEP_MS = 700;                     // a press is heard at once, without a jump
 
-export const MIXES = Object.freeze({
-  storm: { label: 'Storm', mix: { rain: 3, wind: 2 } },
-  beach: { label: 'Beach', mix: { waves: 3, wind: 1 } },
-  cozy: { label: 'Rain and a fire', mix: { rain: 2, fire: 3 } },
-  camp: { label: 'Campfire', mix: { fire: 3, crickets: 2, wind: 1 } },
-  night: { label: 'Summer night', mix: { crickets: 2, wind: 1 } },
-  fan: { label: 'Just a fan', mix: { fan: 3 } },
-});
+export { MIXES, LEVEL_GAIN };                         // nature_sounds.js, where a game can have them without this panel
 const MIN = 60000;
 export const STOP_CHOICES = Object.freeze([
   { value: 15 * MIN, label: '15 minutes' }, { value: 30 * MIN, label: '30 minutes' }, { value: 60 * MIN, label: '1 hour' },
   { value: 120 * MIN, label: '2 hours' }, { value: 0, label: 'Goes on until I stop it' },
 ]);
-export const DEFAULTS = Object.freeze({ mix: Object.freeze({ rain: 2 }), stopAfterMs: 60 * MIN, volume: 70, motion: true });
+export const DEFAULTS = Object.freeze({ mix: Object.freeze({ rain: 2 }), stopAfterMs: 60 * MIN, volume: 70, motion: true, follow: 'mine' });
 
 /** A stored mix made safe: every sound, 0 to 3. Pure. */
 export function readMix(v) {
@@ -66,6 +68,9 @@ export function leftWords(ms) {
 }
 
 const SETTINGS = [
+  { key: 'follow', label: 'What it plays', kind: 'choice', default: DEFAULTS.follow, level: 'essential',
+    options: [{ value: 'mine', label: 'The sounds I pick' }, { value: 'outside', label: 'Match the weather outside' }],
+    note: 'It goes by a Weather panel on this screen, or by your location in Settings.' },
   { key: 'stopAfterMs', label: 'Fades out after', kind: 'choice', default: DEFAULTS.stopAfterMs, level: 'essential', options: STOP_CHOICES,
     note: `Counted from the last press on it. It takes ${FADE_MS / 1000} seconds to fade.` },
   { key: 'volume', label: 'How loud it is', kind: 'number', default: DEFAULTS.volume, min: 10, max: 100, step: 10, unit: '%', level: 'standard',
@@ -80,7 +85,7 @@ const CSS = `
 .iw *{box-sizing:border-box}
 .iw-in{height:100%;min-height:0;display:grid;gap:.5rem;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(4.5rem,34cqh) minmax(0,1fr)}
 @container (min-aspect-ratio: 13/10) and (min-width: 22rem){.iw-in{grid-template-columns:minmax(0,1.2fr) minmax(12.5rem,1fr);grid-template-rows:minmax(0,1fr)}}
-.iw-pic{min-height:0;min-width:0;border-radius:12px;overflow:hidden;background:#54402f}
+.iw-pic{min-height:0;min-width:0;border-radius:12px;overflow:hidden;background:#22384a}
 .iw-pic > svg{display:block;width:100%;height:100%;overflow:visible}
 .iw-side{min-height:0;min-width:0;overflow:auto;display:flex;flex-direction:column;gap:.55rem;padding:.3rem}
 .iw p{margin:0}
@@ -101,7 +106,8 @@ const CSS = `
 .iw-moves .iw-sway{animation:iw-sway 6s ease-in-out infinite}
 .iw-moves .iw-roll{animation:iw-roll 7s ease-in-out infinite}
 .iw-moves .iw-spin{animation:iw-spin 1.6s linear infinite;transform-origin:283px 118px}
-.iw-moves .iw-lick{animation:iw-lick 2.4s ease-in-out infinite;transform-origin:36px 146px}
+.iw-moves .iw-lick{animation:iw-lick 2.4s ease-in-out infinite;transform-origin:var(--at, 36px 146px)}
+.iw-pic[data-scene="window"]{background:#54402f}
 @keyframes iw-fall{to{transform:translate(-8px,40px)}}
 @keyframes iw-sway{50%{transform:translateX(16px)}}
 @keyframes iw-roll{50%{transform:translateX(-14px)}}
@@ -136,6 +142,7 @@ function pictureSvg() {
     + `<g data-see="rain"><path class="iw-fall" d="${drops}" stroke="#c9dcf0" stroke-width="1.5" ${line}/></g>`
     + '</svg>'
     + '<rect x="72" y="16" width="176" height="122" fill="none" stroke="#d9c7a3" stroke-width="7"/><path d="M160 16V138M72 74H248" stroke="#d9c7a3" stroke-width="4"/><rect x="62" y="136" width="196" height="8" rx="2" fill="#e8d8b6"/>'
+    + `<g data-see="birds" ${line} stroke="#f1ead0" stroke-width="2"><path d="M140 40q5 -6 9 0q4 -6 9 0M176 30q4 -5 7 0q3 -5 7 0"/></g>`
     + `<g data-see="crickets" transform="translate(190 131)"><ellipse cx="8" cy="0" rx="9" ry="3.6" fill="#7cc05b"/><circle cx="17" cy="-1.5" r="3" fill="#7cc05b"/><g ${line} stroke="#7cc05b" stroke-width="1.5"><path d="M4 1l-6 -8l-3 11M18 -4q6 -7 12 -6M17 -4q3 -9 8 -10"/></g>`
     + `<g ${line} stroke="#f1ead0" stroke-width="1.5"><path d="M-10 -11q-5 4 -5 9M-16 -14q-7 6 -7 14"/></g></g>`
     + '<rect x="6" y="92" width="58" height="62" rx="3" fill="#7d4a38"/><rect x="2" y="86" width="66" height="8" rx="2" fill="#a0654b"/><path d="M16 154V122Q36 104 56 122V154Z" fill="#17100d"/>'
@@ -160,6 +167,14 @@ registerModule(
     let playing = false; let fading = false; let hidden = false; let dead = false;
     let endAt = 0; let timer = 0;
     let tones = null; let walk = null; let root = null;
+    let own = readMix(DEFAULTS.mix);  // what was picked: kept while it follows the weather
+    let sky = null; let scene = '';
+    let asked = null; let ownSky = null;      // the Weather module run for this panel when no panel answers, and what it said
+    const following = () => cfg.follow === 'outside';
+    /** The weather to go by, or null: none has been heard, or what was is old. */
+    const reading = () => (sky && !sky.stale ? sky : ownSky && !ownSky.stale ? ownSky : null);
+    const outside = () => mixForWeather(reading());
+    const choose = () => { mix = readMix((following() && outside()) || own); };
     let loops = {};                   // the sounds going now: name -> what game_tones.js's loop() gave
     const offs = [];
     const $ = (q) => root.querySelector(q);
@@ -188,7 +203,7 @@ registerModule(
       timer = setTimeout(wait, fading ? left : Math.min(MIN, left - FADE_MS) + 5);
     }
     function start() {
-      if (isQuiet(mix)) mix = readMix(DEFAULTS.mix);
+      if (isQuiet(mix)) { own = readMix(DEFAULTS.mix); choose(); }
       playing = true; fading = false; endAt = now() + cfg.stopAfterMs;
       hear(); wait();
     }
@@ -205,24 +220,62 @@ registerModule(
       write($('[data-now]'), playing ? `${mixWords(mix)}, playing.` : isQuiet(mix) ? 'Everything is off.' : `${mixWords(mix)}, ready to play.`);
       write($('[data-left]'), !playing ? '' : fading ? 'Fading out. Press any sound to keep it going.'
         : cfg.stopAfterMs ? `It fades out in ${leftWords(endAt - now())}.` : 'It goes on until you stop it.');
+      write($('[data-sky]'), !following() ? '' : outside() ? `Outside: ${String(reading().words || 'the weather now').toLowerCase()}.`
+        : ctx.myPlace?.get?.() ? 'The weather has not come yet, so this is the last mix you picked.'
+          : 'There is no weather here to match, so this is the last mix you picked. It needs a Weather panel on this screen, or your location in Settings.');
     }
     function draw() {
       if (dead || !root) return;
       write($('[data-act="play"]'), playing ? '■ Stop' : '▶ Play');
+      const place = sceneFor(mix);
+      const look = `${place}:${mix.crickets > 0 && !mix.birds}`;            // the woods are dark for crickets alone
+      if (scene !== look) { scene = look; const pic = $('.iw-pic'); pic.dataset.scene = place; pic.innerHTML = place === 'window' ? pictureSvg() : indoorScene(place, mix); }
       for (const name of Object.keys(SOUNDS)) {
         const b = $(`[data-act="snd:${name}"]`); const n = mix[name];
         write(b.querySelector('small'), LEVELS[n]);
         b.querySelectorAll('i').forEach((el, i) => el.classList.toggle('on', i < n));
         b.setAttribute('aria-label', `${SOUNDS[name].label}: ${LEVELS[n]}. Press for ${LEVELS[(n + 1) % LEVELS.length]}`);
-        $(`[data-see="${name}"]`).dataset.level = playing ? n : 0;
+        for (const el of root.querySelectorAll(`[data-see="${name}"]`)) el.dataset.level = playing ? n : 0;
       }
-      $('[data-fan]').classList.toggle('iw-spin', mix.fan > 0);
+      $('[data-fan]')?.classList.toggle('iw-spin', mix.fan > 0);
+      const out = $('[data-act="outside"]');
+      out.setAttribute('aria-pressed', String(following()));
+      write(out, following() ? '✓ Matching the weather outside' : 'Match the weather outside');
+      ctx.thing?.now({ on: playing, note: playing ? mixWords(mix).toLowerCase() : '' });     // in a room: its picture says so
       root.classList.toggle('iw-moves', playing && !hidden && !still());
       write($('[data-act="stop"]'), cfg.stopAfterMs ? `Fades out after: ${STOP_CHOICES.find((c) => c.value === cfg.stopAfterMs)?.label || leftWords(cfg.stopAfterMs)}`
         : 'Goes on until I stop it');
       words();
     }
     const keep = (patch) => { try { state?.set?.(patch); } catch (err) { console.error('indoor_weather: save', err); } };
+    /** What is on now was picked by hand: it is theirs, and it follows nothing. */
+    function mine() {
+      own = { ...mix };
+      const was = following();
+      cfg = { ...cfg, follow: 'mine' };
+      keep(was ? { mix, follow: 'mine' } : { mix });
+    }
+    /** A reading came: what is playing changes slowly, as weather does, and the hour is not started again: nobody pressed anything. */
+    function weatherCame() {
+      if (dead || !following()) return;
+      const was = JSON.stringify(mix);
+      choose();
+      if (JSON.stringify(mix) !== was && playing && !fading) hear(FADE_MS / 4);
+      draw();
+    }
+    /** Following, with no panel answering: the Weather module runs here unseen. It has a bus of its own, so nothing else hears it. */
+    async function askWeather() {
+      if (asked || dead || !following() || sky || !ctx.myPlace) return;
+      asked = {};
+      try {
+        const [{ mountThing }, { createBus }] = await Promise.all([import('../room_things.js'), import('../bus.js'), import('./weather.js')]);
+        if (dead) return;
+        const own = createBus();
+        own.subscribe('weather/now', (p) => { ownSky = p; weatherCame(); });
+        const made = await mountThing(ctx, { key: `${ctx.instanceId || TYPE}-sky`, type: 'weather', box: doc.createElement('div'), thing: null, bus: own });
+        if (dead) made.instance.destroy(); else asked = made;
+      } catch (err) { console.error('indoor_weather: the weather', err); }
+    }
     /** Every button, by name. Any of them but Stop starts the time again and undoes a fade. */
     function press(act) {
       if (dead) return false;
@@ -230,10 +283,15 @@ registerModule(
       if (act === 'play') { if (playing) stop(); else start(); }
       else if (verb === 'snd' && SOUNDS[arg]) {
         mix = { ...mix, [arg]: fading ? mix[arg] || 1 : (mix[arg] + 1) % LEVELS.length };     // while it fades, a press only keeps it going
-        keep({ mix });
+        mine();
         // One turned up is heard, whether or not Play was pressed. The last one turned off is a stop.
         if (isQuiet(mix)) stop(); else if (playing || mix[arg]) start();
-      } else if (verb === 'mix' && MIXES[arg]) { mix = readMix(MIXES[arg].mix); keep({ mix }); start(); }
+      } else if (verb === 'mix' && MIXES[arg]) { mix = readMix(MIXES[arg].mix); mine(); start(); }
+      else if (act === 'outside') {
+        cfg = { ...cfg, follow: following() ? 'mine' : 'outside' };
+        keep({ follow: cfg.follow });
+        choose(); start(); askWeather();
+      }
       else if (act === 'stop') {
         const i = STOP_CHOICES.findIndex((c) => c.value === cfg.stopAfterMs);
         cfg = { ...cfg, stopAfterMs: STOP_CHOICES[(i + 1) % STOP_CHOICES.length].value };
@@ -248,8 +306,10 @@ registerModule(
       const was = cfg.stopAfterMs;
       const ms = Number(s.stopAfterMs ?? DEFAULTS.stopAfterMs);
       cfg = { stopAfterMs: Number.isFinite(ms) && ms >= 0 ? ms : DEFAULTS.stopAfterMs,
-        volume: Math.max(10, Math.min(100, Number(s.volume) || DEFAULTS.volume)), motion: s.motion !== false };
-      mix = readMix(s.mix || DEFAULTS.mix);
+        volume: Math.max(10, Math.min(100, Number(s.volume) || DEFAULTS.volume)), motion: s.motion !== false,
+        follow: s.follow === 'outside' ? 'outside' : 'mine' };
+      own = readMix(s.mix || DEFAULTS.mix);
+      choose();
       tones?.setVolume(cfg.volume / 100);
       if (!playing) return;
       if (isQuiet(mix)) stop(); else if (was !== cfg.stopAfterMs) start(); else if (!fading) hear();
@@ -260,12 +320,12 @@ registerModule(
       init() {
         ensureStartStyle(doc); ensureStyle(doc);
         const sound = ([k, s]) => btn(`snd:${k}`, `<span>${s.label}</span><span class="iw-bars" aria-hidden="true"><i></i><i></i><i></i></span><small></small>`, 'iw-snd');
-        mount.innerHTML = `<div class="iw" role="group" aria-label="${TITLE}"><div class="iw-in"><div class="iw-pic">${pictureSvg()}</div><div class="iw-side">`
+        mount.innerHTML = `<div class="iw" role="group" aria-label="${TITLE}"><div class="iw-in"><div class="iw-pic"></div><div class="iw-side">`
           + '<p class="iw-now" data-now role="status" aria-live="polite"></p>'
           + `<div class="iw-row">${btn('play', '', 'iw-play')}<p data-left></p></div>`
           + `<div class="iw-row"><p class="iw-lab">Turn each one up or down</p>${Object.entries(SOUNDS).map(sound).join('')}</div>`
           + `<div class="iw-row"><p class="iw-lab">Or start a mix</p>${Object.entries(MIXES).map(([k, m]) => btn(`mix:${k}`, m.label)).join('')}</div>`
-          + `<div class="iw-row">${btn('stop', '')}</div></div></div></div>`;
+          + `<div class="iw-row">${btn('outside', '')}<p data-sky></p>${btn('stop', '')}</div></div></div></div>`;
         root = mount.querySelector('.iw');
         walk = createControlWalk(root, { selector: 'button' });
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${TYPE}:${ctx.instanceId || 'iw'}`, channel: 'media', volume: DEFAULTS.volume / 100,
@@ -278,9 +338,15 @@ registerModule(
           tones?.setSink(id);
           hear();
         } }]));
-        const off = state?.subscribe?.((s) => { apply(s || {}); draw(); });
+        const off = state?.subscribe?.((s) => { apply(s || {}); draw(); askWeather(); });
         if (typeof off === 'function') offs.push(off);
         offs.push(bindWalk(bus, TYPE, walk));
+        offs.push(bus.subscribe('weather/now', (w) => {
+          sky = w && typeof w === 'object' ? w : null;
+          weatherCame();
+        }));
+        try { bus.publish('weather/ask', {}); } catch { /* no weather here */ }
+        askWeather();
         offs.push(bus.subscribe(`${TYPE}/play`, () => { if (!playing) press('play'); }), bus.subscribe(`${TYPE}/pause`, () => { if (playing) press('play'); }));
         root.addEventListener('click', onClick);
         draw();
@@ -289,6 +355,7 @@ registerModule(
       onShow() { hidden = false; wait(); hear(); draw(); },
       destroy() {
         dead = true; playing = false;
+        try { asked?.instance?.destroy(); } catch { /* gone */ }
         clearTimeout(timer);
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         walk?.destroy?.(); walk = null;

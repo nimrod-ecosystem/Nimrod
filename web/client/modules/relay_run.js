@@ -51,7 +51,7 @@ export const VOICE = Object.freeze({ jump: 'select', go: 'select', pause: 'pause
 export const DEFAULTS = Object.freeze({
   autostart: false, autostartAlone: 'same', ...ATTRACT_DEFAULTS, pauseOpensMenu: true,
   level: 1, control: 'jump', guests: true, sounds: true,
-  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicVolume: 0.3,
+  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
   legPoints: 1,   // a leg is ten hurdles somebody cleared; the same as a row in Brick Drop
 });
 const SETTINGS = [

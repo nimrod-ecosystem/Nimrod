@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Geography trivia (medium)",
- "description": "50 medium questions about countries, capitals, rivers, mountains, landmarks, maps. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "100 medium questions about countries, capitals, rivers, mountains, landmarks, maps. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -39,7 +39,7 @@
    "correct": "Shira",
    "difficulty": "medium",
    "category": "Geography",
-   "explain": "The three cones of Kilimanjaro are Kibo, Mawenzi and Shira. Kibo is the tallest and holds the summit.",
+   "explain": "The three cones of Kilimanjaro are Kibo, Mawenzi, and Shira. Kibo is the tallest and holds the summit.",
    "source": {
     "url": "https://education.nationalgeographic.org/resource/kilimanjaro/",
     "title": "Kilimanjaro - National Geographic Education"
@@ -65,7 +65,7 @@
    "ai_written": true
   },
   {
-   "question": "Which lake, at roughly 1,642 metres deep, is the deepest in the world?",
+   "question": "Which lake, at roughly 1,642 meters deep, is the deepest in the world?",
    "answers": [
     "Lake Tanganyika",
     "Lake Baikal",
@@ -75,7 +75,7 @@
    "correct": "Lake Baikal",
    "difficulty": "medium",
    "category": "Geography",
-   "explain": "Lake Baikal in southern Siberia reaches a maximum depth of about 1,642 metres (5,387 feet). Lake Tanganyika is second deepest.",
+   "explain": "Lake Baikal in southern Siberia reaches a maximum depth of about 1,642 meters (5,387 feet). Lake Tanganyika is second deepest.",
    "source": {
     "url": "https://geology.com/records/deepest-lake.shtml",
     "title": "Deepest Lake in the World - Deepest Lake in the United States"
@@ -137,7 +137,7 @@
    "ai_written": true
   },
   {
-   "question": "Through how many countries does the Danube River pass, according to Britannica?",
+   "question": "How many countries does the Danube River pass through or border?",
    "answers": [
     "Six",
     "Seven",
@@ -147,10 +147,10 @@
    "correct": "Ten",
    "difficulty": "medium",
    "category": "Geography",
-   "explain": "The Danube passes through ten countries, from Germany to Ukraine.",
+   "explain": "The Danube passes through or borders ten countries: Germany, Austria, Slovakia, Hungary, Croatia, Serbia, Romania, Bulgaria, Moldova, and Ukraine.",
    "source": {
-    "url": "https://www.britannica.com/place/Danube-River",
-    "title": "Danube River - Britannica"
+    "url": "https://en.wikipedia.org/wiki/Danube",
+    "title": "Danube - Wikipedia"
    },
    "ai_written": true
   },
@@ -183,7 +183,7 @@
    "correct": "Budapest",
    "difficulty": "medium",
    "category": "Geography",
-   "explain": "The Danube flows through four capitals: Vienna, Bratislava, Budapest and Belgrade. Prague, Warsaw and Zagreb lie on other rivers.",
+   "explain": "The Danube flows through four capitals: Vienna, Bratislava, Budapest, and Belgrade. Prague, Warsaw, and Zagreb lie on other rivers.",
    "source": {
     "url": "https://www.ebsco.com/research-starters/environmental-sciences/danube-river/",
     "title": "Danube River - EBSCO Research Starters"
@@ -283,15 +283,15 @@
   {
    "question": "On average, how much rain does the driest part of the Atacama Desert receive each year?",
    "answers": [
-    "About 25 millimetres",
-    "Less than 1 millimetre",
-    "About 100 millimetres",
-    "About 250 millimetres"
+    "About 25 millimeters",
+    "Less than 1 millimeter",
+    "About 100 millimeters",
+    "About 250 millimeters"
    ],
-   "correct": "Less than 1 millimetre",
+   "correct": "Less than 1 millimeter",
    "difficulty": "medium",
    "category": "Geography",
-   "explain": "The driest part of the Atacama gets under a millimetre of rain a year on average, which is why it is so extreme.",
+   "explain": "The driest part of the Atacama gets under a millimeter of rain a year on average, which is why it is so extreme.",
    "source": {
     "url": "https://www.livescience.com/64752-atacama-desert.html",
     "title": "What's So Special About the Atacama Desert? - Live Science"
@@ -345,7 +345,7 @@
    "correct": "Ecuador",
    "difficulty": "medium",
    "category": "Geography",
-   "explain": "Bolivia borders Brazil, Paraguay, Argentina, Chile and Peru. Ecuador does not share a border with it.",
+   "explain": "Bolivia borders Brazil, Paraguay, Argentina, Chile, and Peru. Ecuador does not share a border with it.",
    "source": {
     "url": "https://www.britannica.com/place/Bolivia",
     "title": "Bolivia - Britannica"
@@ -353,7 +353,7 @@
    "ai_written": true
   },
   {
-   "question": "Bolivia was named in honour of which South American liberator?",
+   "question": "Bolivia was named in honor of which South American liberator?",
    "answers": [
     "José de San Martín",
     "Simón Bolívar",
@@ -371,7 +371,7 @@
    "ai_written": true
   },
   {
-   "question": "Which of these national capitals sits highest above sea level?",
+   "question": "Which of these cities, each a national capital or seat of government, sits highest above sea level?",
    "answers": [
     "Quito",
     "Bogotá",
@@ -381,10 +381,10 @@
    "correct": "La Paz",
    "difficulty": "medium",
    "category": "Geography",
-   "explain": "La Paz, Bolivia's seat of government, lies at more than 3,000 metres and is described as the highest national capital in the world.",
+   "explain": "La Paz, Bolivia's seat of government, lies at about 3,650 meters. Quito, the next highest here, is at about 2,850 meters. Bolivia's constitutional capital is Sucre.",
    "source": {
-    "url": "https://kids.britannica.com/kids/article/La-Paz/345940",
-    "title": "La Paz - Britannica Kids"
+    "url": "https://en.wikipedia.org/wiki/List_of_capital_cities_by_elevation",
+    "title": "List of capital cities by elevation - Wikipedia"
    },
    "ai_written": true
   },
@@ -508,7 +508,7 @@
    "correct": "Venezuela",
    "difficulty": "medium",
    "category": "Geography",
-   "explain": "Angel Falls is in Canaima National Park in Bolívar State, Venezuela. It drops about 979 metres in total.",
+   "explain": "Angel Falls is in Canaima National Park in Bolívar State, Venezuela. It drops about 979 meters in total.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Angel_Falls",
     "title": "Angel Falls - Wikipedia"
@@ -654,7 +654,7 @@
    "correct": "Mount Narodnaya",
    "difficulty": "medium",
    "category": "Geography",
-   "explain": "Mount Narodnaya, at about 1,895 metres, is the highest peak in the Urals.",
+   "explain": "Mount Narodnaya, at about 1,895 meters, is the highest peak in the Urals.",
    "source": {
     "url": "https://kids.britannica.com/kids/article/Ural-Mountains/346220",
     "title": "Ural Mountains - Britannica Kids"
@@ -806,7 +806,7 @@
    "ai_written": true
   },
   {
-   "question": "Which country is the smallest in the world by area, at about 0.44 square kilometres?",
+   "question": "Which country is the smallest in the world by area, at about 0.44 square kilometers?",
    "answers": [
     "Monaco",
     "Liechtenstein",
@@ -842,7 +842,7 @@
    "ai_written": true
   },
   {
-   "question": "In which year did the Lateran Treaty recognise the sovereignty of Vatican City?",
+   "question": "In which year did the Lateran Treaty recognize the sovereignty of Vatican City?",
    "answers": [
     "1871",
     "1929",
@@ -852,7 +852,7 @@
    "correct": "1929",
    "difficulty": "medium",
    "category": "Geography",
-   "explain": "The Italian government recognised Vatican City's sovereignty under the Lateran Treaty of 11 February 1929.",
+   "explain": "The Italian government recognized Vatican City's sovereignty under the Lateran Treaty of 11 February 1929.",
    "source": {
     "url": "https://www.guinnessworldrecords.com/world-records/smallest-country",
     "title": "Smallest country - Guinness World Records"
@@ -888,7 +888,7 @@
    "correct": "Turkmenistan",
    "difficulty": "medium",
    "category": "Geography",
-   "explain": "The Caspian borders five countries: Iran, Russia, Kazakhstan, Turkmenistan and Azerbaijan.",
+   "explain": "The Caspian borders five countries: Iran, Russia, Kazakhstan, Turkmenistan, and Azerbaijan.",
    "source": {
     "url": "https://www.livescience.com/30141-caspian-sea-satellite-image.html",
     "title": "Caspian Sea: Largest Inland Water Body - Live Science"
@@ -910,6 +910,906 @@
    "source": {
     "url": "https://www.livescience.com/30141-caspian-sea-satellite-image.html",
     "title": "Caspian Sea: Largest Inland Water Body - Live Science"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is unusual about the delta of the Okavango River in Botswana?",
+   "answers": [
+    "It is saltier than the ocean",
+    "It never reaches the sea",
+    "It lies below sea level",
+    "It freezes over every winter"
+   ],
+   "correct": "It never reaches the sea",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The Okavango spreads out into inland swamps, where nearly all its water evaporates or is taken up by plants. The flood peaks between June and August, in Botswana's dry winter months.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Okavango_Delta",
+    "title": "Okavango Delta - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Socotra islands, where more than a third of the plant species grow nowhere else, belong to which country?",
+   "answers": [
+    "Oman",
+    "Somalia",
+    "Eritrea",
+    "Yemen"
+   ],
+   "correct": "Yemen",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Socotra lies in the Indian Ocean near the Gulf of Aden. About 90 percent of its reptile species are also found nowhere else in the world.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Socotra",
+    "title": "Socotra - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Ifugao people farm steep mountain terraces on the island of Luzon in the Philippines. Which crop are the terraces famous for?",
+   "answers": [
+    "Rice",
+    "Tea",
+    "Coffee",
+    "Maize"
+   ],
+   "correct": "Rice",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Walls of stone or mud follow the natural curves of the slopes. The terraces were long said to be 2,000 years old, but newer research suggests they were built about 400 years ago.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rice_Terraces_of_the_Philippine_Cordilleras",
+    "title": "Rice Terraces of the Philippine Cordilleras - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The town of Djenné in Mali is famous for its great mosque and old two-story houses. What are they mainly built from?",
+   "answers": [
+    "Coral",
+    "Marble",
+    "Earth",
+    "Granite"
+   ],
+   "correct": "Earth",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Nearly all the town's buildings are made of sun-baked earth bricks coated with plaster. The present mosque was begun in 1906 on the site of an earlier one.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Djenn%C3%A9",
+    "title": "Djenné - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Wadden Sea is the world's largest unbroken stretch of tidal sand and mud flats. Which of these countries does NOT share it?",
+   "answers": [
+    "Denmark",
+    "Germany",
+    "Netherlands",
+    "Belgium"
+   ],
+   "correct": "Belgium",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The Wadden Sea runs along the Dutch, German, and Danish coasts. The Dutch and German parts joined the World Heritage List in 2009, and the Danish part was added in 2014.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/List_of_World_Heritage_Sites_in_the_Netherlands",
+    "title": "List of World Heritage Sites in the Netherlands - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Białowieża Forest, home to a large population of European bison, lies across the border between which two countries?",
+   "answers": [
+    "Poland and Belarus",
+    "Romania and Ukraine",
+    "Finland and Russia",
+    "Austria and Slovenia"
+   ],
+   "correct": "Poland and Belarus",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The forest is home to more than 800 European bison, the heaviest land animal in Europe. It first joined the World Heritage List in 1979.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bia%C5%82owie%C5%BCa_Forest",
+    "title": "Białowieża Forest - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The old walled town of Shibam in Yemen is packed with mud brick tower houses, some more than five stories high. What is its nickname?",
+   "answers": [
+    "The Venice of the desert",
+    "The Manhattan of the desert",
+    "The Athens of the desert",
+    "The Amsterdam of the desert"
+   ],
+   "correct": "The Manhattan of the desert",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The present town dates mostly from after 1533, and it grew rich from its place on old trade routes. Building upwards helped protect the people from Bedouin attacks.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Shibam",
+    "title": "Shibam - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The town of Mostar, on the Neretva River, is named after the keepers of which local landmark?",
+   "answers": [
+    "Its hilltop castle",
+    "Its clock tower",
+    "Its old bridge",
+    "Its covered market"
+   ],
+   "correct": "Its old bridge",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The bridge keepers were called mostari, and the bridge itself is Stari Most, the Old Bridge. It was destroyed by shelling in 1993, and the rebuilt bridge opened in 2004.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Stari_Most",
+    "title": "Stari Most - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Curonian Spit is a strip of land 98 kilometers long but only a few kilometers wide. Why have people there worked so hard at planting trees?",
+   "answers": [
+    "To supply shipyards with timber",
+    "To hold its drifting sand in place",
+    "To hide its villages from enemies",
+    "To feed its herds of wild deer"
+   ],
+   "correct": "To hold its drifting sand in place",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "After the old forest was cut down, moving dunes buried entire villages. Large-scale replanting began in 1825, and much of the spit is now covered with forest.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Curonian_Spit",
+    "title": "Curonian Spit - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is unusual about Naoero, the small Pacific island country long known as Nauru?",
+   "answers": [
+    "It has no flag of its own",
+    "It has no permanent residents",
+    "It has no official capital city",
+    "It has no coast on the sea"
+   ],
+   "correct": "It has no official capital city",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Its government offices are in the district of Yaren. The whole island covers only 21 square kilometers, and phosphate mining has left most of the interior barren.",
+   "source": {
+    "url": "https://thecommonwealth.org/our-member-countries/nauru",
+    "title": "Naoero (Nauru) | Commonwealth"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Apart from a short Atlantic coast, The Gambia is completely surrounded by which country?",
+   "answers": [
+    "Senegal",
+    "Guinea",
+    "Mali",
+    "Ghana"
+   ],
+   "correct": "Senegal",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The Gambia is a mainly flat, low strip of land with the River Gambia running through it. It is the smallest country in West Africa.",
+   "source": {
+    "url": "https://thecommonwealth.org/our-member-countries/gambia",
+    "title": "Gambia, The | Commonwealth"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country is a chain of nine small coral islands about halfway between Australia and Hawaii?",
+   "answers": [
+    "Fiji",
+    "Palau",
+    "Tuvalu",
+    "Tonga"
+   ],
+   "correct": "Tuvalu",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Tuvalu's neighbors include Kiribati to the north and Fiji to the south. Its islands are low lying, and many have large lagoons.",
+   "source": {
+    "url": "https://thecommonwealth.org/our-member-countries/tuvalu",
+    "title": "Tuvalu | Commonwealth"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which country are the medieval churches of Lalibela, each cut out of solid rock?",
+   "answers": [
+    "Armenia",
+    "Ethiopia",
+    "Georgia",
+    "Lebanon"
+   ],
+   "correct": "Ethiopia",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "There are eleven churches, named after King Lalibela. He is said to have wanted to recreate the holy city of Jerusalem in his own kingdom, and pilgrims still visit today.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rock-Hewn_Churches,_Lalibela",
+    "title": "Rock-Hewn Churches, Lalibela - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The town of Baarle-Hertog is scattered in more than 20 separate pieces inside the Netherlands. To which country does it belong?",
+   "answers": [
+    "Germany",
+    "Luxembourg",
+    "France",
+    "Belgium"
+   ],
+   "correct": "Belgium",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The puzzle of borders comes from medieval treaties, land swaps, and sales. The line even runs through the middle of one front door, so that house has two numbers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Baarle-Hertog",
+    "title": "Baarle-Hertog - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Pheasant Island sits in a river between France and Spain. What is odd about who runs it?",
+   "answers": [
+    "The two countries swap every six months",
+    "A local monastery governs it",
+    "Its residents elect their own king",
+    "Neither country will claim it"
+   ],
+   "correct": "The two countries swap every six months",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Spain has charge from February to July and France from August to January. Nobody lives there, and there are no pheasants either.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pheasant_Island",
+    "title": "Pheasant Island - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Door to Hell is a gas crater in the Karakum Desert, famous for burning for decades. In which country is it?",
+   "answers": [
+    "Mongolia",
+    "Turkmenistan",
+    "Azerbaijan",
+    "Afghanistan"
+   ],
+   "correct": "Turkmenistan",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The Darvaza crater is about 260 kilometers north of the capital, Ashgabat. The most common theory is that drilling broke into a pocket of natural gas and the ground collapsed.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Darvaza_gas_crater",
+    "title": "Darvaza gas crater - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The two Diomede Islands are less than four kilometers apart. Why are they nicknamed Tomorrow Island and Yesterday Island?",
+   "answers": [
+    "Ferries between them run every other day",
+    "One sees the sunrise and one the sunset",
+    "The International Date Line runs between them",
+    "They were discovered on two different days"
+   ],
+   "correct": "The International Date Line runs between them",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Big Diomede is Russian and Little Diomede is American. Clocks on the Russian island are 21 hours ahead for part of the year and 20 hours ahead in summer.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Diomede_Islands",
+    "title": "Diomede Islands - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is unusual about the way people live in the small port of Whittier, Alaska?",
+   "answers": [
+    "Nearly all live in houseboats",
+    "Nearly all live in one building",
+    "Nearly all live in old railway cars",
+    "Nearly all live in caves"
+   ],
+   "correct": "Nearly all live in one building",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Begich Towers is a 14 story block finished in 1957, when Whittier was an army port. A tunnel led from it to the school so pupils could stay out of bad weather.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Whittier,_Alaska",
+    "title": "Whittier, Alaska - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1890 Germany gained the Caprivi Strip, a long finger of land in what is now Namibia, hoping to reach which river?",
+   "answers": [
+    "Zambezi",
+    "Limpopo",
+    "Orange",
+    "Niger"
+   ],
+   "correct": "Zambezi",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The Germans hoped the river would give them a route to Africa's east coast. Victoria Falls and other waterfalls downstream made that impossible.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Caprivi_Strip",
+    "title": "Caprivi Strip - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In West Africa, what is the Harmattan?",
+   "answers": [
+    "A flat bottomed river boat",
+    "A weekly cattle market",
+    "A thick coastal rainforest",
+    "A dry and dusty wind"
+   ],
+   "correct": "A dry and dusty wind",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "It blows from the Sahara to the Gulf of Guinea between about November and March. It is also called the doctor wind, because its dryness is a relief from the humid tropical air.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Harmattan",
+    "title": "Harmattan - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the hills of Meghalaya in India, the Khasi people are known for bridges made from what?",
+   "answers": [
+    "Woven bamboo leaves",
+    "Hollowed tree trunks",
+    "Living tree roots",
+    "Plaited yak hair"
+   ],
+   "correct": "Living tree roots",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The bridges are shaped by hand from the aerial roots of rubber fig trees. The longest known example is more than 50 meters long.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Living_root_bridge",
+    "title": "Living root bridge - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which city is the main port of Ecuador?",
+   "answers": [
+    "Cartagena",
+    "Guayaquil",
+    "Valparaíso",
+    "Callao"
+   ],
+   "correct": "Guayaquil",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Guayaquil stands on the Guayas River, which flows into the Pacific Ocean. It is the economic center of the country, while Quito is the capital.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Guayaquil",
+    "title": "Guayaquil - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The flag of the Pacific nation of Kiribati shows a golden bird flying over a rising sun. What kind of bird is it?",
+   "answers": [
+    "Frigatebird",
+    "Albatross",
+    "Pelican",
+    "Kingfisher"
+   ],
+   "correct": "Frigatebird",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The bird stands for power, freedom, and the country's traditional dancing. The sun is there because Kiribati lies across the Equator.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_of_Kiribati",
+    "title": "Flag of Kiribati - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Øresund Bridge links Copenhagen in Denmark with which Swedish city?",
+   "answers": [
+    "Gothenburg",
+    "Stockholm",
+    "Uppsala",
+    "Malmö"
+   ],
+   "correct": "Malmö",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The bridge carries a four lane road and a double railway track. It crosses the Øresund, a strait also known in English as the Sound.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/%C3%98resund_Bridge",
+    "title": "Øresund Bridge - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What makes the national flag of Paraguay different from those of other countries?",
+   "answers": [
+    "It has no colors except green",
+    "It is taller than it is wide",
+    "It has a different design on each side",
+    "It is changed by each new president"
+   ],
+   "correct": "It has a different design on each side",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Both sides have red, white, and blue stripes, but the emblem in the middle changes. One side shows the national seal and the other shows the treasury seal, with a lion.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_of_Paraguay",
+    "title": "Flag of Paraguay - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the official language of Suriname, on the northern coast of South America?",
+   "answers": [
+    "Spanish",
+    "Dutch",
+    "Portuguese",
+    "French"
+   ],
+   "correct": "Dutch",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Suriname was once called Dutch Guiana. Many people there also share a common everyday language called Sranan Tongo.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Suriname",
+    "title": "Suriname, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Under a treaty of 1667, the Dutch kept Suriname in South America and let the British keep a trading post that is now a huge city. Which city?",
+   "answers": [
+    "Cape Town",
+    "Mumbai",
+    "New York City",
+    "Singapore"
+   ],
+   "correct": "New York City",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The trading post was New Amsterdam. The deal was part of the Treaty of Breda.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Suriname",
+    "title": "Suriname, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which African country was once a Spanish colony and still has Spanish as an official language?",
+   "answers": [
+    "Equatorial Guinea",
+    "Guinea-Bissau",
+    "Sierra Leone",
+    "Madagascar"
+   ],
+   "correct": "Equatorial Guinea",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "It used to be called Spanish Guinea. The country is made up of a mainland region, Río Muni, and islands that include Bioko, where the city of Malabo stands.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Equatorial_Guinea",
+    "title": "Equatorial Guinea, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Haiti fills the western third of the island of Hispaniola. Which country fills the rest?",
+   "answers": [
+    "Trinidad and Tobago",
+    "Antigua and Barbuda",
+    "Jamaica",
+    "Dominican Republic"
+   ],
+   "correct": "Dominican Republic",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Hispaniola has five major mountain ranges. The central one includes Pico Duarte, the highest peak in the Antilles.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Hispaniola",
+    "title": "Hispaniola, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The flag of Cyprus shows the shape of the island in an orange shade. Which natural resource does that color stand for?",
+   "answers": [
+    "Amber",
+    "Copper",
+    "Gold",
+    "Clay"
+   ],
+   "correct": "Copper",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The island is famous for its copper deposits. Two olive branches below the map stand for hopes of peace between the Greek and Turkish communities.",
+   "source": {
+    "url": "https://www.worldatlas.com/flags/cyprus",
+    "title": "Flag of Cyprus, WorldAtlas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Australian outback town of Coober Pedy, many people live underground to escape the heat. What is mined there?",
+   "answers": [
+    "Diamonds",
+    "Silver",
+    "Opals",
+    "Coal"
+   ],
+   "correct": "Opals",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Miners found that rooms below ground stay at a fairly steady temperature all year, through hot summers and cold desert nights.",
+   "source": {
+    "url": "https://www.cooberpedy.com/about-coober-pedy/",
+    "title": "About Coober Pedy, District Council of Coober Pedy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which African river rises only about 150 miles from the Atlantic, heads inland toward the Sahara, and then bends back to reach the Gulf of Guinea?",
+   "answers": [
+    "Niger",
+    "Zambezi",
+    "Orange",
+    "Limpopo"
+   ],
+   "correct": "Niger",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Its course is shaped like a boomerang. It reaches the sea through a huge delta in Nigeria.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Niger_River",
+    "title": "Niger River, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Venezuela, a natural waterway called the Casiquiare joins the Amazon river system to which other great river system?",
+   "answers": [
+    "The Paraná",
+    "The Magdalena",
+    "The São Francisco",
+    "The Orinoco"
+   ],
+   "correct": "The Orinoco",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The Casiquiare branches off the upper Orinoco and runs into the Rio Negro, which feeds the Amazon. Alexander von Humboldt explored it in 1800.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Casiquiare_canal",
+    "title": "Casiquiare canal, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bir Tawil is a patch of desert on the border between Egypt and Sudan. What is so unusual about it?",
+   "answers": [
+    "Both countries govern it jointly",
+    "Neither country claims it",
+    "It is ruled by the United Nations",
+    "It belongs to Saudi Arabia"
+   ],
+   "correct": "Neither country claims it",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The two countries rely on different old border lines. Claiming Bir Tawil would mean giving up the more valuable Hala'ib area nearby.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bir_Tawil",
+    "title": "Bir Tawil, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Because Earth bulges in the middle, the summit farthest from the planet's center is not Mount Everest. Which mountain is it?",
+   "answers": [
+    "Kilimanjaro",
+    "Mont Blanc",
+    "Chimborazo",
+    "Denali"
+   ],
+   "correct": "Chimborazo",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Chimborazo is in Ecuador. Its peak is more than 2,000 meters farther from the center of the Earth than the top of Everest.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/highestpoint.html",
+    "title": "What is the highest point on Earth as measured from Earth's center?, NOAA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Papua New Guinea covers the eastern half of the island of New Guinea. Which country lies directly to its west, on the same island?",
+   "answers": [
+    "Malaysia",
+    "Indonesia",
+    "Philippines",
+    "Australia"
+   ],
+   "correct": "Indonesia",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Papua New Guinea also includes many small offshore islands and has several active volcanoes. Its capital is Port Moresby.",
+   "source": {
+    "url": "https://thecommonwealth.org/our-member-countries/papua-new-guinea",
+    "title": "Papua New Guinea, The Commonwealth"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On April 1, 1999, the map of Canada changed when a new territory was split from the Northwest Territories. What is it called?",
+   "answers": [
+    "Nunavut",
+    "Yukon",
+    "Labrador",
+    "Manitoba"
+   ],
+   "correct": "Nunavut",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The name means \"our land\" in Inuktitut, the language of the Inuit. The capital, Iqaluit, is on Baffin Island.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Nunavut",
+    "title": "Nunavut, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country's name comes from the ancient Greek term for the Red Sea?",
+   "answers": [
+    "Djibouti",
+    "Somalia",
+    "Sudan",
+    "Eritrea"
+   ],
+   "correct": "Eritrea",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Italian colonists began using the name in the late 1800s. The country has a long Red Sea coast, and its capital is Asmara.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Eritrea",
+    "title": "Eritrea, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1991 Nigeria's capital officially moved from Lagos to Abuja. Besides crowding in Lagos, what was a main reason for choosing a new place?",
+   "answers": [
+    "It was closer to the oil fields",
+    "It was seen as neutral ground",
+    "It had a better natural harbor",
+    "It was the ancient royal seat"
+   ],
+   "correct": "It was seen as neutral ground",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Nigeria has many ethnic and religious groups, so leaders wanted a capital that all of them could accept. A giant stone hill called Aso Rock stands at the head of the city.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Abuja",
+    "title": "Abuja, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The people of Bhutan call their country Druk Yul. What does that name mean?",
+   "answers": [
+    "Land of the Snow Leopard",
+    "Land of the Rising Moon",
+    "Land of the Thunder Dragon",
+    "Land of the Hidden Valleys"
+   ],
+   "correct": "Land of the Thunder Dragon",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The name is in Dzongkha, the national language. Bhutan's valleys are dominated by huge walled fortresses called dzongs.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Bhutan",
+    "title": "Bhutan, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Faroe Islands lie in the North Atlantic between Iceland, Norway, and Scotland. According to the most widely held theory, which animal are they named after?",
+   "answers": [
+    "Sheep",
+    "Seals",
+    "Whales",
+    "Puffins"
+   ],
+   "correct": "Sheep",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The name is usually taken to mean \"Sheep Islands,\" though some scholars have doubted it. There are 18 major islands in the group, and they are part of the Kingdom of Denmark.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Faroe_Islands",
+    "title": "Faroe Islands, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Arab writers called it Serendib, and ancient Greek geographers called it Taprobane. Which island country is it today?",
+   "answers": [
+    "Bahrain",
+    "Maldives",
+    "Mauritius",
+    "Sri Lanka"
+   ],
+   "correct": "Sri Lanka",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "It was also known as Ceylon until 1972. The Palk Strait and the Gulf of Mannar separate it from India.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Sri_Lanka",
+    "title": "Sri Lanka, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Cabinda, on the Atlantic coast of Africa, is cut off from the rest of its country near the mouth of the Congo River. Which country does it belong to?",
+   "answers": [
+    "Gabon",
+    "Angola",
+    "Namibia",
+    "Cameroon"
+   ],
+   "correct": "Angola",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Cabinda is a province of Angola, but it borders the Republic of the Congo and the Democratic Republic of the Congo instead.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Angola",
+    "title": "Angola, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which great river takes the name Padma when it flows into Bangladesh?",
+   "answers": [
+    "Indus",
+    "Mekong",
+    "Ganges",
+    "Irrawaddy"
+   ],
+   "correct": "Ganges",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The Ganges begins at the Gangotri Glacier in the Indian state of Uttarakhand. It empties into the Bay of Bengal through a vast delta.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ganges_River",
+    "title": "Ganges River, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Llívia belongs to Spain but is completely surrounded by France. Why did it stay Spanish when the land around it changed hands in the 1600s?",
+   "answers": [
+    "Its people voted to stay",
+    "It counted as a town, not a village",
+    "Its castle was never captured",
+    "It was a gift to the Spanish queen"
+   ],
+   "correct": "It counted as a town, not a village",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The Treaty of the Pyrenees in 1659 said that only villages would go to France. A second treaty the next year confirmed that Llívia would remain Spanish.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ll%C3%ADvia",
+    "title": "Llívia, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ganvie, in the West African country of Benin, is a village standing in the middle of a lake. Why did its founders settle on the water?",
+   "answers": [
+    "To escape slave raiders",
+    "To avoid paying taxes",
+    "To guard a royal treasure",
+    "To keep away from lions"
+   ],
+   "correct": "To escape slave raiders",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The shallow waters of Lake Nokoué offered a safe place to live. The village now depends mainly on fishing, fish farming, and tourism.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ganvie",
+    "title": "Ganvie, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Pan-American Highway is broken by a roadless stretch of rainforest and marsh called the Darién Gap. Which two countries does the gap lie between?",
+   "answers": [
+    "Costa Rica and Nicaragua",
+    "Guatemala and Mexico",
+    "Ecuador and Peru",
+    "Panama and Colombia"
+   ],
+   "correct": "Panama and Colombia",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The road stops at Yaviza in Panama and starts again at Turbo in Colombia, about 66 miles away.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dari%C3%A9n_Gap",
+    "title": "Darién Gap, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Cape Agulhas, the southern tip of Africa, has a Portuguese name meaning \"Cape of Needles.\" What kind of needles were they?",
+   "answers": [
+    "Sewing needles",
+    "Compass needles",
+    "Cactus needles",
+    "Pine needles"
+   ],
+   "correct": "Compass needles",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Around the year 1500, Portuguese navigators noticed that magnetic north and true north lined up there. The cape reaches about 55 kilometers (34 miles) farther south than the Cape of Good Hope.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cape_Agulhas",
+    "title": "Cape Agulhas, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A narrow strip of Afghanistan called the Wakhan Corridor reaches all the way to China. It was created in the 1890s to keep which two empires from touching?",
+   "answers": [
+    "Ottoman and Persian",
+    "Chinese and Japanese",
+    "Russian and British",
+    "French and German"
+   ],
+   "correct": "Russian and British",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The strip kept Russian lands in what is now Tajikistan apart from British lands in what is now Pakistan.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wakhan_Corridor",
+    "title": "Wakhan Corridor, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The small Caribbean island of Saint Martin is divided between which two European powers?",
+   "answers": [
+    "France and the Netherlands",
+    "Spain and Portugal",
+    "Britain and Denmark",
+    "Spain and Britain"
+   ],
+   "correct": "France and the Netherlands",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The northern part of the island is French, and the southern part belongs to the Kingdom of the Netherlands.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Saint_Martin",
+    "title": "Saint Martin, New World Encyclopedia"
    },
    "ai_written": true
   }

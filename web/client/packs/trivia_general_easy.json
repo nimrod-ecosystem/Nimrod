@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "General trivia (easy)",
- "description": "50 easy questions about a broad mix of everyday knowledge that fits none of the other categories. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "100 easy questions about a broad mix of everyday knowledge that fits none of the other categories. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -293,7 +293,7 @@
    "correct": "Antarctica",
    "difficulty": "easy",
    "category": "General",
-   "explain": "Guinness notes that by the rainfall definition, Antarctica, at about 14 million square kilometres, is technically the largest desert.",
+   "explain": "Guinness notes that by the rainfall definition, Antarctica, at about 14 million square kilometers, is technically the largest desert.",
    "source": {
     "url": "https://www.guinnessworldrecords.com/world-records/largest-desert",
     "title": "Largest hot desert"
@@ -438,7 +438,7 @@
    "correct": "Carbon",
    "difficulty": "easy",
    "category": "General",
-   "explain": "Diamond is pure carbon, with each atom tightly bonded to four neighbours, which gives it its hardness.",
+   "explain": "Diamond is pure carbon, with each atom tightly bonded to four neighbors, which gives it its hardness.",
    "source": {
     "url": "https://www.britannica.com/science/Is-Diamond-the-Hardest-Substance-on-Earth",
     "title": "Is Diamond the Hardest Substance on Earth?"
@@ -456,7 +456,7 @@
    "correct": "16",
    "difficulty": "easy",
    "category": "General",
-   "explain": "Each side starts with sixteen pieces: one king, one queen, two rooks, two bishops, two knights and eight pawns.",
+   "explain": "Each side starts with sixteen pieces: one king, one queen, two rooks, two bishops, two knights, and eight pawns.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Chess_piece",
     "title": "Chess piece"
@@ -474,7 +474,7 @@
    "correct": "64",
    "difficulty": "easy",
    "category": "General",
-   "explain": "A chessboard has 64 squares of alternating colours.",
+   "explain": "A chessboard has 64 squares of alternating colors.",
    "source": {
     "url": "https://www.chess.com/learn-how-to-play-chess",
     "title": "How to Play Chess: Learn the Rules & 7 Steps To Get You Started - Chess.com"
@@ -583,7 +583,7 @@
    "correct": "Mount Everest",
    "difficulty": "easy",
    "category": "General",
-   "explain": "Mount Everest's summit is about 8,849 metres above sea level, higher than any other mountain on Earth.",
+   "explain": "Mount Everest's summit is about 8,849 meters above sea level, higher than any other mountain on Earth.",
    "source": {
     "url": "https://geology.com/records/highest-mountain-in-the-world.shtml",
     "title": "Highest Mountain in the World - Tallest Mountain"
@@ -764,7 +764,7 @@
    "correct": "Tanzania",
    "difficulty": "easy",
    "category": "General",
-   "explain": "Kilimanjaro stands in Tanzania, near the Kenyan border, and rises to about 5,895 metres.",
+   "explain": "Kilimanjaro stands in Tanzania, near the Kenyan border, and rises to about 5,895 meters.",
    "source": {
     "url": "https://education.nationalgeographic.org/resource/kilimanjaro/",
     "title": "Kilimanjaro - National Geographic Education"
@@ -782,7 +782,7 @@
    "correct": "Seven",
    "difficulty": "easy",
    "category": "General",
-   "explain": "The standard model counts Asia, Africa, North America, South America, Antarctica, Europe and Australia/Oceania, which makes seven.",
+   "explain": "The standard model counts Asia, Africa, North America, South America, Antarctica, Europe, and Australia/Oceania, which makes seven.",
    "source": {
     "url": "https://kids.britannica.com/students/assembly/view/166560",
     "title": "Earth's seven continents - Britannica Kids"
@@ -790,7 +790,7 @@
    "ai_written": true
   },
   {
-   "question": "The Eiffel Tower was built in 1889 as the centrepiece of which event in Paris?",
+   "question": "The Eiffel Tower was completed in 1889 as the centrepiece of which event in Paris?",
    "answers": [
     "A World's Fair",
     "A royal wedding",
@@ -848,7 +848,7 @@
    "answers": [
     "Copper",
     "Bronze",
-    "Aluminium",
+    "Aluminum",
     "Zinc"
    ],
    "correct": "Copper",
@@ -891,7 +891,7 @@
    "correct": "Asia",
    "difficulty": "easy",
    "category": "General",
-   "explain": "Asia covers about 44.6 million square kilometres, more than any other continent, and it is also the most populous.",
+   "explain": "Asia covers about 44.6 million square kilometers, more than any other continent, and it is also the most populous.",
    "source": {
     "url": "https://continenten.com/en/the-continents/",
     "title": "The Seven Continents in Order — Size, Population & Map"
@@ -913,6 +913,909 @@
    "source": {
     "url": "https://egymonuments.gov.eg/en/monuments/the-great-pyramid",
     "title": "The Great Pyramid - Discover Egypt's Monuments - Ministry of Tourism and Antiquities"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do people famously splash over one another during Songkran, the Thai New Year festival?",
+   "answers": [
+    "Colored powder",
+    "Water",
+    "Rice flour",
+    "Flower petals"
+   ],
+   "correct": "Water",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Songkran falls in mid April, after the rice harvest. Pouring water stands for cleansing, reverence, and good fortune, and people also bathe statues of the Buddha.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/songkran-in-thailand-traditional-thai-new-year-festival-01719",
+    "title": "Songkran in Thailand, traditional Thai New Year festival (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 2020 UNESCO added the sauna culture of which country to its list of the world's living heritage?",
+   "answers": [
+    "Iceland",
+    "Denmark",
+    "Finland",
+    "Norway"
+   ],
+   "correct": "Finland",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The sauna was traditionally seen there as a sacred space, a kind of church of nature. The steam that rises when water is thrown on the hot stones has its own name, löyly.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/sauna-culture-in-finland-01596",
+    "title": "Sauna culture in Finland (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did the emperor Shah Jahan have the Taj Mahal built?",
+   "answers": [
+    "To celebrate a great victory",
+    "To serve as his summer palace",
+    "To house the royal treasury",
+    "In memory of his wife"
+   ],
+   "correct": "In memory of his wife",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "It is an immense mausoleum of white marble in the Indian city of Agra. It was built between 1631 and 1648 for the emperor's favorite wife.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/252",
+    "title": "Taj Mahal (UNESCO World Heritage Centre)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which architect gave Barcelona the Casa Batlló, the Park Güell, and the Nativity façade of the Sagrada Família?",
+   "answers": [
+    "Antoni Gaudí",
+    "Le Corbusier",
+    "Santiago Calatrava",
+    "Louis Kahn"
+   ],
+   "correct": "Antoni Gaudí",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Seven of his buildings in or near Barcelona are together a World Heritage Site. His very personal style ran through gardens and sculpture as well as buildings.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/320",
+    "title": "Works of Antoni Gaudí (UNESCO World Heritage Centre)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1974 an Ohio supermarket scanned the first item sold with the modern product bar code. What was it?",
+   "answers": [
+    "A can of tomato soup",
+    "A box of breakfast cereal",
+    "A pack of chewing gum",
+    "A bottle of ketchup"
+   ],
+   "correct": "A pack of chewing gum",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The shopper chose Wrigley's Juicy Fruit on purpose. Nobody had been sure that a bar code could be printed on something so small.",
+   "source": {
+    "url": "https://www.smithsonianmag.com/innovation/history-bar-code-180956704/",
+    "title": "The History of the Bar Code (Smithsonian Magazine)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The inventor of the bar code got the idea while drawing in the sand on a beach. Which older system inspired him?",
+   "answers": [
+    "Braille",
+    "Morse code",
+    "Semaphore",
+    "Shorthand"
+   ],
+   "correct": "Morse code",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Joe Woodland had learned the dots and dashes in the Boy Scouts. He was sitting on Miami Beach in January 1949, thinking about supermarket queues, when he poked his fingers into the sand.",
+   "source": {
+    "url": "https://www.smithsonianmag.com/innovation/history-bar-code-180956704/",
+    "title": "The History of the Bar Code (Smithsonian Magazine)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The supersonic airliner Concorde was designed and built jointly by which two countries?",
+   "answers": [
+    "Britain and Germany",
+    "France and Italy",
+    "The USA and Canada",
+    "Britain and France"
+   ],
+   "correct": "Britain and France",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "It carried up to 100 passengers at twice the speed of sound. It could cross the Atlantic in under four hours, about half the time of an ordinary jet.",
+   "source": {
+    "url": "https://airandspace.si.edu/collection-objects/concorde-fox-alpha-air-france/nasm_A20030139000",
+    "title": "Concorde, Fox Alpha, Air France (National Air and Space Museum)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which animal was chosen as the logo of the conservation group WWF, partly because it would be cheap to print?",
+   "answers": [
+    "Giant panda",
+    "Polar bear",
+    "Snow leopard",
+    "Emperor penguin"
+   ],
+   "correct": "Giant panda",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The inspiration was Chi-Chi, who had arrived at London Zoo in 1958. The founders wanted an animal that made an impact in black and white, to save money on printing.",
+   "source": {
+    "url": "https://www.panda.org/discover/knowledge_hub/history/",
+    "title": "History (WWF)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name LEGO comes from two Danish words. What do they mean?",
+   "answers": [
+    "Small bricks",
+    "Build high",
+    "Play well",
+    "Happy child"
+   ],
+   "correct": "Play well",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The words are \"leg godt\". The company was founded in 1932 by Ole Kirk Kristiansen and grew out of a small carpenter's workshop.",
+   "source": {
+    "url": "https://www.lego.com/en-us/aboutus/lego-group/the-lego-group-history",
+    "title": "The LEGO Group History"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What color is the \"black box\" flight recorder carried on an airliner?",
+   "answers": [
+    "Orange",
+    "Black",
+    "Silver",
+    "Green"
+   ],
+   "correct": "Orange",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The color helps searchers find it after an accident. There are usually two separate boxes, one recording the cockpit voices and one recording the flight data.",
+   "source": {
+    "url": "https://www.atsb.gov.au/node/11504",
+    "title": "Black box flight recorders (Australian Transport Safety Bureau)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Red Cross emblem is the flag of which country with its colors swapped round?",
+   "answers": [
+    "Austria",
+    "Belgium",
+    "Norway",
+    "Switzerland"
+   ],
+   "correct": "Switzerland",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The emblem was adopted under the original Geneva Convention of 1864. Reversing the flag recognized the country's historic connection with that agreement.",
+   "source": {
+    "url": "https://redcross.org.uk/emblem",
+    "title": "The emblem (British Red Cross)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Mexico, who are families welcoming home when they celebrate the Day of the Dead?",
+   "answers": [
+    "The patron saints of their town",
+    "The souls of their loved ones",
+    "The ghosts of ancient kings",
+    "The spirits of the harvest"
+   ],
+   "correct": "The souls of their loved ones",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Families set out the favorite dishes of those who have died, along with flowers and paper cut-outs. The festival comes at the end of October and the start of November, when the year's maize growing is finished.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "title": "Indigenous festivity dedicated to the dead (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country handed control of the Panama Canal over to Panama in 1999?",
+   "answers": [
+    "Spain",
+    "The United States",
+    "France",
+    "The United Kingdom"
+   ],
+   "correct": "The United States",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The canal opened in 1914. The idea was far older, as a Spanish king had a route across the isthmus surveyed in the 1500s.",
+   "source": {
+    "url": "https://www.history.com/topics/landmarks/panama-canal",
+    "title": "Panama Canal (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the official name of the color of San Francisco's Golden Gate Bridge?",
+   "answers": [
+    "Pacific Sunset",
+    "California Gold",
+    "International Orange",
+    "Redwood Red"
+   ],
+   "correct": "International Orange",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The architect Irving Morrow was inspired by the red primer on the steel towers, which he saw as he traveled to work by ferry. He felt the color suited the hills and stood out against the sea and sky.",
+   "source": {
+    "url": "https://www.goldengate.org/bridge/history-research/bridge-features/color-art-deco-styling/",
+    "title": "Color and Art Deco Styling (Golden Gate Bridge)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The weak glue on Post-it notes was discovered by accident. What had the scientist been trying to make?",
+   "answers": [
+    "A very strong glue",
+    "A waterproof paint",
+    "A new kind of paper",
+    "A quick-drying ink"
+   ],
+   "correct": "A very strong glue",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Spencer Silver made the discovery at the company 3M in 1968. He spent five years promoting it to colleagues as a solution without a problem.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Post-it_note",
+    "title": "Post-it note"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In traditional Scottish Highland dress, what is the sporran for?",
+   "answers": [
+    "Holding up the socks",
+    "Carrying small belongings",
+    "Fastening the shawl",
+    "Covering the shoes"
+   ],
+   "correct": "Carrying small belongings",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "A traditional kilt has no pockets, so this pouch of leather or fur does the job. Its name is the Scottish Gaelic word for purse.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sporran",
+    "title": "Sporran"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why is a ballpoint pen often called a biro?",
+   "answers": [
+    "It was first sold in Cairo",
+    "It is short for bureau",
+    "It is Latin for writing",
+    "It was an inventor's name"
+   ],
+   "correct": "It was an inventor's name",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "László Bíró was a Hungarian newspaper editor who was tired of filling fountain pens and cleaning up smudges. He had noticed how quickly the ink used for printing newspapers dried.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ballpoint_pen",
+    "title": "Ballpoint pen"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Japan, why is it rude to leave your chopsticks standing upright in a bowl of rice?",
+   "answers": [
+    "It recalls a funeral custom",
+    "It says the food is cold",
+    "It asks the guests to leave",
+    "It is a sign of greed"
+   ],
+   "correct": "It recalls a funeral custom",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Passing food from one pair of chopsticks to another is avoided for the same reason. Both are reminders of parts of a Japanese funeral.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Chopsticks",
+    "title": "Chopsticks"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How many candles does a Hanukkah menorah hold when it is full, counting the one used to light the others?",
+   "answers": [
+    "Six",
+    "Seven",
+    "Nine",
+    "Twelve"
+   ],
+   "correct": "Nine",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "There is one for each of the eight nights, plus a helper candle called the shamash. The eight nights recall a day's supply of oil that is said to have burned for eight days.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hanukkah",
+    "title": "Hanukkah"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do you traditionally do with a piñata at a party?",
+   "answers": [
+    "Wear it on your head",
+    "Break it open for sweets",
+    "Float it down a river",
+    "Burn it at midnight"
+   ],
+   "correct": "Break it open for sweets",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "It is a decorated container, often made of papier-mâché, pottery, or cloth. It is closely linked with Mexico, though the Spanish brought a similar custom there from Europe.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Piñata",
+    "title": "Piñata"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Snow is cold, so why does an igloo built of it keep people warm?",
+   "answers": [
+    "Salt in the snow gives off heat",
+    "The walls reflect the sunlight",
+    "Air trapped in the snow insulates",
+    "The ground beneath is heated"
+   ],
+   "correct": "Air trapped in the snow insulates",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "It can be as cold as minus 45 degrees Celsius outside. Inside, body heat alone can bring the temperature up to as much as 16 degrees.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Igloo",
+    "title": "Igloo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What are Japan's Shinkansen trains usually called in English?",
+   "answers": [
+    "Bullet trains",
+    "Arrow trains",
+    "Rocket trains",
+    "Lightning trains"
+   ],
+   "correct": "Bullet trains",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The English name translates a Japanese nickname that goes back to 1939, when fast railways were still only being planned. The word Shinkansen itself simply means new main line.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Shinkansen",
+    "title": "Shinkansen"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was the job of China's Terracotta Army, buried more than two thousand years ago?",
+   "answers": [
+    "To frighten off invaders",
+    "To protect an emperor after death",
+    "To train young officers",
+    "To honor soldiers lost in battle"
+   ],
+   "correct": "To protect an emperor after death",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The clay soldiers were buried with Qin Shi Huang, the first emperor of China. Local farmers came across them in 1974.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Terracotta_Army",
+    "title": "Terracotta Army"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ankh, a cross with a loop at the top, was an ancient Egyptian symbol of what?",
+   "answers": [
+    "War",
+    "Wealth",
+    "Wisdom",
+    "Life"
+   ],
+   "correct": "Life",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Egyptian gods are often shown holding one, and sometimes handing it to the pharaoh. The same sign was also used in writing the words for mirror and for a bouquet of flowers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ankh",
+    "title": "Ankh"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the traditional name for a pirate ship's black flag?",
+   "answers": [
+    "Jolly Roger",
+    "Black Jack",
+    "Blue Peter",
+    "Davy Jones"
+   ],
+   "correct": "Jolly Roger",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The skull and crossbones was the best known design, but not the only one. One crew in 1724 flew a skeleton stabbing a heart with a spear.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jolly_Roger",
+    "title": "Jolly Roger"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The teddy bear was named in honor of which U.S. president, who refused to shoot a bear that had been tied to a tree?",
+   "answers": [
+    "Theodore Roosevelt",
+    "Franklin D. Roosevelt",
+    "Ulysses S. Grant",
+    "Woodrow Wilson"
+   ],
+   "correct": "Theodore Roosevelt",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The hunt took place in Mississippi in 1902 and made news across the country. Morris Michtom, who owned a candy shop in Brooklyn, then created a stuffed toy bear in the president's honor.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.nps.gov/thrb/learn/historyculture/storyofteddybear.htm",
+    "title": "The Story of the Teddy Bear, National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the number 40 stand for in the name of the spray WD-40?",
+   "answers": [
+    "The number of tries it took",
+    "The number of ingredients",
+    "The year it was invented",
+    "The age of its inventor"
+   ],
+   "correct": "The number of tries it took",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The letters WD stand for water displacement, and the formula was perfected on the 40th try. An early user was an aerospace company that sprayed it on Atlas missiles to prevent rust.",
+   "source": {
+    "url": "https://www.wd40.com/history/",
+    "title": "Our History, WD-40"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which two cities are most closely linked with the luxury train called the Orient Express?",
+   "answers": [
+    "London and Moscow",
+    "Paris and Istanbul",
+    "Berlin and Athens",
+    "Vienna and Cairo"
+   ],
+   "correct": "Paris and Istanbul",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Paris was the terminus in the northwest and Istanbul the one in the southeast. The train became a byword for intrigue and luxury travel.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Orient_Express",
+    "title": "Orient Express, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What kind of ancient stone structure is the Washington Monument modeled on?",
+   "answers": [
+    "A ziggurat",
+    "An obelisk",
+    "A pyramid",
+    "A pagoda"
+   ],
+   "correct": "An obelisk",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The first plan had ornate decorations, but these were dropped for a clean, simple shape borrowed from Egypt. When it was completed in 1884, it was the tallest building in the world.",
+   "source": {
+    "url": "https://www.nps.gov/wamo/learn/historyculture/index.htm",
+    "title": "Washington Monument: History and Culture, National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why does the stone of the Washington Monument change color partway up?",
+   "answers": [
+    "It came from different quarries",
+    "It was scorched by a fire",
+    "It was stained by a flood",
+    "It was painted during a war"
+   ],
+   "correct": "It came from different quarries",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The original quarry was no longer available when work resumed, so builders had to find stone elsewhere. The colors never matched exactly, and three slightly different shades can still be seen.",
+   "source": {
+    "url": "https://www.nps.gov/wamo/learn/historyculture/index.htm",
+    "title": "Washington Monument: History and Culture, National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these U.S. presidents is not carved on Mount Rushmore?",
+   "answers": [
+    "George Washington",
+    "John Adams",
+    "Thomas Jefferson",
+    "Abraham Lincoln"
+   ],
+   "correct": "John Adams",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The four faces are George Washington, Thomas Jefferson, Abraham Lincoln, and Theodore Roosevelt. The sculptor in charge was Gutzon Borglum.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.nps.gov/moru/learn/historyculture/index.htm",
+    "title": "Mount Rushmore: History and Culture, National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How do drivers get their cars through the Channel Tunnel between England and France?",
+   "answers": [
+    "The cars ride on a train",
+    "They drive on a two-lane road",
+    "The cars go on a moving belt",
+    "They follow a pilot vehicle"
+   ],
+   "correct": "The cars ride on a train",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Cars, buses, and motorcycles are loaded onto a shuttle train. There are really three tunnels side by side: two for trains and one for service.",
+   "source": {
+    "url": "https://www.getlinkgroup.com/en/our-group/eurotunnel/channel-tunnel/",
+    "title": "The Channel Tunnel, Getlink Group"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bastille Day in France recalls the storming of the Bastille in 1789. What was the Bastille being used as at the time?",
+   "answers": [
+    "A prison",
+    "A palace",
+    "A cathedral",
+    "A bank"
+   ],
+   "correct": "A prison",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "It was built in the 1300s as a fortress to protect the eastern entrance to Paris. It later held political prisoners, many of them without trial.",
+   "source": {
+    "url": "https://www.history.com/topics/france/bastille-day",
+    "title": "Bastille Day, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Every November 5, people in Britain light bonfires and set off fireworks. Which failed plan does this recall?",
+   "answers": [
+    "Blowing up Parliament",
+    "Stealing the crown jewels",
+    "Burning down London Bridge",
+    "Kidnapping Queen Victoria"
+   ],
+   "correct": "Blowing up Parliament",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The Gunpowder Plot of 1605 was meant to kill King James I along with Parliament. Figures of Guy Fawkes, one of the plotters, are still burned on the bonfires.",
+   "source": {
+    "url": "https://www.history.com/topics/british-history/gunpowder-plot",
+    "title": "Gunpowder Plot, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What small objects are placed on the pendulum of the clock at Big Ben to keep it on time?",
+   "answers": [
+    "Old pennies",
+    "Lead bullets",
+    "Brass buttons",
+    "Glass marbles"
+   ],
+   "correct": "Old pennies",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Adding or removing one penny changes the clock's speed by 0.4 seconds a day. The tower itself was renamed the Elizabeth Tower in 2012.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Big_Ben",
+    "title": "Big Ben, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before it became a children's toy, what was Play-Doh sold as?",
+   "answers": [
+    "Wallpaper cleaner",
+    "Window putty",
+    "Denture paste",
+    "Fishing bait"
+   ],
+   "correct": "Wallpaper cleaner",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Its maker, Joe McVicker, learned that ordinary modeling clay was hard for children to shape, so he sent some of the wallpaper cleaner to a school. By 1956 it had become Play-Doh.",
+   "source": {
+    "url": "https://www.museumofplay.org/toys/play-doh/",
+    "title": "Play-Doh, The Strong National Museum of Play"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before the maple leaf flag was adopted in 1965, Canada often flew the Red Ensign. Which other flag was part of its design?",
+   "answers": [
+    "The Union Jack",
+    "The French tricolor",
+    "The Stars and Stripes",
+    "The Irish tricolor"
+   ],
+   "correct": "The Union Jack",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The Red Ensign combined the Union Jack with the shield of Canada. The maple leaf flag that replaced it was first raised on Parliament Hill on February 15, 1965.",
+   "source": {
+    "url": "https://www.canada.ca/en/canadian-heritage/services/flag-canada-history.html",
+    "title": "History of the National Flag of Canada, Government of Canada"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Chinese New Year celebrations last about two weeks. Which festival brings them to a close?",
+   "answers": [
+    "The Lantern Festival",
+    "The Dragon Boat Festival",
+    "The Mid-Autumn Festival",
+    "The Double Ninth Festival"
+   ],
+   "correct": "The Lantern Festival",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The Lantern Festival falls on the last day of the 15-day holiday. Parades, dances, games, and fireworks mark the finale.",
+   "source": {
+    "url": "https://www.history.com/topics/holidays/chinese-new-year",
+    "title": "Chinese New Year, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was the main reason for building the Great Wall of China?",
+   "answers": [
+    "To keep out raiders from the north",
+    "To hold back floods from the rivers",
+    "To mark the route of the Silk Road",
+    "To carry fresh water to the capital"
+   ],
+   "correct": "To keep out raiders from the north",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Emperor Qin Shi Huang had existing walls joined together to protect China from northern nomads. The popular claim that it is the only structure made by people that can be seen from space has been refuted by NASA.",
+   "source": {
+    "url": "https://www.history.com/topics/landmarks/great-wall-of-china",
+    "title": "Great Wall of China, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did King Ludwig II of Bavaria build the fairy-tale castle of Neuschwanstein?",
+   "answers": [
+    "To get away from public life",
+    "To guard a mountain border",
+    "To impress a foreign princess",
+    "To house his growing army"
+   ],
+   "correct": "To get away from public life",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The castle was meant as a private refuge for a shy king. It has since become a major attraction, drawing more than a million visitors in a typical year.",
+   "source": {
+    "url": "https://www.neuschwanstein.de/englisch/palace/index.htm",
+    "title": "Neuschwanstein Castle Today, Bavarian Palace Administration"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which household chore do Chinese families traditionally do before the New Year, to drive away bad luck from the old one?",
+   "answers": [
+    "Repairing the roof",
+    "Cleaning the house",
+    "Chopping firewood",
+    "Sharpening the knives"
+   ],
+   "correct": "Cleaning the house",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The cleaning is meant to rid the home of unlucky spirits that may have gathered during the old year. It also opens up space for good will and good luck.",
+   "source": {
+    "url": "https://www.history.com/topics/holidays/chinese-new-year",
+    "title": "Chinese New Year, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did the three-wheeled taxi known in Thailand as a tuk-tuk get its name?",
+   "answers": [
+    "From the sound of its engine",
+    "From the name of its inventor",
+    "From the Thai word for three",
+    "From the town where it was made"
+   ],
+   "correct": "From the sound of its engine",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The name imitates the noise of a small engine, often a two-stroke one. The same kind of vehicle is also called an auto rickshaw.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Auto_rickshaw",
+    "title": "Auto rickshaw, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country's capital sends London a Christmas tree for Trafalgar Square every year, as thanks for help in the Second World War?",
+   "answers": [
+    "Norway",
+    "Denmark",
+    "Poland",
+    "Belgium"
+   ],
+   "correct": "Norway",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The tree is a gift from the city of Oslo to the people of London. The tradition began in 1947.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Trafalgar_Square_Christmas_tree",
+    "title": "Trafalgar Square Christmas tree, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Chinese families give money in red envelopes, which number do they avoid because it sounds like the word for death?",
+   "answers": [
+    "Four",
+    "Six",
+    "Eight",
+    "Nine"
+   ],
+   "correct": "Four",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Amounts such as 40 and 400 are avoided for the same reason. The red of the envelope stands for good luck and is said to keep evil spirits away.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Red_envelope",
+    "title": "Red envelope, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to a famous story, what melted in engineer Percy Spencer's pocket and led him to the microwave oven?",
+   "answers": [
+    "A candy bar",
+    "A wax crayon",
+    "A stick of butter",
+    "A tube of glue"
+   ],
+   "correct": "A candy bar",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Spencer was standing in front of a working radar set at the time. He went on to experiment with popcorn kernels, which became the first microwaved popcorn.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Percy_Spencer",
+    "title": "Percy Spencer, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Much of the Colosseum in Rome is missing today. Besides damage from earthquakes, what happened to a lot of its stone?",
+   "answers": [
+    "It was used in other buildings",
+    "It was thrown into the Tiber",
+    "It was shipped off to Egypt",
+    "It was ground up for farmland"
+   ],
+   "correct": "It was used in other buildings",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Builders treated the ruined arena as a handy supply of stone for many projects. In its prime, it had around 80 arched entrances and hosted gladiator fights.",
+   "source": {
+    "url": "https://www.history.com/topics/ancient-rome/colosseum",
+    "title": "Colosseum, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The penny-farthing was an early bicycle with a huge front wheel and a tiny back one. What was it named after?",
+   "answers": [
+    "Two British coins",
+    "Two brothers who built it",
+    "The price of a short ride",
+    "A village where it was raced"
+   ],
+   "correct": "Two British coins",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The penny was much larger than the farthing, so from the side the wheels looked like one coin leading the other. The bigger the front wheel, the farther the bicycle went with each turn of the pedals.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Penny-farthing",
+    "title": "Penny-farthing, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word \"umbrella\" comes from a Latin word. What does that word mean?",
+   "answers": [
+    "Shade",
+    "Rain",
+    "Roof",
+    "Cloud"
+   ],
+   "correct": "Shade",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The Latin word is umbra, meaning shadow or shade. Early umbrellas gave protection from the sun, and pictures of them survive from ancient Egypt.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Umbrella",
+    "title": "Umbrella, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which mythical creature is the national animal of Scotland?",
+   "answers": [
+    "The unicorn",
+    "The dragon",
+    "The griffin",
+    "The phoenix"
+   ],
+   "correct": "The unicorn",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Scotland's floral emblem is a real plant, the thistle. It has been used as a symbol since the 13th century.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/National_symbols_of_Scotland",
+    "title": "National symbols of Scotland, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Spanish town of Buñol holds a giant food fight called La Tomatina. What must people do to each tomato before throwing it?",
+   "answers": [
+    "Squash it",
+    "Peel it",
+    "Wash it",
+    "Slice it"
+   ],
+   "correct": "Squash it",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "Crushing the tomatoes first keeps them from hurting anyone. The rules also say that nothing except tomatoes may be thrown.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/La_Tomatina",
+    "title": "La Tomatina, Wikipedia"
    },
    "ai_written": true
   }

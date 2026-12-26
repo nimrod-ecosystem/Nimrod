@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Religions trivia (hard)",
- "description": "100 hard questions about the world's religions, large and small: beliefs, practices, holidays, history; respectful, no claims about which is true. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "124 hard questions about the world's religions, large and small: beliefs, practices, holidays, history; respectful, no claims about which is true. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -65,7 +65,7 @@
    "ai_written": true
   },
   {
-   "question": "Which concept, central to the Gathas and Zoroastrian scripture, is compared in one scholarly FAQ to the Dao in Daoism?",
+   "question": "Which key concept in the Gathas and Zoroastrian scripture is commonly translated as truth, righteousness, or world-order?",
    "answers": [
     "Haoma",
     "Fravashi",
@@ -75,7 +75,7 @@
    "correct": "Asha",
    "difficulty": "hard",
    "category": "Religions",
-   "explain": "Asha, usually rendered as truth or cosmic order, is described as a key concept in the Gathas in the way the Dao is in Daoism.",
+   "explain": "Asha is a key concept in the Gathas and throughout Zoroastrian scripture. No single English word covers it, so it is translated in several ways, including truth, righteousness, and world-order.",
    "source": {
     "url": "https://www.avesta.org/zfaq.html",
     "title": "Zoroastrianism and Avesta: Overview and FAQ"
@@ -620,7 +620,7 @@
    "correct": "Rosh Hashanah",
    "difficulty": "hard",
    "category": "Religions",
-   "explain": "The Three Pilgrimage Festivals are Passover, Shavuot and Sukkot.",
+   "explain": "The Three Pilgrimage Festivals are Passover, Shavuot, and Sukkot.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Jewish_holidays",
     "title": "Jewish holidays"
@@ -747,7 +747,7 @@
    "correct": "John the Baptist",
    "difficulty": "hard",
    "category": "Religions",
-   "explain": "Mandaeans count Adam, Seth, Noah, Shem and John the Baptist as prophets, with John the greatest and final.",
+   "explain": "Mandaeans count Adam, Seth, Noah, Shem, and John the Baptist as prophets, with John the greatest and final.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Monotheism",
     "title": "Monotheism"
@@ -864,7 +864,7 @@
    "ai_written": true
   },
   {
-   "question": "The Prasthanatrayi, the collective foundation of Hindu philosophy, comprises the Upanishads, the Bhagavad Gita and which third text?",
+   "question": "The Prasthanatrayi, the collective foundation of Hindu philosophy, comprises the Upanishads, the Bhagavad Gita, and which third text?",
    "answers": [
     "Yoga Sutras",
     "Manusmriti",
@@ -874,7 +874,7 @@
    "correct": "Brahma Sutras",
    "difficulty": "hard",
    "category": "Religions",
-   "explain": "The Prasthanatrayi is the collective name for the Upanishads, the Bhagavad Gita and the Brahma Sutras.",
+   "explain": "The Prasthanatrayi is the collective name for the Upanishads, the Bhagavad Gita, and the Brahma Sutras.",
    "source": {
     "url": "https://www.baps.org/Spiritual-Living/Scriptures/Central-Hindu-Scriptures.aspx",
     "title": "Central Hindu Scriptures"
@@ -1140,12 +1140,12 @@
   {
    "question": "Which three deities does the Nihon Shoki name as the first to come into being, unlike the Kojiki's account?",
    "answers": [
-    "Kunitokotachi, Kuninosatsuchi and Toyokumonu",
-    "Ame-no-Minakanushi, Takamimusubi and Kamimusubi",
-    "Izanagi, Izanami and Amaterasu",
-    "Amaterasu, Tsukuyomi and Susanoo"
+    "Kunitokotachi, Kuninosatsuchi, and Toyokumonu",
+    "Ame-no-Minakanushi, Takamimusubi, and Kamimusubi",
+    "Izanagi, Izanami, and Amaterasu",
+    "Amaterasu, Tsukuyomi, and Susanoo"
    ],
-   "correct": "Kunitokotachi, Kuninosatsuchi and Toyokumonu",
+   "correct": "Kunitokotachi, Kuninosatsuchi, and Toyokumonu",
    "difficulty": "hard",
    "category": "Religions",
    "explain": "The Nihon Shoki lists these three as the first deities, arising through the male principle alone. The other triad was only emphasised later by Edo-period scholars.",
@@ -1265,7 +1265,7 @@
    "ai_written": true
   },
   {
-   "question": "The Amesha Spentas are first given that group name in which later prose text composed in the Gathic dialect?",
+   "question": "The Amesha Spentas are first given that group name in which prose text composed in the Gathic dialect?",
    "answers": [
     "Yasna Haptanghaiti",
     "Vendidad",
@@ -1458,7 +1458,7 @@
    "correct": "Akhbari",
    "difficulty": "hard",
    "category": "Religions",
-   "explain": "The Akhbari school stresses the Imams' traditions (akhbar), while the Usuli school favours ijtihad.",
+   "explain": "The Akhbari school stresses the Imams' traditions (akhbar), while the Usuli school favors ijtihad.",
    "source": {
     "url": "https://infogalactic.com/info/Islamic_schools_and_branches",
     "title": "Islamic schools and branches - Infogalactic"
@@ -1623,7 +1623,7 @@
    "difficulty": "hard",
    "category": "Religions",
    "answerKind": "person",
-   "explain": "The Brahma Sutras are credited to Badarayana. Advaita, Vishishtadvaita and Dvaita each wrote commentaries on them.",
+   "explain": "The Brahma Sutras are credited to Badarayana. Advaita, Vishishtadvaita, and Dvaita each wrote commentaries on them.",
    "source": {
     "url": "https://www.askvedika.com/darshanas",
     "title": "Darśanas — Six Schools of Indian Philosophy"
@@ -1631,7 +1631,7 @@
    "ai_written": true
   },
   {
-   "question": "Which philosopher founded the Bhedabheda darshan, holding that souls are at once distinct from and part of Brahman?",
+   "question": "Which philosopher founded the Dvaitadvaita darshan, holding that souls are at once distinct from and part of Brahman?",
    "answers": [
     "Nimbarka",
     "Vallabha",
@@ -1642,7 +1642,7 @@
    "difficulty": "hard",
    "category": "Religions",
    "answerKind": "person",
-   "explain": "Nimbarka's Bhedabheda is a middle ground between Advaita's oneness and Dvaita's distinctness.",
+   "explain": "Nimbarka's Dvaitadvaita, a form of Bhedabheda, is a middle ground between Advaita's oneness and Dvaita's distinctness.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Jiva",
     "title": "Jiva"
@@ -1716,7 +1716,7 @@
    "difficulty": "hard",
    "category": "Religions",
    "answerKind": "person",
-   "explain": "Chaitanya Mahaprabhu is the thinker linked with 'inconceivable difference and non-difference'. Vallabha, Nimbarka and Madhva are tied to other schools.",
+   "explain": "Chaitanya Mahaprabhu is the thinker linked with 'inconceivable difference and non-difference'. Vallabha, Nimbarka, and Madhva are tied to other schools.",
    "source": {
     "url": "https://www.hinduwebsite.com/hinduism/concepts/vedanta.asp",
     "title": "Vedanta - The Six Major Schools of Hindu Philosophy"
@@ -1830,6 +1830,441 @@
    "source": {
     "url": "https://similarbeliefs.com/religions",
     "title": "Religions and belief traditions"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Mani proclaimed his new religion in the third century, he compared himself to three earlier messengers. Which of these was NOT one of the three?",
+   "answers": [
+    "Zoroaster",
+    "Moses",
+    "Buddha",
+    "Jesus"
+   ],
+   "correct": "Moses",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Mani said that Buddha had come to India, Zoroaster to Persia, and Jesus to the lands of the West. He presented himself as the next in that line.",
+   "source": {
+    "url": "https://www.newadvent.org/cathen/09591a.htm",
+    "title": "Manichaeism, Catholic Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Followers of Mithras in the Roman world rose through seven grades of initiation. Which of these was the first and lowest grade?",
+   "answers": [
+    "Lion",
+    "Persian",
+    "Soldier",
+    "Crow"
+   ],
+   "correct": "Crow",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The Latin name for the grade was corax. A member who rose through all seven grades ended as a pater, or father.",
+   "source": {
+    "url": "https://www.newadvent.org/cathen/10402a.htm",
+    "title": "Mithraism, Catholic Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The masked Gelede ceremony of the Yoruba-Nago people of Benin, Nigeria, and Togo pays tribute above all to whom?",
+   "answers": [
+    "A legendary first king",
+    "The primordial mother",
+    "The twin gods of thunder",
+    "The spirits of lost hunters"
+   ],
+   "correct": "The primordial mother",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "She is called Iyà Nlà, and the ceremony also honors the part women play in Yoruba society. It takes place every year after the harvests.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/gelede-00002",
+    "title": "Gelede, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to tradition, how did the woman now worshipped in China as the sea goddess Mazu meet her death in the tenth century?",
+   "answers": [
+    "Diving for pearls to feed the poor",
+    "Sailing in search of a holy island",
+    "Trying to save shipwreck survivors",
+    "Calming a flood that hit her village"
+   ],
+   "correct": "Trying to save shipwreck survivors",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "She is said to have lived on Meizhou Island, where local people built a temple in her honor. She now has thousands of temples around the world.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/mazu-belief-and-customs-00227",
+    "title": "Mazu belief and customs, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Every July, Armenian Christians make a three-day pilgrimage to the Monastery of Saint Thaddeus the Apostle. In which country does it stand?",
+   "answers": [
+    "Iran",
+    "Syria",
+    "Turkey",
+    "Lebanon"
+   ],
+   "correct": "Iran",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The monastery is in the northwest of the country, and pilgrims gather in Tabriz before setting out. They also honor Saint Santukhd, described as the first female Christian martyr.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/pilgrimage-to-the-st-thaddeus-apostle-monastery-01571",
+    "title": "Pilgrimage to the St. Thaddeus Apostle Monastery, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the cem gatherings of the Alevi-Bektashi tradition, men and women perform the semah side by side. Which instrument do devout musicians play for it?",
+   "answers": [
+    "The ney",
+    "The oud",
+    "The daf",
+    "The saz"
+   ],
+   "correct": "The saz",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The saz is a long-necked lute. The semah, a set of mystical movements in rhythm, is one of the twelve main services of a cem.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/semah-alevi-bektasi-ritual-00384",
+    "title": "Semah, Alevi-Bektaşi ritual, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Yeongsanjae, a Korean Buddhist ritual with cymbal, drum, and robe dances, re-enacts which event in the Buddha's life?",
+   "answers": [
+    "Leaving his father's palace for good",
+    "Teaching the Lotus Sutra on Vulture Peak",
+    "Resisting temptation beneath the Bodhi tree",
+    "Taming a wild elephant in the city of Rajgir"
+   ],
+   "correct": "Teaching the Lotus Sutra on Vulture Peak",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The ritual is held in temples across South Korea. Its aim is to help all beings enter the world of truth.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/yeongsanjae-00186",
+    "title": "Yeongsanjae, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Círio de Nazaré, huge crowds follow a wooden image of Our Lady of Nazareth through the streets of which Brazilian city?",
+   "answers": [
+    "Salvador",
+    "Recife",
+    "Belém",
+    "Fortaleza"
+   ],
+   "correct": "Belém",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The procession goes from the cathedral to Sanctuary Square. Boats have a special place in it because Our Lady of Nazareth is the patron saint of sailors.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/cirio-de-nazare-the-taper-of-our-lady-of-nazareth-in-the-city-of-belem-para-00602",
+    "title": "Círio de Nazaré in the city of Belém, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On South Korea's Jeju Island, shamans hold a yearly rite for the wind goddess to ask for calm seas. Along with ship owners, who are its main supporters?",
+   "answers": [
+    "Women who dive",
+    "Salt farmers",
+    "Lighthouse keepers",
+    "Buddhist nuns"
+   ],
+   "correct": "Women who dive",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The divers and ship owners prepare the food offerings for the goddess, who is called Grandmother Yeondeung. In the farewell rite, the village's senior men launch a straw boat into the sea.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/jeju-chilmeoridang-yeongdeunggut-00187",
+    "title": "Jeju Chilmeoridang Yeongdeunggut, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Mystery Play of Elche in Spain dates back to the 15th century. It is sung each August, with performers moved through the air by old machinery. What is it about?",
+   "answers": [
+    "The voyage of Saint James to Spain",
+    "The visit of the angel Gabriel to Mary",
+    "The vision of heaven given to Saint John",
+    "The death and crowning of the Virgin Mary"
+   ],
+   "correct": "The death and crowning of the Virgin Mary",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The play is staged on August 14 and 15 in the Basilica of Santa Maria and the streets of the old city. It is sung in Valencian, with some parts in Latin.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/mystery-play-of-elche-00018",
+    "title": "Mystery play of Elche, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After the followers of Jan Hus split in the 15th century, the members of the more moderate group were called Calixtines. What were they named after?",
+   "answers": [
+    "A pope",
+    "A chalice",
+    "A hillside",
+    "A preacher"
+   ],
+   "correct": "A chalice",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "They held that everyone, not only the priest, should receive the wine at Communion. The rival Taborites took their name from their home on a mountain top.",
+   "source": {
+    "url": "https://www.newadvent.org/cathen/15244b.htm",
+    "title": "Utraquism, Catholic Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Muslim theologian al-Ghazali attacked the philosophers in a book called The Incoherence of the Philosophers. Who answered him with The Incoherence of the Incoherence?",
+   "answers": [
+    "Averroes",
+    "Avicenna",
+    "Al-Farabi",
+    "Al-Kindi"
+   ],
+   "correct": "Averroes",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Averroes, also known as Ibn Rushd, disagreed with al-Ghazali about what can and cannot be proved. The Arabic title of his reply is Tahāfut al-tahāfut.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://plato.stanford.edu/entries/al-ghazali/",
+    "title": "al-Ghazali, Stanford Encyclopedia of Philosophy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1095 the great Muslim scholar al-Ghazali suddenly gave up his famous teaching post in Baghdad and left the city. What had he come to believe?",
+   "answers": [
+    "That Baghdad would soon fall to the armies of the crusaders",
+    "That philosophy was a higher calling than religious law",
+    "That a virtuous religious life did not fit with serving sultans",
+    "That teaching should be done only in the city of Mecca"
+   ],
+   "correct": "That a virtuous religious life did not fit with serving sultans",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Sufi ideas had already begun to change the way he lived. He vowed never again to serve political rulers or teach at schools paid for by the state.",
+   "source": {
+    "url": "https://plato.stanford.edu/entries/al-ghazali/",
+    "title": "al-Ghazali, Stanford Encyclopedia of Philosophy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Ramlila plays staged across northern India each fall are based on the Ramacharitmanas, a 16th-century retelling of Rama's story. Who composed it?",
+   "answers": [
+    "Surdas",
+    "Tulsidas",
+    "Kabir",
+    "Valmiki"
+   ],
+   "correct": "Tulsidas",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "He wrote it in a form of Hindi. Most Ramlilas last ten to twelve days, but the one at Ramnagar may go on for a month.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/ramlila-the-traditional-performance-of-the-ramayana-00110",
+    "title": "Ramlila, the traditional performance of the Ramayana, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Kerala, the ritual drama Mudiyettu tells of a goddess's battle with the demon Darika. What do the performers make on the temple floor to call on her spirit?",
+   "answers": [
+    "A spiral of small oil lamps",
+    "A maze of fresh banana leaves",
+    "A ring of polished brass bells",
+    "A huge picture in colored powder"
+   ],
+   "correct": "A huge picture in colored powder",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The picture is called a kalam, and it shows the goddess Kali. The drama is performed each year after the summer crops have been harvested.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/mudiyettu-ritual-theatre-and-dance-drama-of-kerala-00345",
+    "title": "Mudiyettu, ritual theatre and dance drama of Kerala, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At a festival in the village of Drametse in Bhutan, sixteen men in animal masks perform a sacred drum dance. Which Buddhist teacher does the festival honor?",
+   "answers": [
+    "Padmasambhava",
+    "Milarepa",
+    "Tsongkhapa",
+    "Atisha"
+   ],
+   "correct": "Padmasambhava",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The wooden masks show both real and mythical animals. The dance is believed to have first been performed by heroes and heroines of the celestial world.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/mask-dance-of-the-drums-from-drametse-00161",
+    "title": "Mask dance of the drums from Drametse, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Sigd, a holy day of the Ethiopian Jewish community, is now an official holiday in Israel. It falls 50 days after which other holy day?",
+   "answers": [
+    "Passover",
+    "Purim",
+    "Yom Kippur",
+    "Hanukkah"
+   ],
+   "correct": "Yom Kippur",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The name means prostration in Ge'ez. The day centers on renewing the covenant between God and the people of Israel.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sigd",
+    "title": "Sigd, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1890s, twin sisters brought scraps from an old Cairo synagogue's storeroom to the scholar Solomon Schechter. Parts of the lost Hebrew original of which book were found among such papers?",
+   "answers": [
+    "Judith",
+    "Sirach",
+    "Baruch",
+    "Tobit"
+   ],
+   "correct": "Sirach",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The book is also known as Ecclesiasticus. Worn-out writings were kept in the storeroom because texts in Hebrew, seen as God's language, could not be destroyed.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cairo_Geniza",
+    "title": "Cairo Geniza, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Saint Nino, who brought Christianity to Georgia, is linked with a cross made of grapevine. According to legend, what did she wind around it?",
+   "answers": [
+    "A strip of her cloak",
+    "A cord of red silk",
+    "A branch of an olive tree",
+    "A lock of her own hair"
+   ],
+   "correct": "A lock of her own hair",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "One story says the Virgin Mary gave her the cross. Another says Nino made it herself on the way to the city of Mtskheta.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Grapevine_cross",
+    "title": "Grapevine cross, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The giant Jain statue of Bahubali at Shravanabelagola in India shows climbing vines wrapped around his legs. What do the vines stand for?",
+   "answers": [
+    "How long he stood in meditation",
+    "How many followers he had gained",
+    "How he hid from his brother's army",
+    "How he cared for all growing plants"
+   ],
+   "correct": "How long he stood in meditation",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The statue was cut from a single rock at the order of a minister named Chavundaraya. Every 12 years it is bathed in milk, saffron, ghee, and sugarcane juice.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gommateshwara_statue",
+    "title": "Gommateshwara statue, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 13th century, Koreans carved the Buddhist scriptures onto more than 80,000 wooden blocks, hoping for the Buddha's help against which invaders?",
+   "answers": [
+    "The Japanese",
+    "The Mongols",
+    "The Manchus",
+    "The Tibetans"
+   ],
+   "correct": "The Mongols",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "An earlier set of blocks had burned during an invasion in 1232. The new set is kept at Haeinsa temple.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tripitaka_Koreana",
+    "title": "Tripitaka Koreana, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before Nyepi, the Hindu day of silence in Bali, villagers parade large bamboo figures called ogoh-ogoh. What do the figures represent?",
+   "answers": [
+    "Honored ancestors",
+    "Guardians of the rice",
+    "Harmful spirits",
+    "Past kings of Bali"
+   ],
+   "correct": "Harmful spirits",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The painted figures look like demons, and many are burned after the parade. On Nyepi itself there is no work, travel, or light, and even the airport closes.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nyepi",
+    "title": "Nyepi, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1890s, Leo Tolstoy gave the earnings from which novel to help the Doukhobors, a persecuted Christian group who refused military service, leave Russia?",
+   "answers": [
+    "Anna Karenina",
+    "Hadji Murat",
+    "The Cossacks",
+    "Resurrection"
+   ],
+   "correct": "Resurrection",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "His efforts raised about half of the emigration fund. In 1895 the Doukhobors had gathered to burn their own guns rather than serve as soldiers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Doukhobors",
+    "title": "Doukhobors, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The oldest sacred fire of India's Zoroastrians, known as Iranshah, was moved several times over the centuries. In which town in Gujarat is it kept today?",
+   "answers": [
+    "Navsari",
+    "Udvada",
+    "Sanjan",
+    "Valsad"
+   ],
+   "correct": "Udvada",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The name Iranshah means King of Iran. The fire was first set up at Sanjan, drawn from sixteen different sources, and it reached Udvada in 1742.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Udvada_Atash_Behram",
+    "title": "Udvada Atash Behram, Wikipedia"
    },
    "ai_written": true
   }

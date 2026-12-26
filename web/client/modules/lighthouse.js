@@ -42,7 +42,7 @@ export const VOICE = Object.freeze({ turn: 'select', go: 'select', pause: 'pause
 export const DEFAULTS = Object.freeze({
   autostart: false, autostartAlone: 'same', ...ATTRACT_DEFAULTS, pauseOpensMenu: true,
   level: 1, pace: 1, control: 'turn', sounds: true,
-  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicVolume: 0.3,
+  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
   nightPoints: 1,   // a night with everybody home is about as long as a leg of Relay Run, which pays the same
 });
 const SETTINGS = [

@@ -770,6 +770,1528 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "There is an organ in a Virginia cave that plays the cave itself. When a key is pressed at Luray Caverns, a rubber-tipped plunger taps a stalactite that was shaved to give exactly the right note.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://luraycaverns.com/the-great-stalacpipe-organ/",
+     "title": "The Great Stalacpipe Organ",
+     "publisher": "Luray Caverns"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "organ",
+    "caves",
+    "Virginia"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__101",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://luraycaverns.com/the-great-stalacpipe-organ/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1954",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Léon Theremin, who invented the electronic instrument that is played without touching it, also invented a spy bug. It was hidden in a carved wooden seal given to the American ambassador in Moscow in 1945, and nobody found it for seven years.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/The_Thing_(listening_device)",
+     "title": "The Thing (listening device)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "theremin",
+    "spies",
+    "Russia"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__102",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.cryptomuseum.com/covert/bugs/thing/index.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1945",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Music lovers in the Soviet Union got around a ban on Western songs by copying them onto old X-rays. The black-market records, made mostly in the 1950s and 1960s, were nicknamed \"ribs\".",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Ribs_(recordings)",
+     "title": "Ribs (recordings)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "records",
+    "Soviet Union",
+    "X-rays"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__103",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Ribs_(recordings)",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1950",
+    "precision": "decade"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A seashell horn from a cave in France has been played again after about 18,000 years. A horn player blew into the big conch shell and got three clear notes, the lowest of them close to a C.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7875526/",
+     "title": "Study of the Marsoulas conch shell horn",
+     "publisher": "PubMed Central"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "prehistory",
+    "shells",
+    "France"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__104",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7875526/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The Vegetable Orchestra of Vienna carves its instruments out of fresh vegetables before each concert. The vegetables left over are boiled into soup and served to the audience after the show.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Vegetable_Orchestra",
+     "title": "Vegetable Orchestra",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Vienna",
+    "vegetables",
+    "orchestra"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__105",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.vegetableorchestra.org/qa.php",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The octobass is a giant relative of the double bass, and one in Paris is more than eleven feet tall. The player cannot reach all the way up its long neck, so levers and pedals press the strings instead.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Octobass",
+     "title": "Octobass",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "octobass",
+    "strings",
+    "giants"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__106",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Octobass",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1850",
+    "precision": "year",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In Taiwan, Beethoven means it is time to take out the trash. Garbage trucks play either his Für Elise or a piano piece called A Maiden's Prayer, and people carry their own bags out to meet the truck.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/A_Maiden%27s_Prayer",
+     "title": "A Maiden's Prayer",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Taiwan",
+    "Beethoven",
+    "trucks"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__107",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Waste_management_in_Taiwan",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Engineers in Japan have built roads that play a tune when you drive over them. Grooves are cut into the surface, and the distance between the grooves decides whether the car hums a high note or a low one.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Musical_road",
+     "title": "Musical road",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Japan",
+    "roads",
+    "cars"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__108",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Musical_road",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The South African songwriter behind \"The Lion Sleeps Tonight\" sold the rights to his song for ten shillings. Solomon Linda recorded the original in 1939, and it was 2006 before a legal settlement gave his family a share of the royalties.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/The_Lion_Sleeps_Tonight",
+     "title": "The Lion Sleeps Tonight",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "South Africa",
+    "songs",
+    "royalties"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__109",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/The_Lion_Sleeps_Tonight",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1939",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Joseph Haydn wrote a symphony as a hint to his boss that the musicians wanted to go home to their wives. In the last movement the players stop one after another, snuff out their candles and walk off.",
+   "topic": "music",
+   "note": "The story of why it was written is a traditional one that goes back to Haydn's own telling in old age.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Symphony_No._45_(Haydn)",
+     "title": "Symphony No. 45 (Haydn)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Haydn",
+    "symphony",
+    "orchestra"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__110",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Symphony_No._45_(Haydn)",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1772",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1703 the young Handel was offered a fine job as a church organist in Lübeck, Germany, but there was a catch. Whoever took the job had to marry the old organist's eldest daughter, and Handel left the day after he arrived.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Dieterich_Buxtehude",
+     "title": "Dieterich Buxtehude",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Handel",
+    "Germany",
+    "organ"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__111",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Dieterich_Buxtehude",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1703",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "One of the great chamber works of the 1900s was first performed in a German prisoner of war camp. Olivier Messiaen worked on his Quartet for the End of Time there with paper and a pencil from a friendly guard, and played it with fellow prisoners in January 1941.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Quartet_for_the_End_of_Time",
+     "title": "Quartet for the End of Time",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Messiaen",
+    "World War II",
+    "quartet"
+   ],
+   "difficulty": "hard",
+   "id": "facts__music__112",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Quatuor_pour_la_fin_du_temps",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1941-01-15",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The national anthem of Liechtenstein has the same tune as Britain's \"God Save the King\". Switzerland used the tune for its anthem too, until 1961.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Oben_am_jungen_Rhein",
+     "title": "Oben am jungen Rhein",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "anthems",
+    "Liechtenstein",
+    "Britain"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__113",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://nationalanthems.info/ch-61.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "When 21 experienced violinists compared old Italian violins with new ones while wearing dark goggles, most could not tell whether their favorite was old or new. The violin chosen most often was a new one, and the least popular was a Stradivarius.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3271912/",
+     "title": "Player preferences among new and old violins",
+     "publisher": "PNAS"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "violins",
+    "Stradivarius",
+    "experiments"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__114",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3271912/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Termites do much of the work of making a didgeridoo. The Aboriginal Australian instrument is a trunk or branch of a eucalyptus tree that the insects have already eaten hollow, with a ring of beeswax added for the player's mouth.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.phys.unsw.edu.au/jw/didjeridu.html",
+     "title": "Didgeridoo acoustics",
+     "publisher": "University of New South Wales"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Australia",
+    "didgeridoo",
+    "termites"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__115",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Didgeridoo",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The Roman emperor Nero planned to play the bagpipes in public. The ancient writer Suetonius says Nero vowed to perform on them, and on the flute and the water organ, at victory games if he kept his throne.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/files/6400/6400-h/6400-h.htm",
+     "title": "The Lives of the Twelve Caesars, by Suetonius (Nero, chapter 54)",
+     "publisher": "Project Gutenberg"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Nero",
+    "Rome",
+    "bagpipes"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__116",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikisource.org/wiki/The_Lives_of_the_Twelve_Caesars/Nero",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A piece of music called Longplayer began playing in London at the end of 1999 and is meant to go on for a thousand years. It is worked out so that it will not repeat itself until the last day of 2999.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Longplayer",
+     "title": "Longplayer",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "London",
+    "records",
+    "time"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__117",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://longplayer.org/about/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1999-12-31",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In August 1942 a starving orchestra in the besieged city of Leningrad performed Shostakovich's new Seventh Symphony. Loudspeakers sent the music out to the German lines around the city, so that the enemy would hear it too.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Leningrad_premi%C3%A8re_of_Shostakovich%27s_Symphony_No._7",
+     "title": "Leningrad première of Shostakovich's Symphony No. 7",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Shostakovich",
+    "Leningrad",
+    "World War II"
+   ],
+   "difficulty": "hard",
+   "id": "facts__music__118",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Leningrad_premi%C3%A8re_of_Shostakovich%27s_Symphony_No._7",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1942-08-09",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A cockatoo named Snowball has 14 different dance moves. Researchers counted them by filming him as he danced to Cyndi Lauper and Queen, and they suspect he made some of them up himself.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://news.harvard.edu/gazette/story/2019/07/study-of-snowball-the-cockatoo-suggests-humans-arent-the-only-ones-who-can-dance/",
+     "title": "Study of Snowball the cockatoo suggests humans aren't the only ones who can dance",
+     "publisher": "Harvard Gazette"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "birds",
+    "dancing",
+    "science"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__119",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://news.harvard.edu/gazette/story/2019/07/study-of-snowball-the-cockatoo-suggests-humans-arent-the-only-ones-who-can-dance/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2019",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "An early electronic instrument, the Telharmonium, came in a 1906 model that weighed almost 200 tons. Its music was sent out over telephone lines, long before anybody could stream a song.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Telharmonium",
+     "title": "Telharmonium",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "inventions",
+    "telephone",
+    "synthesizer"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__120",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://120years.net/the-telharmonium-thaddeus-cahill-usa-1897/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1906",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Roland TR-808 drum machine owed its famous sizzle to faulty transistors that the company bought on purpose. Production stopped in 1983 because electronics had improved so much that the bad parts could no longer be found.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Roland_TR-808",
+     "title": "Roland TR-808",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "drum machine",
+    "electronics",
+    "Japan"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__121",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Roland_TR-808",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1983",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A set of 64 bells dug up from a Chinese tomb in 1978 was made about 2,400 years ago. Every bell can sound two different notes.",
+   "topic": "music",
+   "note": "The page dates the bells to 433 BC.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Bianzhong_of_Marquis_Yi_of_Zeng",
+     "title": "Bianzhong of Marquis Yi of Zeng",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "bells",
+    "China",
+    "archaeology"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__122",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Bianzhong_of_Marquis_Yi_of_Zeng",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "At an 18-hour piano concert in New York in 1963, people got a nickel back for every 20 minutes they stayed. Relays of pianists played one short piece by Erik Satie 840 times, and only one listener sat through it all.",
+   "topic": "music",
+   "note": "The piece is Vexations. The concert was produced by John Cage and Lewis Lloyd. Whether Satie really wanted 840 repeats is debated.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Vexations",
+     "title": "Vexations",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "piano",
+    "concert",
+    "New York"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__123",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Vexations",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1963-09-09",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In France in the 1700s, people used a small hand-cranked organ to teach tunes to pet canaries. The instrument was called a serinette.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Serinette",
+     "title": "Serinette",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "organ",
+    "birds",
+    "France"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__124",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Serinette",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1700",
+    "precision": "century"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In Zadar, Croatia, the sea plays an organ. Waves push into tubes hidden under a set of large marble steps on the waterfront, and the moving water makes the music.",
+   "topic": "music",
+   "note": "Designed by the architect Nikola Bašić.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Sea_organ",
+     "title": "Sea organ",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "organ",
+    "sea",
+    "Croatia"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__125",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Sea_organ",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2005-04-15",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Mozart kept a pet starling that could sing a tune very close to one from his own piano concertos. When the bird died in 1787, he gave it a funeral and wrote it a poem.",
+   "topic": "music",
+   "note": "The tune is from the last movement of Piano Concerto No. 17.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Mozart%27s_starling",
+     "title": "Mozart's starling",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Mozart",
+    "birds",
+    "pets"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__126",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Mozart%27s_starling",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1787-06-04",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Brian May of the rock band Queen built his famous guitar at home with his father when he was a teenager. The neck came from an old fireplace, and the springs came from a motorcycle.",
+   "topic": "music",
+   "note": "The guitar is known as the Red Special. The springs are valve springs in the tremolo.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Red_Special",
+     "title": "Red Special",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "guitar",
+    "Queen",
+    "homemade"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__127",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Red_Special",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1964",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The composer Ethel Smyth was sent to a London prison for her part in the campaign for women's votes. A visiting conductor found the other women singing in the yard while she leaned out of a window and beat time with a toothbrush.",
+   "topic": "music",
+   "note": "The visitor was Thomas Beecham, a friend of hers. The stone-throwing campaign was in 1912.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Ethel_Smyth",
+     "title": "Ethel Smyth",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "composer",
+    "suffrage",
+    "London"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__128",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/The_March_of_the_Women",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The pianist Paul Wittgenstein lost his right arm in World War I and asked leading composers for pieces he could play with his left hand. He disliked the one Paul Hindemith wrote in 1923 and never played it, and it was not performed until 2004.",
+   "topic": "music",
+   "note": "The piece is Piano Music with Orchestra, Op. 29. His widow kept the score and would not let anyone see it.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Klaviermusik_mit_Orchester",
+     "title": "Klaviermusik mit Orchester",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "piano",
+    "left hand",
+    "Hindemith"
+   ],
+   "difficulty": "hard",
+   "id": "facts__music__129",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Klaviermusik_mit_Orchester",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2004-12-09",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "An American government radio station plays the musical note A almost every hour of the day. The tone was added in 1936 to help orchestras tune their instruments.",
+   "topic": "music",
+   "note": "The station is WWV, and the tone is 440 Hz. It is left out during the first hour of each day, Universal Time.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/A440_(pitch_standard)",
+     "title": "A440 (pitch standard)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "radio",
+    "tuning",
+    "orchestra"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__130",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nist.gov/pml/div688/grp40/wwv-history.cfm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1936",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "One of the best-known rhythms in reggae began as the \"rock\" setting on a small Casio keyboard from 1981. Hiroko Okuda, who programmed it, found out from a magazine article in 1986 that it had taken off.",
+   "topic": "music",
+   "note": "The keyboard is the Casiotone MT-40, and the 1985 hit was Wayne Smith's Under Mi Sleng Teng.",
+   "sources": [
+    {
+     "url": "https://www.nippon.com/en/japan-topics/g02027/",
+     "title": "Okuda Hiroko: The Casio Employee Behind the \"Sleng Teng\" Riddim that Revolutionized Reggae",
+     "publisher": "Nippon.com"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "reggae",
+    "keyboard",
+    "Japan"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__131",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nippon.com/en/japan-topics/g02027/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1981",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Auto-Tune, the software that corrects singers' wrong notes, was invented by a man who had used sound waves to help Exxon decide where to drill for oil. The idea came from a woman at a lunch who asked him for a box that would let her sing in tune.",
+   "topic": "music",
+   "note": "The inventor is Andy Hildebrand.",
+   "sources": [
+    {
+     "url": "https://priceonomics.com/the-inventor-of-auto-tune/",
+     "title": "The Inventor of Auto-Tune",
+     "publisher": "Priceonomics"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "singing",
+    "software",
+    "oil"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__132",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://priceonomics.com/the-inventor-of-auto-tune/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1995",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A Frenchman recorded a voice singing \"Au Clair de la Lune\" in 1860, but he never meant anybody to hear it. His machine drew sound as wavy lines to be studied by eye, and modern scientists used a computer to turn the lines back into song.",
+   "topic": "music",
+   "note": "The inventor is Édouard-Léon Scott de Martinville.",
+   "sources": [
+    {
+     "url": "https://www.firstsounds.org/sounds/scott.php",
+     "title": "The Phonautograms of Édouard-Léon Scott de Martinville",
+     "publisher": "First Sounds"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "recording",
+    "France",
+    "invention"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.firstsounds.org/sounds/scott.php",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1860-04-09",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "South Africa's national anthem is sung in five languages. It was made in 1997 by joining two different anthems together, so it ends in a different key from the one it starts in.",
+   "topic": "music",
+   "note": "The languages are Xhosa, Zulu, Sesotho, Afrikaans, and English.",
+   "sources": [
+    {
+     "url": "https://nationalanthems.info/za.htm",
+     "title": "South Africa",
+     "publisher": "nationalanthems.info"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "anthem",
+    "South Africa",
+    "languages"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://nationalanthems.info/za.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1997",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 2009 a couple fixing up an abandoned house in Illinois found stacks of papers with one name on them again and again. The house had been the summer home of the composer Florence Price, and the papers included lost music of hers.",
+   "topic": "music",
+   "note": "The house is in St. Anne, Illinois.",
+   "sources": [
+    {
+     "url": "https://www.ualrpublicradio.org/local-regional-news/2018-05-04/after-lost-scores-are-found-in-abandoned-house-musicians-give-life-to-florence-prices-music",
+     "title": "After Lost Scores Are Found in Abandoned House, Musicians Give Life to Florence Price's Music",
+     "publisher": "UA Little Rock Public Radio"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "composer",
+    "lost music",
+    "Illinois"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__135",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.ualrpublicradio.org/local-regional-news/2018-05-04/after-lost-scores-are-found-in-abandoned-house-musicians-give-life-to-florence-prices-music",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2009",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Some violins used on early records had a metal horn sticking out of them. The horn was pointed straight at the recording machine, because an ordinary violin did not come through clearly.",
+   "topic": "music",
+   "note": "This is the Stroh violin, invented in 1899.",
+   "sources": [
+    {
+     "url": "https://99percentinvisible.org/episode/mini-stories-volume-3/4/",
+     "title": "Mini-Stories: Volume 3 (The Stroh Violin)",
+     "publisher": "99% Invisible"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "violin",
+    "recording",
+    "invention"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__136",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://99percentinvisible.org/episode/mini-stories-volume-3/4/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1899",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The story goes that the words of Mexico's national anthem were written by a poet locked in a room. His fiancée is said to have tricked him into going in, and to have refused to let him out until he wrote an entry for the anthem contest.",
+   "topic": "music",
+   "note": "The poet is Francisco González Bocanegra. This is the traditional account of how he came to enter.",
+   "sources": [
+    {
+     "url": "https://nationalanthems.info/mx.htm",
+     "title": "Mexico",
+     "publisher": "nationalanthems.info"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "anthem",
+    "Mexico",
+    "poet"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__137",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://nationalanthems.info/mx.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Estonia and Finland have national anthems with the same melody. When singing the Estonian words was illegal under Soviet rule, Estonians living close enough could still hear the tune on broadcasts from Finland.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://nationalanthems.info/ee.htm",
+     "title": "Estonia",
+     "publisher": "nationalanthems.info"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "anthem",
+    "Estonia",
+    "Finland"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__138",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://nationalanthems.info/ee.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The national anthems of India and Bangladesh were both written by the same man, Rabindranath Tagore. He also won the Nobel Prize in Literature.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://nationalanthems.info/bd.htm",
+     "title": "Bangladesh",
+     "publisher": "nationalanthems.info"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "anthem",
+    "India",
+    "Bangladesh"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__139",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://nationalanthems.info/bd.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The words of Japan's national anthem are more than a thousand years old. They come from a poem in a collection of the 900s, but the tune sung today was chosen in 1880.",
+   "topic": "music",
+   "note": "The collection is the Kokinshu.",
+   "sources": [
+    {
+     "url": "https://nationalanthems.info/jp.htm",
+     "title": "Japan",
+     "publisher": "nationalanthems.info"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "anthem",
+    "Japan",
+    "poetry"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__140",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://nationalanthems.info/jp.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1880",
+    "precision": "year"
+   }
   }
  ]
 }

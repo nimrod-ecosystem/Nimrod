@@ -115,4 +115,8 @@ jobs:
 
       - name: Server log (only reached on failure)
         if: failure()
-        run: cat web/server/server.log || true
+        run: |
+          cat web/server/server.log || true
+          # The error itself where a run can be read without signing in: a page only says "500".
+          said=$(grep -B6 -E '^[A-Za-z0-9_.]+(Error|Exception)\b' web/server/server.log | tail -40 | cut -c1-300)
+          [ -z "$said" ] || echo "::error title=The server said::$(printf '%s' "$said" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"

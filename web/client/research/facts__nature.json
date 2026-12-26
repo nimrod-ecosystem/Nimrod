@@ -6,7 +6,7 @@
  "items": [
   {
    "kind": "fact",
-   "text": "An octopus has blue blood, three hearts and a doughnut-shaped brain.",
+   "text": "An octopus has blue blood, three hearts, and a doughnut-shaped brain.",
    "topic": "nature",
    "note": "Octopus blood is blue because the oxygen-carrying protein uses copper instead of the iron in our blood.",
    "sources": [
@@ -393,6 +393,1266 @@
     "by": "claude-sonnet-5-5",
     "on": "2026-11-06",
     "source_url": "https://www.amnh.org/explore/news-blogs/immortal-jellyfish",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In 2022, a young bar-tailed godwit flew from Alaska to Tasmania in 11 days without stopping once. The bird was only a few months old, and the trip was about 8,400 miles.",
+   "topic": "nature",
+   "note": "The bird was tracked with a satellite transmitter fitted near Nome in July 2022. The page gives the distance as 8,425 miles.",
+   "sources": [
+    {
+     "url": "https://www.uaf.edu/news/archives/2023/750-miles-per-day-for-11-days-no-rest.php",
+     "title": "750 miles per day for 11 days, no rest",
+     "publisher": "University of Alaska Fairbanks"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "birds",
+    "migration",
+    "alaska"
+   ],
+   "difficulty": "easy",
+   "id": "facts__nature__101",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.usgs.gov/centers/alaska-science-center/news/juvenile-bar-tailed-godwit-b6-sets-world-record",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2022",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The shine at the back of a reindeer's eyes changes color with the seasons. It is gold and turquoise in summer and deep blue in winter.",
+   "topic": "nature",
+   "note": "The color comes from the tapetum, a mirror-like layer behind the retina.",
+   "sources": [
+    {
+     "url": "https://www.ucl.ac.uk/news/2022/jul/opinion-how-reindeer-eyes-transform-winter-give-them-twilight-vision",
+     "title": "Opinion: How reindeer eyes transform in winter to give them twilight vision",
+     "publisher": "University College London"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "reindeer",
+    "eyes",
+    "arctic"
+   ],
+   "difficulty": "easy",
+   "id": "facts__nature__102",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3826237/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The Sahara Desert helps feed the Amazon rainforest. Wind carries dust across the Atlantic Ocean, and every year it brings the forest about 22,000 tons of phosphorus, a natural plant food.",
+   "topic": "nature",
+   "note": "A NASA estimate from satellite data, published in 2015. Much of the phosphorus comes from an ancient lake bed in Chad.",
+   "sources": [
+    {
+     "url": "https://www.nasa.gov/missions/calipso/nasa-satellite-reveals-how-much-saharan-dust-feeds-amazons-plants",
+     "title": "NASA Satellite Reveals How Much Saharan Dust Feeds Amazon's Plants",
+     "publisher": "NASA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sahara",
+    "amazon",
+    "dust"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__103",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nasa.gov/centers-and-facilities/goddard/nasa-satellite-reveals-how-much-saharan-dust-feeds-amazons-plants/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In parts of Africa, wild birds called honeyguides lead people to bees' nests. The people take the honey, the birds get the wax, and in Mozambique the honey hunters have a special call to ask the birds for help.",
+   "topic": "nature",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.cam.ac.uk/research/news/how-humans-and-wild-birds-collaborate-to-get-precious-resources-of-honey-and-wax",
+     "title": "How humans and wild birds collaborate to get precious resources of honey and wax",
+     "publisher": "University of Cambridge"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "birds",
+    "honey",
+    "mozambique"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__104",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.cam.ac.uk/research/news/how-humans-and-wild-birds-collaborate-to-get-precious-resources-of-honey-and-wax",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The water droplets in one fluffy white cloud can weigh about 1.1 million pounds. The cloud still floats, because it is less dense than the drier air below it.",
+   "topic": "nature",
+   "note": "Worked out for a cloud of one cubic kilometer holding half a gram of water in each cubic meter.",
+   "sources": [
+    {
+     "url": "https://www.usgs.gov/special-topics/water-science-school/science/how-much-does-a-cloud-weigh",
+     "title": "How Much Does a Cloud Weigh?",
+     "publisher": "U.S. Geological Survey"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "clouds",
+    "weather",
+    "weight"
+   ],
+   "difficulty": "easy",
+   "id": "facts__nature__105",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.usgs.gov/water-science-school/science/how-much-does-a-cloud-weigh",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Heavy rocks in Death Valley slide across a dry lake bed and leave long trails behind them. The puzzle was solved in 2013, when researchers saw thin sheets of floating ice, pushed by a light wind, shoving the rocks along.",
+   "topic": "nature",
+   "note": "The place is called the Racetrack. The movement was seen in December 2013 and the results came out in August 2014.",
+   "sources": [
+    {
+     "url": "https://www.nps.gov/deva/planyourvisit/the-racetrack.htm",
+     "title": "The Racetrack",
+     "publisher": "U.S. National Park Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "rocks",
+    "ice",
+    "death valley"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__106",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://scripps.ucsd.edu/news/mystery-solved-sailing-stones-death-valley-seen-action-first-time",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2013",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The wood frog of the far north can spend the winter frozen, with no heartbeat and no breathing. In spring it thaws from the inside out, its heart starts again, and it hops away unharmed.",
+   "topic": "nature",
+   "note": "Sugar made by its liver keeps the insides of its cells from freezing.",
+   "sources": [
+    {
+     "url": "https://www.nps.gov/gaar/learn/nature/wood-frog-page-2.htm",
+     "title": "Wood Frog",
+     "publisher": "U.S. National Park Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "frogs",
+    "winter",
+    "alaska"
+   ],
+   "difficulty": "easy",
+   "id": "facts__nature__107",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nps.gov/gaar/learn/nature/wood-frog-page-2.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The largest waterfall in the world is under the sea, between Greenland and Iceland. Cold, heavy water sinks beneath warmer water there and pours down a drop of nearly two miles.",
+   "topic": "nature",
+   "note": "It is known as the Denmark Strait cataract.",
+   "sources": [
+    {
+     "url": "https://oceanservice.noaa.gov/facts/largest-waterfall.html",
+     "title": "Where is Earth's Largest Waterfall?",
+     "publisher": "NOAA National Ocean Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ocean",
+    "waterfalls",
+    "greenland"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__108",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://oceanservice.noaa.gov/facts/largest-waterfall.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Greenland sharks can live for at least 272 years. Scientists worked out their ages by carbon dating the lenses of their eyes.",
+   "topic": "nature",
+   "note": "From a 2016 study of 28 female sharks. The estimates have a wide margin, and some sharks may live far longer.",
+   "sources": [
+    {
+     "url": "https://www.scientificamerican.com/article/near-blind-shark-is-world-s-longest-lived-vertebrate1/",
+     "title": "Near-Blind Shark Is World's Longest-Lived Vertebrate",
+     "publisher": "Scientific American"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sharks",
+    "old age",
+    "arctic"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__109",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://ora.ox.ac.uk/objects/pubs:633506",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Scientists studied a glass sponge from the East China Sea that had lived for about 11,000 years. Its skeleton kept a record of how the temperature of the deep sea changed during its life.",
+   "topic": "nature",
+   "note": "The species is Monorhaphis chuni. The age is an estimate from the chemistry of its skeleton.",
+   "sources": [
+    {
+     "url": "https://www.mpic.de/5330694/glasschwamm-als-lebendes-klimaarchiv",
+     "title": "Glass sponge as a living climate archive",
+     "publisher": "Max Planck Institute for Chemistry"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sponges",
+    "deep sea",
+    "old age"
+   ],
+   "difficulty": "hard",
+   "id": "facts__nature__110",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://phys.org/news/2012-04-glass-sponge-climate-archive.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Volcanoes can make golden hair out of glass. When gas bubbles burst in lava, they can stretch it into threads up to a couple of feet long, and in Hawaii the wind gathers them into mats.",
+   "topic": "nature",
+   "note": "The threads are called Pele's hair, after the Hawaiian volcano deity.",
+   "sources": [
+    {
+     "url": "https://www.nps.gov/havo/learn/nature/peles-hair.htm",
+     "title": "Pele's Hair",
+     "publisher": "U.S. National Park Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "volcanoes",
+    "glass",
+    "hawaii"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__111",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nps.gov/havo/learn/nature/peles-hair.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "One kind of bamboo flowers only about once every 120 years. In the late 1960s it bloomed at the same time in countries thousands of miles apart, and then the plants died.",
+   "topic": "nature",
+   "note": "The species is Phyllostachys bambusoides. Its next flowering is expected around 2090.",
+   "sources": [
+    {
+     "url": "https://www.nationalgeographic.com/science/article/bamboo-mathematicians",
+     "title": "Bamboo Mathematicians",
+     "publisher": "National Geographic"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "bamboo",
+    "flowers",
+    "japan"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__112",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalgeographic.com/science/article/bamboo-mathematicians",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1960",
+    "precision": "decade"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Living reefs made of glass sponges were thought to have died out about 40 million years ago. In 1987, Canadian scientists found some alive off the coast of British Columbia, and those reefs were about 9,000 years old.",
+   "topic": "nature",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://oceanservice.noaa.gov/facts/glass-sponge.html",
+     "title": "What is a glass sponge?",
+     "publisher": "NOAA National Ocean Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sponges",
+    "reefs",
+    "canada"
+   ],
+   "difficulty": "hard",
+   "id": "facts__nature__113",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://cpawsbc.org/campaigns/glass-sponge-reefs/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1987",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Some common swifts stay in the air for ten months without landing. They eat and drink while flying, and scientists think they even sleep on the wing.",
+   "topic": "nature",
+   "note": "Swedish researchers tracked the birds and published the result in 2016. How and when the birds sleep has not been measured.",
+   "sources": [
+    {
+     "url": "https://www.audubon.org/news/the-common-swift-new-record-holder-longest-uninterrupted-flight",
+     "title": "The Common Swift Is the New Record Holder for Longest Uninterrupted Flight",
+     "publisher": "Audubon"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "birds",
+    "flight",
+    "sleep"
+   ],
+   "difficulty": "easy",
+   "id": "facts__nature__114",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://phys.org/news/2016-10-ten-months-air.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Desert birds called sandgrouse carry water home in their belly feathers. The feathers soak it up like a sponge, and the chicks may be many miles from the water hole.",
+   "topic": "nature",
+   "note": "It is mostly the males that do it. They can carry about 15 to 25 milliliters.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Sandgrouse",
+     "title": "Sandgrouse",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "birds",
+    "deserts",
+    "water"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__115",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10091193/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The olm, a pale salamander that lives in European caves, can survive for up to ten years without eating.",
+   "topic": "nature",
+   "note": "Shown in controlled experiments. It slows its body down and lives on stored fat.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Olm",
+     "title": "Olm",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "salamanders",
+    "caves",
+    "europe"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__116",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.edgeofexistence.org/species/olm/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Young sunflowers follow the sun across the sky, then swing back during the night to be ready for sunrise. Once they are fully grown they stop and stay facing east, where the morning sun warms them up and brings more bees.",
+   "topic": "nature",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.ucdavis.edu/news/sunflowers-move-clock",
+     "title": "Sunflowers Move by the Clock",
+     "publisher": "UC Davis"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sunflowers",
+    "plants",
+    "bees"
+   ],
+   "difficulty": "easy",
+   "id": "facts__nature__117",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.ucdavis.edu/news/sunflowers-move-clock",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "There are more than 3 trillion trees on Earth, according to a 2015 study led from Yale. That works out to about 422 trees for every person.",
+   "topic": "nature",
+   "note": "The number per person was worked out in 2015 and falls as the population grows.",
+   "sources": [
+    {
+     "url": "https://news.yale.edu/2015/09/02/seeing-forest-and-trees-all-3-trillion-them",
+     "title": "Seeing the forest and the trees, all 3 trillion of them",
+     "publisher": "Yale University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "trees",
+    "forests",
+    "numbers"
+   ],
+   "difficulty": "easy",
+   "id": "facts__nature__118",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://news.yale.edu/2015/09/02/seeing-forest-and-trees-all-3-trillion-them",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2015",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Wild elephants in Kenya seem to call each other by name. When researchers played recorded calls through a speaker, elephants answered or came closer if the call had been meant for them, and cared less if it was meant for another elephant.",
+   "topic": "nature",
+   "note": "Published in 2024. The researchers say more data is needed to pick out the names within the calls, so the text says \"seem to\".",
+   "sources": [
+    {
+     "url": "https://newsmediarelations.colostate.edu/2024/06/10/elephants-have-names-for-each-other-like-people-do-new-study-shows/",
+     "title": "Elephants have names for each other like people do, new study shows",
+     "publisher": "Colorado State University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "elephants",
+    "animal calls",
+    "Kenya"
+   ],
+   "difficulty": "easy",
+   "id": "facts__nature__119",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://newsmediarelations.colostate.edu/2024/06/10/elephants-have-names-for-each-other-like-people-do-new-study-shows/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2024",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The largest beaver dam in the world is in Canada's Wood Buffalo National Park, and it can be seen in satellite pictures from space. It is almost 800 meters long, or about half a mile.",
+   "topic": "nature",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://parks.canada.ca/pn-np/nt/woodbuffalo/nature/beaver_gallery",
+     "title": "World's Largest Beaver Dam",
+     "publisher": "Parks Canada"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "beavers",
+    "Canada",
+    "dams"
+   ],
+   "difficulty": "easy",
+   "id": "facts__nature__120",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://parks.canada.ca/pn-np/nt/woodbuffalo/nature/beaver_gallery",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The platypus has no stomach. Its gullet leads straight into its intestines, and about a quarter of the main group of bony fishes have lost their stomachs too.",
+   "topic": "nature",
+   "note": "The quarter refers to teleost fishes, a group of almost 30,000 species.",
+   "sources": [
+    {
+     "url": "https://www.nationalgeographic.com/science/article/how-the-platypus-and-a-quarter-of-fishes-lost-their-stomachs",
+     "title": "How the Platypus and a Quarter of Fishes Lost Their Stomachs",
+     "publisher": "National Geographic"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "platypus",
+    "fish",
+    "anatomy"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__121",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalgeographic.com/science/article/how-the-platypus-and-a-quarter-of-fishes-lost-their-stomachs",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Some desert sand dunes sing with a deep hum that can carry for miles. Marco Polo heard the sound in China and suspected evil spirits, but it comes from sliding grains of sand, and the size of the grains sets the note.",
+   "topic": "nature",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nationalgeographic.com/science/article/121031-singing-sand-dunes-physics-science-whistling",
+     "title": "Singing Sand Dunes Explained",
+     "publisher": "National Geographic"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "deserts",
+    "sand dunes",
+    "sound"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__122",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalgeographic.com/science/article/121031-singing-sand-dunes-physics-science-whistling",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Painting zebra stripes on a cow helps keep the flies off. In a Japanese experiment, black cows with white stripes painted on them got about half as many biting flies as cows left plain.",
+   "topic": "nature",
+   "note": "A small study, with six cows.",
+   "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6776349/",
+     "title": "Cows painted with zebra-like striping can avoid biting fly attack",
+     "publisher": "PLOS ONE"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cows",
+    "zebras",
+    "flies"
+   ],
+   "difficulty": "easy",
+   "id": "facts__nature__123",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6776349/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2019",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Bumblebees will roll little wooden balls around again and again, even though they get no food for it. Researchers in London called it play, and one bee did it 117 times.",
+   "topic": "nature",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.qmul.ac.uk/news/latest-news/2022/se/first-ever-study-shows-bumble-bees-play.html",
+     "title": "First-ever study shows bumble bees 'play'",
+     "publisher": "Queen Mary University of London"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "bumblebees",
+    "play",
+    "insects"
+   ],
+   "difficulty": "easy",
+   "id": "facts__nature__124",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.qmul.ac.uk/news/latest-news/2022/se/first-ever-study-shows-bumble-bees-play.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2022",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Spiders can take off into the air with no wind at all. They let out threads of silk, and experiments at the University of Bristol showed that the natural electric field in the atmosphere is strong enough to lift them.",
+   "topic": "nature",
+   "note": "Wind can carry spiders too. How much each one matters in nature is still being studied.",
+   "sources": [
+    {
+     "url": "https://www.bristol.ac.uk/news/2018/july/spiders-electric-fields-.html",
+     "title": "Spiders go ballooning on electric fields",
+     "publisher": "University of Bristol"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "spiders",
+    "electricity",
+    "flight"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__125",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.bristol.ac.uk/news/2018/july/spiders-electric-fields-.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2018",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The welwitschia, a plant of the Namib Desert in southwest Africa, grows only two leaves in its whole life and never replaces them. Large ones may be more than 1,500 years old.",
+   "topic": "nature",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://conservatory.cals.cornell.edu/plants/welwitschia-mirabilis",
+     "title": "Welwitschia mirabilis",
+     "publisher": "Liberty Hyde Bailey Conservatory, Cornell University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "plants",
+    "deserts",
+    "Namibia"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__126",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://conservatory.cals.cornell.edu/plants/welwitschia-mirabilis",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A slime mold, which has no brain, came up with a network much like Tokyo's railroads. Scientists put oat flakes in a dish where the cities around Tokyo would be, and the mold linked them with a web of tubes strikingly similar to the real rail lines.",
+   "topic": "nature",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nationalgeographic.com/science/article/slime-mould-attacks-simulates-tokyo-rail-network",
+     "title": "Slime mould attacks simulates Tokyo rail network",
+     "publisher": "National Geographic"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "slime mold",
+    "Tokyo",
+    "railroads"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__127",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.nationalgeographic.com/science/article/slime-mould-attacks-simulates-tokyo-rail-network",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2010",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Skunk cabbage makes its own heat and can melt the snow on top of it. For about two weeks in early spring, its flower spike can be as much as 36 degrees Fahrenheit warmer than the air outside.",
+   "topic": "nature",
+   "note": "36 degrees Fahrenheit of difference is 20 degrees Celsius.",
+   "sources": [
+    {
+     "url": "https://garden.smith.edu/news-events/news/plant-pick-skunk-cabbage-symplocarpus-foetidus",
+     "title": "Plant Pick: Skunk Cabbage (Symplocarpus foetidus)",
+     "publisher": "Botanic Garden of Smith College"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "plants",
+    "snow",
+    "heat"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__128",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://garden.smith.edu/news-events/news/plant-pick-skunk-cabbage-symplocarpus-foetidus",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A parasitic vine called dodder finds its victims by smell. In tests at Penn State it ignored a fake tomato plant made of felt, but it grew toward a piece of rubber that had been given the scent of a real tomato.",
+   "topic": "nature",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.psu.edu/news/research/story/parasitic-plants-sniff-out-hosts-according-penn-state-research",
+     "title": "Parasitic plants sniff out hosts, according to Penn State research",
+     "publisher": "Penn State University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "plants",
+    "smell",
+    "tomatoes"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__129",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.psu.edu/news/research/story/parasitic-plants-sniff-out-hosts-according-penn-state-research",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2006",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Moonlight can make a rainbow. At Cumberland Falls in Kentucky, a moonbow appears in the mist on clear nights around the full moon, and a camera can pick up colors in it that people usually cannot see.",
+   "topic": "nature",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://ket.org/the-moonbow-at-cumberland-falls",
+     "title": "The Moonbow at Cumberland Falls",
+     "publisher": "KET (Kentucky Educational Television)"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "moonbow",
+    "waterfalls",
+    "Kentucky"
+   ],
+   "difficulty": "easy",
+   "id": "facts__nature__130",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://ket.org/the-moonbow-at-cumberland-falls",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "After the volcano Krakatoa erupted in Indonesia in 1883, the haze it left in the sky made sunsets so red that fire engines were called out in Poughkeepsie, New York, and New Haven, Connecticut. People thought they were seeing a real fire.",
+   "topic": "nature",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/1883_eruption_of_Krakatoa",
+     "title": "1883 eruption of Krakatoa",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "volcanoes",
+    "Krakatoa",
+    "sunsets"
+   ],
+   "difficulty": "easy",
+   "id": "facts__nature__131",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://ancientpages.com/?p=14743",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1883",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The sandbox tree is also called the dynamite tree, because its ripe fruit explodes. The bursting pods can fling their seeds out at about 160 miles an hour.",
+   "topic": "nature",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Hura_crepitans",
+     "title": "Hura crepitans",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "trees",
+    "seeds",
+    "speed"
+   ],
+   "difficulty": "easy",
+   "id": "facts__nature__132",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.discoverwildlife.com/plant-facts/trees/dynamite-tree",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Chicks of the hoatzin, a South American bird, have two claws on each wing. If a predator comes too close, a chick can drop into the water and swim off, and the claws help it climb among the branches.",
+   "topic": "nature",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Hoatzin",
+     "title": "Hoatzin",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "birds",
+    "South America",
+    "claws"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://a-z-animals.com/articles/how-hoatzin-chicks-use-dinosaur-like-claws-to-escape-predators/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Dead wood in a forest can sprout what looks like fine white hair, but the hair is made of ice. A fungus in the wood makes it possible, and each strand is only about 0.02 millimeters thick.",
+   "topic": "nature",
+   "note": "The fungus, Exidiopsis effusa, was identified in 2015. Exactly how it shapes the ice is still uncertain.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Hair_ice",
+     "title": "Hair ice",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ice",
+    "fungi",
+    "forests"
+   ],
+   "difficulty": "hard",
+   "id": "facts__nature__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Hair_ice",
     "problem": "",
     "fix": ""
    },

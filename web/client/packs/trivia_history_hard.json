@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "History trivia (hard)",
- "description": "98 hard questions about world and US history, from ancient times to about 2000. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "123 hard questions about world and US history, from ancient times to about 2000. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -40,7 +40,7 @@
    "correct": "Hormuzd Rassam",
    "difficulty": "hard",
    "category": "History",
-   "explain": "The Assyro-British archaeologist Hormuzd Rassam discovered the Cyrus Cylinder in March 1879 during a British Museum excavation programme in Mesopotamia.",
+   "explain": "The Assyro-British archaeologist Hormuzd Rassam discovered the Cyrus Cylinder in March 1879 during a British Museum excavation program in Mesopotamia.",
    "answerKind": "person",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Cyrus_Cylinder",
@@ -383,15 +383,15 @@
   {
    "question": "Which three legions were lost with Varus in the Teutoburg Forest in AD 9?",
    "answers": [
-    "The 10th, 11th and 12th",
-    "The 17th, 18th and 19th",
-    "The 5th, 6th and 7th",
-    "The 13th, 14th and 15th"
+    "The 10th, 11th, and 12th",
+    "The 17th, 18th, and 19th",
+    "The 5th, 6th, and 7th",
+    "The 13th, 14th, and 15th"
    ],
-   "correct": "The 17th, 18th and 19th",
+   "correct": "The 17th, 18th, and 19th",
    "difficulty": "hard",
    "category": "History",
-   "explain": "Varus was leading the XVII, XVIII and XIX legions to winter quarters when Arminius ambushed them.",
+   "explain": "Varus was leading the XVII, XVIII, and XIX legions to winter quarters when Arminius ambushed them.",
    "source": {
     "url": "https://www.deutschlandmuseum.de/en/history/the-battle-of-the-teutoburg-forest/",
     "title": "The Battle of the Teutoburg Forest and the founding myth of the German nation"
@@ -484,7 +484,7 @@
    "correct": "Tulughma",
    "difficulty": "hard",
    "category": "History",
-   "explain": "Babur split his army into left, right and centre units with flanking forces, a method called tulughma, which let his smaller force encircle the Lodi army.",
+   "explain": "Babur split his army into left, right, and center units with flanking forces, a method called tulughma, which let his smaller force encircle the Lodi army.",
    "source": {
     "url": "https://www.britannica.com/event/First-Battle-of-Panipat-1526",
     "title": "First Battle of Panipat (1526)"
@@ -688,7 +688,7 @@
    "correct": "Austria and Britain",
    "difficulty": "hard",
    "category": "History",
-   "explain": "The Secret Treaty of Vienna of 3 January 1815 was signed by France, Austria and Great Britain, which ended France's diplomatic isolation.",
+   "explain": "The Secret Treaty of Vienna of 3 January 1815 was signed by France, Austria, and Great Britain, which ended France's diplomatic isolation.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Secret_Treaty_of_Vienna",
     "title": "Secret Treaty of Vienna"
@@ -909,7 +909,7 @@
    "correct": "Tientsin",
    "difficulty": "hard",
    "category": "History",
-   "explain": "The Treaty of Nanking opened Canton, Amoy, Foochow, Shanghai and Ningpo. Tientsin was opened later, by the 1860 Convention of Peking, which followed the 1858 Treaty of Tientsin.",
+   "explain": "The Treaty of Nanking opened Canton, Amoy, Foochow, Shanghai, and Ningpo. Tientsin was opened later, by the 1860 Convention of Peking, which followed the 1858 Treaty of Tientsin.",
    "source": {
     "url": "https://www.nam.ac.uk/explore/first-china-war-1839-1842",
     "title": "First China War"
@@ -1252,7 +1252,7 @@
    "ai_written": true
   },
   {
-   "question": "Which Norman harbour town did William use as the first assembly point for his 1066 invasion fleet?",
+   "question": "Which Norman harbor town did William use as the first assembly point for his 1066 invasion fleet?",
    "answers": [
     "Dives-sur-Mer",
     "Cherbourg",
@@ -1363,7 +1363,7 @@
    "ai_written": true
   },
   {
-   "question": "Which Convention member took up Tallien's attack on Robespierre on 9 Thermidor, after Robespierre's appeal to the right failed?",
+   "question": "Which Convention member took up Tallien's attack on Robespierre on 9 Thermidor, before Robespierre's appeal to the right failed?",
    "answers": [
     "Jacques Nicolas Billaud-Varenne",
     "Lazare Carnot",
@@ -1373,7 +1373,7 @@
    "correct": "Jacques Nicolas Billaud-Varenne",
    "difficulty": "hard",
    "category": "History",
-   "explain": "After Tallien's denunciation, Billaud-Varenne continued the attack, and Robespierre's appeal to the deputies of the right failed.",
+   "explain": "After Tallien's denunciation, Billaud-Varenne took up the attack; Robespierre then appealed to the deputies of the right, but failed.",
    "source": {
     "url": "https://the-epoch-institute.org/encyclopedia/thermidorian-reaction",
     "title": "Thermidorian Reaction (1794–1795)"
@@ -1428,7 +1428,7 @@
    "correct": "Batum",
    "difficulty": "hard",
    "category": "History",
-   "explain": "Russia ceded Kars, Ardahan and Batum to Turkey under the March 1918 treaty.",
+   "explain": "Russia ceded Kars, Ardahan, and Batum to Turkey under the March 1918 treaty.",
    "source": {
     "url": "https://www.history.com/this-day-in-history/march-3/treaty-of-brest-litovsk-concluded",
     "title": "Treaty of Brest-Litovsk concluded"
@@ -1440,7 +1440,7 @@
    "answers": [
     "Treaty of Kars",
     "Treaty of Gumru",
-    "Treaty of Moscow",
+    "Treaty of Riga",
     "Treaty of Lausanne"
    ],
    "correct": "Treaty of Kars",
@@ -1500,7 +1500,7 @@
    "correct": "Gulf of Riga",
    "difficulty": "hard",
    "category": "History",
-   "explain": "The line ran from the Gulf of Riga to Brest-Litovsk, taking in Poland, Courland and Lithuania.",
+   "explain": "The line ran from the Gulf of Riga to Brest-Litovsk, taking in Poland, Courland, and Lithuania.",
    "source": {
     "url": "https://www.ebsco.com/research-starters/history/treaty-brest-litovsk/",
     "title": "Treaty of Brest-Litovsk"
@@ -1518,7 +1518,7 @@
    "correct": "About a third",
    "difficulty": "hard",
    "category": "History",
-   "explain": "The treaty cost Russia about a third of its population, about 55 million people, plus most of its coal, oil and iron.",
+   "explain": "The treaty cost Russia about a third of its population, about 55 million people, plus most of its coal, oil, and iron.",
    "source": {
     "url": "https://www.history.com/this-day-in-history/march-3/treaty-of-brest-litovsk-concluded",
     "title": "Treaty of Brest-Litovsk concluded"
@@ -1807,7 +1807,7 @@
    "question": "Flattered with what title was Khwarazmian Shah Muhammad II, who ruled most of Central Asia and Persia?",
    "answers": [
     "Second Alexander",
-    "Shadow of God",
+    "Scourge of God",
     "Sword of Islam",
     "Lord of Transoxiana"
    ],
@@ -1820,6 +1820,456 @@
     "title": "Otrar Catastrophe"
    },
    "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "At the Battle of Tondibi in 1591, what did the Songhai army send charging at the Moroccan lines, only for the gunfire to turn it back on them?",
+   "answers": [
+    "A herd of cattle",
+    "A line of war elephants",
+    "A train of camels",
+    "A pack of hunting dogs"
+   ],
+   "correct": "A herd of cattle",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The Songhai sent about 1,000 cattle to break the Moroccan lines. The noise of the guns frightened the animals, and they ran back the way they came.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Battle_of_Tondibi",
+    "title": "Battle of Tondibi"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 869, a revolt that would last 14 years broke out near Basra, in Iraq, among people known as the Zanj, many of them enslaved Africans. What work had the Zanj mainly been brought there to do?",
+   "answers": [
+    "Clearing salt marshes",
+    "Diving for pearls",
+    "Mining for silver",
+    "Building warships"
+   ],
+   "correct": "Clearing salt marshes",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "They stripped the salty topsoil so the marshland could be farmed. Their revolt against the Abbasid Caliphate even had its own capital, al-Mukhtarah.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Zanj_Rebellion",
+    "title": "Zanj Rebellion"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 801, Charlemagne's envoy Isaac landed in Italy with Abul-Abbas, sent as a gift by the caliph Harun al-Rashid. Who or what was Abul-Abbas?",
+   "answers": [
+    "An elephant",
+    "A physician",
+    "An astronomer",
+    "A racehorse"
+   ],
+   "correct": "An elephant",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Isaac and the elephant spent the winter in Vercelli, crossed the Alps, and reached Charlemagne's court at Aachen in July 802.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Abul-Abbas",
+    "title": "Abul-Abbas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1900, a British governor set off a war with the Ashanti people of West Africa by demanding that they hand over which sacred object?",
+   "answers": [
+    "A golden stool",
+    "A royal drum",
+    "A ceremonial sword",
+    "A bronze mask"
+   ],
+   "correct": "A golden stool",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The Golden Stool stood for the spirit of the whole Ashanti people. They hid it in the forest, and the British never captured it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/War_of_the_Golden_Stool",
+    "title": "War of the Golden Stool"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Between 1839 and 1843, Welsh protesters called \"Rebecca's Daughters\" rioted, many of them men dressed as women. What was their main target?",
+   "answers": [
+    "Tollgates",
+    "Steam looms",
+    "Lighthouses",
+    "Threshing machines"
+   ],
+   "correct": "Tollgates",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Welsh farmers were struggling with high tolls, rents, and tithes. The name is thought to come from a verse about Rebekah in the Book of Genesis.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rebecca_Riots",
+    "title": "Rebecca Riots"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Johann Friedrich Struensee became the real ruler of Denmark in the early 1770s. In what job had he first won the trust of King Christian VII?",
+   "answers": [
+    "Doctor",
+    "Chaplain",
+    "Language tutor",
+    "Riding master"
+   ],
+   "correct": "Doctor",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The king suffered from mental illness, and Struensee was his royal physician. He abolished torture and press censorship before a coup overthrew him in 1772.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Johann_Friedrich_Struensee",
+    "title": "Johann Friedrich Struensee"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "About 1,000 years ago, merchants in Sichuan, China, began using early paper money because the local coins were so heavy. What metal were those coins made of?",
+   "answers": [
+    "Iron",
+    "Lead",
+    "Silver",
+    "Bronze"
+   ],
+   "correct": "Iron",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The paper notes were called jiaozi. Private merchants issued them first, and the government took over after several of the firms went bankrupt.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jiaozi_(currency)",
+    "title": "Jiaozi (currency)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Malik Ambar was sold into slavery by his parents, but rose to govern a sultanate in India and hold off the Mughals. In what is now which country was he born?",
+   "answers": [
+    "Ethiopia",
+    "Tanzania",
+    "Madagascar",
+    "Georgia"
+   ],
+   "correct": "Ethiopia",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "He was prime minister of the Ahmadnagar Sultanate from 1600 until 1626. He also founded the city later known as Aurangabad.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Malik_Ambar",
+    "title": "Malik Ambar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In December 1936, two of Chiang Kai-shek's own generals took him prisoner in the city of Xi'an. What did they want him to do?",
+   "answers": [
+    "Join the Communists to fight Japan",
+    "Bring the last emperor back to power",
+    "Give up the war and surrender to Japan",
+    "Let the northern provinces break away"
+   ],
+   "correct": "Join the Communists to fight Japan",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Chiang agreed to a ceasefire in China's civil war and was let go on December 25. Zhang Xueliang, one of the generals, then spent decades under house arrest.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Xi%27an_Incident",
+    "title": "Xi'an Incident"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bernardo O'Higgins helped free Chile from Spanish rule. Which high office had his own Irish-born father held under the Spanish crown?",
+   "answers": [
+    "Viceroy of Peru",
+    "Archbishop of Lima",
+    "Governor of Cuba",
+    "Viceroy of New Spain"
+   ],
+   "correct": "Viceroy of Peru",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "His father, Ambrosio, had also been Governor of Chile. Bernardo led independent Chile for six years, then was forced out and died in exile in Lima.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Bernardo_O%27Higgins",
+    "title": "Bernardo O'Higgins"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Janissaries were the elite foot soldiers of the Ottoman sultans. Some of their rank names came from hunting, and others came from where?",
+   "answers": [
+    "The kitchen",
+    "The stables",
+    "The shipyard",
+    "The theater"
+   ],
+   "correct": "The kitchen",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The rank names were based on jobs in a kitchen staff or a troop of hunters. Sultan Mahmud II forcibly disbanded the corps in 1826.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Janissary",
+    "title": "Janissary"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Persian ruler Nader Shah carried off enormous treasure from Delhi in 1739, including the Peacock Throne. What did this let him do for his people at home?",
+   "answers": [
+    "Stop taxes for three years",
+    "Give free bread to every city",
+    "Pay off the debts of farmers",
+    "End army service for ten years"
+   ],
+   "correct": "Stop taxes for three years",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "He also took the Koh-i-Noor diamond. The Peacock Throne became a symbol of Persian imperial power.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Nader_Shah",
+    "title": "Nader Shah"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Korean admiral Yi Sun-sin was fatally shot during his last sea battle against the Japanese in 1598. What did he ask as he was dying?",
+   "answers": [
+    "That his death be kept secret",
+    "That the prisoners be set free",
+    "That he be buried at sea",
+    "That his ship be set on fire"
+   ],
+   "correct": "That his death be kept secret",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "He did not want his men to lose heart before the battle was over. A year earlier he had beaten a fleet of more than 300 Japanese ships with only 13.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Yi_Sun-sin",
+    "title": "Yi Sun-sin"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Moroccan traveler Ibn Battuta stayed for a time in the Maldives in the 1300s and married into the royal family. What job was he given there?",
+   "answers": [
+    "Chief judge",
+    "Harbor master",
+    "Royal treasurer",
+    "Court physician"
+   ],
+   "correct": "Chief judge",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "His strict rulings did not suit the easygoing islands, and he wore out his welcome. He had already worked as a judge for the sultan in Delhi.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ibn_Battuta",
+    "title": "Ibn Battuta"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Chinese admiral Zheng He left a stone in Sri Lanka with messages in three languages, praising the Buddha, a Hindu god, and Allah. Two are Chinese and Tamil. What is the third?",
+   "answers": [
+    "Persian",
+    "Malay",
+    "Sanskrit",
+    "Sinhala"
+   ],
+   "correct": "Persian",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The stone is known as the Galle Trilingual Inscription. Zheng He himself came from a Muslim family in Yunnan, in southwestern China.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Zheng_He",
+    "title": "Zheng He"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Jogaila, the last pagan ruler of Lithuania, was baptized in 1386 and married Queen Jadwiga of Poland. What name did he use as Poland's king?",
+   "answers": [
+    "Władysław",
+    "Casimir",
+    "Sigismund",
+    "Stanisław"
+   ],
+   "correct": "Władysław",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "He was baptized at Wawel Cathedral in Kraków, and the wedding followed about two weeks later. In 1410 his allied army crushed the Teutonic Order at Grunwald.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Jogaila",
+    "title": "Jogaila"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which two ports did Japan agree to open to American ships in the 1854 Treaty of Kanagawa?",
+   "answers": [
+    "Shimoda and Hakodate",
+    "Nagasaki and Yokohama",
+    "Osaka and Kobe",
+    "Niigata and Kagoshima"
+   ],
+   "correct": "Shimoda and Hakodate",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "American ships could refuel and take on supplies there, but the treaty did not promise trade. Townsend Harris, the first US consul, arrived at Shimoda in 1856.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1830-1860/opening-to-japan",
+    "title": "The United States and the Opening to Japan, 1853"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the conqueror Timur, also called Tamerlane, died in 1405, he was on his way to attack which power?",
+   "answers": [
+    "Ming China",
+    "Mamluk Egypt",
+    "The Delhi Sultanate",
+    "The Byzantine Empire"
+   ],
+   "correct": "Ming China",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "He fell ill with a fever and died at Otrar, early in the campaign. His tomb, the Gur-e Amir, still stands in Samarkand.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Tamerlane",
+    "title": "Timur"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Theodora, the powerful wife of the Byzantine emperor Justinian, came from a humble family. What did her father do for a living?",
+   "answers": [
+    "He looked after circus bears",
+    "He dyed silk for the palace",
+    "He sold wine at the harbor",
+    "He built chariots for races"
+   ],
+   "correct": "He looked after circus bears",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "During the Nika riots of 532 she urged Justinian to stay and fight. She is also credited with laws that gave women more rights in divorce and inheritance.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Theodora_(sixth_century)",
+    "title": "Theodora (sixth century)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Hanseatic League of medieval merchants ran major trading posts, called Kontors, in foreign cities. Which of these cities did not have one?",
+   "answers": [
+    "Copenhagen",
+    "Novgorod",
+    "Bergen",
+    "London"
+   ],
+   "correct": "Copenhagen",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The main Kontors were in Novgorod, Bergen, London, and Bruges. Denmark was a rival, and the League fought a war with it from 1368 to 1370.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Hanseatic_League",
+    "title": "Hanseatic League"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Haiti gave Simón Bolívar help for his return to Venezuela in 1816. What did he promise in exchange?",
+   "answers": [
+    "To free the slaves",
+    "To send yearly gold",
+    "To hand over an island",
+    "To close ports to France"
+   ],
+   "correct": "To free the slaves",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Bolívar had asked the Haitian leader Alexandre Pétion for aid. With Haitian support he landed in Venezuela, and he later became president of Gran Colombia.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Simon_Bolivar",
+    "title": "Simón Bolívar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Ottoman sultan Suleiman the Magnificent was a poet, and he was also skilled in which craft?",
+   "answers": [
+    "Goldsmithing",
+    "Clockmaking",
+    "Carpet weaving",
+    "Glassblowing"
+   ],
+   "correct": "Goldsmithing",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "In the Islamic world he was known as the Lawgiver. He died in 1566, the night before his army's victory at Szigetvar in Hungary.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Suleiman_the_Magnificent",
+    "title": "Suleiman the Magnificent"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1868 the American Anson Burlingame helped to negotiate a treaty with US Secretary of State William Seward. Which country was Burlingame working for?",
+   "answers": [
+    "China",
+    "Japan",
+    "Hawaii",
+    "Siam"
+   ],
+   "correct": "China",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Burlingame had been the US minister to China, but he gave up the post to help the Chinese side. The treaty let Chinese people move freely to the United States.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1866-1898/burlingame-seward-treaty",
+    "title": "The Burlingame-Seward Treaty, 1868"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which North African state seized an American ship in 1784, after its offers of friendship went unanswered, and then made a treaty with the United States in 1786?",
+   "answers": [
+    "Morocco",
+    "Algiers",
+    "Tunis",
+    "Tripoli"
+   ],
+   "correct": "Morocco",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Sultan Sidi Muhammad went on to follow a policy of peaceful trade. Tripoli went the other way and declared war on the United States in 1801.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1801-1829/barbary-wars",
+    "title": "Barbary Wars, 1801-1805 and 1815-1816"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Buddhist kingdom of Srivijaya grew rich by controlling the sea lanes between India and China. On which island was it centered?",
+   "answers": [
+    "Sumatra",
+    "Borneo",
+    "Sulawesi",
+    "Sri Lanka"
+   ],
+   "correct": "Sumatra",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "It controlled the Malacca and Sunda straits and collected tolls from passing ships. The Chinese monk Yijing said it was home to more than a thousand Buddhist scholars.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Srivijaya",
+    "title": "Srivijaya"
+   },
    "ai_written": true
   }
  ]

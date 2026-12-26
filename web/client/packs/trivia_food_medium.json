@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Food trivia (medium)",
- "description": "50 medium questions about dishes, ingredients, cuisines, cooking terms. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "98 medium questions about dishes, ingredients, cuisines, cooking terms. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -13,15 +13,15 @@
   {
    "question": "Which three vegetables make up the classic French flavor base called mirepoix?",
    "answers": [
-    "Onions, carrots and celery",
-    "Onions, leeks and parsnips",
-    "Carrots, celery and tomatoes",
-    "Onions, carrots and bell peppers"
+    "Onions, carrots, and celery",
+    "Onions, leeks, and parsnips",
+    "Carrots, celery, and tomatoes",
+    "Onions, carrots, and bell peppers"
    ],
-   "correct": "Onions, carrots and celery",
+   "correct": "Onions, carrots, and celery",
    "difficulty": "medium",
    "category": "Food",
-   "explain": "Mirepoix is a combination of onions, carrots and celery, used as a base for stocks, soups, stews and sauces.",
+   "explain": "Mirepoix is a combination of onions, carrots, and celery, used as a base for stocks, soups, stews, and sauces.",
    "source": {
     "url": "https://simple.wikipedia.org/wiki/Mirepoix_(cuisine)",
     "title": "Mirepoix (cuisine)"
@@ -39,7 +39,7 @@
    "correct": "Carrots",
    "difficulty": "medium",
    "category": "Food",
-   "explain": "The Cajun trinity is onions, bell peppers and celery. The carrots of traditional mirepoix were swapped for bell peppers, partly because of availability and cost.",
+   "explain": "The Cajun trinity is onions, bell peppers, and celery. The carrots of traditional mirepoix were swapped for bell peppers, partly because of availability and cost.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Holy_trinity_(cooking)",
     "title": "Holy trinity (cooking)"
@@ -165,7 +165,7 @@
    "correct": "Hollandaise",
    "difficulty": "medium",
    "category": "Food",
-   "explain": "Roux is used in béchamel, velouté and espagnole. Hollandaise is thickened by emulsifying egg yolks and butter instead.",
+   "explain": "Roux is used in béchamel, velouté, and espagnole. Hollandaise is thickened by emulsifying egg yolks and butter instead.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Roux",
     "title": "Roux"
@@ -184,7 +184,7 @@
    "answerKind": "person",
    "difficulty": "medium",
    "category": "Food",
-   "explain": "Carême enshrined the original four sauces (velouté, béchamel, allemande and espagnole). Escoffier later added hollandaise and tomato and reclassified allemande.",
+   "explain": "Carême enshrined the original four sauces (velouté, béchamel, allemande, and espagnole). Escoffier later added hollandaise and tomato and reclassified allemande.",
    "source": {
     "url": "https://www.saveur.com/food/the-mothers-of-all-french-sauces/",
     "title": "The Mothers of All French Sauces"
@@ -192,7 +192,7 @@
    "ai_written": true
   },
   {
-   "question": "Béarnaise sauce, flavored with tarragon, shallot and white wine vinegar, is a derivative of which mother sauce?",
+   "question": "Béarnaise sauce, flavored with tarragon, shallot, and white wine vinegar, is a derivative of which mother sauce?",
    "answers": [
     "Velouté",
     "Hollandaise",
@@ -202,7 +202,7 @@
    "correct": "Hollandaise",
    "difficulty": "medium",
    "category": "Food",
-   "explain": "Béarnaise is made from hollandaise with tarragon, shallot and white wine vinegar added.",
+   "explain": "Béarnaise is made from hollandaise with tarragon, shallot, and white wine vinegar added.",
    "source": {
     "url": "https://www.foodandbeverageserviceknowledge.com/what-are-the-5-mother-sauces-and-their-derivatives/",
     "title": "What Are the 5 Mother Sauces? And Their Derivatives"
@@ -329,7 +329,7 @@
    "correct": "Almonds",
    "difficulty": "medium",
    "category": "Food",
-   "explain": "Ajoblanco is a cold soup of bread, almonds, garlic, water and olive oil, sometimes called white gazpacho.",
+   "explain": "Ajoblanco is a cold soup of bread, almonds, garlic, water, and olive oil, sometimes called white gazpacho.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Ajoblanco",
     "title": "Ajoblanco"
@@ -499,7 +499,7 @@
    "ai_written": true
   },
   {
-   "question": "Which flavor base of garlic, onion and peppers cooked in olive oil is common in Spanish and Latin American cooking?",
+   "question": "Which flavor base of garlic, onion, and peppers cooked in olive oil is common in Spanish and Latin American cooking?",
    "answers": [
     "Matignon",
     "Duxelles",
@@ -509,7 +509,7 @@
    "correct": "Sofrito",
    "difficulty": "medium",
    "category": "Food",
-   "explain": "Sofrito is a base of garlic, onion and peppers cooked in olive oil, sometimes with tomatoes or carrots.",
+   "explain": "Sofrito is a base of garlic, onion, and peppers cooked in olive oil, sometimes with tomatoes or carrots.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Sofrito",
     "title": "Sofrito"
@@ -535,7 +535,7 @@
    "ai_written": true
   },
   {
-   "question": "Soaking corn in an alkaline solution, as in nixtamalization, helps release which B vitamin from the kernel?",
+   "question": "Treating corn with an alkaline solution, as in nixtamalization, helps prevent a deficiency of which B vitamin?",
    "answers": [
     "Niacin",
     "Riboflavin",
@@ -545,10 +545,10 @@
    "correct": "Niacin",
    "difficulty": "medium",
    "category": "Food",
-   "explain": "The alkaline solution used in nixtamalization releases niacin (vitamin B3) from the corn kernel. This is why traditional tortilla-eating cultures avoided niacin deficiency.",
+   "explain": "People who live mostly on untreated corn risk pellagra, a disease caused by a lack of niacin (vitamin B3). Nixtamalization helps prevent it, though researchers have debated exactly how.",
    "source": {
-    "url": "https://www.tastingtable.com/1171123/the-process-of-nixtamalization-explained/",
-    "title": "The Process Of Nixtamalization, Explained - Tasting Table"
+    "url": "https://en.wikipedia.org/wiki/Nixtamalization",
+    "title": "Nixtamalization - Wikipedia"
    },
    "ai_written": true
   },
@@ -636,7 +636,7 @@
    "correct": "Pounding",
    "difficulty": "medium",
    "category": "Food",
-   "explain": "Pesto takes its name from the idea of pounding. The traditional sauce is made by crushing basil, garlic, pine nuts and cheese in a mortar with a pestle.",
+   "explain": "Pesto takes its name from the idea of pounding. The traditional sauce is made by crushing basil, garlic, pine nuts, and cheese in a mortar with a pestle.",
    "source": {
     "url": "https://www.zafferanoandco.com/post/2016/10/16/chef-gianluca-deiana-abis-pesto-alla-genovese",
     "title": "Pesto alla Genovese (Italian Ligurian Basil Pesto)"
@@ -690,7 +690,7 @@
    "correct": "Tiger",
    "difficulty": "medium",
    "category": "Food",
-   "explain": "The marinade of lime juice, fish, onion, garlic and other seasonings is called leche de tigre, or \"tiger's milk\". It is often served in a small glass alongside the ceviche.",
+   "explain": "The marinade of lime juice, fish, onion, garlic, and other seasonings is called leche de tigre, or \"tiger's milk\". It is often served in a small glass alongside the ceviche.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Peruvian_ceviche",
     "title": "Peruvian ceviche"
@@ -716,7 +716,7 @@
    "ai_written": true
   },
   {
-   "question": "Blanching vegetables before freezing them helps deactivate what, which would otherwise degrade their flavor, color and texture?",
+   "question": "Blanching vegetables before freezing them helps deactivate what, which would otherwise degrade their flavor, color, and texture?",
    "answers": [
     "Enzymes",
     "Vitamins",
@@ -726,7 +726,7 @@
    "correct": "Enzymes",
    "difficulty": "medium",
    "category": "Food",
-   "explain": "Briefly boiling produce deactivates enzymes that affect flavor, color and texture. This is why almost all vegetables are blanched before freezing.",
+   "explain": "Briefly boiling produce deactivates enzymes that affect flavor, color, and texture. This is why almost all vegetables are blanched before freezing.",
    "source": {
     "url": "https://www.foodnetwork.com/how-to/packages/food-network-essentials/what-is-blanching",
     "title": "What Is Blanching?"
@@ -852,7 +852,7 @@
    "correct": "Tamarind",
    "difficulty": "medium",
    "category": "Food",
-   "explain": "Worcestershire sauce is traditionally made with vinegar, anchovies, tamarind, garlic, onions and molasses. The tamarind adds a fruity tartness.",
+   "explain": "Worcestershire sauce is traditionally made with vinegar, anchovies, tamarind, garlic, onions, and molasses. The tamarind adds a fruity tartness.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Worcestershire_sauce",
     "title": "Worcestershire sauce"
@@ -870,7 +870,7 @@
    "correct": "Aspergillus oryzae",
    "difficulty": "medium",
    "category": "Food",
-   "explain": "Miso is made by fermenting soybeans with salt and kōji, which is the fungus Aspergillus oryzae grown on rice, barley or soybeans.",
+   "explain": "Miso is made by fermenting soybeans with salt and kōji, which is the fungus Aspergillus oryzae grown on rice, barley, or soybeans.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Miso",
     "title": "Miso"
@@ -880,15 +880,15 @@
   {
    "question": "Traditional haggis is made from sheep's \"pluck\". Which organs make up the pluck?",
    "answers": [
-    "Heart, liver and lungs",
-    "Tongue, kidneys and brain",
-    "Stomach, spleen and tripe",
-    "Liver, pancreas and tongue"
+    "Heart, liver, and lungs",
+    "Tongue, kidneys, and brain",
+    "Stomach, spleen, and tripe",
+    "Liver, pancreas, and tongue"
    ],
-   "correct": "Heart, liver and lungs",
+   "correct": "Heart, liver, and lungs",
    "difficulty": "medium",
    "category": "Food",
-   "explain": "Haggis is made from a sheep's heart, liver and lungs, mixed with onion, oatmeal, suet and spices. It is traditionally cooked in a sheep's stomach or a sausage casing.",
+   "explain": "Haggis is made from a sheep's heart, liver, and lungs, mixed with onion, oatmeal, suet, and spices. It is traditionally cooked in a sheep's stomach or a sausage casing.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Haggis",
     "title": "Haggis"
@@ -896,7 +896,7 @@
    "ai_written": true
   },
   {
-   "question": "Haggis is traditionally served as \"haggis, neeps and tatties\". What are the \"neeps\"?",
+   "question": "Haggis is traditionally served as \"haggis, neeps, and tatties\". What are the \"neeps\"?",
    "answers": [
     "Mashed turnip or swede",
     "Creamed potatoes",
@@ -910,6 +910,872 @@
    "source": {
     "url": "https://www.europeanwaterways.com/blog/chefs-recipe-haggis/",
     "title": "Chef's Recipe: Haggis : European Waterways"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Belgian seaside village of Oostduinkerke, what do traditional shrimp fishers use to pull their nets through the surf?",
+   "answers": [
+    "Strong horses",
+    "Rowing boats",
+    "Beach tractors",
+    "Teams of dogs"
+   ],
+   "correct": "Strong horses",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Brabant draft horses walk breast deep in the sea, parallel to the shore. A chain dragged over the sand makes the shrimp jump into the net.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/x-00673",
+    "title": "Shrimp fishing on horseback in Oostduinkerke, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At Armenian weddings, what is traditionally done with the thin flatbread called lavash?",
+   "answers": [
+    "It is buried under the couple's door",
+    "It is tied around the couple's hands",
+    "It is thrown over the couple's house",
+    "It is laid on the couple's shoulders"
+   ],
+   "correct": "It is laid on the couple's shoulders",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The bread is meant to bring the newlyweds fertility and prosperity. Lavash bakes in about a minute on the wall of a clay oven and can keep for up to six months.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/x-00985",
+    "title": "Lavash, traditional bread in Armenia, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ceebu jën, a dish of fish, broken rice, and vegetables, began in the fishing communities of Saint-Louis. Which country is that in?",
+   "answers": [
+    "Madagascar",
+    "Haiti",
+    "Cameroon",
+    "Senegal"
+   ],
+   "correct": "Senegal",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The dish comes from the Island of Saint-Louis and is seen as a mark of Senegalese identity. By custom, the bowl is held with the left hand and no rice should be dropped.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/x-01748",
+    "title": "Ceebu Jën, a culinary art of Senegal, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name of the dish dolma, often served as filled vine leaves, comes from a Turkic word meaning what?",
+   "answers": [
+    "Steamed",
+    "Stuffed",
+    "Green",
+    "Folded"
+   ],
+   "correct": "Stuffed",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "It is a short form of the word doldurma. The filling can go into fruits and vegetables as well as leaves.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/x-01188",
+    "title": "Dolma making and sharing tradition in Azerbaijan, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Nsima, the thick porridge at the heart of meals in Malawi, is made from the flour of which crop?",
+   "answers": [
+    "Wheat",
+    "Maize",
+    "Barley",
+    "Oats"
+   ],
+   "correct": "Maize",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Girls in Malawi learn early how to pound the maize and sift the flour. Eating nsima together is a way for families to strengthen their bonds.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/x-01292",
+    "title": "Nsima, culinary tradition of Malawi, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mansaf, the festive dish of Jordan, is sheep or goat meat boiled with spices in a sauce made from what?",
+   "answers": [
+    "Red wine",
+    "Peanuts",
+    "Yogurt",
+    "Tomatoes"
+   ],
+   "correct": "Yogurt",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The dish grew out of a herding way of life, in which meat and dairy foods were easy to come by.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/x-01849",
+    "title": "Al-Mansaf in Jordan, a festive banquet, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to a saying in Uzbekistan, guests may leave the house only after they have been offered which dish?",
+   "answers": [
+    "Kimchi, a dish of spicy cabbage",
+    "Palov, a dish of rice and meat",
+    "Borscht, a soup made with beetroot",
+    "Moussaka, a bake with aubergine"
+   ],
+   "correct": "Palov, a dish of rice and meat",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Palov is made with rice, meat, spices, and vegetables. It is an everyday meal, but also a sign of welcome and a dish for weddings and the new year.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/x-01166",
+    "title": "Palov culture and tradition, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country's 'hawker centers', where many cooks sell food under one roof, were added to a UNESCO heritage list in 2020?",
+   "answers": [
+    "Jamaica",
+    "South Korea",
+    "Singapore",
+    "Australia"
+   ],
+   "correct": "Singapore",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Hawker centers grew out of street food and are described as community dining rooms. People also go there to play chess and hear buskers.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/x-01568",
+    "title": "Hawker culture in Singapore, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did Antoine-Augustin Parmentier, who persuaded the French to eat potatoes, find out that they were good food?",
+   "answers": [
+    "He was fed them as a prisoner of war",
+    "He grew them as a boy on a family farm",
+    "He was served them at the court in London",
+    "He ate them on a voyage to South America"
+   ],
+   "correct": "He was fed them as a prisoner of war",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The Prussians captured him in the Seven Years' War, when the French thought of potatoes only as food for pigs. He later gave dinners full of potato dishes, with guests such as Benjamin Franklin.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Antoine-Augustin_Parmentier",
+    "title": "Antoine-Augustin Parmentier, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1795 a prize was offered for a safe way to store food, which led Nicolas Appert to develop canning. Who needed the food?",
+   "answers": [
+    "The British navy",
+    "The Spanish court",
+    "The Dutch whalers",
+    "The French army"
+   ],
+   "correct": "The French army",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Appert was a confectioner. He sealed food in glass jars and put them in boiling water, but he never truly understood why it worked, as the science of bacteria was still to come.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nicolas_Appert",
+    "title": "Nicolas Appert, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why was the famous Sachertorte of Vienna created in 1832 by a 16-year-old apprentice, Franz Sacher?",
+   "answers": [
+    "The palace kitchen had burned",
+    "He was the prince's own nephew",
+    "The head chef was ill that day",
+    "He had won a baking contest"
+   ],
+   "correct": "The head chef was ill that day",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Prince Metternich had ordered a special dessert and hoped aloud that the cook would not discredit him. The chocolate cake is best enjoyed with unsweetened whipped cream.",
+   "source": {
+    "url": "https://www.sacher.com/en/original-sacher-torte/",
+    "title": "The Original Sacher-Torte, Hotel Sacher"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Angostura bitters now flavor cocktails, but what did Dr. Johann Siegert first make them for in 1824?",
+   "answers": [
+    "To clean surgical tools",
+    "To dye soldiers' uniforms",
+    "To settle upset stomachs",
+    "To keep mosquitoes away"
+   ],
+   "correct": "To settle upset stomachs",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The bitters began as a medicine. Siegert's sons later moved to Trinidad, and Don Carlos Siegert made the bitters a regular part of cocktails and cooking.",
+   "source": {
+    "url": "https://www.angosturabitters.com/our-story/",
+    "title": "Our Story, Angostura Bitters"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Cashews have to be shelled with care. What does a cashew's double shell contain?",
+   "answers": [
+    "A mold that can harm lungs",
+    "A resin that can irritate skin",
+    "A gas that can catch fire",
+    "A dust that can stain teeth"
+   ],
+   "correct": "A resin that can irritate skin",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The resin can cause a rash like the one from poison ivy, so cashews are shelled and roasted or steamed before they are eaten. Each nut grows at the end of a yellow or red cashew apple.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cashew",
+    "title": "Cashew, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The spice mace comes from the same fruit as which other spice?",
+   "answers": [
+    "Ginger",
+    "Nutmeg",
+    "Cinnamon",
+    "Cloves"
+   ],
+   "correct": "Nutmeg",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Mace is the reddish covering around the nutmeg seed, taken off, flattened, and dried. Its flavor is like nutmeg but more delicate.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nutmeg",
+    "title": "Nutmeg, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a 1667 treaty the English kept Manhattan, while the Dutch kept the tiny island of Run. Which crop made Run so valuable?",
+   "answers": [
+    "Coffee",
+    "Nutmeg",
+    "Bananas",
+    "Sugar cane"
+   ],
+   "correct": "Nutmeg",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Run is one of the Banda Islands in what is now Indonesia. The deal was part of the Treaty of Breda, which followed the Second Anglo-Dutch War.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Run_(island)",
+    "title": "Run (island), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Macadamia nuts became famous through Hawaii, but in which country does the tree grow naturally?",
+   "answers": [
+    "Mexico",
+    "Australia",
+    "Brazil",
+    "India"
+   ],
+   "correct": "Australia",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Seeds were taken to Hawaii in the 1880s. Studies suggest nearly all the Hawaiian trees come from a small group in Gympie, Queensland, possibly from a single tree.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Macadamia",
+    "title": "Macadamia, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What surprising effect does the West African 'miracle berry' have on a person who eats it?",
+   "answers": [
+    "All foods lose their smell",
+    "Hot foods feel ice cold",
+    "Sour foods taste sweet",
+    "Sweet foods taste salty"
+   ],
+   "correct": "Sour foods taste sweet",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "A substance in the berry called miraculin sticks to the taste buds. For up to about half an hour, even a lemon tastes sweet.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Miracle_fruit",
+    "title": "Synsepalum dulcificum, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Surströmming, the Swedish delicacy opened with care because of its powerful smell, is made by fermenting which fish?",
+   "answers": [
+    "Herring",
+    "Eel",
+    "Salmon",
+    "Cod"
+   ],
+   "correct": "Herring",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The name means sour herring in Swedish. The fish are Baltic herring, caught in spring just before they spawn.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Surstr%C3%B6mming",
+    "title": "Surströmming, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The curry called vindaloo grew out of a European dish of meat in garlic and wine. Which people did that dish come from?",
+   "answers": [
+    "The Danes",
+    "The Dutch",
+    "The Portuguese",
+    "The French"
+   ],
+   "correct": "The Portuguese",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The name comes from carne de vinha d'alhos. Cooks in Goa used palm vinegar in place of the wine and added spices.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Vindaloo",
+    "title": "Vindaloo, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The spread Marmite shares its name with a French word, and a picture on the jar shows what it means. What is a marmite?",
+   "answers": [
+    "A beer barrel",
+    "A cooking pot",
+    "A butter knife",
+    "A baker's hat"
+   ],
+   "correct": "A cooking pot",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "A marmite is a large covered pot made of earthenware or metal. The spread itself was sold in earthenware pots until glass jars took over in the 1920s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Marmite",
+    "title": "Marmite, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Margarine was invented in 1869 after which ruler called for a cheap substitute for butter?",
+   "answers": [
+    "Tsar Alexander II of Russia",
+    "King Leopold II of Belgium",
+    "Queen Victoria of Britain",
+    "Napoleon III of France"
+   ],
+   "correct": "Napoleon III of France",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "He wanted it for the armed forces and the poor. The inventor, Hippolyte Mège-Mouriès, made it from beef fat but had little success selling it.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Margarine",
+    "title": "Margarine, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why is Thailand's government commonly said to have promoted noodles during the Second World War, helping to make pad thai popular?",
+   "answers": [
+    "Fuel was being rationed",
+    "Rice was in short supply",
+    "Bread had been banned",
+    "Soldiers disliked curry"
+   ],
+   "correct": "Rice was in short supply",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "War and floods had caused the shortage, and the government under Plaek Phibunsongkhram wanted people to eat less rice. Pad thai became one of the national dishes.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pad_thai",
+    "title": "Pad thai, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which sea captain brought breadfruit plants from Tahiti to the Caribbean in the 1790s, after an earlier voyage for them had failed?",
+   "answers": [
+    "William Bligh",
+    "Horatio Nelson",
+    "James Cook",
+    "Francis Drake"
+   ],
+   "correct": "William Bligh",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "His first try was as commander of HMS Bounty. On the second he took the plants to Saint Vincent and Jamaica, where planters wanted cheap food for enslaved workers.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Breadfruit",
+    "title": "Breadfruit, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After drinking a cup of Turkish coffee, what do people often use the leftover grounds for?",
+   "answers": [
+    "Telling a person's fortune",
+    "Dyeing the wedding cloth",
+    "Baking a small sweet cake",
+    "Polishing the copper pot"
+   ],
+   "correct": "Telling a person's fortune",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The fine grounds are left behind in the empty cup. The coffee itself is brewed slowly to raise a foam and is served with a glass of water.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/turkish-coffee-culture-and-tradition-00645",
+    "title": "Turkish coffee culture and tradition (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tereré, a traditional drink of Paraguay, is made from yerba mate. How is it different from ordinary mate?",
+   "answers": [
+    "It is made with cold water",
+    "It is made with hot milk",
+    "It is made with red wine",
+    "It is made with sour cream"
+   ],
+   "correct": "It is made with cold water",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The cold water is mixed with healing herbs crushed in a mortar. The drink is then sipped through a metal or cane straw called a bombilla.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/practices-and-traditional-knowledge-of-terere-in-the-culture-of-poha-nana-guarani-ancestral-drink-in-paraguay-01603",
+    "title": "Terere in the culture of Pohã Ñana, Paraguay (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Arabic coffee is served in the traditional way, how does a guest show that they have had enough?",
+   "answers": [
+    "By shaking the cup",
+    "By tapping the table",
+    "By covering the pot",
+    "By bowing to the host"
+   ],
+   "correct": "By shaking the cup",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The coffee should be poured with the right hand. Guests and older people are served first.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/arabic-coffee-a-symbol-of-generosity-01074",
+    "title": "Arabic coffee, a symbol of generosity (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Svalbard vault in the Arctic keeps spare copies of the world's crop seeds. What led to the first withdrawal, in 2015?",
+   "answers": [
+    "The civil war in Syria",
+    "A severe drought in Kenya",
+    "A major flood in Pakistan",
+    "An earthquake in Nepal"
+   ],
+   "correct": "The civil war in Syria",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "A research center could no longer look after its seed bank in Syria. It regrew the seeds, stored them in Lebanon and Morocco, and later sent new copies back to the vault.",
+   "source": {
+    "url": "https://www.croptrust.org/work/svalbard-global-seed-vault/",
+    "title": "Svalbard Global Seed Vault (Crop Trust)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Edmund McIlhenny began selling Tabasco sauce in Louisiana in the 1860s, what kind of bottles did he use?",
+   "answers": [
+    "Cologne bottles",
+    "Medicine bottles",
+    "Champagne bottles",
+    "Milk bottles"
+   ],
+   "correct": "Cologne bottles",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The small bottles had sprinkler tops, so the hot sauce came out in drops. He corked them and sealed them with green wax.",
+   "source": {
+    "url": "https://www.tabasco.com/tabasco-history/",
+    "title": "The history of Tabasco Brand"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ackee, a favorite fruit in Jamaica, can be poisonous if it is picked too early. What must growers wait for?",
+   "answers": [
+    "The pods to open by themselves",
+    "The leaves to drop to the ground",
+    "The first night of cold weather",
+    "The skin to turn completely black"
+   ],
+   "correct": "The pods to open by themselves",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The poison fades when the fruit is properly harvested and cooked. Ackee came to Jamaica from West Africa, and its name comes from the Twi language of Ghana.",
+   "source": {
+    "url": "https://jis.gov.jm/information/symbols/jamaican-national-fruit-ackee/",
+    "title": "Jamaican National Fruit: Ackee (Jamaica Information Service)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why can a single disease threaten a whole plantation of bananas so easily?",
+   "answers": [
+    "The plants are nearly identical clones",
+    "The plants all share one giant root",
+    "The plants have no leaves in winter",
+    "The plants can grow only in swamps"
+   ],
+   "correct": "The plants are nearly identical clones",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The bananas sold in stores cannot make seeds, so new plants are grown from cuttings. From the 1950s, disease forced growers to clear their plantations of an earlier banana, nicknamed Big Mike.",
+   "source": {
+    "url": "https://theconversation.com/the-quest-to-save-the-banana-from-extinction-112256",
+    "title": "The quest to save the banana from extinction (The Conversation)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Cavendish is the banana sold in most supermarkets. Who was it named after?",
+   "answers": [
+    "A duke whose gardener grew it",
+    "A sailor who found it at sea",
+    "A grocer who first sold it",
+    "A doctor who prescribed it"
+   ],
+   "correct": "A duke whose gardener grew it",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "William Cavendish was the sixth Duke of Devonshire. His head gardener, Joseph Paxton, grew the plant at Chatsworth House in England and named it for him.",
+   "source": {
+    "url": "https://theconversation.com/the-quest-to-save-the-banana-from-extinction-112256",
+    "title": "The quest to save the banana from extinction (The Conversation)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Gingerbread makers in northern Croatia are best known for which shape, often given at weddings?",
+   "answers": [
+    "A heart",
+    "A horseshoe",
+    "A swan",
+    "A star"
+   ],
+   "correct": "A heart",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The hearts are painted with edible colors and may carry the couple's names and wedding date. Some are even decorated with small mirrors.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/gingerbread-craft-from-northern-croatia-00356",
+    "title": "Gingerbread craft from Northern Croatia (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a traditional French festive meal, when is the cheese served?",
+   "answers": [
+    "Between the main course and dessert",
+    "Before the starter, with the first drinks",
+    "Together with the fish or the meat",
+    "After dessert, alongside the liqueurs"
+   ],
+   "correct": "Between the main course and dessert",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The meal has at least four courses, which are a starter, fish or meat with vegetables, cheese, and dessert. It opens with an apéritif and closes with liqueurs.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/gastronomic-meal-of-the-french-00437",
+    "title": "Gastronomic meal of the French (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1759 Arthur Guinness signed a famous lease on an unused brewery in Dublin. How long was the lease for?",
+   "answers": [
+    "9,000 years",
+    "900 years",
+    "99 years",
+    "19 years"
+   ],
+   "correct": "9,000 years",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The rent was set at 45 pounds a year for the brewery at St. James's Gate. Guinness was 34 years old when he signed.",
+   "source": {
+    "url": "https://www.guinness-storehouse.com/en/discover/story-of-guinness",
+    "title": "The story of Guinness (Guinness Storehouse)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1988 Guinness began putting a small device called a widget inside its beer cans. What was it for?",
+   "answers": [
+    "Making canned beer pour like draft",
+    "Keeping the beer cold for longer",
+    "Showing when the beer was too old",
+    "Stopping the can from tipping over"
+   ],
+   "correct": "Making canned beer pour like draft",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The idea was to give people at home the kind of pour they would get in a pub. In 1991 it won the Queen's Award for Technological Achievement.",
+   "source": {
+    "url": "https://www.guinness-storehouse.com/en/discover/story-of-guinness",
+    "title": "The story of Guinness (Guinness Storehouse)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which common baking ingredient is left out of the traditional sweet Anzac biscuit of Australia and New Zealand?",
+   "answers": [
+    "Eggs",
+    "Butter",
+    "Sugar",
+    "Flour"
+   ],
+   "correct": "Eggs",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The biscuits are made with rolled oats, coconut, and golden syrup or treacle. The biscuit issued to soldiers was a different thing, so hard that some men ground it up to make porridge.",
+   "source": {
+    "url": "https://www.awm.gov.au/articles/encyclopedia/anzac/biscuit",
+    "title": "Anzac biscuits (Australian War Memorial)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Chinese sticky rice dumplings called zongzi are linked to the poet Qu Yuan, who drowned. In the legend, why did people throw rice into the river?",
+   "answers": [
+    "To keep fish away from his body",
+    "To help his boat float home",
+    "To bring good luck to sailors",
+    "To mark the spot for divers"
+   ],
+   "correct": "To keep fish away from his body",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "People hoped the fish would eat the rice instead. Zongzi are wrapped in leaves and eaten at the Dragon Boat Festival.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Zongzi",
+    "title": "Zongzi (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where was bubble tea, the sweet drink with chewy tapioca pearls, invented in the 1980s?",
+   "answers": [
+    "Taiwan",
+    "Thailand",
+    "Vietnam",
+    "Japan"
+   ],
+   "correct": "Taiwan",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Two rival tea rooms, one in Taichung and one in Tainan, both claim to have made it first. The pearls are made from tapioca starch, which comes from cassava.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bubble_tea",
+    "title": "Bubble tea (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lutefisk, a Christmas dish in Norway and Sweden, is dried fish that gets its jelly texture from being soaked in water and what?",
+   "answers": [
+    "Lye",
+    "Beer",
+    "Vinegar",
+    "Buttermilk"
+   ],
+   "correct": "Lye",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The name is often translated as lye fish. The town of Madison, Minnesota, calls itself the lutefisk capital of the world.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lutefisk",
+    "title": "Lutefisk (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Carpaccio, the dish of thinly sliced raw beef, was named after a Venetian artist. What about his paintings inspired the name?",
+   "answers": [
+    "Their red and white tones",
+    "Their scenes of banquets",
+    "Their very thin canvas",
+    "Their portraits of butchers"
+   ],
+   "correct": "Their red and white tones",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Giuseppe Cipriani of Harry's Bar in Venice created the dish in 1950. It was for a countess whose doctors had told her to eat raw meat.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Carpaccio",
+    "title": "Carpaccio (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bunny chow is a fast food from Durban, South Africa. What is the curry served in?",
+   "answers": [
+    "A hollowed-out loaf of bread",
+    "A folded banana leaf",
+    "A baked pumpkin shell",
+    "A rolled corn pancake"
+   ],
+   "correct": "A hollowed-out loaf of bread",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The dish was created by Durban's Indian community. The bread scooped from the middle is used as a lid.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bunny_chow",
+    "title": "Bunny chow (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What kind of food is Bombay duck?",
+   "answers": [
+    "A dried fish",
+    "A roasted bird",
+    "A spiced bread",
+    "A lentil cake"
+   ],
+   "correct": "A dried fish",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "It is a kind of lizardfish caught off the west coast of India. It is traditionally dried in the sun, which leaves it pungent, with a strong salty taste.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bombay_duck",
+    "title": "Bombay duck (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which soft drink was created in Germany in 1940, when the ingredients for Coca-Cola could no longer be shipped in?",
+   "answers": [
+    "Fanta",
+    "Sprite",
+    "Orangina",
+    "Schweppes"
+   ],
+   "correct": "Fanta",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The first version was made from what was at hand, including whey and apple pulp. The orange drink known today was developed in Naples, Italy, in 1955.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fanta",
+    "title": "Fanta (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why is port, the wine from Portugal's Douro Valley, usually so sweet?",
+   "answers": [
+    "Spirit is added before all the sugar ferments",
+    "Honey is stirred into the barrels each spring",
+    "The grapes are boiled down to a thick syrup",
+    "Ripe figs are pressed along with the grapes"
+   ],
+   "correct": "Spirit is added before all the sugar ferments",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The grape spirit stops the fermentation early and leaves natural sugar in the wine. It also makes port stronger than most wines, at around 20 percent alcohol.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Port_wine",
+    "title": "Port wine (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What gives the traditional Chinese black tea lapsang souchong its unusual flavor?",
+   "answers": [
+    "It is dried over pinewood smoke",
+    "It is aged in old whiskey barrels",
+    "It is rolled with orange peel",
+    "It is buried in salt for a month"
+   ],
+   "correct": "It is dried over pinewood smoke",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The tea comes from the Wuyi Mountains in Fujian. One legend says villagers fleeing soldiers in 1646 dried their leaves quickly over a fire, and the smoky tea was then sold to Dutch traders.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lapsang_souchong",
+    "title": "Lapsang souchong (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The red food coloring called carmine, or cochineal, comes from what?",
+   "answers": [
+    "An insect that lives on cactus",
+    "A seaweed from cold waters",
+    "A root related to the beet",
+    "A clay found near volcanoes"
+   ],
+   "correct": "An insect that lives on cactus",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The insects feed on prickly pear plants. Under Spanish rule the dye was a valuable export from Mexico, which held a monopoly on it until its war of independence.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cochineal",
+    "title": "Cochineal (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is unusual about the way the French apple dessert tarte Tatin is baked?",
+   "answers": [
+    "It is baked upside down",
+    "It is baked without heat",
+    "It is baked inside a jar",
+    "It is baked under hot sand"
+   ],
+   "correct": "It is baked upside down",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The pastry goes on top of the caramelized apples, and the tart is flipped over to serve. It is named after two sisters who ran a hotel in the 1880s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tarte_Tatin",
+    "title": "Tarte Tatin (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a hāngī, the traditional Māori way of cooking for a large gathering in New Zealand, where does the food cook?",
+   "answers": [
+    "In a covered pit with hot rocks",
+    "On a spit above an open fire",
+    "In a clay pot hung from a tree",
+    "On a flat stone beside the sea"
+   ],
+   "correct": "In a covered pit with hot rocks",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Baskets of meat and vegetables are covered with wet cloth and earth. They are left to cook for about two to four hours.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/H%C4%81ngi",
+    "title": "Hāngī (Wikipedia)"
    },
    "ai_written": true
   }

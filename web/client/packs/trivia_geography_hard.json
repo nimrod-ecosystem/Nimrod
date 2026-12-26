@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Geography trivia (hard)",
- "description": "92 hard questions about countries, capitals, rivers, mountains, landmarks, maps. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "116 hard questions about countries, capitals, rivers, mountains, landmarks, maps. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -11,7 +11,7 @@
  "generated": "2026-11-01",
  "items": [
   {
-   "question": "Which pair of countries are the world's only two doubly landlocked states, meaning every one of their neighbours is itself landlocked?",
+   "question": "Which pair of countries are the world's only two doubly landlocked states, meaning every one of their neighbors is itself landlocked?",
    "answers": [
     "Liechtenstein and Uzbekistan",
     "Austria and Switzerland",
@@ -39,7 +39,7 @@
    "correct": "Laos",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "Laos has no coastline. Cambodia, Brunei and Timor-Leste all border the sea.",
+   "explain": "Laos has no coastline. Cambodia, Brunei, and Timor-Leste all border the sea.",
    "source": {
     "url": "https://www.geographygames.net/geography-facts/landlocked-countries",
     "title": "All 44 Landlocked Countries: Full List by Continent"
@@ -93,7 +93,7 @@
    "correct": "Kazakhstan",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "Kazakhstan covers about 2.7 million square kilometres, which makes it the largest landlocked country on Earth.",
+   "explain": "Kazakhstan covers about 2.7 million square kilometers, which makes it the largest landlocked country on Earth.",
    "source": {
     "url": "https://geographyworlds.com/blog/landlocked-countries-complete-list",
     "title": "Landlocked Countries: Complete List of All 44 Nations"
@@ -165,7 +165,7 @@
    "correct": "Bratislava",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "The Danube passes through four capitals: Vienna, Bratislava, Budapest and Belgrade. Zagreb lies on the Sava, not the Danube.",
+   "explain": "The Danube passes through four capitals: Vienna, Bratislava, Budapest, and Belgrade. Zagreb lies on the Sava, not the Danube.",
    "source": {
     "url": "https://www.ebsco.com/research-starters/environmental-sciences/danube-river/",
     "title": "Danube River - EBSCO Research Starters"
@@ -219,7 +219,7 @@
    "correct": "Moldova",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "Britannica lists the ten Danube countries as Germany, Austria, Slovakia, Hungary, Croatia, Serbia, Bulgaria, Romania, Moldova and Ukraine.",
+   "explain": "Britannica lists the ten Danube countries as Germany, Austria, Slovakia, Hungary, Croatia, Serbia, Bulgaria, Romania, Moldova, and Ukraine.",
    "source": {
     "url": "https://www.britannica.com/place/Danube-River",
     "title": "Danube River - Britannica"
@@ -301,7 +301,7 @@
    "ai_written": true
   },
   {
-   "question": "Which neighbouring peak, only 19 m lower than Kosciuszko, is the second-highest on mainland Australia?",
+   "question": "Which neighboring peak, only 19 m lower than Kosciuszko, is the second-highest on mainland Australia?",
    "answers": [
     "Mount Twynam",
     "Mount Bogong",
@@ -527,7 +527,7 @@
    "correct": "Malaysia",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "The Mekong flows through China, Myanmar, Laos, Thailand, Cambodia and Vietnam. It does not reach Malaysia.",
+   "explain": "The Mekong flows through China, Myanmar, Laos, Thailand, Cambodia, and Vietnam. It does not reach Malaysia.",
    "source": {
     "url": "https://atlas.co/explore/rivers/mekong-river/",
     "title": "Mekong River Map - Atlas"
@@ -671,7 +671,7 @@
    "correct": "Borneo",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "Madagascar ranks fourth, after Greenland, New Guinea and Borneo.",
+   "explain": "Madagascar ranks fourth, after Greenland, New Guinea, and Borneo.",
    "source": {
     "url": "https://www.britannica.com/place/Madagascar",
     "title": "Madagascar - Britannica"
@@ -715,7 +715,7 @@
    "ai_written": true
   },
   {
-   "question": "Although Madagascar lies about 400 km off Africa, its people are primarily related to those of which region?",
+   "question": "Madagascar lies about 400 km off Africa, but its people have mixed African and Asian ancestry. The Asian side is traced mainly to which region?",
    "answers": [
     "Southern India",
     "Arabia",
@@ -725,10 +725,10 @@
    "correct": "Indonesia",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "Britannica notes that Madagascar's population is mainly related to the peoples of Indonesia, more than 3,000 miles to the east, not to African peoples.",
+   "explain": "The closest Asian relatives of the Malagasy are found in what is now Indonesia, among peoples of south-east Borneo. Their language is also closely related to one still spoken there.",
    "source": {
-    "url": "https://www.britannica.com/place/Madagascar",
-    "title": "Madagascar - Britannica"
+    "url": "https://en.wikipedia.org/wiki/Malagasy_people",
+    "title": "Malagasy people - Wikipedia"
    },
    "ai_written": true
   },
@@ -779,7 +779,7 @@
    "correct": "Río Desaguadero",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "The Río Desaguadero is the lake's single outflow and runs south toward Lake Poopó. The Ramis, Ilave and Coata flow into the lake.",
+   "explain": "The Río Desaguadero is the lake's single outflow and runs south toward Lake Poopó. The Ramis, Ilave, and Coata flow into the lake.",
    "source": {
     "url": "https://www.lakepedia.com/lake/titicaca.html",
     "title": "Lake Titicaca - Facts, Map, Activities - Lakepedia"
@@ -787,14 +787,14 @@
    "ai_written": true
   },
   {
-   "question": "At roughly what elevation above sea level does Lake Titicaca, the world's highest navigable lake, sit?",
+   "question": "At roughly what elevation above sea level does Lake Titicaca, often called the world's highest navigable lake, sit?",
    "answers": [
-    "About 1,900 metres",
-    "About 2,600 metres",
-    "About 5,100 metres",
-    "About 3,800 metres"
+    "About 1,900 meters",
+    "About 2,600 meters",
+    "About 5,100 meters",
+    "About 3,800 meters"
    ],
-   "correct": "About 3,800 metres",
+   "correct": "About 3,800 meters",
    "difficulty": "hard",
    "category": "Geography",
    "explain": "Lake Titicaca on the Peru–Bolivia border sits at about 3,812 m (12,507 ft) above sea level.",
@@ -869,7 +869,7 @@
    "correct": "Iran",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "Uzbekistan borders Turkmenistan, Afghanistan, Tajikistan, Kazakhstan and Kyrgyzstan. Iran does not touch it.",
+   "explain": "Uzbekistan borders Turkmenistan, Afghanistan, Tajikistan, Kazakhstan, and Kyrgyzstan. Iran does not touch it.",
    "source": {
     "url": "https://www.worldatlas.com/articles/doubly-landlocked-countries.html",
     "title": "The World's Two Double Landlocked Countries - WorldAtlas"
@@ -1013,7 +1013,7 @@
    "correct": "Uzbekistan",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "The Caspian is bordered by Russia, Kazakhstan, Turkmenistan, Iran and Azerbaijan; Uzbekistan touches only the Aral Sea.",
+   "explain": "The Caspian is bordered by Russia, Kazakhstan, Turkmenistan, Iran, and Azerbaijan; Uzbekistan touches only the Aral Sea.",
    "source": {
     "url": "https://kpiasacademy.com/landlocked-seas/",
     "title": "Landlocked Seas: Aral, Caspian, Dead Sea & More"
@@ -1039,7 +1039,7 @@
    "ai_written": true
   },
   {
-   "question": "Which ancient ocean's remnants include the Black Sea, the Mediterranean and the Caspian Sea?",
+   "question": "Which ancient ocean's remnants include the Black Sea, the Mediterranean, and the Caspian Sea?",
    "answers": [
     "Panthalassa",
     "Tethys Ocean",
@@ -1211,7 +1211,7 @@
    "correct": "Belgium",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "The Rhine runs through Switzerland, Liechtenstein, Austria, Germany, France and the Netherlands, not Belgium.",
+   "explain": "The Rhine runs through Switzerland, Liechtenstein, Austria, Germany, France, and the Netherlands, not Belgium.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Rhine",
     "title": "Rhine"
@@ -1229,7 +1229,7 @@
    "correct": "Seerhein",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "Lake Constance consists of the Obersee, the Untersee and the connecting Seerhein.",
+   "explain": "Lake Constance consists of the Obersee, the Untersee, and the connecting Seerhein.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Lake_Constance",
     "title": "Lake Constance"
@@ -1391,7 +1391,7 @@
    "correct": "Rwanda",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "Tanganyika is shared by Burundi, DR Congo, Tanzania and Zambia.",
+   "explain": "Tanganyika is shared by Burundi, DR Congo, Tanzania, and Zambia.",
    "source": {
     "url": "https://www.ebsco.com/research-starters/environmental-sciences/lake-tanganyika/",
     "title": "Lake Tanganyika"
@@ -1399,17 +1399,17 @@
    "ai_written": true
   },
   {
-   "question": "Which country holds the largest share of Lake Tanganyika, about 45 percent?",
+   "question": "Which country holds the smallest share of Lake Tanganyika, about 6 percent?",
    "answers": [
     "Tanzania",
     "Burundi",
     "Zambia",
     "Democratic Republic of the Congo"
    ],
-   "correct": "Democratic Republic of the Congo",
+   "correct": "Zambia",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "The DRC holds about 45% of the lake and Tanzania about 41%.",
+   "explain": "Zambia holds only about 6% of the lake, at its southern end. Burundi has about 8%, and Tanzania and the DRC share the rest.",
    "source": {
     "url": "https://www.agl-acare.org/resources/the-african-great-lakes/lake-tanganyika/",
     "title": "Lake Tanganyika - African Center for Aquatic Research and Education"
@@ -1489,7 +1489,7 @@
    "ai_written": true
   },
   {
-   "question": "Who named the Livingstone Falls on the lower Congo, even though Livingstone never travelled that part of the river?",
+   "question": "Who named the Livingstone Falls on the lower Congo, even though Livingstone never traveled that part of the river?",
    "answers": [
     "Verney Lovett Cameron",
     "John Hanning Speke",
@@ -1499,7 +1499,7 @@
    "correct": "Henry Morton Stanley",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "Stanley named the falls in Livingstone's honour.",
+   "explain": "Stanley named the falls in Livingstone's honor.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Livingstone_Falls",
     "title": "Livingstone Falls"
@@ -1667,6 +1667,438 @@
    "source": {
     "url": "https://www.worldatlas.com/mountains/ojos-del-salado.html",
     "title": "Ojos del Salado"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which island country takes its name from the Arabic word for moon, and shows a moon on its flag?",
+   "answers": [
+    "Maldives",
+    "Comoros",
+    "Mauritius",
+    "Seychelles"
+   ],
+   "correct": "Comoros",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The name comes from the Arabic word qamar. The islands lie off eastern Africa at the northern end of the Mozambique Channel.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Comoros",
+    "title": "Comoros, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the other Comoro Islands declared independence in 1975, which island in the group stayed with France?",
+   "answers": [
+    "Anjouan",
+    "Mohéli",
+    "Grande Comore",
+    "Mayotte"
+   ],
+   "correct": "Mayotte",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The people of Mayotte voted against independence from France in two referendums. The Comoros still claims the island.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Comoros",
+    "title": "Comoros, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which river forms the western border of Moldova before joining the Danube?",
+   "answers": [
+    "Prut",
+    "Siret",
+    "Dniester",
+    "Tisza"
+   ],
+   "correct": "Prut",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Prut joins the Danube before that river flows into the Black Sea. Moldova itself is landlocked, even though it lies close to the sea.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Moldova",
+    "title": "Moldova, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Gagauz, who speak a Turkic language, have a region with special autonomy in which country?",
+   "answers": [
+    "Bulgaria",
+    "Georgia",
+    "Moldova",
+    "Romania"
+   ],
+   "correct": "Moldova",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Moldova's constitution grants the Gagauz region special autonomy. Gagauz is also one of the country's recognized minority languages.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Moldova",
+    "title": "Moldova, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Marshall Islands form two long chains called Ratak and Ralik. What do those two names mean?",
+   "answers": [
+    "Father and mother",
+    "Sunrise and sunset",
+    "Canoe and paddle",
+    "Turtle and shark"
+   ],
+   "correct": "Sunrise and sunset",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Ratak is the sunrise chain and Ralik is the sunset chain. The islanders were once able navigators who used the stars and charts made of sticks and shells.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Marshall_Islands",
+    "title": "Marshall Islands, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The town of Levuka, on the island of Ovalau, is the old capital of which Pacific country?",
+   "answers": [
+    "Samoa",
+    "Vanuatu",
+    "Tonga",
+    "Fiji"
+   ],
+   "correct": "Fiji",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The capital today is Suva, on Viti Levu. That island alone covers about 57 percent of Fiji's land area.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Fiji",
+    "title": "Fiji, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The sisserou, a rare parrot, appears on the national flag of which Caribbean country?",
+   "answers": [
+    "Saint Lucia",
+    "Grenada",
+    "Dominica",
+    "Barbados"
+   ],
+   "correct": "Dominica",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The country's own name comes from the Latin for Sunday, the day of the week on which Columbus came upon the island.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Dominica",
+    "title": "Dominica, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did the Orange River in southern Africa get its name?",
+   "answers": [
+    "From its muddy color in flood",
+    "From a Dutch prince's title",
+    "From wild fruit on its banks",
+    "From the sands at its mouth"
+   ],
+   "correct": "From a Dutch prince's title",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Robert Gordon, an officer of the Dutch East India Company, named it in honor of William of Orange. Many people wrongly think the name comes from the color of the water.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Orange_River",
+    "title": "Orange River, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Richat Structure, or Eye of the Sahara, is a giant set of rings in Mauritania. How do scientists now think it formed?",
+   "answers": [
+    "A meteorite struck the desert",
+    "A huge volcano fell in on itself",
+    "An ancient salt lake dried up in stages",
+    "A dome of rock rose and was worn down"
+   ],
+   "correct": "A dome of rock rose and was worn down",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "It was once thought to be the scar of a meteorite. It is now seen as a round dome of rock that was pushed up and then laid bare by erosion.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Mauritania",
+    "title": "Mauritania, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is strange about the water of Lake Balkhash in Kazakhstan?",
+   "answers": [
+    "It is fresh at one end and salty at the other",
+    "It drains into two different oceans at once",
+    "It vanishes underground for part of every year",
+    "It stays free of ice through the coldest winters"
+   ],
+   "correct": "It is fresh at one end and salty at the other",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The western part is fresh and the eastern part is salty. A peninsula almost divides them, and the Ili River supplies most of the water that flows in.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lake_Balkhash",
+    "title": "Lake Balkhash, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Kvarken, a narrow strait between Finland and Sweden, is expected to close in about 2,000 years and cut the Gulf of Bothnia in two. Why?",
+   "answers": [
+    "The seabed is slowly rising",
+    "Rivers are filling it with silt",
+    "Sandbanks are growing across it",
+    "The two coasts are drifting together"
+   ],
+   "correct": "The seabed is slowly rising",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The land there has been rising since the ice sheet retreated, now by almost a centimeter a year. The northern part of the gulf would become a lake.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kvarken",
+    "title": "Kvarken, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The region of Nakhchivan borders Armenia, Iran, and Turkey but belongs to none of them. Which country is it part of?",
+   "answers": [
+    "Georgia",
+    "Azerbaijan",
+    "Russia",
+    "Turkmenistan"
+   ],
+   "correct": "Azerbaijan",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "It is a landlocked piece of Azerbaijan cut off from the rest of the country. Local tradition places the grave of Noah there.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nakhchivan_Autonomous_Republic",
+    "title": "Nakhchivan Autonomous Republic, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bosnia and Herzegovina reaches the Adriatic only at the town of Neum. The gap in Croatia's coast dates from 1699, when Ragusa gave up land there. Why did it do so?",
+   "answers": [
+    "To pay off a war debt to Austria",
+    "To settle a royal marriage contract",
+    "To gain a share of the salt trade",
+    "To put a buffer between it and Venice"
+   ],
+   "correct": "To put a buffer between it and Venice",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Ragusa, now Dubrovnik, handed the strip to the Ottomans so that its rival Venice could not invade by land.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Neum",
+    "title": "Neum, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the middle of the sun on the flag of Kyrgyzstan is a round, crisscrossed design. What does it show?",
+   "answers": [
+    "The roof of a yurt seen from inside",
+    "The wheel of a Silk Road wagon",
+    "The face of a warrior's shield",
+    "The strings of a folk instrument"
+   ],
+   "correct": "The roof of a yurt seen from inside",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The sun around it has 40 rays, for the 40 tribes said to have been united by the hero Manas.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_of_Kyrgyzstan",
+    "title": "Flag of Kyrgyzstan, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country's flag includes five traditional carpet designs, one for each of its main tribes?",
+   "answers": [
+    "Azerbaijan",
+    "Uzbekistan",
+    "Turkmenistan",
+    "Tajikistan"
+   ],
+   "correct": "Turkmenistan",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The five tribes are the Teke, Yomut, Arsary, Chowdur, and Saryk. The same designs appear in the state emblem.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Turkmenistan",
+    "title": "Turkmenistan, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did Belize build a new inland capital, Belmopan, to replace Belize City?",
+   "answers": [
+    "Guatemala had laid claim to the old one",
+    "A hurricane showed the old one was unsafe",
+    "The old one had run out of drinking water",
+    "Gold had been discovered in the interior"
+   ],
+   "correct": "A hurricane showed the old one was unsafe",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Hurricane Hattie struck in 1961, and a low coastal capital was judged too risky. Government offices began moving inland in 1970.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Belize",
+    "title": "Belize, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dushanbe, the capital of Tajikistan, grew up around a popular market. What does its name mean in Persian?",
+   "answers": [
+    "Crossroads",
+    "Monday",
+    "Caravan",
+    "Silk"
+   ],
+   "correct": "Monday",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The market was held on Mondays. For part of the Soviet era the city was called Stalinabad.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Tajikistan",
+    "title": "Tajikistan, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "From 1906, Britain and France ruled the New Hebrides together under an unusual shared government. What is that country called now?",
+   "answers": [
+    "Vanuatu",
+    "Solomon Islands",
+    "Kiribati",
+    "Tuvalu"
+   ],
+   "correct": "Vanuatu",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The two powers ran separate systems that came together only in a joint court. English and French are still official languages, along with Bislama.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Vanuatu",
+    "title": "Vanuatu, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Venezuela has long claimed a large part of Guyana, made up of all the land west of which river?",
+   "answers": [
+    "Demerara",
+    "Berbice",
+    "Courantyne",
+    "Essequibo"
+   ],
+   "correct": "Essequibo",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Venezuela calls the area Guayana Esequiba. The name Guyana comes from an Amerindian word meaning land of many waters.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Guyana",
+    "title": "Guyana, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country was once called the French Territory of the Afars and the Issas?",
+   "answers": [
+    "Chad",
+    "Djibouti",
+    "Gabon",
+    "Madagascar"
+   ],
+   "correct": "Djibouti",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Afar and the Issa, who are a Somali people, are its two main groups. Before 1967 the colony was called French Somaliland.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Djibouti",
+    "title": "Djibouti, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Kazungula Bridge crosses the Zambezi between Zambia and Botswana. Why was it built in a curve?",
+   "answers": [
+    "To let tall riverboats pass beneath it",
+    "To spare a sacred island in midstream",
+    "To keep clear of other countries' borders",
+    "To follow the piers of an older bridge"
+   ],
+   "correct": "To keep clear of other countries' borders",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Zimbabwe and Namibia both come very close to the crossing. Before the bridge, travelers crossed the river on two pontoons known as the Kazungula Ferry.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kazungula_Bridge",
+    "title": "Kazungula Bridge, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "James Clark Ross named Mount Erebus, an active volcano in Antarctica, in 1841. What did he name it after?",
+   "answers": [
+    "His ship",
+    "His patron",
+    "His home town",
+    "His first mate"
+   ],
+   "correct": "His ship",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The ship was HMS Erebus. The volcano stands on Ross Island and has a lasting lava lake at its summit.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mount_Erebus",
+    "title": "Mount Erebus, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Andorra has two heads of state, called co-princes. One is the president of France. Who is the other?",
+   "answers": [
+    "The king of Spain",
+    "The count of Barcelona",
+    "The abbot of Montserrat",
+    "The bishop of Urgell"
+   ],
+   "correct": "The bishop of Urgell",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The bishop's seat is just over the border in Spain. The two co-princes are equals with limited powers, and neither can veto acts of the government.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Andorra",
+    "title": "Andorra, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tierra del Fuego means Land of Fire. What was the fire that gave these southern islands their name?",
+   "answers": [
+    "Lava from a coastal volcano",
+    "Fires lit by the local people",
+    "Lightning burning the forests",
+    "Red autumn leaves on the hills"
+   ],
+   "correct": "Fires lit by the local people",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Magellan saw the fires that the Yamana people kept burning against the cold. The strait that bears his name separates the islands from the mainland.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Tierra_del_Fuego",
+    "title": "Tierra del Fuego, New World Encyclopedia"
    },
    "ai_written": true
   }

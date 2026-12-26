@@ -202,6 +202,8 @@ export const SUITES = [
   // row 2.785 (2026-12-25): phones as controllers for it.
   'phone_pads',
   'mini_games',
+  // row 2.807 (2026-12-25): the Recipe book - read a paste, change the amount, and keep it on this device.
+  'recipe_book',
   // row 2.754 (2026-12-24): Relay Run and the things it earns.
   'relay_run',
   // row 2.771 (2026-12-24): the Good things jar, from round two.
@@ -224,6 +226,7 @@ export const SUITES = [
   // row 2.825 (2026-12-26): Game Maker, its file, its pieces, and the games that come with it.
   'game_maker',
   'escape_room',
+  'brick_adventure',
   // row 2.767 (2026-12-24): Postcard Express, from the game jam.
   'postcard_train',
   // Game jam (2026-12-24): Quick change (what changed behind the curtain?).
@@ -248,6 +251,8 @@ export const SUITES = [
   'room', 'room_scene', 'room_generate', 'room_generate3d', 'wants_to_say', 'motif', 'shared_settings', 'scene_motion', 'room_notify', 'cat_guide', 'cat_help', 'comet_ambient', 'ambient_drift', 'mixer',
   // Row 2.37, second pass: the window's weather, the library, petting, close-ups, zoom on focus.
   'room_objects',
+  // 2026-12-25 (row 2.808): a module as a thing in a room, the sounds and pictures that go with the weather, reminders on the fridge.
+  'room_things',
   // 2026-10-02: the 3D room (CSS 3D transforms): its walls, modules on them, the drift and its guards.
   'room3d',
   // 2026-10-02: a 3D room flattened to a 2D room (doors and screens still live), and two levels of detail.
@@ -266,6 +271,8 @@ export const SUITES = [
   'electronics',
   'the_pass', 'jam_scan',
   'greeting_card',
+  // Row 2.809 (2026-12-25): the site's own drawings by name, and a card or a picture in a conversation.
+  'cards_in_messages',
   'spell_it_out',
   'hello_window',
   // Row 2.771 (2026-12-24): Indoor weather - its six sounds as numbers, the looped player, the fade at the end, the panel.
@@ -309,6 +316,7 @@ export const SUITES = [
   'lesson_kit',
   // 2026-10-17, row 2.92: what a lesson file is (its check), and "A lesson", which plays one as Watch, Slides or Read.
   'lesson_file',
+  'lesson_edge',
   'lesson_player',
   // 2026-10-17: making a lesson - the prompt drafted for the person's AI, and its reply read back.
   'lesson_prompt',
@@ -362,6 +370,7 @@ export const SUITES = [
   // row 2.223 (2026-11-06): Did you know, the cards over that index; Facts, Quotes and Words are it with one row set.
   'didyouknow',
   'night_sky',
+  'my_place',   // (row 2.814) one location for the whole site
   // row 2.344 (2026-11-28): Ask the ball, and the response tree's first version with saved answers at every place (row 2.345).
   'fridge_magnets',
   'ask_ball',

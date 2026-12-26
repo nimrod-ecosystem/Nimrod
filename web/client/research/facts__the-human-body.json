@@ -85,14 +85,19 @@
   },
   {
    "kind": "fact",
-   "text": "About 1 in 10 adults has an extra vertebra in the lower spine, and many people never find out.",
+   "text": "Some people have an extra vertebra in the lower spine, and many of them never find out.",
    "topic": "the human body",
-   "note": "The article also says the '206 bones' total is not exactly true for everyone. Some people have extra bones or bones that never fused.",
+   "note": "It usually causes no discomfort and is often only seen on an X-ray or MRI. Estimates of how common it is vary. Most people have five vertebrae in the lower back, and some have four or six.",
    "sources": [
     {
      "url": "https://www.popsci.com/story/health/bones-human-skeleton/",
      "title": "You'll never have as many bones as you did at birth (and other strange skeleton facts)",
      "publisher": "Popular Science"
+    },
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3948909",
+     "title": "The prevalence of morphological changes in the thoracolumbar spine on whole-spine computed tomographic images",
+     "publisher": "Insights into Imaging (PubMed Central)"
     }
    ],
    "status": "verified",
@@ -110,11 +115,11 @@
     "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
    },
    "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://www.popsci.com/story/health/bones-human-skeleton/",
-    "problem": "",
-    "fix": ""
+    "by": "Claude Code",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3948909",
+    "problem": "Popular Science gives 10 percent, but another page gives that figure for all inborn lower-back abnormalities and a CT study found the six-vertebra look in 6.2% of 226 cases, so the number is taken out.",
+    "fix": "mended"
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
@@ -353,10 +358,15 @@
   },
   {
    "kind": "fact",
-   "text": "Your brain uses roughly as much energy while you sleep as it does during the day.",
+   "text": "Your brain never shuts off while you sleep. It uses less energy in non-REM sleep than when you are awake, but it keeps working all night.",
    "topic": "the human body",
-   "note": "",
+   "note": "In brain scan studies, the brain used from 12% to 44% less glucose, its main fuel, in non-REM sleep than when awake.",
    "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3707408",
+     "title": "Sleep Slow-Wave Activity Regulates Cerebral Glycolytic Metabolism",
+     "publisher": "PubMed Central"
+    },
     {
      "url": "https://www.brainfacts.org/brain-anatomy-and-function/anatomy/2019/how-much-energy-does-the-brain-use-020119",
      "title": "How Much Energy Does the Brain Use?",
@@ -378,11 +388,11 @@
     "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
    },
    "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://www.brainfacts.org/brain-anatomy-and-function/anatomy/2019/how-much-energy-does-the-brain-use-020119",
-    "problem": "",
-    "fix": ""
+    "by": "Claude Code",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3707408",
+    "problem": "BrainFacts does say this, but the research paper calls lower brain glucose use in non-REM sleep a reliable finding in human scans, by 12% to 44%.",
+    "fix": "mended"
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
@@ -542,9 +552,9 @@
   },
   {
    "kind": "fact",
-   "text": "Your middle ear holds three tiny bones that pass sound vibrations along. Their names are the hammer, the anvil and the stirrup.",
+   "text": "Your middle ear holds three tiny bones that pass sound vibrations along. Their names are the hammer, the anvil, and the stirrup.",
    "topic": "the human body",
-   "note": "Their Latin names are malleus, incus and stapes.",
+   "note": "Their Latin names are malleus, incus, and stapes.",
    "sources": [
     {
      "url": "https://my.clevelandclinic.org/health/body/ossicles",
@@ -664,10 +674,15 @@
   },
   {
    "kind": "fact",
-   "text": "Your brain contains around 100 billion neurons, and it needs a huge amount of energy to keep them working.",
+   "text": "Your brain contains around 86 billion neurons, and it needs a huge amount of energy to keep them working.",
    "topic": "the human body",
-   "note": "Neuron counts are estimates, and published figures vary somewhat.",
+   "note": "For decades the usual figure was 100 billion, until a new way of counting gave about 86 billion. The brain uses roughly 20 percent of your energy each day.",
    "sources": [
+    {
+     "url": "https://www.brainfacts.org/in-the-lab/meet-the-researcher/2018/how-many-neurons-are-in-the-brain-120418",
+     "title": "How Many Neurons Are in the Brain?",
+     "publisher": "BrainFacts.org (Society for Neuroscience)"
+    },
     {
      "url": "https://qbi.uq.edu.au/brain/discovery-science/how-your-brain-makes-and-uses-energy",
      "title": "How your brain makes and uses energy",
@@ -688,9 +703,1437 @@
     "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
    },
    "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://qbi.uq.edu.au/brain/discovery-science/how-your-brain-makes-and-uses-energy",
+    "by": "Claude Code",
+    "on": "2026-12-25",
+    "source_url": "https://www.brainfacts.org/in-the-lab/meet-the-researcher/2018/how-many-neurons-are-in-the-brain-120418",
+    "problem": "100 billion is the old untested figure, and the actual count gave about 86 billion.",
+    "fix": "mended"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The human body gives off its own faint visible light, about a thousand times too weak for our eyes to see. Japanese researchers with very sensitive cameras found that the glow is brightest around four in the afternoon, and strongest on the face.",
+   "topic": "the human body",
+   "note": "A small study of five young men, reported in 2009.",
+   "sources": [
+    {
+     "url": "https://www.livescience.com/7799-strange-humans-glow-visible-light.html",
+     "title": "Strange! Humans Glow in Visible Light",
+     "publisher": "Live Science"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "light",
+    "skin",
+    "body clock"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__101",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0006256",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2009",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Fingers do not wrinkle in the bath because the skin soaks up water and swells. The nervous system does it by tightening blood vessels under the skin, and fingers with nerve damage stay smooth.",
+   "topic": "the human body",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.scientificamerican.com/article/why-do-our-fingers-and-toes-wrinkle-during-a-bath/",
+     "title": "Why Do Our Fingers and Toes Wrinkle During a Bath?",
+     "publisher": "Scientific American"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "skin",
+    "fingers",
+    "nerves"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__102",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.scientificamerican.com/article/why-do-our-fingers-and-toes-wrinkle-during-a-bath/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "You cannot tickle yourself because a part at the back of your brain, the cerebellum, predicts what your own touch will feel like. The brain then uses the prediction to cancel out the tickle.",
+   "topic": "the human body",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.scientificamerican.com/article/why-cant-a-person-tickle/",
+     "title": "Why can't a person tickle himself?",
+     "publisher": "Scientific American"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "brain",
+    "touch",
+    "tickling"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__103",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.scientificamerican.com/article/why-cant-a-person-tickle/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Scientists who looked for male cells in the brains of women found them in more than 60 percent of the brains they studied. The cells most likely came from sons the women had carried, and some had been living there for decades.",
+   "topic": "the human body",
+   "note": "The source of the cells is the likeliest explanation, not proven for each woman.",
+   "sources": [
+    {
+     "url": "https://www.scientificamerican.com/article/scientists-discover-childrens-cells-living-in-mothers-brain/",
+     "title": "Scientists Discover Children's Cells Living in Mothers' Brains",
+     "publisher": "Scientific American"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "brain",
+    "cells",
+    "mothers"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__104",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0045592",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2012",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "One bone in your body does not touch any other bone. The hyoid, a small U-shaped bone in the upper neck, is held in place by soft tissue and serves as the base for your tongue.",
+   "topic": "the human body",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/7-2-the-skull",
+     "title": "7.2 The Skull, Anatomy and Physiology 2e",
+     "publisher": "OpenStax, Rice University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "bones",
+    "neck",
+    "tongue"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__105",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.kenhub.com/en/library/anatomy/hyoid-bone",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Some people sneeze whenever they step into bright sunlight, and the trait runs in families. In 1978 scientists proposed a long name for it whose initials spell ACHOO.",
+   "topic": "the human body",
+   "note": "The full name is Autosomal-dominant Compelling Helio-Ophthalmic Outburst syndrome. Informal surveys put it at 10 to 35 percent of people.",
+   "sources": [
+    {
+     "url": "https://www.scientificamerican.com/article/looking-at-the-sun-can-trigger-a-sneeze/",
+     "title": "Looking at the Sun Can Trigger a Sneeze",
+     "publisher": "Scientific American"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sneezing",
+    "sunlight",
+    "genes"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__106",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.scientificamerican.com/article/looking-at-the-sun-can-trigger-a-sneeze/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1978",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1929 the young German doctor Werner Forssmann slid a thin tube through a vein in his own arm and into his heart, then took an X-ray to prove it. His boss had forbidden the experiment, but it later won him a share of a Nobel Prize.",
+   "topic": "the human body",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.nobelprize.org/prizes/medicine/1956/forssmann/facts/",
+     "title": "Werner Forssmann: Facts",
+     "publisher": "The Nobel Prize"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "heart",
+    "medicine",
+    "Nobel Prize"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__107",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://de.wikipedia.org/wiki/Werner_Forßmann",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1929",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A person's kidneys filter up to 180 liters of fluid out of the blood every day, enough to fill a bathtub. They put nearly all of the water straight back, and only a liter or so leaves as urine.",
+   "topic": "the human body",
+   "note": "The bathtub is our comparison, not the page's.",
+   "sources": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/25-6-tubular-reabsorption",
+     "title": "25.6 Tubular Reabsorption, Anatomy and Physiology 2e",
+     "publisher": "OpenStax, Rice University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "kidneys",
+    "water",
+    "blood"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__108",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Kidney",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "People blink so often that their eyes are shut for roughly a tenth of the time they are awake. Scientists say that is far more blinking than the eyes need just to stay wet and clean.",
+   "topic": "the human body",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.smithsonianmag.com/science-nature/why-do-we-blink-so-much-172334883/",
+     "title": "Why Do We Blink So Frequently?",
+     "publisher": "Smithsonian Magazine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "eyes",
+    "blinking"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__109",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3545766/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Your body swaps out about 330 billion cells every day, close to one percent of all the cells you have. Nearly all of them are in the blood and the lining of the gut.",
+   "topic": "the human body",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.scientificamerican.com/article/our-bodies-replace-billions-of-cells-every-day/",
+     "title": "Our Bodies Replace Billions of Cells Every Day",
+     "publisher": "Scientific American"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cells",
+    "blood",
+    "gut"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__110",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.scientificamerican.com/article/our-bodies-replace-billions-of-cells-every-day/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In many people the nostrils take turns. Every few hours the tissue inside one side of the nose swells with blood and the other side opens up, and then they swap.",
+   "topic": "the human body",
+   "note": "A 1927 study saw it in 80 percent of people. The average turn is about two and a half hours but varies a lot.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nasal_cycle",
+     "title": "Nasal cycle",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "nose",
+    "breathing"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__111",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Nasal_cycle",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Touch your thumb to your ring finger and bend your wrist, and a thin tendon may pop up in the middle. It belongs to a muscle that many people are born without, and lacking it makes no difference to the strength of their grip.",
+   "topic": "the human body",
+   "note": "The palmaris longus. Reviews put its absence at 10 to 20 percent of people, varying between populations.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Palmaris_longus_muscle",
+     "title": "Palmaris longus muscle",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "muscles",
+    "wrist",
+    "hands"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__112",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Palmaris_longus_muscle",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The tiny bright dots that dart about when you gaze at a clear blue sky are your own white blood cells. They are moving through the small blood vessels in front of the retina at the back of your eye.",
+   "topic": "the human body",
+   "note": "Called the blue field entoptic phenomenon. Not the same as floaters, which drift slowly.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Blue_field_entoptic_phenomenon",
+     "title": "Blue field entoptic phenomenon",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "eyes",
+    "blood",
+    "sky"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__113",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Blue_field_entoptic_phenomenon",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "About one person in 10,000 has the organs of the chest and belly arranged as a mirror image, with the heart on the right. Many of them have no symptoms from it at all.",
+   "topic": "the human body",
+   "note": "The condition is called situs inversus.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Situs_inversus",
+     "title": "Situs inversus",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "organs",
+    "heart",
+    "rare"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__114",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://my.clevelandclinic.org/health/diseases/23486-situs-inversus",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Look in a mirror and shift your gaze from one of your eyes to the other, and you will never see your eyes move. The brain hides the blur of each quick jump, although anybody standing beside you can see it.",
+   "topic": "the human body",
+   "note": "Called saccadic masking.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Saccade",
+     "title": "Saccade",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "eyes",
+    "brain",
+    "mirror"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__115",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Saccadic_masking",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The collarbone is the first bone to start hardening, only five or six weeks into a pregnancy. It is also one of the last to finish, when a person is somewhere between 21 and 25 years old.",
+   "topic": "the human body",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Clavicle",
+     "title": "Clavicle",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "bones",
+    "growth",
+    "collarbone"
+   ],
+   "difficulty": "hard",
+   "id": "facts__the-human-body__116",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Clavicle",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "James Harrison of Australia gave blood 1,173 times, even though he was afraid of needles. His plasma held a rare antibody that protects unborn babies from a dangerous blood disease, and he stopped in 2018, at the age of 81, because of Australia's age limit for donors.",
+   "topic": "the human body",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/James_Harrison_(blood_donor)",
+     "title": "James Harrison (blood donor)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "blood",
+    "Australia",
+    "donors"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__117",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/James_Harrison_(blood_donor)",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2018-05-11",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Humans are the only primates with a chin. Chimpanzees and gorillas do not have one, and scientists still cannot agree on what a chin is for.",
+   "topic": "the human body",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Chin",
+     "title": "Chin",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "face",
+    "evolution",
+    "primates"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__118",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Chin",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Children shrink during the day. When researchers measured 100 children on getting out of bed and again in the late afternoon, they had lost about one and a half centimeters on average.",
+   "topic": "the human body",
+   "note": "The average was 1.54 centimeters, or 0.6 inch.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Human_height",
+     "title": "Human height",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "height",
+    "children"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__119",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Human_height",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Americans run cooler than they used to. Researchers at Stanford compared temperature records going back to the Civil War, and men born in the 1990s averaged about one degree Fahrenheit lower than men born in the early 1800s.",
+   "topic": "the human body",
+   "note": "The cause is not proven. The researchers suggest less inflammation and more comfortable living conditions.",
+   "sources": [
+    {
+     "url": "https://med.stanford.edu/news/all-news/2020/01/human-body-temperature-has-decreased-in-united-states.html",
+     "title": "Human body temperature has decreased in United States, study finds",
+     "publisher": "Stanford Medicine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "temperature",
+    "history",
+    "Civil War"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__120",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://med.stanford.edu/news/all-news/2020/01/human-body-temperature-has-decreased-in-united-states.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A gray hair can sometimes turn dark again by itself. Researchers at Columbia University matched hairs with their owners' stress diaries, and found that five hairs on one person's head went back to dark during a vacation.",
+   "topic": "the human body",
+   "note": "A small study of 14 volunteers. The researchers do not think that less stress would darken hair that has been gray for years.",
+   "sources": [
+    {
+     "url": "https://www.cuimc.columbia.edu/news/its-true-stress-does-turn-hair-gray-and-its-reversible",
+     "title": "It's True: Stress Does Turn Hair Gray (And It's Reversible)",
+     "publisher": "Columbia University Irving Medical Center"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "hair",
+    "stress",
+    "color"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__121",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.cuimc.columbia.edu/news/its-true-stress-does-turn-hair-gray-and-its-reversible",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2021",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "People who get a kidney transplant often end up with three kidneys. Surgeons usually leave the two old ones where they are and put the new one lower down, near the groin.",
+   "topic": "the human body",
+   "note": "The old kidneys are taken out if they cause infections or high blood pressure, or are cancerous. The count of three is ours, from the page's description.",
+   "sources": [
+    {
+     "url": "https://www.niddk.nih.gov/health-information/kidney-disease/kidney-failure/kidney-transplant",
+     "title": "Kidney Transplant",
+     "publisher": "National Institute of Diabetes and Digestive and Kidney Diseases"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "kidneys",
+    "surgery",
+    "transplants"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__122",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.niddk.nih.gov/health-information/kidney-disease/kidney-failure/kidney-transplant",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Your voice sounds odd in a recording because part of it is missing. When you speak, you also hear deep vibrations that travel through your own head, and a recording leaves them out.",
+   "topic": "the human body",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.scientificamerican.com/article/why-does-my-voice-sound-different/",
+     "title": "Why does my voice sound so different when it is recorded and played back?",
+     "publisher": "Scientific American"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "voice",
+    "hearing",
+    "sound"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__123",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.scientificamerican.com/article/why-does-my-voice-sound-different/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The body's drainage system is lopsided. The fluid called lymph from your right arm and the right side of your head and chest empties through one small duct, while all the rest of the body, including both legs, uses a bigger duct on the left.",
+   "topic": "the human body",
+   "note": "The right lymphatic duct and the thoracic duct.",
+   "sources": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/21-1-anatomy-of-the-lymphatic-and-immune-systems",
+     "title": "21.1 Anatomy of the Lymphatic and Immune Systems, Anatomy and Physiology 2e",
+     "publisher": "OpenStax, Rice University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "lymph",
+    "anatomy"
+   ],
+   "difficulty": "hard",
+   "id": "facts__the-human-body__124",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/21-1-anatomy-of-the-lymphatic-and-immune-systems",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Smell takes a shortcut through the brain. Signals from the other senses stop at a relay station called the thalamus before they reach the brain's outer layer, but smell gets there without stopping, which may help explain why a scent can bring back a memory so strongly.",
+   "topic": "the human body",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/14-1-sensory-perception",
+     "title": "14.1 Sensory Perception, Anatomy and Physiology 2e",
+     "publisher": "OpenStax, Rice University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "smell",
+    "brain",
+    "memory"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__125",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/14-1-sensory-perception",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The rod cells in your eyes are so sensitive that a single particle of light can be enough to set off a nerve signal. In a very dark room, your sight depends on them entirely.",
+   "topic": "the human body",
+   "note": "The signal is in the retina. The page does not say that a person would notice one particle of light.",
+   "sources": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/14-1-sensory-perception",
+     "title": "14.1 Sensory Perception, Anatomy and Physiology 2e",
+     "publisher": "OpenStax, Rice University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "eyes",
+    "light",
+    "nerves"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__126",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/14-1-sensory-perception",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A single embryonic heart muscle cell can beat all by itself in a laboratory dish. When two beating cells are joined together, the faster one sets the pace and the slower one follows.",
+   "topic": "the human body",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-2-cardiac-muscle-and-electrical-activity",
+     "title": "19.2 Cardiac Muscle and Electrical Activity, Anatomy and Physiology 2e",
+     "publisher": "OpenStax, Rice University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "heart",
+    "cells",
+    "rhythm"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__127",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-2-cardiac-muscle-and-electrical-activity",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Your liver gets about half of its oxygen from secondhand blood. A large vein brings it blood that has already been through the intestines, and arteries carrying fresh blood from the heart supply the other half.",
+   "topic": "the human body",
+   "note": "The hepatic portal vein. It brings about three quarters of the liver's blood, but that blood holds less oxygen than the blood in the hepatic arteries.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Liver",
+     "title": "Liver",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "liver",
+    "blood",
+    "oxygen"
+   ],
+   "difficulty": "hard",
+   "id": "facts__the-human-body__128",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Liver",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A few people are born with no fingerprints at all, because of a change in a single gene. For most people, the ridges are finished about three months before birth.",
+   "topic": "the human body",
+   "note": "The condition is called adermatoglyphia, and the gene is SMARCAD1. The page says ridges are fully formed by the sixth month of development.",
+   "sources": [
+    {
+     "url": "https://medlineplus.gov/genetics/understanding/traits/fingerprints/",
+     "title": "Are fingerprints determined by genetics?",
+     "publisher": "MedlinePlus, National Library of Medicine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "fingerprints",
+    "genes",
+    "skin"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__129",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://medlineplus.gov/genetics/understanding/traits/fingerprints/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "One of the nerves that work your voice box takes a strange detour. The left one runs down into the chest, hooks under the great artery leaving the heart, and climbs all the way back up to the throat.",
+   "topic": "the human body",
+   "note": "The left recurrent laryngeal nerve. In a giraffe the same detour is about 15 feet long.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Recurrent_laryngeal_nerve",
+     "title": "Recurrent laryngeal nerve",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "nerves",
+    "voice",
+    "anatomy"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__130",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Recurrent_laryngeal_nerve",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Ears can make sounds as well as hear them. In more than a third of people, the inner ear gives off faint tones all by itself, which a sensitive microphone in the ear canal can pick up.",
+   "topic": "the human body",
+   "note": "Called spontaneous otoacoustic emissions. The page gives 35 to 50 percent of people. Most never notice them.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Otoacoustic_emission",
+     "title": "Otoacoustic emission",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ears",
+    "sound",
+    "hearing"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__131",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Otoacoustic_emission",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "There are two kinds of human earwax, wet and dry, and a change of one letter in one gene decides which kind you have. The dry, flaky kind is common in East Asia, and the sticky kind is usual in Africa and Europe.",
+   "topic": "the human body",
+   "note": "The gene is ABCC11.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Earwax",
+     "title": "Earwax",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ears",
+    "genes",
+    "earwax"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__132",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Earwax",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "You have the remains of a third eyelid. The small pink fold in the inner corner of each eye is what is left of a lid that still sweeps across the eyes of birds and reptiles.",
+   "topic": "the human body",
+   "note": "The plica semilunaris. It still has a use, since the loose fold lets the eye turn freely.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Plica_semilunaris_of_conjunctiva",
+     "title": "Plica semilunaris of conjunctiva",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "eyes",
+    "evolution",
+    "anatomy"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Plica_semilunaris_of_conjunctiva",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Roughly four people in ten have an extra little bone behind the knee, and the rest do not. It is called the fabella, which is Latin for \"little bean\".",
+   "topic": "the human body",
+   "note": "The page gives 39 percent of humans, with big differences between regions. It is most common in Asia and Oceania.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Fabella",
+     "title": "Fabella",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "bones",
+    "knee",
+    "Latin"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Fabella",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The Bajau, a seafaring people of Southeast Asia, have spleens about 50 percent larger than those of neighbors who live on land. A big spleen helps a diver because it squeezes extra oxygen-carrying blood into the body during a deep dive.",
+   "topic": "the human body",
+   "note": "From a 2018 study that compared the Bajau with the Saluan people of Indonesia.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Sama-Bajau",
+     "title": "Sama-Bajau",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "spleen",
+    "diving",
+    "Southeast Asia"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__135",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Sama-Bajau",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The old school diagram showing sweet, salty, sour, and bitter zones on the tongue is wrong. It grew out of a misreading of graphs that an American psychologist redrew in 1942 from a German paper of 1901. In fact, every part of the tongue that tastes can pick up every taste.",
+   "topic": "the human body",
+   "note": "The psychologist was Edwin Boring of Harvard, and the paper was by David Hänig. Some areas are slightly more sensitive to certain tastes, but the differences are very small.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Tongue_map",
+     "title": "Tongue map",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "taste",
+    "tongue",
+    "mistakes"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__136",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Tongue_map",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1901",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Human skin has a hidden pattern of lines, with V shapes down the back and swirls on the chest and sides. The lines are thought to trace the paths cells took before birth, and they normally show only in people with certain skin conditions.",
+   "topic": "the human body",
+   "note": "Called Blaschko's lines, after the Berlin skin doctor Alfred Blaschko, who mapped them in 1901.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Blaschko%27s_lines",
+     "title": "Blaschko's lines",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "skin",
+    "cells",
+    "patterns"
+   ],
+   "difficulty": "hard",
+   "id": "facts__the-human-body__137",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Blaschko%27s_lines",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1901",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Henry Molaison, an American who could not form new memories after brain surgery in 1953, still got better with practice at tracing a star in a mirror. He improved day after day without remembering that he had ever tried it before.",
+   "topic": "the human body",
+   "note": "The psychologist Brenda Milner's tests on him helped show that skills and memories of events are stored differently.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Henry_Molaison",
+     "title": "Henry Molaison",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "brain",
+    "memory",
+    "learning"
+   ],
+   "difficulty": "medium",
+   "id": "facts__the-human-body__138",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Henry_Molaison",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1960",
+    "precision": "decade",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Your adult teeth began forming before you were born. The first of them start to develop around the twentieth week of pregnancy, years before the baby teeth fall out to make room.",
+   "topic": "the human body",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Human_tooth_development",
+     "title": "Human tooth development",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "teeth",
+    "babies",
+    "growth"
+   ],
+   "difficulty": "easy",
+   "id": "facts__the-human-body__139",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Human_tooth_development",
     "problem": "",
     "fix": ""
    },

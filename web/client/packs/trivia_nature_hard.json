@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Nature trivia (hard)",
- "description": "93 hard questions about animals, plants, weather, ecosystems. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "118 hard questions about animals, plants, weather, ecosystems. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -29,17 +29,17 @@
    "ai_written": true
   },
   {
-   "question": "Mantis shrimp have up to 16 photoreceptor types, while humans have three. How does their colour discrimination compare with ours?",
+   "question": "Mantis shrimp have up to 16 photoreceptor types, while humans have three. How does their color discrimination compare with ours?",
    "answers": [
-    "They tell apart about twice as many colours",
-    "They tell apart fewer colours than humans do",
-    "They tell apart exactly the same colours",
-    "They tell apart colours only in ultraviolet"
+    "They tell apart about twice as many colors",
+    "They tell apart fewer colors than humans do",
+    "They tell apart exactly the same colors",
+    "They tell apart colors only in ultraviolet"
    ],
-   "correct": "They tell apart fewer colours than humans do",
+   "correct": "They tell apart fewer colors than humans do",
    "difficulty": "hard",
    "category": "Nature",
-   "explain": "Despite having more photoreceptor types, mantis shrimp have been found to distinguish fewer colours than humans.",
+   "explain": "Despite having more photoreceptor types, mantis shrimp have been found to distinguish fewer colors than humans.",
    "source": {
     "url": "https://www.discovermagazine.com/rainbow-shrimp-vision-is-the-most-powerful-of-any-animal-on-earth-but-we-don-t-know-why-47994",
     "title": "Rainbow Shrimp Vision Is the Most Powerful of Any Animal on Earth, But We Don’t Know Why"
@@ -273,7 +273,7 @@
    "correct": "About two-thirds",
    "difficulty": "hard",
    "category": "Nature",
-   "explain": "About two-thirds of an octopus's neurons are spread through its arms, which can taste, smell and grasp on their own.",
+   "explain": "About two-thirds of an octopus's neurons are spread through its arms, which can taste, smell, and grasp on their own.",
    "source": {
     "url": "https://www.marinebio.org/video/three-hearts-blue-blood-and-nine-brains-the-octopus-explained/",
     "title": "Three Hearts, Blue Blood, and Nine Brains: The Octopus Explained (video)"
@@ -283,15 +283,15 @@
   {
    "question": "What happens to octopus blood when it becomes deoxygenated, for example when the animal dies?",
    "answers": [
-    "It loses its blue colour and turns clear",
+    "It loses its blue color and turns clear",
     "It turns bright red like ours",
     "It turns black and clots",
     "It turns green as the copper oxidises"
    ],
-   "correct": "It loses its blue colour and turns clear",
+   "correct": "It loses its blue color and turns clear",
    "difficulty": "hard",
    "category": "Nature",
-   "explain": "Deoxygenated octopus haemolymph loses its blue colour and becomes clear.",
+   "explain": "Deoxygenated octopus haemolymph loses its blue color and becomes clear.",
    "source": {
     "url": "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html",
     "title": "Octopuses keep surprising us - here are eight examples how"
@@ -461,7 +461,7 @@
    "ai_written": true
   },
   {
-   "question": "A 2010 PNAS tracking study found Arctic terns from Greenland and Iceland travelled roughly how far in a year of migration?",
+   "question": "A 2010 PNAS tracking study found Arctic terns from Greenland and Iceland traveled roughly how far in a year of migration?",
    "answers": [
     "About 20,000 km",
     "About 40,000 km",
@@ -515,7 +515,7 @@
    "ai_written": true
   },
   {
-   "question": "In 2024, a 13-year brood and a 17-year brood of periodical cicadas co-emerged for the first time since which year?",
+   "question": "In 2024, two neighboring broods of periodical cicadas, the 13-year Brood XIX and the 17-year Brood XIII, emerged together for the first time since which year?",
    "answers": [
     "1845",
     "1803",
@@ -569,20 +569,20 @@
    "ai_written": true
   },
   {
-   "question": "Periodical cicada nymphs spend nearly all of their 13 or 17 years at roughly what depth, feeding on sap from tree roots?",
+   "question": "Periodical cicada nymphs spend nearly all of their 13 or 17 years in the soil, feeding on sap from tree roots. How deep do they usually live?",
    "answers": [
-    "2 to 4 inches",
-    "18 to 24 inches",
     "6 to 8 feet",
-    "20 to 30 feet"
+    "Within about 2 feet of the surface",
+    "20 to 30 feet",
+    "50 to 60 feet"
    ],
-   "correct": "18 to 24 inches",
+   "correct": "Within about 2 feet of the surface",
    "difficulty": "hard",
    "category": "Nature",
-   "explain": "All but a few weeks of the cycle is spent as a nymph 18 to 24 inches deep, feeding on root sap.",
+   "explain": "The nymphs live 2 to 24 inches down in the soil, where they feed on sap from tree roots.",
    "source": {
-    "url": "https://yardandgarden.extension.iastate.edu/encyclopedia/periodical-cicadas",
-    "title": "Periodical Cicadas"
+    "url": "https://extension.psu.edu/periodical-cicada",
+    "title": "Periodical Cicada - Penn State Extension"
    },
    "ai_written": true
   },
@@ -795,7 +795,7 @@
    "correct": "The eye lens",
    "difficulty": "hard",
    "category": "Nature",
-   "explain": "The lens of the eye keeps adding layers through life, and radiocarbon dating its centre gives an age estimate.",
+   "explain": "The lens of the eye keeps adding layers through life, and radiocarbon dating its center gives an age estimate.",
    "source": {
     "url": "https://www.nationalgeographic.com/animals/fish/facts/greenland-shark",
     "title": "Greenland shark, facts and photos"
@@ -993,7 +993,7 @@
    "correct": "Jasmonate",
    "difficulty": "hard",
    "category": "Nature",
-   "explain": "Counting and integrating the electrical signals triggers jasmonate synthesis, enzyme secretion and sodium uptake.",
+   "explain": "Counting and integrating the electrical signals triggers jasmonate synthesis, enzyme secretion, and sodium uptake.",
    "source": {
     "url": "https://www.cell.com/fulltext/S0960-9822(15)01501-8",
     "title": "The Venus Flytrap Dionaea muscipula Counts Prey-Induced Action Potentials to Induce Sodium Uptake"
@@ -1163,12 +1163,12 @@
    "ai_written": true
   },
   {
-   "question": "Roughly how far can a migrating monarch butterfly fly in a day?",
+   "question": "According to the US Geological Survey, how far is a monarch butterfly capable of flying in a day?",
    "answers": [
+    "1–2 miles",
     "5–15 miles",
-    "20–30 miles",
     "50–100 miles",
-    "200–300 miles"
+    "500–600 miles"
    ],
    "correct": "50–100 miles",
    "difficulty": "hard",
@@ -1253,7 +1253,7 @@
    "ai_written": true
   },
   {
-   "question": "At the molecular level, what is the first step of temperature- or light-induced coral bleaching?",
+   "question": "In the classic explanation of coral bleaching, what goes wrong first when the water is too hot and bright?",
    "answers": [
     "Photoinhibition in the zooxanthellae",
     "Collapse of the coral skeleton",
@@ -1263,10 +1263,10 @@
    "correct": "Photoinhibition in the zooxanthellae",
    "difficulty": "hard",
    "category": "Nature",
-   "explain": "Photoinhibition experienced by the zooxanthellae is the first step of bleaching.",
+   "explain": "The classic explanation starts with photoinhibition: heat and light upset photosynthesis in the algae living inside the coral. Newer work questions whether this always comes first, since corals can also bleach in the dark.",
    "source": {
-    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2728513/",
-    "title": "Coral bleaching under thermal stress: putative involvement of host/symbiont recognition mechanisms"
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7865147/",
+    "title": "Heat stress destabilizes symbiotic nutrient cycling in corals"
    },
    "ai_written": true
   },
@@ -1362,12 +1362,12 @@
    "ai_written": true
   },
   {
-   "question": "In CF-FM bats, the 'auditory fovea' is an expanded frequency representation on which structure?",
+   "question": "In CF-FM bats, the 'auditory fovea' is an expanded frequency representation on which part of the ear?",
    "answers": [
     "Tympanic membrane of the middle ear",
     "Basilar membrane of the cochlea",
-    "Inferior colliculus of the midbrain",
-    "Primary auditory cortex"
+    "Stapes of the middle ear",
+    "Semicircular canals of the inner ear"
    ],
    "correct": "Basilar membrane of the cochlea",
    "difficulty": "hard",
@@ -1390,7 +1390,7 @@
    "correct": "Rhizophora",
    "difficulty": "hard",
    "category": "Nature",
-   "explain": "Vivipary is key in Bruguiera, Kandelia and Rhizophora, letting propagules avoid salinity during germination.",
+   "explain": "Vivipary is key in Bruguiera, Kandelia, and Rhizophora, letting propagules avoid salinity during germination.",
    "source": {
     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8693430/",
     "title": "Genetic and molecular mechanisms underlying mangrove adaptations to intertidal environments"
@@ -1524,7 +1524,7 @@
    "ai_written": true
   },
   {
-   "question": "Where on a hook echo do tornadoes tend to favour forming?",
+   "question": "Where on a hook echo do tornadoes tend to favor forming?",
    "answers": [
     "The forward-flank core",
     "The tip of the hook",
@@ -1534,7 +1534,7 @@
    "correct": "The tip of the hook",
    "difficulty": "hard",
    "category": "Nature",
-   "explain": "Tornadoes favour the hook's tip, where the rear-flank downdraft meets the inflow.",
+   "explain": "Tornadoes favor the hook's tip, where the rear-flank downdraft meets the inflow.",
    "source": {
     "url": "https://learn.mesoradar.com/guides/hook-echoes-and-tornado-signatures/",
     "title": "Hook Echoes & Tornado Signatures — MesoRadar Learn"
@@ -1542,25 +1542,25 @@
    "ai_written": true
   },
   {
-   "question": "MBARI surveys suggest roughly what share of seafloor animals can make their own light?",
+   "question": "In a 2019 study of deep-sea video surveys, roughly what share of the seafloor animals seen could make their own light?",
    "answers": [
-    "About 10%",
-    "About 25%",
-    "About 45%",
-    "About 80%"
+    "Under 5%",
+    "30–41%",
+    "60–70%",
+    "Over 90%"
    ],
-   "correct": "About 45%",
+   "correct": "30–41%",
    "difficulty": "hard",
    "category": "Nature",
-   "explain": "MBARI found about 76% of water-column animals but only about 45% of bottom-dwellers are bioluminescent.",
+   "explain": "The study put 30–41% of the seafloor animals observed in the light-making group, compared with more than 75% of animals living in the water above.",
    "source": {
-    "url": "https://thesea.org/bioluminescence/",
-    "title": "Bioluminescence: How and Why the Ocean Glows"
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6787029/",
+    "title": "Distribution and quantification of bioluminescence as an ecological trait in the deep sea benthos"
    },
    "ai_written": true
   },
   {
-   "question": "Deep-sea bioluminescence peaks around 470–490 nm, which corresponds to what colour?",
+   "question": "Deep-sea bioluminescence peaks around 470–490 nm, which corresponds to what color?",
    "answers": [
     "Red",
     "Yellow-orange",
@@ -1614,7 +1614,7 @@
    "ai_written": true
   },
   {
-   "question": "Forcing an axolotl to metamorphose into its terrestrial form reduces its regenerative ability by about how much?",
+   "question": "Forcing an axolotl to metamorphose into its terrestrial form cuts the speed at which it regrows a limb by about how much?",
    "answers": [
     "About a tenth",
     "About a quarter",
@@ -1624,10 +1624,10 @@
    "correct": "About a half",
    "difficulty": "hard",
    "category": "Nature",
-   "explain": "Metamorphosis restricts regeneration by about half, suggesting neoteny aids regeneration.",
+   "explain": "A 2014 study found a twofold reduction in regeneration rate after metamorphosis, and the regrown limbs also had defects such as missing or fused bones.",
    "source": {
-    "url": "https://neuwritesd.org/2022/06/03/axolotls-first-ones-to-the-fountain-of-youth/",
-    "title": "Axolotls: First Ones to the Fountain of Youth"
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4895291/",
+    "title": "Experimentally induced metamorphosis in axolotls reduces regenerative rate and fidelity"
    },
    "ai_written": true
   },
@@ -1650,7 +1650,7 @@
    "ai_written": true
   },
   {
-   "question": "After limb loss, specialised skin cells quickly cover the wound, forming which structure above the blastema?",
+   "question": "After limb loss, specialized skin cells quickly cover the wound, forming which structure above the blastema?",
    "answers": [
     "Neural crest ridge",
     "Wound blastoderm",
@@ -1682,6 +1682,456 @@
    "source": {
     "url": "https://worldanimalrescuenetwork.org/wildlife-guides/axolotl/",
     "title": "Axolotl Facts: Habitat, Diet, Lifespan & Threats"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Boulders of a distinctive granite from Shap, in Cumbria, lie scattered across northern England. What have they helped geologists work out?",
+   "answers": [
+    "How high the sea once rose",
+    "Which way ancient ice flowed",
+    "Where old volcanoes erupted",
+    "When rivers changed course"
+   ],
+   "correct": "Which way ancient ice flowed",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Rocks carried away and dropped by ice are called glacial erratics. Matching a boulder to the place its rock came from shows the direction the ice was moving.",
+   "source": {
+    "url": "https://www.antarcticglaciers.org/glacial-geology/glacial-landforms/glacial-depositional-landforms/glacial-erratics/",
+    "title": "Glacial erratics (AntarcticGlaciers.org)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the vampire squid of the deep sea mostly live on?",
+   "answers": [
+    "Drifting dead matter",
+    "Blood from large fish",
+    "Other kinds of squid",
+    "Crabs on the seabed"
+   ],
+   "correct": "Drifting dead matter",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "It catches sinking scraps, known as marine snow, on two long sticky filaments. It is neither a vampire nor a true squid.",
+   "source": {
+    "url": "https://www.mbari.org/animal/vampire-squid/",
+    "title": "Vampire squid (MBARI)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The vampire squid has no ink. What can it release instead to distract a predator?",
+   "answers": [
+    "A burst of bubbles",
+    "A stinging slime",
+    "A glowing fluid",
+    "A strong smell"
+   ],
+   "correct": "A glowing fluid",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The tips of its arms can glow blue as well. It can also turn its webbed arms inside out to defend itself.",
+   "source": {
+    "url": "https://www.mbari.org/animal/vampire-squid/",
+    "title": "Vampire squid (MBARI)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which deep-sea fish has a transparent head, and looks up through its own forehead?",
+   "answers": [
+    "Fangtooth",
+    "Viperfish",
+    "Tripod fish",
+    "Barreleye"
+   ],
+   "correct": "Barreleye",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Its tube-shaped eyes can rotate inside its head. They point up to search for prey, and swing forward when it is time to eat.",
+   "source": {
+    "url": "https://www.mbari.org/animal/barreleye-fish/",
+    "title": "Barreleye fish (MBARI)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why does Madagascar's aye-aye tap rapidly on branches with its long middle finger?",
+   "answers": [
+    "To warn rivals to stay away",
+    "To find hollows holding grubs",
+    "To call its young back to the nest",
+    "To test if the wood will hold it"
+   ],
+   "correct": "To find hollows holding grubs",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "It cups its huge ears forward to listen to the echoes. Then it tears the bark open with its teeth and hooks out the larvae with a thin finger.",
+   "source": {
+    "url": "https://lemur.duke.edu/discover/meet-the-lemurs/aye-aye/",
+    "title": "Aye-aye (Duke Lemur Center)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A violet-blue gem turned up in East Africa in 1967. Which company gave it the name tanzanite?",
+   "answers": [
+    "Tiffany",
+    "Cartier",
+    "De Beers",
+    "Harry Winston"
+   ],
+   "correct": "Tiffany",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Tiffany named the gem after the country it came from and launched a big publicity campaign in 1968. The man who registered the first claims had hoped the stones were sapphires.",
+   "source": {
+    "url": "https://www.gia.edu/tanzanite-history-lore",
+    "title": "Tanzanite History and Lore (GIA)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dust blown from the Bodélé Depression in Chad crosses the Atlantic and helps feed the Amazon rainforest. What was this dusty place long ago?",
+   "answers": [
+    "A volcano's crater",
+    "A salt mine",
+    "A lake",
+    "A river delta"
+   ],
+   "correct": "A lake",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The rock there is made from the remains of tiny organisms and is loaded with phosphorus. Plants need phosphorus to grow.",
+   "source": {
+    "url": "https://www.nasa.gov/centers-and-facilities/goddard/nasa-satellite-reveals-how-much-saharan-dust-feeds-amazons-plants/",
+    "title": "NASA Satellite Reveals How Much Saharan Dust Feeds Amazon's Plants"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Alaska's wood frogs can spend the winter frozen. What does the liver pour out to keep their cells from freezing?",
+   "answers": [
+    "Salt",
+    "Alcohol",
+    "Oil",
+    "Sugar"
+   ],
+   "correct": "Sugar",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The sugar, glucose, also keeps the cells from drying out. The frog's heart stops for the winter, and it is the first organ to start again in spring.",
+   "source": {
+    "url": "https://www.nps.gov/gaar/learn/nature/wood-frog-page-2.htm",
+    "title": "Wood Frog (Gates of the Arctic National Park, US National Park Service)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A type of reef long thought to be extinct was found alive off British Columbia in 1987. Which animals had built it?",
+   "answers": [
+    "Giant oysters",
+    "Glass sponges",
+    "Tube worms",
+    "Black corals"
+   ],
+   "correct": "Glass sponges",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Glass sponge reefs were thought to have died out about 40 million years ago. A glass sponge's skeleton often stays whole even after the animal dies.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/glass-sponge.html",
+    "title": "What is a glass sponge? (NOAA)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Venus flower basket is a deep-sea sponge. Which animals often spend their whole lives as a pair inside it?",
+   "answers": [
+    "Small sea stars",
+    "Dwarf octopuses",
+    "Shrimplike crustaceans",
+    "Young seahorses"
+   ],
+   "correct": "Shrimplike crustaceans",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The male and female grow too large to get out. Their tiny young can still escape, and go off to find sponges of their own.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/glass-sponge.html",
+    "title": "What is a glass sponge? (NOAA)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When it is hurt or starving, the so-called immortal jellyfish can go back to an earlier stage of life. Which stage?",
+   "answers": [
+    "A polyp",
+    "An egg",
+    "A free-swimming larva",
+    "A newly budded medusa"
+   ],
+   "correct": "A polyp",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The adult shrinks, settles on the seafloor, and becomes a polyp that can bud off new jellyfish. Two students discovered this by accident in the 1980s.",
+   "source": {
+    "url": "https://www.nhm.ac.uk/discover/immortal-jellyfish-secret-to-cheating-death.html",
+    "title": "Immortal jellyfish: the secret to cheating death (Natural History Museum)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which was the first fish found to keep its whole body warmer than the water around it?",
+   "answers": [
+    "Oarfish",
+    "Swordfish",
+    "Bluefin tuna",
+    "Opah"
+   ],
+   "correct": "Opah",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The opah makes heat by constantly flapping its fins. In its gills, warm blood going out heats the cold blood coming back in.",
+   "source": {
+    "url": "https://www.fisheries.noaa.gov/feature-story/warm-blood-makes-opah-agile-predator",
+    "title": "Warm Blood Makes Opah an Agile Predator (NOAA Fisheries)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "High above some thunderstorms, a disk of light spreads out for up to 300 miles and is gone in under a thousandth of a second. What is this glow called?",
+   "answers": [
+    "A sprite",
+    "An elve",
+    "A blue jet",
+    "A sun dog"
+   ],
+   "correct": "An elve",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Elves appear when an electromagnetic pulse reaches the ionosphere. Sprites, which are mostly red, and blue jets are other flashes seen above storms.",
+   "source": {
+    "url": "https://www.nssl.noaa.gov/education/svrwx101/lightning/types/",
+    "title": "Severe Weather 101: Lightning Types (NOAA National Severe Storms Laboratory)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1994 David Noble came across the Wollemi pine, a tree unknown to science, in a gorge in New South Wales. What was he there to do?",
+   "answers": [
+    "Fight a bushfire",
+    "Survey for coal",
+    "Explore canyons",
+    "Count rare birds"
+   ],
+   "correct": "Explore canyons",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "He noticed the tree's unusual bark, and its scientific name, Wollemia nobilis, honors him. Firefighters saved the wild grove in the bushfires of 2019 and 2020.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wollemia",
+    "title": "Wollemia (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does a young hoatzin, a bird of South American swamps, do when a hawk finds its hiding place?",
+   "answers": [
+    "It drops into the water and swims",
+    "It plays dead among the leaves",
+    "It spits foul oil at the attacker",
+    "It hisses and sways like a snake"
+   ],
+   "correct": "It drops into the water and swims",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Later it climbs back up to the nest, using two claws on each wing. The claws are gone by the time it is an adult.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hoatzin",
+    "title": "Hoatzin (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why is the blood of Antarctica's crocodile icefish colorless?",
+   "answers": [
+    "It is based on copper",
+    "It has no hemoglobin",
+    "It is mostly liquid fat",
+    "It is full of tiny ice crystals"
+   ],
+   "correct": "It has no hemoglobin",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Oxygen simply dissolves in the fish's blood, which works because cold water holds plenty of oxygen. A large heart and extra blood help make up the difference.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Channichthyidae",
+    "title": "Channichthyidae (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Movile Cave was discovered during construction work in 1986. Its animals depend on bacteria that live on chemicals, not sunlight. Which country is it in?",
+   "answers": [
+    "Slovenia",
+    "Turkey",
+    "Croatia",
+    "Romania"
+   ],
+   "correct": "Romania",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The cave is near the Black Sea coast, and its air has less than half the usual oxygen. Dozens of the species there are found nowhere else.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Movile_Cave",
+    "title": "Movile Cave (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which South American bird nests in dark caves and finds its way by listening to the echoes of its own clicks?",
+   "answers": [
+    "Oilbird",
+    "Potoo",
+    "Cock-of-the-rock",
+    "Burrowing owl"
+   ],
+   "correct": "Oilbird",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Alexander von Humboldt studied oilbirds in a cave in Venezuela. The name comes from the old practice of boiling down the plump chicks for their fat.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Oilbird",
+    "title": "Oilbird (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which tree was named from fossils in 1941, as a member of an extinct group, before living ones became known in China?",
+   "answers": [
+    "Bald cypress",
+    "Giant sequoia",
+    "Dawn redwood",
+    "Monkey puzzle"
+   ],
+   "correct": "Dawn redwood",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The fossils were studied by Shigeru Miki of Kyoto University. Unlike its relative the coast redwood, this tree drops its leaves in the fall.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Metasequoia_glyptostroboides",
+    "title": "Metasequoia glyptostroboides (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A \"brinicle\" is a tube of ice that grows down from floating sea ice toward the seabed. What makes it form?",
+   "answers": [
+    "Fresh meltwater dripping through cracks",
+    "Very cold, salty water sinking",
+    "Bubbles of gas rising from the mud",
+    "Snow being pressed down by waves"
+   ],
+   "correct": "Very cold, salty water sinking",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Seawater pushes out salt as it freezes, and the heavy brine that sinks away freezes the water around it. The BBC series Frozen Planet filmed one for the first time in 2011.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Brinicle",
+    "title": "Brinicle (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which clouds, the highest in the atmosphere, are seen from the ground only in deep twilight, and were first recorded two years after Krakatoa erupted?",
+   "answers": [
+    "Lenticular clouds",
+    "Mammatus clouds",
+    "Cirrus clouds",
+    "Noctilucent clouds"
+   ],
+   "correct": "Noctilucent clouds",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Their name means night shining, and they are made of tiny crystals of ice. It is still unclear whether the eruption had anything to do with them.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Noctilucent_cloud",
+    "title": "Noctilucent cloud (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tanzania's volcano Ol Doinyo Lengai pours out a strange, runny lava that is black or brown at first. What happens to it within days?",
+   "answers": [
+    "It turns white",
+    "It turns bright red",
+    "It turns to clear glass",
+    "It turns deep green"
+   ],
+   "correct": "It turns white",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "It is the only volcano known to have erupted this type of lava, called carbonatite, in historical times. Its Maasai name means the Mountain of God.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ol_Doinyo_Lengai",
+    "title": "Ol Doinyo Lengai (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Wallace Line separates the animals of Asia from those of the Australian region. Which two neighboring islands does it pass between?",
+   "answers": [
+    "Java and Bali",
+    "Sumatra and Java",
+    "Bali and Lombok",
+    "Lombok and Sumbawa"
+   ],
+   "correct": "Bali and Lombok",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The gap is only about 22 miles wide, but the water is deep. Even when sea levels were much lower, the two sides were never joined.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wallace_Line",
+    "title": "Wallace Line (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In many kinds of fig wasp, the males have no wings and cannot live long outside the fig they hatch in. Besides mating, what is their main job?",
+   "answers": [
+    "Guarding the eggs from ants",
+    "Chewing a way out for the females",
+    "Carrying pollen between the flowers",
+    "Gathering food for the larvae"
+   ],
+   "correct": "Chewing a way out for the females",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The females fly off to another fig, taking pollen with them. Squeezing in through its tiny opening often costs a female her wings.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fig_wasp",
+    "title": "Fig wasp (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Richat Structure in Mauritania is a huge set of rings in the Sahara, once thought to be a meteorite crater. What is it really?",
+   "answers": [
+    "A dried-up salt lake",
+    "A fallen-in cave system",
+    "A ring of ancient sand dunes",
+    "A worn-down dome of rock"
+   ],
+   "correct": "A worn-down dome of rock",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Molten rock below pushed the layers up, and erosion then exposed them as rings. The oldest rocks are in the middle.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Richat_Structure",
+    "title": "Richat Structure (Wikipedia)"
    },
    "ai_written": true
   }

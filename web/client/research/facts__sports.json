@@ -49,14 +49,14 @@
   },
   {
    "kind": "fact",
-   "text": "A marathon is 26.2 miles because of a royal view. In 1908 the London Olympic race started at Windsor Castle and finished in front of the royal box in the stadium.",
+   "text": "A marathon is 26.2 miles because of the 1908 London Olympics. That race started at Windsor Castle and finished in front of the royal box in the stadium, and its length later became the standard.",
    "topic": "sports",
-   "note": "Accounts differ on exactly why the course ended up 26 miles 385 yards. The official length was standardized in the 1920s, and sources give 1921 or 1924.",
+   "note": "A popular story says the start was placed so the royal children could watch, but Olympic historians have found no evidence for it. The length was made the standard in 1921.",
    "sources": [
     {
-     "url": "https://www.britannica.com/sports/Why-Is-a-Marathon-26-2-Miles",
-     "title": "Why Is a Marathon 26.2 Miles?",
-     "publisher": "Encyclopaedia Britannica"
+     "url": "https://www.olympedia.org/results/56369",
+     "title": "Marathon, Men (1908 Summer Olympics)",
+     "publisher": "Olympedia"
     },
     {
      "url": "https://www.boston.com/sports/boston-marathon/2025/04/15/why-is-a-marathon-26-2-miles-2/",
@@ -80,11 +80,11 @@
     "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
    },
    "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://www.britannica.com/sports/Why-Is-a-Marathon-26-2-Miles",
-    "problem": "",
-    "fix": ""
+    "by": "Claude Code",
+    "on": "2026-12-25",
+    "source_url": "https://www.olympedia.org/results/56369",
+    "problem": "The start, finish and distance are right, but Olympedia calls the royal-view story certainly false and Boston.com says accounts differ, so it cannot be given as the cause.",
+    "fix": "mended"
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
@@ -214,7 +214,7 @@
   },
   {
    "kind": "fact",
-   "text": "Tug of war was once an Olympic sport. It appeared at the Games in 1900, 1904, 1908, 1912 and 1920.",
+   "text": "Tug of war was once an Olympic sport. It appeared at the Games in 1900, 1904, 1908, 1912, and 1920.",
    "topic": "sports",
    "note": "Olympedia suggests the sport was probably dropped because of the many controversies around it.",
    "sources": [
@@ -256,7 +256,7 @@
   },
   {
    "kind": "fact",
-   "text": "At the 1904 Olympics in St. Louis, the United States won gold, silver and bronze in tug of war. Each country was allowed to enter several teams.",
+   "text": "At the 1904 Olympics in St. Louis, the United States won gold, silver, and bronze in tug of war. Each country was allowed to enter several teams.",
    "topic": "sports",
    "note": "CNN credits the IOC for the medal sweep. The multiple-teams rule is explained by HistoryFacts.com, which is published by Britannica's editors.",
    "sources": [
@@ -414,14 +414,19 @@
   },
   {
    "kind": "fact",
-   "text": "Basketball hoops are 10 feet high because Naismith hung the first baskets on a gym railing that was 10 feet off the floor. The height has never changed.",
+   "text": "Basketball hoops are 10 feet high because the first baskets were hung from a running track above the gym floor, which happened to be 10 feet up. The standard height is still 10 feet.",
    "topic": "sports",
-   "note": "",
+   "note": "Other heights have been tried. The NBA played one regular-season game in 1954 with 12-foot baskets.",
    "sources": [
     {
-     "url": "https://www.britannica.com/sports/Why-did-the-original-basketball-games-use-peach-baskets",
-     "title": "Why did the original basketball games use peach baskets?",
-     "publisher": "Encyclopaedia Britannica"
+     "url": "https://csmonitor.com/USA/Sports/2013/0602/Baseball-s-magical-90-feet-and-other-great-sports-measurements-and-dimensions/Basketball-s-10-foot-high-basket",
+     "title": "Basketball's 10-foot-high basket",
+     "publisher": "The Christian Science Monitor"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Basket_(basketball)",
+     "title": "Basket (basketball)",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -439,11 +444,11 @@
     "batch": "msgbatch_01XxTPu3rnkcGqNwWtrxLuNZ"
    },
    "check": {
-    "by": "claude-sonnet-5-5",
-    "on": "2026-11-06",
-    "source_url": "https://www.britannica.com/sports/Why-did-the-original-basketball-games-use-peach-baskets",
-    "problem": "",
-    "fix": ""
+    "by": "Claude Code",
+    "on": "2026-12-25",
+    "source_url": "https://csmonitor.com/USA/Sports/2013/0602/Baseball-s-magical-90-feet-and-other-great-sports-measurements-and-dimensions/Basketball-s-10-foot-high-basket",
+    "problem": "The origin of the 10-foot height is right, but 'never changed' is too strong because the NBA played a regular-season game with 12-foot baskets in 1954.",
+    "fix": "mended"
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
@@ -523,6 +528,1485 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "New baseballs are rubbed with mud before Major League games to take off the shine. For decades the mud has come from a secret spot along the Delaware River in New Jersey.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.npr.org/templates/story/story.php?storyId=102804315",
+     "title": "Secret Dirt's Pivotal Role In Baseball",
+     "publisher": "NPR"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "baseball",
+    "mud",
+    "new jersey"
+   ],
+   "difficulty": "easy",
+   "id": "facts__sports__101",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Baseball_rubbing_mud",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The first international cricket match did not involve England or Australia. The United States played Canada in New York in 1844.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.bbc.com/sport/cricket/articles/c8993lynz8lo",
+     "title": "T20 World Cup 2024 results: USA beat Canada in tournament opener",
+     "publisher": "BBC Sport"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cricket",
+    "canada",
+    "united states"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__102",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/United_States_v_Canada_(1844)",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1844",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the second Tour de France, in 1904, some of the cyclists took the train. The top four finishers were all disqualified, and the win went to a 19-year-old named Henri Cornet.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/1904_Tour_de_France",
+     "title": "1904 Tour de France",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cycling",
+    "tour de france",
+    "cheating"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__103",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/1904_Tour_de_France",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1904",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "People in Mexico were making solid rubber balls around 1600 BC. They mixed the sap of a rubber tree with juice from a morning glory vine to make the balls bouncier.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.fifamuseum.com/en/explore/fifamuseumplus/blog/origins-meso-america-ball-games",
+     "title": "Origins: Meso-American ball games",
+     "publisher": "FIFA Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "mexico",
+    "rubber",
+    "ball games"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__104",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://news.mit.edu/1999/rubber-0714",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-1600",
+    "precision": "century",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Volleyball was first called Mintonette, a name borrowed from badminton. William Morgan invented the game in 1895 for people who found basketball too strenuous.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.newenglandhistoricalsociety.com/1895-william-morgan-invents-mintonette/",
+     "title": "In 1895, William Morgan Invents Mintonette",
+     "publisher": "New England Historical Society"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "volleyball",
+    "names",
+    "inventions"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__105",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://newenglandhistoricalsociety.com/1895-william-morgan-invents-mintonette/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1895",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Eddie Eagan won Olympic gold in boxing at the 1920 Summer Games and gold in bobsled at the 1932 Winter Games. He had taken up bobsled only three weeks before the 1932 Games.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.teamusa.com/hall-of-fame/hall-of-fame-members/eddie-eagan",
+     "title": "Eddie Eagan",
+     "publisher": "Team USA Hall of Fame"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "olympics",
+    "boxing",
+    "bobsled"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__106",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.teamusa.com/hall-of-fame/hall-of-fame-members/eddie-eagan",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1932",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Golf balls have dimples because of a lucky discovery. Early golfers noticed that old, roughed-up balls flew farther than smooth ones.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "http://math.ucr.edu/home/baez/physics/General/golf.html",
+     "title": "Why are Golf Balls Dimpled?",
+     "publisher": "University of California, Riverside"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "golf",
+    "physics",
+    "golf ball"
+   ],
+   "difficulty": "easy",
+   "id": "facts__sports__107",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Golf_ball",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "At ancient Olympia, athletes who broke the rules had to pay fines, and the money was used to make bronze statues of Zeus. The statues stood beside the way to the stadium.",
+   "topic": "sports",
+   "note": "Described by the ancient Greek travel writer Pausanias.",
+   "sources": [
+    {
+     "url": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0160%3Abook%3D5%3Achapter%3D21%3Asection%3D2",
+     "title": "Pausanias, Description of Greece, 5.21.2",
+     "publisher": "Perseus Digital Library, Tufts University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ancient greece",
+    "olympics",
+    "cheating"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__108",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.theoi.com/Text/Pausanias5B.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The Japanese runner Shizo Kanakuri dropped out of the 1912 Olympic marathon in Stockholm without telling the officials. He was invited back to finish in 1967, for an unofficial time of more than 54 years.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Shizo_Kanakuri",
+     "title": "Shizo Kanakuri",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "marathon",
+    "japan",
+    "olympics"
+   ],
+   "difficulty": "easy",
+   "id": "facts__sports__109",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Shizo_Kanakuri",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1967-03-20",
+    "precision": "day",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The football huddle is credited to a deaf quarterback, Paul Hubbard of Gallaudet, in 1894. He gathered his teammates in a circle so that other deaf teams could not read his sign language.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Huddle",
+     "title": "Huddle",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "football",
+    "sign language",
+    "gallaudet"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__110",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Huddle",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1894",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Soccer's yellow and red cards were inspired by a traffic light. The English referee Ken Aston got the idea when he stopped at a junction in London while driving from Wembley Stadium in 1966.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Ken_Aston",
+     "title": "Ken Aston",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "soccer",
+    "referees",
+    "traffic lights"
+   ],
+   "difficulty": "easy",
+   "id": "facts__sports__111",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Ken_Aston",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1966",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "At the 1936 world table tennis championships in Prague, two players fought over a single point for more than two hours. The referee's neck got so sore that he had to be replaced.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Alojzy_Ehrlich",
+     "title": "Alojzy Ehrlich",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "table tennis",
+    "prague",
+    "records"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__112",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "http://index.hu/sport/alapvonal/2017/10/15/leghosszabb_pingpongmeccs_dontetlen_az_1936_vilagbajnoki_dontoben/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1936",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "One wrestling match at the 1912 Olympics lasted 11 hours and 40 minutes. The winner, Martin Klein, was so worn out that he could not wrestle for the gold medal the next day.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Martin_Klein_(wrestler)",
+     "title": "Martin Klein (wrestler)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "wrestling",
+    "olympics",
+    "estonia"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__113",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.olympedia.org/athletes/59870",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1912",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Melbourne hosted the 1956 Summer Olympics, but the horse riding events were held in Sweden, months earlier. Australia would not relax its strict quarantine rules for the horses.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Equestrian_events_at_the_1956_Summer_Olympics",
+     "title": "Equestrian events at the 1956 Summer Olympics",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "olympics",
+    "horses",
+    "australia"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__114",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.olympedia.org/editions/14",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1956-06",
+    "precision": "month",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The 1900 Paris Olympics had a swimming obstacle race in the River Seine. Swimmers climbed over a pole, climbed over a row of boats, and then swam underneath another row of boats.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Swimming_at_the_1900_Summer_Olympics_–_Men%27s_200_metre_obstacle_event",
+     "title": "Swimming at the 1900 Summer Olympics, Men's 200 metre obstacle event",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "swimming",
+    "olympics",
+    "paris"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__115",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.olympedia.org/results/4433",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1900",
+    "precision": "year",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Softball began indoors, with a boxing glove for a ball and a broom handle for a bat. Football fans in Chicago made it up on Thanksgiving Day in 1887 while they were gathered to hear the score of a Yale and Harvard game.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Softball",
+     "title": "Softball",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "softball",
+    "chicago",
+    "thanksgiving"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__116",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Softball",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1887-11",
+    "precision": "month",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the Colombian sport of tejo, players throw a disc at small targets filled with gunpowder. A good hit makes a loud bang.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Tejo_(sport)",
+     "title": "Tejo (sport)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "colombia",
+    "tejo",
+    "gunpowder"
+   ],
+   "difficulty": "easy",
+   "id": "facts__sports__117",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "http://thecitypaperbogota.com/uncategorized/homepage-featured/tejo-most-muddy-sport/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The gymnast George Eyser won six medals in a single day at the 1904 Olympics, three of them gold. He competed with a wooden leg.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/George_Eyser",
+     "title": "George Eyser",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "gymnastics",
+    "olympics",
+    "st. louis"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__118",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://theamericanscholar.org/a-forgotten-turner-classic/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1904-10-29",
+    "precision": "day",
+    "about": false
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The 1964 Winter Olympics in Innsbruck, Austria, ran short of snow. The Austrian army had to haul in tens of thousands of cubic meters of it to get the ski courses ready.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.olympedia.org/editions/37",
+     "title": "1964 Winter Olympics",
+     "publisher": "Olympedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Winter Olympics",
+    "snow",
+    "Austria"
+   ],
+   "difficulty": "easy",
+   "id": "facts__sports__119",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.olympedia.org/editions/37",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1964",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Britain won the two-man bobsled at the 1964 Winter Olympics with a bolt borrowed from a rival. The Italian star Eugenio Monti took it off his own sled, and he later received a fair play award.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.olympedia.org/editions/37",
+     "title": "1964 Winter Olympics",
+     "publisher": "Olympedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "bobsled",
+    "Winter Olympics",
+    "sportsmanship"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__120",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.olympedia.org/editions/37",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1964",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Years after the 1900 Paris Olympics, many of the athletes still did not know they had been in the Olympics. The Games were spread over about five months, and many competitors thought their events were just part of the world's fair.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.olympedia.org/editions/2",
+     "title": "1900 Summer Olympics",
+     "publisher": "Olympedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Olympics",
+    "Paris",
+    "world's fair"
+   ],
+   "difficulty": "easy",
+   "id": "facts__sports__121",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.olympedia.org/editions/2",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1900",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "One sailing contest at the 1920 Olympics in Belgium was finished in a different country. It was left incomplete in July and wrapped up two months later in Amsterdam, in the Netherlands.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.olympedia.org/editions/7",
+     "title": "1920 Summer Olympics",
+     "publisher": "Olympedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Olympics",
+    "sailing",
+    "Belgium"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__122",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.olympedia.org/results/9248",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1920",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Pierre de Coubertin, the founder of the modern Olympics, won an Olympic gold medal for a poem. He entered his \"Ode to Sport\" in the 1912 literature contest under two made-up names.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.olympedia.org/sports/ART",
+     "title": "Art Competitions",
+     "publisher": "Olympedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Olympics",
+    "poetry",
+    "Coubertin"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__123",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Pierre_de_Coubertin",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1912",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Hungarian Alfréd Hajós won Olympic medals for both swimming and architecture. He took two golds in the water in 1896, then shared a silver in 1924 for designing a stadium.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.olympedia.org/sports/ART",
+     "title": "Art Competitions",
+     "publisher": "Olympedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Olympics",
+    "swimming",
+    "architecture"
+   ],
+   "difficulty": "hard",
+   "id": "facts__sports__124",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.olympedia.org/athletes/48186",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1924",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Babe Didrikson won the team title at a 1932 United States track and field championship all by herself. She was the only member of her team.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.olympedia.org/editions/10",
+     "title": "1932 Summer Olympics",
+     "publisher": "Olympedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "track and field",
+    "Babe Didrikson",
+    "women"
+   ],
+   "difficulty": "easy",
+   "id": "facts__sports__125",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.espn.com/sportscentury/features/00014147.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1932",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In Turkey's Kirkpinar wrestling festival, the wrestlers are covered in oil before they fight. They wear thick leather trousers made from the hide of a cow or water buffalo, and they compete for a golden belt.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://ich.unesco.org/en/RL/kirkpinar-oil-wrestling-festival-00386",
+     "title": "Kırkpınar oil wrestling festival",
+     "publisher": "UNESCO"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "wrestling",
+    "Turkey",
+    "festival"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__126",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://ich.unesco.org/en/RL/krkpnar-oil-wrestling-festival-00386",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Jousting has been the official state sport of Maryland since 1962. Modern riders do not knock each other off their horses, but gallop along with a lance and try to spear small hanging rings.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://msa.maryland.gov/msa/mdmanual/01glance/html/symbols/sport.html",
+     "title": "Maryland State Sport: Jousting",
+     "publisher": "Maryland State Archives"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "jousting",
+    "Maryland",
+    "horses"
+   ],
+   "difficulty": "easy",
+   "id": "facts__sports__127",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://msa.maryland.gov/msa/mdmanual/01glance/html/symbols/sport.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1962",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Ancient Greek girls had their own footraces in the stadium at Olympia, held in honor of the goddess Hera. The winners received olive crowns, just as the men did at the Olympics.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.perseus.tufts.edu/Olympics/faq5.html",
+     "title": "The Ancient Olympics: Frequently Asked Questions",
+     "publisher": "Perseus Project, Tufts University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ancient Greece",
+    "running",
+    "women"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__128",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://www.theoi.com/Text/Pausanias5B.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Before Frank Zamboni gave his name to the ice rink machine, he and his brother made blocks of ice that wholesalers packed around goods shipped by train. When better refrigeration hurt that business, they put their ice skills to use by opening a skating rink.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://zamboni.com/about/zamboni-archives/the-zamboni-story/",
+     "title": "The Zamboni Story",
+     "publisher": "Zamboni Company"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ice skating",
+    "Zamboni",
+    "inventors"
+   ],
+   "difficulty": "easy",
+   "id": "facts__sports__129",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://zamboni.com/about/zamboni-archives/the-zamboni-story/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1939",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "NASA wind tunnels helped shape a racing swimsuit. Speedo asked the space agency for help in cutting drag, and in March 2008 swimmers wearing the finished suit broke 13 world records.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://spinoff.nasa.gov/Spinoff2008/ch_4.html",
+     "title": "Space Age Swimsuit Reduces Drag, Breaks Records",
+     "publisher": "NASA Spinoff"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "swimming",
+    "NASA",
+    "technology"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__130",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://spinoff.nasa.gov/Spinoff2008/ch_4.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2008",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In a 1994 soccer match against Grenada, Barbados scored in its own net on purpose. It needed to win by two goals, and under the tournament's odd rules the winning goal in extra time counted double. So Barbados forced a tie, then won 4 to 2.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Barbados_4%E2%80%932_Grenada_(1994_Caribbean_Cup_qualification)",
+     "title": "Barbados 4–2 Grenada (1994 Caribbean Cup qualification)",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "soccer",
+    "Barbados",
+    "rules"
+   ],
+   "difficulty": "hard",
+   "id": "facts__sports__131",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Barbados_4%E2%80%932_Grenada_(1994_Caribbean_Cup_qualification)",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1994-01-27",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Two Japanese pole vaulters who tied for second at the 1936 Olympics declined to compete against each other to break the tie. Back home they had their silver and bronze medals cut in half and joined into two medals that were half silver and half bronze.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Shuhei_Nishida",
+     "title": "Shuhei Nishida",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Olympics",
+    "pole vault",
+    "friendship"
+   ],
+   "difficulty": "easy",
+   "id": "facts__sports__132",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Shuhei_Nishida",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1936",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A 1939 cricket match in South Africa was supposed to go on until somebody won. After nine days of play it was called a draw, because the England team had to catch the boat home.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Timeless_Test",
+     "title": "Timeless Test",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cricket",
+    "South Africa",
+    "England"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Timeless_Test",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1939-03",
+    "precision": "month"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Chess boxing is a real sport in which two opponents switch back and forth between rounds of chess and rounds of boxing. The first competition, held in Berlin in 2003, was inspired by a French comic book, and a player can win by knockout or by checkmate.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Chess_boxing",
+     "title": "Chess boxing",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "chess",
+    "boxing",
+    "comics"
+   ],
+   "difficulty": "easy",
+   "id": "facts__sports__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Chess_boxing",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2003",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A soccer match in Madagascar in 2002 ended 149 to 0, and every goal was an own goal. The losing team kept kicking the ball into its own net to protest the refereeing in an earlier match.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/AS_Adema_149%E2%80%930_SO_l'Emyrne",
+     "title": "AS Adema 149–0 SO l'Emyrne",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "soccer",
+    "Madagascar",
+    "protest"
+   ],
+   "difficulty": "easy",
+   "id": "facts__sports__135",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/AS_Adema_149%E2%80%930_SO_l%27Emyrne",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2002-10-31",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "On August 4, 1982, the baseball player Joel Youngblood got a hit for the New York Mets in Chicago and another for the Montreal Expos in Philadelphia. He learned he had been traded in the middle of the first game.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Joel_Youngblood",
+     "title": "Joel Youngblood",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "baseball",
+    "trades",
+    "Joel Youngblood"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__136",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Joel_Youngblood",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1982-08-04",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Roman chariot racer Diocles drove for 24 years and won 1,462 races with four-horse teams. He managed to retire at the age of 42, with winnings of more than 35 million Roman coins called sesterces.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Gaius_Appuleius_Diocles",
+     "title": "Gaius Appuleius Diocles",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ancient Rome",
+    "chariot racing",
+    "money"
+   ],
+   "difficulty": "hard",
+   "id": "facts__sports__137",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Gaius_Appuleius_Diocles",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0146",
+    "precision": "decade",
+    "about": true
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Underwater hockey was invented in England in 1954 to keep a diving club busy during the cold winter months. The game was first called Octopush, and its lead puck was known as a squid.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Underwater_hockey",
+     "title": "Underwater hockey",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "underwater hockey",
+    "diving",
+    "England"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__138",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-25"
+   },
+   "check": {
+    "by": "Claude Code, two separate readers",
+    "on": "2026-12-25",
+    "source_url": "https://en.wikipedia.org/wiki/Underwater_hockey",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1954",
+    "precision": "year"
+   }
   }
  ]
 }

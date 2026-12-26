@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Music trivia (medium)",
- "description": "50 medium questions about composers, instruments, genres, famous songs and musicians (no lyrics quoted). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "99 medium questions about composers, instruments, genres, famous songs and musicians (no lyrics quoted). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -549,7 +549,7 @@
    "correct": "Earth",
    "difficulty": "medium",
    "category": "Music",
-   "explain": "The seven movements cover Mars, Venus, Mercury, Jupiter, Saturn, Uranus and Neptune. Earth is not included.",
+   "explain": "The seven movements cover Mars, Venus, Mercury, Jupiter, Saturn, Uranus, and Neptune. Earth is not included.",
    "source": {
     "url": "https://www.britannica.com/topic/The-Planets",
     "title": "The Planets, Op. 32"
@@ -621,7 +621,7 @@
    "correct": "Oratorio",
    "difficulty": "medium",
    "category": "Music",
-   "explain": "Messiah is a large-scale semidramatic work for chorus, soloists and orchestra, and the most frequently performed of all oratorios.",
+   "explain": "Messiah is a large-scale semidramatic work for chorus, soloists, and orchestra, and the most frequently performed of all oratorios.",
    "source": {
     "url": "https://britannica.com/topic/Messiah-oratorio-by-Handel",
     "title": "Messiah oratorio by Handel"
@@ -666,7 +666,7 @@
    "ai_written": true
   },
   {
-   "question": "In 2016, Bob Dylan became the first musician to win which Nobel Prize?",
+   "question": "In 2016, Bob Dylan won which Nobel Prize?",
    "answers": [
     "Peace",
     "Physics",
@@ -676,10 +676,10 @@
    "correct": "Literature",
    "difficulty": "medium",
    "category": "Music",
-   "explain": "The Swedish Academy honoured Dylan 'for having created new poetic expressions within the great American song tradition'.",
+   "explain": "The Swedish Academy honored Dylan 'for having created new poetic expressions within the great American song tradition'.",
    "source": {
-    "url": "https://www.nobelprize.org/prizes/literature/2016/prize-announcement/",
-    "title": "The Nobel Prize in Literature 2016 - Prize announcement - NobelPrize.org"
+    "url": "https://www.nobelprize.org/prizes/literature/2016/summary/",
+    "title": "The Nobel Prize in Literature 2016 - NobelPrize.org"
    },
    "ai_written": true
   },
@@ -906,7 +906,7 @@
    "ai_written": true
   },
   {
-   "question": "The Sleeping Beauty (1890) and The Nutcracker (1892) both premiered on the stage of which theatre?",
+   "question": "The Sleeping Beauty (1890) and The Nutcracker (1892) both premiered on the stage of which theater?",
    "answers": [
     "Bolshoi Theatre",
     "Mariinsky Theatre",
@@ -920,6 +920,894 @@
    "source": {
     "url": "http://www.classical.net/music/recs/reviews/l/lon784273a.php",
     "title": "Classical Net Review - Tchaikovsky - Swan Lake/Sleeping Beauty/Nutcracker"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The pan, the national instrument of Trinidad and Tobago, came to be made from which recycled objects?",
+   "answers": [
+    "Oil drums",
+    "Ship bells",
+    "Car wheels",
+    "Milk churns"
+   ],
+   "correct": "Oil drums",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Earlier players had also used frying pans and dustbin lids. In 1951 a band called TASPO took instruments made entirely from oil drums to the Festival of Britain.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Steelpan",
+    "title": "Steelpan"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Makers of traditional didgeridoos look for eucalyptus trees that have been hollowed out by which creatures?",
+   "answers": [
+    "Termites",
+    "Woodpeckers",
+    "Honeybees",
+    "Possums"
+   ],
+   "correct": "Termites",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Termites eat the dead heartwood but leave the living outer wood, which contains a chemical that repels them. Makers tap the trunk to hear whether it is hollow enough.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Didgeridoo",
+    "title": "Didgeridoo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which South African singer, a campaigner against apartheid, was known around the world as Mama Africa?",
+   "answers": [
+    "Miriam Makeba",
+    "Brenda Fassie",
+    "Dolly Rathebe",
+    "Letta Mbulu"
+   ],
+   "correct": "Miriam Makeba",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The name is said to have been first given to her by her daughter Bongi in an interview. Makeba was born in Johannesburg in 1932.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Miriam_Makeba",
+    "title": "Miriam Makeba"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which American statesman invented the glass armonica, played by touching spinning glass bowls?",
+   "answers": [
+    "Benjamin Franklin",
+    "Thomas Jefferson",
+    "Alexander Hamilton",
+    "George Washington"
+   ],
+   "correct": "Benjamin Franklin",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "He designed it in 1761 after seeing a man in Cambridge, England, play wine glasses filled with water. He took the name from the Italian word for harmony.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Glass_harmonica",
+    "title": "Glass harmonica"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The bandoneon gives Argentine tango its distinctive sound. In which country was the instrument developed?",
+   "answers": [
+    "Germany",
+    "Argentina",
+    "Spain",
+    "Portugal"
+   ],
+   "correct": "Germany",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "It is named after Heinrich Band, a German instrument dealer. Emigrants and sailors are believed to have carried it to Argentina around 1870.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bandoneon",
+    "title": "Bandoneon"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What unusual thing do the musicians do near the end of Haydn's Farewell Symphony?",
+   "answers": [
+    "Leave the stage one by one",
+    "Sing the final tune together",
+    "Swap instruments in pairs",
+    "Turn their backs on the audience"
+   ],
+   "correct": "Leave the stage one by one",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "It was a hint to Prince Esterházy that his players were longing to go home. The prince seems to have understood, because the court left the day after the performance.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Symphony_No._45_(Haydn)",
+    "title": "Symphony No. 45 (Haydn)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which Italian city did the violin maker Antonio Stradivari live and die?",
+   "answers": [
+    "Cremona",
+    "Venice",
+    "Florence",
+    "Naples"
+   ],
+   "correct": "Cremona",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "He is thought to have made 1,116 instruments, 960 of them violins. Around 650 of his instruments survive.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Antonio_Stradivari",
+    "title": "Antonio Stradivari"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The note names re, mi, fa go back to the Middle Ages. Where did the syllables come from?",
+   "answers": [
+    "The lines of a Latin hymn",
+    "The names of Greek gods",
+    "The calls of street sellers",
+    "The initials of seven monks"
+   ],
+   "correct": "The lines of a Latin hymn",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Guido of Arezzo used a hymn to Saint John the Baptist in which each phrase starts one step higher than the last. The first syllable was originally ut, and was later changed to do.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Guido_of_Arezzo",
+    "title": "Guido of Arezzo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which pianist and composer appeared on Germany's 100 mark banknote in the years before the euro?",
+   "answers": [
+    "Clara Schumann",
+    "Fanny Mendelssohn",
+    "Johannes Brahms",
+    "Franz Liszt"
+   ],
+   "correct": "Clara Schumann",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Her portrait was on the note from 1989 until the euro arrived in 2002. The back showed a grand piano she had played.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Clara_Schumann",
+    "title": "Clara Schumann"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Verdi's opera Aida had its first performance on Christmas Eve 1871. In which city?",
+   "answers": [
+    "Cairo",
+    "Milan",
+    "Paris",
+    "Vienna"
+   ],
+   "correct": "Cairo",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The city's Khedivial Opera House had commissioned it. Verdi did not attend, and he was unhappy that no ordinary members of the public were in the audience.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Aida",
+    "title": "Aida"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which singer was honored with the names Star of the East and Egypt's Fourth Pyramid?",
+   "answers": [
+    "Umm Kulthum",
+    "Fairuz",
+    "Asmahan",
+    "Warda"
+   ],
+   "correct": "Umm Kulthum",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "She was also called the Voice of Egypt. Fans in Baghdad opened coffeehouses bearing her name.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Umm_Kulthum",
+    "title": "Umm Kulthum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did Ravel write a piano concerto for the left hand alone?",
+   "answers": [
+    "The pianist had lost his right arm",
+    "He wrote it to win a wager",
+    "It was a test for music students",
+    "The pianist was to conduct as well"
+   ],
+   "correct": "The pianist had lost his right arm",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Paul Wittgenstein, who was injured in the First World War, commissioned it. Ravel was furious when he first heard him play it, because Wittgenstein had changed the music.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Piano_Concerto_for_the_Left_Hand_(Ravel)",
+    "title": "Piano Concerto for the Left Hand (Ravel)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Lisbon singer Amália Rodrigues was known as the queen of which style of music?",
+   "answers": [
+    "Fado",
+    "Flamenco",
+    "Bolero",
+    "Samba"
+   ],
+   "correct": "Fado",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "She helped to make the style popular around the world. When she died in 1999, Portugal declared three days of national mourning.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Am%C3%A1lia_Rodrigues",
+    "title": "Amália Rodrigues"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did Ravi Shankar say horrified him at the 1967 Monterey Pop Festival?",
+   "answers": [
+    "Jimi Hendrix burning his guitar",
+    "The Who playing far too loudly",
+    "Janis Joplin arriving very late",
+    "The crowd talking during his set"
+   ],
+   "correct": "Jimi Hendrix burning his guitar",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Shankar explained that his own culture has great respect for musical instruments. He still praised the talent of several of the rock artists there.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ravi_Shankar",
+    "title": "Ravi Shankar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Nigeria's Fela Kuti blended West African music with American funk and jazz. What did he call the result?",
+   "answers": [
+    "Afrobeat",
+    "Highlife",
+    "Soukous",
+    "Mbalax"
+   ],
+   "correct": "Afrobeat",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Kuti sang and played saxophone, keyboards, trumpet, guitar, and drums. He was also a political activist.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fela_Kuti",
+    "title": "Fela Kuti"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On which instrument was the hit 1968 album Switched-On Bach performed?",
+   "answers": [
+    "Moog synthesizer",
+    "Hammond organ",
+    "Electric guitar",
+    "Electric harpsichord"
+   ],
+   "correct": "Moog synthesizer",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The instrument could play only one note at a time, so Wendy Carlos built up each track note by note. The album took about a thousand hours to make.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Switched-On_Bach",
+    "title": "Switched-On Bach"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Jamaican group gave reggae its name with a 1968 song that had the word in its title?",
+   "answers": [
+    "The Maytals",
+    "The Wailers",
+    "The Skatalites",
+    "The Heptones"
+   ],
+   "correct": "The Maytals",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The song was Do the Reggay, written by Toots Hibbert. At the time the word was the name of a passing dance fashion in Jamaica.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Do_the_Reggay",
+    "title": "Do the Reggay"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why was Sibelius's Finlandia sometimes performed under other titles, such as Impromptu?",
+   "answers": [
+    "To get past Russian censors",
+    "To avoid paying a publisher",
+    "To fool hostile music critics",
+    "To enter it in competitions"
+   ],
+   "correct": "To get past Russian censors",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Finland was under Russian rule at the time. The music was written for an 1899 event that was a hidden protest against growing censorship.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Finlandia",
+    "title": "Finlandia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Neil Armstrong took a recording of which symphony with him on the Apollo 11 mission to the Moon?",
+   "answers": [
+    "Dvořák's New World",
+    "Beethoven's Pastoral",
+    "Mozart's Jupiter",
+    "Schubert's Unfinished"
+   ],
+   "correct": "Dvořák's New World",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The Czech composer wrote it in 1893 while he was running a music conservatory in the United States. It was first performed in New York.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Symphony_No._9_(Dvo%C5%99%C3%A1k)",
+    "title": "Symphony No. 9 (Dvořák)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The morin khuur, a two-stringed fiddle and a symbol of Mongolia, usually has which animal's head carved at the top?",
+   "answers": [
+    "A horse",
+    "A camel",
+    "An eagle",
+    "A wolf"
+   ],
+   "correct": "A horse",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The link goes further than the carving, because its strings were traditionally made of hair from horses' tails. The bow is strung with horse hair too.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Morin_khuur",
+    "title": "Morin khuur"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Buena Vista Social Club album came about after musicians from which country could not get to Havana?",
+   "answers": [
+    "Mali",
+    "Brazil",
+    "Spain",
+    "Jamaica"
+   ],
+   "correct": "Mali",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The plan had been to record African and Cuban players together, but the visas did not arrive. Ry Cooder and Nick Gold recorded Cuban son music with local musicians instead.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Buena_Vista_Social_Club",
+    "title": "Buena Vista Social Club"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The stage name of the French singer Édith Piaf comes from a Paris slang word for which bird?",
+   "answers": [
+    "Sparrow",
+    "Nightingale",
+    "Swallow",
+    "Blackbird"
+   ],
+   "correct": "Sparrow",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "A nightclub owner, Louis Leplée, gave her the name because she was tiny and nervous. Her real surname was Gassion.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/%C3%89dith_Piaf",
+    "title": "Édith Piaf"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When ABBA won Eurovision with Waterloo in 1974, their conductor came dressed as whom?",
+   "answers": [
+    "Napoleon",
+    "Lord Nelson",
+    "Julius Caesar",
+    "Beethoven"
+   ],
+   "correct": "Napoleon",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The conductor was Sven-Olof Walldoff, and the contest was held in Brighton, England. In 2005 Waterloo was chosen as the best song in the contest's history.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Waterloo_(ABBA_song)",
+    "title": "Waterloo (ABBA song)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dolly Parton wrote I Will Always Love You as a farewell to which fellow country star?",
+   "answers": [
+    "Porter Wagoner",
+    "Kenny Rogers",
+    "Johnny Cash",
+    "Willie Nelson"
+   ],
+   "correct": "Porter Wagoner",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "He was her mentor and business partner, and she was leaving after seven years to go solo. Her song reached number one on the country chart in 1974 and again in 1982.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/I_Will_Always_Love_You",
+    "title": "I Will Always Love You"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The charango, a small stringed instrument of the Andes, was traditionally made with the shell of which animal?",
+   "answers": [
+    "Armadillo",
+    "Tortoise",
+    "Sea turtle",
+    "Giant snail"
+   ],
+   "correct": "Armadillo",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Most modern ones are made of wood instead. One story says that local musicians liked the sound of the Spanish vihuela but could not shape wood in the same way.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Charango",
+    "title": "Charango"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the khoomei style of singing from western Mongolia, what does a single performer manage to do?",
+   "answers": [
+    "Sing two notes at the same time",
+    "Sing without opening the mouth",
+    "Sing while breathing in only",
+    "Sing and whistle through a flute"
+   ],
+   "correct": "Sing two notes at the same time",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The singer holds a steady drone and shapes a melody of harmonics above it by changing the size and shape of the mouth.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/mongolian-traditional-art-of-khoomei-00396",
+    "title": "Mongolian traditional art of Khöömei (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When MTV went on the air in August 1981, which band's video was the first it played?",
+   "answers": [
+    "The Buggles",
+    "Duran Duran",
+    "The Police",
+    "Talking Heads"
+   ],
+   "correct": "The Buggles",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The new channel opened with their song Video Killed the Radio Star, a neat choice for a station built on music videos.",
+   "source": {
+    "url": "https://www.history.com/this-day-in-history/august-1/mtv-launches",
+    "title": "MTV launches (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The merengue, danced in pairs to accordion, drum, and saxophone, is part of the national identity of which country?",
+   "answers": [
+    "Cuba",
+    "Trinidad and Tobago",
+    "Costa Rica",
+    "Dominican Republic"
+   ],
+   "correct": "Dominican Republic",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The north of the country is considered the cradle of merengue, and November 26 was set aside as a day for it.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/music-and-dance-of-the-merengue-in-the-dominican-republic-01162",
+    "title": "Music and dance of the merengue in the Dominican Republic (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A gamelan is a traditional orchestra from Indonesia. Which kind of instrument is at the heart of it?",
+   "answers": [
+    "Metal percussion",
+    "Bowed strings",
+    "Wooden flutes",
+    "Brass horns"
+   ],
+   "correct": "Metal percussion",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The ornate instruments are made of hand-forged metal, and a typical ensemble includes gongs, xylophones, drums, and cymbals.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/gamelan-01607",
+    "title": "Gamelan (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Singers such as Khaled made raï music popular around the world. In which country did this style begin as a folk song?",
+   "answers": [
+    "Egypt",
+    "Turkey",
+    "Algeria",
+    "Lebanon"
+   ],
+   "correct": "Algeria",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Raï began in the countryside, and its songs speak openly about love, freedom, despair, and social pressures.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/rai-popular-folk-song-of-algeria-01894",
+    "title": "Raï, popular folk song of Algeria (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The uilleann pipes are a type of bagpipe used to play the traditional music of which country?",
+   "answers": [
+    "Scotland",
+    "Ireland",
+    "Bulgaria",
+    "Spain"
+   ],
+   "correct": "Ireland",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "They are also known as the Irish pipes or union pipes. The most valued way to learn them is one on one with a master.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/uilleann-piping-01264",
+    "title": "Uilleann piping (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did Phil Collins manage to perform at both the London and Philadelphia Live Aid concerts on the same day in 1985?",
+   "answers": [
+    "He sang by satellite link",
+    "He crossed on a military jet",
+    "He recorded one set early",
+    "He flew over on Concorde"
+   ],
+   "correct": "He flew over on Concorde",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Collins played at Wembley Stadium, then caught the supersonic airliner and performed again at JFK Stadium.",
+   "source": {
+    "url": "https://www.history.com/this-day-in-history/july-13/live-aid-concert",
+    "title": "Live Aid concert (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Morna songs tell of love, longing, departure, and the sea. Which island nation do they come from?",
+   "answers": [
+    "Madagascar",
+    "Cape Verde",
+    "Sri Lanka",
+    "Jamaica"
+   ],
+   "correct": "Cape Verde",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Morna lyrics were once also written in Portuguese, but now they are mainly in Cape Verdean Creole. The guitar is the favorite instrument.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/morna-musical-practice-of-cabo-verde-01469",
+    "title": "Morna, musical practice of Cabo Verde (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Among which people did the Greek music called rebetiko first spread in the early 1900s?",
+   "answers": [
+    "Mountain shepherds",
+    "Orthodox monks",
+    "The urban working class",
+    "Wealthy shipping families"
+   ],
+   "correct": "The urban working class",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Rebetiko was at first passed on only by ear, through live performance. Today it is also taught in music schools and universities.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/rebetiko-01291",
+    "title": "Rebetiko (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Korean pansori, one singer tells a story that can last up to eight hours. What accompanies the singer?",
+   "answers": [
+    "A bamboo flute",
+    "A single drum",
+    "A pair of fiddles",
+    "A silent dancer"
+   ],
+   "correct": "A single drum",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The whole performance is carried by just two people, a vocalist and a drummer playing a barrel drum.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/pansori-epic-chant-00070",
+    "title": "Pansori epic chant (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Gagaku is the oldest of Japan's traditional performing arts. With which setting is this music most closely linked?",
+   "answers": [
+    "The sumo ring",
+    "The fishing village",
+    "The puppet theater",
+    "The imperial court"
+   ],
+   "correct": "The imperial court",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Gagaku is performed at banquets and ceremonies in the Imperial Palace, and also in theaters around the country.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/gagaku-00265",
+    "title": "Gagaku (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which hit song made people remember the 1959 plane crash that killed Buddy Holly as \"the day the music died\"?",
+   "answers": [
+    "American Pie",
+    "Candle in the Wind",
+    "Rock and Roll Heaven",
+    "Vincent"
+   ],
+   "correct": "American Pie",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Don McLean's 1972 hit honored Holly, Ritchie Valens, and the Big Bopper, who all died in the crash.",
+   "source": {
+    "url": "https://www.history.com/this-day-in-history/february-3/the-day-the-music-died",
+    "title": "The day the music died (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The music for the film The Third Man, set in postwar Vienna, was played on which instrument?",
+   "answers": [
+    "Accordion",
+    "Mandolin",
+    "Zither",
+    "Harmonica"
+   ],
+   "correct": "Zither",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Director Carol Reed heard the unknown Anton Karas playing in Vienna and brought him to London to work on the score.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Third_Man",
+    "title": "The Third Man (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is surprising about Leo Fender, whose company created the Stratocaster and Telecaster electric guitars?",
+   "answers": [
+    "He was completely deaf",
+    "He did not play the guitar",
+    "He disliked all loud music",
+    "He trained as a dentist"
+   ],
+   "correct": "He did not play the guitar",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Fender played piano and saxophone when he was young, then turned to electronics and repaired radios.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Leo_Fender",
+    "title": "Leo Fender (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Erik Satie's short piece Vexations is famous for a strange note on the score. What has it been taken to ask the player to do?",
+   "answers": [
+    "Play it in total darkness",
+    "Play it wearing thick gloves",
+    "Play it 840 times in a row",
+    "Play it backward from the end"
+   ],
+   "correct": "Play it 840 times in a row",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "John Cage organized a marathon performance in New York in 1963. It lasted more than 18 hours.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Vexations",
+    "title": "Vexations (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "One of Elgar's Enigma Variations opens with music inspired by a friend's bulldog named Dan. What had the dog done?",
+   "answers": [
+    "Fallen into a river",
+    "Stolen a roast dinner",
+    "Howled at a church organ",
+    "Chased a postman"
+   ],
+   "correct": "Fallen into a river",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Elgar said the opening bars show Dan falling down the steep bank into the River Wye.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Enigma_Variations",
+    "title": "Enigma Variations (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which rock and roll song was sent into space on the Voyager Golden Record in 1977?",
+   "answers": [
+    "Hound Dog",
+    "Tutti Frutti",
+    "Rock Around the Clock",
+    "Johnny B. Goode"
+   ],
+   "correct": "Johnny B. Goode",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Chuck Berry's 1958 recording shares the disc with Bach, Louis Armstrong, and the blues singer Blind Willie Johnson.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Contents_of_the_Voyager_Golden_Record",
+    "title": "Contents of the Voyager Golden Record (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The kora is a 21-stringed instrument from West Africa. What is its large round body made from?",
+   "answers": [
+    "A clay pot",
+    "A gourd",
+    "A coconut",
+    "A turtle shell"
+   ],
+   "correct": "A gourd",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The gourd is cut in half and covered with cow skin. Kora players traditionally came from families of oral historians.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kora_(instrument)",
+    "title": "Kora (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which city was the French national anthem, La Marseillaise, written in 1792?",
+   "answers": [
+    "Marseille",
+    "Paris",
+    "Strasbourg",
+    "Bordeaux"
+   ],
+   "correct": "Strasbourg",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "It was first a war song for the Army of the Rhine. It took its name from volunteers from Marseille who sang it in Paris.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/La_Marseillaise",
+    "title": "La Marseillaise (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After a fire in 1928 damaged his left hand, how did the jazz guitarist Django Reinhardt go on to play his solos?",
+   "answers": [
+    "With a metal slide",
+    "With his hands swapped",
+    "With mainly two fingers",
+    "With a specially built glove"
+   ],
+   "correct": "With mainly two fingers",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Doctors thought he would never play again. He relied on his index and middle fingers and used the injured ones only for chords.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Django_Reinhardt",
+    "title": "Django Reinhardt (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mussorgsky wrote Pictures at an Exhibition after a show of works by Viktor Hartmann. For which instrument did he write it?",
+   "answers": [
+    "Piano",
+    "Organ",
+    "Violin",
+    "Harp"
+   ],
+   "correct": "Piano",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Many people know the piece from the orchestral version that Maurice Ravel made in 1922.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pictures_at_an_Exhibition",
+    "title": "Pictures at an Exhibition (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which keyboard instrument, with a name that comes from the French for \"heavenly\", plays the Dance of the Sugar Plum Fairy?",
+   "answers": [
+    "The harpsichord",
+    "The celesta",
+    "The harmonium",
+    "The clavichord"
+   ],
+   "correct": "The celesta",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "It looks like a small upright piano, but its hammers strike metal plates. It was invented in Paris in 1886.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Celesta",
+    "title": "Celesta (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country both hosted and won the first Eurovision Song Contest in 1956?",
+   "answers": [
+    "Italy",
+    "France",
+    "Luxembourg",
+    "Switzerland"
+   ],
+   "correct": "Switzerland",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Lys Assia won in Lugano with the song Refrain. Only seven countries took part, and each one entered two songs.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Eurovision_Song_Contest_1956",
+    "title": "Eurovision Song Contest 1956 (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Carnival of the Animals, Saint-Saëns makes a joke about tortoises. Which famous tune do they dance to, played very slowly?",
+   "answers": [
+    "The Wedding March",
+    "The Can-can",
+    "The Radetzky March",
+    "The Minute Waltz"
+   ],
+   "correct": "The Can-can",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Offenbach's tune is normally played at breakneck speed. Saint-Saëns would not let the whole work be published in his lifetime.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Carnival_of_the_Animals",
+    "title": "The Carnival of the Animals (Wikipedia)"
    },
    "ai_written": true
   }

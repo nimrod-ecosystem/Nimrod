@@ -120,6 +120,8 @@ export const CAT_OUTFITS = {
 export const CAT_PICK = Object.fromEntries(Object.entries(CAT_OUTFITS).filter(([, o]) => o.theme !== 'any').reverse().map(([k, o]) => [o.theme, k]));
 export const catOutfitFor = (theme) => CAT_PICK[theme] || 'none';
 const piece = (table, p) => (p && table[p[0]] ? table[p[0]](p[1]) : '');
+/* one outfit's hat on its own, in the cat's 208-unit space ('' when it has none): artwork.js */
+export const catHat = (outfit) => piece(CAT_HATS, CAT_OUTFITS[outfit]?.hat);
 
 let N = 0;
 const g = (j, st, inner) => `<g class="m-${j}"${st[j] ? ` transform="${st[j]}"` : ''}>${inner}</g>`;
