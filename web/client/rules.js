@@ -52,6 +52,10 @@ function targetWords(tr) {
     return `pick another one${from.length ? ` from ${from.join(', ')}` : ''}`
       + (gated ? ', from whatever the time of day allows' : '');
   }
+  if (tr.stay) {
+    const sent = [].concat(tr.do || []).map((d) => `“${d.publish}”`);
+    return sent.length ? `send ${sent.join(', then ')}, and stay` : null;
+  }
   if (tr.to === BACK) return 'go back to whatever was on before';
   if (tr.to != null) return `show ${labelOf(tr.to)}`;
   return null;

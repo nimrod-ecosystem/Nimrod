@@ -890,6 +890,9 @@ export const MODULE_VERBS = {
                      back: 'brick_adventure/back' },
   // Escape room maker (row 2.786): the control walk goes from button to button; words and long lists need a hand.
   escape_maker:  { next: 'escape_maker/next', prev: 'escape_maker/prev', select: 'escape_maker/select' },
+  // Game Maker (row 2.825): the shared light goes from button to button, and through a game's own buttons while one is played.
+  game_maker:    { next: 'game_maker/next', prev: 'game_maker/prev', select: 'game_maker/select', back: 'game_maker/back',
+                   pause: 'game_maker/pause', play: 'game_maker/resume' },
   // Postcard Express (row 2.767): next / prev move the light, select sends the train.
   postcard_train: { next: 'postcard_train/next', prev: 'postcard_train/prev', select: 'postcard_train/select', launch: 'postcard_train/launch' },
   // quick_change (game jam, 2026-12-24): a quiz_view game, as whoswho. Before the curtain opens a press only says "ready".
