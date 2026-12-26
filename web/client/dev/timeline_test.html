@@ -71,6 +71,9 @@ try {
   check('*** oldest first; only what may be shown; nothing undated ***', J(all.map((e) => e.item.id)) === J(['f1', 'f2', 'f3', 'f4', 'f5', 'w1', 'q1']), J(all.map((e) => e.item.id)));
   check('unchecked ones too, when "Only checked" is off', datedItems(INDEX, tlConfig({ onlyChecked: false })).some((e) => e.item.id === 'f6'));
   check('*** one part of history: "Renaissance" (any case) ***', J(datedItems(INDEX, tlConfig({ timeline: ' Renaissance ' })).map((e) => e.item.id)) === J(['f4']));
+  const vx = buildIndex([readPack({ schema: RESEARCH_SCHEMA, items: [{ id: 'v1', kind: 'verse', text: 'Made up.', reference: 'Book 1:1', translation: 'A Bible',
+    status: 'verified', when: { from: '0062', known: 'estimate' } }] })]);
+  check('a dated verse only when verses are chosen', datedItems(vx, tlConfig({})).length === 0 && datedItems(vx, tlConfig({ show: 'verse' })).length === 1);
   check('only words', J(datedItems(INDEX, tlConfig({ show: 'word' })).map((e) => e.item.id)) === J(['w1']));
 
   section('the two scales');
