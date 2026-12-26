@@ -39,7 +39,6 @@ export const ROOMS = Object.freeze([
 // a screen that never plays one never loads it.
 export const FULL_ROOMS = Object.freeze([
   { id: 'clockmaker', title: "The clockmaker's study", load: () => import('./rooms3d/clockmaker.js') },
-  { id: 'wizard', title: "The wizard's tower", load: () => import('./rooms3d/wizard.js') },
 ]);
 export const fullRoom = (id) => FULL_ROOMS.find((r) => r.id === id) || null;
 
