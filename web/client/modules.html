@@ -1197,6 +1197,7 @@ const HOME = {
   locked: [],            // instance ids this Home keeps in place (the tutorial's; home_profile.js isLocked)
   undo: HP.createUndo(),
   editBusy: false,
+  opening: false,        // a subject is on the stage but its view (edit, live) is not applied yet (openSubject)
   rebuilding: 0,         // how many rebuildHome calls are waiting on the embed's rebuild (rebuildHome says why a count)
   // 2026-10-02: the edit bar BY SWITCH. `on`: the bar holds the scan (the kiosk's host seam); `level` and
   // `key`: where the cursor is (home_profile.js editScanStep); `resume`: Transform… handed the scan to the
@@ -1626,6 +1627,7 @@ async function openSubject(subject, { view = null } = {}) {
   if (embed) { embed.destroy(); embed = null; }
   HOME.docRow?.destroy?.(); HOME.docRow = null; HOME.doc = null; HOME.restoredFrom = null;
   const mine = ++pickSeq;
+  HOME.opening = false;
   // A NEW draft per subject, not a reset one: an older pick still booting wraps its handles into ITS
   // draft, never into this one.
   // (2026-10-04: and over Your people a change saves by itself -- `autosaveHeard`, "SAVING BY ITSELF" below.)
@@ -1716,6 +1718,9 @@ async function openSubject(subject, { view = null } = {}) {
     embed = e;
     HOME.target = target;
     HOME.tray = null;
+    // (2026-12-25) From here the edit bar can be pressed, but its ⚙ menu is not open until applyView below. The menu's
+    // watcher waits for that: it read the gap as "the menu was shut", and put away a tray just opened.
+    HOME.opening = true;
     if (target.kind === 'home') attachHomeEditing();
     if (target.live) {
       const row = createState({ url: profiles.stateURL(target.docPid, target.docKey), user });
@@ -1725,9 +1730,11 @@ async function openSubject(subject, { view = null } = {}) {
     }
     // "Dashboard" pressed on a module page: the Home subject is back, so it fills the window now.
     if (HOME.landAfter) { HOME.landAfter = false; if (subject === HD.PROFILE_SUBJECT) setLand(true); }
+    HOME.opening = false;
     // Filling the window, the ⚙ menu stays shut (a drawer over the dashboard is not "the whole screen").
     applyView(HOME.land ? 'live' : (view || (subject === HD.PROFILE_SUBJECT ? HOME.settings.openIn : 'live')));
   } catch (err) {
+    if (mine === pickSeq) HOME.opening = false;
     console.error(`home: ${subject} would not open`, err);
     // Nothing on the stage means no bar and nothing to press: filling the window with that would be a screen
     // nobody can leave, so the editing page comes back, with its note and its picker.
@@ -2853,7 +2860,7 @@ async function attachHomeEditing() {
   const stage = $h('stage');
   if (stage && typeof MutationObserver === 'function') {
     menuObs = new MutationObserver(() => {
-      if (HOME.rebuilding || HOME.subject !== HD.PROFILE_SUBJECT) return;
+      if (HOME.rebuilding || HOME.opening || HOME.subject !== HD.PROFILE_SUBJECT) return;
       const open = menuOpen();
       if (open !== HOME.editView) {
         HOME.editView = open;
