@@ -11,12 +11,17 @@
 // BUILT FROM: settings as data (the one settings menu), control_walk.js (one switch: Next, Say it, every day in the list),
 // ctx.output.say, ctx.state (which day is shown), theme roles for every colour.
 //
+// ASK FOR ANY DAY (2026-12-25). Mike, after trying it: "an interactive calendar version of it ... you could type in Easter or whatever date ...
+// how many sleeps till March 6th?" So there is a line to type in (askDay below reads it) and a month to press a day in. Checked for a calendar
+// first: rooms have a wall calendar that shows today, and nothing else on the site shows a month, so the month is drawn here. An asked-for day
+// is shown until midnight or until another is picked; "Keep this day" puts it with your own.
+//
 // A SLEEP is a midnight between today and the day: tomorrow is 1 sleep. Days are counted on the screen's own calendar, so a clock
 // change in spring or autumn never makes a day of 23 or 25 hours count wrong.
 
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
-import { HOLIDAY_DAY_IDS, holidayLabel, nextHoliday } from '../holiday_days.js';
+import { HOLIDAY_DAY_IDS, holidayLabel, nextHoliday, holidayNamed } from '../holiday_days.js';
 import { esc } from '../quiz_flow.js';
 
 export const SLEEPS_TYPE = 'sleeps';
@@ -158,6 +163,61 @@ export function upcomingDays(cfg, now = new Date()) {
   return out.sort((a, b) => a.sleeps - b.sleeps || (a.holiday === b.holiday ? a.name.localeCompare(b.name) : a.holiday ? 1 : -1));
 }
 
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const plusDays = (now, n) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
+/**
+ * What somebody typed -> { name, date }, or { problem } said plainly. Takes a date ("March 6th"), a holiday by name, one of their own days by
+ * its name, a weekday, "tomorrow", "in 10 days" or "in two weeks", with or without "how many sleeps until" in front. PURE given `now`.
+ */
+export function askDay(text, cfg, now = new Date()) {
+  const whole = String(text || '').trim().replace(/[?!.\s]+$/, '')
+    .replace(/^(?:hey[, ]+)?(?:how many|how long|number of)?\s*(?:more )?(?:sleeps|days|nights)?\s*(?:is it |are there |to go )?(?:until|till|’til|'til|til|to|before)\s+/i, '').trim();
+  const said = whole.replace(/^(?:the|my|next|this)\s+/i, '').trim();
+  if (!said) return { problem: 'Type a day first, like Easter or March 6.' };
+  const low = said.toLowerCase();
+  const mine = readDays(cfg?.days).days.find((d) => [low, whole.toLowerCase()].includes(d.name.toLowerCase()));      // "My birthday" may be its whole name
+  if (mine) { const date = nextOf(mine, now); return date ? { name: mine.name, date } : { problem: `${mine.name} has already been.` }; }
+  const hol = holidayNamed(said);
+  if (hol) {
+    for (let y = now.getFullYear(); y <= now.getFullYear() + YEARS_AHEAD; y += 1) { const d = hol.dayIn(y); if (d && d >= dayOnly(now)) return { name: hol.name, date: d }; }
+    return { problem: `I do not have the next date for ${hol.name}.` };
+  }
+  if (low === 'today') return { name: 'Today', date: dayOnly(now) };
+  if (low === 'tomorrow') return { name: 'Tomorrow', date: plusDays(now, 1) };
+  const wd = low.length >= 3 ? WEEKDAYS.findIndex((w) => w === low || w.slice(0, 3) === low) : -1;
+  // On a Friday, "Friday" is the next one, a week off: today needs no counting.
+  if (wd >= 0) return { name: WEEKDAYS[wd][0].toUpperCase() + WEEKDAYS[wd].slice(1), date: plusDays(now, ((wd - now.getDay() + 6) % 7) + 1) };
+  const inN = /^(?:in )?(\w+) (day|night|sleep|week)s?(?: from now)?$/.exec(low);
+  if (inN) {
+    const n = /^\d+$/.test(inN[1]) ? Number(inN[1]) : /^an?$/.test(inN[1]) ? 1 : NUMBER_WORDS.indexOf(inN[1]);
+    // Ten years off is as far as a count of sleeps means anything, and keeps a slip of the finger from making a date nobody has.
+    if (n > 0 && n <= 3650) { const by = inN[2] === 'week' ? n * 7 : n; return { name: `In ${n} ${inN[2]}${n === 1 ? '' : 's'}`, date: plusDays(now, by) }; }
+  }
+  if (/^\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?$/.test(said)) return { problem: 'Write the month as a word, like March 6, so it cannot be read the wrong way round.' };
+  const d = readDate(said.replace(/\b(\d{1,2})(st|nd|rd|th) of /i, '$1 ').replace(/^(?:sun|mon|tues?|wed(?:nes)?|thurs?|fri|satur|sat)(?:day)?,? /i, ''));
+  if (!d) return { problem: `I could not find “${said.slice(0, 40)}”. Try a holiday, a weekday, or a date like March 6.` };
+  const date = nextOf(d, now);
+  if (!date) return { problem: 'That day has already been.' };
+  return { name: date.toLocaleDateString(undefined, { month: 'long', day: 'numeric', ...(d.year != null ? { year: 'numeric' } : {}) }), date };
+}
+const pad = (n) => String(n).padStart(2, '0');
+const isoOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const ASKED_KEY = 'asked';
+/** The saved asked-for day as a row like upcomingDays', or null once it is past or if it was never one. PURE. */
+export function askedDay(saved, now = new Date()) {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(saved?.date || '') ? readDate(saved.date) : null;
+  const date = d && nextOf(d, now);
+  return date ? { key: ASKED_KEY, name: String(saved.name || '').slice(0, 80) || dateWords(date, now), date, yearly: false, holiday: false, sleeps: sleepsBetween(now, date) } : null;
+}
+/** A month as weeks of days, Sunday first, null outside it: [[Date | null x 7]]. PURE. */
+export function monthWeeks(y, m) {
+  const cells = Array(new Date(y, m, 1).getDay()).fill(null);
+  for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d += 1) cells.push(new Date(y, m, d));
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+}
+
 const DATE_FMT = { weekday: 'long', day: 'numeric', month: 'long' };
 const dateWords = (d, now) => d.toLocaleDateString(undefined, d.getFullYear() === now.getFullYear() ? DATE_FMT : { ...DATE_FMT, year: 'numeric' });
 
@@ -195,7 +255,21 @@ const CSS = `
 .slp-list button{width:100%;display:flex;justify-content:space-between;gap:1em;text-align:left;border-width:1px}
 .slp-list button[aria-current="true"]{border-width:3px}
 .slp-list .slp-n{font-weight:700;white-space:nowrap}
-.slp .is-scan,.slp button:focus-visible{outline:4px solid var(--scan-ring, var(--focus));outline-offset:2px}
+.slp-ask{display:flex;flex-wrap:wrap;gap:.5em;align-items:center}
+.slp-ask label{flex:1 1 100%;font-weight:600}
+.slp-ask input{flex:1 1 9em;min-width:0;min-height:48px;box-sizing:border-box;font:inherit;padding:.4em .7em;border-radius:10px;border:2px solid var(--border);background:var(--surface);color:var(--text)}
+.slp-cal{background:var(--surface);border-radius:12px;padding:.6em}
+.slp-cal-top{display:flex;align-items:center;justify-content:space-between;gap:.5em}
+.slp-cal h4{margin:0;font-size:1.15em}
+.slp-cal table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:.4em}
+.slp-cal th{font-size:.85em;font-weight:600;padding:.2em 0}
+.slp-cal td{padding:1px}
+.slp-cal td button{width:100%;min-height:44px;padding:0;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.slp-cal td button:disabled{opacity:.45;cursor:default}
+.slp-cal td button[data-day-has]{border:2px solid var(--accent);font-weight:800}
+.slp-cal td button[aria-current="date"]{text-decoration:underline;text-underline-offset:3px;font-weight:800}
+.slp-cal td button[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--accent);font-weight:800}
+.slp .is-scan,.slp button:focus-visible,.slp input:focus-visible{outline:4px solid var(--scan-ring, var(--focus));outline-offset:2px}
 .slp-note{margin:0;font-size:.9em;opacity:.85}`;
 function ensureSleepsCss(doc) {
   if (!doc || doc.getElementById?.(CSS_ID)) return;
@@ -204,6 +278,7 @@ function ensureSleepsCss(doc) {
 // A crescent: the moon drawn in the theme's accent, its shadow cut out (no fixed colour).
 const MOON = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M13 2a8 8 0 1 0 5 13.6A7 7 0 0 1 13 2Z"/></svg>';
 
+let panels = 0;
 /**
  * The panel, apart from the module runtime (the suite drives this). `state` is { get, set, subscribe }; `say(text)` speaks;
  * `now()` is the time. Returns { next, prev, show(key), sayIt, refresh, shown, list, destroy }.
@@ -211,16 +286,24 @@ const MOON = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><pat
 export function mountSleeps(mount, { state, say = () => {}, now = () => new Date(),
   setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let torn = false, timer = null;
+  const uid = `slp-ask-${++panels}`;      // two panels on a page each need their own label
   ensureSleepsCss(mount?.ownerDocument);
   const cfg = () => sleepsConfig(state?.get?.() || {});
-  const list = () => upcomingDays(cfg(), now());
+  const list = () => {
+    const all = upcomingDays(cfg(), now()), a = askedDay(state?.get?.()?.asked, now());
+    return a ? [...all, a] : all;
+  };
+  // What is being typed, what came of it, and the month that is open ({ y, m } or null). This screen's only, and not saved.
+  let typed = '', problem = '', month = null;
   function shownOf(all) {
     const k = state?.get?.()?.shown;
     return all.find((e) => e.key === k) || all[0] || null;
   }
   function render() {
     if (torn || !mount) return;
-    const c = cfg(), t = now(), all = upcomingDays(c, t), e = shownOf(all);
+    const c = cfg(), t = now(), all = list(), e = shownOf(all);
+    const active = mount.ownerDocument?.activeElement, typing = !!active && mount.contains(active) && active.hasAttribute('data-slp-text');
+    const caret = typing ? active.selectionStart : null;
     const skipped = readDays(c.days).skipped;
     const big = e ? `<div class="slp-big" data-slp-big data-key="${esc(e.key)}" aria-live="polite">
         <p class="slp-name" data-slp-name>${esc(e.name)}</p>
@@ -231,19 +314,72 @@ export function mountSleeps(mount, { state, say = () => {}, now = () => new Date
       : `<div class="slp-big" data-slp-big aria-live="polite"><p class="slp-name">No days to count to yet</p>
         <p class="slp-note">Add some in Settings: a name, a comma, and a date, like “Pancake day, March 2”.</p></div>`;
     const at = e ? all.indexOf(e) : -1;
-    const rest = all.filter((x) => x !== e).slice(0, c.listOf);
+    const rest = all.filter((x) => x !== e && x.key !== ASKED_KEY).slice(0, c.listOf);
     mount.innerHTML = `<div class="slp" data-slp>
       ${big}
       <div class="slp-row">
         <button type="button" data-slp-next${all.length < 2 ? ' disabled' : ''}>Next day</button>
         <button type="button" data-slp-say>Say it</button>
+        <button type="button" data-slp-month aria-expanded="${!!month}">${month ? 'Close the calendar' : 'Calendar'}</button>
+        ${e?.key === ASKED_KEY ? '<button type="button" data-slp-keep>Keep this day</button>' : ''}
       </div>
+      ${month ? monthHtml(all, e, t) : ''}
+      <form class="slp-ask" data-slp-ask><label for="${uid}">How many ${c.countIn} until…</label>
+        <input id="${uid}" data-slp-text type="text" maxlength="80" autocomplete="off" placeholder="Easter, Friday, March 6" value="${esc(typed)}">
+        <button type="submit" class="n-btn" data-slp-find>Count</button></form>
+      <p class="slp-note" role="status" data-slp-problem>${esc(problem)}</p>
       ${rest.length ? `<ul class="slp-list" data-slp-list>${rest.map((x) => `<li><button type="button" data-slp-pick="${esc(x.key)}">
         <span>${esc(x.name)}</span><span class="slp-n">${esc(countWords(x.sleeps, c.countIn))}</span></button></li>`).join('')}</ul>` : ''}
       ${skipped.length ? `<p class="slp-note" data-slp-skipped>Could not read: ${esc(skipped.join('; '))}. Use a name, a comma, then a date like March 2 or 2027-07-14.</p>` : ''}
       ${at > 0 ? '<p class="slp-note">Showing a later day. The nearest one comes back at midnight.</p>' : ''}
     </div>`;
+    if (typing) { const box = mount.querySelector('[data-slp-text]'); box.focus({ preventScroll: true }); try { box.setSelectionRange(caret, caret); } catch { /* not a text box */ } }
   }
+  /** One month: today and later can be pressed; a day with something on it says what. */
+  function monthHtml(all, e, t) {
+    const { y, m } = month, today = dayOnly(t), title = new Date(y, m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    const first = y === today.getFullYear() && m === today.getMonth();
+    const short = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(undefined, { weekday: 'short' }));      // January 1, 2023 was a Sunday
+    const cell = (d) => {
+      if (!d) return '<td></td>';
+      const on = all.filter((x) => x.key !== ASKED_KEY && isoOf(x.date) === isoOf(d)).map((x) => x.name);
+      const words = [dateWords(d, t), ...on].join(', ');
+      return `<td><button type="button" data-slp-day="${isoOf(d)}" title="${esc(words)}" aria-label="${esc(words)}"${on.length ? ' data-day-has' : ''}${isoOf(d) === isoOf(today) ? ' aria-current="date"' : ''}`
+        + ` aria-pressed="${!!e && isoOf(e.date) === isoOf(d)}"${d < today ? ' disabled' : ''}>${d.getDate()}</button></td>`;
+    };
+    return `<div class="slp-cal" data-slp-cal><div class="slp-cal-top"><button type="button" class="n-btn" data-slp-turn="-1"${first ? ' disabled' : ''}>Earlier</button>
+      <h4 aria-live="polite">${esc(title)}</h4><button type="button" class="n-btn" data-slp-turn="1">Later</button></div>
+      <table><thead><tr>${short.map((w) => `<th scope="col">${esc(w)}</th>`).join('')}</tr></thead><tbody>
+      ${monthWeeks(y, m).map((w) => `<tr>${w.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+  /** Show a day somebody asked for. One that is already in the list is shown as itself. */
+  function showDay({ name, date }) {
+    problem = '';
+    const have = upcomingDays(cfg(), now()).filter((x) => isoOf(x.date) === isoOf(date));
+    const same = have.find((x) => x.name === name) || (name === '' ? have[0] : null);
+    if (same) return pick(same);
+    const words = name || date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+    state?.set?.({ asked: { name: words, date: isoOf(date) } });
+    return pick(list().find((x) => x.key === ASKED_KEY));
+  }
+  function ask(text) {
+    typed = String(text ?? '');
+    const got = askDay(typed, cfg(), now());
+    if (got.problem) { problem = got.problem; render(); return null; }
+    typed = '';
+    return showDay(got);
+  }
+  /** Put the asked-for day with the person's own days, as they would have typed it. */
+  function keep() {
+    const a = askedDay(state?.get?.()?.asked, now());
+    if (!a) return;
+    const name = a.name.replace(/[,;\n]+/g, ' ').replace(/\s+/g, ' ').trim(), was = cfg().days.trim().replace(/;$/, '');
+    const days = `${was ? `${was}; ` : ''}${name}, ${isoOf(a.date)}`;
+    if (days.length > 1200) { problem = 'Your days are full. Take one out in Settings first.'; render(); return; }
+    state?.set?.({ days, asked: null, shown: `mine:${name}|${a.date.getMonth()}-${a.date.getDate()}-${a.date.getFullYear()}` });
+    render();
+  }
+  function turnMonth(by) { const d = new Date(month.y, month.m + by, 1), t = now(); if (d >= new Date(t.getFullYear(), t.getMonth(), 1)) month = { y: d.getFullYear(), m: d.getMonth() }; render(); }
   function pick(e, { speak = cfg().sayOnNext } = {}) {
     state?.set?.({ shown: e ? e.key : null });
     render();
@@ -261,29 +397,37 @@ export function mountSleeps(mount, { state, say = () => {}, now = () => new Date
   function arm() {
     if (torn) return;
     const t = now(), next = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1);
-    timer = setTimer(() => { timer = null; if (torn) return; state?.set?.({ shown: null }); render(); arm(); }, next - t + AFTER_MIDNIGHT_MS);
+    timer = setTimer(() => { timer = null; if (torn) return; state?.set?.({ shown: null, asked: null }); render(); arm(); }, next - t + AFTER_MIDNIGHT_MS);
   }
   const onClick = (ev) => {
     const b = ev.target?.closest?.('button');
     if (!b || !mount.contains(b)) return;
     if (b.hasAttribute('data-slp-next')) step(1);
     else if (b.hasAttribute('data-slp-say')) sayIt();
+    else if (b.hasAttribute('data-slp-month')) { const d = shownOf(list())?.date || now(); month = month ? null : { y: d.getFullYear(), m: d.getMonth() }; render(); }
+    else if (b.hasAttribute('data-slp-turn')) turnMonth(Number(b.getAttribute('data-slp-turn')));
+    else if (b.hasAttribute('data-slp-day')) { const d = readDate(b.getAttribute('data-slp-day')); if (d) showDay({ name: '', date: new Date(d.year, d.month, d.day) }); }
+    else if (b.hasAttribute('data-slp-keep')) keep();
     else if (b.hasAttribute('data-slp-pick')) { const k = b.getAttribute('data-slp-pick'); const e = list().find((x) => x.key === k); if (e) pick(e); }
   };
+  const onSubmit = (ev) => { ev.preventDefault(); ask(ev.target?.querySelector?.('[data-slp-text]')?.value); };
+  const onInput = (ev) => { if (ev.target?.hasAttribute?.('data-slp-text')) typed = ev.target.value; };
   mount?.addEventListener?.('click', onClick);
+  mount?.addEventListener?.('submit', onSubmit);
+  mount?.addEventListener?.('input', onInput);
   const off = state?.subscribe?.(() => render());
   render(); arm();
   return {
-    next: () => step(1), prev: () => step(-1), sayIt, refresh: render, list,
+    next: () => step(1), prev: () => step(-1), sayIt, refresh: render, list, ask,
     show: (key) => { const e = list().find((x) => x.key === key); return e ? pick(e) : null; },
     get shown() { return shownOf(list()); },
-    destroy() { torn = true; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('click', onClick); try { off?.(); } catch { /* gone */ } },
+    destroy() { torn = true; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('click', onClick); mount?.removeEventListener?.('submit', onSubmit); mount?.removeEventListener?.('input', onInput); try { off?.(); } catch { /* gone */ } },
   };
 }
 
 registerModule(
   { type: SLEEPS_TYPE, title: 'How Many Sleeps?', core: 'new', dependsOn: 'none', importance: 'optional',
-    description: 'How many sleeps until a day you are waiting for: your own days and the holidays, the nearest one big.',
+    description: 'How many sleeps until a day you are waiting for: your own days, the holidays, or any day you type or press on a calendar.',
     settings: SLEEPS_SETTINGS },
   (ctx) => {
     const { mount, bus, state } = ctx;
