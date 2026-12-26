@@ -19,6 +19,7 @@
 //     `makePersonState` (the way unlocks.js keeps what Relay Run earns), else on this dashboard, else in the panel.
 //   * NOTHING FLASHES: a lit bulb and a lit piece of the sign glow steadily. With reduced motion nothing fades either.
 
+import { reducedMotionOf } from '../game_kit.js';
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { whenScanning } from '../walk_light.js';
@@ -189,10 +190,7 @@ registerModule(
       : () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
-    const still = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const still = reducedMotionOf(ctx);
 
     let cfg = { ...DEFAULTS }, g = null, progress = normalizeProgress({});
     let started = false, paused = false, resting = false, armed = false, dead = false, hidden = false;

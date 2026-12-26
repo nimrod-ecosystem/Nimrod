@@ -94,6 +94,7 @@ import {
   autostartFields, attractFields, shouldAutostart, panelAlone, createPlayWatch, demoLimitMs, demoReturnMs,
   ATTRACT_DEFAULTS, START_VOICE, START_LINES, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
+import { createGameLoop, gameClock, reducedMotionOf } from '../game_kit.js';
 import { gameAgentFor, askAgent } from '../game_agent.js';
 import { ensureBrickFaceStyle, cellsAlong } from '../brick_face.js';
 import {
@@ -296,18 +297,7 @@ registerModule(
     const rand = ctx.rand || Math.random;
     // THE CLOCK IS INJECTABLE. A hidden document never runs requestAnimationFrame, so a suite hands
     // in `{ now, request, cancel }` and steps it; the real page uses animation frames.
-    const clock = ctx.clock || (() => {
-      const raf = typeof requestAnimationFrame === 'function';
-      return {
-        now: () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
-        request: (cb) => (raf ? requestAnimationFrame(cb) : setTimeout(() => cb(Date.now()), 16)),
-        cancel: (h) => { if (raf) cancelAnimationFrame(h); else clearTimeout(h); },
-      };
-    })();
-    const reducedMotion = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const reducedMotion = reducedMotionOf(ctx);
 
     let cfg = { ...DEFAULTS };
     let g = null;
@@ -315,8 +305,6 @@ registerModule(
     let missesSinceInput = 0;
     let armed = false;            // a press has happened on this mount: sound may start
     let stats = { best: 0, walls: 0 };
-    let loopHandle = null;
-    let last = null;
     let dead = false;
     let hidden = false;
     let rootEl = null, fieldEl = null, ballEl = null, paddleEl = null, sayEl = null, scoreEl = null, aimEl = null, pausedEl = null;
@@ -391,24 +379,7 @@ registerModule(
       if (cfg.control === 'sweep' && g.paddle.moving) return true;
       return !idle && Number(cfg.autoLaunch) > 0;
     }
-    function ensureLoop() {
-      if (loopHandle != null || !needsFrames()) return;
-      last = null;
-      loopHandle = clock.request(frame);
-    }
-    function stopLoop() {
-      if (loopHandle != null) { try { clock.cancel(loopHandle); } catch { /* gone */ } }
-      loopHandle = null; last = null;
-    }
-    function frame() {
-      loopHandle = null;
-      if (dead) return;
-      const t = clock.now();
-      const dt = last == null ? 0 : t - last;
-      last = t;
-      advance(dt);
-      if (needsFrames()) { loopHandle = clock.request(frame); } else last = null;
-    }
+    const loop = createGameLoop({ clock: gameClock(ctx), moving: needsFrames, step: (dt) => advance(dt) });
 
     // ---- the demo: the computer (or whoever registered) plays a game of its own -------------------
     // `g` IS the demo's game while not started; Start throws it away and deals a fresh one. Nothing here
@@ -490,7 +461,7 @@ registerModule(
     function toStartScreen() {
       if (dead) return;
       clearRest();
-      stopLoop();
+      loop.stop();
       started = false;
       g = newGame({ rows: cfg.rows, cols: cfg.cols, paddle: cfg.paddleWidth, lives: 0, ...wallOpts(cfg), rand });
       idle = true; missesSinceInput = 0;
@@ -498,16 +469,16 @@ registerModule(
       demoMs = 0; demoRested = false; demoMemory = {}; readyMs = 0;
       agent = demo ? gameAgentFor(GAME, 'paddle') : null;
       plays.pause();            // a game waiting for Start says it is not playing (game_start.js)
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     // ANY PRESS STARTS A REAL GAME: a fresh wall, the ball on the paddle, waiting for select to launch it.
     function startGame() {
       if (dead || started) return false;
-      stopLoop();
+      loop.stop();
       started = true; demo = false; agent = null; demoMemory = {};
       fresh();
       markInput();              // ...which tells the shell it is being played
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
       return true;
     }
     function select() {
@@ -535,7 +506,7 @@ registerModule(
           g.aim = g.aim === 0 ? 1 : (g.aim === 1 ? -1 : 0);
         }
       }
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     function nudge(dir) {
       if (dead) return;
@@ -547,7 +518,7 @@ registerModule(
         g.paddle.moving = false;
         nudgePaddle(g, dir * pick(cfg.stepSize, STEP_SIZES, 'medium'));
       }
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     function back() {
       if (dead || !started) return;      // nothing to pause while it waits for Start
@@ -555,7 +526,7 @@ registerModule(
       togglePause(g);
       if (g.phase === 'paused') plays.pause();
       syncAudio(); render();
-      if (g.phase === 'paused') stopLoop(); else ensureLoop();
+      if (g.phase === 'paused') loop.stop(); else loop.ensure();
     }
 
     // ---- pause / resume / the commands (2026-10-02) ------------------------------------------
@@ -572,7 +543,7 @@ registerModule(
     // IDEMPOTENT: pausing a paused game leaves it paused (a command heard twice, a menu opening twice).
     function pauseGame({ menu = false } = {}) {
       if (dead || !g || !started) return;   // a game waiting for Start is not going: nothing to pause
-      if (setPaused(g, true)) stopLoop();
+      if (setPaused(g, true)) loop.stop();
       plays.pause();
       syncAudio(); render();
       if (menu && cfg.pauseOpensMenu !== false) openMenu();
@@ -583,7 +554,7 @@ registerModule(
       if (startGame()) return;
       markInput();
       setPaused(g, false);
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     // "Stop": the gliding paddle stops where it is. Nothing else changes - the ball keeps going.
     function stopPaddle() {
@@ -592,7 +563,7 @@ registerModule(
       markInput();
       if (g.phase === 'paused') return;
       g.paddle.moving = false;
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     // "Launch": a resting ball goes (and, gliding, the paddle starts - the same as a launching press).
     function launchBall() {
@@ -603,7 +574,7 @@ registerModule(
       const o = opts();
       launch(g, { speed: o.speed, rand, control: o.control });
       if (o.control === 'sweep') g.paddle.moving = true;
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     // A tracker (or anything) putting the paddle at `x` (0..1 across the field). The pointer rule.
     function aimAt(p) {
@@ -755,7 +726,7 @@ registerModule(
     }
 
     return {
-      __probe: () => ({ game: g, cfg: { ...cfg }, idle, armed, missesSinceInput, looping: loopHandle != null,
+      __probe: () => ({ game: g, cfg: { ...cfg }, idle, armed, missesSinceInput, looping: loop.running(),
         stats: { ...stats }, tones: tones?.state() || null, music: music?.state() || null, menuAsks,
         started, demo, demoRested, demoMs, agent: agent?.id || null, restPending: restTimer != null }),
       // The suite's handle on time: advance the game by `dt` ms exactly as a frame would.
@@ -815,7 +786,7 @@ registerModule(
         state?.subscribe?.((s) => {
           applyCfg(s);
           if (!started && demoWanted() !== demo) { toStartScreen(); return; }
-          syncAudio(); render(); ensureLoop();
+          syncAudio(); render(); loop.ensure();
         });
 
         bus.subscribe(`${GAME}/next`, () => nudge(1));
@@ -838,7 +809,7 @@ registerModule(
         // field yet; a press, "resume" or the pause key goes on.
         bus.subscribe(SHELL_STATE, (p) => { if (p && p.menuOpen === true && started && g && g.phase !== 'paused') pauseGame(); });
         // A fresh game (the suite, or anything that wants to hand somebody a new wall).
-        bus.subscribe(`${GAME}/new`, () => { if (!started) { toStartScreen(); return; } fresh(); stopLoop(); syncAudio(); render(); });
+        bus.subscribe(`${GAME}/new`, () => { if (!started) { toStartScreen(); return; } fresh(); loop.stop(); syncAudio(); render(); });
         // Back to the Start screen (and the demo), as if it had come to rest.
         bus.subscribe(`${GAME}/attract`, () => toStartScreen());
 
@@ -851,17 +822,17 @@ registerModule(
       onHide() {
         hidden = true;
         if (started && g && g.phase === 'play') { togglePause(g); plays.pause(); }   // somebody coming back finds it paused, not lost
-        stopLoop(); syncAudio(); render();
+        loop.stop(); syncAudio(); render();
         try { state?.flush?.(); } catch { /* nothing to do */ }
       },
-      onShow() { hidden = false; syncAudio(); render(); ensureLoop(); },
+      onShow() { hidden = false; syncAudio(); render(); loop.ensure(); },
       // Row 2.107: the live "Music from" and "Music folder" choices (game_music_host.js).
       settingsChoices: () => musicHost?.settingsChoices?.() || {},
       destroy() {
         try { unSpeaker?.(); } catch { /* gone */ } unSpeaker = null;
         dead = true;
         clearRest();
-        stopLoop();
+        loop.stop();
         mount.removeEventListener('pointermove', onPointerMove);
         mount.removeEventListener('pointerdown', onPointerDown);
         mount.removeEventListener('keydown', onKey);

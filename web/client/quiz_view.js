@@ -30,6 +30,7 @@
 //   * THE ANSWERS, LIT: in the 'choices' shape (quiz_flow.js `answerBy`) the switch walks the answers
 //     themselves, and the tile it is on is outlined (`data-on`) - the tiles a view draws with `data-pick`.
 
+import { reducedMotionOf } from './game_kit.js';
 import { createPointsLedger } from './points.js';
 import { createScoreSource, ownScoreMode, showOwnScore } from './score_source.js';
 import {
@@ -259,11 +260,7 @@ export function quizModule(spec) {
       try { clip = !!view.speechGate?.(); } catch { clip = false; }
       musicHost.follow(plays.playing() && !hidden && !dead && !paused && !clip);
     }
-    const reducedMotion = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; }
-      catch { return false; }
-    };
+    const reducedMotion = reducedMotionOf(ctx);
     const gated = () => { try { return !!view.speechGate?.(); } catch { return false; } };
     const gameOf = (c) => {
       if (!gameKey) return ids[0];

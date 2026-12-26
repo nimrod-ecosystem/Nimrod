@@ -22,6 +22,7 @@ import { keepStats } from '../kept_stats.js';
 import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, ensureStartStyle } from '../game_start.js';
+import { createGameLoop, gameClock, reducedMotionOf } from '../game_kit.js';
 import { GOAL, PLACES, LEVELS, levelOf, newGame, halfOf, resize, step, turn, feet, gardener, ending } from '../beanstalk.js';
 import { roundOf, starsAt } from '../mini_games.js';
 import { draw } from '../beanstalk_draw.js';
@@ -121,11 +122,7 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     const rand = ctx.rand || Math.random;
-    const clock = ctx.clock || { now: () => performance.now(), request: (cb) => requestAnimationFrame(cb), cancel: (h) => cancelAnimationFrame(h) };
-    const reducedMotion = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const reducedMotion = reducedMotionOf(ctx);
 
     let cfg = { ...DEFAULTS };
     let g = newGame({ rand });
@@ -134,7 +131,6 @@ registerModule(
     let stats = {};            // level -> the best vine there, { feet, flowers }
     let newBest = false;
     let cam = -1.5;            // the height at the bottom of the picture
-    let loop = null, last = null;
     let root = null, stage = null, canvas = null, c2d = null, sayEl = null, scoreEl = null, startEl = null, waterEl = null;
     let lastStart = null;
     let score = null, tones = null, ledger = null, unSpeaker = null;
@@ -157,17 +153,7 @@ registerModule(
 
     // ---- the loop runs only while something moves --------------------------------------------------------------------------
     const moving = () => !dead && !hidden && started && !paused && !idle && (g.phase === 'grow' || endMs < LOOK_MS);
-    function ensureLoop() { if (loop == null && moving()) { last = null; loop = clock.request(frame); } }
-    function stopLoop() { if (loop != null) { try { clock.cancel(loop); } catch { /* gone */ } } loop = null; last = null; }
-    function frame() {
-      loop = null;
-      if (dead) return;
-      const t = clock.now();
-      const dt = last == null ? 0 : Math.min(250, t - last);   // a stalled tab does not jump the vine up the sky
-      last = t;
-      advance(dt);
-      if (moving()) loop = clock.request(frame); else last = null;
-    }
+    const loop = createGameLoop({ clock: gameClock(ctx), moving, step: (dt) => advance(dt), maxMs: 250 });   // a stalled tab does not jump the vine up the sky
     function advance(dt) {
       if (!moving()) return;
       if (g.phase !== 'grow') { endMs += dt; render(); return; }
@@ -232,7 +218,7 @@ registerModule(
       if (level) { cfg = { ...cfg, level }; try { state?.set?.({ level }); } catch (err) { console.error(`${GAME}: level`, err); } }
       fresh();
       started = true; paused = false; idle = false;
-      plays.active(); syncAudio(); render(); ensureLoop();
+      plays.active(); syncAudio(); render(); loop.ensure();
     }
     function press(dir = 0) {
       if (dead) return;
@@ -246,9 +232,9 @@ registerModule(
         if (round) { tellRound(); return; }
         if (endMs < LOOK_MS) { endMs = LOOK_MS; } else { begin(); return; }
       } else { quietMs = 0; plays.active(); turn(g, dir); sound(330, 60, 'sine', 0.3); }
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
-    function pause() { if (dead || !started || paused || ended()) return; paused = true; line = 'Paused. Press to go on.'; plays.pause(); stopLoop(); syncAudio(); render(); }
+    function pause() { if (dead || !started || paused || ended()) return; paused = true; line = 'Paused. Press to go on.'; plays.pause(); loop.stop(); syncAudio(); render(); }
     function resume() { if (paused || !started || idle || ended()) press(); }
 
     // ---- drawing ------------------------------------------------------------------------------------------------------------
@@ -332,7 +318,7 @@ registerModule(
 
     return {
       // For a suite: what the game is doing, and a way to move its clock without frames.
-      __probe: () => ({ started, paused, idle, armed, ended: ended(), endMs, g, cam, line, quietMs, looping: loop != null, cfg: { ...cfg }, stats, playing: plays.playing() }),
+      __probe: () => ({ started, paused, idle, armed, ended: ended(), endMs, g, cam, line, quietMs, looping: loop.running(), cfg: { ...cfg }, stats, playing: plays.playing() }),
       __step: (dt) => advance(dt),
       init() {
         const doc = mount.ownerDocument || document;
@@ -369,7 +355,7 @@ registerModule(
         };
         apply(state?.get?.() || {});
         sample();
-        state?.subscribe?.((s) => { apply(s || {}); syncAudio(); render(); ensureLoop(); });
+        state?.subscribe?.((s) => { apply(s || {}); syncAudio(); render(); loop.ensure(); });
 
         bus.subscribe(`${GAME}/press`, () => press());
         bus.subscribe(`${GAME}/left`, () => press(-1));
@@ -385,11 +371,11 @@ registerModule(
         render();
       },
       onResize() { fit(); render(); },
-      onHide() { hidden = true; if (started && !ended()) { paused = true; line = 'Paused. Press to go on.'; plays.pause(); } stopLoop(); syncAudio(); render(); try { state?.flush?.(); } catch { /* nothing */ } },
-      onShow() { hidden = false; syncAudio(); render(); ensureLoop(); },
+      onHide() { hidden = true; if (started && !ended()) { paused = true; line = 'Paused. Press to go on.'; plays.pause(); } loop.stop(); syncAudio(); render(); try { state?.flush?.(); } catch { /* nothing */ } },
+      onShow() { hidden = false; syncAudio(); render(); loop.ensure(); },
       destroy() {
         dead = true;
-        stopLoop();
+        loop.stop();
         if (roundTimer != null) { try { clearT(roundTimer); } catch { /* gone */ } }
         mount.removeEventListener('pointerdown', onPointer);
         mount.removeEventListener('keydown', onKey);

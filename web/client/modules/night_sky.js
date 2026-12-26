@@ -14,6 +14,7 @@
 // off, as Did you know argues: a panel that talks every minute interrupts everything else on the screen. "Read it" says it.
 // NEXT IS THE FIRST BUTTON, so somebody with one switch and nothing else lights it with one press and then goes round with it.
 
+import { reducedMotionOf } from '../game_kit.js';
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { placeOfDevice } from '../zone_places.js';
@@ -89,7 +90,7 @@ registerModule(
     const doc = mount.ownerDocument, win = doc.defaultView;
     const clock = ctx.clock || { now: () => performance.now(), request: (f) => requestAnimationFrame(f), cancel: (id) => cancelAnimationFrame(id) };
     const now = typeof ctx.nowMs === 'function' ? ctx.nowMs : () => Date.now();        // `nowMs`: a suite's own time of day
-    const calm = () => { if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion; try { return !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+    const calm = reducedMotionOf(ctx);
     const cfg = () => skyConfig(state?.get?.());
 
     let root = null, canvas = null, paper = null, walk = null, sizes = null;

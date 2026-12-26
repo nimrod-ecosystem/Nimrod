@@ -83,6 +83,7 @@ import {
   autostartFields, attractFields, shouldAutostart, panelAlone, createPlayReporter, demoLimitMs, demoReturnMs,
   ATTRACT_DEFAULTS, START_VOICE, START_LINES, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
+import { reducedMotionOf } from '../game_kit.js';
 import { gameAgentFor, askAgent } from '../game_agent.js';
 
 export const GAME = 'rhythm';
@@ -258,10 +259,7 @@ registerModule(
         cancel: (h) => { if (raf) cancelAnimationFrame(h); else clearTimeout(h); },
       };
     })();
-    const reducedMotion = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const reducedMotion = reducedMotionOf(ctx);
 
     let cfg = { ...DEFAULTS };
     let screenTempo = null;        // the last tempo/value heard

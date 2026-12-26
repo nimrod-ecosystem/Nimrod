@@ -49,6 +49,7 @@
 //   * Contrast warns at 1.3:1 (`avatar.js`, DEFAULT_WARN_BELOW) and never stops a Save.
 //   * A new avatar starts from "surprise me" seeded with the person's id — not from one fixed face.
 
+import { reducedMotionOf } from '../game_kit.js';
 import { registerModule } from '../module.js';
 import {
   renderAvatar, surprise, normalizeRecord, readAvatar, avatarWarnings, PARTS, partOf, optionFor,
@@ -165,10 +166,7 @@ registerModule(
     let rootEl = null;
     let picker = null;            // the shared picture picker, while the picture view is open
 
-    const reducedMotion = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const reducedMotion = reducedMotionOf(ctx);
     // THE SAME DECISION EVERY OTHER FACE MAKES (avatar_display.js `avatarMotion`), as a large face: the
     // device's reduced motion first, then this panel's own "Gentle movement" (it stands where a screen's
     // setting would), then the person's choice kept on their avatar, then "large faces move".

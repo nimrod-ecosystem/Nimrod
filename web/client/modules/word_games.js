@@ -78,6 +78,7 @@
 // ladder (`deal`, `onResult`). The same questions are asked inside Quiz mix through `WORD_ADAPTERS`,
 // built from the same pure pieces the engine uses (`askLineOf`, `judgeWord`, ...), not a copy of them.
 
+import { reducedMotionOf } from '../game_kit.js';
 import { registerModule } from '../module.js';
 import { createPointsLedger } from '../points.js';
 import { symbolSvg } from '../aac_symbols.js';
@@ -1050,11 +1051,7 @@ registerModule(
     let ledger = null;
     let lastSpeech = null;
     let dead = false;
-    const reducedMotion = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; }
-      catch { return false; }
-    };
+    const reducedMotion = reducedMotionOf(ctx);
 
     // When a said line has finished (row 2.66: the wait after an answer follows the voice).
     const speech = createSpeechWatch({ output: () => ctx.output });

@@ -18,6 +18,7 @@ import { registerModule } from '../module.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { createGameTones } from '../game_tones.js';
 import { createPlayWatch, ensureStartStyle } from '../game_start.js';
+import { createGameLoop, gameClock, reducedMotionOf } from '../game_kit.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { ensureBrickFaceStyle } from '../brick_face.js';
 import {
@@ -113,15 +114,11 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     const rand = ctx.rand || Math.random;
-    const clock = ctx.clock || { now: () => performance.now(), request: (cb) => requestAnimationFrame(cb), cancel: (h) => cancelAnimationFrame(h) };
-    const still = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const still = reducedMotionOf(ctx);
 
     let cfg = configFrom({}), pegs = cleanPegs(null), undo = null, drum = drumOf(cfg.drum, pegs);
     let arrived = false, held = null;            // the saved row has been read; what was changed before it was
-    let running = false, ranDown = false, pos = 0, leftMs = null, last = null, loop = null, dead = false;
+    let running = false, ranDown = false, pos = 0, leftMs = null, dead = false;
     let size = { w: 16, h: 10 }, geo = null, lastTooth = null, news = '';
     const lit = new Array(TEETH).fill(0);        // how long each tooth still shows it was plucked, in ms
     const el = {}, slots = [];
@@ -144,24 +141,16 @@ registerModule(
       leftMs = cfg.windMs > 0 ? cfg.windMs : null; ranDown = false; news = '';
       tones?.resume(); tones?.setActive(true);
       running = true; plays.active();
-      render(); ensureLoop();
+      render(); loop.ensure();
     }
     function stop({ down = false } = {}) {
       if (!running) return;
       running = false; ranDown = down; news = '';
-      stopLoop(); lit.fill(0);
+      loop.stop(); lit.fill(0);
       tones?.setActive(false); plays.pause();
       render();
     }
-    function ensureLoop() { if (loop == null && running && !dead) { last = null; loop = clock.request(frame); } }
-    function stopLoop() { if (loop != null) { try { clock.cancel(loop); } catch { /* gone */ } } loop = null; last = null; }
-    function frame() {
-      loop = null;
-      const t = clock.now(), dt = last == null ? 0 : Math.min(250, t - last);   // a stalled tab does not play a bar at once
-      last = t;
-      step(dt);
-      if (running && !dead) loop = clock.request(frame);
-    }
+    const loop = createGameLoop({ clock: gameClock(ctx), moving: () => running && !dead, step: (dt) => step(dt), maxMs: 250 });   // a stalled tab does not play a bar at once
     function step(dt) {
       if (!running) return;
       const from = pos;
@@ -282,7 +271,7 @@ registerModule(
 
     return {
       __probe: () => ({ cfg: { ...cfg }, pegs: structuredClone(pegs), running, playing: plays.playing(), ranDown, pos, leftMs, steps: drum.steps, undo: !!undo, arrived,
-        looping: loop != null, lit: [...lit], tones: tones?.state?.() || null }),
+        looping: loop.running(), lit: [...lit], tones: tones?.state?.() || null }),
       __step: (dt) => step(dt),
       init() {
         const doc = mount.ownerDocument;
@@ -325,7 +314,7 @@ registerModule(
           held = null; arrived = true;
           take({ ...s, ...mine });
           if (mine) keep(mine);
-          render(); ensureLoop();
+          render(); loop.ensure();
         });
 
         walk = createControlWalk(el.root);
@@ -340,7 +329,7 @@ registerModule(
       onShow() { measure(); render(); },
       destroy() {
         dead = true;
-        stopLoop();
+        loop.stop();
         running = false;
         mount.removeEventListener('click', onClick);
         for (const f of [unSpeaker, unWalk, () => walk?.destroy?.(), () => plays.destroy(), () => tones?.destroy()]) { try { f?.(); } catch { /* gone */ } }
