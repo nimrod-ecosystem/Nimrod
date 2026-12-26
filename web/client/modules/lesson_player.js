@@ -414,7 +414,7 @@ const CSS = `
 .lp-obj.lp-pic svg{display:block;width:min(10cqw,10cqh,72px);height:auto}
 .lp-objects[data-layout$="frame"] .lp-obj{border:2px solid var(--border,currentColor);border-radius:8px;padding:4px}
 .lp-bars{display:flex;flex-direction:column;gap:6px;width:min(36rem,90%);text-align:left}
-.lp-bar{display:grid;grid-template-columns:8em 1fr 3em;gap:8px;align-items:center}
+.lp-bar{display:grid;grid-template-columns:8em 1fr 4.5em;gap:8px;align-items:center}
 .lp-bar b{display:block;height:1.1em;background:var(--accent,var(--text));border-radius:4px;transform-origin:left}
 .lp-say{font-size:clamp(1rem,3.4cqw,1.6rem);max-width:46ch}
 .lp-cite{font-size:.85rem;color:var(--text-muted,var(--text))}
@@ -433,8 +433,8 @@ const CSS = `
 .lp-rec caption{text-align:left;font-weight:700;padding:0 0 .4em}
 .lp-rec th,.lp-rec td{padding:.35em .6em;text-align:left;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}
 .lp-rec th[scope=row]{font-weight:600}
-.lp-bar{display:inline-block;vertical-align:middle;width:6em;height:.7em;border-radius:4px;background:color-mix(in srgb,currentColor 14%,transparent);overflow:hidden}
-.lp-bar i{display:block;height:100%;border-radius:4px;background:var(--accent,#2f6fd6)}
+.lp-rec-bar{display:inline-block;vertical-align:middle;width:6em;height:.7em;border-radius:4px;background:color-mix(in srgb,currentColor 14%,transparent);overflow:hidden}
+.lp-rec-bar i{display:block;height:100%;border-radius:4px;background:var(--accent,#2f6fd6)}
 .lp-rec-who{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 .6em}
 .lp-rec-who button[aria-pressed="true"]{outline:3px solid currentColor;outline-offset:2px}
 .lp-choices{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;counter-reset:lpc}
@@ -934,7 +934,7 @@ function lessonsModule(ctx) {
           const pct = r.score == null ? null : Math.round(r.score * 100);
           const right = r.right + r.wrong ? `${r.right} of ${r.right + r.wrong}` : 'none answered';
           return `<tr data-lp-rec="${esc(r.key)}"><th scope="row">${esc(r.title)}</th><td>${r.finished ? `${r.finished}×` : 'not finished'}</td>`
-            + `<td><span class="lp-bar" aria-hidden="true"><i style="width:${pct == null ? 0 : pct}%"></i></span> ${esc(right)}</td><td>${r.unanswered || ''}</td></tr>`;
+            + `<td><span class="lp-rec-bar" aria-hidden="true"><i style="width:${pct == null ? 0 : pct}%"></i></span> ${esc(right)}</td><td>${r.unanswered || ''}</td></tr>`;
         }).join('')}</tbody></table>` : '<p class="lp-say">No lessons kept yet. A lesson is kept here when it is finished or a question is answered.</p>';
       const off = keeping() ? '' : '<p class="lp-cite">Keeping lessons and answers is off for this panel.</p>';
       return `<div class="lp lp-record" data-lp-record><div class="lp-top"><span>Lessons taken</span></div><div class="lp-stage">${tabs}${off}${body}</div>`
