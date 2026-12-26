@@ -61,7 +61,7 @@ import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
   BAR_TOGGLE_TOPIC, BAR_TOGGLE_KEY_BINDINGS, missingBarToggleBindings, isBarToggleControl, createBarQuiet,
-  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway,
+  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
   BAR_PLAY_FIELD, onModuleControl,   // bar while playing (row 2.65)
   moveOldBarToggleKey,   // T for the bar (row 2.72)
 } from './bar_toggle.js';
@@ -106,7 +106,9 @@ import {
   RELOCK_CHOICES, lockHelperFrom, createLockReporter, ensureLockCss, desktopHelperUrl, createDesktopExit,
 } from './screen_lock.js';
 // (Mike, 2026-12-11) The one way into and out of full screen: the bar's button, the menu's row, Bigger and Smaller.
-import { fullscreenKind, enterFullscreen, leaveFullscreen, fullscreenHelperUrl, createFullscreenHelper, LEAVE_KEY_LINE } from './fullscreen.js';
+import { fullscreenKind, enterFullscreen, leaveFullscreen, fullscreenHelperUrl, createFullscreenHelper, LEAVE_KEY_LINE,
+  isTouchFirst } from './fullscreen.js';
+import { isStandalone } from './push_notices.js';   // the installed app, or a browser tab
 // (2026-12-13) the account's dashboards kept together, or per person.
 import { openDashboardsScope } from './dashboards_scope.js';
 // Row 2.34: the ready-made dashboards (data + the maker + their spoken routes) and the picker's tray.
@@ -861,7 +863,7 @@ export async function mountKiosk(root, {
           <button data-act="settings" title="settings (Esc or M)">⚙</button>
           <button data-act="fs" title="full screen (F)">⛶</button>
           <!-- ROW 2.171: the T key as a button, with its quiet period (bar_toggle.js). -->
-          <button data-act="hidebar" title="hide this bar (T, or two fingers down). Swipe up from the bottom, or press T, to bring it back">▾ Hide</button>
+          <button data-act="hidebar" title="hide this bar (T, or two fingers down). Two fingers up, a swipe up from the bottom, or T brings it back">▾ Hide</button>
         </div>
       </div>
       <!-- The screen picker. A STRIP above the transport bar, not a scrim over the screen:
@@ -7706,7 +7708,9 @@ export async function mountKiosk(root, {
     if (r && r.level === 'dashboard') { promotedScreen = null; syncPromote(); return 'dashboard'; }
     // At the top of its dashboard already (or a one-at-a-time stage, or a room's module): the screen.
     promotedScreen = rec.id;
-    if (!fullscreenElement()) {
+    // Not in the app on a phone: it has no address bar to be rid of, and asking brings the browser's own "to exit full screen"
+    // message over the panel for some seconds, which no page can close (2026-12-25). The Full screen button still asks.
+    if (!fullscreenElement() && !(isStandalone(window) && isTouchFirst())) {
       fsByPromote = true;
       enterFullscreen(root).then((r) => { if (!r.ok) fsByPromote = false; });
     }
@@ -10820,6 +10824,7 @@ export async function mountKiosk(root, {
         const { at, f } = twoFrom; twoFrom = null;
         const [a, b] = f.map((p) => ({ from: p, to: twoTo.get(p.id) }));
         if (!torn && barShowing() && isBarSwipeAway(a, b, Date.now() - at)) { swipeFrom = null; endBarHold(); hideBarByKey(); return; }
+        if (!torn && !barShowing() && isBarSwipeBack(a, b, Date.now() - at)) { swipeFrom = null; endBarHold(); showBarByKey(); return; }
       }
     }
     const from = swipeFrom; swipeFrom = null;
@@ -11640,6 +11645,12 @@ export async function mountKiosk(root, {
   let vRecording = false;          // an utterance heard and not yet saved, or a reading phrase armed
   let vRingingAt = null;           // a Call panel ringing (its CALL_INCOMING), until its CALL_ENDED
   let versionWatch = null;
+  // THE APP ON A PHONE, COME BACK TO (2026-12-25: a fix was live and the app still showed the page from before it). An installed
+  // app is not closed, only put away, so its page can be days old, with no reload button in sight. Coming back to it is the
+  // moment a browser tab would be opened afresh: it asks then, and picks a new version up under the same hold list as any
+  // screen. Not a screen in a browser (a bedside kiosk never leaves its page), and not where somebody chose No.
+  let appBack = false;
+  const appAtBoot = typeof window !== 'undefined' && isStandalone(window);   // full screen since then reads as another display mode
   if (!embedded && versionWatchOpts !== false) {
     const vo = versionWatchOpts || {};
     const inputQuietMs = Number.isFinite(vo.inputQuietMs) ? vo.inputQuietMs : INPUT_QUIET_MS;
@@ -11709,7 +11720,7 @@ export async function mountKiosk(root, {
     try {
       versionWatch = createVersionWatch({
         fetchVersion: vo.fetchVersion || (() => fetchSiteVersion()),
-        enabled: () => !torn && pickUpVersionsOf(settings.get() || {}),
+        enabled: () => !torn && (appBack || pickUpVersionsOf(settings.get() || {})),
         hold: versionHold,
         quietKind: quietKindNow,
         // after a restart (row 2.70): a new version is not a restart -- the person comes back where they were.
@@ -11726,6 +11737,14 @@ export async function mountKiosk(root, {
       offsScreen.push(bus.subscribe('segment/done', () => { versionWatch?.quiet('video').catch(() => {}); }));
       offsScreen.push(() => { try { versionWatch?.destroy(); } catch { /* gone */ } });
       versionWatch.start();
+      const onAppBack = () => {
+        const installed = vo.installed !== undefined ? vo.installed : (appAtBoot || isStandalone(window));
+        if (torn || document.visibilityState !== 'visible' || !installed || (settings.get() || {})[PICK_UP_FIELD.key] === false) return;
+        appBack = true;
+        versionWatch?.poll().then((r) => { if (r !== 'changed') appBack = false; }).catch(() => { appBack = false; });
+      };
+      document.addEventListener('visibilitychange', onAppBack);
+      offsScreen.push(() => document.removeEventListener('visibilitychange', onAppBack));
     } catch (err) { console.error('kiosk: version watch', err); versionWatch = null; }
   }
 

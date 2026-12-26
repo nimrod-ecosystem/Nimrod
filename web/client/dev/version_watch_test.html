@@ -386,6 +386,36 @@ function makeWatch(over = {}) {
       s.done();
     }
     {
+      // THE APP ON A PHONE, COME BACK TO (2026-12-25): asks as it is looked at again, though nobody chose the row.
+      const none = await profiles.create('phone app');
+      await profiles.addModule(none.id, 'trivia');
+      const back = () => document.dispatchEvent(new Event('visibilitychange'));
+      let s = await screen({ profileId: none.id, opts: { installed: true } });
+      await until(() => s.k.versionWatch.state().known === 'base0001', 3000);
+      s.srv.v = 'next0001'; await s.k.versionWatch.poll();
+      check('the app, never put away: a new version waits, as on any screen nobody set', s.reloads.length === 0);
+      back();
+      check('*** the app, come back to: the new version comes by itself ***', await until(() => s.reloads.length === 1, 3000), JSON.stringify(s.k.versionWatch.state()));
+      s.done();
+      s = await screen({ profileId: none.id, opts: { installed: true } });
+      await until(() => s.k.versionWatch.state().known === 'base0001', 3000);
+      s.bus.publish(PLAY_STATE_TOPIC, { id: s.panel(), playing: true });
+      s.srv.v = 'next0001'; back(); await sleep(200);
+      check('...not under somebody\u2019s game', s.reloads.length === 0 && s.k.versionWatch.state().reason === 'game', JSON.stringify(s.k.versionWatch.state()));
+      s.done();
+      s = await screen({ profileId: none.id, opts: { installed: false } });
+      await until(() => s.k.versionWatch.state().known === 'base0001', 3000);
+      s.srv.v = 'next0001'; back(); await sleep(200);
+      check('...and a screen in a browser is as it was', s.reloads.length === 0);
+      s.done();
+      await setRow(none.id, { [PICK_UP_KEY]: false });
+      s = await screen({ profileId: none.id, opts: { installed: true } });
+      await until(() => s.k.versionWatch.state().known === 'base0001', 3000);
+      s.srv.v = 'next0001'; back(); await sleep(200);
+      check('...and No means no in the app too', s.reloads.length === 0);
+      s.done();
+    }
+    {
       const s = await screen();
       s.k.menu.open();
       const r = await deploy(s);
