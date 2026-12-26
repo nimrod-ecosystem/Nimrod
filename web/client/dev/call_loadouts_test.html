@@ -770,6 +770,8 @@ try {
     // row 2.144 (2026-10-31): the person's own two rows, on the menu's Subtitles heading. Nobody chose yet, so each shows
     // what this screen's own row does now (outgoing on, from the row just set; incoming off) and says it is not chosen.
     k.menu.close(); k.menu.open();
+    // (2026-12-26) They need the person's own settings, which come after the screen's: waited for (GitHub's machines are slower).
+    await settled(() => !!row(CALL_SUBS_OUT_KEY) && !!row(CALL_SUBS_IN_KEY), 8000);
     check('*** row 2.144: the person\'s own "subtitles on my calls" rows are on the menu, not chosen yet ***',
       !!row(CALL_SUBS_OUT_KEY) && !!row(CALL_SUBS_IN_KEY) && /not chosen yet/.test(row(CALL_SUBS_OUT_KEY)?.hint || ''),
       JSON.stringify(k.menu.items().filter((i) => /callSubtitles/.test(i.id)).map((i) => [i.id, i.value, i.hint])));
