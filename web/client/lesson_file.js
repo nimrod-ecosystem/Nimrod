@@ -241,6 +241,8 @@ export function objectsFromText(text) {
 // courses' own word, so no "Read as". (Note ER) `number_line` the same way: its text describes the line and its marks.
 const COURSE_KINDS = Object.freeze({ key_word: 'word', keyword: 'word', big_number: 'word', number: 'word',
   list: 'lines', timeline: 'lines', two_columns: 'lines', map: 'picture', number_line: 'picture' });
+// (row 2.793, 2026-12-26) The marks a course puts between the items of a one-line screen, outermost first.
+const ITEM_MARKS = Object.freeze([' || ', ' • ', ' | ']);
 /** A course's show (CK) as one of SHOW_KINDS; a picture that counts things as `objects`, said as a guess. */
 function courseShow(o, guess, at) {
   if (!isObj(o) || !o.kind) return o;
@@ -250,19 +252,28 @@ function courseShow(o, guess, at) {
   if (kind === 'picture') return { kind: 'picture', text };
   if (kind === 'lines') {
     if (Array.isArray(o.items)) return { kind: 'lines', items: o.items };
-    let parts = o.kind === 'timeline' && !text.includes('\n') ? text.split(/\s+(?:>|\.\.\.|→)\s+/) : text.split(/\n+/);
-    // (row 2.181, Mike's screenshot of Grade 8 class 1 beat 4, 2026-11-02) A list or two-column show written as ONE
-    // line - its steps run together as a paragraph, or joined by " | " - is read as one line per step: split at " | ",
-    // else at sentence ends, and said as a guess so the course can be fixed at the source. Only when that gives three
-    // or more lines: one or two sentences are a caption, not a list. A sentence end is a full stop, ! or ? then a space
-    // then a capital or a digit, so "0.375" and "3.000" never split.
-    if (o.kind !== 'timeline' && parts.length === 1) {
-      const one = parts[0];
-      const split = one.includes(' | ') ? one.split(/\s+\|\s+/) : one.split(/(?<=[.!?])\s+(?=[A-Z0-9])/);
-      if (split.filter((x) => x.trim()).length >= 3) {
-        parts = split.map((x) => x.replace(/[.]$/, ''));
-        guess(`${at}: the ${o.kind.replace('_', ' ')} "${one.slice(0, 40)}..." had no line breaks; read as ${parts.length} lines.`);
-      }
+    // (row 2.793, 2026-12-26) A mark between items is a line break however many items there are, in a list, a timeline or
+    // two columns: the heat class showed "Nothing to drink" in a row apart from "Heat stroke" because " || " was not one.
+    // Left whole: "left | right" alone in two columns, which is one row (below).
+    const one = text.includes('\n') ? '' : text;
+    const mark = ITEM_MARKS.find((m) => one.includes(m));
+    let parts = text.split(/\n+/);
+    if (mark) {
+      const split = one.split(mark).filter((x) => x.trim());
+      if (split.length >= 3 || (split.length === 2 && !(mark === ' | ' && o.kind === 'two_columns'))) parts = split;
+    } else if (one && o.kind === 'timeline') {
+      parts = one.split(/\s+(?:>|\.\.\.|→)\s+/);
+    } else if (one) {
+      // (row 2.181, Mike's screenshot of Grade 8 class 1 beat 4, 2026-11-02) A list or two-column show written as ONE
+      // paragraph is read as one line per step: split at sentence ends, and said as a guess so the course can be fixed at
+      // the source. Only when that gives three or more lines: one or two sentences are a caption, not a list. A sentence
+      // end is a full stop, ! or ? then a space then a capital or a digit, so "0.375" and "3.000" never split.
+      const split = one.split(/(?<=[.!?])\s+(?=[A-Z0-9])/);
+      if (split.filter((x) => x.trim()).length >= 3) parts = split;
+    }
+    if (one && o.kind !== 'timeline' && parts.length > 1) {
+      parts = parts.map((x) => x.trim().replace(/[.]$/, ''));
+      guess(`${at}: the ${o.kind.replace('_', ' ')} "${one.slice(0, 40)}..." had no line breaks; read as ${parts.length} lines.`);
     }
     const items = parts.map((x) => x.trim()).filter(Boolean);
     if (o.kind !== 'two_columns') return { kind: 'lines', items };
