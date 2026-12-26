@@ -212,6 +212,29 @@ try {
       check('...but two sentences are a caption, not a list: one line, no guess', s(2).items.length === 1
         && run.problems.filter((p) => /no line breaks/.test(p)).length === 2, J([s(2), run.problems]));
     }
+    // (row 2.793, 2026-12-26) The marks courses put between items: " || ", " • " and " | ", in lists, timelines and two columns.
+    {
+      const read = (kind, text) => checkLesson({ about: { title: 'T' }, sources: [], beats: [{ show: { kind, text } }] }).lesson.classes[0].beats[0].show;
+      const heat = read('two_columns', 'Heat exhaustion: move somewhere cool, loosen clothes, cool wet cloths. Get medical help if vomiting, worse, or over 1 hour. || Heat stroke: call 911 right away, then cool them down. Nothing to drink.');
+      check('*** heat: "Nothing to drink" stays with "Heat stroke", and each side is one row ***', J(heat.pairs) === J([
+        ['Heat exhaustion', 'move somewhere cool, loosen clothes, cool wet cloths. Get medical help if vomiting, worse, or over 1 hour'],
+        ['Heat stroke', 'call 911 right away, then cool them down. Nothing to drink']]), J(heat));
+      const baby = read('two_columns', 'Adult and child: 5 back blows, then 5 abdominal thrusts, and repeat || Infant: 5 back blows, then 5 chest thrusts, and repeat. Never abdominal thrusts');
+      check('*** choking: an infant is a row apart from an adult and child ***', J(baby.pairs) === J([
+        ['Adult and child', '5 back blows, then 5 abdominal thrusts, and repeat'],
+        ['Infant', '5 back blows, then 5 chest thrusts, and repeat. Never abdominal thrusts']]), J(baby));
+      const steps = read('list', 'Arms around the chest, from behind • Fist on the middle of the breastbone • 5 firm, backward thrusts');
+      check('*** choking: steps joined by a dot are read one line per step ***', J(steps.items) === J(['Arms around the chest, from behind', 'Fist on the middle of the breastbone', '5 firm, backward thrusts']), J(steps));
+      check('a timeline joined by " | ", " || " or a dot is one line per date, two dates or more', [' | ', ' || ', ' • '].every((m) => J(read('timeline', ['1807: Lisbon', '1808: Madrid'].join(m)).items) === J(['1807: Lisbon', '1808: Madrid'])));
+      check('...a timeline joined by arrows still is, and "..." inside a title does not cut one that has marks',
+        read('timeline', '1764 jenny → 1769 frame → 1779 mule').items.length === 3 && read('timeline', "1924: a lecture | 1947: One, Two, Three ... Infinity").items.length === 2);
+      check('a list of two joined by " | " is two lines', J(read('list', 'x + y = 9 | x − y = 3').items) === J(['x + y = 9', 'x − y = 3']));
+      const row = read('two_columns', 'left | right'), table = read('two_columns', 'f | the name || x | the input || f(x) | the output');
+      check('...but in two columns "left | right" alone is one row, and " || " parts rows of it', J(row.pairs) === J([['left', 'right']])
+        && J(table.pairs) === J([['f', 'the name'], ['x', 'the input'], ['f(x)', 'the output']]), J([row, table]));
+      check('real line breaks win: a mark inside a line leaves the line alone', read('list', 'one | two\nthree').items.length === 2);
+      check('the marks have to stand apart: |x| and a||b do not cut', read('list', '|x| = 3 and a||b').items.length === 1);
+    }
     // Counted things, read carefully (a wrong number is the worst thing a counting lesson can show).
     const O = (t) => objectsFromText(t);
     check('*** objects: a clear count of one shared thing ***', O('Four red apples in a row.')?.count === 4 && O('Four red apples in a row.')?.object === 'apple'
