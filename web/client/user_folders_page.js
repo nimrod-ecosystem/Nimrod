@@ -122,6 +122,9 @@ export const KIND_WORDS = Object.freeze({
   // row 2.204 (2026-11-03): symbol_packs.js. The sets are folders, so what it finds is counted as folders.
   symbols: Object.freeze({ title: 'Symbols', what: 'symbol sets', noun: ['file', 'files'],
     none: 'No symbol sets in it yet: one folder per set. An AAC board offers each one under “Symbols”.' }),
+  // row 2.807 (2026-12-25): recipes_kept.js.
+  recipes: Object.freeze({ title: 'Recipes', what: 'your own recipes', noun: ['recipe', 'recipes'],
+    none: 'No recipes in it yet. The recipe book saves yours here.' }),
   fonts: Object.freeze({ title: 'Fonts', what: 'fonts',
     none: 'No font files in it yet (.woff2, .woff, .ttf or .otf).' }),
   luts: Object.freeze({ title: 'Color looks (color filter files, called look-up tables or LUTs)', what: 'color looks',
@@ -192,12 +195,13 @@ export async function scanFolder(kind, dir) {
       }, []) };
     }
     // own board clips (2026-10-09): Board sounds is counted the same way (its README is not a sound).
-    if (kind === 'recordings' || kind === 'data' || kind === 'boardSounds' || kind === 'lessons') {
+    if (kind === 'recordings' || kind === 'data' || kind === 'boardSounds' || kind === 'lessons' || kind === 'recipes') {
       let count = 0;
       let exported = false;
       for await (const [name] of dir.entries()) {
         if (name.startsWith('.') || name === 'README.txt') continue;
         if (kind === 'lessons' && !/\.json$/i.test(name)) continue;   // only what the panel reads (row 2.111)
+        if (kind === 'recipes' && !/\.(txt|md)$/i.test(name)) continue;
         if (name === 'nimrod-export.json') exported = true;
         count += 1;
       }
@@ -485,6 +489,7 @@ export const SAVE_WORDS = Object.freeze({
   boardSounds: 'The sounds of your own AAC board cards are kept in',     // own board clips (2026-10-09)
   lessons: 'Save your own lesson files (.json) in',                       // row 2.111 (2026-10-21)
   symbols: 'Put symbol sets (one folder each) in',                         // row 2.204 (2026-11-03)
+  recipes: 'Your own recipes (one .txt file each) are kept in',            // row 2.807 (2026-12-25)
 });
 // What "Connect it for ..." connects it for: the panels that read a media source of that kind. Artwork (2026-10-07):
 // connected, every picture chooser can browse it (a subfolder at a time) and the Photos panel can show it.
