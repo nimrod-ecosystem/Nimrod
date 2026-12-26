@@ -83,6 +83,16 @@ const PLAYLIST = [
 ];
 // which provider slot is currently shown
 const curProv = (host) => host.querySelector('.d-slot:not([hidden])')?.dataset.prov ?? null;
+// (2026-12-26) Bring a kind of turn up: end the turn that is on, then wait for the next to SHOW before ending another. A
+// turn can take longer to show than a fixed moment (GitHub's slower machines), and ending a second one while the first
+// was on its way left every check after it one turn behind. 2 s covers the same kind being drawn again, where nothing
+// changes; a kind that never comes still fails its check.
+async function bringUp(host, timers, prov, tries = 8) {
+  for (let i = 0; i < tries && curProv(host) !== prov; i += 1) {
+    const was = curProv(host); timers.fireDue();
+    for (const t0 = Date.now(); curProv(host) === was && Date.now() - t0 < 2000;) await new Promise((r) => setTimeout(r, 40));
+  }
+}
 const isPlaceholder = (host) => !!host.querySelector('.d-slot:not([hidden]) .d-ph');
 
 async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preState = null }){
@@ -292,7 +302,7 @@ async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preSt
         preState: { lineupPresetId: 'L1' } });
       await sleep(80);
       // Bring the YouTube turn up (the first draw may have been either).
-      for (let i = 0; i < 8 && curProv(host4) !== 'youtube'; i += 1) { T4.fireDue(); await sleep(20); }
+      await bringUp(host4, T4, 'youtube');
       check('(setup) a YouTube turn is on', curProv(host4) === 'youtube', curProv(host4));
       const loads = stub4.loaded.length;
       stub4.fireEnded();
@@ -320,7 +330,7 @@ async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preSt
           nestMakeEvents: (key, opts, pid) => createEvents({ url: profiles.eventsURL(pid, key), user: USER }) },
         preState: { lineupPresetId: 'L1' } });
       await sleep(80);
-      for (let i = 0; i < 8 && curProv(host5) !== 'dashboard'; i += 1) { T5.fireDue(); await sleep(30); }
+      await bringUp(host5, T5, 'dashboard');
       await sleep(150);
       const dslot = () => host5.querySelector('.d-slot[data-prov="dashboard"]');
       const nestEl = () => dslot()?.querySelector('[data-nest]');
@@ -385,7 +395,7 @@ async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preSt
         d.bus.subscribe('segment/done', (p) => heard.trace.push(`done:${p?.provider}:${p?.reason}`));
         d.bus.subscribe(PANEL_TITLE_TOPIC, (m) => heard.trace.push(`show:${m?.title}`));
         // Bring the Songs turn up (the first draw may have been either), then let the Music panel load and the list arrive.
-        await until(() => { if (curProv(h) === 'songs') return true; timers.fireDue(); return false; });
+        await bringUp(h, timers, 'songs');
         await sleep(1300);
         if (favs.length) await until(() => heard.shuffle > 0 && heard.now && (heard.now.playing || heard.now.reason));
         return { d, h, timers, stubS, said, heard };
