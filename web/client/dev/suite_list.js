@@ -360,6 +360,7 @@ export const SUITES = [
   // row 2.223 (2026-11-06): Did you know, the cards over that index; Facts, Quotes and Words are it with one row set.
   'didyouknow',
   'night_sky',
+  'my_place',   // (row 2.814) one location for the whole site
   // row 2.344 (2026-11-28): Ask the ball, and the response tree's first version with saved answers at every place (row 2.345).
   'fridge_magnets',
   'ask_ball',
