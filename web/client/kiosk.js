@@ -7585,7 +7585,7 @@ export async function mountKiosk(root, {
     if (over?.backTo) items = [{ key: BAR_BACK_KEY, label: `\u25C2 ${over.backTo}` }, ...items];
     // The menu, one press away in every game, not behind "More" (Mike: "there is no settings menu", with it there).
     if (items.length) items = [...items, { key: BAR_SETTINGS_KEY, label: '\u2699 Settings' }];
-    return items.length ? { id: rec.id, name: over?.name || panelName(rec), items } : null;
+    return items.length ? { id: rec.id, name: over?.name || panelName(rec), items, over: rec.instance?.impl?.barOver === true } : null;
   }
   const BAR_BACK_KEY = 'shell-back', BAR_SETTINGS_KEY = 'shell-settings';     // the shell's own among a game's: never handed to the game
   const barPanelImpl = (id) => {

@@ -312,7 +312,7 @@ try {
     check('...Save is still pressable there (a setting changed from the ⚙ menu waits for it)', !bland.find((i) => i.act === 'save').disabled);
     check('...and the gear says Settings there (the bar already has Edit), Edit on the editing page',
       homeShellLabel('settings', { land: true }) === '⚙ Settings' && homeShellLabel('settings', { land: true, menuOpen: true }) === '⚙ Close settings'
-      && homeShellLabel('settings', {}) === '⚙ Edit');
+      && homeShellLabel('settings', {}) === '⚙ Settings');
     const mland = homeMenuModel({ land: true }).filter((i) => i.kind === 'item');
     const medit = homeMenuModel({}).filter((i) => i.kind === 'item');
     check('*** the ⚙ menu’s first row is the same button: Edit… on the dashboard, back to the dashboard on the editing page ***',
@@ -358,8 +358,8 @@ try {
     check('Modules reports whether the picker is open', homeBarItems({ pickerOpen: true })[1].expanded === true);
     check('*** Edit view and Full screen are NOT extra buttons on the editing page: they are the bar’s own ⚙ and ⛶, in words ***',
       !b0.some((i) => ['view', 'full', 'edit', 'fs', 'settings'].includes(i.act))
-      && homeShellLabel('settings', { menuOpen: false }) === '⚙ Edit'
-      && homeShellLabel('settings', { menuOpen: true }) === '⚙ Done editing'
+      && homeShellLabel('settings', { menuOpen: false }) === '⚙ Settings'
+      && homeShellLabel('settings', { menuOpen: true }) === '⚙ Close settings'
       && homeShellLabel('fs', { full: false }) === '⛶ Full screen'
       && homeShellLabel('fs', { full: true }) === '⛶ Leave full screen'
       && homeShellLabel('next', {}) === null);

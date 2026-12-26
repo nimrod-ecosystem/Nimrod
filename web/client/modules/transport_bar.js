@@ -164,9 +164,11 @@ registerModule(
     //     spawning on top of the other". A bar over a game covers the cards; one that tucks takes the game's buttons away.
     //   AGAINST: a row of the screen the game does not get back. It is the row the game's own buttons were taking, and
     //     with the rest folded it is one or two lines on a phone, where the whole bar was four.
+    //   A game that is one large picture may say `barOver`: then the bar lies over it, and the game keeps its words clear (row 2.786).
     let gameBar = (() => { try { return ctx.shell?.gameBar?.() || null; } catch { return null; } })();
     let gameEl = null;
     let moreOpen = false;
+    let roomWatch = null;      // the height of a bar that lies over the game's picture
     let shownFor = null;       // whose buttons this bar last said can be seen on it
     const gameOn = () => !!(gameBar && gameBar.items && gameBar.items.length);
     const offs = [];
@@ -227,6 +229,11 @@ registerModule(
       if (dock) {
         dock.classList.toggle('v-game', gameOn() && !tucked);
         dock.classList.toggle('v-game-away', gameOn() && tucked);
+        const over = gameOn() && !tucked && !!gameBar.over;       // over the picture, for a game that asks (row 2.786)
+        dock.classList.toggle('v-game-over', over);
+        roomWatch?.disconnect(); roomWatch = null;
+        const view = dock.parentElement, tell = () => view?.style.setProperty('--game-bar-room', `${dock.offsetHeight}px`);
+        if (over) { tell(); if (typeof ResizeObserver === 'function') { roomWatch = new ResizeObserver(tell); roomWatch.observe(dock); } } else view?.style.removeProperty('--game-bar-room');
       }
       const id = root && gameOn() && !tucked ? gameBar.id : null;
       if (id === shownFor) return;

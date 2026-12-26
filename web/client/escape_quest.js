@@ -13,7 +13,8 @@
 //     items:   { id: { label, say } }                                               carried
 //     puzzles: { id: { kind, inputs: [{ id, label, faces }], ..., clue?, then: effects } }
 //     (`clue` is the note, or notes, that give it away: nobody is asked to guess, and the test holds a room to that)
-//     notes:   { id: { title, text } }                                              what has been noticed, kept
+//     notes:   { id: { title, text, used: [cond] } }   what has been noticed, kept; checked off when `used` is true (without it: when each
+//              puzzle it is the `clue` of is solved)
 //     goals:   [{ id, until: cond, after?: [cond], at?: ['<view>'], hints: [text, clearer, the answer] }]
 //   }
 //   rule     { if?: [cond], with?: '<item>', turn?: '<puzzle>.<input>', ask?: true, ...effects }     the FIRST that fits is used
@@ -200,6 +201,7 @@ export function questProblems(room) {
     for (const c of list(p.clue)) if (!has(room.notes, c)) say(`puzzle ${k}: there is no note ${c}`);
     for (const i of p.inputs) if (!things.some((t) => list(t.taps).some((r) => r.turn === `${k}.${i.id}`))) say(`puzzle ${k}: nothing turns ${i.id}`);
   }
+  for (const [k, n] of Object.entries(room.notes || {})) for (const c of list(n.used)) cond(c, `note ${k}`);
   for (const g of list(room.goals)) { cond(g.until, `goal ${g.id}`); for (const c of list(g.after)) cond(c, `goal ${g.id}`); if (list(g.hints).length < 2) say(`goal ${g.id} has too few hints`); }
   if (!list(room.goals).length) say('it has no goals, so no hints');
   if (!flags.has('out')) say('nothing ends it (no effect sets "out")');
@@ -316,7 +318,13 @@ export function hint(room, go) {
   go.hints[g.id] = n;
   return { say: inWords(room, go, g.hints[n - 1]), level: n, of: g.hints.length };
 }
-export const notesOf = (room, go) => go.notes.map((id) => ({ id, title: inWords(room, go, room.notes[id].title), text: inWords(room, go, room.notes[id].text) }));
+/** Nothing more to do with this clue? */
+function usedUp(room, go, id) {
+  if (room.notes[id].used) return allTrue(go, room.notes[id].used);
+  const of = Object.entries(room.puzzles || {}).filter(([, p]) => list(p.clue).includes(id));
+  return of.length > 0 && of.every(([k]) => go.solved.includes(k));
+}
+export const notesOf = (room, go) => go.notes.map((id) => ({ id, used: usedUp(room, go, id), title: inWords(room, go, room.notes[id].title), text: inWords(room, go, room.notes[id].text) }));
 
 /**
  * Play a room through by itself: is it possible, and is every clue there BEFORE the puzzle that needs it? A puzzle is only

@@ -62,14 +62,14 @@ const room = {
   },
   notes: {
     sheet: { title: 'The sheet on the stand', text: '"{tune}", the first eight notes, as dots, higher and lower. They are {sheet}.' },
-    box: { title: 'The music box', text: 'Eight pegs on a board. A peg further up is a higher note. Turning the handle plays them from left to right.' },
+    box: { title: 'The music box', text: 'Eight pegs on a board. A peg further up is a higher note. Turning the handle plays them from left to right.', used: ['solved:box'] },
     ringers: { title: 'The painting of the ringers', text: 'Four people in a row, each with a bell and a colored coat. From left to right: {bells.1}, {bells.2}, {bells.3}, {bells.4}.' },
     bird: { title: "The bird's song", text: 'Four notes. A lamp is lit over a letter for each one: {piano.1}, {piano.2}, {piano.3}, {piano.4}.' },
     record: { title: 'The record', text: 'Behind the music the needle knocks: {door.1}, then {door.2}, then {door.3}.' },
   },
   puzzles: {
     box: { kind: 'dials', among: TUNES.map((t) => t.teeth), off: 1, clue: 'sheet', inputs: Array.from({ length: NOTES }, (_, i) => ({ id: `n${i + 1}`, label: `Peg ${i + 1}`, faces: LETTERS })),
-      then: { say: 'That is it! The music box plays the tune right through, and at the last note a drawer slides out of its side of the table.', set: ['drawer_open'], play: 'tune' } },
+      then: { say: 'That is it! The music box plays the tune right through, and at the last note a drawer slides out under it.', set: ['drawer_open'], play: 'tune' } },
     bells: { kind: 'order', take: 4, clue: 'ringers', next: 'The bell rings, and its ribbon stays down.', again: 'The ribbons all go back up.',
       inputs: BELLS.map(([c]) => ({ id: c, label: `The ${c} bell`, word: c })),
       then: { say: 'The last bell rings on and on, and under the bells the cupboard comes open.', set: ['nook_open'] } },
@@ -88,13 +88,13 @@ const room = {
     ...Array.from({ length: NOTES }, (_, i) => ({ id: `peg${i + 1}`, label: `Peg ${i + 1}`, short: `${i + 1}`, tag: 'below', in: ['box'], when: ['!drawer_open'], node: `mbox.p${i}`, taps: [{ turn: `box.n${i + 1}`, play: `peg${i}` }] })),
     { id: 'crank', label: 'The handle', in: ['box'], node: 'mbox.crank', taps: [{ if: ['drawer_open'], play: 'tune', say: '"{tune}", every note in its place.' }, { play: 'tune', note: 'box', say: 'The bar goes along the pegs, and each one plays. One of them is wrong.' }] },
     { id: 'to_drawer', label: 'The drawer', tag: 'below', in: ['box'], node: 'mbox.drawer', taps: [{ if: ['!drawer_open'], say: 'The front of a small drawer, with no handle. It does not move.' }, { go: 'drawer', say: 'The drawer is lined with red cloth.' }] },
-    { id: 'ivory', label: 'A white piano key', in: ['drawer'], when: ['!had:ivory'], node: 'mbox.ivory', taps: [{ give: ['ivory'], say: 'You take the piano key. It has the letter A on it.' }] },
+    { id: 'ivory', label: 'A white piano key', in: ['drawer'], when: ['drawer_open', '!had:ivory'], node: 'mbox.ivory', taps: [{ give: ['ivory'], say: 'You take the piano key. It has the letter A on it.' }] },
     { id: 'lining', label: 'The drawer', in: ['drawer'], node: 'mbox.drawer', taps: [{ say: 'Red cloth, and a smell of old wood.' }] },
     // south
     { id: 'to_bells', label: 'Five bells', in: ['south'], node: 'rack', taps: [{ go: 'bells', say: 'Five bells with ribbons: red, blue, green, yellow and white.' }] },
     ...BELLS.map(([c]) => ({ id: `bell_${c}`, label: `The ${c} bell`, short: c, tag: 'below', in: ['bells'], taps: [{ if: ['nook_open'], play: `bell_${c}`, say: 'It rings, clear and long.' }, { turn: `bells.${c}`, play: `bell_${c}` }] })),
     { id: 'to_nook', label: 'The cupboard', in: ['south', 'bells'], node: 'nook', taps: [{ if: ['nook_open'], go: 'nook', say: 'The cupboard under the bells is open.' }, { say: 'It is shut fast. A wire runs up from it to the bells.' }] },
-    { id: 'winder', label: 'A little winding key', in: ['nook'], when: ['!had:winder'], node: 'nook.winder', taps: [{ give: ['winder'], say: 'You take the little winding key.' }] },
+    { id: 'winder', label: 'A little winding key', in: ['nook'], when: ['nook_open', '!had:winder'], node: 'nook.winder', taps: [{ give: ['winder'], say: 'You take the little winding key.' }] },
     { id: 'shelf', label: 'The shelf', in: ['nook'], node: 'nook', taps: [{ if: ['had:winder'], say: 'There is nothing else in it.' }, { say: 'A shelf, and something small and bright on it.' }] },
     { id: 'to_cage', label: 'A bird in a cage', in: ['south'], node: 'cage', taps: [{ go: 'cage', say: 'A yellow bird made of metal. In front of it is a row of letters, each with a little lamp.' }] },
     { id: 'bird', label: 'The bird', in: ['cage'], node: 'cage', taps: [

@@ -18,7 +18,7 @@
 //     somebody still pressing does not miss the door.
 //   * THE LIGHT IS ONLY A PICTURE, as it would be on a table: the puzzle knows where each statue stands and nothing else.
 import { registerModule } from '../module.js';
-import { SYSTEM_TOPICS } from '../actions.js';
+import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
 import { chooseModeOf } from '../settings_fields.js';
 import { createGameTones } from '../game_tones.js';
 import { autostartFields, startOrWait, createPlayWatch, START_VOICE, START_LINES,
@@ -56,7 +56,7 @@ const SETTINGS = [
   { key: 'room', label: 'Which room', kind: 'choice', default: DEFAULTS.room, level: 'essential',
     options: [...[...FULL_ROOMS, ...ROOMS].map((r) => ({ value: r.id, label: r.title })), { value: MINE, label: 'One I made, in the Escape room maker' }] },
   { key: 'names', label: 'Names on the things you can press', kind: 'choice', default: DEFAULTS.names, level: 'standard',
-    options: [{ value: 'pointed', label: 'When you point at one' }, { value: 'always', label: 'All the time' }] },
+    options: [{ value: 'pointed', label: 'A dot on each, and its name when you point at it' }, { value: 'always', label: 'All the time' }, { value: 'hidden', label: 'Only when you point at one, with no dots (harder)' }] },
   { key: 'easyUse', label: 'Using what you carry', default: DEFAULTS.easyUse, level: 'standard',
     onLabel: 'Pressing the right place uses it', offLabel: 'Pick it first, then press the place' },
   ...autostartFields({ on: false }),
@@ -118,6 +118,9 @@ const CSS = `
 .er-cell{min-height:0;container-type:size;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
 .er-three{width:100%;height:100%;min-height:0;cursor:default}
 .er[data-full="1"] .er-floor{display:none}
+.er[data-full="1"]{padding:0;gap:0;grid-template-rows:minmax(0,1fr)}
+.er .ep-foot > .er-bar{max-width:min(60em,100%);padding:.35em .9em;border-radius:12px;background:var(--surface,Canvas);opacity:.95}
+.er .ep-foot .er-say{min-height:0}
 .er-floor{position:relative;width:min(100cqw, 166.6cqh);aspect-ratio:5 / 3}
 .er-floor > svg{position:absolute;inset:0;width:100%;height:100%}
 .er-wall{fill:color-mix(in srgb, var(--text-strong, currentColor) 30%, var(--surface, Canvas))}
@@ -130,7 +133,6 @@ const CSS = `
 .er-hole{fill:var(--surface, Canvas);stroke:var(--text-strong, currentColor);stroke-width:1}
 .er-door{fill:var(--text-soft, currentColor);stroke:var(--surface, Canvas);stroke-width:.8}
 .er-key{fill:none;stroke:var(--accent);stroke-width:1.8}
-.er > .er-gear{position:absolute;top:.4rem;right:.4rem;z-index:5;min-width:48px;min-height:48px;padding:0;font-size:1.4rem;border-width:2px}
 .er-st{position:absolute;width:14%;aspect-ratio:1;translate:-50% -50%;padding:0;border:0;border-radius:50%;background:none;color:inherit;
   cursor:pointer;touch-action:manipulation}
 .er-st svg{display:block;width:100%;height:100%;overflow:visible}
@@ -168,6 +170,7 @@ registerModule(
     let phase = 'waiting';                       // waiting (for Start) | on | paused | resting
     let hidden = false, dead = false, armed = false, line = '', passes = 0, turns = 0, hinted = false;
     let ringAt = 0, pressAt = 0, openedAt = 0, timer = null;
+    let carried = false, told = '';                // the bar is showing the buttons, so the room does not; what it was last told
     let own = null, note = '';                     // the row of rooms the person made; why another room was opened
     let three = null, opening = 0, happened = [];  // the full room being played, if that is what this is
     let root = null, cell = null, floor = null, say = null, startEl = null, walk = null, tones = null;
@@ -277,6 +280,8 @@ registerModule(
           tone: (hz, ms, type) => { if (cfg.sounds && phase === 'on' && !hidden) { tones.setActive(true); tones.tone(hz, ms, { type, level: 0.6 }); } },
           options: () => ({ easy: cfg.easyUse, names: cfg.names, still: still() }), settled: () => relight(),
           keep: (g) => state?.set?.({ kept: { ...state.get?.()?.kept, [slotOf(id)]: g } }) });
+        three.foot.prepend(root.querySelector('.er-bar'));      // what happened is said over the picture, by what you carry
+        three.carry(carried);
         walk?.destroy();
         walk = createControlWalk(host, { selector: 'button', follow: false });
         relight();
@@ -284,6 +289,8 @@ registerModule(
       after();
     }
     function closeFull() {
+      const bar = root.querySelector('.er-bar');
+      if (bar.parentNode !== root) cell.after(bar);
       three?.destroy(); three = null;
       cell.querySelector('.er-three')?.remove();
       walk?.destroy(); walk = null;
@@ -324,7 +331,6 @@ registerModule(
     const statueAt = (e) => e.target.closest?.('[data-st],[data-q]') || null;
     function onClick(e) {
       const b = statueAt(e);
-      if (e.target.closest?.('[data-er-settings]')) { openSettings(); return; }
       if (b?.dataset.q) {
         const typing = root.contains(mount.ownerDocument.activeElement);
         act(() => { if (walk?.current()) walk.light(b); pressFull(b.dataset.q); });
@@ -333,12 +339,6 @@ registerModule(
       } else if (b) act(() => { if (walk.current()) walk.light(b); turn(b.dataset.st, 1); });
       // A tap that missed the statues: the one press of somebody stepping through; for anybody else it only starts, wakes or goes on.
       else if (stepping() || phase !== 'on' || over()) press();
-    }
-    function openSettings() {
-      let opened = false;
-      pause();
-      try { bus.publish(SYSTEM_TOPICS.settings, { from: GAME, claim() { opened = true; } }); } catch (err) { console.error(`${GAME}: settings`, err); }
-      if (!opened) say.textContent = 'There is no settings menu on this page.';
     }
     function onFocus(e) {
       const b = statueAt(e);
@@ -373,7 +373,18 @@ registerModule(
       floor.dataset.puzzle = p.id;
       floor.setAttribute('aria-label', p.title);
     }
+    // THE BUTTONS ARE ON THE BAR AT THE BOTTOM OF THE SCREEN while the room is all there is to see (shell_verbs.js SHELL_GAME_BAR_*), as in
+    // Word Hands; Settings is there too, so the room has no settings button of its own. For somebody stepping through things they
+    // stay in the room: the ring goes round one place, not two.
+    const barNow = () => (dead || !three || phase === 'waiting' || stepping() ? null : phase === 'paused' ? [{ key: 'go-on', label: 'Go on' }] : three.buttons());
+    function tellBar() {
+      const is = JSON.stringify(barNow());
+      if (is === told) return;
+      told = is;
+      try { bus.publish(SHELL_GAME_BAR_CHANGED, { id: ctx.instanceId || null }); } catch (err) { console.error(`${GAME}: bar`, err); }
+    }
     function draw() {
+      tellBar();
       root.dataset.full = full() ? '1' : '0';
       startEl.hidden = phase !== 'waiting';
       root.dataset.on = phase === 'on' && !over() ? '1' : '0';
@@ -424,7 +435,6 @@ registerModule(
         const doc = mount.ownerDocument;
         ensureStartStyle(doc); ensureStyle(doc);
         mount.innerHTML = `<div class="er gs-host" tabindex="0" aria-label="${TITLE}"><div class="er-cell"><div class="er-floor" role="group"></div></div>`
-          + '<button type="button" class="n-btn is-game er-gear" data-er-settings aria-label="Settings" title="Settings">⚙</button>'
           + `<div class="er-bar"><p class="er-say" role="status" aria-live="polite"></p></div><div data-start-host>${startOverlayHtml({ note: false })}</div></div>`;
         [root, cell, floor, say, startEl] = ['.er', '.er-cell', '.er-floor', '.er-say', '[data-start-host]'].map((s) => mount.querySelector(s));
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,
@@ -444,6 +454,10 @@ registerModule(
           start: () => { phase = 'resting'; draw(); },
           wait: () => { plays.pause(); draw(); } });   // a game waiting for Start tells the shell it is not playing
       },
+      barButtons: barNow,
+      barOver: true,                             // the picture goes on under the bar; --game-bar-room keeps the words clear of it
+      barPress: (key) => { if (key === 'go-on') resume(); else act(() => pressFull(key)); },
+      barCarries(on) { carried = !!on; three?.carry(carried); },
       onHide() { hidden = true; if (phase === 'on') { phase = 'paused'; plays.pause(); } after(); },
       onShow() { hidden = false; after(); },
       destroy() {

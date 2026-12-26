@@ -225,7 +225,7 @@ export function homeStatusText({ target = null, dirty = false, docCurrent = null
 /**
  * The bar's first group, in Design's order. Every button is always there; one that cannot act now is
  * DISABLED (dimmed), never left out. Save is the primary button while there is something to save.
- * Edit / Done editing and Full screen are NOT here: they are the bar's own ⚙ and ⛶ (`homeShellLabel`).
+ * Settings / Close settings and Full screen are NOT here: they are the bar's own ⚙ and ⛶ (`homeShellLabel`).
  */
 // *** "SWITCH MODULE", ON THE REAL BAR (Mike, 2026-10-02: "modules on a dashboard should be as hot swappable
 // as possible"). *** On your Home, the bar's Panel ▸ already chooses a panel; Switch module swaps THAT one
@@ -286,12 +286,11 @@ export function homeBarItems({ title = '', target = null, dirty = false, busy = 
   ];
 }
 
-/** Words for the bar's own gear and full-screen buttons on Home: the gear IS Edit (edit view is the
- *  menu open), and ⛶ IS Full screen. Null = leave that button as it is. On the dashboard filling the window
- *  (`land`) the bar already has Edit, so the gear says what it opens there: the settings. */
-export function homeShellLabel(act, { menuOpen = false, full = false, land = false } = {}) {
-  if (act === 'settings' && land) return menuOpen ? '⚙ Close settings' : '⚙ Settings';
-  if (act === 'settings') return menuOpen ? '⚙ Done editing' : '⚙ Edit';
+/** Words for the bar's own gear and full-screen buttons on Home: the gear says what it opens, the
+ *  settings (Mike, 2026-12-25: it had the settings icon "but it says edit ... It should just be universal"), and ⛶ IS Full
+ *  screen. Null = leave that button as it is. */
+export function homeShellLabel(act, { menuOpen = false, full = false } = {}) {
+  if (act === 'settings') return menuOpen ? '⚙ Close settings' : '⚙ Settings';
   if (act === 'fs') return full ? '⛶ Leave full screen' : '⛶ Full screen';
   return null;
 }

@@ -157,7 +157,7 @@ try {
     let m = start(); const p = () => m.impl.__probe(), q = (s) => el.querySelector(s), press = (a) => { const b = q(`[data-act="${a}"]`); if (!b) throw new Error(`no button ${a}`); if (b.disabled) throw new Error(`${a} cannot be pressed`); b.click(); };
     const choose = (f, v) => { const x = q(`.em-form [data-f="${f}"]`); if (!x) throw new Error(`nothing called ${f}`); x.value = v; x.dispatchEvent(new Event(x.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
     check('it opens on a small room that works, and keeps nothing for being opened', p().checked.ok && p().d.pieces.length >= 4 && J(mine) === '{}');
-    check('it is drawn in 3D here', await until(() => p().scene?.ready()) && q('.em-wait').hidden);
+    check('it is drawn in 3D here', await until(() => p().scene?.ready(), 20000) && q('.em-wait').hidden);
     check('each wall has three places to press', el.querySelectorAll('.em-spot').length === 3 && [...el.querySelectorAll('.em-spot')].every((b) => b.getBoundingClientRect().width >= 48 && b.textContent));
     press('tab:rooms'); press('blank');
     check('an empty room is a way out, and can be tried', p().d.pieces.length === 1 && p().checked.ok && J(mine) === '{}');

@@ -151,7 +151,7 @@ try {
     q('[data-q="way:right"]').click();
     check('Look right turns to the next wall', three.game().view === 'east' && !!q('[data-q="thing:to_bench"]'));
     q('[data-q="thing:to_bench"]').click(); q('[data-q="thing:letter"]').click();
-    check('a clue goes into the notebook', /Notebook \(1\)/.test(q('.ep-tools').textContent) && /tall clock/.test(line()), line());
+    check('a clue goes into the notebook', /Notebook \(1 new\)/.test(q('.ep-tools').textContent) && /tall clock/.test(line()), line());
     q('[data-q="notes"]').click();
     check('the notebook opens over the room, and its buttons are the only ones then', !q('.ep-book').hidden && /keep for ever/.test(q('.ep-book').textContent) && q('.ep-spots').inert);
     q('[data-q="fresh"]').click();
@@ -183,7 +183,7 @@ try {
       }
       return g().view === view;
     };
-    const plan = [['bench', 'letter'], ['south', 'to_clocks'], ['bench', 'box'], ['lock', '*lock'], ['lock', 'taper'], ['west', 'fire', 'taper'], ['board', 'lantern', 'lit_taper'], ['board', '*mirrors'], ['board', 'weight'], ['board', 'lens'],
+    const plan = [['bench', 'letter'], ['south', 'to_clocks'], ['bench', 'box'], ['lock', '*lock'], ['inbox', 'taper'], ['west', 'fire', 'taper'], ['board', 'lantern', 'lit_taper'], ['board', '*mirrors'], ['board', 'weight'], ['board', 'lens'],
       ['west', 'to_boats'], ['east', 'to_shelf'], ['shelf', '*books'], ['shelf', 'wheel'], ['case', 'pin', 'wheel'], ['case', 'wire', 'weight'], ['west', 'to_photo'], ['photo', 'photo_close', 'lens'], ['face', '*hour'], ['north', 'door']];
     let failedAt = '';
     for (const [view, what, item] of plan) {
@@ -203,6 +203,59 @@ try {
     tick(OPEN_HOLD_MS); bus.publish(`${GAME}/select`, {});
     check('a press starts a new game', !p().three.over() && g().presses === 0);
     m.destroy();
+
+    section('*** what you are told to take can be seen where you press it ***');
+    {
+      // Mike, 2026-12-25: "there was no way to look inside to see the candle and take it out". It had a button, and the box hid it.
+      const { createScene3d } = await import('../scene3d.js'), missing = []; let seen = 0;
+      for (const { f, pack } of packs) for (const t of pack.room.things) for (const tap of t.taps) {
+        if (!tap.give || tap.with) continue;
+        const g = startQuest(pack.room, seeded(3));
+        for (const c of [...(t.when || []), ...(tap.if || [])]) if (c[0] !== '!') { const [k, id] = c.split(':'); if (id) g[{ had: 'had', has: 'items', solved: 'solved', note: 'notes' }[k]].push(id); else g.flags.push(k); }
+        g.view = [t.in].flat()[0];
+        const c = Object.assign(document.createElement('canvas'), { width: 600, height: 340 }); c.style.cssText = 'width:600px;height:340px;display:block'; document.body.append(c);
+        const sc = createScene3d(c, { root: pack.scene(g), room: pack.size, light: pack.lights(g) });
+        if (!sc) { c.remove(); continue; }
+        sc.camera(pack.room.views[g.view]);
+        for (const [k, v] of Object.entries(pack.pose(g))) { const { jump, ...w } = v; Object.assign(sc.node(k), w); }
+        const shot = () => { sc.render(); const k = Object.assign(document.createElement('canvas'), { width: 600, height: 340 }), x = k.getContext('2d'); x.drawImage(c, 0, 0, 600, 340); return x.getImageData(0, 0, 600, 340).data; };
+        const n = sc.node(typeof t.node === 'string' ? t.node : t.id), a = shot(); n.show = false; const b = shot();
+        let px = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) px += 1;
+        seen += 1; if (px < 150) missing.push(`${f.id}: ${t.id} ${px}`);          // 150 dots of 204,000 is about a fingernail on a large screen
+        sc.destroy(); c.remove();
+      }
+      check('in every room', !missing.length, `${seen} looked at. ${missing.join(', ')}`);
+    }
+
+    section('a person with a mouse, and the bar at the bottom');
+    {
+      const { createPlay3d } = await import('../escape_play3d.js'), pack = packs.find((x) => x.f.id === 'clockmaker').pack, d = document.createElement('div');
+      d.style.cssText = 'width:900px;height:500px'; document.body.append(d);
+      const x = createPlay3d({ mount: d, pack, rand: seeded(4), options: () => ({ still: true }) }), q = (s) => d.querySelector(s), tap = (id) => q(`[data-q="thing:${id}"]`)?.click?.() ?? x.press(`thing:${id}`);
+      const big = q('.ep-stage').getBoundingClientRect(), all = d.getBoundingClientRect();
+      check('the picture fills the panel', big.width === all.width && big.height === all.height, `${big.width} ${big.height}`);
+      x.press('way:right'); x.press('thing:to_bench'); x.press('thing:letter');
+      check('*** reading the letter puts it in the notebook, and it says so ***', x.game().notes.includes('letter') && /in your notebook/.test(x.line()) && /1 new/.test(q('.ep-tools').textContent), x.line());
+      x.press('way:back'); x.press('thing:box');
+      const g = x.game(); g.notes.push('clocks');
+      g.deal.lock.answer.forEach((want, i) => { for (let k = 0; k < 5 && !g.solved.includes('lock') && g.state.lock[i] !== want; k++) x.press(`thing:dial${i + 1}`); });
+      const take = q('[data-q="thing:taper"]');
+      check('*** the box opens, you are looking into it, and the candle has its name on it ***', g.view === 'inbox' && take?.dataset.take === '1' && getComputedStyle(take.firstChild).opacity === '1', g.view);
+      const r = take.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      check('a click in the middle of the candle is a click on the candle', top === take || r.top > innerHeight, top?.className);
+      x.press('thing:taper');
+      check('it is carried now', g.items.includes('taper') && /wax taper/.test(q('.ep-bag').textContent));
+      x.press('notes');
+      check('*** a clue that has done its work is checked off, and one that has not is not ***', [...d.querySelectorAll('.ep-book [data-used="1"]')].some((e) => /four little clocks/.test(e.textContent)) && [...d.querySelectorAll('.ep-book [data-used="0"]')].some((e) => /letter/.test(e.textContent)));
+      check('the bar has the way out of the notebook', x.buttons().map((b) => b.key).join() === 'close');
+      x.press('close'); x.press('way:back');
+      check('*** the bar has the ways to look, the notebook and the hint ***', x.buttons().some((b) => b.key.startsWith('way:')) && ['notes', 'hint'].every((k) => x.buttons().some((b) => b.key === k)), J(x.buttons()));
+      x.carry(true); check('while the bar shows them the room does not', getComputedStyle(q('.ep-tools')).display === 'none'); x.carry(false); check('and they are back when it does not', getComputedStyle(q('.ep-tools')).display !== 'none');
+      while (g.view !== 'west') x.press(g.view === 'bench' ? 'way:back' : 'way:right');
+      x.press('item:taper'); x.press('thing:candles');
+      check('a candle on the fireplace lights it too', g.items.join() === 'lit_taper', g.items.join());
+      x.destroy(); d.remove();
+    }
 
     section('a box with one wrong note');
     {
