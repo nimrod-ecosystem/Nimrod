@@ -335,6 +335,8 @@ export const SUITES = [
   'home_profile',
   // 2026-10-02: Home on a phone (375 and 320 wide; untouched at 1280 and 1920).
   'home_phone',
+  // 2026-12-26: the hold-to-talk button (row 2.806).
+  'hold_to_talk',
   // 2026-10-13: Home's load (nothing but Home is painted on the way to it; the slow line; the line when it cannot start;
   // signed out still handed to /modules) and the site's sidebar beside the dashboard filling the window.
   'home_load',

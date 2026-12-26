@@ -133,7 +133,7 @@ try {
       item('set:holdToTalk').run?.(); await sleep(50);
       const b = box.querySelector('.hold-talk button');
       check('*** turned on in the menu: the button is there, and nothing listens yet ***', !!b && SR.made.length === 0, J(item('set:holdToTalk')));
-      check('...and the row for its side', !!item('set:holdToTalkSide'));
+      check('...and the row for its side', await until(() => item('set:holdToTalkSide')));   // it is drawn once the first row is saved
       k.menu.close?.();
       const r = b.getBoundingClientRect(), o = box.getBoundingClientRect();
       check('it is on the phone-sized screen and big enough for a thumb', r.width >= 44 && r.right <= o.right && r.bottom <= o.bottom && r.top >= o.top, J(r));
