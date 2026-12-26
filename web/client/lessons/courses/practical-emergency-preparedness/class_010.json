@@ -651,14 +651,15 @@
   {
    "say": {
     "who": "A",
-    "text": "Last topic: medicine that needs to stay cold. Insulin and some liquid antibiotics are examples. Keep a cooler and ice or frozen gel packs ready, and follow the label."
+    "text": "Last topic: medicine that needs to stay cold, like insulin and some liquid antibiotics. Keep a cooler and ice or gel packs ready, and follow the label. But don't let the medicine touch the ice or freeze. Insulin that has frozen must not be used."
    },
    "show": {
     "kind": "list",
-    "text": "Insulin, some liquid antibiotics | Cooler | Ice or frozen gel packs | Follow the label"
+    "text": "Insulin, some liquid antibiotics | Cooler, with ice or gel packs | Don't let it freeze | Follow the label"
    },
    "cite": [
-    "s5"
+    "s5",
+    "s19"
    ],
    "move": "light-in-turn"
   },

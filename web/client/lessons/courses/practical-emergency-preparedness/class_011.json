@@ -693,8 +693,8 @@
     "text": "Put an ID tag on the bag. If lifting is hard, the Red Cross says a container with wheels may help."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Easy to reach"
+    "kind": "list",
+    "text": "ID tag on the bag | Wheels if lifting is hard"
    },
    "cite": [
     "s11"

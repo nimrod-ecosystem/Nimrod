@@ -862,11 +862,25 @@
   {
    "say": {
     "who": "A",
-    "text": "One more thing to save on the device: a message for 911. Put in the home address, the phone number, and these words: \"I speak with a device. Please ask me yes or no questions.\" Practice it, but don't call 911 to practice."
+    "text": "Save two messages for 911. One gives your home address. The other says, \"I am not at home.\" Both say, \"I speak with a device. Please ask me yes or no questions.\" Add buttons for fire, medical, and police."
    },
    "show": {
     "kind": "list",
-    "text": "Save a 911 message: home address | Phone number | \"I speak with a device. Please ask me yes or no questions.\" | Play it when 911 answers, if it's safe to make a sound"
+    "text": "Two 911 messages: at home, with the address | \"I am not at home\" | \"I speak with a device. Please ask me yes or no questions.\" | Buttons: fire, medical, police"
+   },
+   "cite": [
+    "s35"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "When 911 answers, play the right one, if it's safe to make a sound. Practice it, but don't call 911 to practice."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Play it when 911 answers, if it's safe to make a sound | Practice without calling 911"
    },
    "cite": [
     "s35"

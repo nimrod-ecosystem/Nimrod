@@ -397,6 +397,18 @@
   {
    "say": {
     "who": "B",
+    "text": "What if you can't stand, or can't reach around them? Tell the call-taker, and shout for someone who can. And ask a first-aid instructor now what you could do from a wheelchair."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Can't stand, or can't reach around them? | Tell the call-taker, and shout | Ask an instructor now"
+   },
+   "cite": [],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
     "text": "Some people need chest thrusts instead of abdominal thrusts. The Red Cross says to give chest thrusts if the person is pregnant, or is too large for you to wrap your arms around. The five back blows stay the same."
    },
    "show": {
@@ -536,7 +548,7 @@
   {
    "say": {
     "who": "B",
-    "text": "What if you're choking, and you're alone? Call 911 first, and leave the line open, even if you can't speak. Don't wait for help to start. Make a fist just above your navel. Cover it with your other hand, and pull in and up, hard and fast."
+    "text": "What if you're choking, and you're alone? Call 911 first, and leave the line open, even if you can't speak. Don't wait for anyone to arrive. Make a fist just above your navel. Cover it with your other hand, and pull in and up, hard and fast."
    },
    "show": {
     "kind": "list",
@@ -564,11 +576,11 @@
   {
    "say": {
     "who": "B",
-    "text": "If you use a wheelchair, or can't use both hands, these ways may not work for you. We found no official advice made for that. So ask a first-aid instructor or your therapist now what you could do. And plan how you would call for help without speaking."
+    "text": "If you can't use your hands well, press your upper belly on something firm. From a wheelchair, these ways may be harder. Still call 911 first, leave the line open, and try what you can. Ask a first-aid instructor now what could work for you."
    },
    "show": {
     "kind": "list",
-    "text": "Use a wheelchair, or one hand? Ask now what could work for you | Plan how you'd call without speaking"
+    "text": "Hands don't work well? Press your belly on something firm | In a wheelchair: call 911 first, and try what you can | Ask an instructor now"
    },
    "cite": [
     "s1"

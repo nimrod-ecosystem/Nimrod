@@ -349,11 +349,11 @@
   {
    "say": {
     "who": "A",
-    "text": "When the smoke alarm sounds, go at once. Don't stop to pack. If you need your helper, yell. If you can't yell, use a loud bell or a call button you keep in reach. If they don't come quickly, call 911, and say you can't get out alone."
+    "text": "When the smoke alarm sounds, go at once. Don't stop to pack. If you can't get out alone, call 911 right away, and say so. Yell for your helper too, or use a loud bell or call button you keep in reach."
    },
    "show": {
     "kind": "list",
-    "text": "Alarm? Go at once | Need your helper? Yell, or ring a bell | No one comes quickly? Call 911"
+    "text": "Alarm? Go at once | Can't get out alone? Call 911 right away | Yell, or ring for your helper"
    },
    "cite": [
     "s6"
@@ -493,7 +493,7 @@
   {
    "say": {
     "who": "A",
-    "text": "To make that call possible, sleep near a phone. Keep a working flashlight in the sleeping area. If the person cannot speak, the helper outside can give the room and window. Write both on your map."
+    "text": "To be able to call 911 from bed, sleep near a phone. Keep a working flashlight in the sleeping area. If the person cannot speak, the helper outside can give the room and window. Write both on your map."
    },
    "show": {
     "kind": "list",
@@ -583,6 +583,18 @@
     ],
     "why": "Carries can injure the person being moved, so the method is worked out with trained people in advance."
    }
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "If a fire comes before you have a plan, call 911 right away. Say who can't get down the stairs, and which room they're in."
+   },
+   "show": {
+    "kind": "list",
+    "text": "No plan yet, and a fire? | Call 911 right away | Say who, and which room"
+   },
+   "cite": [],
+   "move": "light-in-turn"
   },
   {
    "say": {

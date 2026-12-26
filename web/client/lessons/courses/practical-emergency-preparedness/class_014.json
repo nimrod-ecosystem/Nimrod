@@ -238,11 +238,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Piece three: texting may work when calls do not. In a crisis many people use phones at once. The FCC says texts often go through when a call will not."
+    "text": "Piece three is for family messages, not for 911. For 911, call if you can. For family, texting may work when calls do not. In a crisis many people use phones at once. The FCC says texts often go through when a call will not."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Text first, talk second"
+    "kind": "list",
+    "text": "Family: text first | 911: call if you can"
    },
    "cite": [
     "s4",
@@ -269,7 +269,7 @@
   {
    "say": {
     "who": "A",
-    "text": "If a call fails, wait 10 seconds before you redial, because redialing too fast adds to the jam. You can also try email, or a landline if you have one. Ask your phone provider whether your landline works in a power cut."
+    "text": "If a call to family fails, wait 10 seconds before you redial, because redialing too fast adds to the jam. You can also try email, or a landline if you have one. Ask your phone provider whether your landline works in a power cut."
    },
    "show": {
     "kind": "list",

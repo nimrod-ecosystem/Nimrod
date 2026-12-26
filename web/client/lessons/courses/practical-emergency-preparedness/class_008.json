@@ -471,11 +471,11 @@
   {
    "say": {
     "who": "A",
-    "text": "And when a smoke alarm sounds with three loud beeps in a row, that means smoke or fire. Get out, call 911 and stay out."
+    "text": "And when a smoke alarm sounds with three loud beeps in a row, that means smoke or fire. Get out, call 911, and stay out. If you can't get out, call 911 right away, and say where you are."
    },
    "show": {
-    "kind": "quote",
-    "text": "Get out, call 911, and stay out."
+    "kind": "list",
+    "text": "Get out, call 911, and stay out | Can't get out? Call 911 right away"
    },
    "cite": [
     "s2"
@@ -645,11 +645,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Then count everyone, and call 911 from the fresh air. Say if anyone feels sick, or is still inside. Stay out until responders say it's safe. Don't go back in for people, pets, or things."
+    "text": "Then call 911 right away, from the fresh air. Count everyone while you talk. Say if anyone feels sick, or is still inside. Stay out until responders say it's safe. Don't go back in for people, pets, or things."
    },
    "show": {
     "kind": "list",
-    "text": "1. Move to fresh air\n2. Count everyone\n3. Call 911 from there\n4. Stay out until responders say so\n5. Don't go back in"
+    "text": "1. Move to fresh air\n2. Call 911 from there\n3. Count everyone\n4. Stay out until responders say so\n5. Don't go back in"
    },
    "cite": [
     "s3",
@@ -695,11 +695,11 @@
   {
    "say": {
     "who": "A",
-    "text": "And if you're the one who can't get out? Call 911 first, and say so, and where you are. If you can't speak, leave the line open. Then open a window or outside door, if you can, and stay close. That may not be enough. So call first."
+    "text": "And if you're the one who can't get out? Call 911 first. Say so, and where you are. Can't speak? Text 911 where it's offered, or call and leave the line open. Then open a window or outside door, if you can, and stay close. That may not be enough."
    },
    "show": {
     "kind": "list",
-    "text": "You can't get out? | Call 911 first, and say so | Can't speak? Leave the line open | Then a window or outside door, if you can reach one"
+    "text": "You can't get out? | Call 911 first, and say so | Can't speak? Text where it's offered, or leave the line open | Then a window or outside door, if you can reach one"
    },
    "cite": [
     "s3",
@@ -748,13 +748,13 @@
    "move": "fade",
    "ask": {
     "q": "A CO alarm sounds in the night. What should you do first?",
-    "right": "Move everyone to fresh air, outside or by an open window or door, then call 911",
+    "right": "Get everyone outside to fresh air, then call 911. If you can't get out, call 911 right away.",
     "wrong": [
      "Look for the furnace and try to find the cause",
      "Press reset and go back to sleep",
      "Wait to see if it sounds a second time"
     ],
-    "why": "NFPA and the CDC both say to get to fresh air straight away and call for help from there. Do not stay inside to investigate."
+    "why": "Get outside first, and call from there. An open window is only for someone who can't get out. Don't stay inside to look for the cause."
    }
   },
   {
@@ -800,6 +800,18 @@
     "s2"
    ],
    "move": "slide-in-left"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Many respond to the smoke alarm only. So don't assume yours responds to the carbon monoxide alarm too. Ask the maker, and test it with both."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Smoke alarm and carbon monoxide alarm: does yours respond to both? | Ask the maker | Test it with both"
+   },
+   "cite": [],
+   "move": "light-in-turn"
   },
   {
    "say": {

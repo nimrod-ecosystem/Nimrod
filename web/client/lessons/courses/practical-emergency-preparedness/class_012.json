@@ -551,6 +551,18 @@
   },
   {
    "say": {
+    "who": "A",
+    "text": "If the person doesn't speak, look for less movement, less response, or anything not normal for them. If they're cold, and not themselves, call 911."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Doesn't speak? Look for: | Less movement, less response | Not themselves, and cold? Call 911"
+   },
+   "cite": [],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
     "who": "B",
     "text": "While you wait, gently move them somewhere warm, if you can. Take off wet clothes. Warm the chest, neck, and head first, with dry blankets. No alcohol. No drinks if they can't wake up, or can't swallow safely. If they don't seem to be breathing, tell 911, and start CPR."
    },

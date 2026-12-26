@@ -896,11 +896,11 @@
   {
    "say": {
     "who": "A",
-    "text": "If a carbon monoxide alarm sounds, or people get headaches, or feel dizzy or sick, get everyone outside to fresh air. Then call 911. Can't get out? Call right away."
+    "text": "If a carbon monoxide alarm sounds, or people feel dizzy, sick, or have headaches, get outside to fresh air. Then call 911, and say if anyone is still inside. Stay out until responders say it's safe. Can't get out? Call right away."
    },
    "show": {
     "kind": "list",
-    "text": "Alarm, headache, dizzy, or sick? Get everyone outside, then call 911 | Can't get out? Call right away"
+    "text": "Alarm, headache, dizzy, or sick? Outside, then call 911 | Stay out until it's safe | Can't get out? Call right away"
    },
    "cite": [
     "s21",

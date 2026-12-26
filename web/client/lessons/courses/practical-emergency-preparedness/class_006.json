@@ -294,7 +294,7 @@
   {
    "say": {
     "who": "A",
-    "text": "After rolling, you stay, and keep watching their breathing. If breathing stops or turns to gasping, tell the call-taker, roll them onto their back, and start CPR right away. The call-taker will guide you."
+    "text": "After rolling, you stay, and keep watching their breathing. If breathing stops or turns to gasping, tell the call-taker, roll them onto their back, and start CPR right away. If you can't roll them, or can't do CPR, tell the call-taker, and shout for someone who can."
    },
    "show": {
     "kind": "list",
