@@ -126,16 +126,18 @@ class PushesWhatItCheckedTest(unittest.TestCase):
         self.g('commit', '-q', '-m', word, *more)
         return self.g('rev-parse', 'HEAD')
 
-    def ship(self, meanwhile=lambda: None):
+    def ship(self, meanwhile=lambda: None, argv=(), names='checked with this computer\'s private list', github=None):
         real = subprocess.run
 
         def run(args, *a, **k):                           # the names check needs the real repo; it is not what is tested here
-            return subprocess.CompletedProcess(args, 0, '', '') if 'test_no_family_names.py' in ' '.join(map(str, args)) else real(args, *a, **k)
+            return subprocess.CompletedProcess(args, 0, names, '') if 'test_no_family_names.py' in ' '.join(map(str, args)) else real(args, *a, **k)
         out = io.StringIO()
         with mock.patch.object(S, 'ROOT', self.root), mock.patch.object(S.subprocess, 'run', run), \
              mock.patch.object(S, 'built_twice', lambda f: []), mock.patch.object(S, 'run_python_tests', lambda f: meanwhile() or []), \
+             mock.patch.object(S, 'ask_github', github or self.fail), mock.patch.object(S.time, 'sleep', lambda s: None), \
+             mock.patch.object(S, 'ASK_FOR', S.ASK_EVERY * 4), \
              contextlib.redirect_stdout(out):
-            code = S.main([])
+            code = S.main(list(argv))
         return code, self.g('rev-parse', 'main', at='far'), out.getvalue()
 
     def test_a_commit_made_during_the_checks_is_not_pushed(self):
@@ -158,6 +160,53 @@ class PushesWhatItCheckedTest(unittest.TestCase):
         self.assertEqual((code, far), (0, checked))
         self.assertNotIn('newer', said)
         self.assertNotIn('the tests also saw', said)
+
+    # --- --on-github: GitHub is played by a function, and the place pushed to is the same scratch folder -----------------------------
+    def on_github(self, answer, **k):
+        """`answer(sha, asks)`: what GitHub says about this commit's run at that asking; None for no answer."""
+        checked, asks, branches = self.commit('two'), [], []
+
+        def github(path):
+            if not path.startswith('actions/runs?'):
+                return None
+            asks.append(path)
+            branches.append(self.g('branch', '--list', 'check/*', at='far'))
+            run = answer(checked, len(asks))
+            return run and {'workflow_runs': [{'id': 1, 'path': '.github/workflows/web.yml', 'head_branch': f'check/{checked[:12]}',
+                                               'head_sha': checked, 'html_url': 'the-run', **run}]}
+        code, far, said = self.ship(argv=['--on-github'], github=github, **k)
+        self.assertEqual(self.g('branch', '--list', 'check/*', at='far'), '', 'the side branch is taken away')
+        return code, far == checked, said, asks, branches
+
+    def test_github_says_yes_and_only_then_is_it_on_main(self):
+        code, on_main, said, asks, branches = self.on_github(
+            lambda sha, n: {'status': 'completed', 'conclusion': 'success'} if n > 2 else {'status': 'in_progress', 'conclusion': None})
+        self.assertEqual((code, on_main, len(asks)), (0, True, 3), said)
+        self.assertIn('check/', branches[0])
+
+    def test_anything_but_a_yes_stays_off_main(self):
+        for name, answer in {
+            'failed': lambda sha, n: {'status': 'completed', 'conclusion': 'failure'},
+            'cancelled': lambda sha, n: {'status': 'completed', 'conclusion': 'cancelled'},
+            'never answers': lambda sha, n: None,
+            'never finishes': lambda sha, n: {'status': 'in_progress', 'conclusion': None},
+            'another commit': lambda sha, n: {'status': 'completed', 'conclusion': 'success', 'head_sha': 'f' * 40},
+            'another workflow': lambda sha, n: {'status': 'completed', 'conclusion': 'success', 'path': '.github/workflows/names.yml'},
+            'another branch': lambda sha, n: {'status': 'completed', 'conclusion': 'success', 'head_branch': 'main'},
+        }.items():
+            with self.subTest(name):
+                self.setUp()
+                code, on_main, said, _, _ = self.on_github(answer)
+                self.assertEqual((code, on_main), (1, False), said)
+
+    def test_without_the_private_list_nothing_leaves_this_computer(self):
+        code, on_main, said, asks, _ = self.on_github(lambda sha, n: {'status': 'completed', 'conclusion': 'success'}, names='the hashed list')
+        self.assertEqual((code, on_main, asks), (1, False, []), said)
+        self.assertIn('NIMROD_BLOCKED_NAMES', said)
+
+    def test_a_change_that_fails_here_is_not_made_public(self):
+        code, on_main, said, asks, _ = self.on_github(lambda sha, n: {'status': 'completed', 'conclusion': 'success'}, meanwhile=lambda: ['a test'])
+        self.assertEqual((code, on_main, asks), (1, False, []), said)
 
 
 if __name__ == '__main__':
