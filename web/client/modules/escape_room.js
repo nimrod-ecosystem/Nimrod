@@ -2,6 +2,9 @@
 //
 // The puzzles are data (../puzzle.js, ../escape_rooms.js); this draws one and passes presses to it. The first room is the
 // four statues: turn each until its light hits the ball in the middle, and a little door in the wall opens.
+// A FULL ROOM (escape_rooms.js FULL_ROOMS) is played by ../escape_play3d.js inside this panel: a place in 3D, many puzzles that
+// lead into each other, things to carry, a notebook, hints. This file keeps what both kinds share: Start, pausing, the ring,
+// sounds, settings, and keeping your place (state `kept`, one game a room).
 //   * CLICK OR TAP A STATUE and it turns. That is the whole game for most people, and nothing moves by itself (Mike,
 //     2026-12-25: scanning stays off unless it is on in the person's own settings).
 //   * WHEN THEIR SETTINGS SAY STEP THROUGH (`ctx.chooseMode`, "How you choose things"), one press is enough: a ring moves
@@ -20,7 +23,7 @@ import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VO
   ensureStartStyle, startOverlayHtml } from '../game_start.js';
 import { createControlWalk } from '../control_walk.js';
 import { startPuzzle, turnBy, facing, isRight, rightCount, inputOf } from '../puzzle.js';
-import { ROOMS, roomById } from '../escape_rooms.js';
+import { ROOMS, roomById, FULL_ROOMS, fullRoom } from '../escape_rooms.js';
 
 export const GAME = 'escape_room';
 export const TITLE = 'Escape room';
@@ -36,7 +39,9 @@ export const OPEN_HOLD_MS = 1500;    // long enough that a run of presses ends b
 export const DEFAULTS = Object.freeze({
   autostart: false,
   autostartAlone: 'same',
-  room: ROOMS[0].id,
+  room: FULL_ROOMS[0].id,   // a whole room is what "escape room" means to most people; the statues are one puzzle
+  easyUse: false,     // off: working out what goes where is part of it. On is fewer presses
+  names: 'pointed',   // finding what can be pressed is part of it too; 'always' is for somebody who cannot point
   light: 'auto',      // only with step through on: one switch can play it; 'hand' is for somebody with two buttons
   lightMs: 3000,      // 3 s on each: time to look along its light and decide. Four statues are 12 s round
   stay: false,        // off: a real statue on a knob does not lock. On is kinder to somebody who presses once too often
@@ -46,22 +51,28 @@ export const DEFAULTS = Object.freeze({
 });
 const SETTINGS = [
   { key: 'room', label: 'Which room', kind: 'choice', default: DEFAULTS.room, level: 'essential',
-    options: ROOMS.map((r) => ({ value: r.id, label: r.title })) },
+    options: [...FULL_ROOMS, ...ROOMS].map((r) => ({ value: r.id, label: r.title })) },
+  { key: 'names', label: 'Names on the things you can press', kind: 'choice', default: DEFAULTS.names, level: 'standard',
+    options: [{ value: 'pointed', label: 'When you point at one' }, { value: 'always', label: 'All the time' }] },
+  { key: 'easyUse', label: 'Using what you carry', default: DEFAULTS.easyUse, level: 'standard',
+    onLabel: 'Pressing the right place uses it', offLabel: 'Pick it first, then press the place' },
   ...autostartFields({ on: false }),
   { key: 'light', label: 'How the ring moves, when you step through things', kind: 'choice', default: DEFAULTS.light, level: 'standard',
     options: [{ value: 'auto', label: 'By itself. A press turns the ringed one' },
       { value: 'hand', label: 'With next and previous, for two buttons' }] },
   { key: 'lightMs', label: 'The ring stays on each one for', kind: 'number', default: DEFAULTS.lightMs, min: 1000, max: 10000,
     step: 500, displayScale: 1000, unit: 'seconds', unitOne: 'second', level: 'standard', note: 'Longer is easier. Nothing is lost by waiting.' },
-  { key: 'stay', label: 'When one is right', default: DEFAULTS.stay, level: 'standard',
+  { key: 'stay', label: 'The four statues: when one is right', default: DEFAULTS.stay, level: 'standard',
     onLabel: 'It stays there, and the ring skips it', offLabel: 'It can still be turned, like a real one' },
-  { key: 'hint', label: 'Hint', default: DEFAULTS.hint, level: 'standard',
+  { key: 'hint', label: 'The four statues: a hint', default: DEFAULTS.hint, level: 'standard',
     onLabel: 'After a while with nothing new', offLabel: 'No hints' },
   { key: 'idleMs', label: 'Rests by itself when nobody has pressed for', kind: 'number', default: DEFAULTS.idleMs, min: 15000,
     max: 600000, step: 15000, displayScale: 1000, unit: 'seconds', level: 'advanced' },
   { key: 'sounds', label: 'Sounds', default: DEFAULTS.sounds, level: 'standard', onLabel: 'On', offLabel: 'Off' },
 ];
-const TONES = { move: [147, 110, 'triangle'], right: [523, 260, 'sine'], solved: [784, 700, 'sine'] };
+const TONES = { move: [147, 110, 'triangle'], right: [523, 260, 'sine'], solved: [784, 700, 'sine'], out: [1047, 1100, 'sine'], open: [392, 420, 'triangle'],
+  take: [659, 180, 'sine'], use: [494, 220, 'sine'], again: [175, 260, 'triangle'], no: [165, 140, 'sine'], note: [880, 120, 'sine'], go: [220, 70, 'sine'], look: [262, 60, 'sine'] };
+const LOUDEST = ['out', 'solved', 'right', 'open', 'take', 'use', 'again', 'no', 'note', 'move', 'go', 'look'];   // several things at once make one sound
 
 // ---- the picture: a stone floor from above, 200 by 120 ----------------------------------------------------------------
 const FLOOR = Object.freeze({ left: 10, top: 18, right: 190, bottom: 114 });
@@ -102,6 +113,8 @@ const CSS = `
 .er:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:-3px}
 .er > [data-start-host]{display:contents}
 .er-cell{min-height:0;container-type:size;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.er-three{width:100%;height:100%;min-height:0;cursor:default}
+.er[data-full="1"] .er-floor{display:none}
 .er-floor{position:relative;width:min(100cqw, 166.6cqh);aspect-ratio:5 / 3}
 .er-floor > svg{position:absolute;inset:0;width:100%;height:100%}
 .er-wall{fill:color-mix(in srgb, var(--text-strong, currentColor) 30%, var(--surface, Canvas))}
@@ -136,8 +149,8 @@ function ensureStyle(doc) {
 
 registerModule(
   { type: GAME, title: TITLE, core: 'new', routesSound: true,
-    description: 'Puzzle rooms to look at and work out. In the first, four statues each hold a light: turn them until a little '
-      + 'door opens. Click or tap a statue to turn it. There is no timer, and nothing can be lost.',
+    description: 'Rooms to look around and get out of. Find things, open things, and work out how one leads to the next. There are hints, '
+      + 'a notebook that remembers the clues, and no timer. Your place is kept.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },
   (ctx) => {
     const { mount, bus, state } = ctx;
@@ -152,16 +165,19 @@ registerModule(
     let phase = 'waiting';                       // waiting (for Start) | on | paused | resting
     let hidden = false, dead = false, armed = false, line = '', passes = 0, turns = 0, hinted = false;
     let ringAt = 0, pressAt = 0, openedAt = 0, timer = null;
-    let root = null, floor = null, say = null, startEl = null, walk = null, tones = null;
+    let three = null, opening = 0, happened = [];  // the full room being played, if that is what this is
+    let root = null, cell = null, floor = null, say = null, startEl = null, walk = null, tones = null;
     const puzzle = () => room.puzzles[at];
     /** Is stepping through things on, in this person's own settings? Read each time, so a change counts at once. */
     const stepping = () => {
       try { return chooseModeOf(typeof ctx.chooseMode === 'function' ? ctx.chooseMode() : ctx.chooseMode) === 'step'; } catch { return false; }
     };
-    const lightFirst = () => walk.light(walk.stops()[0]);
+    const full = () => !!fullRoom(cfg.room);
+    const over = () => (full() ? !!three?.over() : go.solved);
+    const lightFirst = () => walk?.light((three && three.first()) || walk.stops()[0]);
 
     // ---- time: one timer, for the ring's next move or the rest, whichever comes first --------------------------------
-    const ringMoves = () => stepping() && cfg.light === 'auto' && !go.solved;
+    const ringMoves = () => stepping() && cfg.light === 'auto' && !over() && (!full() || !!three);
     function schedule() {
       if (timer != null) { clearT(timer); timer = null; }
       if (dead || hidden || phase !== 'on') return;
@@ -174,6 +190,7 @@ registerModule(
       after();
     }
     function moveRing(d) {
+      if (!walk) return;
       const stops = walk.stops(), was = stops.indexOf(walk.current());
       const to = stops.indexOf(d > 0 ? walk.next() : walk.prev());
       ringAt = now();
@@ -182,7 +199,7 @@ registerModule(
     }
     /** True once, when enough has been tried with nothing gained. */
     function hintDue() {
-      if (!cfg.hint || hinted || !puzzle().hint || (passes < HINT_PASSES && turns < HINT_TURNS)) return false;
+      if (full() || !cfg.hint || hinted || !puzzle().hint || (passes < HINT_PASSES && turns < HINT_TURNS)) return false;
       hinted = true;
       return true;
     }
@@ -191,7 +208,7 @@ registerModule(
     function fresh() { go = startPuzzle(puzzle(), rand); line = puzzle().story; passes = 0; turns = 0; hinted = false; }
     /** The next puzzle of the room, or the first one again. */
     function nextGo() { at = (at + 1) % room.puzzles.length; fresh(); draw(); if (stepping()) lightFirst(); else walk.clear(); ringAt = now(); }
-    /** A press that starts or wakes it does only that. True when it did. */
+    /** A press that starts or wakes it does only that. True when it did. A full room is never dimmed, so waking it is no press lost. */
     function woke() {
       const was = phase;
       phase = 'on'; pressAt = now();
@@ -199,8 +216,8 @@ registerModule(
       plays.active();
       if (was === 'on') return false;
       ringAt = now();
-      if (stepping() && !walk.current()) lightFirst();
-      return true;
+      if (stepping() && !walk?.current()) lightFirst();
+      return !(full() && was === 'resting');
     }
     function turn(id, d) {
       if (go.solved) { if (now() - openedAt >= OPEN_HOLD_MS) nextGo(); return; }
@@ -219,6 +236,40 @@ registerModule(
       }
       sound(['solved', 'right', 'move'].find((e) => events.includes(e)));
     }
+    /** A press in a full room. */
+    function pressFull(q, d = 1) {
+      if (!three || (three.over() && now() - openedAt < OPEN_HOLD_MS)) return;
+      const was = three.over();
+      happened = [];
+      three.press(q, d);
+      ringAt = now();
+      if (!was && three.over()) openedAt = now();
+      sound(LOUDEST.find((e) => happened.includes(e)));
+    }
+    async function openFull() {
+      const mine = ++opening, { id, load } = fullRoom(cfg.room);
+      closeFull();
+      try {
+        const [{ createPlay3d }, { default: pack }] = await Promise.all([import('../escape_play3d.js'), load()]);
+        if (dead || mine !== opening) return;
+        const host = Object.assign(mount.ownerDocument.createElement('div'), { className: 'er-three' });
+        cell.append(host);
+        three = createPlay3d({ mount: host, pack, rand, saved: state?.get?.()?.kept?.[id] || null, heard: (e) => happened.push(e),
+          options: () => ({ easy: cfg.easyUse, names: cfg.names, still: still() }), settled: () => relight(),
+          keep: (g) => state?.set?.({ kept: { ...state.get?.()?.kept, [id]: g } }) });
+        walk?.destroy();
+        walk = createControlWalk(host, { selector: 'button', follow: false });
+        relight();
+      } catch (err) { console.error(`${GAME}: ${id}`, err); line = 'This room could not be opened just now. Another one can be picked in Settings.'; }
+      after();
+    }
+    function closeFull() {
+      three?.destroy(); three = null;
+      cell.querySelector('.er-three')?.remove();
+      walk?.destroy(); walk = null;
+    }
+    /** The ring's button may have gone with the view it was in: light the first one here. */
+    function relight() { if (three && walk && phase === 'on' && stepping() && !three.over() && !walk.current()) { lightFirst(); ringAt = now(); } }
     function sound(ev) {
       if (!ev || !cfg.sounds) return;
       tones.setActive(true);
@@ -229,25 +280,39 @@ registerModule(
       tones.setActive(phase === 'on' && !hidden && !!cfg.sounds);
       draw();
       // `stay`: the ring does not wait on a statue that no longer turns.
-      if (phase === 'on' && !go.solved && walk.current() && !walk.stops().includes(walk.current())) { walk.next(); ringAt = now(); }
+      if (!full() && phase === 'on' && !go.solved && walk.current() && !walk.stops().includes(walk.current())) { walk.next(); ringAt = now(); }
       schedule();
     }
 
     const act = (fn) => { if (dead) return; if (!woke()) fn(); after(); };
     // A switch's press. With nothing ringed (no stepping yet) the first one only shows the ring.
-    const press = (d = 1) => act(() => { const b = walk.current(); if (b || go.solved) turn(b?.dataset.st, d); else lightFirst(); });
-    const step = (d) => act(() => { if (!go.solved) moveRing(d); });
+    const press = (d = 1) => act(() => {
+      const b = walk?.current();
+      if (!b && !over()) lightFirst(); else if (full()) pressFull(b?.dataset.q || 'again', d); else turn(b?.dataset.st, d);
+    });
+    const step = (d) => act(() => { if (!over()) moveRing(d); });
+    /** Back: out of a close look, or a pause. */
+    function goBack() {
+      if (phase === 'paused') { resume(); return; }
+      if (phase === 'on' && three && !three.over()) { happened = []; if (three.back()) { sound('go'); pressAt = ringAt = now(); after(); return; } }
+      pause();
+    }
     function pause() { if (dead || phase === 'waiting' || phase === 'paused') return; phase = 'paused'; plays.pause(); after(); }
     function resume() { if (!dead && phase !== 'on') { woke(); after(); } }
 
     // ---- input ------------------------------------------------------------------------------------------------------
-    const statueAt = (e) => e.target.closest?.('[data-st]') || null;
+    const statueAt = (e) => e.target.closest?.('[data-st],[data-q]') || null;
     function onClick(e) {
       const b = statueAt(e);
       if (e.target.closest?.('[data-er-settings]')) { openSettings(); return; }
-      if (b) act(() => { if (walk.current()) walk.light(b); turn(b.dataset.st, 1); });
+      if (b?.dataset.q) {
+        const typing = root.contains(mount.ownerDocument.activeElement);
+        act(() => { if (walk?.current()) walk.light(b); pressFull(b.dataset.q); });
+        // The button that had the keyboard may be gone: do not drop it at the top of the page.
+        if (typing && !root.contains(mount.ownerDocument.activeElement)) (three?.first() || root).focus({ preventScroll: true });
+      } else if (b) act(() => { if (walk.current()) walk.light(b); turn(b.dataset.st, 1); });
       // A tap that missed the statues: the one press of somebody stepping through; for anybody else it only starts, wakes or goes on.
-      else if (stepping() || phase !== 'on' || go.solved) press();
+      else if (stepping() || phase !== 'on' || over()) press();
     }
     function openSettings() {
       let opened = false;
@@ -257,18 +322,18 @@ registerModule(
     }
     function onFocus(e) {
       const b = statueAt(e);
-      if (b && phase === 'on' && !go.solved && walk.current() && walk.stops().includes(b)) { walk.light(b); ringAt = now(); schedule(); }
+      if (b && phase === 'on' && !over() && walk?.current() && walk.stops().includes(b)) { walk.light(b); ringAt = now(); schedule(); }
     }
     function onKey(e) {
       if (dead || e.repeat) return;
       const onButton = !!e.target.closest?.('button');
       const way = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-      if (way) { step(way); if (onButton) walk.current()?.focus({ preventScroll: true }); }
+      if (way) { step(way); if (onButton) walk?.current()?.focus({ preventScroll: true }); }
       else if (e.key === 'Enter' || e.key === ' ') {
         e.stopPropagation();                     // not also the screen's select or Pause / Play
         if (onButton) return;                    // a focused button's own click does it
         press();
-      } else if (e.key === 'Escape' && (phase === 'on' || phase === 'resting')) pause();
+      } else if (e.key === 'Escape' && (phase === 'on' || phase === 'resting')) goBack();
       else return;
       e.preventDefault(); e.stopPropagation();
     }
@@ -289,13 +354,20 @@ registerModule(
       floor.setAttribute('aria-label', p.title);
     }
     function draw() {
+      root.dataset.full = full() ? '1' : '0';
+      startEl.hidden = phase !== 'waiting';
+      root.dataset.on = phase === 'on' && !over() ? '1' : '0';
+      if (full()) {
+        root.dataset.dim = phase === 'paused' ? '1' : '0'; root.dataset.open = over() ? '1' : '0';
+        const words = { waiting: START_LINES.still, paused: 'Paused. Press to go on.' }[phase] || (three ? three.line() : line || 'Opening the room.');
+        if (say.textContent !== words) say.textContent = words;
+        return;
+      }
       const p = puzzle();
       if (floor.dataset.puzzle !== p.id) build();
-      root.dataset.on = phase === 'on' && !go.solved ? '1' : '0';
       root.dataset.dim = phase === 'resting' || phase === 'paused' ? '1' : '0';
       root.dataset.open = go.solved ? '1' : '0';
       root.dataset.still = still() ? '1' : '0';
-      startEl.hidden = phase !== 'waiting';
       const lights = p.inputs.map((i) => lightFrom(p, go, i));
       floor.querySelector('[data-beams]').innerHTML = lights.map((l) => `<line class="er-beam" data-hits="${l.hits}" `
         + `x1="${l.x1.toFixed(1)}" y1="${l.y1.toFixed(1)}" x2="${l.x2.toFixed(1)}" y2="${l.y2.toFixed(1)}"/>`).join('');
@@ -317,28 +389,33 @@ registerModule(
       for (const k of ['lightMs', 'idleMs']) next[k] = Math.max(1000, Number(next[k]) || DEFAULTS[k]);
       const other = !room || next.room !== cfg.room;
       cfg = next;
-      if (other) { room = roomById(cfg.room); at = 0; fresh(); }
+      if (other) {
+        at = 0;
+        if (full()) { room = { id: cfg.room, title: fullRoom(cfg.room).title, puzzles: [] }; go = null; line = ''; openFull(); } else {
+          opening += 1; closeFull(); room = roomById(cfg.room); fresh();
+          walk = createControlWalk(floor, { selector: '[data-st]', follow: false });
+        }
+      } else three?.bars();
     }
 
     return {
-      __probe: () => ({ phase, go, room, puzzle: puzzle(), cfg: { ...cfg }, line, ring: walk?.current()?.dataset.st || null, timed: timer != null }),
+      __probe: () => ({ phase, go, room, puzzle: full() ? null : puzzle(), cfg: { ...cfg }, line, ring: walk?.current()?.dataset.st || walk?.current()?.dataset.q || null, three, timed: timer != null }),
       init() {
         const doc = mount.ownerDocument;
         ensureStartStyle(doc); ensureStyle(doc);
         mount.innerHTML = `<div class="er gs-host" tabindex="0" aria-label="${TITLE}"><div class="er-cell"><div class="er-floor" role="group"></div></div>`
           + '<button type="button" class="n-btn is-game er-gear" data-er-settings aria-label="Settings" title="Settings">⚙</button>'
           + `<div class="er-bar"><p class="er-say" role="status" aria-live="polite"></p></div><div data-start-host>${startOverlayHtml({ note: false })}</div></div>`;
-        [root, floor, say, startEl] = ['.er', '.er-floor', '.er-say', '[data-start-host]'].map((s) => mount.querySelector(s));
+        [root, cell, floor, say, startEl] = ['.er', '.er-cell', '.er-floor', '.er-say', '[data-start-host]'].map((s) => mount.querySelector(s));
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext } : {}) });
         readSettings(state?.get?.());
-        walk = createControlWalk(floor, { selector: '[data-st]', follow: false });
         root.addEventListener('click', onClick);
         root.addEventListener('focusin', onFocus);
         root.addEventListener('keydown', onKey);
         state?.subscribe?.((s) => { readSettings(s); after(); });
         const on = { select: () => press(), next: () => step(1), prev: () => step(-1), left: () => press(-1), right: () => press(1),
-          back: () => (phase === 'paused' ? resume() : pause()), pause, resume };
+          back: goBack, pause, resume };
         for (const [word, fn] of Object.entries(on)) bus.subscribe(`${GAME}/${word}`, fn);
         if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) phase = 'resting';
         else plays.pause();                      // a game waiting for Start tells the shell it is not playing
@@ -349,7 +426,7 @@ registerModule(
       destroy() {
         dead = true;
         if (timer != null) { clearT(timer); timer = null; }
-        walk?.destroy(); plays.destroy(); tones?.destroy();
+        closeFull(); plays.destroy(); tones?.destroy();
         root?.removeEventListener('click', onClick);
         root?.removeEventListener('focusin', onFocus);
         root?.removeEventListener('keydown', onKey);

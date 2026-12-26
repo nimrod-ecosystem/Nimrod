@@ -214,6 +214,7 @@ export const SUITES = [
   // game jam (2026-12-25): Switchboard, switches wired to bulbs on one press.
   'switchboard',
   // row 2.786 (2026-12-25): Escape room, and the puzzle format it reads.
+  'escape_quest',
   'escape_room',
   // row 2.767 (2026-12-24): Postcard Express, from the game jam.
   'postcard_train',

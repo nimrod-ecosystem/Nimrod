@@ -35,5 +35,12 @@ export const ROOMS = Object.freeze([
   },
 ]);
 
+// THE FULL ROOMS (Mike, 2026-12-25: "a series of puzzles in a room"). Each is a file of its own, fetched when it is opened, so
+// a screen that never plays one never loads it.
+export const FULL_ROOMS = Object.freeze([
+  { id: 'clockmaker', title: "The clockmaker's study", load: () => import('./rooms3d/clockmaker.js') },
+]);
+export const fullRoom = (id) => FULL_ROOMS.find((r) => r.id === id) || null;
+
 /** The ready-made room called `id`, checked; the first one when there is no such room. */
 export const roomById = (id) => readRoom(ROOMS.find((r) => r.id === id) || ROOMS[0]);

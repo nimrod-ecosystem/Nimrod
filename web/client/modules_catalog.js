@@ -1417,10 +1417,10 @@ export const CATALOG = [
     stage: 'beta',
     group: 'practice',
     use: 'answer',
-    lead: 'Four statues, four lights, and a little door that opens when they all look the right way.',
-    needs: 'Nothing. The room and the sounds are built in.',
-    why: 'Tap a statue to turn it. If you step through things with a switch, a ring moves round and one press is enough. No timer, '
-      + 'nothing to lose, and a hint if it is wanted.',
+    lead: 'A room to look around in 3D: find things, open things, and work out how to get the door open.',
+    needs: 'Nothing. The rooms and the sounds are built in.',
+    why: 'Tap what you want to look at. If you step through things with a switch, a ring moves round and one press is enough. No timer, '
+      + 'nothing to lose, hints when they are wanted, and a notebook that keeps the clues.',
   },
   // row 2.767 (2026-12-24): from the game jam.
   {

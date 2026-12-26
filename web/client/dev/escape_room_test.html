@@ -69,7 +69,7 @@ function rig({ saved = {}, host = null, rand = () => 0, mode = 'step' } = {}) {
   const el = host || document.createElement('div');
   if (!host) { el.style.cssText = 'position:relative;width:900px;height:560px'; document.getElementById('host').append(el); }
   const bus = createBus(), time = fakeTime(), plays = [], subs = [];
-  let row = copy(saved), choose = mode;
+  let row = { room: 'four_statues', ...copy(saved) }, choose = mode;
   const state = { get: () => copy(row), set(p) { row = { ...row, ...p }; subs.forEach((f) => f(copy(row))); }, subscribe(f) { subs.push(f); return () => {}; } };
   bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
   const inst = mountModule(GAME, { mount: el, bus, state, personId: null, instanceId: `er-${++n}`, clock: { now: time.now }, setTimer: time.setTimer,

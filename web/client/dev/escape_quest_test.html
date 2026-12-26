@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>escape_quest — full escape rooms: the rules, every room played through, and the 3D panel — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .host{position:relative;width:960px;height:640px;margin-top:12px;border:1px solid #e4e0c2}
+</style>
+</head>
+<body>
+<h1>escape_quest — a room of puzzles that lead into each other</h1>
+<p>The rules (<code>escape_quest.js</code>), every ready-made full room played through by itself many times, and the panel that
+  shows one in 3D. The answers are in here: do not read on if you mean to play.</p>
+<div id="summary">running…</div>
+<div id="show" class="host"></div>
+<div id="results"></div>
+
+<script type="module">
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { questProblems, startQuest, resumeQuest, solveRoom, press, hold, look, hint, goalNow, notesOf, inWords, traceLight, thingsHere } from '../escape_quest.js';
+import { bake, box, rod, ball, ring, lathe, slab, earCut, createScene3d, fovFor, LIGHTS_MAX } from '../scene3d.js';
+import { cog, EMBLEM_NAMES } from '../props3d.js';
+import { FULL_ROOMS } from '../escape_rooms.js';
+import { GAME, OPEN_HOLD_MS, DEFAULTS } from '../modules/escape_room.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  out.append(Object.assign(document.createElement('div'), { className: ok ? 'pass' : 'fail',
+    textContent: `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}` }));
+}
+const section = (t) => out.append(Object.assign(document.createElement('h2'), { textContent: t }));
+window.addEventListener('error', (e) => check('nothing uncaught', false, e.error?.stack || e.message));
+const J = JSON.stringify, copy = (o) => structuredClone(o);
+const until = async (fn, ms = 20000) => { const t = performance.now() + ms; while (performance.now() < t) { if (fn()) return true; await new Promise((r) => setTimeout(r, 20)); } return false; };
+/** The same numbers every time, from a seed. */
+const seeded = (s) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+
+try {
+  section('shapes');
+  {
+    // A closed solid's outward volume is what it should be: a face turned inside out or left out would change it.
+    const volume = (s) => { let v = 0; for (let i = 0; i < s.p.length; i += 9) { const [a, b, c] = [0, 3, 6].map((k) => s.p.slice(i + k, i + k + 3)), n = s.n.slice(i, i + 3);
+      const x = [b[1] - a[1], b[2] - a[2], b[0] - a[0]], y = [c[1] - a[1], c[2] - a[2], c[0] - a[0]], cr = [x[0] * y[1] - x[1] * y[0], x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2]];
+      const g = [cr[0], cr[1], cr[2]], d = g[0] * n[0] + g[1] * n[1] + g[2] * n[2]; v += (Math.sign(d) * (a[0] * g[0] + a[1] * g[1] + a[2] * g[2])) / 6; } return v; };
+    const near = (a, b, by = 0.03) => Math.abs(a - b) <= Math.abs(b) * by;
+    check('a box', near(volume(box(2, 1, 3, 0)), 6), volume(box(2, 1, 3, 0)));
+    check('a box with cut edges is a little less', volume(box(2, 1, 3, 0.05)) < 6 && volume(box(2, 1, 3, 0.05)) > 5.9, volume(box(2, 1, 3, 0.05)));
+    check('a rod, a ball, a ring', near(volume(rod(1, 2, 60)), 2 * Math.PI) && near(volume(ball(1, 60)), 4 / 3 * Math.PI) && near(volume(ring(2, 0.5, 60, 30)), 2 * Math.PI ** 2 * 2 * 0.25), J([volume(rod(1, 2, 60)), volume(ball(1, 60)), volume(ring(2, 0.5, 60, 30))]));
+    const sq = [[0, 0], [4, 0], [4, 4], [0, 4]], hole = [[1, 1], [2, 1], [2, 2], [1, 2]], L = [[0, 0], [4, 0], [4, 1], [1, 1], [1, 4], [0, 4]];
+    check('a slab, one with a hole, and one with a corner cut in', near(volume(slab(sq, 1)), 16) && near(volume(slab(sq, 1, [hole])), 15) && near(volume(slab(L, 1)), 7), J([volume(slab(sq, 1)), volume(slab(sq, 1, [hole])), volume(slab(L, 1))]));
+    const w = cog(1, 1, 16, 5), full = volume(w);
+    check('a cog has its holes and all its triangles', full > 1 && full < 2.6 && earCut(sq, [hole]).length === 8, `${full} ${earCut(sq, [hole]).length}`);
+    check('a narrow panel sees as wide a piece of wall as a wide one', fovFor({ eye: [0, 0, 4], look: [0, 0, 0], fov: 50, wide: 4 }, 0.6) > 75 && fovFor({ eye: [0, 0, 4], look: [0, 0, 0], fov: 50, wide: 4 }, 1.8) === 50);
+  }
+
+  const packs = [];
+  for (const f of FULL_ROOMS) packs.push({ f, pack: (await f.load()).default });
+
+  for (const { f, pack } of packs) {
+    const { room } = pack;
+    section(`${room.title}`);
+    check('it is the room the list says', room.id === f.id && room.title === f.title);
+    const wrong = questProblems(room);
+    check('nothing is wrong with how it is written', wrong.length === 0, wrong.join(' | '));
+    const stuck = [], orders = new Set(), presses = [];
+    for (let k = 1; k <= 150; k++) { const r = solveRoom(room, seeded(k * 7919)); if (!r.out) stuck.push(`${k}: ${r.stuck}`); orders.add(J(r.go.deal)); presses.push(r.presses); }
+    check('*** 150 games: every one can be finished, each clue found before the puzzle that needs it ***', stuck.length === 0, stuck.slice(0, 5).join(', '));
+    check('the games are not all the same', orders.size > 20, String(orders.size));
+    check('there is enough in it to be a room', Object.keys(room.puzzles).length >= 3 && Math.min(...presses) > 20, J([Math.min(...presses), Math.max(...presses)]));
+    // The hints on their own, at every step of a game, say something, and leave no {token} behind.
+    const bad = new Set(), go = startQuest(room, seeded(5));
+    for (const t of [...room.things.flatMap((x) => [x.label, ...x.taps.map((r) => r.say)]), ...Object.values(room.notes).flatMap((n) => [n.title, n.text]), ...room.goals.flatMap((g) => g.hints), ...Object.values(room.items).flatMap((i) => [i.label, i.say]),
+      ...Object.values(room.puzzles).flatMap((p) => [p.then?.say, p.again, p.next]), ...Object.values(room.views).flatMap((v) => [v.label, v.say]), room.ending.say, room.story]) if (/[{}]|undefined/.test(inWords(room, go, t))) bad.add(t);
+    check('every line reads as words', bad.size === 0, [...bad].join(' | '));
+    check('a saved game comes back the same, and a damaged one does not', J(resumeQuest(room, JSON.parse(J(go)))) === J(go) && resumeQuest(room, { ...copy(go), state: {} }) === null && resumeQuest(room, { ...copy(go), view: 'x' }) === null && resumeQuest(room, null) === null && resumeQuest(room, { room: room.id }) === null);
+    // The picture: names, numbers, and lights.
+    const names = new Set(), oddities = []; let tris = 0;
+    const visit = (n) => { if (n.name) { if (names.has(n.name)) oddities.push(`two called ${n.name}`); names.add(n.name); } if (n.parts.length) { const b = bake(n.parts); tris += b.count / 3; if (b.data.some((v) => !Number.isFinite(v))) oddities.push(`${n.name}: a number is missing`); } n.kids.forEach(visit); };
+    visit(pack.scene(go));
+    for (const t of room.things) if (!t.box && !names.has(t.node || t.id)) oddities.push(`nothing in the picture for ${t.id}`);
+    for (const k of [...Object.keys(pack.pose(go)), ...Object.keys(pack.paints?.(go) || {})]) if (!names.has(k)) oddities.push(`nothing called ${k}`);
+    check('the picture has everything the rules name', oddities.length === 0, oddities.join(' | '));
+    check('it is light enough for a small computer', tris < 120000 && pack.lights(go).points.length <= LIGHTS_MAX, `${tris} triangles`);
+    out.append(`      ${Object.keys(room.puzzles).length} puzzles, ${room.things.length} things, ${Math.min(...presses)} to ${Math.max(...presses)} presses when you know it all, ${Math.round(tris / 1000)} thousand triangles\n`);
+  }
+
+  section('the rules');
+  {
+    const room = packs[0].pack.room, broken = (f) => { const r = { ...room, things: copy(room.things), puzzles: copy(room.puzzles), views: copy(room.views), goals: copy(room.goals) }; f(r); return questProblems(r); };
+    check('a room with a mistake is refused, and says which', [
+      (r) => { r.things[0].taps[0].go = 'nowhere'; }, (r) => { r.things.at(-1).in = ['moon']; }, (r) => { r.puzzles.lock.answer = [9]; }, (r) => { delete r.views.case.back; },
+      (r) => { r.things = r.things.filter((t) => t.id !== 'dial1'); }, (r) => { r.goals[0].until = 'never_set'; }, (r) => { r.things.push(copy(r.things[0])); }].every((f) => broken(f).length > 0)
+      && [null, 3, {}, []].every((r) => questProblems(r).length === 1));
+    const go = startQuest(room, seeded(3));
+    go.view = 'west'; go.items.push('taper'); go.had.push('taper');
+    check('pressing where something carried might belong offers it', press(room, go, 'fire').ask === true && !go.had.includes('lit_taper'));
+    hold(room, go, 'taper');
+    check('... the wrong place says so and nothing is lost', press(room, go, 'coat').events[0] === 'no' && go.items.includes('taper') && go.held === '');
+    hold(room, go, 'taper'); press(room, go, 'fire');
+    check('... the right place uses it', go.items.join() === 'lit_taper');
+    const e = startQuest(room, seeded(3)); e.view = 'west'; e.items.push('taper');
+    press(room, e, 'fire', { easy: true });
+    check('the easy way: one press on the right place is enough', e.items.join() === 'lit_taper');
+    const h = startQuest(room, seeded(3)); h.view = 'lock';
+    const said = [hint(room, h), hint(room, h), hint(room, h), hint(room, h)];
+    check('a hint says more each time, and the last one stays the answer', said.map((x) => x.level).join() === '1,2,3,3' && said[2].say.includes(room.puzzles.lock.inputs[0].faces[h.deal.lock.answer[0]]) && goalNow(room, h).id === 'box', J(said));
+    h.view = 'shelf';
+    const [a, b, c] = h.deal.books.answer.map((k) => `book_${room.puzzles.books.inputs[k].id}`);
+    press(room, h, a); press(room, h, b);
+    const other = h.deal.books.answer.map((k) => room.puzzles.books.inputs[k].id), decoy = room.puzzles.books.inputs.find((i) => !other.includes(i.id)).id;
+    check('an order: two right, then a wrong one starts it again', h.state.books.length === 2 && press(room, h, `book_${decoy}`).events.includes('again') && h.state.books.length === 0);
+    press(room, h, a); press(room, h, b); press(room, h, a);
+    check('... pressing one that is already out does nothing', h.state.books.length === 2);
+    check('the light turns at a mirror, both ways', J(traceLight({ size: [3, 3], from: [-1, 1, 1], to: [1, 3], mirrors: [[1, 1]] }, [1]).path.at(-1)) === '[1,3]' && J(traceLight({ size: [3, 3], from: [-1, 1, 1], to: [1, 3], mirrors: [[1, 1]] }, [0]).path.at(-1)) === '[1,-1]');
+    look(room, h, 'back');
+    check('nothing is pressed from the wrong place', h.view === 'east' && press(room, h, 'letter').events.length === 0 && thingsHere(room, h).every((t) => t.in.includes('east')));
+    check('the notebook keeps only what was seen', notesOf(room, h).length === h.notes.length && EMBLEM_NAMES.length >= 6);
+  }
+
+  section('the panel, on a real screen');
+  {
+    let row = {}, choose = 'point', t = 1000, id = 0; const timers = new Map(), subs = [];
+    const clock = { now: () => t }, tick = (ms) => { const end = t + ms; for (;;) { const n = [...timers].filter(([, x]) => x.at <= end).sort((a, b) => a[1].at - b[1].at)[0]; if (!n) break; timers.delete(n[0]); t = n[1].at; n[1].fn(); } t = end; };
+    const el = document.getElementById('show'), bus = createBus();
+    const make = () => { const m = mountModule(GAME, { mount: el, bus, personId: null, instanceId: 'q', clock, setTimer: (fn, ms) => { timers.set(++id, { at: t + ms, fn }); return id; }, clearTimer: (h) => timers.delete(h),
+      state: { get: () => copy(row), set(p) { row = { ...row, ...copy(p) }; subs.forEach((f) => f(copy(row))); }, subscribe(f) { subs.push(f); return () => subs.splice(subs.indexOf(f), 1); } },
+      reducedMotion: true, rand: seeded(11), chooseMode: () => choose, makeAudioContext: createFakeAudioContext }); m.init(); return m; };
+    let m = make();
+    const p = () => m.impl.__probe(), q = (s) => el.querySelector(s), line = () => q('.er-say').textContent;
+    check('a full room is what opens when nothing is chosen', DEFAULTS.room === FULL_ROOMS[0].id && await until(() => p().three));
+    const three = p().three;
+    check('it is drawn in 3D here', !three.plain());
+    q('[data-start]').click();
+    check('Start starts it, and nothing is ringed', p().phase === 'on' && !el.querySelector('.is-scan') && /door closed behind you/.test(line()), line());
+    const spots = [...el.querySelectorAll('.ep-spot')], stage = q('.ep-stage').getBoundingClientRect();
+    check('what can be pressed is a named button, a finger wide, inside the picture', spots.length >= 4 && spots.every((b) => { const r = b.getBoundingClientRect(); return b.textContent && r.width >= 47 && r.height >= 47 && r.left >= stage.left - 1 && r.right <= stage.right + 1 && r.top >= stage.top - 1 && r.bottom <= stage.bottom + 1; }), String(spots.length));
+    q('[data-q="way:right"]').click();
+    check('Look right turns to the next wall', three.game().view === 'east' && !!q('[data-q="thing:to_bench"]'));
+    q('[data-q="thing:to_bench"]').click(); q('[data-q="thing:letter"]').click();
+    check('a clue goes into the notebook', /Notebook \(1\)/.test(q('.ep-tools').textContent) && /tall clock/.test(line()), line());
+    q('[data-q="notes"]').click();
+    check('the notebook opens over the room, and its buttons are the only ones then', !q('.ep-book').hidden && /keep for ever/.test(q('.ep-book').textContent) && q('.ep-spots').inert);
+    q('[data-q="fresh"]').click();
+    check('starting again asks once first', /Yes, start/.test(q('.ep-book').textContent) && three.game().notes.length === 1);
+    bus.publish(`${GAME}/back`, {});
+    check('Back closes the notebook, then steps back, then pauses', q('.ep-book').hidden && (bus.publish(`${GAME}/back`, {}), three.game().view === 'bench') && (bus.publish(`${GAME}/back`, {}), three.game().view === 'east') && (bus.publish(`${GAME}/back`, {}), p().phase === 'paused'));
+    m.destroy();
+    check('leaving puts everything away', el.querySelectorAll('.ep').length === 0 && timers.size === 0);
+    m = make(); await until(() => p().three); bus.publish(`${GAME}/select`, {});
+    check('*** coming back later, the place is kept ***', p().three.game().notes.join() === 'letter' && /Welcome back/.test(line()), line());
+
+    section('the whole room on one switch');
+    choose = 'step'; m.destroy(); row = {}; m = make(); await until(() => p().three);
+    bus.publish(`${GAME}/select`, {});
+    check('the ring starts on something in the picture', /^thing:/.test(p().ring || ''), p().ring);
+    const was = p().ring; tick(DEFAULTS.lightMs);
+    check('it moves by itself', p().ring && p().ring !== was);
+    // One switch and waiting: the ring is waited for, then pressed. What to press comes from playing the same game by its rules.
+    const to = (want) => { for (let k = 0; k < 60 && p().ring !== want; k++) tick(DEFAULTS.lightMs); if (p().ring !== want) return false; bus.publish(`${GAME}/select`, {}); return true; };
+    const room = p().three && packs[0].pack.room, g = () => p().three.game();
+    const walkTo = (view) => { // the shortest way by presses that only look
+      for (let guard = 0; guard < 12 && g().view !== view; guard++) {
+        const from = new Map([[g().view, null]]), list = [g().view];
+        for (const v of list) { const moves = [...['left', 'right', 'back'].filter((w) => room.views[v][w]).map((w) => [`way:${w}`, room.views[v][w]]), ...thingsHere(room, { ...g(), view: v }).filter((x) => x.taps.at(-1).go).map((x) => [`thing:${x.id}`, x.taps.at(-1).go])];
+          for (const [q1, n] of moves) if (!from.has(n)) { from.set(n, [v, q1]); list.push(n); } }
+        if (!from.has(view)) return false;
+        let step = view; while (from.get(step)[0] !== g().view) step = from.get(step)[0];
+        if (!to(from.get(step)[1])) return false;
+      }
+      return g().view === view;
+    };
+    const plan = [['bench', 'letter'], ['south', 'to_clocks'], ['bench', 'box'], ['lock', '*lock'], ['lock', 'taper'], ['west', 'fire', 'taper'], ['board', 'lantern', 'lit_taper'], ['board', '*mirrors'], ['board', 'weight'], ['board', 'lens'],
+      ['west', 'to_boats'], ['east', 'to_shelf'], ['shelf', '*books'], ['shelf', 'wheel'], ['case', 'pin', 'wheel'], ['case', 'wire', 'weight'], ['west', 'to_photo'], ['photo', 'photo_close', 'lens'], ['face', '*hour'], ['north', 'door']];
+    let failedAt = '';
+    for (const [view, what, item] of plan) {
+      if (!walkTo(view)) { failedAt = `the way to ${view}`; break; }
+      if (what[0] === '*') {
+        const k = what.slice(1), pz = room.puzzles[k];
+        for (let n = 0; n < 60 && !g().solved.includes(k); n++) {
+          const st = g().state[k], ans = g().deal[k].answer, i = pz.kind === 'order' ? ans[st.length] : st.findIndex((v, j) => v !== ans[j]);
+          const thing = thingsHere(room, g()).find((x) => x.taps.some((r) => r.turn === `${k}.${pz.inputs[i].id}`));
+          if (!thing || !to(`thing:${thing.id}`)) break;
+        }
+        if (!g().solved.includes(k)) { failedAt = k; break; }
+      } else { if (item && !to(`item:${item}`)) { failedAt = item; break; } if (!to(`thing:${what}`)) { failedAt = what; break; } }
+    }
+    check('*** one switch and waiting get out of the room ***', p().three.over() && /You did it/.test(line()), `${failedAt} ${line()}`);
+    check('... nothing is kept to come back to, and it does not move on by itself', row.kept.clockmaker === null && (tick(60000), p().three.over()));
+    tick(OPEN_HOLD_MS); bus.publish(`${GAME}/select`, {});
+    check('a press starts a new game', !p().three.over() && g().presses === 0);
+    m.destroy();
+
+    section('a screen that cannot draw 3D');
+    {
+      const { createPlay3d } = await import('../escape_play3d.js'), d = document.createElement('div');
+      d.style.cssText = 'width:600px;height:400px'; document.body.append(d);
+      const x = createPlay3d({ mount: d, pack: packs[0].pack, rand: seeded(2), makeScene: () => null });
+      check('the same buttons, as a list of names', x.plain() && d.querySelectorAll('.ep-spot').length >= 4 && [...d.querySelectorAll('.ep-spot span')].every((s) => getComputedStyle(s).opacity === '1'));
+      x.press('way:right'); x.press('thing:to_bench'); x.press('thing:letter');
+      check('... and it plays', x.game().notes.includes('letter'));
+      x.destroy(); d.remove();
+    }
+    // Left showing, to look at.
+    choose = 'point'; row = {}; m = make(); await until(() => p().three); bus.publish(`${GAME}/select`, {});
+  }
+} catch (err) { check('the suite ran', false, err.stack || String(err)); }
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>
