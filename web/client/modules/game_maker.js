@@ -66,12 +66,13 @@ const CSS = `
 .gm-rules input{display:inline-block;width:5.5em;margin:0 .15em}.gm-rules input[type=text]{width:min(100%,26em)}
 .gm-wrong{padding:.6em .6em .6em 1.8em;margin:.5em 0;border:2px solid var(--border);border-radius:10px;overflow-wrap:anywhere}
 .gm-playing{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;height:100%}
-.gm-stage{position:relative;display:flex;flex-direction:column;gap:clamp(8px,2cqmin,20px);min-height:0;overflow:auto;padding:6px}
+.gm-stage{position:relative;display:flex;flex-direction:column;gap:clamp(8px,2cqmin,20px);min-height:0;overflow:auto;padding:max(8px,calc(1cqmin + 4px))}   /* the ring stands out from a button by this much */
+.gm-stage > *{flex-shrink:0}
 .gm-top{display:flex;flex-wrap:wrap;gap:.3em 1.4em;justify-content:center;font-size:clamp(18px,5cqmin,44px)}
 .gm-top .gm-meter{margin:0}.gm-meter b{font-variant-numeric:tabular-nums;color:var(--text-strong,var(--text))}
 .gm-words{margin:0;text-align:center;font-size:clamp(18px,5cqmin,42px);line-height:1.3;overflow-wrap:anywhere}
-.gm-picture{align-self:center;width:clamp(72px,28cqmin,260px);aspect-ratio:1}.gm-picture svg,.gm-press svg{display:block;width:100%;height:100%}
-.gm-buttons{flex:1 1 auto;display:grid;gap:clamp(8px,2cqmin,20px);grid-template-columns:repeat(auto-fit,minmax(min(100%,max(120px,24cqw)),1fr));grid-auto-rows:minmax(72px,1fr)}
+.gm-stage > .gm-picture{align-self:center;height:clamp(72px,28cqmin,260px);min-height:44px;flex-shrink:1;aspect-ratio:1}.gm-picture svg,.gm-press svg{display:block;width:100%;height:100%}
+.gm-buttons{flex:1 0 auto;display:grid;gap:clamp(8px,2cqmin,20px);grid-template-columns:repeat(auto-fit,minmax(min(100%,max(120px,24cqw)),1fr));grid-auto-rows:minmax(72px,1fr)}
 .gm-press{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3em;min-height:72px;padding:10px;border:3px solid var(--accent);border-radius:clamp(12px,3cqmin,28px);background:var(--surface)}
 .gm-press .ab-sym{width:clamp(44px,17cqmin,150px);aspect-ratio:1}.gm-press .ab-word{font-weight:700;font-size:clamp(17px,4.4cqmin,38px);line-height:1.2;overflow-wrap:anywhere}
 .gm-over{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}

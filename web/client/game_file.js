@@ -131,7 +131,7 @@ export function checkGame(raw, { rand } = {}) {
   game.pieces = {};
   for (const id of pieceIds) {
     const p = raw.pieces[id], K = typeof p.kind === 'string' && Object.hasOwn(KINDS, p.kind) ? KINDS[p.kind] : null;
-    if (!K) { bad(`The piece "${id}" needs a "kind". The kinds are: ${listed(Object.keys(KINDS))}.`); continue; }
+    if (!K) { bad(`The piece "${id}" ${p.kind === undefined ? 'needs a "kind"' : `has the kind "${String(p.kind).slice(0, 40)}", and there is no such kind`}. The kinds are: ${listed(Object.keys(KINDS))}.`); continue; }
     extra(p, ['kind', ...Object.keys(K.keys)], `The piece "${id}"`);
     const q = game.pieces[id] = { kind: p.kind };
     for (const [k, f] of Object.entries(K.keys)) {
@@ -145,7 +145,8 @@ export function checkGame(raw, { rand } = {}) {
   }
 
   // The scenes and their rules. `line` reads one, and says what is wrong with it.
-  const kindOf = (id) => (Object.hasOwn(game.pieces, id) ? game.pieces[id].kind : null);
+  // A piece whose kind is wrong has been said already: what uses it is not said to be wrong too.
+  const kindOf = (id) => (Object.hasOwn(game.pieces, id) ? game.pieces[id].kind : pieceIds.includes(id) ? '?' : null);
   const isScene = (id) => sceneIds.includes(id);
   const line = (table, v, where, what) => {
     const r = readLine(table, v);
@@ -160,7 +161,7 @@ export function checkGame(raw, { rand } = {}) {
       else if (slot !== 'NUMBER') {
         const k = kindOf(a), want = WANTS[slot];
         if (!k) no(`is about "${a}", and there is no piece called that. The pieces are: ${listed(pieceIds)}.`);
-        else if (want && k !== want) no(`needs a piece of the kind "${want}", and "${a}" is a "${k}".`);
+        else if (want && k !== want && k !== '?') no(`needs a piece of the kind "${want}", and "${a}" is a "${k}".`);
       }
     });
     if ((r.op === 'add' || r.op === 'take') && r.args[0] < 1) no('needs a number of 1 or more. To count down, use "take".');

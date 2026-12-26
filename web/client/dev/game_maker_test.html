@@ -159,6 +159,8 @@ try {
     check('*** and the game they were all made from is fine ***', !why(TINY).length, J(why(TINY)));
     const proto = readGame('{"format":"nimrod.game.v1","name":"x","start":"a","pieces":{"__proto__":{"kind":"button","words":"x"},"ok":{"kind":"button","words":"x"}},"scenes":{"a":{"show":["ok"],"ending":true}}}');
     check('a name that would change every object is refused, and changes nothing', !proto.game && /__proto__/.test(proto.problems[0]) && ({}).kind === undefined, J(proto.problems));
+    const once = why(but((g) => { g.pieces.ok.kind = 'buton'; }));
+    check('one mistake is said once, not again for everything that uses it', once.length === 1 && /kind "buton"/.test(once[0]), J(once));
     const all = why(but((g) => { g.pieces.ok.kind = 'x'; g.pieces.t.seconds = 0; delete g.pieces.bye.words; }));
     check('everything wrong is said at once, so an AI can put all of it right', all.length >= 3, J(all));
     check('text around the file is no trouble', readGame(`Here you go!\n\`\`\`json\n${J(TINY)}\n\`\`\`\nEnjoy.`).game?.name === 'Tiny');
