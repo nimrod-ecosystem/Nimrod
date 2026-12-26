@@ -39,7 +39,7 @@ import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '..
 import { whenSharedWords, tierOfLevel } from '../shared_words.js';
 import { addWords } from '../word_builder_words.js';
 import { createWordLevel, heldBack } from '../word_filter.js';
-import { watchPersonStart, levelOfStart } from '../person_start.js';
+import { watchPersonStart, levelOfStart, START_PEOPLE } from '../person_start.js';
 import { createPlayWatch } from '../game_start.js';
 import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
 import { cardArt, cardVars, hasOwnDeck, watchTheme } from '../card_deck.js';
@@ -216,7 +216,7 @@ registerModule(
 
     const wordLevel = createWordLevel({ makeState: ctx.makeState, who: ctx });
     wordLevel.load();
-    const theirStart = watchPersonStart(ctx);
+    const theirStart = watchPersonStart(ctx, { onChange: () => { if (!dead && rootEl && !g) render(); } });
     // The researched words join the common ones when they arrive, as in Word builder; the kept lists are then made again.
     let vocabs = new Map();
     const stopShared = whenSharedWords((m) => {
@@ -261,6 +261,7 @@ registerModule(
       items.push({ key: 'read', label: 'Back to the game' });
       return items;
     }
+    const asksLevel = () => !g && !choosing && !friendId && theirStart.unset();
     function gameItems() {
       const items = [];
       const add = (key, label) => items.push({ key, label });
@@ -275,6 +276,8 @@ registerModule(
         if (choosing || free.length <= 2) free.forEach((p) => add(`p:${p.id}`, `Play with ${p.name}`));
         else add('who', 'Play with somebody');
         if (!choosing && rounds.length) add('stats', 'Your stats');
+        // Nobody has picked this person's level: it is asked here, after the ways to play, so it is in nobody's way.
+        if (asksLevel()) START_PEOPLE.forEach((p) => add(`lvl:${p.start}`, `Level: ${p.label}`));
         if (choosing) add('cancel', 'Go back');
         return items;
       }
@@ -667,7 +670,10 @@ registerModule(
         return;
       }
       confirmNew = false;
-      if (key === 'solo') start(0);
+      if (key.startsWith('lvl:')) {
+        const p = START_PEOPLE.find((x) => x.start === key.slice(4));
+        if (p && theirStart.pick(p.start)) { note = `Your games and “Did you know” now start at: ${p.label}. You can change it on your card on Your people.`; lit = lit >= 0 ? 0 : lit; }
+      } else if (key === 'solo') start(0);
       else if (key === 'computer') start(Number(cfg.computers) || 1);
       else if (key === 'deck' || key === 'pile') {
         if (R.take(g, key, rand)) { g.last = []; said = `You took ${R.faceLabel(R.me(g).hand.at(-1).f)}`; }
@@ -781,7 +787,7 @@ registerModule(
       if (!g && friendId) return 'Getting your game.';
       if (!g && choosing) return 'Who will you play with? They can take their turns whenever they like.';
       if (hub && !g) return 'Your Word Hands stats.';
-      if (!g) return 'Make words with all your cards to go out. The hands start at three cards and grow.';
+      if (!g) return `Make words with all your cards to go out. The hands start at three cards and grow.${asksLevel() ? ' Pick your level too, and every game starts there.' : ''}`;
       if (g.phase === 'over') return endWords();
       if (g.phase === 'counted') return countedWords();
       if (throwing) return 'Which card will you throw away?';

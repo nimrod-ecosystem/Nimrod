@@ -567,6 +567,22 @@ try {
     check('the last round is marked as the end of a game', whole.end === true && whole.round === 1 && whole.rounds === 1);
   }
 
+  section('the level, when nobody has picked one');
+  {
+    const doc = fakeState({});
+    const t = mount({ extra: { personId: 'pat', makePersonState: (id, k) => (k === 'ratings' ? doc : fakeState({})) } });
+    await new Promise((ok) => setTimeout(ok, 40));
+    const keys = () => t.probe().items.map((i) => i.key || i);
+    check('*** it is asked on the opening page, after the ways to play ***', keys().filter((k) => String(k).startsWith('lvl:')).length === 4 && keys()[0] === 'solo' && /Pick your level/.test(t.line()), J(t.probe().items));
+    t.go('lvl:hard'); await new Promise((ok) => setTimeout(ok, 20));
+    check('*** picked, it is kept on the person, where every game reads it, and is not asked again ***', doc.get().start === 'hard' && !!doc.get().startMark && !keys().some((k) => String(k).startsWith('lvl:')) && /Adult/.test(t.line()), J(doc.get()));
+    t.go('computer');
+    check('...and the game starts at it', t.probe().g.level === 'hard');
+    t.inst.destroy();
+    const n = mount({}); await new Promise((ok) => setTimeout(ok, 20));
+    check('with nobody known to ask about, it is not asked', !n.probe().items.some((i) => String(i.key || i).startsWith('lvl:'))); n.inst.destroy();
+  }
+
   section('your stats, and a Did you know between rounds (row 2.756)');
   {
     const wait = async (f) => { for (let i = 0; i < 100 && !f(); i++) await new Promise((r) => setTimeout(r, 40)); return !!f(); };
@@ -583,6 +599,33 @@ try {
     check('letters worth something else in that game are counted so', H.hubModel([r('2027-05-01', 'c', 1, ['tat'], { letterPoints: 'T5 A1' })], H.newView(), { now }).letters.get('t').points === 10);
     check('*** TH beside SH ***', all.pairs.get('th') === 2 && all.pairs.get('sh') === 1 && /TH: 2 times\. SH: 1 time\./.test(H.hubWords(see({ page: 'pairs' }))));
     check('scores: the whole games, their average and best', /Games of 2 rounds: average 30, best 40/.test(H.hubWords(see({}))) && (H.hubHtml(see({})).match(/pc-line/g) || []).length === 2, H.hubWords(see({})));
+    // THE GAMES BEFORE THIS ONE (Mike, 2026-12-26), in place of the points of each round.
+    {
+      const day = (n) => new Date(at('2027-04-01') + n * 86400000).toLocaleDateString('sv');
+      const end = (n, o = {}) => r(day(n), `g${n}`, 2, null, { total: 20 + n, ...o });
+      const lots = Array.from({ length: 30 }, (_, n) => end(n));
+      const view = (list, o = {}) => H.hubModel(list, H.newView({ span: 'game', ...o }), { now });
+      const m = view(lots), html = H.hubHtml(m);
+      check('*** the end of a game: a graph of the last games, not of its rounds ***', m.recent.length === 30 && m.recent.at(-1).total === 49 && (html.match(/<circle /g) || []).length === 30
+        && /Points in your last 30 games on your own, 2 rounds each/.test(html) && !/Points in each round/.test(html), html.slice(0, 600));
+      check('...and in words, whether it is getting better', /Your last 15 games like this averaged 42\. The 15 before averaged 27\./.test(H.hubWords(m)), H.hubWords(m));
+      const mixed = [end(1), end(2, { rounds: 8, round: 8 }), end(3, { way: 'computer' }), end(4, { letterPoints: 'T5' }), end(5, { end: undefined }), end(6)];
+      check('*** only games like this one: as long, played the same way, the letters worth the same, and finished ***', view(mixed).recent.map((x) => x.gid).join() === 'g1,g6', J(view(mixed).recent));
+      check('an earlier game is shown with the ones before it', view(lots, { back: 5 }).recent.at(-1).gid === 'g24' && view(lots, { back: 5 }).recent.length === 25);
+      {
+        const many = Array.from({ length: 100 }, (_, n) => ({ ...end(0), at: at('2027-01-01') + n * 3600000, gid: `z${n}`, total: n }));
+        const keysOf = (v) => H.hubItems(v).map((i) => i.key).filter((k) => /zoom/.test(k)).join();
+        const mid = view(many), out = H.hubModel(many, H.hubPress(mid.view, 'hub:zoomout'), { now }), near = H.hubModel(many, H.hubPress(mid.view, 'hub:zoomin'), { now });
+        const dots = (v) => (H.hubHtml(v).match(/<circle /g) || []).length;
+        check('*** zoom out for more games, in for fewer: a button only where it does something ***', [near, mid, out].map((v) => v.recent.length).join() === '10,40,100'
+          && keysOf(near) === 'hub:zoomout' && keysOf(mid) === 'hub:zoomin,hub:zoomout' && keysOf(out) === 'hub:zoomin', J([near, mid, out].map((v) => [v.recent.length, keysOf(v)])));
+        check('...and with too many for a dot each, a dot is the average of a few, and says so', dots(mid) === 40 && dots(out) === 34 && /Each dot is the average of 3 games/.test(H.hubHtml(out)));
+        check('a few games: nothing to zoom', keysOf(view([end(1), end(2)])) === '' && keysOf(H.hubModel(many, { ...mid.view, page: 'words' }, { now })) === '');
+      }
+      check('a first game says when the graph starts, and still has its rounds', /from the second one on/.test(H.hubWords(view([end(1)]))) && /none yet/.test(H.hubHtml(view([end(1)]))) && !/<svg/.test(H.hubHtml(view([end(1)]))));
+      const v1 = S.roundsOf([{ kind: 'round', created_at: '2026-12-22T20:00:00.000Z', data: { game: 'word_hands', concept: 'round 8', gid: 'v1', round: 8, rounds: 8, hand: 10, points: 30, total: 140, way: 'computer', level: 'easy', computers: 1, end: true, won: true } }]);
+      check('*** a whole game kept by the first version is on the graph ***', view([...v1, end(9, { round: 8, rounds: 8, way: 'computer', words: ['cat'], won: false })]).recent.length === 2);
+    }
     check('*** rounds from before words were kept are said, not counted as none ***', /before Apr 2, 2027, when words began to be kept/.test(H.hubWords(all)) && /were not kept/.test(H.hubWords(see({ page: 'words', span: 'oneyear', back: 1 }))));
     // OLD RESULTS ALWAYS COUNT (Mike, 2026-12-24: "don't just throw away all the old statistics"). A row exactly as the first version
     // wrote it, on 2026-12-22, with none of the later fields. A change that stops counting it fails here.

@@ -37,6 +37,14 @@ export const newView = (o = {}) => ({ page: 'scores', span: 'all', back: 0, ...o
 const DAY = 24 * 3600 * 1000;
 // How many bars: ten is a list read at a glance, and on a phone it is one screen.
 const BARS = 10;
+// THE GAMES BEFORE THIS ONE, on one line (Mike, 2026-12-26: points in each round go up anyway, as the hands grow; "I would rather see
+// ... your most recent, 25 or however many fit on a graph neatly ... if you're getting better or worse"; and "let people select to
+// zoom in or zoom out"). FITS: the line is drawn 568 wide with dots 10 wide (charts.js lineSvg), so forty leave a gap as wide as
+// half a dot; more than that and each dot is the average of a few games. CLOSE: a list's worth, as BARS. Zooming out shows four
+// times as many each time, so a thousand games are three presses away.
+const FITS = 40, CLOSE = 10, WIDER = 4;
+const zoomGames = (zoom) => (zoom < 0 ? CLOSE : FITS * WIDER ** zoom);
+const WAYS = { solo: 'on your own', computer: 'against the computer', friend: 'with somebody' };
 // Two letters, one sound: the pairs he named, and the others English has.
 export const SOUND_PAIRS = Object.freeze(['th', 'sh', 'ch', 'wh', 'ph', 'ck', 'ng']);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -117,7 +125,11 @@ export function hubModel(all, view, { now = Date.now(), level } = {}) {
   const each = view.span === 'game' ? pick.rows.map((r) => ({ round: r.round, points: r.points, ...beside(r, (x) => x.points) })) : [];
   const last = pick.rows.at(-1);
   const game = view.span === 'game' && last?.end ? beside(last, (x) => x.total) : null;
-  return { ...pick, view, each, game, rounds: pick.rows.length, points: pick.rows.reduce((n, r) => n + r.points, 0), length, games,
+  // LIKE WITH LIKE, as above: whole games as long as this one, played the same way, with the letters worth the same.
+  const recent = view.span === 'game' && last ? rows.filter((r) => r.end && r.rounds === last.rounds && r.way === last.way
+    && (r.letterPoints || '') === (last.letterPoints || '') && r.at <= last.at) : [];
+  const zoom = view.zoom || 0, shownGames = recent.slice(-zoomGames(zoom));
+  return { ...pick, view, each, game, recent: shownGames, zoomIn: zoom >= 0 && recent.length > CLOSE, zoomOut: recent.length > shownGames.length, rounds: pick.rows.length, points: pick.rows.reduce((n, r) => n + r.points, 0), length, games,
     finished: ends.length, played: ends.filter((r) => 'won' in r), words, different: tally(words), fresh, letters,
     pairs: tally(pairs), worth, show, wordsIn, partly: pick.rows.some((r) => !Array.isArray(r.words)), since: since ? since.at : 0 };
 }
@@ -136,10 +148,18 @@ const PAGE = {
       const top = m.rows.reduce((a, b) => (b.points > a.points ? b : a));
       facts.push(`Your best round was round ${top.round}, with ${many(top.points, 'point')}.`);
       if (m.game) facts.push(`${last.total > m.game.best ? 'Your best game yet. ' : ''}Your other games after ${many(last.round, 'round')}: average ${m.game.average}, best ${m.game.best}.`);
-      const some = m.each.some((e) => 'best' in e);
+      const g = m.recent, like = `${WAYS[last.way] || ''}, ${many(last.rounds, 'round')} each`.replace(/^, /, '');
+      // Four, so that each half is more than one game.
+      if (g.length >= 4) {
+        const half = Math.floor(g.length / 2), avg = (list) => Math.round(mean(list.map((r) => r.total)));
+        const was = avg(g.slice(0, half)), is = avg(g.slice(-half));
+        facts.push(`Your last ${half} games like this averaged ${is}. ${g.length % 2 ? `The first ${half} on the graph` : `The ${half} before`} averaged ${was}.`);
+      } else if (g.length < 2) facts.push(`Your games ${like}, are put on a graph here from the second one on.`);
       const table = `<table class="wh-each"><caption>Each round, beside your other games</caption><thead><tr><th>Round</th><th>You</th><th>Average</th><th>Best</th></tr></thead><tbody>${m.each
         .map((e) => `<tr><th scope="row">${e.round}</th><td><b>${e.points}</b>${e.points > e.best ? ' new best' : ''}</td><td>${e.average ?? 'none yet'}</td><td>${e.best ?? 'none yet'}</td></tr>`).join('')}</tbody></table>`;
-      return { facts, draw: (some ? table : '') + line(m.rows.map((r) => ({ label: String(r.round), value: r.points })), 'Points in each round') };
+      const per = Math.ceil(g.length / FITS), dots = [];
+      for (let to = g.length; to > 0; to -= per) { const some = g.slice(Math.max(0, to - per), to); dots.unshift({ label: dayWords(some.at(-1).at), value: Math.round(mean(some.map((r) => r.total))) }); }
+      return { facts, draw: line(dots, `Points in your last ${g.length} games ${like}${per > 1 ? `. Each dot is the average of ${per} games` : ''}`) + table };
     }
     if (m.finished) facts.push(`${many(m.finished, 'whole game')}.`);
     if (m.view.span === 'all') facts.push(`The first one kept is from ${dayWords(m.rows[0].at, true)}.`);
@@ -207,6 +227,8 @@ export function hubHtml(m) {
 export function hubItems(m) {
   const next = TIMES[(TIMES.findIndex((t) => t.id === m.view.span) + 1) % TIMES.length];
   return [...PAGES.filter((p) => p.id !== m.view.page).map((p) => ({ key: `hub:${p.id}`, label: p.label })),
+    ...(m.view.page === 'scores' && m.zoomIn ? [{ key: 'hub:zoomin', label: 'Zoom in: fewer games' }] : []),
+    ...(m.view.page === 'scores' && m.zoomOut ? [{ key: 'hub:zoomout', label: 'Zoom out: more games' }] : []),
     ...(m.earlier ? [{ key: 'hub:earlier', label: 'Earlier' }] : []), ...(m.later ? [{ key: 'hub:later', label: 'Later' }] : []),
     { key: 'hub:time', label: `Show ${next.label}` }];
 }
@@ -215,6 +237,7 @@ export function hubPress(view, key) {
   const what = key.slice(4);
   if (what === 'earlier') return { ...view, back: (view.back || 0) + 1 };
   if (what === 'later') return { ...view, back: Math.max(0, (view.back || 0) - 1) };
+  if (what === 'zoomin' || what === 'zoomout') return { ...view, zoom: Math.max(-1, (view.zoom || 0) + (what === 'zoomin' ? -1 : 1)) };
   if (what === 'time') return { ...view, back: 0, span: TIMES[(TIMES.findIndex((t) => t.id === view.span) + 1) % TIMES.length].id };
   return PAGES.some((p) => p.id === what) ? { ...view, page: what } : view;
 }
