@@ -665,9 +665,10 @@ try {
     const real = await M.lookUp('kitchen');
     check('*** a researched word is Did you know’s own card, with its sentence ***', real?.definition && real.example && real.sources.length && dykCard(real).includes(real.example.slice(0, 12).replace(/&/g, '&amp;')), J(real));
     const noPacks = { getIndex: async () => ({ items: [] }), plain: null }, ours = { getIndex: async () => ({ items: [] }) };
-    const plainCat = await M.lookUp('cat', ours), plainRan = await M.lookUp('ran', ours);
-    check('*** a common word has our own plain meaning, each with a sentence, and the card says what it is based on ***', plainCat?.id === 'plain:cat' && plainCat.senses.every((s) => s.definition && s.example) && /based on Open English WordNet 2025 \(CC BY 4\.0\), reworded/.test(dykCard(plainCat)), J(plainCat));
-    check('...and so has a form of one', plainRan?.id === 'plain:ran', J(plainRan));
+    // Not "cat" or "ran": those come from the researched words, which are shown first and are not in these files.
+    const plainMonth = await M.lookUp('month', ours), plainMonths = await M.lookUp('months', ours);
+    check('*** a common word has our own plain meaning, each with a sentence, and the card says what it is based on ***', plainMonth?.id === 'plain:month' && plainMonth.senses.every((s) => s.definition && s.example) && /based on Open English WordNet 2025 \(CC BY 4\.0\), reworded/.test(dykCard(plainMonth)), J(plainMonth));
+    check('...and so has a form of one', plainMonths?.id === 'plain:months' && plainMonths.senses.every((s) => s.of === 'month'), J(plainMonths));
     const pf = { a: { w: { aab: [['v', 'To do a thing.', 'We aab daily.']] } } }, wf = { a: { w: { aab: [['v', 'w'], ['n', 'x']] }, f: { aabs: [['aab', 'v'], ['aab', 'n']], aabed: [['aab', 'v']] } } };
     const withPlain = { ...noPacks, read: async (l) => wf[l], plain: async (l) => pf[l] };
     check('a form we have the right kind for is ours; one that would lose a kind stays the dictionary’s', (await M.lookUp('aabed', withPlain))?.senses[0].of === 'aab' && (await M.lookUp('aabed', withPlain)).id === 'plain:aabed' && (await M.lookUp('aabs', withPlain)).id === 'oewn:aabs');
