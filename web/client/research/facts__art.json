@@ -770,13 +770,6 @@
     "from": "1641",
     "precision": "year",
     "about": true
-   },
-   "place": {
-    "name": "Fitzwilliam Museum, Cambridge",
-    "lat": 52.2003,
-    "lon": 0.1194,
-    "known": "record",
-    "source": "https://www.cam.ac.uk/research/news/whale-tale-a-dutch-seascape-and-its-lost-leviathan"
    }
   },
   {
@@ -865,11 +858,11 @@
     "precision": "year"
    },
    "place": {
-    "name": "Musée Rodin, Paris",
-    "lat": 48.8553,
-    "lon": 2.3158,
+    "name": "Paris, France",
+    "lat": 48.8567,
+    "lon": 2.3522,
     "known": "record",
-    "source": "https://www.musee-rodin.fr/en/musee/collections/oeuvres/thinker"
+    "source": "https://meudon.musee-rodin.fr/en/musee/collections/oeuvres/porte-de-lenfer-meudon"
    }
   },
   {
@@ -1084,13 +1077,6 @@
     "from": "1470",
     "precision": "year",
     "about": true
-   },
-   "place": {
-    "name": "National Gallery, London",
-    "lat": 51.5089,
-    "lon": -0.1283,
-    "known": "record",
-    "source": "https://www.nationalgallery.org.uk/paintings/swabian-portrait-of-a-woman-of-the-hofer-family"
    }
   },
   {
@@ -1132,9 +1118,9 @@
     "precision": "year"
    },
    "place": {
-    "name": "Sistine Chapel, Vatican City",
-    "lat": 41.9031,
-    "lon": 12.4544,
+    "name": "Hampton Court Palace, England",
+    "lat": 51.4033,
+    "lon": -0.3375,
     "known": "record",
     "source": "https://www.vam.ac.uk/articles/story-of-the-raphael-cartoons"
    }
@@ -1178,9 +1164,9 @@
     "precision": "year"
    },
    "place": {
-    "name": "San Francisco Museum of Modern Art",
-    "lat": 37.7857,
-    "lon": -122.4011,
+    "name": "New York City",
+    "lat": 40.7128,
+    "lon": -74.0061,
     "known": "record",
     "source": "https://www.sfmoma.org/essay/erased-de-kooning-drawing/"
    }

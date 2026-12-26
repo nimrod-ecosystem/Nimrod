@@ -1015,13 +1015,6 @@
    "when": {
     "from": "1950",
     "precision": "decade"
-   },
-   "place": {
-    "name": "Buffalo, New York",
-    "lat": 42.8864,
-    "lon": -78.8781,
-    "known": "record",
-    "source": "https://lemelson.mit.edu/resources/wilson-greatbatch"
    }
   },
   {
@@ -1492,13 +1485,6 @@
     "from": "1936",
     "precision": "year",
     "about": false
-   },
-   "place": {
-    "name": "Hagerstown, Indiana",
-    "lat": 39.9114,
-    "lon": -85.1556,
-    "known": "record",
-    "source": "https://www.invent.org/inductees/ralph-teetor"
    }
   },
   {
@@ -2080,9 +2066,9 @@
     "about": false
    },
    "place": {
-    "name": "Brixton Prison, London",
-    "lat": 51.4516,
-    "lon": -0.1253,
+    "name": "Bury St Edmunds, England",
+    "lat": 52.2458,
+    "lon": 0.7125,
     "known": "record",
     "source": "https://en.wikipedia.org/wiki/Penal_treadmill"
    }

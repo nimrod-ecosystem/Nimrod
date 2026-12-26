@@ -1006,9 +1006,9 @@
     "about": false
    },
    "place": {
-    "name": "Wembley Stadium, London",
-    "lat": 51.5556,
-    "lon": -0.2797,
+    "name": "Kensington High Street, London",
+    "lat": 51.5008,
+    "lon": -0.1939,
     "known": "record",
     "source": "https://en.wikipedia.org/wiki/Ken_Aston"
    }
@@ -1895,9 +1895,9 @@
     "precision": "day"
    },
    "place": {
-    "name": "Bridgetown, Barbados",
-    "lat": 13.0969,
-    "lon": -59.6131,
+    "name": "Saint Michael, Barbados",
+    "lat": 13.12,
+    "lon": -59.605,
     "known": "record",
     "source": "https://en.wikipedia.org/wiki/Barbados_4%E2%80%932_Grenada_(1994_Caribbean_Cup_qualification)"
    }

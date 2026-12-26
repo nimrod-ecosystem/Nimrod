@@ -1152,11 +1152,11 @@
     "precision": "day"
    },
    "place": {
-    "name": "Cordova, Alaska",
-    "lat": 60.5436,
-    "lon": -145.7519,
+    "name": "Anchorage, Alaska",
+    "lat": 61.2167,
+    "lon": -149.8936,
     "known": "record",
-    "source": "https://en.wikipedia.org/wiki/Eyak_language"
+    "source": "https://en.wikipedia.org/wiki/Marie_Smith_Jones"
    }
   },
   {

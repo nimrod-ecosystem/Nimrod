@@ -1270,9 +1270,9 @@
     "precision": "day"
    },
    "place": {
-    "name": "Görlitz, Germany",
-    "lat": 51.1528,
-    "lon": 14.9872,
+    "name": "Zgorzelec, Poland (then a prison camp)",
+    "lat": 51.15,
+    "lon": 15.0083,
     "known": "record",
     "source": "https://en.wikipedia.org/wiki/Quartet_for_the_End_of_Time"
    }

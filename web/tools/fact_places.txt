@@ -1,6 +1,7 @@
 # Where each dated fact happened (row 2.714). Read by fact_places.py.
 # id | place as shown | English Wikipedia article whose coordinates are used | words to find in the fact or on its source page (else the place's own first words) | other pages to look on, if the fact's own do not say
 # A fact with no one place (a whole country, an ocean, nobody says where) is left out.
+# Read a second time by two others, 2026-12-26: 12 places were moved, and 23 were taken off because no page said it happened there.
 animals__101|British Museum, London|British Museum
 animals__105|Edinburgh Zoo, Scotland|Edinburgh Zoo
 animals__108|Chamberlain Basin, Idaho|Frank Church–River of No Return Wilderness|Chamberlain
@@ -9,21 +10,18 @@ animals__117|Johannesburg, South Africa|Johannesburg|Johannesburg;Witwatersrand
 animals__121|Queen Mary University of London|Queen Mary University of London|Queen Mary
 animals__122|University of Cambridge, England|Cambridge|Cambridge
 animals__123|Beersheba, Israel|Ben-Gurion University of the Negev|Ben-Gurion;Ben Gurion
-animals__124|Amboseli National Park, Kenya|Amboseli National Park|Amboseli
 animals__126|University of Bristol, England|University of Bristol|Bristol
 animals__127|Georgetown University, Washington, DC|Georgetown University|Georgetown
 animals__128|Ellesmere Island, Canada|Ellesmere Island|Ellesmere
 animals__133|University of Nottingham, England|University of Nottingham|Nottingham
 animals__135|Fermilab, near Chicago|Fermilab
-art__101|Fitzwilliam Museum, Cambridge|Fitzwilliam Museum|Fitzwilliam
 art__102|Victoria and Albert Museum, London|Victoria and Albert Museum|Victoria and Albert
-art__103|Musée Rodin, Paris|Musée Rodin|Musée Rodin
+art__103|Paris, France|Paris|rue de l’Université;rue de l'Université|https://meudon.musee-rodin.fr/en/musee/collections/oeuvres/porte-de-lenfer-meudon
 art__104|The Hague, Netherlands|The Hague|The Hague
 art__105|Mount Rushmore, South Dakota|Mount Rushmore
 art__106|Bruges, Belgium|Bruges|Bruges
-art__108|National Gallery, London|National Gallery|National Gallery
-art__109|Sistine Chapel, Vatican City|Sistine Chapel
-art__110|San Francisco Museum of Modern Art|San Francisco Museum of Modern Art|San Francisco
+art__109|Hampton Court Palace, England|Hampton Court Palace|Hampton Court|https://www.vam.ac.uk/articles/story-of-the-raphael-cartoons
+art__110|New York City|New York City|New York|https://www.sfmoma.org/essay/erased-de-kooning-drawing/
 art__112|Gothenburg, Sweden|Gothenburg|Gothenburg;Göteborg
 art__113|Museum of Modern Art, New York|Museum of Modern Art|Museum of Modern Art
 art__121|Aventine Hill, Rome|Aventine Hill|Aventine
@@ -48,16 +46,15 @@ film-and-tv__108|Bergen, Norway|Bergen|Bergen
 film-and-tv__110|Buenos Aires, Argentina|Buenos Aires|Buenos Aires
 film-and-tv__111|Berlin, Germany|Berlin|Berlin
 film-and-tv__114|Reykjavík, Iceland|Reykjavík|Reykjavík;Reykjavik
-film-and-tv__116|Big Sur, California|Big Sur|Big Sur
+film-and-tv__116|San Francisco, California|San Francisco|San Francisco Film Festival;San Francisco International Film Festival|https://en.wikipedia.org/wiki/Incubus_(1966_film)
 film-and-tv__118|Dawson City, Yukon|Dawson City|Dawson City
 film-and-tv__120|Los Angeles, California|Los Angeles|Los Angeles|https://en.wikipedia.org/wiki/11th_Academy_Awards
 film-and-tv__122|Hollywood Roosevelt Hotel, Los Angeles|The Hollywood Roosevelt Hotel|Roosevelt Hotel|https://en.wikipedia.org/wiki/1st_Academy_Awards
-film-and-tv__123|London, England|London|London;Long Acre
+film-and-tv__123|London, England|London|Long Acre|https://bairdtelevision.com/how-stereoscopic-television-is-shown-1928.html
 film-and-tv__124|London, England|London|London
 film-and-tv__125|Boston, Massachusetts|Boston|Boston|https://en.wikipedia.org/wiki/The_French_Chef
 film-and-tv__126|Chicago, Illinois|Chicago|Chicago|https://en.wikipedia.org/wiki/Selig_Polyscope_Company
 film-and-tv__127|Melbourne, Australia|Melbourne|Athenaeum Hall;Melbourne Athenaeum;Athenaeum|https://en.wikipedia.org/wiki/The_Story_of_the_Kelly_Gang
-film-and-tv__128|Berlin, Germany|Berlin|Berlin
 film-and-tv__129|Berlin, Germany|Berlin|Berlin
 film-and-tv__132|Hamburg, Germany|Hamburg|Hamburg
 film-and-tv__133|Philadelphia, Pennsylvania|John F. Kennedy Stadium (Philadelphia)|Philadelphia|https://en.wikipedia.org/wiki/1963_Army–Navy_Game
@@ -67,17 +64,14 @@ food__101|Réunion|Réunion|Réunion;Reunion
 food__102|Lajia, China|Lajia|Lajia
 food__104|Chatham, Ontario|Chatham-Kent|Chatham
 food__105|Saint-Louis-de-Blandford, Quebec|Saint-Louis-de-Blandford|Saint-Louis-de-Blandford|https://en.wikipedia.org/wiki/Great_Canadian_Maple_Syrup_Heist
-food__107|New Hampshire|New Hampshire|New Hampshire
-food__109|Uto, Kumamoto, Japan|Uto, Kumamoto|Uto
+food__109|Manchester, England|University of Manchester|University of Manchester|https://en.wikipedia.org/wiki/Kathleen_Mary_Drew-Baker
 food__113|Run, Indonesia|Run (island)|Run
 food__114|Nagasaki, Japan|Nagasaki|Nagasaki
 food__115|University College London|University College London|University College London
 food__118|MIT, Cambridge, Massachusetts|Massachusetts Institute of Technology|MIT
-food__121|Kennedy Space Center, Florida|Kennedy Space Center|Kennedy|https://en.wikipedia.org/wiki/STS-61-B
 food__123|University of Oxford, England|University of Oxford|Oxford|https://en.wikipedia.org/wiki/Charles_Spence
 food__126|Svalbard, Norway|Svalbard Global Seed Vault|Svalbard
 food__127|La Habra Heights, California|La Habra Heights, California|La Habra Heights
-food__130|Ulithi, Caroline Islands|Ulithi|Ulithi
 food__131|Dallas, Texas|Dallas|Dallas
 food__133|Dačice, Czechia|Dačice|Dačice
 food__134|Essen, Germany|Essen|Essen|https://en.wikipedia.org/wiki/Max_Keith
@@ -119,14 +113,12 @@ inventions__101|New York City|New York City|New York
 inventions__102|Springfield, Illinois|Springfield, Illinois|Springfield
 inventions__103|Waterbury, Connecticut|Waterbury, Connecticut|Waterbury|https://en.wikipedia.org/wiki/Can_opener
 inventions__105|San Diego, California|San Diego|San Diego|https://en.wikipedia.org/wiki/Candy_Land
-inventions__106|Buffalo, New York|Buffalo, New York|Buffalo
 inventions__107|New York City|New York City|New York City|https://en.wikipedia.org/wiki/Walter_Hunt_(inventor)
 inventions__110|Westminster, London|Palace of Westminster|Westminster;Parliament
 inventions__111|Cooper Union, New York City|Cooper Union|Cooper Union
 inventions__113|Kariya, Japan|Kariya, Aichi|Kariya|https://en.wikipedia.org/wiki/Denso
 inventions__114|London, England|London|London
 inventions__116|Baghdad, Iraq|Baghdad|Baghdad
-inventions__117|Hagerstown, Indiana|Hagerstown, Indiana|Hagerstown
 inventions__118|Shelbyville, Illinois|Shelbyville, Illinois|Shelbyville|https://en.wikipedia.org/wiki/Josephine_Cochrane
 inventions__120|Dayton, Ohio|Dayton, Ohio|Dayton
 inventions__121|Kansas City, Missouri|Kansas City, Missouri|Kansas City
@@ -136,7 +128,7 @@ inventions__124|Cleveland, Ohio|Cleveland|Cleveland;Lake Erie
 inventions__125|New York City|New York City|New York
 inventions__127|Oklahoma City, Oklahoma|Oklahoma City|Oklahoma City
 inventions__128|Rochester, New York|Rochester, New York|Rochester|https://en.wikipedia.org/wiki/Kodak
-inventions__130|Brixton Prison, London|HM Prison Brixton|Brixton
+inventions__130|Bury St Edmunds, England|Bury St Edmunds|Bury St Edmunds|https://www.open.edu/openlearn/history-the-arts/history/the-legacy-the-victorian-prison-treadmill
 inventions__131|Alexandria, Egypt|Alexandria|Alexandria
 inventions__132|Harrods, London|Harrods
 inventions__133|Luoyang, China|Luoyang|Luoyang
@@ -147,7 +139,7 @@ music__106|Paris, France|Cité de la Musique|Paris
 music__109|Johannesburg, South Africa|Johannesburg|Johannesburg
 music__110|Eszterháza, Hungary|Eszterháza|Eszterháza;Esterháza;Esterhaza
 music__111|Lübeck, Germany|Lübeck|Lübeck
-music__112|Görlitz, Germany|Görlitz|Görlitz;Gorlitz
+music__112|Zgorzelec, Poland (then a prison camp)|Zgorzelec|Stalag VIII-A;Stalag VIIIA|https://en.wikipedia.org/wiki/Stalag_VIII-A
 music__117|Trinity Buoy Wharf, London|Trinity Buoy Wharf|Trinity Buoy Wharf
 music__118|Saint Petersburg (Leningrad), Russia|Saint Petersburg|Leningrad
 music__120|New York City|New York City|New York
@@ -158,15 +150,12 @@ music__130|Beltsville, Maryland|Beltsville, Maryland|Beltsville|https://en.wikip
 music__133|Paris, France|Paris|Paris|https://en.wikipedia.org/wiki/Édouard-Léon_Scott_de_Martinville
 music__135|St. Anne, Illinois|St. Anne, Illinois|St. Anne
 music__136|London, England|London|London|https://en.wikipedia.org/wiki/Stroh_violin
-nature__101|Nome, Alaska|Nome, Alaska|Nome
 nature__106|Racetrack Playa, Death Valley|Racetrack Playa|Racetrack
 nature__113|Hecate Strait, British Columbia|Hecate Strait|Hecate Strait|https://en.wikipedia.org/wiki/Sponge_reef
 nature__118|Yale University, Connecticut|Yale University|Yale
-nature__119|Amboseli National Park, Kenya|Amboseli National Park|Amboseli
 nature__123|Aichi, Japan|Aichi Prefecture|Aichi
 nature__124|Queen Mary University of London|Queen Mary University of London|Queen Mary
 nature__125|University of Bristol, England|University of Bristol|Bristol
-nature__127|Tokyo, Japan|Tokyo|Tokyo
 nature__129|Penn State, Pennsylvania|Pennsylvania State University|Penn State
 nature__131|Krakatoa, Indonesia|Krakatoa|Krakatoa
 science__101|University of Queensland, Brisbane|University of Queensland|University of Queensland
@@ -176,15 +165,12 @@ science__105|Orsay, France|Orsay|Orsay
 science__107|MIT, Cambridge, Massachusetts|Massachusetts Institute of Technology|MIT
 science__109|Copenhagen, Denmark|Niels Bohr Institute|Copenhagen
 science__110|East Lansing, Michigan|Michigan State University|Michigan State University
-science__116|Sèvres, near Paris|International Bureau of Weights and Measures|Paris;Sèvres
+science__116|Versailles, France|Versailles, Yvelines|Versailles|https://www.nist.gov/news-events/news/2018/11/historic-vote-ties-kilogram-and-other-units-natural-constants
 science__117|Kibbutz Ketura, Israel|Ketura, Israel|Ketura
-science__119|Nijmegen, Netherlands|Nijmegen|Nijmegen|https://en.wikipedia.org/wiki/Andre_Geim
-science__120|Paris, France|Paris|Paris|https://en.wikipedia.org/wiki/Antoine_Lavoisier
 science__121|Michigan State University|Michigan State University|Michigan State
 science__123|Uppsala, Sweden|Uppsala|Uppsala
 science__124|Paris, France|Paris|Paris
 science__126|Budapest, Hungary|Budapest University of Technology and Economics|Budapest University|https://en.wikipedia.org/wiki/Gábor_Domokos
-science__127|Bridlington, England|Bridlington|Bridlington|https://en.wikipedia.org/wiki/David_Smith_(amateur_mathematician)
 science__128|CERN, near Geneva|CERN|Geneva;CERN
 science__129|MIT, Cambridge, Massachusetts|Massachusetts Institute of Technology|MIT
 science__131|Michigan State University|Michigan State University|Michigan State
@@ -194,7 +180,6 @@ science__135|Trinity test site, New Mexico|Trinity (nuclear test)|Trinity
 science__137|Great Pyramid, Egypt|Great Pyramid of Giza|Great Pyramid
 space__101|Kennedy Space Center, Florida|Kennedy Space Center|Kennedy Space Center
 space__102|Bath, England|Bath, Somerset|Bath|https://en.wikipedia.org/wiki/William_Herschel
-space__104|Berlin, Germany|Berlin Observatory|Berlin
 space__105|Honolulu, Hawaii|Honolulu|Honolulu
 space__106|Engels, Russia|Engels, Saratov Oblast|Engels|https://en.wikipedia.org/wiki/Vostok_1
 space__107|Parkes, Australia|Parkes Observatory|Parkes
@@ -203,15 +188,11 @@ space__110|Kennedy Space Center, Florida|Kennedy Space Center|Kennedy|https://en
 space__111|Mullard Radio Astronomy Observatory, Cambridge|Mullard Radio Astronomy Observatory|Cambridge
 space__113|Baikonur, Kazakhstan|Baikonur Cosmodrome|Baikonur
 space__114|Cape Canaveral, Florida|Cape Canaveral|Cape Canaveral
-space__115|University of Arizona, Tucson|University of Arizona|University of Arizona
 space__116|Esperance, Western Australia|Esperance, Western Australia|Esperance
-space__117|Baikonur, Kazakhstan|Baikonur Cosmodrome|Baikonur
 space__118|Kennedy Space Center, Florida|Kennedy Space Center|Florida
 space__119|Apache Point Observatory, New Mexico|Apache Point Observatory|Apache Point|https://en.wikipedia.org/wiki/Lunokhod_1
 space__120|Pico Veleta, Spain|IRAM 30m telescope|Pico Veleta;Sierra Nevada
 space__122|Jodrell Bank, England|Jodrell Bank Observatory|Jodrell Bank
-space__126|National Air and Space Museum, Washington, DC|National Air and Space Museum|National Air and Space Museum
-space__127|Lexington, Massachusetts|Lexington, Massachusetts|Lexington
 space__130|Oxford, England|Oxford|Oxford
 space__131|Hoba, Namibia|Hoba meteorite|Hoba
 space__135|Gemini North, Hawaii|Mauna Kea Observatories|Mauna Kea;Maunakea;Gemini North
@@ -222,7 +203,7 @@ sports__105|Holyoke, Massachusetts|Holyoke, Massachusetts|Holyoke
 sports__106|Lake Placid, New York|Lake Placid, New York|Lake Placid
 sports__109|Stockholm, Sweden|Stockholm Olympic Stadium|Stockholm
 sports__110|Gallaudet University, Washington, DC|Gallaudet University|Gallaudet
-sports__111|Wembley Stadium, London|Wembley Stadium (1923)|Wembley;Kensington
+sports__111|Kensington High Street, London|Kensington High Street|Kensington High Street|https://en.wikipedia.org/wiki/Ken_Aston
 sports__112|Prague, Czechia|Prague|Prague
 sports__113|Stockholm, Sweden|Stockholm Olympic Stadium|Stockholm
 sports__114|Stockholm, Sweden|Stockholm Olympic Stadium|Stockholm
@@ -238,7 +219,7 @@ sports__124|Paris, France|Paris|Paris|https://en.wikipedia.org/wiki/Art_competit
 sports__127|Maryland|Maryland|Maryland
 sports__129|Paramount, California|Paramount, California|Paramount
 sports__130|NASA Langley, Hampton, Virginia|Langley Research Center|Langley
-sports__131|Bridgetown, Barbados|Bridgetown|Bridgetown;Barbados National Stadium|https://en.wikipedia.org/wiki/Barbados_4–2_Grenada_(1994_Caribbean_Cup_qualification)
+sports__131|Saint Michael, Barbados|Barbados National Stadium|Barbados National Stadium|https://en.wikipedia.org/wiki/Barbados_4%E2%80%932_Grenada_(1994_Caribbean_Cup_qualification)
 sports__132|Berlin, Germany|Olympiastadion (Berlin)|Berlin
 sports__133|Durban, South Africa|Kingsmead Cricket Ground|Durban
 sports__134|Berlin, Germany|Berlin|Berlin
@@ -246,7 +227,6 @@ sports__135|Toamasina, Madagascar|Toamasina|Toamasina
 sports__136|Wrigley Field, Chicago|Wrigley Field|Chicago
 sports__137|Rome, Italy|Circus Maximus|Rome
 sports__138|Southsea, England|Southsea|Southsea
-the-human-body__101|Kyoto, Japan|Kyoto|Kyoto
 the-human-body__107|Eberswalde, Germany|Eberswalde|Eberswalde
 the-human-body__121|Columbia University, New York|Columbia University|Columbia
 the-human-body__137|Berlin, Germany|Berlin|Berlin
@@ -255,9 +235,7 @@ the-ocean__105|Land's End, Cornwall|Land's End|Land's End;Land’s End;Lands End
 the-ocean__108|Monterey Canyon, California|Monterey Canyon|Monterey Canyon;Monterey Submarine Canyon;Monterey Bay
 the-ocean__112|Grand Banks of Newfoundland|Grand Banks of Newfoundland|Grand Banks
 the-ocean__119|Weddell Sea, Antarctica|Weddell Sea|Weddell Sea
-the-ocean__124|Wedge Island, Western Australia|Wedge Island (Western Australia)|Wedge Island
 the-ocean__128|Lamont Geological Observatory, New York|Lamont–Doherty Earth Observatory|Lamont
-the-ocean__130|Dogger Bank, North Sea|Dogger Bank|Dogger Bank|https://en.wikipedia.org/wiki/Doggerland
 the-ocean__132|Heard Island|Heard Island and McDonald Islands|Heard Island
 the-ocean__135|Nordenskiöld Archipelago, Russia|Nordenskiöld Archipelago|Nordenskiöld
 words-and-languages__103|Nijmegen, Netherlands|Nijmegen|Nijmegen
@@ -265,7 +243,7 @@ words-and-languages__105|Boston, Massachusetts|Boston|Boston
 words-and-languages__106|Chubut, Patagonia, Argentina|Chubut Province|Patagonia
 words-and-languages__108|Carnegie Mellon University, Pittsburgh|Carnegie Mellon University|Carnegie Mellon
 words-and-languages__112|Cape Town, South Africa|Cape Town|Cape Town
-words-and-languages__113|Cordova, Alaska|Cordova, Alaska|Cordova
+words-and-languages__113|Anchorage, Alaska|Anchorage, Alaska|(aged 89) Anchorage|https://en.wikipedia.org/wiki/Marie_Smith_Jones
 words-and-languages__116|Beijing, China|Beijing|in Beijing;to Beijing
 words-and-languages__118|Philae, Egypt|Philae|Philae
 words-and-languages__130|Westfjords, Iceland|Westfjords|Westfjords;Iceland

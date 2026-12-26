@@ -758,13 +758,6 @@
    "when": {
     "from": "1898",
     "precision": "year"
-   },
-   "place": {
-    "name": "New Hampshire",
-    "lat": 43.5,
-    "lon": -71.5,
-    "known": "record",
-    "source": "https://www.smithsonianmag.com/smart-news/1870s-dairy-lobby-turned-margarine-pink-so-people-would-buy-butter-180963328/"
    }
   },
   {
@@ -842,9 +835,9 @@
     "precision": "year"
    },
    "place": {
-    "name": "Uto, Kumamoto, Japan",
-    "lat": 32.6881,
-    "lon": 130.6597,
+    "name": "Manchester, England",
+    "lat": 53.4661,
+    "lon": -2.2319,
     "known": "record",
     "source": "https://en.wikipedia.org/wiki/Kathleen_Mary_Drew-Baker"
    }
@@ -1329,13 +1322,6 @@
    "when": {
     "from": "1985",
     "precision": "year"
-   },
-   "place": {
-    "name": "Kennedy Space Center, Florida",
-    "lat": 28.5247,
-    "lon": -80.6486,
-    "known": "record",
-    "source": "https://en.wikipedia.org/wiki/STS-61-B"
    }
   },
   {
@@ -1708,13 +1694,6 @@
    "when": {
     "from": "1945",
     "precision": "year"
-   },
-   "place": {
-    "name": "Ulithi, Caroline Islands",
-    "lat": 9.97,
-    "lon": 139.67,
-    "known": "record",
-    "source": "https://en.wikipedia.org/wiki/Ice_cream_barge"
    }
   },
   {

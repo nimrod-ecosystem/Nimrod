@@ -750,13 +750,6 @@
    "when": {
     "from": "2009",
     "precision": "year"
-   },
-   "place": {
-    "name": "Kyoto, Japan",
-    "lat": 35.0116,
-    "lon": 135.7681,
-    "known": "record",
-    "source": "https://www.livescience.com/7799-strange-humans-glow-visible-light.html"
    }
   },
   {

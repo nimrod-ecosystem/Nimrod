@@ -437,13 +437,6 @@
    "when": {
     "from": "2022",
     "precision": "year"
-   },
-   "place": {
-    "name": "Nome, Alaska",
-    "lat": 64.5039,
-    "lon": -165.3994,
-    "known": "record",
-    "source": "https://www.uaf.edu/news/archives/2023/750-miles-per-day-for-11-days-no-rest.php"
    }
   },
   {
@@ -1128,13 +1121,6 @@
    "when": {
     "from": "2024",
     "precision": "year"
-   },
-   "place": {
-    "name": "Amboseli National Park, Kenya",
-    "lat": -2.6414,
-    "lon": 37.2481,
-    "known": "record",
-    "source": "https://newsmediarelations.colostate.edu/2024/06/10/elephants-have-names-for-each-other-like-people-do-new-study-shows/"
    }
   },
   {
@@ -1456,13 +1442,6 @@
    "when": {
     "from": "2010",
     "precision": "year"
-   },
-   "place": {
-    "name": "Tokyo, Japan",
-    "lat": 35.6897,
-    "lon": 139.6922,
-    "known": "record",
-    "source": "https://www.nationalgeographic.com/science/article/slime-mould-attacks-simulates-tokyo-rail-network"
    }
   },
   {

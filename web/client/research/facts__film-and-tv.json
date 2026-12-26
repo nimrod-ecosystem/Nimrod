@@ -1201,9 +1201,9 @@
     "precision": "year"
    },
    "place": {
-    "name": "Big Sur, California",
-    "lat": 36.2992,
-    "lon": -121.8734,
+    "name": "San Francisco, California",
+    "lat": 37.7775,
+    "lon": -122.4164,
     "known": "record",
     "source": "https://en.wikipedia.org/wiki/Incubus_(1966_film)"
    }
@@ -1503,7 +1503,7 @@
     "lat": 51.5072,
     "lon": -0.1275,
     "known": "record",
-    "source": "https://blog.scienceandmediamuseum.org.uk/chronology-british-television/"
+    "source": "https://bairdtelevision.com/how-stereoscopic-television-is-shown-1928.html"
    }
   },
   {
@@ -1727,13 +1727,6 @@
    "when": {
     "from": "1925",
     "precision": "year"
-   },
-   "place": {
-    "name": "Berlin, Germany",
-    "lat": 52.52,
-    "lon": 13.405,
-    "known": "record",
-    "source": "https://www.brentonfilm.com/articles/nosferatu-history-and-home-video-guide"
    }
   },
   {

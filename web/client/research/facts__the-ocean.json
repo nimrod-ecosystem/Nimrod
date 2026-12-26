@@ -1584,13 +1584,6 @@
    "when": {
     "from": "1886-06-12",
     "precision": "day"
-   },
-   "place": {
-    "name": "Wedge Island, Western Australia",
-    "lat": -30.8225,
-    "lon": 115.1917,
-    "known": "record",
-    "source": "https://visit.museum.wa.gov.au/learn/news-stories/132-year-old-message-bottle-found-on-wa-beach"
    }
   },
   {
@@ -1822,13 +1815,6 @@
     "from": "-7000",
     "precision": "millennium",
     "about": true
-   },
-   "place": {
-    "name": "Dogger Bank, North Sea",
-    "lat": 54.7167,
-    "lon": 2.7667,
-    "known": "record",
-    "source": "https://en.wikipedia.org/wiki/Doggerland"
    }
   },
   {

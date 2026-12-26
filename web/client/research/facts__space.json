@@ -482,13 +482,6 @@
    "when": {
     "from": "2011",
     "precision": "year"
-   },
-   "place": {
-    "name": "Berlin, Germany",
-    "lat": 52.5039,
-    "lon": 13.3942,
-    "known": "record",
-    "source": "https://science.nasa.gov/neptune/neptune-facts/"
    }
   },
   {
@@ -970,13 +963,6 @@
    "when": {
     "from": "2002-09-03",
     "precision": "day"
-   },
-   "place": {
-    "name": "University of Arizona, Tucson",
-    "lat": 32.2319,
-    "lon": -110.9527,
-    "known": "record",
-    "source": "https://en.wikipedia.org/wiki/J002E3"
    }
   },
   {
@@ -1062,13 +1048,6 @@
    "when": {
     "from": "1991-12-26",
     "precision": "day"
-   },
-   "place": {
-    "name": "Baikonur, Kazakhstan",
-    "lat": 45.965,
-    "lon": 63.305,
-    "known": "record",
-    "source": "https://en.wikipedia.org/wiki/Sergei_Krikalev"
    }
   },
   {
@@ -1445,13 +1424,6 @@
    "when": {
     "from": "1972",
     "precision": "year"
-   },
-   "place": {
-    "name": "National Air and Space Museum, Washington, DC",
-    "lat": 38.8883,
-    "lon": -77.02,
-    "known": "record",
-    "source": "https://airandspace.si.edu/stories/editorial/duct-tape-auto-repair-moon"
    }
   },
   {
@@ -1491,13 +1463,6 @@
    "when": {
     "from": "1973",
     "precision": "year"
-   },
-   "place": {
-    "name": "Lexington, Massachusetts",
-    "lat": 42.4475,
-    "lon": -71.2275,
-    "known": "record",
-    "source": "https://www.nasa.gov/image-article/judiths-web-student-experiment-aboard-skylab-3"
    }
   },
   {

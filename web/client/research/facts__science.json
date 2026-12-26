@@ -941,11 +941,11 @@
     "precision": "year"
    },
    "place": {
-    "name": "Sèvres, near Paris",
-    "lat": 48.8292,
-    "lon": 2.22,
+    "name": "Versailles, France",
+    "lat": 48.805,
+    "lon": 2.135,
     "known": "record",
-    "source": "https://www.nist.gov/si-redefinition/kilogram-introduction"
+    "source": "https://www.nist.gov/news-events/news/2018/11/historic-vote-ties-kilogram-and-other-units-natural-constants"
    }
   },
   {
@@ -1067,13 +1067,6 @@
    "when": {
     "from": "2000",
     "precision": "year"
-   },
-   "place": {
-    "name": "Nijmegen, Netherlands",
-    "lat": 51.8475,
-    "lon": 5.8625,
-    "known": "record",
-    "source": "https://en.wikipedia.org/wiki/Andre_Geim"
    }
   },
   {
@@ -1113,13 +1106,6 @@
    "when": {
     "from": "1772",
     "precision": "year"
-   },
-   "place": {
-    "name": "Paris, France",
-    "lat": 48.8567,
-    "lon": 2.3522,
-    "known": "record",
-    "source": "https://en.wikipedia.org/wiki/Antoine_Lavoisier"
    }
   },
   {
@@ -1424,13 +1410,6 @@
     "from": "2022-11",
     "precision": "month",
     "about": false
-   },
-   "place": {
-    "name": "Bridlington, England",
-    "lat": 54.0831,
-    "lon": -0.1922,
-    "known": "record",
-    "source": "https://en.wikipedia.org/wiki/David_Smith_(amateur_mathematician)"
    }
   },
   {
