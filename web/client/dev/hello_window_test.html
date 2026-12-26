@@ -24,6 +24,8 @@
 <div id="summary">running…</div>
 <script type="module">
 import { PLACES, knownPlaces, lookAt, whenWords, sayWords, placesFor, after, viewSvg, greetingAt, partWords, JUMPS } from '../hello_places.js';
+import { FACTS } from '../hello_facts.js';
+import { nearLon, spot, unpack, mapColors, MAP_STYLES } from '../world_map.js';
 import { TYPE, SETTINGS, DEFAULTS, VERBS, VOICE, canDraw } from '../modules/hello_window.js';
 import { getManifest, mountModule } from '../module.js';
 import { createBus } from '../bus.js';
@@ -87,6 +89,10 @@ try {
   check('its own writing lines up with each greeting it has', PLACES.every((p) => !p.own.length
     || (!!p.own[0] && !!p.own[1] === !!p.morning && !!p.own[2] === !!p.evening)), J(PLACES.filter((p) => p.own.length && (!!p.own[1] !== !!p.morning || !!p.own[2] !== !!p.evening)).map((p) => p.id)));
 
+  check('*** every town has something to know about it, and says where it is from ***', PLACES.every((p) => { const f = FACTS[p.id]; return f && f.fact.length > 15 && f.fact.length <= 220 && f.from && /^https:/.test(f.url); }),
+    PLACES.filter((p) => !FACTS[p.id]).map((p) => p.id).join());
+  check('...and no fact is for a town that is not here', Object.keys(FACTS).every((id) => by(id)));
+
   section('what it is like there now');
   const eve = new Date('2026-12-24T21:35:00Z');       // 4:35 in the afternoon, New York
   const k = lookAt(by('kyoto'), eve, NY);
@@ -145,7 +151,7 @@ try {
   const acts = [...a.mount.querySelectorAll('[data-act]')].map((b) => b.dataset.act);
   const seen = [];
   for (let i = 0; i < acts.length; i++) { a.press(`${TYPE}/next`); seen.push(a.p().lit); }
-  const usable = acts.filter((x) => !a.btn(x).disabled);
+  const usable = acts.filter((x) => !a.btn(x).disabled && !a.btn(x).hidden);
   check('*** next walks every button that can be pressed ***', usable.every((x) => seen.includes(x)), J({ usable, seen }));
   while (a.p().lit !== 'east') a.press(`${TYPE}/next`);
   let was = a.p().at;
@@ -156,12 +162,40 @@ try {
   a.press(`${TYPE}/hello`);
   check('"Say hello" says it, once, through the shared speech', a.said.length === 1 && a.said[0][0].includes(by(a.p().at).town) && a.said[0][1].source === TYPE, J(a.said));
 
+  check('the fact shows, with where it is from', a.q('.hw-fact').textContent.includes(FACTS[a.p().at].fact) && a.q('.hw-fact').textContent.includes(FACTS[a.p().at].from));
+  a.btn('fact').click();
+  check('...and is read aloud when asked', a.said.length === 2 && a.said[1][0].endsWith(FACTS[a.p().at].fact)); a.said.length = 1;
+  a.state.set({ showFact: false });
+  check('...and can be turned off, its button too', a.q('.hw-fact').hidden && a.btn('fact').hidden);
+  a.state.set({ showFact: true });
+
+  section('on the map');
+  a.btn('map').click(); await new Promise((r) => setTimeout(r, 400));
+  const mapped = () => a.p().map, here = () => by(a.p().at);
+  check('*** the map opens where the window was, on this town, the whole world on it ***', !a.q('.hw-map').hidden && !!a.q('.hw-map canvas') && mapped().level === 0 && Math.abs(mapped().look.lon - here().lon) < 0.01);
+  check('...with the coastline, and who made it', !a.q('.hw-mapless') && /Natural Earth/.test(a.q('.hw-credit').textContent), a.q('.hw-map').textContent);
+  check('...and a button each way to zoom', !a.btn('closer').hidden && a.btn('farther').disabled);
+  a.btn('closer').click(); a.btn('closer').click();
+  check('zoomed twice', mapped().level === 2 && !a.btn('farther').disabled);
+  a.btn('east').click();
+  check('the next town: the map goes there, as close as it was', Math.abs(mapped().look.lon - here().lon) < 0.01 && mapped().level === 2);
+  const picture = () => a.q('.hw-map canvas').toDataURL();
+  const looks = new Set(Object.keys(MAP_STYLES).map((s) => { a.state.set({ mapStyle: s }); return picture(); }));
+  check('*** each style draws it differently ***', looks.size === Object.keys(MAP_STYLES).length, String(looks.size));
+  a.state.set({ mapStyle: 'plain' });
+  check('*** the colors are the theme’s, and a theme can name its own ***', mapColors((n) => ({ '--text': 'red', '--surface': 'blue', '--accent': 'lime' })[n] || '').sea.includes('lime')
+    && mapColors((n) => (n === '--map-sea' ? 'teal' : '')).sea === 'teal' && Object.values(MAP_STYLES).every((s) => !/#|rgb/.test(J(s))));
+  a.btn('map').click();
+  check('and back to the window', a.q('.hw-map').hidden && !a.q('.hw-map canvas') && a.btn('closer').hidden);
+  check('a town over the date line is drawn beside its neighbor', nearLon(-171.8, 178) > 180 && Math.abs(spot({ lat: 0, lon: -179 }, { lon: 179, lat: 0, per: 2 }, 100, 50).x - 54) < 0.01);
+  check('the steps in the coastline file add up again', unpack([50, 100, 25, -50]).join() === '1,2,1.5,1');
+
   section('touch, keyboard and arrows');
   was = a.p().at; a.btn('east').click();
   check('a tap goes east', a.p().at === after(PLACES, was).id);
   a.press(`${TYPE}/west`);
   check('left goes back', a.p().at === was);
-  check('every button is a real button with words, 48 px or more', acts.every((x) => a.btn(x).tagName === 'BUTTON' && a.btn(x).textContent.trim() && a.btn(x).getBoundingClientRect().height >= 48));
+  check('every button is a real button with words, 48 px or more', acts.every((x) => a.btn(x).tagName === 'BUTTON' && a.btn(x).textContent.trim() && (a.btn(x).hidden || a.btn(x).getBoundingClientRect().height >= 48)));
   a.btn('midnight').click();
   const mid = placesFor('midnight', PLACES, new Date(a.clock.t));
   check('"Midnight" goes where it is midnight', mid.some((p) => p.id === a.p().at));

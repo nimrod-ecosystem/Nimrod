@@ -3,10 +3,12 @@
 //
 // The game jam's second round (Mike, 2026-12-24: "anything but a game ... something practical, or entertaining").
 //
-// *** NO SECOND WEATHER, AND NO SECOND PLACE SETTING. *** This panel asks the internet for nothing. The Weather panel on the
-// same screen already says what it knows (`weather/now`, which the room's window and the live wallpaper follow), and this
-// listens, and asks for it once (`weather/ask`). With no Weather panel, or none with a place set, it asks a person: how is
-// it outside? Two presses, and it is good until midnight.
+// *** NO SECOND WEATHER, AND NO SECOND PLACE SETTING. *** The Weather panel on the same screen already says what it knows
+// (`weather/now`, which the room's window and the live wallpaper follow), and this listens, and asks for it once (`weather/ask`).
+// LIVE WEATHER WITH NO WEATHER PANEL, AND OTHER DAYS (2026-12-25). Mike: "if you could hit a button and just say, okay, for the live weather or
+// for Tuesday". Then it asks for the forecast itself, with the Weather panel's own request and reading of it (weather.js), for the site's
+// one location (my_place.js), so there is still one weather and one place. With no location set, nothing is sent and it asks a person:
+// how is it outside? Two presses, and it is good until midnight.
 //
 // WHAT ELSE IT IS MADE OF. The clothes are Design's, one piece at a time (wardrobe.js), on Design's figure
 // (character_kit.js): your own character when you have made one, else Thimble, who keeps the dressing room
@@ -27,6 +29,8 @@ import { AVATAR_KEY, readAvatar } from '../avatar.js';
 import { createControlWalk } from '../control_walk.js';
 import { esc } from '../quiz_flow.js';
 import { ensureStartStyle } from '../game_start.js';
+import { forecastUrl, normalizeForecast, describeCode, aheadOf, resolveUnits, dayLabel, MAX_DAYS, CREDIT } from './weather.js';
+import { getJson, askMyPlace } from '../my_place.js';
 
 export const TYPE = 'what_to_wear';
 
@@ -56,6 +60,8 @@ const RAIN_LIKELY = 40;
 const TOO_WINDY_KMH = 40;
 // A reading older than this is about some other part of the day.
 export const OLD_AFTER_MS = 6 * 60 * 60 * 1000;
+// Its own forecast is asked for again after this long: the Weather panel's own default.
+export const FORECAST_EVERY_MS = 60 * 60 * 1000;
 
 const CLOTHES = Object.freeze({
   freezing: { top: 'top.winterParka', hat: 'hat.winterSki', pants: 'pants.fallFlannel', shoes: 'shoes.fallFlannel', accessory: 'accessory.winterParka',
@@ -85,6 +91,23 @@ export function readReading(p, nowMs = Date.now()) {
   return { feelsC, tempC: n(p.tempC) ?? feelsC, icon: String(p.icon || ''), words: String(p.words || ''), temp: String(p.temp || ''),
     windKmh: n(p.windKmh), isDay: p.isDay !== false, stale: p.stale === true, at, units: p.units === 'f' ? 'f' : 'c',
     ahead: { minC: n(a.minC), rainPct: n(a.rainPct) } };
+}
+/** The forecast's own "now", as the same reading. */
+export function nowReading(model, units, at) {
+  const n = model?.now, c = n && describeCode(n.code, n.isDay);
+  return n ? readReading({ tempC: n.tempC, feelsC: n.feelsC, icon: c.icon, words: c.words, temp: degrees(n.tempC, units), windKmh: n.windKmh, isDay: n.isDay,
+    units, ahead: aheadOf(model), at }, at) : null;
+}
+// A DAY IS DRESSED FOR AS A WHOLE, a good way up from its coldest to its warmest: people are mostly out in the warmer part of it, and the
+// layer for later says the rest. AGAINST: somebody out at dawn is dressed too lightly; the low is written beside it.
+const INTO_THE_DAY = 0.7;
+/** One day of the forecast as a reading, or null when that day has no temperatures. It has no wind and no "feels like": the forecast gives neither by day. */
+export function dayReading(model, i, units) {
+  const d = model?.days?.[i];
+  if (!d || d.minC == null || d.maxC == null) return null;
+  const c = describeCode(d.code, true), mid = d.minC + (d.maxC - d.minC) * INTO_THE_DAY;
+  return { feelsC: mid, tempC: mid, icon: c.icon, words: c.words, temp: '', windKmh: null, isDay: true, stale: false, at: null, units,
+    ahead: { minC: d.minC, rainPct: d.rainPct }, day: { label: dayLabel(d.date, i, { long: true }), low: degrees(d.minC, units), high: degrees(d.maxC, units) } };
 }
 /** What a person said, as the same reading. */
 export function sayReading({ step, sky }) {
@@ -122,7 +145,7 @@ export function adviceFor(r, { feel = 'usual' } = {}) {
   }
   if (wet || later) {
     umbrella = !windy;
-    const why = later ? `Rain is ${Math.round(r.ahead.rainPct)}% likely later.` : '';
+    const why = later ? `Rain is ${Math.round(r.ahead.rainPct)}% likely${r.day ? '' : ' later'}.` : '';
     if (windy) add('A hood', `${why ? `${why} ` : ''}It is too windy for an umbrella.`);
     else add('An umbrella', why);
   }
@@ -140,6 +163,7 @@ export function weatherWords(r) {
     const s = STEPS.find((x) => x.key === r.byHand.step).label;
     return r.byHand.sky === 'rain' ? `${s}, and raining` : r.byHand.sky === 'snow' ? `${s}, and snowing` : `${s} and dry`;
   }
+  if (r.day) return `${r.day.label}: ${r.day.low} to ${r.day.high}${r.words ? ` and ${lowFirst(r.words)}` : ''}`;
   const feels = degrees(r.feelsC, r.units);
   return [`${r.temp || degrees(r.tempC, r.units)}${r.words ? ` and ${lowFirst(r.words)}` : ''}`,
     feels !== (r.temp || degrees(r.tempC, r.units)) ? `feels like ${feels}` : ''].filter(Boolean).join(', ');
@@ -193,8 +217,8 @@ const UMBRELLA = '<g data-umbrella><path d="M153 178q0-14 12-14t12 14" fill="non
 
 registerModule(
   { type: TYPE, title: 'What to wear', core: 'new', dependsOn: 'none', importance: 'optional', settings: SETTINGS,
-    description: 'Today’s weather, turned into clothes: what to put on, what to take, and why. It follows the Weather panel on the same '
-      + 'screen, or you tell it how it is outside. It asks the internet for nothing itself.' },
+    description: 'The weather, turned into clothes: what to put on, what to take, and why, for now or for a day this week. It uses the live weather '
+      + 'where you are, or you tell it how it is outside.' },
   (ctx) => {
     const { mount, bus, state } = ctx;
     const now = ctx.now || (() => Date.now());
@@ -205,13 +229,53 @@ registerModule(
     let half = null;                     // the first answer, while the second is asked
     let root = null, walk = null, drawn = '', dayTimer = null, dead = false, store = null, lastSaid = null;
     const offs = [];
+    // Its own forecast, for the site's one location: { key, at, model }, or null. Kept in memory only: it is asked for again.
+    const myPlace = ctx.myPlace || null;
+    const fetchImpl = ctx.fetch || ((...a) => globalThis.fetch(...a));
+    let own = null, getting = false, missed = false, placing = false, day = 0, hourTimer = null, hidden = false, asked = 0;
+    const units = () => resolveUnits('auto', ctx.lang || (typeof navigator !== 'undefined' && navigator.language) || 'en-US');
+    const placeKey = () => { const p = myPlace?.get(); return p ? `${p.lat},${p.lon}` : ''; };
+    const forecast = () => (own && own.key === placeKey() && now() - own.at <= OLD_AFTER_MS ? own : null);
+    /** Get the forecast when there is a place and no recent one. Never asks for a place: only a press does that. */
+    async function getOwn() {
+      const p = myPlace?.get(), key = placeKey();
+      if (dead || !p || (own && own.key === key && now() - own.at < FORECAST_EVERY_MS)) return;
+      const mine = ++asked;
+      getting = true; missed = false; render();
+      try {
+        const model = normalizeForecast(await getJson(forecastUrl(p, MAX_DAYS), { fetchImpl, setT: setTimer, clearT: clearTimer }));
+        if (dead || mine !== asked) return;
+        own = { key, at: now(), model };
+      } catch (err) { if (!dead && mine === asked) { missed = true; console.warn('what_to_wear: the forecast', err); } }
+      if (dead || mine !== asked) return;
+      getting = false;
+      render();
+      armHour();
+    }
+    function armHour() {
+      if (hourTimer != null) clearTimer(hourTimer);
+      hourTimer = !dead && !hidden && placeKey() ? setTimer(() => { hourTimer = null; getOwn(); }, FORECAST_EVERY_MS) : null;
+    }
+    /** "Use the live weather": the location first, when there is none yet. */
+    async function goLive(button) {
+      if (!myPlace.get()) {
+        placing = true;
+        try { await askMyPlace(button, myPlace, { lang: ctx.lang || 'en', fetchImpl, setT: setTimer, clearT: clearTimer }); } finally { placing = false; }
+        if (dead) return;
+      }
+      if (myPlace.get()) { setManual(null); asking = null; half = null; day = 0; }
+      walk?.clear?.();
+      render();
+      getOwn();
+    }
 
     const today = () => { const d = new Date(now()); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
     const byHand = () => (manual && manual.day === today() ? sayReading(manual) : null);
     // The Weather panel's reading ages while it sits here, so its age is checked again at each look.
     const fromPanel = () => (reading && (reading.at == null || now() - reading.at <= OLD_AFTER_MS) ? reading : null);
     // What somebody standing there said outranks a forecast for a square eleven kilometers wide.
-    const current = () => byHand() || fromPanel();
+    const live = () => fromPanel() || (forecast() ? nowReading(own.model, units(), own.at) : null);
+    const current = () => (day > 0 && forecast() ? dayReading(own.model, day, units()) : null) || byHand() || live();
 
     function say(text) {
       if (!text || !ctx.output?.say) return;
@@ -223,8 +287,11 @@ registerModule(
       manual = m;
       try { state?.set?.({ manual: m }); } catch { /* memory only */ }
     }
-    function act(a, v) {
-      if (dead) return;
+    function act(a, v, button) {
+      if (dead || placing) return;
+      if (a === 'live') { goLive(button); return; }
+      if (a === 'days') { asking = 'day'; getOwn(); }
+      else if (a === 'day') { day = Number(v) || 0; asking = null; }
       if (a === 'read') { readIt(); return; }
       if (a === 'ask') { asking = 'step'; half = null; }
       else if (a === 'panel') { setManual(null); asking = null; }
@@ -233,7 +300,7 @@ registerModule(
       else if (a === 'sky') { const m = { step: half, sky: v, day: today() }; asking = null; half = null; setManual(m); }
       walk?.clear?.();
       render();
-      if (a === 'sky') readIt();
+      if (a === 'sky' || a === 'day') readIt();
     }
 
     const btn = (a, label, v = '') => `<button type="button" class="gs-btn gs-small wtw-btn" data-act="${a}"${v ? ` data-v="${esc(v)}"` : ''}>${esc(label)}</button>`;
@@ -247,14 +314,22 @@ registerModule(
     }
     function bodyHtml() {
       const r = current();
+      if (asking === 'day') {
+        const days = forecast()?.model.days || [];
+        const note = days.length ? '' : getting ? 'Getting the forecast.' : missed ? 'The weather service did not answer. Try again in a little while.' : '';
+        return `${figureHtml(null)}<div><h2 class="wtw-h">Which day?</h2>${note ? `<p class="wtw-note" role="status">${note}</p>` : ''}`
+          + `<div class="wtw-btns">${days.map((d, i) => (i === 0 ? btn('day', 'Now', '0') : dayReading(own.model, i, 'c') ? btn('day', dayLabel(d.date, i, { long: true }), String(i)) : '')).join('')}`
+          + `${btn('cancel', 'Never mind')}</div></div>`;
+      }
       if (asking || !r) {
         const sky = asking === 'sky';
         const step = STEPS.find((s) => s.key === half);
         // Snow is offered only where there can be some.
         const list = sky ? SKIES.filter((s) => s.key !== 'snow' || step.at <= STEPS[1].at) : STEPS;
         return `${figureHtml(null)}<div><h2 class="wtw-h">${sky ? `${step.label}. And the sky?` : 'How is it outside?'}</h2>`
-          + `<div class="wtw-btns">${list.map((s) => btn(sky ? 'sky' : 'step', s.label, s.key)).join('')}${r || sky ? btn('cancel', 'Never mind') : ''}</div>`
-          + `${r || sky ? '' : '<p class="wtw-note">With the Weather panel on this screen and its place set, this fills itself in.</p>'}</div>`;
+          + `<div class="wtw-btns">${list.map((s) => btn(sky ? 'sky' : 'step', s.label, s.key)).join('')}${!sky && myPlace && !fromPanel() ? btn('live', getting ? 'Getting the weather…' : 'Use the live weather') : ''}${r || sky ? btn('cancel', 'Never mind') : ''}</div>`
+          + `${r || sky ? '' : missed ? '<p class="wtw-note" role="status">The weather service did not answer. You can say how it is, or try again in a little while.</p>'
+            : myPlace ? '' : '<p class="wtw-note">With the Weather panel on this screen and its place set, this fills itself in.</p>'}</div>`;
       }
       const a = adviceFor(r, cfg), take = takeList(cfg.take);
       return `${figureHtml(a)}<div><h2 class="wtw-h" data-weather-words>${esc(weatherWords(r))}</h2>`
@@ -262,11 +337,12 @@ registerModule(
         + (a.storm ? '<p class="wtw-note">There is thunder about.</p>' : '')
         + (take.length ? `<p class="wtw-take" data-take><strong>Before you go:</strong> ${esc(take.join(', '))}</p>` : '')
         + (r.stale ? '<p class="wtw-note" data-stale>This is from the last weather it had.</p>' : '')
-        + `<div class="wtw-btns">${btn('read', 'Read it to me')}${btn('ask', r.byHand ? 'It changed' : 'It feels different')}`
-        + `${r.byHand && fromPanel() ? btn('panel', 'Use the weather') : ''}</div></div>`;
+        + `<div class="wtw-btns">${btn('read', 'Read it to me')}${r.day ? btn('day', 'Back to now', '0') : btn('ask', r.byHand ? 'It changed' : 'It feels different')}${myPlace?.get() ? btn('days', 'Another day') : ''}`
+        + `${r.byHand && live() ? btn('panel', 'Use the weather') : r.byHand && myPlace ? btn('live', 'Use the live weather') : ''}</div>`
+        + `${r.day || (!r.byHand && !fromPanel()) ? `<p class="wtw-note">${esc(CREDIT)}</p>` : ''}</div>`;
     }
     function render() {
-      if (dead || !root) return;
+      if (dead || !root || placing) return;      // the question about where you are is in the panel: a redraw would take it away
       const html = bodyHtml();
       if (html === drawn) return;
       drawn = html;
@@ -276,7 +352,9 @@ registerModule(
     function armDay() {
       if (dayTimer != null) clearTimer(dayTimer);
       const d = new Date(now());
-      dayTimer = setTimer(() => { dayTimer = null; if (dead) return; render(); armDay(); },
+      dayTimer = setTimer(() => { dayTimer = null; if (dead) return;
+        day = 0; own = null;                       // yesterday's forecast would call today Tomorrow
+        render(); if (!hidden && !fromPanel()) getOwn(); armDay(); },
         new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 1).getTime() - d.getTime());
     }
     function openMine() {
@@ -287,10 +365,10 @@ registerModule(
       try { offs.push(store.subscribe?.(take)); } catch { /* read once below */ }
       Promise.resolve().then(() => store?.load?.()).then(take).catch(() => { /* no character: Thimble */ });
     }
-    const onClick = (e) => { const b = e.target.closest?.('[data-act]'); if (b && root?.contains(b)) act(b.dataset.act, b.dataset.v); };
+    const onClick = (e) => { const b = e.target.closest?.('[data-act]'); if (b && root?.contains(b)) act(b.dataset.act, b.dataset.v, b); };
 
     return {
-      __probe: () => ({ asking, half, manual, reading: current(), lit: root?.querySelector('.is-scan')?.textContent || null }),
+      __probe: () => ({ asking, half, manual, day, getting, missed, placing, reading: current(), lit: root?.querySelector('.is-scan')?.textContent || null }),
       init() {
         ensureStartStyle(mount.ownerDocument || document);
         mount.innerHTML = `<style>${CSS}</style><div class="wtw" data-wtw><div class="wtw-in"></div></div>`;
@@ -312,13 +390,18 @@ registerModule(
         openMine();
         armDay();
         bus.publish('weather/ask', {});
+        if (myPlace) {
+          offs.push(myPlace.subscribe(() => { if (!placing) { render(); getOwn(); } }));
+          if (!fromPanel()) { if (!myPlace.get()) myPlace.want(); getOwn(); }
+        }
       },
       onResize() {},
-      onShow() { render(); },
-      onHide() { state?.flush?.(); },
+      onShow() { hidden = false; render(); if (!fromPanel()) getOwn(); armHour(); },
+      onHide() { hidden = true; if (hourTimer != null) clearTimer(hourTimer); hourTimer = null; state?.flush?.(); },
       destroy() {
         dead = true;
         if (dayTimer != null) clearTimer(dayTimer);
+        if (hourTimer != null) clearTimer(hourTimer);
         for (const off of offs) { try { off?.(); } catch { /* gone */ } }
         try { walk?.destroy?.(); } catch { /* gone */ }
         try { store?.destroy?.(); } catch { /* gone */ }

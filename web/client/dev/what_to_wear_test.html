@@ -158,6 +158,49 @@ try {
     r.inst.destroy();
   }
 
+  section('*** the live weather by itself, and another day (2026-12-25) ***');
+  {
+    const answer = { current: { time: '2026-12-24T09:15', temperature_2m: 4, apparent_temperature: 4, weather_code: 3, is_day: 1, wind_speed_10m: 12 },
+      hourly: { time: ['2026-12-24T10:00'], temperature_2m: [5], weather_code: [3], precipitation_probability: [10], is_day: [1] },
+      daily: { time: ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27'], weather_code: [3, 61, 0, 0], temperature_2m_max: [6, 10, 30, null], temperature_2m_min: [1, 6, 18, null], precipitation_probability_max: [10, 90, 0, 0] } };
+    const placeOf = (first) => { let at = first; const subs = new Set(); return { get: () => at, set(p) { at = p; subs.forEach((f) => f(p)); }, want() {}, subscribe(f) { subs.add(f); return () => subs.delete(f); } }; };
+    const own = (place, reply = async () => ({ ok: true, status: 200, json: async () => answer })) => {
+      const calls = [], bus = createBus(), said = [];
+      const r = rig(TYPE, { bus, extra: { now: () => NOW, setTimer: () => 1, clearTimer: () => {}, lang: 'en-US', myPlace: place, fetch: (u) => { calls.push(u); return reply(); } } });
+      return Object.assign(r, { calls, bus, head: () => r.host.querySelector('.wtw-h').textContent, btns: () => [...r.host.querySelectorAll('button')].map((b) => b.textContent),
+        hit: (t) => [...r.host.querySelectorAll('button')].find((b) => b.textContent === t).click(), list: () => [...r.host.querySelectorAll('.wtw-list li')].map((l) => l.textContent) });
+    };
+    const here = { name: 'Springfield', lat: 40.7, lon: -74 };
+
+    const none = own(placeOf(null));
+    await sleep(20);
+    check('*** with no location set, nothing is sent ***', none.calls.length === 0 && none.head() === 'How is it outside?' && none.btns().includes('Use the live weather'));
+    none.hit('Use the live weather'); await sleep(20);
+    check('its button asks where you are, right there', !!none.host.querySelector('.aip input') && none.calls.length === 0);
+    none.inst.destroy();
+
+    const r = own(placeOf(here));
+    await sleep(30);
+    check('*** with a location, it dresses for the live weather by itself, silently ***', r.head() === '39° and cloudy' && r.calls.length === 1 && !r.said.length, `${r.head()} ${r.calls.length}`);
+    check('the forecast is credited', /Open-Meteo/.test(r.host.textContent));
+    r.hit('Another day');
+    check('the days there is a forecast for, and no others', r.head() === 'Which day?' && r.btns().length === 4 && r.btns()[0] === 'Now' && r.btns()[1] === 'Tomorrow' && r.btns()[3] === 'Never mind', r.btns().join());
+    r.hit('Tomorrow');
+    check('*** another day: its low and high, and its clothes ***', /^Tomorrow: 43° to 50° and /.test(r.head()) && !!r.host.querySelector('[data-umbrella]') && !/likely later/.test(r.host.textContent), `${r.head()} / ${r.list().join()}`);
+    check('...said aloud, since somebody asked', /^Tomorrow: 43 degrees to 50 degrees/.test(r.last()), r.last());
+    check('and nothing more was sent for it', r.calls.length === 1);
+    r.hit('Back to now');
+    check('and back', r.head() === '39° and cloudy', r.head());
+    r.bus.publish('weather/now', said(20));
+    check('a Weather panel on the same screen is followed instead', r.head() === '68° and cloudy', r.head());
+    r.inst.destroy();
+
+    const off = own(placeOf(here), async () => { throw new Error('offline'); });
+    await sleep(30);
+    check('*** no answer: it says so, and a person can still say how it is ***', /did not answer/.test(off.host.textContent) && off.btns().includes('Cold'));
+    off.inst.destroy();
+  }
+
   section('who wears it');
   {
     const t = mount(); t.tell(said(15));
