@@ -32,6 +32,9 @@
 //               When the thing itself happened, as a point or a span: { from, to, precision, about, note }. `from`/`to` are
 //               partial dates ("1543", "1543-05", "1543-05-24"; a minus for before year one, "-0753" is 753 BC);
 //               `precision` is day | month | year | decade | century | millennium; `about` is "circa". (cleanWhen, below.)
+//   place       (2026-12-26, row 2.714) Where it happened, for a map: { name, lat, lon, note, known, source }. (cleanPlace, below.)
+//   known, source   on a `when` or a `place`: HOW it is known (KNOWN_BY) and the page that says so. Mike: "tag the dates however, as
+//               far as being like figured out archaeologically or just that's when the best guess is".
 //   timelines   ids of the sub-timelines the item belongs to ("renaissance"): a filter for the history timeline.
 import { mulberry32, shuffle } from './rng.js';
 import { KINDS as CONTENT_KINDS, contentHeld } from './word_filter.js';
@@ -143,6 +146,8 @@ export function cleanItem(raw, { language = DEFAULT_LANGUAGE } = {}) {
   if (symbol) item.symbol = symbol;
   const when = cleanWhen(raw.when);
   if (when) item.when = when;
+  const place = cleanPlace(raw.place);
+  if (place) item.place = place;
   const timelines = strList(raw.timelines, 10);
   if (timelines.length) item.timelines = timelines;
   const lang = languageOf(raw.language) || languageOf(language);
@@ -178,8 +183,35 @@ export function cleanWhen(v) {
   const out = { from: a, to: b, precision, about: v.about === true };
   const note = str(v.note, 200);
   if (note) out.note = note;
-  return out;
+  return Object.assign(out, cleanKnown(v));
 }
+
+// HOW A DATE OR A PLACE IS KNOWN, and the words a card says it in. `text` is there because a book naming a town is none of the other
+// three: it is what the book says, which is not the same as anybody having dug there.
+export const KNOWN_BY = Object.freeze({ archaeology: 'known from archaeology', estimate: 'scholars’ best estimate', tradition: 'by tradition',
+  text: 'named in the text itself' });
+/** { known, source } from a `when` or a `place`, each only when it is a real one. PURE. */
+function cleanKnown(v) {
+  const source = str(v.source, 500);
+  return { ...(Object.hasOwn(KNOWN_BY, str(v.known, 20)) ? { known: str(v.known, 20) } : {}), ...(/^https?:\/\//i.test(source) ? { source } : {}) };
+}
+/** A `place` as the index keeps it, or null: a name and two real numbers on the globe. PURE. */
+export function cleanPlace(v) {
+  if (!v || typeof v !== 'object') return null;
+  const name = str(v.name, 120);
+  const on = (n, max) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= max;
+  if (!name || !on(v.lat, 90) || !on(v.lon, 180)) return null;
+  const note = str(v.note, 200);
+  return { name, lat: v.lat, lon: v.lon, ...(note ? { note } : {}), ...cleanKnown(v) };
+}
+const inBrackets = (x) => { const s = [x.note, KNOWN_BY[x.known]].filter(Boolean).join('; '); return s ? ` (${s})` : ''; };
+/** "about 6 BC to 4 BC (scholars’ best estimate)", or ''. PURE. */
+export const whenKnownWords = (w) => { const c = cleanWhen(w); return c ? whenWords(c) + inBrackets(c) : ''; };
+/** "Bethlehem (named in the text itself)", or ''. PURE. */
+export const placeWords = (p) => { const c = cleanPlace(p); return c ? c.name + inBrackets(c) : ''; };
+/** The items `find` gives that have a place, as world_map.js takes them: [{ id, name, lat, lon, item }]. PURE. */
+export const placesOf = (index, q = {}) => find(index, q).filter((it) => it.place)
+  .map((it) => ({ id: it.id, name: it.place.name, lat: it.place.lat, lon: it.place.lon, item: it }));
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
   'November', 'December'];

@@ -93,6 +93,40 @@ BOOKS = {
 }
 
 
+# WHERE AND WHEN, for a verse that has one: a first small set (Mike, 2026-12-26: "whatever we can fit into the timeline and the maps ...
+# you can sort of tag the dates"). Each says how it is known and the page it was read on, 2026-12-26. `when` is the thing itself; for a
+# letter or a vision that is when it was written, and the note says so.
+WIKI = 'https://en.wikipedia.org/wiki/'
+PLACED = {
+    'GEN 28:15': {'place': ('Bethel (today Beitin)', 31.9226, 35.245, 'estimate', 'Bethel', '')},
+    'LUK 2:11': {'place': ('Bethlehem', 31.7044, 35.2064, 'text', 'Bethlehem', ''),
+                 'when': ('-0006', '-0004', 'estimate', 'Date_of_the_birth_of_Jesus', '')},
+    'MAT 5:9': {'place': ('Mount of Beatitudes', 32.8822, 35.5552, 'tradition', 'Mount_of_Beatitudes', '')},
+    'MAT 16:18': {'place': ('Caesarea Philippi (today Banias)', 33.2486, 35.6944, 'text', 'Banias', '')},
+    'ROM 8:28': {'place': ('Rome', 41.8933, 12.4828, 'text', 'Epistle_to_the_Romans', 'where the letter was sent'),
+                 'when': ('0055', '0057', 'estimate', 'Epistle_to_the_Romans', 'when the letter was written')},
+    'PHI 4:13': {'place': ('Philippi', 41.0131, 24.2864, 'text', 'Epistle_to_the_Philippians', 'where the letter was sent'),
+                 'when': ('0062', '0062', 'estimate', 'Epistle_to_the_Philippians', 'when the letter was written')},
+    'REV 21:4': {'place': ('Patmos', 37.325, 26.5417, 'text', 'Patmos', ''),
+                 'when': ('0095', '0095', 'estimate', 'Book_of_Revelation', 'when the book was written')},
+}
+
+
+def placed(code: str) -> dict:
+    """The `when` and `place` an item gets, or that it has no date yet. PURE."""
+    has, out = PLACED.get(code, {}), {}
+    if 'when' in has:
+        a, b, known, page, note = has['when']
+        out['when'] = {'from': a, 'to': b, 'precision': 'year', 'about': True, **({'note': note} if note else {}),
+                       'known': known, 'source': WIKI + page}
+    else:
+        out['no_date'] = 'not yet dated'
+    if 'place' in has:
+        name, lat, lon, known, page, note = has['place']
+        out['place'] = {'name': name, 'lat': lat, 'lon': lon, **({'note': note} if note else {}), 'known': known, 'source': WIKI + page}
+    return out
+
+
 def usual_psalm(n: int, verse: int) -> int:
     """The number most Bibles give this Bible's Psalm n (the Greek and Latin count, to the Hebrew one). PURE."""
     if n == 9:
@@ -169,7 +203,7 @@ def build(folder: Path) -> tuple[dict, list[str]]:
             'written': {'by': 'copied by web/tools/verse_pack.py', 'on': MADE_ON},
             'check': {'by': 'web/tools/verse_pack.py', 'on': MADE_ON, 'source_url': url, 'problem': '', 'fix': ''},
             'licence': 'public domain', 'credit': 'Douay-Rheims Bible, 1899 American Edition, from eBible.org',
-            'no_date': 'not yet dated',
+            **placed(code),
         })
     refs = [it['reference'] for it in items]
     bad += [f'{r}: picked twice' for r in sorted({r for r in refs if refs.count(r) > 1})]

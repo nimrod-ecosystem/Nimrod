@@ -632,7 +632,21 @@
    },
    "licence": "public domain",
    "credit": "Douay-Rheims Bible, 1899 American Edition, from eBible.org",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "-0006",
+    "to": "-0004",
+    "precision": "year",
+    "about": true,
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Date_of_the_birth_of_Jesus"
+   },
+   "place": {
+    "name": "Bethlehem",
+    "lat": 31.7044,
+    "lon": 35.2064,
+    "known": "text",
+    "source": "https://en.wikipedia.org/wiki/Bethlehem"
+   }
   },
   {
    "kind": "verse",
@@ -737,7 +751,14 @@
    },
    "licence": "public domain",
    "credit": "Douay-Rheims Bible, 1899 American Edition, from eBible.org",
-   "no_date": "not yet dated"
+   "no_date": "not yet dated",
+   "place": {
+    "name": "Mount of Beatitudes",
+    "lat": 32.8822,
+    "lon": 35.5552,
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Mount_of_Beatitudes"
+   }
   },
   {
    "kind": "verse",
@@ -3992,7 +4013,23 @@
    },
    "licence": "public domain",
    "credit": "Douay-Rheims Bible, 1899 American Edition, from eBible.org",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "0055",
+    "to": "0057",
+    "precision": "year",
+    "about": true,
+    "note": "when the letter was written",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Epistle_to_the_Romans"
+   },
+   "place": {
+    "name": "Rome",
+    "lat": 41.8933,
+    "lon": 12.4828,
+    "note": "where the letter was sent",
+    "known": "text",
+    "source": "https://en.wikipedia.org/wiki/Epistle_to_the_Romans"
+   }
   },
   {
    "kind": "verse",
@@ -6372,7 +6409,23 @@
    },
    "licence": "public domain",
    "credit": "Douay-Rheims Bible, 1899 American Edition, from eBible.org",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "0062",
+    "to": "0062",
+    "precision": "year",
+    "about": true,
+    "note": "when the letter was written",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Epistle_to_the_Philippians"
+   },
+   "place": {
+    "name": "Philippi",
+    "lat": 41.0131,
+    "lon": 24.2864,
+    "note": "where the letter was sent",
+    "known": "text",
+    "source": "https://en.wikipedia.org/wiki/Epistle_to_the_Philippians"
+   }
   },
   {
    "kind": "verse",
@@ -11517,7 +11570,14 @@
    },
    "licence": "public domain",
    "credit": "Douay-Rheims Bible, 1899 American Edition, from eBible.org",
-   "no_date": "not yet dated"
+   "no_date": "not yet dated",
+   "place": {
+    "name": "Bethel (today Beitin)",
+    "lat": 31.9226,
+    "lon": 35.245,
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Bethel"
+   }
   },
   {
    "kind": "verse",
@@ -12007,7 +12067,22 @@
    },
    "licence": "public domain",
    "credit": "Douay-Rheims Bible, 1899 American Edition, from eBible.org",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "0095",
+    "to": "0095",
+    "precision": "year",
+    "about": true,
+    "note": "when the book was written",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Book_of_Revelation"
+   },
+   "place": {
+    "name": "Patmos",
+    "lat": 37.325,
+    "lon": 26.5417,
+    "known": "text",
+    "source": "https://en.wikipedia.org/wiki/Patmos"
+   }
   },
   {
    "kind": "verse",
@@ -12217,7 +12292,14 @@
    },
    "licence": "public domain",
    "credit": "Douay-Rheims Bible, 1899 American Edition, from eBible.org",
-   "no_date": "not yet dated"
+   "no_date": "not yet dated",
+   "place": {
+    "name": "Caesarea Philippi (today Banias)",
+    "lat": 33.2486,
+    "lon": 35.6944,
+    "known": "text",
+    "source": "https://en.wikipedia.org/wiki/Banias"
+   }
   },
   {
    "kind": "verse",

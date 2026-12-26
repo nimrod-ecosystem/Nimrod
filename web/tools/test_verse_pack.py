@@ -39,6 +39,14 @@ class Verses(unittest.TestCase):
         self.assertEqual([V.usual_psalm(*p) for p in [(8, 1), (9, 21), (9, 22), (113, 9), (115, 1), (116, 1), (145, 1), (146, 1), (147, 12), (148, 1)]],
                          [8, 9, 10, 115, 116, 117, 146, 147, 147, 148])
 
+    def test_every_date_and_place_is_on_a_picked_verse(self):
+        picked = {c for _, c in V.in_turn(V.PICKS)}
+        self.assertEqual(set(V.PLACED) - picked, set())
+        have = {it['reference']: it for it in json.loads(V.PACK.read_text(encoding='utf-8'))['items']}
+        for code in V.PLACED:
+            for k, v in V.placed(code).items():
+                self.assertEqual(have[V.reference(code)][k], v)
+
     def test_the_pack_on_the_site(self):
         items = json.loads(V.PACK.read_text(encoding='utf-8'))['items']
         self.assertEqual([it['reference'] for it in items], [V.reference(c) for _, c in V.in_turn(V.PICKS)])
