@@ -32,7 +32,7 @@ export const FETCH_TIMEOUT_MS = 20000;
 const TYPED_MAX = 80;
 
 export const MY_PLACE_FIELD = Object.freeze({
-  key: MY_PLACE_KEY, label: 'Zip code or town', kind: 'text', default: '', level: 'standard', maxLength: TYPED_MAX, placeholder: 'zip code or town',
+  key: MY_PLACE_KEY, label: 'Zip code or town', kind: 'text', default: '', level: 'standard', maxLength: TYPED_MAX, placeholder: 'such as 10001 or Boston',
   note: 'One place for the whole site: the weather, tonight’s sky, and when it gets dark. What you type is sent to Open-Meteo, a free '
     + 'weather service, to find it. Kept with your own settings: the town and its position, rounded to about 11 km. The zip code itself is not kept.',
 });
@@ -163,7 +163,10 @@ export async function askMyPlace(button, myPlace, { lang = 'en', ...net } = {}) 
   if (!line.querySelector('[data-mp-css]')) { const s = doc.createElement('style'); s.dataset.mpCss = ''; s.textContent = ASK_CSS; line.append(s); }
   let label = 'Your zip code or town. It is sent to Open-Meteo, a free weather service, to find it, and the whole site uses it:', typed = '';
   for (;;) {
-    typed = await promptInPlace(button, { label, value: typed, save: 'Use it', maxLength: TYPED_MAX });
+    const answer = promptInPlace(button, { label, value: typed, save: 'Use it', maxLength: TYPED_MAX });
+    // A small panel scrolls: the box and its buttons are brought into view, not left under the edge.
+    line.parentElement?.querySelector('.aip-row')?.scrollIntoView?.({ block: 'nearest' });
+    typed = await answer;
     if (typed == null || !button.isConnected) return null;
     const words = button.textContent;
     button.disabled = true; button.textContent = 'Looking it up…';
