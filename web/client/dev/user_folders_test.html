@@ -146,7 +146,7 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
       const view = { showDirectoryPicker: async (o) => { view.opts = o; return picked; } };
       const r3 = await pickRoot({ view, idb: null });
       check('picking asks for read+write under its own id, and makes the tree', view.opts.mode === 'readwrite'
-        && view.opts.id === 'nimrod-root' && r3.made.length === 13, J(view.opts));
+        && view.opts.id === 'nimrod-root' && r3.made.length === FOLDER_KINDS.length, J(view.opts));
       check('the root is remembered under its own key (fs_sink, not a new store)', ROOT_KEY === 'root'
         && J(await recallRoot({ idb: null })) === J({ handle: null, permission: 'unknown' }));
     }
@@ -944,7 +944,7 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
         !d.ok && d.permission === 'denied' && perm.requested?.mode === 'readwrite' && Object.keys(lapsedTree).length === 0 && view.picks === 1, J({ ...d, handle: !!d.handle }));
       perm.state = 'prompt'; perm.answer = 'granted';
       const e = await setUpRoot({ view, store });
-      check('...allowed: the tree is made in it', e.ok && e.made.length === 13 && 'Voice model' in lapsedTree);
+      check('...allowed: the tree is made in it', e.ok && e.made.length === FOLDER_KINDS.length && 'Voice model' in lapsedTree);
     }
 
     section('*** every kind autopopulates from the root; a per-kind folder wins for that kind only ***');
@@ -1047,7 +1047,7 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
           && /Choose the folder your music is already in/.test(btn('pick-kind', 'music')?.textContent || ''), text());   // site text rewrite 2026-10-09: "Point at" now "Choose"
       btn('pick-root').click();
       await settle();
-      check('*** set up: the tree made, the page says so ***', view.picks === 1 && Object.keys(rootTree).length === 13 && /each with a README\.txt/.test(text()));
+      check('*** set up: the tree made, the page says so ***', view.picks === 1 && Object.keys(rootTree).length === FOLDER_KINDS.length && /each with a README\.txt/.test(text()));
       check('*** now "Set up your Nimrod folder again" (adds only what is missing) and "Choose a different Nimrod folder…" ***',
         !!btn('set-up') && /adds only what is missing/.test(btn('set-up').textContent) && /Choose a different Nimrod folder/.test(btn('pick-root').textContent));
       delete rootTree.Videos;
