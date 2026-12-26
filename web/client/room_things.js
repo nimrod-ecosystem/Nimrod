@@ -82,11 +82,11 @@ function pageRow() {
 }
 
 /** Mount a module as a child of the module whose `ctx` this is (the room module's things). Returns what `destroyThing` takes. */
-export async function mountThing(ctx, { key, type, box, thing }) {
+export async function mountThing(ctx, { key, type, box, thing, bus = ctx.bus }) {
   const state = typeof ctx.makeState === 'function' ? ctx.makeState(key, {}) : pageRow();
   const quiet = { load: async () => [], append: async () => null, list: () => [], subscribe: () => () => {}, startPolling() {}, destroy() {} };
   const events = typeof ctx.makeEvents === 'function' ? ctx.makeEvents(key, {}) : quiet;
-  const instance = mountModule(type, extendCtx(ctx, { mount: box, state, events, instanceId: key, thing,
+  const instance = mountModule(type, extendCtx(ctx, { mount: box, bus, state, events, instanceId: key, thing,
     ...('personId' in ctx ? {} : { personId: null }) }));
   try { await state.load?.(); } catch { /* it opens as new, and tries again */ }
   try { await events.load?.(); } catch { /* the same */ }

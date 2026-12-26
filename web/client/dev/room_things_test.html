@@ -198,6 +198,16 @@ try {
     bus.publish('weather/now', { code: 0, isDay: true, tempC: 20 }); q('snd:crickets').click();
     check('*** "it\'s not raining out, but I would like to hear" something else: one press, and it is theirs ***', p().cfg.follow === 'mine' && rows.w.data.follow === 'mine' && rows.w.data.mix.crickets === 1);
     inst.destroy();
+    {
+      const h2 = box(), store2 = rowsStore(), urls = [], b2 = createBus(); let heard = 0; b2.subscribe('weather/now', () => { heard++; });
+      const place = { name: 'Springfield', lat: 40.1, lon: -80.2 };
+      const w2 = mountModule('indoor_weather', { mount: h2, bus: b2, state: store2.make('w2'), personId: null, instanceId: 'w2', makeAudioContext: createFakeAudioContext,
+        myPlace: { get: () => place, offer: () => false, want() {}, subscribe: () => () => {} }, fetch: async (u) => { urls.push(String(u)); return new Promise(() => {}); } });
+      w2.init(); await sleep(50); check('with nothing to match, it asks nobody for the weather', urls.length === 0);
+      h2.querySelector('[data-act="outside"]').click(); await sleep(400);
+      check('no panel here: it says the weather has not come, and goes on with the last mix', /not come yet/.test(h2.querySelector('[data-sky]').textContent) && heard === 0);
+      w2.destroy();
+    }
     const pl = createNaturePlayer({ makeAudioContext: createFakeAudioContext }); pl.play('camp'); check('a game can have a mix with no panel', pl.state().loops === 3); pl.pause(); check('...and stop it', pl.state().loops === 0 && !pl.state().playing); pl.destroy();
   }
 

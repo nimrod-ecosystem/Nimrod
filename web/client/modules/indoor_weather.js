@@ -19,7 +19,8 @@
 //   `sceneFor` picks it from the mix, and only a picture that can show every sound that is on; anything else is the window.
 // *** THE WEATHER OUTSIDE, OR ANYTHING ELSE. *** Mike: "make the weather sounds match the weather report, or you can change it
 //   ... it's not raining out, but I would like to hear rain". `follow` is 'mine' (what was picked, the default) or 'outside'
-//   (`mixForWeather`, from the Weather panel on the same screen, which is the only one that asks the network). A sound or a mix
+//   (`mixForWeather`, from the Weather panel on the same screen; with none, from the Weather module itself, run unseen for this
+//   one with the person's one location, ctx.myPlace: so one part of the site asks for the weather, and one place says where). A sound or a mix
 //   pressed while it follows is a change of mind: it is their own mix again. With no weather to go by it plays the last one
 //   picked, and says so. A match is not saved over that one.
 //
@@ -69,7 +70,7 @@ export function leftWords(ms) {
 const SETTINGS = [
   { key: 'follow', label: 'What it plays', kind: 'choice', default: DEFAULTS.follow, level: 'essential',
     options: [{ value: 'mine', label: 'The sounds I pick' }, { value: 'outside', label: 'Match the weather outside' }],
-    note: 'Matching needs a Weather panel on this screen with a place set.' },
+    note: 'It goes by a Weather panel on this screen, or by your location in Settings.' },
   { key: 'stopAfterMs', label: 'Fades out after', kind: 'choice', default: DEFAULTS.stopAfterMs, level: 'essential', options: STOP_CHOICES,
     note: `Counted from the last press on it. It takes ${FADE_MS / 1000} seconds to fade.` },
   { key: 'volume', label: 'How loud it is', kind: 'number', default: DEFAULTS.volume, min: 10, max: 100, step: 10, unit: '%', level: 'standard',
@@ -168,9 +169,11 @@ registerModule(
     let tones = null; let walk = null; let root = null;
     let own = readMix(DEFAULTS.mix);  // what was picked: kept while it follows the weather
     let sky = null; let scene = '';
+    let asked = null; let ownSky = null;      // the Weather module run for this panel when no panel answers, and what it said
     const following = () => cfg.follow === 'outside';
     /** The weather to go by, or null: none has been heard, or what was is old. */
-    const outside = () => (sky && !sky.stale ? mixForWeather(sky) : null);
+    const reading = () => (sky && !sky.stale ? sky : ownSky && !ownSky.stale ? ownSky : null);
+    const outside = () => mixForWeather(reading());
     const choose = () => { mix = readMix((following() && outside()) || own); };
     let loops = {};                   // the sounds going now: name -> what game_tones.js's loop() gave
     const offs = [];
@@ -217,8 +220,9 @@ registerModule(
       write($('[data-now]'), playing ? `${mixWords(mix)}, playing.` : isQuiet(mix) ? 'Everything is off.' : `${mixWords(mix)}, ready to play.`);
       write($('[data-left]'), !playing ? '' : fading ? 'Fading out. Press any sound to keep it going.'
         : cfg.stopAfterMs ? `It fades out in ${leftWords(endAt - now())}.` : 'It goes on until you stop it.');
-      write($('[data-sky]'), !following() ? '' : outside() ? `Outside: ${String(sky.words || 'the weather now').toLowerCase()}.`
-        : 'There is no weather here to match, so this is the last mix you picked. It needs a Weather panel on this screen.');
+      write($('[data-sky]'), !following() ? '' : outside() ? `Outside: ${String(reading().words || 'the weather now').toLowerCase()}.`
+        : ctx.myPlace?.get?.() ? 'The weather has not come yet, so this is the last mix you picked.'
+          : 'There is no weather here to match, so this is the last mix you picked. It needs a Weather panel on this screen, or your location in Settings.');
     }
     function draw() {
       if (dead || !root) return;
@@ -251,6 +255,26 @@ registerModule(
       cfg = { ...cfg, follow: 'mine' };
       keep(was ? { mix, follow: 'mine' } : { mix });
     }
+    /** A reading came: what is playing changes slowly, as weather does, and the hour is not started again: nobody pressed anything. */
+    function weatherCame() {
+      if (dead || !following()) return;
+      const was = JSON.stringify(mix);
+      choose();
+      if (JSON.stringify(mix) !== was && playing && !fading) hear(FADE_MS / 4);
+      draw();
+    }
+    /** Following, with no panel answering: the Weather module runs here unseen. It has a bus of its own, so nothing else hears it. */
+    async function askWeather() {
+      if (asked || dead || !following() || sky || !ctx.myPlace) return;
+      asked = {};
+      try {
+        const [{ mountThing }] = await Promise.all([import('../room_things.js'), import('./weather.js')]);
+        if (dead) return;
+        const own = { publish(topic, p) { if (topic === 'weather/now') { ownSky = p; weatherCame(); } }, subscribe: () => () => {} };
+        const made = await mountThing(ctx, { key: `${ctx.instanceId || TYPE}-sky`, type: 'weather', box: doc.createElement('div'), thing: null, bus: own });
+        if (dead) made.instance.destroy(); else asked = made;
+      } catch (err) { console.error('indoor_weather: the weather', err); }
+    }
     /** Every button, by name. Any of them but Stop starts the time again and undoes a fade. */
     function press(act) {
       if (dead) return false;
@@ -265,7 +289,7 @@ registerModule(
       else if (act === 'outside') {
         cfg = { ...cfg, follow: following() ? 'mine' : 'outside' };
         keep({ follow: cfg.follow });
-        choose(); start();
+        choose(); start(); askWeather();
       }
       else if (act === 'stop') {
         const i = STOP_CHOICES.findIndex((c) => c.value === cfg.stopAfterMs);
@@ -313,19 +337,15 @@ registerModule(
           tones?.setSink(id);
           hear();
         } }]));
-        const off = state?.subscribe?.((s) => { apply(s || {}); draw(); });
+        const off = state?.subscribe?.((s) => { apply(s || {}); draw(); askWeather(); });
         if (typeof off === 'function') offs.push(off);
         offs.push(bindWalk(bus, TYPE, walk));
         offs.push(bus.subscribe('weather/now', (w) => {
           sky = w && typeof w === 'object' ? w : null;
-          if (dead || !following()) return;
-          const was = JSON.stringify(mix);
-          choose();
-          // It changes slowly, as weather does, and does not start the hour again: nobody pressed anything.
-          if (JSON.stringify(mix) !== was && playing && !fading) hear(FADE_MS / 4);
-          draw();
+          weatherCame();
         }));
         try { bus.publish('weather/ask', {}); } catch { /* no weather here */ }
+        askWeather();
         offs.push(bus.subscribe(`${TYPE}/play`, () => { if (!playing) press('play'); }), bus.subscribe(`${TYPE}/pause`, () => { if (playing) press('play'); }));
         root.addEventListener('click', onClick);
         draw();
@@ -334,6 +354,7 @@ registerModule(
       onShow() { hidden = false; wait(); hear(); draw(); },
       destroy() {
         dead = true; playing = false;
+        try { asked?.instance?.destroy(); } catch { /* gone */ }
         clearTimeout(timer);
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         walk?.destroy?.(); walk = null;

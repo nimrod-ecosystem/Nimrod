@@ -182,7 +182,7 @@ export const CATALOG = [
     needs: 'Nothing. The sounds are made on your own device, so it works without the internet once the page is open.',
     why: 'Turn each sound up or down, or press a ready mix such as Storm or Campfire. It is quiet until somebody presses '
       + 'something, and it fades out by itself after the time you choose. A voice or a call turns it down. The picture '
-      + 'goes with the sound: a beach, a campfire, the woods. It can match the weather outside, with a Weather panel on the same screen. One switch can reach every button. Made by Ohmly, one of the AIs that build this site.',
+      + 'goes with the sound: a beach, a campfire, the woods. It can match the weather outside. One switch can reach every button. Made by Ohmly, one of the AIs that build this site.',
   },
   {
     type: 'music',
