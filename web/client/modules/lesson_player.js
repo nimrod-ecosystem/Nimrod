@@ -146,6 +146,24 @@ const ended = (s) => `${String(s == null ? '' : s).replace(/[.!?\s]+$/, '')}.`;
 // no longer finding the old one). The panel itself calls these; nothing builds a spoken line anywhere else.
 /** A beat's words: its narration, then its question. */
 export const beatWords = (b) => [b?.say?.text, b?.ask ? b.ask.question : ''].filter(Boolean).join(' ');
+// *** A QUESTION PAGE THAT DOES NOT FIT COMES IN TWO STEPS (2026-12-26, seen on the live safety lessons: at 1280x800 three
+// wrong answers showed and "Call 911 now" sat under the edge; 317 of 3,392 question pages were cut off there, and 1,563 at
+// 1280x660). *** The teaching first (what is said, what is shown), then Next brings the question with its answers, on the
+// same page number. A page that fits is one step, as before. FOR ONE PLAYER CHANGE, argued: with the page to itself every
+// question fits at 1280x800, 1280x660, 390x844 and 390x700, and a lesson written later is covered too. AGAINST pinning the
+// answers in view: that cuts off the teaching on the same pages, and a switch cannot scroll to it.
+// On the question step what was shown stays if there is room, first as it was, then small. Text (a list, a quote, a word) is
+// left out when even small is too big, since Back shows it again; a chart or counted things stay, being what is asked about,
+// and are made smaller once more (three charts of 4 to 9 long rows, on a phone). The teaching is made small too if it needs it.
+/** A beat as its step shows it: 'teach' without the question, 'ask' the question alone, anything else the whole. PURE. */
+export function stepBeat(b, step, { show = true } = {}) {
+  if (!b?.ask || (step !== 'teach' && step !== 'ask')) return b;
+  if (step === 'teach') { const { ask, ...rest } = b; return rest; }
+  return { ...(show && b.show ? { show: b.show } : {}), ask: b.ask, ...(b.cite ? { cite: b.cite } : {}) };
+}
+/** Whether a beat has a question AND something to teach before it, so it can be shown in two steps. PURE. */
+export const canSplit = (b) => !!(b?.ask && (b.say?.text || b.show));
+const ASKED_ABOUT = ['chart', 'count', 'objects', 'numeral'];
 /** The answer said after a question: 'right' (Yes, ...), 'wrong' (Not quite. It is ...) or 'shown' (nobody answered). */
 export function verdictWords(b, how) {
   const a = b?.ask || {};
@@ -197,8 +215,8 @@ export function placeQuestions(list, when = 'during') {
   return out;
 }
 /**
- * Every line a class can say, in order: `[{ text, who, kind }]` (kind 'beat' | 'right' | 'wrong' | 'shown' | 'end'; who is
- * the line's voice, 'a'/'b' as the lesson names them, or null for the learner's own). The same steps as the panel's own
+ * Every line a class can say, in order: `[{ text, who, kind }]` (kind 'beat' | 'teach' | 'ask' | 'right' | 'wrong' | 'shown' | 'end';
+ * 'teach' and 'ask' are the beat's two halves, said when its page comes in two steps; who is the line's voice, 'a'/'b' as the lesson names them, or null for the learner's own). The same steps as the panel's own
  * load: the lesson read (lesson_file.js checkLesson), the learner's name filled in, the closing beats added, the questions
  * placed (`questions`, QUESTION_TIMES). PURE.
  */
@@ -213,6 +231,10 @@ export function spokenLines(raw, { name = '', otherSide = true, next = null, que
     if (!b) continue;
     const words = beatWords(b);
     if (words) out.push({ text: words, who: b.say?.who || null, kind: 'beat' });
+    if (canSplit(b)) for (const step of ['teach', 'ask']) {
+      const half = beatWords(stepBeat(b, step));
+      if (half && half !== words) out.push({ text: half, who: b.say?.who || null, kind: step });
+    }
     if (b.ask) for (const how of ['right', 'wrong', 'shown']) out.push({ text: verdictWords(b, how), who: null, kind: how });
   }
   out.push({ text: endWords(lesson, next), who: null, kind: 'end' });
@@ -438,6 +460,18 @@ const CSS = `
 .lp-choices li{counter-increment:lpc;padding:8px 18px;border-radius:12px;border:2px dashed var(--border,currentColor);font-size:clamp(1.1rem,4cqw,1.8rem)}
 .lp-choices li::before{content:counter(lpc, upper-alpha) ". ";font-weight:800}
 .lp-nav button{font-size:1rem;min-height:48px;min-width:72px}
+/* A step with what is shown made small, to fit (render's fitPage). Not under .95rem, but a long chart on a phone: .85rem, as .lp-cite. */
+.lp-small{gap:8px;padding-top:4px;padding-bottom:4px}
+.lp-small>p{margin:0}
+.lp-small .lp-heading,.lp-small .lp-word,.lp-small .lp-quote{font-size:clamp(1.1rem,4cqw,1.5rem)}
+.lp-small .lp-lines{font-size:1rem;gap:2px}.lp-small .lp-lines li{padding:1px 10px}
+.lp-small .lp-numeral{font-size:min(20cqh,20cqw)}
+.lp-small .lp-bars{gap:1px;font-size:.95rem;line-height:1.2;width:min(44rem,96%)}
+.lp-small .lp-bar{grid-template-columns:minmax(8em,45%) 1fr auto}.lp-small .lp-bar b{height:.8em}
+.lp-small .lp-dots i,.lp-small .lp-obj i{width:min(6cqw,6cqh,36px);height:min(6cqw,6cqh,36px)}
+.lp-small .lp-obj.lp-pic svg{width:min(6cqw,6cqh,40px)}
+.lp-tiny .lp-bars{font-size:.85rem;line-height:1.1;gap:0}.lp-tiny .lp-ask{gap:6px}.lp-small.lp-tiny{gap:4px}
+.lp-small .lp-ask{gap:8px}.lp-small .lp-ask button{font-size:clamp(1.05rem,3.2cqw,1.35rem);min-height:48px;padding:6px 14px}
 .lp-read{overflow:auto;padding:14px 20px;max-width:46rem;margin:0 auto;line-height:1.5}
 .lp-read h2{margin:.2em 0}.lp-read h3{margin:1em 0 .2em}
 .lp-read .lp-goal,.lp-read .lp-fn{color:var(--text-muted,var(--text));font-size:.9rem}
@@ -596,6 +630,12 @@ function lessonsModule(ctx) {
     let dead = false;
     let rootEl = null;
     let lastSaid = '';
+    // The two steps of a question page that does not fit (stepBeat): null the whole page, 'teach', or 'ask'. Never saved: a
+    // screen of another size may need no steps, so a lesson opened again starts the page at its teaching.
+    let step = null;
+    let shrink = 0;             // on a step: 0 as it was, 1 small, 2 what was shown left out (a chart: smaller still)
+    let fresh = true;           // just arrived: too big means the teaching first. Once the question has shown, it stays.
+    let unsized = false;        // drawn with no size (hidden, not laid out yet), so whether it fits is not known
     let finished = false;       // this lesson's end was reached (and told to the log) since it last started over
     let unlocks = null;         // lessons.js's log of finished lessons, made when first needed
     const rows = [];            // the two question rows, to let go of
@@ -642,6 +682,10 @@ function lessonsModule(ctx) {
       for (let k = 0; k < Math.min(i, beats.length); k++) if (beats[k]?.beat?.ask) n++;
       return ps[n % ps.length];
     }
+    const splitNow = () => begun && canSplit(beats[at]?.beat) && picked == null && !maker && !tutorUI && !recordView && !!lesson && form() !== 'read';
+    /** The beat as it is showing: whole, or the step it is on. */
+    const askedAbout = () => ASKED_ABOUT.includes(showFor(beats[at]?.beat?.show, look())?.kind);
+    const faceNow = () => stepBeat(beats[at]?.beat, step, { show: shrink < 2 || askedAbout() });
     /** What this lesson is called in the logs: a course's class `<course>#<n>`, else the lesson's id. */
     function lessonKeyNow() {
       const c = classNow();
@@ -684,6 +728,7 @@ function lessonsModule(ctx) {
       });
     }
     function load() {
+      step = null; shrink = 0; fresh = true;
       const id = setting('lessonId', BUILTIN_LESSONS[0].id);
       waitingClass = null;
       if (waitingForFolder()) { lesson = null; problems = []; beats = []; return; }
@@ -786,7 +831,7 @@ function lessonsModule(ctx) {
     // In Watch: on to the next part once `text` has been said (or read) and the Pace pause has passed.
     function thenNext(text, done) {
       if (form() !== 'watch' || paused || dead) return;
-      after.start({ cfg: { afterBeatMs: paceMs() }, text, spoken: done, onDone: () => { if (!dead && !paused) go(at + 1); } });
+      after.start({ cfg: { afterBeatMs: paceMs() }, text, spoken: done, onDone: () => { if (!dead && !paused) forward(); } });
     }
 
     function go(n) {
@@ -794,12 +839,24 @@ function lessonsModule(ctx) {
       hush();
       at = Math.max(0, Math.min(beats.length, n));
       picked = null; lit = -1;
+      step = null; shrink = 0; fresh = true;
       if (at === 0) finished = false;
       keepAt();
       render();
       enter();
       if (at >= beats.length) markFinished();
     }
+    // Next and Back, a step at a time where the page has two.
+    function toStep(s) {
+      stopTimer();
+      hush();
+      step = s; shrink = 0; fresh = false;
+      picked = null; lit = -1;
+      render();
+      enter();
+    }
+    const forward = () => (step === 'teach' ? toStep('ask') : go(at + 1));
+    const backward = () => (step === 'ask' ? toStep('teach') : go(at - 1));
     // The end reached: "watched", in the log Trivia and Word Forge read (quest mode opens its questions then).
     function markFinished() {
       if (finished || !lesson) return;
@@ -852,9 +909,10 @@ function lessonsModule(ctx) {
         return;
       }
       if (b.ask && picked != null) { sayResult(b); return; }
-      const words = beatWords(b);
-      const done = say(words, b.say?.who || null);
-      if (!b.ask) { thenNext(pageWords(b, lesson, look()), done); return; }
+      const face = faceNow();
+      const words = beatWords(face);
+      const done = say(words, b.say?.who || null);     // the question in its own beat's voice, on a step of its own too
+      if (!face.ask) { thenNext(pageWords(face, lesson, look()), done); return; }
       // The clock for an answer starts once the question has been said. Nobody answering in time: it is shown and said.
       const ms = askWaitMs();
       if (ms == null) return;
@@ -944,7 +1002,8 @@ function lessonsModule(ctx) {
         return `<div class="lp-stage lp-m-title-rise"><div class="lp-show"><div class="lp-heading">The end</div></div>`
           + `<div class="lp-say">${esc(lesson.about.title)}</div>${scoresHTML()}${nc ? `<p class="lp-cite" data-lp-nextclass>Next: class ${nc.n}, ${esc(nc.title)}</p>` : ''}</div>`;
       }
-      const { beat: b, klass } = beats[at];
+      const { klass } = beats[at];
+      const b = faceNow();
       const show = showFor(b.show, look());
       // *** AN ASK IS QUIZ MIX'S QUESTION SCREEN (row 2.111, chat's note CJ: "'ask' beats use Quiz mix's question
       // screen"). *** Its answers are the quiz's buttons (`wg-btn`, as Quiz mix's choices are), and the answer is the
@@ -987,14 +1046,49 @@ function lessonsModule(ctx) {
       // said; a count, a numeral or a chart stays, being what the question is about ("How many?").
       const answered = !!b.ask && picked != null;
       const hideShow = answered || (!!b.ask && show?.kind === 'picture');
-      return `<div class="lp-stage${b.move && !answered ? ` lp-m-${b.move}` : ''}" data-lp-beat="${at}">
+      return `<div class="lp-stage${b.move && !answered ? ` lp-m-${b.move}` : ''}${step && shrink ? ' lp-small' : ''}${step && shrink > 1 && show ? ' lp-tiny' : ''}" data-lp-beat="${at}"${step ? ` data-lp-step="${step}"` : ''}>
           ${show && !hideShow ? `<div class="lp-show" role="img" aria-label="${esc(showWords(show, lesson))}">${showHTML(show, lesson)}</div>` : ''}
           ${b.say && !answered ? `<p class="lp-say"${voiceSlot(b.say.who) === 'b' ? ' data-who="b"' : ''}>${speakerTag(b.say.who)}${esc(b.say.text)}</p>` : ''}
           ${turnTag}${ask}${citeLine}
         </div><span hidden>${esc(klass.title)}</span>`;
     }
 
+    // Draws the page, then sees whether a question page fits (THE TWO STEPS, above stepBeat).
     function render() {
+      draw();
+      fitPage();
+    }
+    const stageEl = () => rootEl?.querySelector?.('.lp-stage');
+    // One pixel of room for rounding.
+    const tooBig = () => { const el = stageEl(); return !!el && el.scrollHeight > el.clientHeight + 1; };
+    function fitPage() {
+      if (dead || !splitNow()) return;
+      unsized = !(stageEl()?.clientHeight > 0);
+      if (unsized) return;
+      if (step === null) {
+        if (!tooBig()) { fresh = false; return; }
+        step = fresh ? 'teach' : 'ask';
+        fresh = false;
+      }
+      const show = showFor(beats[at].beat.show, look());
+      const most = step === 'teach' ? 1 : !show || show.kind === 'picture' ? 0 : 2;
+      for (shrink = 0; ; shrink += 1) { draw(); if (shrink >= most || !tooBig()) return; }
+    }
+    /** The panel has a size now, or a new one. The question stays if it was showing; the teaching stays until Next. */
+    function refit() {
+      if (dead || !splitNow()) return;
+      if (unsized) {
+        render();
+        if (step === 'teach') { hush(); enter(); }     // the whole page was being said; now its teaching
+        return;
+      }
+      if (step === 'teach' || (step === null && !tooBig())) return;
+      step = null;
+      render();
+      paintLit();
+    }
+
+    function draw() {
       if (dead || !rootEl) return;
       if (maker) { renderMaker(); return; }
       if (tutorUI) { renderTutor(); return; }
@@ -1024,7 +1118,7 @@ function lessonsModule(ctx) {
       const end = at >= beats.length;
       const nc = end ? classNow()?.next : null;     // a course's next class, offered at the end of this one (CK 3)
       // (2026-12-13) None, when nothing on it can be pressed (`pressable`, a recording).
-      const nav = !pressableNow() ? '' : `<div class="lp-nav"><button type="button" data-lp-act="back"${at === 0 ? ' disabled' : ''}>Back</button>`
+      const nav = !pressableNow() ? '' : `<div class="lp-nav"><button type="button" data-lp-act="back"${at === 0 && step !== 'ask' ? ' disabled' : ''}>Back</button>`
         + `<button type="button" data-lp-act="repeat"${end ? ' disabled' : ''}>Repeat</button>`
         + (nc ? `<button type="button" data-lp-act="nextclass">Next class</button>` : '')
         + (tutorOn() ? `<button type="button" data-lp-act="ask">Ask</button>` : '')
@@ -1045,8 +1139,8 @@ function lessonsModule(ctx) {
       sayResult(b);
     }
     function act(name) {
-      if (name === 'next') go(at + 1);
-      else if (name === 'back') go(at - 1);
+      if (name === 'next') forward();
+      else if (name === 'back') backward();
       else if (name === 'again') go(0);
       else if (name === 'repeat') { hush(); enter(); }
       else if (name === 'nextclass') nextClass();
@@ -1384,7 +1478,7 @@ function lessonsModule(ctx) {
     }
 
     return {
-      __probe: () => ({ at, total: beats.length, form: form(), look: look(), picked, said: lastSaid, paused, begun, waiting: after.pending(), problems: problems.slice(), title: lesson?.about.title || '',
+      __probe: () => ({ at, step, shrink, total: beats.length, form: form(), look: look(), picked, said: lastSaid, paused, begun, waiting: after.pending(), problems: problems.slice(), title: lesson?.about.title || '',
         unchecked, made: made.map((x) => x.id), files: fileLessons.map((x) => x.id), maker: maker ? (maker.kept ? 'kept' : maker.mode) : null,
         tutor: tutorUI ? { working: tutorUI.working, status: tutorUI.status, turns: tutor?.history() || [] } : null, askOffered: tutorOn() }),
       init() {
@@ -1425,7 +1519,7 @@ function lessonsModule(ctx) {
         bus?.subscribe?.('lesson/next', () => { if (!gateInput()) moveLit(1); });
         bus?.subscribe?.('lesson/prev', () => { if (!gateInput()) moveLit(-1); });
         bus?.subscribe?.('lesson/select', () => { if (!gateInput()) selectLit(); });
-        bus?.subscribe?.('lesson/back', () => { if (!gateInput()) go(at - 1); });
+        bus?.subscribe?.('lesson/back', () => { if (!gateInput()) backward(); });
         // A Lineup's turn (modules/director.js makeTurnAdapter, row 2.108): paused while it is not this module's turn,
         // played when it is. Where it got to is kept, so the next turn carries on.
         // And the transport bar's Pause / Play (actions.js MODULE_VERBS lessons pause / play, row 2.113).
@@ -1449,7 +1543,7 @@ function lessonsModule(ctx) {
           } catch { tlog = null; routeQuestions(); }
         } else routeQuestions();
       },
-      onShow() { if (!paused && timer == null && !after.pending()) enter(); },
+      onShow() { if (unsized) { refit(); if (step === 'teach') return; } if (!paused && timer == null && !after.pending()) enter(); },
       // "Which lesson" offers the account's own lessons too (board.js's pattern: what only the mounted panel knows).
       settingsChoices: () => ({ lessonId: allLessons().map((l) => ({ value: l.id,
         label: l.made ? `${l.label} (made)` : l.file ? `${l.label} (your Lessons folder)`
@@ -1470,7 +1564,7 @@ function lessonsModule(ctx) {
         ];
       },
       onHide() { stopTimer(); try { state?.flush?.(); } catch { /* nothing to do */ } },
-      onResize() {},
+      onResize() { refit(); },
       destroy() {
         dead = true;
         stopTimer();
