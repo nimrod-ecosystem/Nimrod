@@ -855,7 +855,7 @@ try {
     check('*** out: its cards are a pile again, the other word stays, and it says how to have it back ***', J(R.me(g).words.map((ids) => R.wordOf(R.me(g), ids))) === '["dog"]' && R.me(g).groups.length === 1
       && /out of your games/.test(t.line()) && /spell it again/.test(t.line()), t.line());
     check('kept with the panel, and nowhere else: the word list itself is as it was', J(t.state.get().stats.out) === '[{"w":"cat","out":true}]' && R.isWord('cat'));
-    t.go('all');
+    t.go('g:0'); t.go('word');
     check('*** spelled again, it does not count, and nobody is asked: one press has it back ***', /took CAT out/.test(t.line()) && /Count CAT anyway/.test(t.host.querySelector('[data-key="contest"]')?.textContent || ''), t.line());
     t.go('contest');
     check('back: laid, and counted from then on', R.me(g).words.length === 2 && C.outWords(t.state.get().stats).length === 0 && !(t.state.get().stats.kept || []).length, J(t.state.get().stats));
