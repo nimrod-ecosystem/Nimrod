@@ -30,7 +30,7 @@
 // *** THE NEW FLOW (Mike, 2026-10-02: "The profiles are wrong ... I'm expecting the home page to be your
 // profile, and you add whatever modules you want to make it your own"). *** The walk no longer dresses a
 // picture frame and a name sign. It starts at the starting points (pick one: Make this my Home), then the
-// bar, Modules, Panel ▸, ⚙ Edit, what the menu changes, and Design's edit bar: Scene, Add, and Switch
+// bar, Modules, Panel ▸, ⚙ Settings, what the menu changes, and Design's edit bar: Scene, Add, and Switch
 // module (the hot swap). The step ids that stayed keep their ids, so a walk saved half-way resumes.
 //
 // HOW MANY STEPS (11) IS A DEFAULT, NOT A RULE: make your Home, the bar, Modules, Panel, the gear, the
@@ -107,8 +107,8 @@ export const CAT_STEPS = [
     more: 'Each press moves the outline on to the next thing on the screen, and round again.' },
 
   { id: 'cat-gear', page: HOME_PAGE, target: SHELL('settings'), action: 'click', doneWhen: MENU_OPEN,
-    brief: 'Press ⚙ Edit.',
-    say: 'Now press ⚙ Edit. It opens the settings menu, and the editing tools above your Home.',
+    brief: 'Press ⚙ Settings.',
+    say: 'Now press ⚙ Settings. It opens the settings menu, and the editing tools above your Home.',
     more: 'The M key opens it too. When it is already open, I skip this.' },
 
   { id: 'cat-settings', page: HOME_PAGE, action: 'none', target: [MENU_PANEL, SHELL('settings')],
@@ -147,7 +147,7 @@ export const CAT_STEPS = [
 
   { id: 'cat-done', page: HOME_PAGE, target: null, action: 'none', pose: 'happy',
     brief: 'That’s it. Ask me again any time.',
-    say: 'That’s it. Modules chooses what, the bar moves between things, ⚙ Edit changes how, and Switch '
+    say: 'That’s it. Modules chooses what, the bar moves between things, ⚙ Settings changes how, and Switch '
        + 'module swaps one thing for another.',
     more: 'If you want me again, it is Show me how in the ⚙ menu, under This page.' },
 ];

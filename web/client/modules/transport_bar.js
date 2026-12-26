@@ -27,9 +27,9 @@
 // (kiosk.js; `ctx.shell.host`), the bar draws the host's buttons FIRST, in Design's order (Modules:
 // <name>, Save, Save as…, History, then a status in words), and they say `SHELL_HOST { act }` like every
 // other button here says its topic -- the shell calls the host's one `press`. Two of Design's buttons
-// were ALREADY on this bar, so they are not drawn twice: Edit / Done editing IS the gear (edit view is
+// were ALREADY on this bar, so they are not drawn twice: Settings / Close settings IS the gear (edit view is
 // the menu open), and Full screen IS ⛶. With a host, those two say so in words (the host's `label`),
-// so the bar reads "⚙ Edit" and "⛶ Full screen" instead of two more buttons doing the same thing. A
+// so the bar reads "⚙ Settings" and "⛶ Full screen" instead of two more buttons doing the same thing. A
 // button that cannot act is DIMMED (disabled), never removed (Design; D16's rule on this very bar).
 //
 // *** IN FULL SCREEN IT TUCKS ITSELF AWAY *** (and wherever the host page floats it over the panels,
@@ -164,9 +164,11 @@ registerModule(
     //     spawning on top of the other". A bar over a game covers the cards; one that tucks takes the game's buttons away.
     //   AGAINST: a row of the screen the game does not get back. It is the row the game's own buttons were taking, and
     //     with the rest folded it is one or two lines on a phone, where the whole bar was four.
+    //   A game that is one large picture may say `barOver`: then the bar lies over it, and the game keeps its words clear (row 2.786).
     let gameBar = (() => { try { return ctx.shell?.gameBar?.() || null; } catch { return null; } })();
     let gameEl = null;
     let moreOpen = false;
+    let roomWatch = null;      // the height of a bar that lies over the game's picture
     let shownFor = null;       // whose buttons this bar last said can be seen on it
     const gameOn = () => !!(gameBar && gameBar.items && gameBar.items.length);
     const offs = [];
@@ -227,6 +229,11 @@ registerModule(
       if (dock) {
         dock.classList.toggle('v-game', gameOn() && !tucked);
         dock.classList.toggle('v-game-away', gameOn() && tucked);
+        const over = gameOn() && !tucked && !!gameBar.over;       // over the picture, for a game that asks (row 2.786)
+        dock.classList.toggle('v-game-over', over);
+        roomWatch?.disconnect(); roomWatch = null;
+        const view = dock.parentElement, tell = () => view?.style.setProperty('--game-bar-room', `${dock.offsetHeight}px`);
+        if (over) { tell(); if (typeof ResizeObserver === 'function') { roomWatch = new ResizeObserver(tell); roomWatch.observe(dock); } } else view?.style.removeProperty('--game-bar-room');
       }
       const id = root && gameOn() && !tucked ? gameBar.id : null;
       if (id === shownFor) return;
@@ -356,7 +363,7 @@ registerModule(
       // A repaint must not drop the keyboard: the button it was on is a new button now.
       if (keepAct) hostEl.querySelector(`[data-host="${keepAct}"]`)?.focus?.();
     }
-    // The gear and ⛶, in words, when the host has words for them (Home: "Edit" / "Done editing").
+    // The gear and ⛶, in words, when the host has words for them (Home: "Settings" / "Close settings").
     function wordShell() {
       if (!root || !host || typeof host.label !== 'function') return;
       const state = { menuOpen: menuOpen(), full: !!fullEl() };

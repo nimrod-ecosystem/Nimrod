@@ -176,17 +176,8 @@ try {
 
   section('the way to Settings');
   {
-    const r = rig({ mode: 'point' }), gear = r.el.querySelector('[data-er-settings]'), box = gear.getBoundingClientRect();
-    let asks = 0;
-    gear.click();
-    check('with no menu on the page it says so', /no settings menu/.test(r.line()) && r.p().phase === 'waiting');
-    r.press();
-    r.bus.subscribe(SYSTEM_TOPICS.settings, (m) => { asks++; m.claim?.(); });
-    gear.click();
-    check('*** it asks the screen for its settings, once, and pauses ***', asks === 1 && r.p().phase === 'paused' && r.p().go.moves === 0);
-    check('it is a named button, big enough to tap', gear.getAttribute('aria-label') === 'Settings' && box.width >= 44 && box.height >= 44, `${box.width} ${box.height}`);
-    const over = r.p().puzzle.inputs.some((i) => { const b = r.st(i.id).getBoundingClientRect(); return b.right > box.left && b.top < box.bottom && b.left < box.right && b.bottom > box.top; });
-    check('it covers no statue', !over);
+    const r = rig({ mode: 'point' });
+    check('the room draws no settings button of its own: the bar at the bottom has the one there is', !r.el.querySelector('[data-er-settings]'));
     r.done();
   }
 
