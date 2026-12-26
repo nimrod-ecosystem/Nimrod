@@ -60,9 +60,9 @@ function fakeTimers() {
 try {
   section('settings');
   check('defaults: everything, a new one every minute, read aloud only on request, sources shown',
-    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'all', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', factPoints: 1 }));
+    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', factPoints: 1 }));
   check('a value not offered falls back', dykConfig({ show: 'poem', everyMs: 5, wordLevel: 9 }).show === 'all'
-    && dykConfig({ everyMs: 5 }).everyMs === 60000 && dykConfig({ wordLevel: 9 }).wordLevel === 'all');
+    && dykConfig({ everyMs: 5 }).everyMs === 60000 && dykConfig({ wordLevel: 9 }).wordLevel === 'auto' && dykConfig({ wordLevel: 'all' }).wordLevel === 'all');
   check('the rows are data, "Show only these" first and essential', DYK_SETTINGS[0].key === 'show' && DYK_SETTINGS[0].level === 'essential'
     && DYK_SETTINGS.every((f) => f.key && f.label));
   check('the query: kinds, topics as tags, a word level only when showing words',
@@ -107,6 +107,17 @@ check('a word: "First recorded"; a quote with its year: no second date',
     const shown = (wordLevel, show) => { const st = memState({ wordLevel, show, everyMs: 0 }); const m = document.createElement('div');
       const p = mountDidYouKnow(m, { getIndex: () => lv, state: st }); return settle().then(() => { const n = []; for (let i = 0; i < p.size(); i++) { n.push(p.current().id); p.next(); } p.destroy(); return n.sort().join(); }); };
     check('*** the basic words can be left out of the mix, and the facts stay ***', await shown('4-6', 'all') === 'hard,lf' && await shown('1-3', 'all') === 'easy,lf');
+    // (2026-12-26, row 2.756) The words follow the person's starting level for games, unless a level was picked here.
+    const six = buildIndex([pack('words', [1, 2, 3, 4, 5, 6].map((n) => ({ kind: 'word', id: `l${n}`, text: `w${n}`, word: `w${n}`, level: n, definition: 'x', status: 'unverified' })))]);
+    const at = async (start, set = {}) => { const p = mountDidYouKnow(document.createElement('div'), { getIndex: () => six, state: memState({ show: 'word', everyMs: 0, ...set }), start: () => start });
+      await settle(); const n = []; for (let i = 0; i < p.size(); i++) { n.push(p.current().word.slice(1)); p.next(); } p.destroy(); return n.sort().join(''); };
+    check('*** an adult gets no basic words; a small child gets them; in between, in between ***', await at('hard') === '56' && await at('medium') === '45' && await at('easy') === '234' && await at('very easy') === '123',
+      J([await at('hard'), await at('medium'), await at('easy'), await at('very easy')]));
+    check('nobody has said who they are: every level, as before', await at(null) === '123456');
+    check('a level picked on the panel wins over the person\'s', await at('hard', { wordLevel: 'all' }) === '123456' && await at('hard', { wordLevel: '1-3' }) === '123');
+    const basic = mountDidYouKnow(document.createElement('div'), { getIndex: () => buildIndex([pack('words', [{ kind: 'word', id: 'b', text: 'apple', word: 'apple', level: 1, definition: 'x', status: 'unverified' }])]), state: memState({ show: 'word', everyMs: 0 }), start: () => 'hard' });
+    await settle();
+    check('their level never leaves a panel empty', basic.size() === 1); basic.destroy();
     check('...the same showing only words; "All levels" is unchanged', await shown('4-6', 'word') === 'hard' && await shown('all', 'all') === 'easy,hard,lf');
   }
 

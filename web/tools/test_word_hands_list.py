@@ -37,6 +37,14 @@ class ListTest(unittest.TestCase):
     def test_a_slur_that_is_an_ordinary_word_with_a_capital(self):
         self.assertFalse(W.SLUR_AS_PLAYED & set(WORDS))
 
+    def test_no_short_form_that_is_only_written(self):
+        self.assertFalse(W.NEVER_A_WORD & set(WORDS))
+        for w in ('mon', 'amu', 'kbar', 'prez', 'cwm'):      # a real word stays, however rare, and so does a short form people say
+            self.assertIn(w, set(WORDS) | W.accept_words())
+
+    def test_the_rows_are_as_the_tool_lays_them(self):
+        self.assertEqual(SRC[SRC.index('const TEXT = `\n') + 15:SRC.rindex('\n`')], '\n'.join(W.rows_of(WORDS)))
+
     def test_the_notice_is_in_the_file(self):
         for s in ('Copyright 2000-2018 by Kevin Atkinson', 'this permission notice appear in', 'formally released into the Public Domain'):
             self.assertIn(s, SRC)

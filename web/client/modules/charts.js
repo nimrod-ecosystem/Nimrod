@@ -176,8 +176,11 @@ export function lineSvg(series) {
   const grid = ticks.map((v) => `<line x1="${padL}" y1="${yAt(v).toFixed(1)}" x2="${W - padR}" y2="${yAt(v).toFixed(1)}" class="pc-grid"/>`
     + `<text x="${padL - 10}" y="${(yAt(v) + 7).toFixed(1)}" class="pc-svg-axis" text-anchor="end">${v}</text>`).join('');
   const every = b.length <= 8 ? 1 : Math.ceil(b.length / 6);
-  const xl = b.map((x, i) => ((i % every === 0 || i === b.length - 1)
-    ? `<text x="${xAt(i).toFixed(1)}" y="${H - 8}" class="pc-svg-axis" text-anchor="middle">${esc(x.label)}</text>` : '')).join('');
+  // A date under the last dot is wider than the room beside it (padR), so it ends at the edge.
+  const ends = (x, i) => i > 0 && i === b.length - 1 && String(x.label).length > 4;
+  // The last one is always named, so a name just before it is left out: they would be on top of each other.
+  const xl = b.map((x, i) => (((i % every === 0 && b.length - 1 - i >= every * 0.7) || i === b.length - 1)
+    ? `<text x="${ends(x, i) ? W : xAt(i).toFixed(1)}" y="${H - 8}" class="pc-svg-axis" text-anchor="${ends(x, i) ? 'end' : 'middle'}">${esc(x.label)}</text>` : '')).join('');
   const pts = b.map((x, i) => `${xAt(i).toFixed(1)},${yAt(x.value).toFixed(1)}`).join(' ');
   const dots = b.map((x, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(x.value).toFixed(1)}" r="5" fill="${pc(0)}"/>`).join('');
   return `<svg class="pc-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">`

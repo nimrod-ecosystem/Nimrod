@@ -37,12 +37,15 @@ export function personStartField() {
 
 /**
  * For a game that has levels but no ladder (Crossword, Word Hands): the start of the person this screen is for.
- * { word(): 'very easy' | 'easy' | 'medium' | 'hard' | null (nobody has said, or no person), destroy() }. The person may not
+ * { word(): 'very easy' | 'easy' | 'medium' | 'hard' | null (nobody has said, or no person), unset(), pick(start), destroy() }.
+ * `unset()`: there is a person, their row has been read, and nobody has picked: a game may ask (Mike, 2026-12-26: it "should come up
+ * as a setting, if it's not already set"; once picked "it should apply everywhere"). `pick` is the same choice as on their card. The person may not
  * be known when the game opens (`ctx.personKnown`), so it is asked each time and the row opened when there is one.
  */
 export function watchPersonStart(ctx = {}, { onChange = () => {} } = {}) {
   let open = null;
   let id = null;
+  let read = false;      // this person's row has been read
   let dead = false;
   const now = () => {
     let who = null;
@@ -50,7 +53,8 @@ export function watchPersonStart(ctx = {}, { onChange = () => {} } = {}) {
     if (!dead && who !== id) {
       try { open?.destroy(); } catch { /* gone */ }
       id = who;
-      open = who ? openUsualStart({ makePersonState: ctx.makePersonState, personId: who, onChange }) : null;
+      read = false;
+      open = who ? openUsualStart({ makePersonState: ctx.makePersonState, personId: who, onChange: () => { if (id !== who) return; read = true; onChange(); } }) : null;
     }
     return open;
   };
@@ -59,6 +63,8 @@ export function watchPersonStart(ctx = {}, { onChange = () => {} } = {}) {
   try { off = ctx.personKnown?.subscribe?.(() => { now(); if (!dead) onChange(); }) || null; } catch { off = null; }
   return {
     word: () => now()?.word() || null,
+    unset: () => !!now() && read && !now().word(),
+    pick: (start) => { const u = now(); return !!u && u.set(start) ? (u.flush(), true) : false; },
     destroy() { dead = true; try { off?.(); } catch { /* none */ } try { open?.destroy(); } catch { /* gone */ } },
   };
 }

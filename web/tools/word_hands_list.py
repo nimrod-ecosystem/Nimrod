@@ -35,6 +35,12 @@ LONGEST = 10          # the biggest hand
 # A game has no capitals, so only the verb could be meant.
 SLUR_AS_PLAYED = {'jew', 'jewed', 'jewing', 'jews'}
 
+# NOT WORDS: written short forms that are never anything else, and are read out as the longer words (Mike, 2026-12-26: "you could
+# just throw together pretty much any group of letters and be like, oh, that's the abbreviation for this obscure thing").
+# Every accepted word was looked up in WordNet and in Wiktionary; these are what is left when a word with any other meaning stays
+# (MON is a Japanese badge, and "man" in some dialects), and so does a shortened word people SAY: condo, limo, prez, amu, kbar.
+NEVER_A_WORD = {'csc', 'csch', 'dkl', 'hhd', 'kcal', 'psia', 'psid'}
+
 
 def fits(w):
     return 3 <= len(w) and len(w) - w.count('qu') <= LONGEST
@@ -51,11 +57,21 @@ def read_enable(path):
         return {w for w in (line.strip().lower() for line in f) if re.fullmatch('[a-z]+', w)}
 
 
+def rows_of(words):
+    rows, row = [], ''
+    for w in words:
+        if len(row) + len(w) + 1 > 118:
+            rows.append(row)
+            row = ''
+        row = (row + ' ' + w) if row else w
+    return rows + [row]
+
+
 def make(scowl_folder, enable=None):
     words = set(T.read_scowl(scowl_folder, SIZES))
     if enable:
         words |= read_enable(enable)
-    words = sorted(w for w in words - accept_words() if fits(w) and not T.is_slur(w) and w not in SLUR_AS_PLAYED)
+    words = sorted(w for w in words - accept_words() if fits(w) and not T.is_slur(w) and w not in SLUR_AS_PLAYED | NEVER_A_WORD)
     head = ('// word_hands_words.js - MORE WORDS FOR WORD HANDS (row 2.719). Data, no DOM. Generated.\n//\n'
             '// What a person may play is this list and word_builder_accept.js together. The game never plays or hints one of\n'
             '// these: they are here so a real word somebody knows is not turned down.\n//\n')
@@ -65,14 +81,7 @@ def make(scowl_folder, enable=None):
         note += ('//\n// AND FROM ENABLE (enable1.txt, 172,823 words, by Alan Beale and M. Cooper; the copy at github.com/dolph/dictionary),\n'
                  '// "herewith formally released into the Public Domain".\n'
                  '// Credit is given here because its makers ask for it.\n')
-    rows, row = [], ''
-    for w in words:
-        if len(row) + len(w) + 1 > 118:
-            rows.append(row)
-            row = ''
-        row = (row + ' ' + w) if row else w
-    rows.append(row)
-    return words, (head + note + '\nconst TEXT = `\n' + '\n'.join(rows) + '\n`;\n\n'
+    return words, (head + note + '\nconst TEXT = `\n' + '\n'.join(rows_of(words)) + '\n`;\n\n'
                    '/** Every one of them, sorted. */\nexport const MORE = Object.freeze(TEXT.split(/\\s+/).filter(Boolean));\n')
 
 

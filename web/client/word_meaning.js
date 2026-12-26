@@ -16,6 +16,7 @@
 //      our own meanings, and is not given to anything that writes them. The card names the page it is from.
 //   5. what Nimrod said when somebody asked (word_contest.js `askMeaning`). Kept by the game, and marked as his own words.
 // None of them: null, and the box says so.
+// A SHORT FORM IS NOT THE WORD: for the words in SHORT_IN_OURS, 4's meaning is shown before 2's, as it stands there and credited.
 //
 // SHOWN IN ONE PLACE. A game shows the card itself unless a Data info panel says it is showing word meanings
 // (shown_elsewhere.js, as with a score and a conversation). The game stays the one that knows the word: the panel gets the card
@@ -107,6 +108,15 @@ async function plainSenses(word, file, plain) {
 }
 
 /**
+ * Words a game takes for their own meaning ("mon", a man or a badge) where our plain meanings (2) know only the short form ("Monday").
+ * Mike, 2026-12-26: "I just got like MON is a word, because it was short for Monday." Looked through by hand; a word whose real meaning
+ * WordNet has (AI, a sloth) has it in plain_meanings instead. The last three are for the rarer words, when those are added.
+ */
+const SHORT_IN_OURS = new Set(['ag', 'ave', 'ba', 'del', 'dev', 'eng', 'fe', 'jun', 'mon', 'ne', 'pac', 'ged', 'dob', 'derm']);
+// Two: the word's own meaning and one more, which leaves room for the short form people know.
+const REAL_FIRST = 2;
+
+/**
  * The card for a word, as Did you know's own item, or null when there is none. `level`: the screen's "Words the games may use";
  * a meaning that uses a word held back there is left out. Rejects only when the files could not be read.
  */
@@ -130,7 +140,16 @@ export async function lookUp(word, { level, getIndex = sharedResearch, read, mor
   const rude = (s) => (level === 'everyone' || level === 'children') && /^\([^)]*\bvulgar\b/.test(s.definition);
   const clean = (s) => !rude(s) && !`${s.definition} ${s.example}`.split(/[^A-Za-z]+/).some((x) => heldBack(x, level));
   const ours = (await plainSenses(w, file, plain)).filter(clean);
-  if (ours.length) return { id: `plain:${w}`, kind: 'word', word: w, senses: ours, sources: [OEWN] };
+  if (ours.length) {
+    const card = { id: `plain:${w}`, kind: 'word', word: w, senses: ours, sources: [OEWN] };
+    if (!more || !SHORT_IN_OURS.has(w)) return card;
+    let real = [];
+    try { real = (await sensesOf(w, at, more)).filter(clean).slice(0, REAL_FIRST); } catch { /* ours still answers */ }
+    if (!real.length) return card;
+    // The word's own page even where the meaning is WordNet's: that it is a form of another word is Wiktionary's to say.
+    const pages = [...new Set(real.map((s) => s.page || w))];
+    return { ...card, senses: [...real, ...ours].slice(0, SENSES_MAX), firstFrom: [...(real.some((s) => !s.page) ? [OEWN] : []), ...pages.map(wiktionary)] };
+  }
   const senses = (await sensesOf(w, at, more)).filter(clean);
   if (!senses.length) return null;
   // Each dictionary a sense is from. A form's meaning may be WordNet's, but that it is a form is Wiktionary's to say.

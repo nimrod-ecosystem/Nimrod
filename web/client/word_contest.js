@@ -17,6 +17,17 @@
 //
 // AN AI THAT IS NOT THERE STOPS NOTHING. The game goes on while it is asked, and with no answer the person playing decides.
 
+// THE OTHER WAY ROUND: "THAT SHOULD NOT COUNT" (Mike, 2026-12-26: "there should be like a contest button ... especially for one
+// player ... well, maybe for two"). A word the game accepted can be taken out, from the box that says what it means. Nobody is asked.
+//   ON YOUR OWN, or against the computer: it is out of your games from then on, the computer's words too. Kept beside the words you
+//     counted (`stats.out`). Spelling it again offers to count it again, so a slip is one press to put right.
+//   WITH SOMEBODY: it is out once BOTH say so (server/turn_games.py `doubt`), because one alone could take a word out as the other
+//     goes out on it. Either can take their own say back.
+// POINTS ALREADY COUNTED STAY. A round is over when it is counted.
+// `{ w, out: false }` and not a missing row: kept_stats.js keeps the words of both copies, so a row removed would come back.
+export const outWords = (stats) => (Array.isArray(stats?.out) ? stats.out : []).filter((k) => k?.out === true && typeof k.w === 'string').map((k) => k.w);
+export const withOut = (stats, w, out) => ({ ...stats, out: [...(Array.isArray(stats?.out) ? stats.out : []).filter((k) => k?.w !== w), { w, out }] });
+
 import { deviceAI, accountAI, isLocalAddress } from './nimrod_ai.js';
 import { deviceKindOf } from './private_network.js';
 

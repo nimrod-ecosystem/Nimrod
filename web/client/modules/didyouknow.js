@@ -23,6 +23,7 @@ import { find, itemLine, RESEARCH_KINDS, whenWords, whenKnownWords, placeWords }
 // (2026-11-23) The loader moved to research_load.js, shared with the word games; re-exported for the suites.
 import { loadResearch, sharedResearch, forgetResearchForTest } from '../research_load.js';
 import { createWordLevel } from '../word_filter.js';
+import { watchPersonStart } from '../person_start.js';
 import { creditWords } from '../definition_credit.js';
 import { spellAloud } from '../spell_aloud.js';
 import { askButton, listenForAsk, factsFromAsked, ASK_FIELD, ASKED_PACK_PREFIX } from '../ask_more.js';   // "Ask for more" (row 2.710)
@@ -40,7 +41,7 @@ export const DYK_BIBLES = Object.freeze(['any', 'Douay-Rheims', 'King James Vers
 // Every minute, argued: a fact or a quote is read in well under a minute, and a screen people glance at changes often enough
 // to be worth a glance; slower for a panel that sits in a corner, never faster than 15 s (a card must be readable).
 export const DYK_EVERY = Object.freeze([0, 15000, 30000, 60000, 120000, 300000, 900000]);
-export const DYK_DEFAULTS = Object.freeze({ show: 'all', topics: '', wordLevel: 'all', onlyChecked: true, everyMs: 60000,
+export const DYK_DEFAULTS = Object.freeze({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000,
   readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', factPoints: FACT_POINTS_FIELD.default });
 // The credit that stands whatever the row says (note FV): where the words' meanings come from.
 export const DYK_CREDITS = 'Word meanings are based on Open English WordNet 2025 (Global WordNet Association, CC BY 4.0), reworded.';
@@ -55,11 +56,12 @@ export const DYK_SETTINGS = [
       : ms < 60000 ? `${ms / 1000} seconds` : ms === 60000 ? '1 minute' : `${ms / 60000} minutes` })) },
   { key: 'topics', label: 'Which topics', kind: 'text', default: '', level: 'standard', maxLength: 200,
     placeholder: 'space, animals', note: 'Topics or tags, separated by commas. Empty: all of them.' },
-  { key: 'wordLevel', label: 'Words: which level', kind: 'choice', default: 'all', level: 'standard',
-    options: [{ value: 'all', label: 'All levels' }, { value: '4-6', label: '4 to 6 (leave out the basic words)' },
+  { key: 'wordLevel', label: 'Words: which level', kind: 'choice', default: 'auto', level: 'standard',
+    options: [{ value: 'auto', label: 'At their starting level for games' }, { value: 'all', label: 'All levels' }, { value: '4-6', label: '4 to 6 (leave out the basic words)' },
       { value: '1-3', label: '1 to 3 (basic words only)' }, ...[1, 2, 3, 4, 5, 6].map((n) => ({ value: n,
       label: n === 1 ? '1 (first words)' : n === 6 ? '6 (rare words)' : String(n) }))],
-    note: 'Also when words are mixed in with facts and quotes.' },
+    note: 'Also when words are mixed in with facts and quotes. At their starting level: an adult gets levels 5 and 6. '
+      + 'Nobody has said who they are: all levels. It is set on their card on Your people, or on the People tab.' },
   { key: 'bible', label: 'Verse of the day: which Bible', kind: 'choice', default: 'Douay-Rheims', level: 'standard',
     options: DYK_BIBLES.map((b) => ({ value: b, label: b === 'any' ? 'Whichever has been checked' : b })) },
   { key: 'readAloud', label: 'Read each one aloud', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Read it' },
@@ -83,7 +85,7 @@ export function dykConfig(s = {}) {
   if (!DYK_BIBLES.includes(c.bible)) c.bible = 'any';
   c.everyMs = DYK_EVERY.includes(Number(c.everyMs)) ? Number(c.everyMs) : DYK_DEFAULTS.everyMs;
   const lv = Number(c.wordLevel);
-  if (!WORD_RANGES[c.wordLevel]) c.wordLevel = Number.isInteger(lv) && lv >= 1 && lv <= 6 ? lv : 'all';
+  if (!WORD_RANGES[c.wordLevel]) c.wordLevel = c.wordLevel === 'all' ? 'all' : Number.isInteger(lv) && lv >= 1 && lv <= 6 ? lv : 'auto';
   c.topics = typeof c.topics === 'string' ? c.topics : '';
   c.onlyChecked = c.onlyChecked !== false; c.readAloud = c.readAloud === true; c.showSource = c.showSource !== false;
   c.sameOrder = c.sameOrder === true; c.showAsk = c.showAsk !== false;
@@ -92,11 +94,20 @@ export function dykConfig(s = {}) {
 }
 
 // (2026-12-23, row 2.725; Mike: a word like "eating" is for children or somebody relearning words, and other people would not want it
-// "mixed into their did you know".) Two ranges beside the single levels. 'All levels' stays the default: nobody's screen changes.
+// "mixed into their did you know".) Two ranges beside the single levels.
+// (2026-12-26, row 2.756; Mike, an adult, got "apple" between rounds of Word Hands: "it could go the same way with the did you know".)
+// The rows above did it only for somebody who found them, so the default now follows the person's starting level for games
+// (person_start.js), as the word games do. The levels, argued from the words in them: 1 to 3 are first words ("apple", "coat",
+// "rain"), 4 is school words ("imagine", "routine"), 5 and 6 are the ones an adult may not have met ("palpable", "nadir"). AGAINST
+// leaving 4 out for an adult: a third fewer words. The facts and quotes beside them stay, and "4 to 6" is one row away.
+// Nobody has said who they are: every level, as before. Only words are held to it: the easy facts are news to an adult too.
+const LEVELS_AT_START = Object.freeze({ 'very easy': [1, 2, 3], easy: [2, 3, 4], medium: [4, 5], hard: [5, 6] });
 const WORD_RANGES = Object.freeze({ '1-3': [1, 2, 3], '4-6': [4, 5, 6] });
 /** Whether a card may show at this word level: only words are held to it, so facts and quotes in the mix stay. PURE. */
-export function atWordLevel(item, wordLevel) {
+export function atWordLevel(item, wordLevel, start = null) {
   if (item.kind !== 'word' || wordLevel === 'all') return true;
+  // A word with no level (from a pack that gives none) is not known to be too simple, so it stays.
+  if (wordLevel === 'auto') return !LEVELS_AT_START[start] || item.level == null || LEVELS_AT_START[start].includes(item.level);
   return (WORD_RANGES[wordLevel] || [wordLevel]).includes(item.level);
 }
 
@@ -105,7 +116,7 @@ export function dykQuery(cfg, seed, { wordsAllowed } = {}) {
   const tags = cfg.topics.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
   return { kind: cfg.show === 'all' ? [...RESEARCH_KINDS] : cfg.show, onlyChecked: cfg.onlyChecked, seed,
     ...(wordsAllowed ? { wordsAllowed } : {}),
-    ...(tags.length ? { tags } : {}), ...(cfg.wordLevel !== 'all' && (cfg.show === 'word') ? { level: WORD_RANGES[cfg.wordLevel] || cfg.wordLevel } : {}) };
+    ...(tags.length ? { tags } : {}), ...(cfg.wordLevel !== 'all' && cfg.wordLevel !== 'auto' && (cfg.show === 'word') ? { level: WORD_RANGES[cfg.wordLevel] || cfg.wordLevel } : {}) };
 }
 
 /** Which day it is where the screen is, as a count of days. From the calendar date, so it turns over at local midnight. PURE. */
@@ -204,7 +215,7 @@ export function cardWords(item) {
  * `state` is `{ get, set }` (the panel's own row: its settings and where it was).
  */
 export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instanceId = DYK_TYPE, rand = Math.random,
-  wordsAllowed = () => null, askHtml = () => '', facts = null, now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let index = null;
   let base = null;       // the site's packs
   let extra = [];        // the facts from what this login asked for (row 2.710), once a person has passed them
@@ -234,7 +245,12 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     let allowed = null;
     try { allowed = wordsAllowed(); } catch { allowed = null; }
     if (cfg().show === 'verse') { list = index ? verseOfDay(index, cfg(), now()) : []; return; }
-    list = index ? find(index, dykQuery(cfg(), seedNow(), { wordsAllowed: allowed })).filter((it) => atWordLevel(it, cfg().wordLevel)) : [];
+    const all = index ? find(index, dykQuery(cfg(), seedNow(), { wordsAllowed: allowed })) : [];
+    let who = null;
+    try { who = start(); } catch { who = null; }
+    list = all.filter((it) => atWordLevel(it, cfg().wordLevel, who));
+    // Their level was not picked here, so it never empties a panel (a topic whose only words are basic ones).
+    if (!list.length && cfg().wordLevel === 'auto') list = all;
   }
   function current() { return list.length ? list[pos() % list.length] : null; }
   function arm() {
@@ -326,33 +342,38 @@ async function keepPool(ctx, settings, { first = false } = {}) {
   try {
     await row.load?.();
     const c = dykConfig(settings || {});
-    if (!first || !POOL.some((k) => row.get?.()?.[k] !== undefined)) { row.set?.(Object.fromEntries(POOL.map((k) => [k, c[k]]))); await row.flush?.(); }
+    if (!first || !POOL.some((k) => row.get?.()?.[k] !== undefined)) { row.set?.({ ...Object.fromEntries(POOL.map((k) => [k, c[k]])), levelSaid: true }); await row.flush?.(); }
   } catch (err) { console.error('didyouknow: pool', err); } finally { row.destroy?.(); }
 }
 /**
  * A card for a game: { ready, next, say, current, destroy }, drawn in `mount`. It never moves on by itself, and shows no verse of the
  * day (there is one a day, not a next one). `next` after `ready` is one they have not been shown.
+ * Its words are at the person's own level, from their card (Mike, 2026-12-26: "you pick it on your user"), not at the game's.
+ * `start`: the game's own watchPersonStart, when it has one: already read, so the first card is not a basic word for a moment.
  */
-export function mountNextFact(mount, ctx, { say, wordsAllowed, getIndex = sharedResearch } = {}) {
+export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, getIndex = sharedResearch } = {}) {
   const panel = live.filter((p) => dykConfig(p.state.get?.()).show !== 'verse').at(-1);
   const row = panel ? null : ownRow(ctx);
   let mine = {};
   const from = panel?.state || row || { get: () => mine, set: (p) => { mine = { ...mine, ...p }; } };
   const state = { set: (p) => from.set?.(p), get: () => {
-    const s = from.get?.() || {};
+    const s = { ...(from.get?.() || {}) };
+    // Before 2026-12-26 "All levels" was the default and was kept with any other choice, so on their row it says nothing.
+    if (row && s.wordLevel === 'all' && !s.levelSaid) s.wordLevel = 'auto';
     return { ...s, everyMs: 0, readAloud: false, showAsk: false, ...(s.show === 'verse' ? { show: 'all' } : {}) };
   } };
   let card = null, dead = false;
+  const theirs = start || watchPersonStart(ctx, { onChange: () => card?.refresh() });
   const ready = Promise.resolve(row?.load?.()).catch(() => null).then(async () => {
     if (dead) return;
     const before = Number.isInteger(Number(state.get().seed)) && state.get().seed != null;
-    card = mountDidYouKnow(mount, { getIndex, state, say, wordsAllowed });
+    card = mountDidYouKnow(mount, { getIndex, state, say, wordsAllowed, start: () => theirs.word() });
     if (panel) card.setExtra(panel.extra());
     await card.ready;
     if (!dead && before) card.next();       // the one showing, or shown last time, has been seen
   });
   return { ready, next: () => card?.next(), say: () => card?.say(), current: () => card?.current() || null,
-    destroy() { dead = true; card?.destroy(); Promise.resolve(row?.flush?.()).catch(() => null).then(() => row?.destroy?.()); } };
+    destroy() { dead = true; if (!start) theirs.destroy(); card?.destroy(); Promise.resolve(row?.flush?.()).catch(() => null).then(() => row?.destroy?.()); } };
 }
 
 registerModule(
@@ -367,6 +388,7 @@ registerModule(
     let offWords = () => {};
     let offAsk = () => {};
     let facts = null;
+    let theirs = null;     // the person's starting level for games
     let asked = null;      // the reviews of the asked-for packs only (pack_reviews.js `only`)
     const here = { state, extra: () => panel?.extra?.() || [] };
     return {
@@ -376,10 +398,12 @@ registerModule(
         offWords = words.subscribe(() => { const now = words.get(); if (now !== was) { was = now; panel?.refresh(); } });
         facts = createFactPoints({ makeEvents: ctx.makeEvents, bus, points: () => dykConfig(state.get?.() || {}).factPoints });
         panel = mountDidYouKnow(mount, { facts, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
-          wordsAllowed: () => words.get(),
+          wordsAllowed: () => words.get(), start: () => theirs?.word() || null,
           askHtml: (c) => askButton(ctx, c),
           rand: typeof ctx.rand === 'function' ? ctx.rand : Math.random,
           say: (text) => { if (ctx.output?.say) ctx.output.say(text, { source: DYK_TYPE }); } });
+        theirs = watchPersonStart(ctx, { onChange: () => panel?.refresh() });
+        panel.refresh();
         offAsk = listenForAsk(mount, ctx, DYK_TYPE);
         live.push(here);
         // WHAT WAS ASKED FOR SHOWS HERE TOO, once somebody has passed it: the sentence that says why each answer is right.
@@ -410,6 +434,7 @@ registerModule(
         if (live.includes(here)) live.splice(live.indexOf(here), 1);
         try { panel?.destroy(); } catch { /* gone */ } panel = null;
         facts?.destroy(); facts = null;
+        theirs?.destroy(); theirs = null;
         offAsk(); try { asked?.destroy?.(); } catch { /* gone */ } asked = null;
         try { offWords(); } catch { /* gone */ } try { words.destroy(); } catch { /* gone */ }
       },

@@ -13,6 +13,10 @@ const nameOf = (v) => v.with?.name || 'Somebody';
 const base = (v) => ({ mode: 'friend', gid: v.id, sizes: v.sizes, spelling: [], called: null, last: [], deck: [] });
 const didOf = (d) => (d ? { ...d } : null);
 
+/** The words these two agree do not count, and the ones only one of them has said that about (`by`: 'me' | 'them'). */
+export const agreedOut = (v) => (v?.doubts || []).filter((d) => d.by === 'both').map((d) => d.word);
+export const doubtOf = (v, word) => (v?.doubts || []).find((d) => d.word === word)?.by || '';
+
 /** Where this person's own cards lie, to be laid the same way when the site next answers. */
 export const layOf = (g) => ({ round: g.round, hand: R.me(g).hand.map((c) => c.id), words: R.me(g).words, groups: R.me(g).groups || [], spelling: g.spelling });
 
