@@ -36,6 +36,7 @@ import { flowSettings, answerByField, fill, esc, normalize, shuffle } from '../q
 import { quizModule } from '../quiz_view.js';
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder } from '../adaptive_play.js';
 import { autostartFields, attractFields, ATTRACT_DEFAULTS, START_VOICE } from '../game_start.js';
+import { roundOf, ROUND_STARS } from '../mini_games.js';
 import { figureBody, DEFAULT_CHARACTERS, OUTFITS } from '../character_kit.js';
 import { SLOT_KEYS, NONE, itemsFor, itemById, outfitIdFor } from '../wardrobe.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
@@ -338,7 +339,12 @@ registerModule(
       return true;
     }
 
+    // ONE ROUND FOR ANOTHER GAME (row 2.774, mini_games.js): as many questions as there are stars, a star for each right answer.
+    // The end is the sitting's own (`over`), so the last answer is shown for as long as any other.
+    const round = roundOf(ctx, GAME);
+    let asked = 0, rights = 0;
     const adapter = {
+      ...(round ? { over: () => asked >= ROUND_STARS, doneLine: () => { round.done({ stars: rights, score: rights, label: 'right answers' }); return ''; } } : {}),
       items() { const q = session.deal(GAME); return q ? [makeRound(q, rand)] : []; },
       empty: () => 'There is nobody to dress.',
       get canReplay() { return memory() && show.open && !showing(); },
@@ -470,8 +476,9 @@ registerModule(
         return `<div class="wg-pair qc-pair" data-pair>${person(r, it.before[r], 'Before')}${person(r, it.after[r], 'After')}</div>`;
       },
       turnHtml: (s) => session.turnHtml(s, GAME),
+      onDeal: () => { asked += 1; },
       onReplay: () => { lookAgain(); },
-      onResult: (r) => { session.record(r); },
+      onResult: (r) => { if (r.right) rights += 1; session.record(r); },
       allowAward: () => session.allowAward(),
       scoreDetail: (s) => session.scoreDetail() || (s.asked ? `${s.rightCount} of ${s.asked}` : ''),
       pointNote: (game, item) => `quick change: ${item.slot}`,
@@ -485,7 +492,7 @@ registerModule(
     };
 
     const inner = quizModule({ type: GAME, title: TITLE, scoreLabel: 'Quick change: right answers',
-      games: { [GAME]: adapter }, defaults: DEFAULTS, gameKey: 'game', view, startGate: true, autostart: DEFAULTS.autostart })(ctx);
+      games: { [GAME]: adapter }, defaults: DEFAULTS, gameKey: 'game', view, startGate: true, autostart: round ? true : DEFAULTS.autostart })(ctx);
     inner.__session = session;
     inner.__state = () => ({ stage: show.stage, looks: show.looks, light: { running: lightTimer != null, steps, stepMs: stepMs() } });
     return inner;

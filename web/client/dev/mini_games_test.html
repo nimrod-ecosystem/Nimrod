@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>mini games — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:absolute;left:-9999px;top:0;width:800px;height:500px}
+</style>
+</head>
+<body>
+<h1>The shared pool of mini games, one round at a time (row 2.774)</h1>
+<p>What a round reports, that it reports once, that the stars tell somebody playing from nobody there, and that a round
+starts by itself and never asks for another.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+<script type="module">
+import { harness, rig, liveRow } from './quiz_test_rig.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { mulberry32 } from '../rng.js';
+import { MODULE_VERBS } from '../actions.js';
+import { roundOf, starsAt, miniGame, pickMiniGame, MINI_GAMES, ROUND_MS } from '../mini_games.js';
+import { ROUND_MARKS } from '../modules/beanstalk.js';
+import '../modules/switchboard.js';
+import '../modules/quiz_mix.js';
+import '../modules/postcard_train.js';
+import '../modules/lamplighter.js';
+import '../modules/lighthouse.js';
+import '../modules/quick_change.js';
+import { ahead } from '../lamplighter.js';
+import { bestWay } from '../postcard_train.js';
+import * as V from '../beanstalk.js';
+import { minPresses } from '../switchboard.js';
+
+const { check, section, finish } = harness();
+try {
+  section('the round');
+  {
+    check('no round: null, so a game on a dashboard is as it was', roundOf({}, 'x') === null && roundOf({ round: {} }, 'x') === null);
+    const got = []; const r = roundOf({ round: { done: (x) => got.push(x) } }, 'x');
+    r.done({ stars: 7, score: 4, label: 'things' }); r.done({ stars: 1 });
+    check('*** it reports once, never more than 3 stars, with every part of the format ***', got.length === 1
+      && JSON.stringify(got[0]) === JSON.stringify({ source: 'x', score: 4, label: 'things', level: null, ended: 'finished', stars: 3 }), JSON.stringify(got));
+    check('nonsense is no stars', (() => { const g = []; roundOf({ round: { done: (x) => g.push(x) } }, 'x').done({ stars: 'lots' }); return g[0].stars === 0; })());
+    check('stars for a count', [0, 5, 7, 8, 10, 99].map((n) => starsAt(n, [5, 8, 10])).join() === '0,1,1,2,3,3');
+  }
+  section('the pool');
+  {
+    check('every game in it can be found by name, with a title', MINI_GAMES.every((g) => miniGame(g.type) === g && g.title && g.title !== g.type), MINI_GAMES.map((g) => g.title).join());
+    check('every one takes a single switch', MINI_GAMES.every((g) => g.oneSwitch && MODULE_VERBS[g.type]?.select));
+    const rand = mulberry32(2); let last = null, twice = 0; const seen = new Set();
+    for (let i = 0; i < 60; i++) { const g = pickMiniGame({ rand, last }); if (g.type === last) twice += 1; last = g.type; seen.add(last); }
+    check('*** all of them come up, and none twice running ***', !twice && seen.size === MINI_GAMES.length, `${twice} ${[...seen]}`);
+    check('a pool of one is still a pool', pickMiniGame({ last: 'beanstalk', games: [miniGame('beanstalk')] }).type === 'beanstalk');
+  }
+  const open = (type, seed = 1, o = {}) => {
+    const got = [];
+    const r = rig(type, { saved: { ...miniGame(type).settings, sounds: false }, rand: mulberry32(seed), reducedMotion: !!o.still, extra: { makeAudioContext: createFakeAudioContext, makeState: () => liveRow(),
+      clock: { now: () => 0, request: () => 1, cancel() {} }, round: { level: null, player: { kind: 'guest', name: 'Ann' }, limitMs: ROUND_MS, done: (x) => got.push(x) } } });
+    return { ...r, got, impl: r.inst.impl };
+  };
+  section('Switchboard for a round');
+  {
+    const r = open('switchboard');
+    const solve = () => { const g = r.impl.__probe().game; for (let k = 0; k < 40 && g.phase === 'play'; k++) { const best = minPresses(g.masks, g.on, g.bulbs); while (!best.set.includes(g.at)) r.publish('switchboard/next'); r.publish('switchboard/select'); } };
+    check('it is started, with no Start to press', r.impl.__probe().started && !r.impl.__probe().resting);
+    solve(); r.publish('switchboard/select'); check('one board lit: another comes', !r.got.length && r.impl.__probe().game.phase === 'play');
+    solve(); r.publish('switchboard/select'); solve(); r.publish('switchboard/select');
+    check('*** three boards: three stars, said once ***', r.got.length === 1 && r.got[0].stars === 3 && r.got[0].ended === 'finished', JSON.stringify(r.got));
+    r.publish('switchboard/select'); r.impl.__step(9000);
+    check('...and then it stays where it is', r.got.length === 1 && r.impl.__probe().game.phase === 'over');
+    r.inst.destroy();
+    const s = open('switchboard', 4);
+    for (let i = 0; i < 40; i++) { s.publish('switchboard/next'); s.impl.__step(2500); }
+    check('*** the time runs out in the middle of a board: nothing is cut off ***', !s.got.length && s.impl.__probe().game.phase === 'play');
+    const g = s.impl.__probe().game;
+    for (let k = 0; k < 40 && g.phase === 'play'; k++) { const best = minPresses(g.masks, g.on, g.bulbs); while (!best.set.includes(g.at)) s.publish('switchboard/next'); s.publish('switchboard/select'); }
+    s.publish('switchboard/select');
+    check('...that board is finished, and is a star', s.got.length === 1 && s.got[0].stars === 1, JSON.stringify(s.got));
+    s.inst.destroy();
+  }
+  section('Beanstalk for a round');
+  {
+    const play = (seed, wait, still = false) => {
+      const r = open('beanstalk', seed, { still }); let since = 0;
+      for (let t = 0; t < 70 * 10; t++) {
+        const p = r.impl.__probe(); if (p.ended) break;
+        since += 1; if (p.idle) r.publish('beanstalk/press');
+        if (wait && since > wait && V.gardener(p.g)) { r.publish('beanstalk/press'); since = 0; }
+        r.impl.__step(100);
+      }
+      for (let t = 0; t < 40; t++) r.impl.__step(100);
+      const asks = !!r.host.querySelector('[data-start-level]'); r.timers.flush(); const out = { got: r.got, asks, y: r.impl.__probe().g.y };
+      r.inst.destroy(); return out;
+    };
+    const one = play(1, 12);
+    check('*** a minute, then it blooms and reports once, and does not ask for another vine ***', one.got.length === 1 && !one.asks && one.got[0].label === 'raindrops and flowers', JSON.stringify(one));
+    check('...with less motion too', play(1, 12, true).got.length === 1);
+    // The rules alone, with no drawing: a hundred vines a player.
+    const vine = (seed, wait) => { const g = V.newGame({ level: 'easy', rand: mulberry32(seed) }); let since = 0;
+      for (let t = 0; t < 60 * 30 && g.phase === 'grow'; t++) { V.step(g, 1000 / 30); since += 1; if (wait && since > wait && V.gardener(g)) { V.turn(g); since = 0; } }
+      return starsAt(g.drops + g.flowers, ROUND_MARKS.easy); };
+    const sum = (wait) => { let n = 0; for (let k = 1; k <= 100; k++) n += vine(k, wait); return n / 100; };
+    const slow = sum(38), none = sum(0);
+    check('*** somebody who takes over a second to press gets nearly all of it; nobody pressing does not ***', slow >= 2.3 && none <= 1.6 && slow - none >= 1, `slow ${slow.toFixed(2)}, nobody ${none.toFixed(2)}`);
+    check('three stars are never out of order', Object.values(ROUND_MARKS).every((x) => x.length === 3 && x[0] < x[1] && x[1] < x[2]));
+  }
+  section('Postcard Express for a round');
+  {
+    const trip = (best) => {
+      const r = open('postcard_train', 3, { still: true });
+      const first = r.impl.__probe().phase;
+      for (let i = 0; i < 400 && r.impl.__probe().phase !== 'done'; i++) {
+        const p = r.impl.__probe(), want = bestWay(p.trip), it = p.items.find((x) => (best ? x.d === want : x.d !== want)) || p.items[0];
+        r.host.querySelector('.pt').dispatchEvent(new KeyboardEvent('keydown', { key: ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'][it.d], bubbles: true }));
+        if (!best && i > 12) best = true;                       // round about for a while, then home
+      }
+      const p = r.impl.__probe(), before = r.got.length;
+      r.publish('postcard_train/select');
+      const out = { first, before, items: p.items.map((x) => x.key).join(), stars: p.stars, got: r.got }; r.inst.destroy(); return out;
+    };
+    const one = trip(true), two = trip(false);
+    check('it sets off by itself, and the shortest trip is three stars', one.first === 'choose' && one.got.length === 1 && one.got[0].stars === 3, JSON.stringify(one));
+    check('*** the last card stays up until a press, with nothing else to press ***', one.before === 0 && one.items === 'round');
+    check('a long way round is fewer', two.got.length === 1 && two.got[0].stars < 3 && two.got[0].stars === two.stars, JSON.stringify(two));
+  }
+  section('The Lamplighter for a round');
+  {
+    const town = (short) => {
+      const r = open('lamplighter', 5); let falls = short;
+      for (let t = 0; t < 4000 && !r.got.length; t++) {
+        const g = r.impl.__probe().game, a = ahead(g);
+        if (g.phase === 'ready') r.publish('lamplighter/press');
+        else if (g.phase === 'grow' && (falls > 0 ? g.len === 1 : g.len >= a.mark)) { r.publish('lamplighter/press'); if (g.phase === 'slip') falls -= 1; }
+        r.impl.__step(50);
+      }
+      const p = r.impl.__probe(), out = { got: r.got, lamps: p.game.towers.length - 1, towns: p.towns }; r.inst.destroy(); return out;
+    };
+    const good = town(0), some = town(2), many = town(5);
+    check('*** four lamps, said once, three stars when the planks reach ***', good.got.length === 1 && good.lamps === 4 && good.got[0].score === 4 && good.got[0].stars === 3, JSON.stringify(good));
+    check('...two stars after two that fell, one after many: never none for a lit town', some.got[0]?.stars === 2 && many.got[0]?.stars === 1, `${some.got[0]?.stars} ${many.got[0]?.stars}`);
+    const r = open('lamplighter', 5); r.publish('lamplighter/press'); for (let t = 0; t < 1500; t++) r.impl.__step(100); r.timers.flush();
+    check('*** left alone it waits: no demo in the middle of somebody’s round ***', r.impl.__probe().started && r.impl.__probe().idle && !r.impl.__probe().demo && !r.got.length);
+    r.inst.destroy();
+  }
+  section('Little Lighthouse for a round');
+  {
+    for (const [name, still] of [['with its clock', false], ['with less motion', true]]) {
+      const r = open('lighthouse', 2, { still });
+      check(`${name}: it is started`, r.impl.__probe().started && !r.impl.__probe().demo);
+      r.publish('lighthouse/select');
+      for (let t = 0; t < 1200 && !r.got.length; t++) { if (still || t % 300 === 0) r.publish('lighthouse/select'); r.impl.__step(100); }
+      const g = r.impl.__probe().game;
+      check(`${name}: *** one night, said once, a star fewer for each boat still out ***`, r.got.length === 1 && g.night === 1
+        && r.got[0].score === g.home && r.got[0].stars === Math.max(0, 3 - (g.boats.length - g.home)), JSON.stringify(r.got));
+      r.inst.destroy();
+    }
+  }
+  section('Quick Change for a round');
+  {
+    const r = open('quick_change', 6);
+    const wrong = [false, true, false]; let n = 0;
+    check('it starts by itself', r.impl.__gate().begun);
+    for (let i = 0; i < 120 && !r.got.length; i++) {
+      const s = r.probe();
+      if (s.phase === 'asking' && r.impl.__state().stage === 'ask') { const it = s.item; r.eng.answer(String(wrong[n] ? it.choices.find((c) => c !== it.answer) : it.answer), 'touch'); if (wrong[n]) r.publish(MODULE_VERBS.quick_change.back); n += 1; }
+      r.timers.flush();
+    }
+    check('*** three questions, a star for each right one, and it does not go on ***', n === 3 && r.got.length === 1 && r.got[0].stars === 2, JSON.stringify([n, r.got]));
+    r.inst.destroy();
+  }
+  finish();
+} catch (err) { finish(err); }
+</script>
+</body>
+</html>

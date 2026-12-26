@@ -370,6 +370,7 @@ import './modules/livecams.js';        // registers 'livecams' (row 2.69, live n
 import './modules/brickbreaker.js';    // registers 'brickbreaker' (row 2.37 item 10)
 import './modules/rhythm.js';          // registers 'rhythm' (row 2.37 item 10)
 import './modules/brickdrop.js';       // registers 'brickdrop' (brick games, row 2.76: Brick Drop)
+import './modules/party_board.js';     // registers 'party_board' (row 2.774: the party board game)
 import './modules/relay_run.js';       // registers 'relay_run' (row 2.754: Relay Run)
 import './modules/good_jar.js';   // row 2.771: Good things jar
 import './modules/how_big.js';      // registers 'how_big' (row 2.772: How big is it?)

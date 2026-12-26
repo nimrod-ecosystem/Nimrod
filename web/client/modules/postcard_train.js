@@ -28,6 +28,7 @@ import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { ensureBrickFaceStyle } from '../brick_face.js';
 import { poolSvg } from '../character_pool.js';
+import { roundOf } from '../mini_games.js';
 import * as T from '../postcard_train.js';
 import { PEOPLE, CARDS, CARD_COUNT, LAST_CARDS, storiesTold, personOf, readCarried, carriedCount, pickPeople, cardFor } from '../postcard_train_cards.js';
 import { houseSvg, envelopeSvg, postOfficeSvg, sceneSvg, engineSvg, carSvg, starSvg } from '../postcard_train_art.js';
@@ -160,6 +161,10 @@ registerModule(
     let score = null, ledger = null, tones = null, unSpeaker = null, unHeard = null, lastSpeech = null;
     let rootEl = null;
 
+    // ONE ROUND FOR ANOTHER GAME (row 2.774, mini_games.js): one trip, with the stars it always had. The last postcard stays up until
+    // a press, so nobody is moved on in the middle of reading it. No time limit: nothing here waits on a clock.
+    const round = roundOf(ctx, GAME);
+
     const hinting = () => cfg.hint === 'on' || (cfg.hint === 'easy' && trip?.level === 'easy');
     function sound(name) {
       if (!cfg.sounds || !tones || !touched || hidden) return;
@@ -186,6 +191,7 @@ registerModule(
         return [...(list.length > 1 ? [{ key: 'r:next', label: 'Next card' }, { key: 'r:prev', label: 'Card before' }] : []),
           ...(new Set(list.map((c) => c.to)).size > 1 ? [{ key: 'r:who', label: 'Somebody else' }] : []), { key: 'r:back', label: 'Back to the train' }];
       }
+      if (phase === 'done' && round) return [{ key: 'round', label: 'Go on' }];
       if (phase === 'done') {
         return [{ key: 'go', label: 'Next trip' }, ...(stars < 3 ? [{ key: 'again', label: 'Same trip again' }] : []), levelButton(), ...cardsButton(),
           ...(carriedCount(carried) === CARD_COUNT ? [{ key: 'story', label: 'Start the postcards over' }] : [])];
@@ -329,7 +335,8 @@ registerModule(
     function activate(item) {
       if (dead || !item) return;
       wake();
-      if (item.key === 'go') { sound('go'); newTrip(); }
+      if (item.key === 'round') round.done({ stars, score: trip.gone, label: trip.gone === 1 ? 'track' : 'tracks', level: trip.level });
+      else if (item.key === 'go') { sound('go'); newTrip(); }
       else if (item.key === 'again') { sound('go'); newTrip(trip.map); }
       else if (item.key === 'level') {
         cfg.level = T.LEVEL_IDS[(T.LEVEL_IDS.indexOf(T.levelOf(cfg.level)) + 1) % T.LEVEL_IDS.length];
@@ -533,7 +540,7 @@ registerModule(
         bus.subscribe(`${GAME}/next`, () => moveLight(1));
         bus.subscribe(`${GAME}/prev`, () => moveLight(-1));
         unHeard = bus.subscribe(SPEECH_ANSWER_TOPIC, heard);
-        offer('cover');
+        if (round) newTrip(); else offer('cover');         // for a round somebody already pressed Play
       },
       onResize() { render(); },
       onHide() { hidden = true; stopLight(); listen(); try { state?.flush?.(); } catch { /* nothing to do */ } },

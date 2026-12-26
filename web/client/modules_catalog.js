@@ -1503,6 +1503,18 @@ export const CATALOG = [
     needs: 'Nothing to play. Sign in to keep favorites.',
     why: 'Everything in it can be used with one switch. Search by name or by who made it. Your favorites come first.',
   },
+  // row 2.774 (2026-12-24, Mike): a board game where each player gets what they picked. Its name is TITLE in party_board.js.
+  {
+    type: 'party_board',
+    stage: 'beta',
+    group: 'practice',
+    use: 'answer',
+    lead: 'A board game for one to eight: roll, move, and play a short challenge for stars.',
+    needs: 'Nothing. The questions are built in or come with the site.',
+    why: 'Each player picks what they get: questions, mini games or a mix. A child and a grandparent can be in the same game, '
+      + 'each at their own level, alone or in teams. One switch can play all of it. Nobody loses stars, and it can be put '
+      + 'down and gone on with later.',
+  },
   // row 2.754 (2026-12-24): the first of the characters' own games.
   {
     type: 'relay_run',

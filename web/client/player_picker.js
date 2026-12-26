@@ -50,12 +50,15 @@ import { TEAM_LOOKS } from './teams.js';   // (row 2.220) teams' names and marks
 
 // *** HARD-CODED, EACH ARGUED (Rule 1); every one is also an option on the picker. ***
 //   MAX_SEATS 4      adaptive_play.js MAX_PLAYERS' reason: a longer turn order is a long wait between one person's
-//                    turns, and four is as many distinct player colours as the theme has. A game may ask for fewer
-//                    (`max`), never more.
+//                    turns, and four is as many distinct player colours as the theme has. What a game gets when it
+//                    does not say; one may ask for fewer or more (`max`).
+//   SEATS_LIMIT 8    the most a game may ask for (Mike, 2026-12-24: "at least 8"). A game that asks for more than four
+//                    tells its players apart by more than a color. More than 8 is this one number and that game's drawing.
 //   GUEST_NAME_MAX 40  a name, not a paragraph; long enough for "Grandma Rosalind from next door".
 //   GUEST_WORD 'Guest' what "A guest (no name)" is called, numbered after the first ("Guest 2"), so somebody with
 //                    only a switch can add a guest without typing.
 export const MAX_SEATS = 4;
+export const SEATS_LIMIT = 8;
 export const GUEST_NAME_MAX = 40;
 export const GUEST_WORD = 'Guest';
 // The screen's players, on the screen's own settings row (the ⚙ menu's Players tab writes it).
@@ -99,7 +102,7 @@ export function normalizeSeat(raw, { selfId = null } = {}) {
  */
 export function normalizeSeats(raw, { selfId = null, max = MAX_SEATS } = {}) {
   const list = typeof raw === 'string' ? raw.split(/[,\n;]+/) : (Array.isArray(raw) ? raw : []);
-  const cap = Math.max(1, Math.min(MAX_SEATS, Math.floor(Number(max)) || MAX_SEATS));
+  const cap = Math.max(1, Math.min(SEATS_LIMIT, Math.floor(Number(max)) || MAX_SEATS));
   const seen = new Set();
   const out = [];
   for (const r of list) {
@@ -149,7 +152,7 @@ export function seatName(s, { selfName = '', people = null } = {}) {
 
 /** "Robin, Sam (guest)" - the seats in words, in turn order. */
 export function seatsLabel(seats, opts = {}) {
-  const list = normalizeSeats(seats);
+  const list = normalizeSeats(seats, { max: SEATS_LIMIT });
   return list.length ? list.map((s) => seatName(s, opts)).join(', ') : seatName({ kind: 'self' }, opts);
 }
 
@@ -163,7 +166,7 @@ export const FOLLOW_WORDS = Object.freeze({
 /** The settings row's words for a value. `follow`: a game's row, which can hand the choice to the screen. */
 export function playersValueLabel(value, { follow = true, selfName = '', people = null } = {}) {
   if (follow && followsScreen(value)) return FOLLOW_WORDS.screen;
-  const seats = normalizeSeats(value);
+  const seats = normalizeSeats(value, { max: Array.isArray(value) ? SEATS_LIMIT : MAX_SEATS });
   if (!seats.length || isJustSelf(seats)) return selfName ? `Just ${selfName}` : FOLLOW_WORDS.self;
   return seatsLabel(seats, { selfName, people });
 }
@@ -196,7 +199,7 @@ export const PLAYER_SORTS = Object.freeze([
 
 /** The next "Guest", "Guest 2"... not already sitting. */
 export function nextGuestName(seats = [], word = GUEST_WORD) {
-  const taken = new Set(normalizeSeats(seats).filter((s) => s.kind === 'guest').map((s) => guestKey(s.name)));
+  const taken = new Set(normalizeSeats(seats, { max: SEATS_LIMIT }).filter((s) => s.kind === 'guest').map((s) => guestKey(s.name)));
   if (!taken.has(guestKey(word))) return word;
   for (let n = 2; n < 100; n += 1) if (!taken.has(guestKey(`${word} ${n}`))) return `${word} ${n}`;
   return `${word} ${Date.now() % 1000}`;
@@ -215,7 +218,7 @@ export function pickerItems({ people = [], guests = [], seats = [], selfId = nul
       self, hint: self ? 'this screen is theirs' : (peopleKind(p) === 'connected' ? (p.from ? `connected, through ${p.from}` : 'connected') : '') });
   });
   const names = new Map();
-  for (const g of [...normalizeSeats(seats).filter((s) => s.kind === 'guest').map((s) => s.name), ...(Array.isArray(guests) ? guests : [])]) {
+  for (const g of [...normalizeSeats(seats, { max: SEATS_LIMIT }).filter((s) => s.kind === 'guest').map((s) => s.name), ...(Array.isArray(guests) ? guests : [])]) {
     const n = clip(g);
     if (n && !names.has(guestKey(n))) names.set(guestKey(n), n);
   }
@@ -291,7 +294,7 @@ function ensurePickerCss(doc) {
  * Mount the picker into `root`. Returns `{ next, prev, select, back, destroy, refresh, __probe }`.
  *   value        '' (follow the screen) or seats (a list, or an old typed string)
  *   follow       true for a game's own row: "Use: This screen's players / Just them / Picked for this game"
- *   max          most players (1..MAX_SEATS)
+ *   max          most players (1..SEATS_LIMIT)
  *   self         { id, name } the screen's person, when known
  *   people       a list, or a function returning one (or a promise of one): rows as /api/people sends them
  *   screenSeats  the screen's own players (what "Picked for this game" starts from)
@@ -317,7 +320,7 @@ export function mountPlayerPicker(root, {
   if (!root) throw new Error('mountPlayerPicker: a root element is required');
   const doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
   ensurePickerCss(doc);
-  const cap = Math.max(1, Math.min(MAX_SEATS, Math.floor(Number(max)) || MAX_SEATS));
+  const cap = Math.max(1, Math.min(SEATS_LIMIT, Math.floor(Number(max)) || MAX_SEATS));
   const cols = Math.max(1, Math.floor(Number(columns)) || PLAYER_PICKER_DEFAULTS.columns);
   const selfId = self && self.id ? String(self.id) : null;
   const selfName = self && self.name ? String(self.name) : '';

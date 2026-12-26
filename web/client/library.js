@@ -130,6 +130,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   paint_pots: ['games'],   // game jam: Smudge's Studio
   game_jam: ['games'],   // row 2.767: the game jam
   good_jar: ['people'],   // row 2.771: Good things jar
+  party_board: ['games', 'learning'],   // row 2.774: the party board game
   relay_run: ['games'],   // row 2.754: Relay Run
   kitchen_measures: ['tools'],   // second game jam (2026-12-24): Kitchen measures
   progress: ['tracking'], calculator: ['tools'], reading_log: ['tracking'], scoreboard: ['tracking', 'games'],

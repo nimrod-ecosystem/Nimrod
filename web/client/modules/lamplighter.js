@@ -30,6 +30,7 @@ import { gameAgentFor, askAgent } from '../game_agent.js';
 import { figureSvg } from '../character_kit.js';
 import { drawCharacters } from '../character_pool.js';
 import { MOTIONS } from '../motion_kit.js';
+import { roundOf } from '../mini_games.js';
 import {
   LEVELS, LEVEL_IDS, CONTROLS, LAMP_COUNTS, TUNES, LAY_MS, SLIP_MS, BACK_MS, NOTE_MS, levelOf, newTown, lampsOf, ahead, press as pressTown,
   step, walkerX, lookBack, lampComputer, laysItself, START_LEVEL,
@@ -225,6 +226,10 @@ registerModule(
     const el = {};
     const drawn = { town: '', man: '', plank: '', planks: 0, say: '', score: '', overlay: null, view: '', stars: -1, spare: '' };
     const plays = createPlayWatch(bus, ctx);
+    // ONE ROUND FOR ANOTHER GAME (row 2.774, mini_games.js): one town, small enough to light in about half a minute. It cannot be lost
+    // here either, so the stars are for planks that reached: at most one that fell is three stars, one for every two lamps is two.
+    const round = roundOf(ctx, GAME);
+    function tellRound() { round.done({ stars: g.misses <= 1 ? 3 : g.misses <= lampsOf(g) / 2 ? 2 : 1, score: g.lit, label: 'lamps lit', level: g.level }); }
     const control = () => (started && CONTROLS.includes(cfg.control) ? cfg.control : 'time');
 
     // ---- sound: a lamp's own note, a soft tick for each brick, a low one for a plank that falls ----------------------------
@@ -314,7 +319,7 @@ registerModule(
         else if (ev === 'star') news = 'Right on the gold! A star comes out.';
         else if (ev === 'lamp') { lamps++; news = ''; stats = { ...stats, lamps: (Number(stats.lamps) || 0) + 1 }; save(); }
         else if (ev === 'town') townLit();
-        else if (ev === 'over') nextTown();
+        else if (ev === 'over') { if (round) tellRound(); else nextTown(); }
       }
       render();
       return events;
@@ -342,7 +347,7 @@ registerModule(
     function clearRest() { if (restTimer != null) { try { clearT(restTimer); } catch { /* gone */ } restTimer = null; } }
     function scheduleDemo() {
       const ms = demoReturnMs(cfg.attractAfterMs);
-      if (!(ms > 0) || restTimer != null || dead) return;
+      if (!(ms > 0) || restTimer != null || dead || round) return;      // a round waits: the demo would be somebody else's go
       restTimer = setT(() => { restTimer = null; if (!dead && started && idle && !paused) toStartScreen(); }, ms);
     }
     function markInput() {
@@ -377,7 +382,7 @@ registerModule(
       markInput();
       paused = false;
       if (wasPaused) { /* a press that goes on from a pause does only that */ }
-      else if (g.phase === 'done') { if (g.ms > 1500) nextTown(); }   // not the same moment the town was lit
+      else if (g.phase === 'done') { if (g.ms > 1500) { if (round) { tellRound(); return; } nextTown(); } }   // not the same moment the town was lit
       else handle(pressTown(g, { control: control() }));              // at rest it stands on a roof, so this starts a plank
       syncAudio(); render(); ensureLoop();
     }
@@ -586,7 +591,8 @@ registerModule(
         bus.subscribe(`${GAME}/attract`, () => toStartScreen());
 
         measure();
-        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) { started = true; render(); }
+        if (round) { started = true; render(); }                  // somebody already pressed Play
+        else if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) { started = true; render(); }
         else toStartScreen();
       },
       onResize() { measure(); cam = null; render(); },
