@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>brick_adventure — boards with levels, the adventure's data, its rules, and the panel — test</title>
+<link rel="stylesheet" href="../modules.css"><link rel="stylesheet" href="../buttons.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .host{position:relative;width:1000px;height:600px;margin-top:12px;border:1px solid #e4e0c2}
+</style>
+</head>
+<body>
+<h1>brick_adventure — The Bell on the Hill</h1>
+<div id="summary">running…</div>
+<div id="show" class="host"></div>
+<div id="host" style="position:absolute;left:0;top:0;opacity:0;pointer-events:none"></div>
+<div id="results"></div>
+
+<script type="module">
+import { mountModule, getManifest } from '../module.js';
+import { auditFields } from '../settings_audit.js';
+import { fieldsFor } from '../settings_fields.js';
+import { createBus } from '../bus.js';
+import { MODULE_VERBS, SYSTEM_TOPICS } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import { HEALTH_EXPECT } from '../health.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { settle } from '../brick_builder.js';
+import { dowelPlan, inventory, piecesHeld } from '../brick_joints.js';
+import { STEP_MM } from '../brick_dungeon.js';
+import { levelBuild, readLevels } from '../brick_levels.js';
+import { ADVENTURES, metIn } from '../brick_adventures.js';
+import { THINGS } from '../brick_adventure_art.js';
+import { CHARACTER_POOL, poolCharacter } from '../character_pool.js';
+import { LOOKS, lookBody } from '../player_looks.js';
+import { withPlayed } from '../unlockables.js';
+import { FURNITURE } from '../room_parts.js';
+import { choicesIn, pressSpoken } from '../spoken_choices.js';
+import { applyTheme } from '../theme.js';
+import * as R from '../brick_adventure.js';
+import { GAME, DEFAULTS, STEP_MS } from '../modules/brick_adventure.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  out.append(Object.assign(document.createElement('div'), { className: ok ? 'pass' : 'fail', textContent: `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}` }));
+}
+const section = (t) => out.append(Object.assign(document.createElement('h2'), { textContent: t }));
+window.addEventListener('error', (e) => check('nothing uncaught', false, e.error?.stack || e.message));
+window.addEventListener('unhandledrejection', (e) => check('nothing unhandled', false, e.reason?.stack || String(e.reason)));
+// ?quest=<name> tries adventures/<name>.js, listed or not, and nothing else: its data, its boards, and games played through. Then
+// __see('board id', ['a flag'], ['an item'], 'fight') shows a board of it as it is then, and __act('go', 'spot id') presses.
+const QUEST = new URLSearchParams(location.search).get('quest');
+if (QUEST) {
+  const m = Object.values(await import(`../adventures/${QUEST}.js`)).find((x) => x?.boards);
+  if (!ADVENTURES.some((a) => a.id === m.id)) ADVENTURES.push(m);
+}
+const J = JSON.stringify, A = ADVENTURES[0];
+const roll = (n) => () => (n - 0.5) / 6;                       // a die that always shows n
+const places = (g) => R.placesNow(g).map((p) => p.spot.id);
+const acts = (g) => R.choicesNow(g).map((c) => c.id);
+/** Go somewhere and do something; says so when it could not. */
+function to(g, spot, what, rand = roll(6)) {
+  if (R.playerNow(g).at !== spot && !R.go(g, spot)) return `no way to ${spot}`;
+  return what ? R.choose(g, what, rand) || `no ${what} at ${spot}` : 'there';
+}
+const run = (g, list, rand) => list.map(([s, w]) => to(g, s, w, rand));
+
+try {
+  if (!QUEST) {
+  section('*** boards with levels ***');
+  {
+    const b = { map: '....\n....\n...>', levels: '4444\n3000\n2100', name: 'x' };
+    const r = readLevels(b), top = (x, z) => r.cells.find((c) => c.x === x && c.z === z)?.y;
+    check('a level is 10 mm: stairs of 1, 2, 3 lead up to a whole brick', top(1, 2) === 15 && top(0, 2) === 25 && top(0, 1) === 35 && top(0, 0) === 45, J(r.cells));
+    check('*** a cell four levels up is a wall, except by the stairs ***', !r.problems.length && r.cells.length === 12 && readLevels({ ...b, levels: '4444\n0000\n0000' }).cells.length === 8);
+    check('levels of another size than the map are said', readLevels({ ...b, levels: '44\n30' }).problems.length === 1);
+    check('no levels at all is a flat board', levelBuild({ map: '>..' }).parts.length === 2);
+    for (const [id, s] of Object.entries(A.boards)) {
+      const { build, tops } = R.boardOf(A, id), plan = dowelPlan(build), inv = inventory(build, { bed: 180, plan });
+      check(`${s.name}: ${inv.parts} pieces and ${inv.dowels} dowels, 320 mm square, each fits a 180 mm printer, nothing floats`, build.floor.w === 320 && build.floor.d === 320 && !inv.tooBig && J(settle(build.parts)) === J(build.parts), J([build.floor, inv.tooBig]));
+      check('... no two pieces that touch are without a dowel, and nothing but a base plate can come away', !plan.bare && piecesHeld(build, plan) <= build.parts.filter((p) => p.part === 'baseplate' && p.y === 0).length, J([piecesHeld(build, plan), plan.bare]));
+      check('... and it has more than one level to stand on', new Set([...tops.values()].map((y) => Math.floor(y / 40))).size > 1);
+    }
+  }
+  }
+  section('*** the adventure as data ***');
+  check('every place can be walked to, every name is known, every miss has words', !R.problemsIn(A).length, J(R.problemsIn(A)));
+  check('*** everybody met said yes to being in games: they are in the pool ***', metIn(A).length === 5 && metIn(A).every(poolCharacter), J(metIn(A)));
+  check('... and none of them is somebody to fight', Object.values(A.boards).every((b) => b.spots.every((s) => !(s.who && s.foe))));
+  // For every adventure there is: data that holds together, boards that can be built, and played by somebody who likes to try what they have not tried.
+  for (const a of ADVENTURES.filter((x) => !QUEST || x === ADVENTURES.at(-1) || x.id === QUEST).slice(QUEST ? -1 : 0)) {
+    const bad = R.problemsIn(a), all = Object.entries(a.boards), art = { ...THINGS, ...a.art };
+    check(`${a.title}: ${all.length} boards, and nothing wrong in the data`, !bad.length, bad.slice(0, 12).join(' | '));
+    if (bad.length) continue;
+    check('... every thing in it has a drawing', all.every(([, b]) => b.spots.every((s) => (!s.art || art[s.art]) && (!s.foe?.art || (art[s.foe.art] && art[s.foe.artAsleep])))),
+      all.flatMap(([, b]) => b.spots.flatMap((s) => [s.art, s.foe?.art, s.foe?.artAsleep])).filter((x) => x && !art[x]).join());
+    check('... everybody met is in the pool, and no two people are the same person on one board', metIn(a).every(poolCharacter) && all.every(([, b]) => { const w = b.spots.map((s) => s.who).filter(Boolean); return new Set(w).size === w.length; }), J(metIn(a)));
+    check('... no long dash anywhere, and no line is a page', !/[—–]/.test(J(a)) && !/"[^"]{520,}"/.test(J(a)));
+    const loose = all.filter(([id]) => { const { build } = R.boardOf(a, id); return inventory(build, { bed: 180 }).tooBig || J(settle(build.parts)) !== J(build.parts) || dowelPlan(build).bare; }).map(([id]) => id);
+    check('... every board can be printed and built', !loose.length, loose.join());
+    const seen = new Map(), ends = {}, stuckAt = []; let longest = 0, r = 11; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    const count = (k) => seen.get(k) || 0, least = (l, k) => { const low = Math.min(...l.map((x) => count(k(x)))); const best = l.filter((x) => count(k(x)) === low); return best[Math.floor(rnd() * best.length)]; };
+    for (let n = 0; n < 60; n++) {
+      const g = R.newGame({ adventure: a.id, mode: R.MODES[n % 3], players: Array.from({ length: 1 + (n % 4) }, (_, i) => ({ id: `p${i}`, name: `P${i}` })) }), tried = new Map(); let k = 0;
+      const mine = (x) => tried.get(x) || 0, few = (l, f) => { const w = Math.min(...l.map((x) => mine(f(x)))); return l.filter((x) => mine(f(x)) === w); };
+      while (!g.end && k++ < 6000) {
+        const c = R.choicesNow(g), at = R.playerNow(g).at, f = (x) => (c.length ? `${g.board}.${at}.${x.id}` : `${g.board}.${x.spot.id}`), all_ = c.length ? c : R.placesNow(g);
+        // One in four looks everywhere first, and rolls or fights only when there is nothing left to look at.
+        const quiet = n % 4 === 1 ? all_.filter((x) => (x.spot ? !x.spot.foe || mine(f(x)) < 1 || k > 400 : x.need == null || k > 400) && mine(f(x)) < 3) : [], l = quiet.length ? quiet : all_;
+        if (!l.length) break;
+        const some = few(l, f), x = n % 2 ? some[Math.floor(rnd() * some.length)] : least(some, f);
+        tried.set(f(x), mine(f(x)) + 1); seen.set(f(x), count(f(x)) + 1);
+        if (c.length) R.choose(g, x.id, rnd); else R.go(g, x.spot.id);
+      }
+      longest = Math.max(longest, k);
+      if (g.end) ends[g.end] = (ends[g.end] || 0) + 1; else stuckAt.push(`${g.board} ${g.flags.join(',')} [${g.bag}]`);
+    }
+    check(`... *** 60 games played by trying things all end (the longest took ${longest} presses) ***`, !stuckAt.length, stuckAt.slice(0, 2).join(' || '));
+    check('... by every ending it has', Object.keys(a.endings).every((e) => ends[e]), J(ends));
+    const never = all.flatMap(([id, b]) => b.spots.flatMap((s) => s.choices.map((c) => `${id}.${s.id}.${c.id}`))).filter((x) => !seen.has(x));
+    check('... and nothing in it is out of reach: every choice came up and was pressed', !never.length, never.join());
+  }
+  check('every board has a way in and a way on', Object.values(A.boards).every((b) => /[>]/.test(b.map) && b.spots.some((s) => s.choices.some((c) => c.go || c.end))));
+
+  if (!QUEST) {
+  section('*** played without fights ***');
+  {
+    const g = R.newGame();
+    check('it starts at the way in, saying why you came', g.board === 'garden' && R.playerNow(g).x === 3 && g.line.startsWith('The bell on the hill'));
+    check('*** the watchman on the steps is in the way: the door cannot be reached ***', places(g).includes('watch1') && !places(g).includes('halldoor'), J(places(g)));
+    R.go(g, 'watch1');
+    check('there is no swinging at it', acts(g).join() === 'talk,on', J(acts(g)));
+    check('a roll says what it needs', R.choicesNow(g)[0].need === 3);
+    check('a miss is not a loss: it says so, and the next try is easier', R.choose(g, 'talk', roll(1)) === 'miss' && g.line.includes('easier') && R.choicesNow(g)[0].need === 2);
+    check('*** two misses, and any roll works: nobody can be stuck ***', R.choose(g, 'talk', roll(1)) === 'miss' && R.choicesNow(g)[0].need === 1 && R.choose(g, 'talk', roll(1)) === 'sleep');
+    check('asleep, it is out of the way and the door can be reached', places(g).includes('halldoor') && !places(g).includes('watch1') && R.figuresNow(g).some((f) => f.asleep && f.x === 6));
+  }
+  {
+    const g = R.newGame();
+    const did = run(g, [['tally', 'rattle'], ['tally', 'cocoa'], ['bluebells', 'pick'], ['daisies', 'pick'], ['lavender', 'pick'], ['tendril', 'tie'], ['watch1', 'posy'], ['halldoor', 'in']]);
+    check('the kind way: flowers, a posy, and it works with no roll', did.join() === 'talk,yes,yes,yes,yes,yes,sleep,go' && g.board === 'hall' && g.bag.join() === 'cocoa', J([did, g.bag]));
+    const more = run(g, [['sidedoor', 'knock'], ['can', 'take'], ['wheel', 'oil'], ['watch2', 'sing'], ['towerdoor', 'up'], ['baton', 'who'], ['baton', 'little'], ['watch3', 'cocoa'], ['bell', 'little']]);
+    check('*** on through the hall and the tower to an ending ***', more.join() === 'yes,yes,yes,sleep,go,talk,talk,sleep,end' && g.end === 'little', J(more));
+    check('after the end nothing more happens', !R.go(g, 'baton') && !R.choicesNow(g).length && !R.stroll(g, 5, 6));
+  }
+  {
+    const g = R.newGame();
+    run(g, [['watch1', 'talk'], ['halldoor', 'in'], ['watch2', 'talk']]);
+    to(g, 'towerdoor');
+    check('the wheel first: the tower door has nothing to press but to walk on', acts(g).join() === 'on', J(acts(g)));
+    check('back out to the garden, by the hall door, with what was done still done', to(g, 'back', 'out') === 'go' && g.board === 'garden' && R.playerNow(g).z === 0 && g.flags.includes('watch1'));
+  }
+  section('*** just the story ***');
+  {
+    const g = R.newGame({ mode: 'story' });
+    R.go(g, 'watch1');
+    check('*** nothing is rolled: what is tried works ***', R.choicesNow(g).every((c) => c.need == null) && R.choose(g, 'talk', roll(1)) === 'sleep' && g.die === null);
+  }
+  section('*** with fights ***');
+  {
+    const g = R.newGame({ mode: 'fight' });
+    R.go(g, 'watch1');
+    check('the kind ways are still there beside the fight', acts(g).join() === 'talk,swing,shield,on', J(acts(g)));
+    check('a shield up: the next swing is easier, and the swing back does nothing', R.choose(g, 'shield') === 'yes' && R.choicesNow(g).find((c) => c.id === 'swing').need === 1 && R.choose(g, 'swing', roll(5)) === 'hit' && R.playerNow(g).hearts === 3, g.line);
+    check('it has one heart left, and a 6 is more than enough', R.foeHearts(g, R.spotNow(g)) === 1 && R.choose(g, 'swing', roll(6)) === 'sleep' && g.flags.includes('watch1'));
+    const h = R.newGame({ mode: 'fight', luck: 'hard' }); R.go(h, 'watch1');
+    const seq = (l) => { let i = 0; return () => (l[Math.min(i++, l.length - 1)] - 0.5) / 6; };
+    R.choose(h, 'swing', seq([4, 6])); const left = R.foeHearts(h, R.spotNow(h));
+    R.choose(h, 'swing', seq([1, 6])); R.choose(h, 'swing', seq([1, 6]));
+    check('*** out of hearts is a rest and not a loss: back at the way in with all three ***', R.playerNow(h).hearts === 3 && R.playerNow(h).x === 3 && R.playerNow(h).z === 7 && !h.end, J(R.playerNow(h)));
+    R.go(h, 'watch1');
+    check('... and the watchman is as worn out as it was', left === 1 && R.foeHearts(h, R.spotNow(h)) === 1);
+    let worst = 0;
+    for (let n = 0; n < 300; n++) {
+      const f = R.newGame({ mode: 'fight', luck: 'hard' }); let k = 0;
+      while (!f.flags.includes('watch1') && k < 500) { if (R.playerNow(f).at !== 'watch1') R.go(f, 'watch1'); R.choose(f, 'swing'); k++; }
+      worst = Math.max(worst, k);
+    }
+    check(`300 fights with nothing but swinging all end (the longest took ${worst} swings)`, worst < 60);
+  }
+  section('*** several people ***');
+  {
+    const g = R.newGame({ players: [{ id: 'a', name: 'Ann' }, { id: 'b', name: 'Ben' }, { id: 'c', name: 'Cy' }] });
+    check('everybody has a space of their own', new Set(g.players.map((p) => `${p.x},${p.z}`)).size === 3);
+    to(g, 'tally', 'rattle'); check('talking and walking do not end a turn', g.turn === 0 && R.stroll(g, 3, 6) && g.turn === 0);
+    to(g, 'tally', 'cocoa'); check('doing something does, and the next is asked', g.turn === 1 && g.line.includes('Still hot'));
+    R.go(g, 'watch1'); const alone = R.choicesNow(g).find((c) => c.id === 'talk').need;
+    R.choose(g, 'talk', roll(1)); R.go(g, 'watch1');
+    check('*** a friend close by makes it easier ***', alone === 3 && R.needFor(g, 'x') === 2, J([alone, R.needFor(g, 'x')]));
+    check('the bag is everybody’s', R.choose(g, 'cocoa') === 'sleep' && g.players.every((p) => p.at !== 'watch1'));
+    to(g, 'halldoor', 'in'); check('everybody goes through a door together', g.board === 'hall' && new Set(g.players.map((p) => `${p.x},${p.z}`)).size === 3 && g.players.every((p) => R.reachNow(g, p).size > 20));
+  }
+  section('*** every way through ends ***');
+  {
+    let ends = {}, stuck = 0, r = 7; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    for (let n = 0; n < 150; n++) {
+      const g = R.newGame({ mode: R.MODES[n % 3], players: Array.from({ length: 1 + (n % 4) }, (_, i) => ({ id: `p${i}`, name: `P${i}` })) }); let k = 0;
+      while (!g.end && k++ < 4000) {
+        const c = R.choicesNow(g);
+        if (c.length) R.choose(g, c[Math.floor(rnd() * c.length)].id, rnd);
+        else { const l = places(g); if (!l.length) break; R.go(g, l[Math.floor(rnd() * l.length)]); }
+        if (n < 12 && !g.end && !R.gameFrom(g)) { stuck += 100; break; }
+      }
+      if (g.end) ends[g.end] = (ends[g.end] || 0) + 1; else stuck++;
+    }
+    check('*** 150 games played by pressing anything all come to an end, by every ending ***', !stuck && Object.keys(ends).length === 3, J([stuck, ends]));
+  }
+  section('a game that was put down');
+  {
+    const g = R.newGame(); to(g, 'tally', 'cocoa');
+    check('it comes back as it was', J(R.gameFrom(g)) === J(g));
+    check('one that makes no sense is dropped', [null, {}, { ...g, board: 'moon' }, { ...g, players: [] }, { ...g, end: 'dusk' }, { ...g, turn: 4 }, { ...g, bag: 'x' }].every((x) => R.gameFrom(x) === null));
+    check('somebody standing where there is no floor now is put at the way in', R.gameFrom({ ...g, players: [{ ...g.players[0], x: 99 }] }).players[0].x === 3);
+  }
+
+  }
+  section('*** the panel ***');
+  let n = 0;
+  function rig({ saved = {}, mode = 'point', host = null, rand = roll(6), size = '1000px;height:600px', extra = {} } = {}) {
+    const el = host || document.createElement('div');
+    if (!host) { el.style.cssText = `position:relative;width:${size}`; document.getElementById('host').append(el); }
+    const bus = createBus(), subs = [], said = [], timers = new Map(); let row = structuredClone(saved), t = 0, id = 0, settings = 0;
+    const state = { get: () => structuredClone(row), set(p) { row = { ...row, ...p }; subs.forEach((f) => f(structuredClone(row))); }, subscribe(f) { subs.push(f); return () => {}; } };
+    bus.subscribe(SYSTEM_TOPICS.settings, (p) => { settings += 1; p.claim?.(); });
+    const inst = mountModule(GAME, { mount: el, bus, state, personId: null, instanceId: `ba-${++n}`, rand, reducedMotion: true, chooseMode: () => mode,
+      setTimer(fn, ms) { timers.set(++id, { at: t + ms, fn }); return id; }, clearTimer: (h) => timers.delete(h),
+      output: { say: (s) => { said.push(s); return said.length; }, cancel() {} }, makeAudioContext: createFakeAudioContext, ...extra });
+    inst.init();
+    const q = (s) => el.querySelector(s), all = (s) => [...el.querySelectorAll(s)];
+    return { el, bus, inst, said, q, all, p: () => inst.impl.__probe(), row: () => row, settings: () => settings, pending: () => timers.size,
+      press: (s) => { const b = q(s); if (!b) throw new Error(`no ${s}: ${el.textContent.slice(0, 200)}`); b.click(); },
+      side: () => all('.ba-side [data-act]').map((b) => b.dataset.arg || b.dataset.act),
+      verb: (v) => bus.publish(MODULE_VERBS[GAME][v]?.topic || MODULE_VERBS[GAME][v]),
+      tick(ms) { const end = t + ms; for (;;) { const x = [...timers].filter(([, v]) => v.at <= end).sort((a, b) => a[1].at - b[1].at)[0]; if (!x) break; timers.delete(x[0]); t = x[1].at; x[1].fn(); } t = end; } };
+  }
+  if (!QUEST) {
+  {
+    const r = rig();
+    check('it opens on who plays and how, No fights to begin with', r.q('[data-act="start"]') && r.q('[data-act="mode"][aria-pressed="true"]').dataset.arg === 'calm' && !r.said.length);
+    r.press('[data-act="look"]');
+    check('*** who you are: everybody but the five you are about to meet ***', r.all('[data-act="be"]').length === LOOKS.length - 5 && !metIn(A).some((id) => r.q(`[data-act="be"][data-arg="${id}"]`)));
+    r.press('[data-act="be"][data-arg="gloss"]'); r.press('[data-act="mode"][data-arg="fight"]'); r.press('[data-act="start"]');
+    check('the board has the figure that was picked, everybody and everything there', r.q('[data-player]').innerHTML.includes('svg') && r.all('.ba-fig').length === R.figuresNow(r.p().g).length, String(r.all('.ba-fig').length));
+    check('*** every place to go is a button with words, and the same on the board ***', r.all('.ba-side [data-act="go"]').map((b) => b.dataset.arg).join() === r.all('.ba-map [data-act="go"]').map((b) => b.dataset.arg).sort((a, b) => r.side().indexOf(a) - r.side().indexOf(b)).join(), J(r.side()));
+    check('the story is read aloud, the choices are not', r.said.length === 1 && !r.said[0].includes('Bluebells'));
+    check('nothing is timed and nothing lights by itself with a mouse', r.pending() === 0 && !r.el.querySelector('.ba').hasAttribute('data-steps'));
+    r.press('.ba-map [data-arg="watch1"]');
+    check('pressing the watchman on the board goes to it: hearts, and what can be done', r.side().join() === 'talk,swing,shield,on,setup' && r.q('.ba-turn').textContent.includes('♥♥♥') && r.q('.ba-side').textContent.includes('roll 3 or more'), J(r.side()));
+    r.press('[data-arg="swing"]');
+    check('a 6 finishes it, and the door is now a place to go', r.side().includes('halldoor') && !r.side().includes('watch1'), J(r.side()));
+    check('it is kept after every move', r.row().games.bell.flags.includes('watch1'));
+    r.press('.ba-gear'); check('the gear opens Settings', r.settings() === 1);
+    const again = rig({ saved: r.row() });
+    check('opened again: it offers to go on, as the same person', again.q('[data-act="goon"]') && again.p().looks.player === 'gloss');
+    again.press('[data-act="goon"]'); check('... and does', again.p().g.flags.includes('watch1'));
+    const words = choicesIn(again.el).map((c) => c.says[0]);
+    check('*** a spoken choice presses one: each has its own words, said once ***', new Set(words).size === words.length && pressSpoken('talk to tendril', again.el) && again.p().g.players[0].at === 'tendril', J(words));
+    again.verb('back'); check('back walks on, and back again stops for now', again.p().g.players[0].at === null && (again.verb('back'), again.p().stage === 'setup'));
+    r.inst.destroy(); again.inst.destroy();
+  }
+  {
+    const r = rig({ mode: 'step' });
+    check('*** one switch: a press starts it ***', r.p().lit?.dataset.act === 'start' && (r.verb('select'), r.p().stage === 'game'));
+    const first = r.p().lit.dataset.arg; r.tick(DEFAULTS.lightMs);
+    check('the light waits until there was time to read', r.p().lit.dataset.arg === first);
+    r.tick(40000); check('... then moves by itself, and says each', r.p().lit.dataset.arg !== first && r.said.some((s) => s.includes('Bluebells')), J(r.said.slice(-3)));
+    check('what it is on is marked on the board too', !r.p().lit.dataset.arg || r.p().lit.dataset.act !== 'go' || r.q('.ba-fig[data-lit]')?.dataset.arg === r.p().lit.dataset.arg);
+    r.tick(3600000); check('*** with nobody pressing, it stops after three times round ***', r.pending() === 0 && r.p().laps === 3, J([r.pending(), r.p().laps]));
+    r.verb('select'); check('a press goes on from there', r.pending() === 1 || r.p().stage === 'setup');
+    let k = 0; const g = () => r.p().g;
+    if (!g()) r.verb('select');
+    let seed = 5; const some = () => (seed = (seed * 16807) % 2147483647) % 7;
+    while (g() && !g().end && k++ < 3000) { for (let i = some(); i > 0; i--) r.verb('next'); if (r.p().lit?.dataset.act === 'setup' || r.p().lit?.dataset.act === 'settings') r.verb('next'); if (r.p().lit?.dataset.act === 'settings') r.verb('next'); r.verb('select'); }
+    check(`*** the whole adventure can be played on next and select (${k} presses) ***`, g()?.end, J(g()));
+    r.inst.destroy(); check('nothing is left running', r.pending() === 0);
+  }
+  {
+    const r = rig({ extra: { reducedMotion: false } }); r.press('[data-act="start"]'); r.press('.ba-side [data-arg="lavender"]');
+    check('the walk is seen a space at a time', !!r.p().walking); r.tick(STEP_MS * 30);
+    check('... and ends where the flowers are', !r.p().walking && r.p().g.players[0].x === 1 && r.p().g.players[0].z === 4);
+    r.press('.ba-side [data-arg="on"]');
+    const m = r.q('[data-map]').getBoundingClientRect(), q = r.q('[data-player]').getBoundingClientRect();
+    r.q('[data-ground]').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: q.left + q.width / 2 + m.width / 16, clientY: q.bottom + m.width / 32 }));
+    check('*** pressing an empty space walks there ***', r.p().g.players[0].x !== 1 || r.p().g.players[0].z !== 4, J(r.p().g.players[0]));
+    r.inst.destroy();
+  }
+  {
+    const r = rig({ saved: { players: [{ kind: 'guest', name: 'Ann' }, { kind: 'guest', name: 'Ben' }] } });
+    check('two players get two different figures without picking', new Set(r.all('.ba-who .ba-face').map((f) => f.innerHTML)).size === 2);
+    r.press('[data-act="start"]'); check('it says whose turn it is', r.q('.ba-turn').textContent.includes('Ann, your turn') && r.all('[data-player]').length === 2);
+    r.inst.destroy();
+  }
+  {
+    const m = getManifest(GAME);
+    check('its settings pass the audit', !(auditFields(fieldsFor(m)) || []).length, J(auditFields(fieldsFor(m))));
+    check('it is in the lists a module has to be in', CATALOG.some((c) => c.type === GAME && c.stage === 'beta') && HEALTH_EXPECT[GAME]?.idle && MODULE_VERBS[GAME]);
+    const got = withPlayed({}, GAME, { endings: 1 });
+    check('an ending earns the bell for a wall, which has a drawing', got.earned.join() === 'furniture:hillBell' && FURNITURE.hillBell.svg('#d9a62e').includes('<path'));
+    check('a look can be drawn whole', lookBody('king').includes('<svg') && lookBody('nobody') === '');
+    check('no line names anything but the people of the story', CHARACTER_POOL.length > 0 && !/her screen/i.test(J(A)));
+  }
+  }
+  // For looking at it by hand.
+  const show = document.getElementById('show'); applyTheme(show, 'default');
+  if (QUEST) { show.style.cssText = 'position:fixed;right:0;top:0;width:1000px;height:620px;margin:0;z-index:9;background:#F7F4D5'; }
+  const look = QUEST ? ADVENTURES.find((a) => a.id === QUEST) || ADVENTURES.at(-1) : A;
+  let s = null;
+  window.__act = (a, arg) => s.inst.impl.__act(a, arg);
+  window.__see = (board = look.start, flags = [], bag = [], mode = 'calm') => {
+    s?.inst.destroy(); show.innerHTML = '';
+    const g = { ...R.newGame({ adventure: look.id, mode }), board, flags, bag, line: look.boards[board].say };
+    g.players[0].x = 99;                                                  // no such space, so it is put at the way in
+    s = rig({ host: show, saved: { adventure: look.id, mode, games: { [look.id]: g } } }); __act('goon');
+    return [...show.querySelectorAll('.ba-side [data-act]')].map((b) => b.dataset.arg || b.dataset.act).join();
+  };
+  __see();
+} catch (err) { check('the suite ran to the end', false, err.stack || String(err)); }
+const sum = document.getElementById('summary');
+sum.textContent = `${passed} passed, ${failed} failed`; sum.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>
