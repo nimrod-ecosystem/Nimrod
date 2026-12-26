@@ -36,7 +36,7 @@ import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 import {
-  autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, ensureStartStyle, startOverlayHtml, START_LINES,
+  autostartFields, startOrWait, createPlayWatch, START_VOICE, ensureStartStyle, startOverlayHtml, START_LINES,
 } from '../game_start.js';
 import { GRID, buildSvg, matchBuilds, settle, newBuild } from '../brick_builder.js';
 import { mountBuilderView, handWords } from '../brick_builder_view.js';
@@ -482,8 +482,8 @@ registerModule(
         sub(`${GAME}/resume`, () => { if (!startGame()) { markInput(); armLight(); render(); } });
         sub(`${GAME}/pause`, () => { idle = true; stopLight(); plays.pause(); render(); });
         sub(`${GAME}/new`, () => { if (started) { ti += 1; loadTarget(); } });
-        if (shouldAutostart(first, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) startGame();
-        else { plays.pause(); render(); }
+        startOrWait(ctx, { fallback: DEFAULTS.autostart, waiting: () => !dead && !started,
+          start: () => startGame(), wait: () => { plays.pause(); render(); } });
       },
       onResize() { render(); },
       onHide() { hidden = true; stopLight(); tones?.setActive(false); musicHost?.follow(false); if (started) plays.rest(); try { state?.flush?.(); } catch { /* fine */ } },

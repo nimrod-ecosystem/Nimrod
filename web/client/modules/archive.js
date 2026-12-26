@@ -45,7 +45,7 @@
 
 import { registerModule } from '../module.js';
 import { MUSIC_GROUP, VIDEO_PRIORITY } from '../audio_bus.js';
-import { autostartFields, shouldAutostart, panelAlone, createPlayReporter } from '../game_start.js';
+import { autostartFields, shouldAutostart, startOrWait, panelAlone, createPlayReporter } from '../game_start.js';
 import { parsePlayOn, playOnWords, playOnChoices, sinkIdFor, refreshOutputs, watchOutputs, PLAY_ON_HERE } from '../speakers.js';
 import { DOWN_AFTER_FAILURES, SOURCE_RECHECK_MS } from '../media_sources.js';
 import { stallFields, createStallReporter } from '../playback_stall.js';
@@ -229,6 +229,7 @@ registerModule(
     let editMsg = '';
     let draft = '';
     let waiting = false;           // autostart off: a Start button until Play
+    let willPlay = false;          // what the item being loaded will do when it is in
     const titles = {};             // id -> title, this page's memory only
     let viewSig = '';
     let dead = false;
@@ -524,6 +525,7 @@ registerModule(
     // ---- loading an item ----------------------------------------------------------------------------------------
     async function loadItem(index, { autoplay = true, startFile = null } = {}) {
       const g = ++loadGen;
+      willPlay = autoplay;
       if (retryTimer != null) { try { clearT(retryTimer); } catch { /* gone */ } retryTimer = null; }
       wanted = false; busPaused = false; waiting = false;
       active(false);
@@ -804,9 +806,12 @@ registerModule(
         started = true;
         const snap = state?.get?.() || {};
         const startAt = snap.nowItem ? Math.max(0, ids.indexOf(snap.nowItem)) : 0;
-        const auto = shouldAutostart(cfg, { fallback: true, alone: panelAlone(ctx) });
-        if (ids.length) loadItem(startAt, { autoplay: auto, startFile: snap.nowItem === ids[startAt] ? snap.nowFile : null });
-        else render();
+        const startFile = snap.nowItem === ids[startAt] ? snap.nowFile : null;
+        const open = (autoplay) => { if (ids.length) loadItem(startAt, { autoplay, startFile }); else render(); };
+        // Late: the Start button is up, or the item is still being asked for and would have come up waiting.
+        startOrWait(ctx, { fallback: true, values: () => cfg, waiting: () => !dead && (waiting || (loading && !willPlay)),
+          start: (late) => { if (late && waiting) api.play(); else if (late) loadItem(at, { autoplay: true, startFile }); else open(true); },
+          wait: () => open(false) });
 
         bus.subscribe(`${TYPE}/next`, () => api.next());
         bus.subscribe(`${TYPE}/prev`, () => api.prev());

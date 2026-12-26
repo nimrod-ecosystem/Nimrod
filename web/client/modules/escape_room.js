@@ -19,7 +19,7 @@ import { registerModule } from '../module.js';
 import { SYSTEM_TOPICS } from '../actions.js';
 import { chooseModeOf } from '../settings_fields.js';
 import { createGameTones } from '../game_tones.js';
-import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, START_LINES,
+import { autostartFields, startOrWait, createPlayWatch, START_VOICE, START_LINES,
   ensureStartStyle, startOverlayHtml } from '../game_start.js';
 import { createControlWalk } from '../control_walk.js';
 import { startPuzzle, turnBy, facing, isRight, rightCount, inputOf } from '../puzzle.js';
@@ -418,9 +418,9 @@ registerModule(
         const on = { select: () => press(), next: () => step(1), prev: () => step(-1), left: () => press(-1), right: () => press(1),
           back: goBack, pause, resume };
         for (const [word, fn] of Object.entries(on)) bus.subscribe(`${GAME}/${word}`, fn);
-        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) phase = 'resting';
-        else plays.pause();                      // a game waiting for Start tells the shell it is not playing
-        draw();
+        startOrWait(ctx, { fallback: DEFAULTS.autostart, waiting: () => !dead && phase === 'waiting',
+          start: () => { phase = 'resting'; draw(); },
+          wait: () => { plays.pause(); draw(); } });   // a game waiting for Start tells the shell it is not playing
       },
       onHide() { hidden = true; if (phase === 'on') { phase = 'paused'; plays.pause(); } after(); },
       onShow() { hidden = false; after(); },

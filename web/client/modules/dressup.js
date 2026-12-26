@@ -49,7 +49,7 @@ import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '..
 import { SHELL_STATE } from '../shell_verbs.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 import {
-  autostartFields, attractFields, shouldAutostart, panelAlone, createPlayWatch, demoLimitMs, demoReturnMs,
+  autostartFields, attractFields, startOrWait, createPlayWatch, demoLimitMs, demoReturnMs,
   ATTRACT_DEFAULTS, START_VOICE, START_LINES, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
 import { reducedMotionOf } from '../game_kit.js';
@@ -916,9 +916,8 @@ registerModule(
         bus.subscribe(SHELL_STATE, (p) => { if (p && p.menuOpen === true && started && g && g.phase !== 'paused') pauseGame(); });
         bus.subscribe(SPEECH_ANSWER_TOPIC, (r) => heard(r));
 
-        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) {
-          started = false; newRound({ who: firstWho() }); startGame();
-        } else toStartScreen();
+        startOrWait(ctx, { fallback: DEFAULTS.autostart, waiting: () => !dead && !started, wait: toStartScreen,
+          start: () => { started = false; newRound({ who: firstWho() }); startGame(); } });
         openMine();
       },
       onResize() { render(); },

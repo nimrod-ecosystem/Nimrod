@@ -66,7 +66,7 @@
 import { registerModule } from '../module.js';
 import { MUSIC_GROUP, VIDEO_PRIORITY } from '../audio_bus.js';
 import { createYtPlayer } from './youtube.js';
-import { autostartFields, shouldAutostart, panelAlone, createPlayReporter } from '../game_start.js';
+import { autostartFields, shouldAutostart, startOrWait, panelAlone, createPlayReporter } from '../game_start.js';
 import { SOURCE_RECHECK_MS } from '../media_sources.js';
 import { stallFields, createStallReporter } from '../playback_stall.js';
 import {
@@ -744,8 +744,9 @@ registerModule(
         readCfg(state?.get?.());
         state?.subscribe?.((snap) => { if (!dead) readCfg(snap); });
         started = true;
-        const auto = shouldAutostart(cfg, { fallback: true, alone: panelAlone(ctx) });
-        if (cams.length) loadCam(0, { play: auto }); else render();
+        const open = (play) => { if (cams.length) loadCam(0, { play }); else render(); };
+        startOrWait(ctx, { fallback: true, values: () => cfg, waiting: () => !dead && phase === 'waiting',
+          start: (late) => { if (late) api.play(); else open(true); }, wait: () => open(false) });
 
         bus.subscribe(`${TYPE}/next`, () => api.next());
         bus.subscribe(`${TYPE}/prev`, () => api.prev());

@@ -21,7 +21,7 @@ import { createPointsLedger } from '../points.js';
 import { keepStats } from '../kept_stats.js';
 import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
-import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, ensureStartStyle } from '../game_start.js';
+import { autostartFields, startOrWait, createPlayWatch, START_VOICE, ensureStartStyle } from '../game_start.js';
 import { createGameLoop, gameClock, reducedMotionOf } from '../game_kit.js';
 import { GOAL, PLACES, LEVELS, levelOf, newGame, halfOf, resize, step, turn, feet, gardener, ending } from '../beanstalk.js';
 import { roundOf, starsAt } from '../mini_games.js';
@@ -365,10 +365,9 @@ registerModule(
         bus.subscribe(`${GAME}/resume`, () => resume());
 
         if (round) { armed = true; begin(round.level && LEVELS[round.level] ? round.level : 'easy'); }   // somebody already pressed Play
-        else if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) {
-          fresh(); started = true; idle = true; line = 'Press to grow.';
-        } else plays.pause();                        // a game waiting for Start tells the shell it is not playing (game_start.js)
-        render();
+        else startOrWait(ctx, { fallback: DEFAULTS.autostart, waiting: () => !dead && !started,
+          start: () => { fresh(); started = true; idle = true; line = 'Press to grow.'; render(); },
+          wait: () => { plays.pause(); render(); } });   // a game waiting for Start tells the shell it is not playing (game_start.js)
       },
       onResize() { fit(); render(); },
       onHide() { hidden = true; if (started && !ended()) { paused = true; line = 'Paused. Press to go on.'; plays.pause(); } loop.stop(); syncAudio(); render(); try { state?.flush?.(); } catch { /* nothing */ } },

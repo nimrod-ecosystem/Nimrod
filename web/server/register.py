@@ -54,7 +54,7 @@ ONE_HOME = {
 # from it, and how to use it. test_register.py checks that every file and name exists. Lifted a new part out? Add its row.
 PARTS = [
     # what a game needs
-    ('Start button and attract screen', 'begin play title demo autostart start screen', 'game_start.js', 'autostartFields shouldAutostart attractFields', 'When a game starts and what it shows until it does.'),
+    ('Start button and attract screen', 'begin play title demo autostart start screen', 'game_start.js', 'startOrWait autostartFields attractFields', 'When a game starts and what it shows until it does.'),
     ('Press, pause, motion loop and tidying up for a game', 'one button game start press key click loop frame animation clock reduced motion hide destroy', 'game_kit.js', 'createGameKit createGameLoop gameClock reducedMotionOf readSettings', 'A whole game\'s edges; the game keeps its rules and drawing. templates/one_button_game.js shows it. A game with its own way of pressing can take only the loop.'),
     ('Scoreboard', 'score points tally best leaderboard results', 'score_source.js', 'createScoreSource showOwnScore ownScoreField', 'Say the score; the Scoreboard module (modules/scoreboard.js) draws it. Do not draw a scoreboard in a game.'),
     ('Points and rewards', 'coins money currency earn spend shop', 'points.js', 'balancesByCurrency planSpend', 'The one ledger of points.'),
@@ -135,6 +135,7 @@ OWN_COPY = {
     'a settings store in memory of its own': (r'\bfunction\s+mem(?:ory)?(?:State|Row)\b', ('memory_state.js',), ''),
     'a motion loop of its own': (r'\bfunction\s+(?:ensureLoop|startLoop)\b', ('game_kit.js',), ''),
     'asking about reduced motion itself': (r"typeof ctx\.reducedMotion === 'boolean'", ('game_kit.js',), 'modules/'),
+    'deciding itself whether a game starts': (r'\bif \(shouldAutostart\(|\baskAgainWhenAnswered\(', ('game_start.js',), ''),
     'asking for a folder itself': (r'\bshowDirectoryPicker\b', ('user_folders.js', 'fs_sink.js'), ''),
 }
 

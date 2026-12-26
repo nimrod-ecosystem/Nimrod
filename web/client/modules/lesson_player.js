@@ -52,7 +52,7 @@ export const classURL = (courseId, file) => new URL(`../lessons/courses/${encode
 import { afterAnswerHtml, ensureQuizStyle } from '../quiz_view.js';
 import { askButton, listenForAsk, ASK_FIELD } from '../ask_more.js';   // "Ask for more" (row 2.710)
 import { createSpeechWatch, createAfterWait } from '../quiz_flow.js';   // the pace (row 2.113): said to the end, then on
-import { autostartFields, shouldAutostart, panelAlone, START_VOICE, ensureStartStyle, startOverlayHtml, createPlayReporter }
+import { autostartFields, shouldAutostart, startOrWait, panelAlone, START_VOICE, ensureStartStyle, startOverlayHtml, createPlayReporter }
   from '../game_start.js';   // WHEN IT OPENS (Mike, 2026-11-28): the Start button the answer games have
 
 export const LESSON_FORMS = Object.freeze(['watch', 'slides', 'read']);
@@ -1434,7 +1434,8 @@ function lessonsModule(ctx) {
         // And the transport bar's Pause / Play (actions.js MODULE_VERBS lessons pause / play, row 2.113).
         bus?.subscribe?.('lessons/pause', () => pauseLesson());
         bus?.subscribe?.('lessons/play', () => playLesson());
-        begun = lessonStartsByItself(cfg, { alone: panelAlone(ctx) });
+        startOrWait(ctx, { decide: () => lessonStartsByItself(cfg, { alone: panelAlone(ctx) }), waiting: () => !dead && !begun,
+          start: (late) => { if (late) begin(); else begun = true; } });
         report(begun);
         render();
         enter();

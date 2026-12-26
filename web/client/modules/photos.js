@@ -55,7 +55,7 @@ import { panelPlays } from '../plays.js';
 import { flashLimit, failureFloorMs, failureBackoffMs } from '../flash_limit.js';
 import { applyGrade } from '../lut.js';
 import {
-  autostartFields, shouldAutostart, panelAlone, createPlayReporter, ensureStartStyle, startOverlayHtml,
+  autostartFields, startOrWait, createPlayReporter, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
 
 // `fit: contain` — SHOW THE WHOLE PHOTO. It defaulted to `cover`, which crops to fill:
@@ -871,9 +871,9 @@ registerModule(
     function decideStart() {
       if (startDecided) return;
       startDecided = true;
-      waiting = !shouldAutostart(cfg, { fallback: true, alone: panelAlone(ctx) });
       // Only a slideshow that WAITS says so: one that starts by itself is what every panel always was.
-      if (waiting) syncHold();
+      startOrWait(ctx, { fallback: true, values: () => cfg, waiting: () => waiting && !paused && slideshows.includes(me),
+        start: (late) => { if (late) carryOn(); }, wait: () => { waiting = true; syncHold(); } });
     }
     function syncHold() {
       const host = mount.querySelector('[data-start-host]');
