@@ -862,11 +862,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Save two messages for 911. One gives your home address. The other says, \"I am not at home.\" Both say, \"I speak with a device. Please ask me yes or no questions.\" Add buttons for fire, medical, and police."
+    "text": "Save two messages for 911. One gives your home address. The other says, \"I am not at home,\" and then where you are. Both give your phone number, and say, \"I use a device. Please ask yes or no questions.\" Add fire, medical, and police buttons."
    },
    "show": {
     "kind": "list",
-    "text": "Two 911 messages: at home, with the address | \"I am not at home\" | \"I speak with a device. Please ask me yes or no questions.\" | Buttons: fire, medical, police"
+    "text": "Two 911 messages: at home, with the address | \"I am not at home. I am at...\" (update it when you go out) | Both: your phone number, and \"I use a device. Please ask yes or no questions.\" | Buttons: fire, medical, police"
    },
    "cite": [
     "s35"
@@ -876,11 +876,11 @@
   {
    "say": {
     "who": "B",
-    "text": "When 911 answers, play the right one, if it's safe to make a sound. Practice it, but don't call 911 to practice."
+    "text": "When 911 answers, play the right one, if it's safe to make a sound. If it isn't safe, stay quiet, and leave the line open. Practice with a friend, but don't call 911 to practice."
    },
    "show": {
     "kind": "list",
-    "text": "Play it when 911 answers, if it's safe to make a sound | Practice without calling 911"
+    "text": "Play it when 911 answers, if it's safe to make a sound | Not safe? Stay quiet, and leave the line open | Practice with a friend, not with 911"
    },
    "cite": [
     "s35"

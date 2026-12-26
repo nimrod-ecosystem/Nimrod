@@ -587,13 +587,15 @@
   {
    "say": {
     "who": "B",
-    "text": "If a fire comes before you have a plan, call 911 right away. Say who can't get down the stairs, and which room they're in."
+    "text": "If a fire comes before you have a plan, get out if you can, and call 911 from outside. If you can't get out, call right away from where you are. Say who can't get down the stairs, and which room they're in."
    },
    "show": {
     "kind": "list",
-    "text": "No plan yet, and a fire? | Call 911 right away | Say who, and which room"
+    "text": "No plan yet, and a fire? | Get out if you can, then call 911 | Can't get out? Call right away | Say who, and which room"
    },
-   "cite": [],
+   "cite": [
+    "s6"
+   ],
    "move": "light-in-turn"
   },
   {

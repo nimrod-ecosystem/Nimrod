@@ -552,11 +552,11 @@
   {
    "say": {
     "who": "A",
-    "text": "If the person doesn't speak, look for less movement, less response, or anything not normal for them. If they're cold, and not themselves, call 911."
+    "text": "If the person doesn't speak, look for less movement, less response, or anything not normal for them. If they've been somewhere cold, and they're not themselves, call 911. Don't wait to be sure."
    },
    "show": {
     "kind": "list",
-    "text": "Doesn't speak? Look for: | Less movement, less response | Not themselves, and cold? Call 911"
+    "text": "Doesn't speak? Look for: | Less movement, less response | Been somewhere cold, and not themselves? Call 911"
    },
    "cite": [],
    "move": "light-in-turn"

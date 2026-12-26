@@ -397,13 +397,15 @@
   {
    "say": {
     "who": "B",
-    "text": "What if you can't stand, or can't reach around them? Tell the call-taker, and shout for someone who can. And ask a first-aid instructor now what you could do from a wheelchair."
+    "text": "What if you can't stand, or can't reach around them? Tell the call-taker, and shout for someone who can. Meanwhile, give firm back blows if you can. Too large to reach around? Give chest thrusts, which come next. Ask a first-aid instructor now what you could do from a wheelchair."
    },
    "show": {
     "kind": "list",
-    "text": "Can't stand, or can't reach around them? | Tell the call-taker, and shout | Ask an instructor now"
+    "text": "Can't stand, or can't reach around them? | Tell the call-taker, and shout | Meanwhile, back blows if you can | Too large to reach around? Chest thrusts | Ask an instructor now"
    },
-   "cite": [],
+   "cite": [
+    "s1"
+   ],
    "move": "light-in-turn"
   },
   {
@@ -548,11 +550,11 @@
   {
    "say": {
     "who": "B",
-    "text": "What if you're choking, and you're alone? Call 911 first, and leave the line open, even if you can't speak. Don't wait for anyone to arrive. Make a fist just above your navel. Cover it with your other hand, and pull in and up, hard and fast."
+    "text": "Choking, and alone? Call 911 first, and leave the line open, even if you can't speak. No phone in reach? Don't go looking. Start now. Make a fist just above your navel. Cover it with your other hand, and pull in and up, hard and fast."
    },
    "show": {
     "kind": "list",
-    "text": "Choking and alone: | Call 911, and leave the line open | Don't wait to start | Fist above the navel | Pull in and up | Keep going until it comes out"
+    "text": "Choking and alone: | Call 911, and leave the line open | No phone in reach? Start now | Fist above the navel | Pull in and up | Keep going until it comes out"
    },
    "cite": [
     "s1"

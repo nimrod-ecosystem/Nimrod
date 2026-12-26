@@ -595,11 +595,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Cool as much of their body as you can, as fast as you can. Wet their skin first, then fan it, and keep changing the cloths. Don't put someone who is confused or passed out in a bath, unless the call-taker tells you to. Keep cooling until help arrives."
+    "text": "Cool as much of their body as you can, as fast as you can. Wet their skin, fan it, and keep changing the cloths. A cool bath works fast, but only if the call-taker says so, and someone holds their head above water. Keep cooling until help arrives."
    },
    "show": {
     "kind": "list",
-    "text": "Wet skin, fan, fresh cool cloths | No bath unless the call-taker says so | Keep going until help arrives, or the call-taker says to stop"
+    "text": "Wet skin, fan, fresh cool cloths | Cool bath? Only if the call-taker says so, with their head held above water | Keep going until help arrives, or the call-taker says to stop"
    },
    "cite": [
     "s21"

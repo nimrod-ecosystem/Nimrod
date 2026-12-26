@@ -695,11 +695,11 @@
   {
    "say": {
     "who": "A",
-    "text": "And if you're the one who can't get out? Call 911 first. Say so, and where you are. Can't speak? Text 911 where it's offered, or call and leave the line open. Then open a window or outside door, if you can, and stay close. That may not be enough."
+    "text": "And if you can't get out? Call 911 first. Say so, and where you are. Can't speak? Text 911 where it's offered, or call and leave the line open. Then open a window or outside door, if you can, and stay there. You still need rescue."
    },
    "show": {
     "kind": "list",
-    "text": "You can't get out? | Call 911 first, and say so | Can't speak? Text where it's offered, or leave the line open | Then a window or outside door, if you can reach one"
+    "text": "You can't get out? | Call 911 first, and say so | Can't speak? Text where it's offered, or leave the line open | Then a window or outside door, if you can reach one | You still need rescue"
    },
    "cite": [
     "s3",
@@ -804,13 +804,15 @@
   {
    "say": {
     "who": "A",
-    "text": "Many respond to the smoke alarm only. So don't assume yours responds to the carbon monoxide alarm too. Ask the maker, and test it with both."
+    "text": "Some shakers and flashing lights may respond to the smoke alarm only. So don't assume yours responds to the carbon monoxide alarm too. Ask the maker, and test it with both."
    },
    "show": {
     "kind": "list",
-    "text": "Smoke alarm and carbon monoxide alarm: does yours respond to both? | Ask the maker | Test it with both"
+    "text": "Shaker or flashing light: does yours respond to both alarms? | Ask the maker | Test it with the smoke alarm, and the carbon monoxide alarm"
    },
-   "cite": [],
+   "cite": [
+    "s2"
+   ],
    "move": "light-in-turn"
   },
   {
