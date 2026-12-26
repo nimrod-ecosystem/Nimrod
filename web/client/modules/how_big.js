@@ -55,9 +55,10 @@ const STYLE_ID = 'how-big-style';
 const CSS = `
 .hb.dyk{gap:clamp(6px,2cqmin,14px);color:var(--text);font-family:var(--font)}
 .hb-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:inherit}
-.hb-pic{flex:1 1 0;min-height:90px;position:relative;overflow:hidden;border-radius:12px;border:2px solid var(--border);cursor:pointer;touch-action:manipulation}
+.hb-left{flex:1 0 auto;min-width:0;display:flex;flex-direction:column;gap:inherit}
+.hb-pic{flex:1 0 90px;position:relative;overflow:hidden;border-radius:12px;border:2px solid var(--border);cursor:pointer;touch-action:manipulation}
 .hb-pic canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hb .dyk-card{flex:0 1 auto;max-height:55%;justify-content:flex-start}
+.hb .dyk-card{flex:0 1 auto;min-height:0;justify-content:flex-start}
 .hb-name{margin:0;font-weight:700;font-size:clamp(18px,6cqmin,52px);line-height:1.15;color:var(--text-strong, var(--text))}
 .hb-size{margin:2px 0 0;font-weight:700;font-size:clamp(16px,4.6cqmin,40px)}
 .hb-line{margin:4px 0 0;font-size:clamp(15px,3.8cqmin,32px);line-height:1.3}
@@ -72,10 +73,23 @@ const CSS = `
 .hb-ladder b{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:var(--text);outline:2px solid var(--surface);transition:left .6s ease}
 .hb-like small{display:block;font-size:clamp(14px,2.6cqmin,20px);color:var(--text-muted,var(--text))}
 @media (prefers-reduced-motion:reduce){.hb-ladder b{transition:none}}
+/* a small panel keeps the comparison, its drawing and the bar, and drops the line that explains the bar (it is on the bar's own label) */
+@container (max-width: 420px) or (max-height: 420px){
+  .hb-like{padding:3px 8px;gap:6px}
+  .hb-like canvas{width:64px;height:44px}
+  .hb-body{gap:6px}
+  .hb-like p{line-height:1.2}
+  .hb .dyk-card{padding-block:0}
+  .hb-line{margin-top:2px;line-height:1.25}
+  .hb-like small{display:none}
+  .hb-ladder{margin:6px 0 4px}
+}
+/* wide: the comparison sits under the picture, so the words have the whole height beside them */
 @container (min-aspect-ratio: 8/5){
   .hb-body{flex-direction:row}
-  .hb-pic{flex:1 1 60%}
-  .hb .dyk-card{flex:1 1 40%;max-height:none}
+  .hb-left{flex:1 1 52%}
+  .hb-pic{flex:1 1 90px}
+  .hb .dyk-card{flex:1 1 48%}
 }
 `;
 function ensureStyle(doc) {
@@ -189,8 +203,8 @@ registerModule(
       init() {
         ensureStyle(mount.ownerDocument);
         cfg = hbConfig(state?.get?.()); at = rungAt(state?.get?.()?.at); u = at;
-        mount.innerHTML = '<div class="dyk hb" data-hb><div class="hb-body"><div class="hb-pic" role="img"><canvas></canvas></div>'
-          + '<div class="dyk-card" aria-live="polite"></div></div><div class="hb-like"></div><div class="dyk-bar"><button type="button" data-hb-act="prev">Smaller</button>'
+        mount.innerHTML = '<div class="dyk hb" data-hb><div class="hb-body"><div class="hb-left"><div class="hb-pic" role="img"><canvas></canvas></div><div class="hb-like"></div></div>'
+          + '<div class="dyk-card" aria-live="polite"></div></div><div class="dyk-bar"><button type="button" data-hb-act="prev">Smaller</button>'
           + '<button type="button" data-hb-act="say" data-dyk-act="say">Read it</button><button type="button" data-hb-act="next">Bigger</button></div></div>';
         picEl = mount.querySelector('.hb-pic'); canvasEl = mount.querySelector('canvas'); cardEl = mount.querySelector('.dyk-card'); likeEl = mount.querySelector('.hb-like');
         mount.addEventListener('click', onClick);
