@@ -11,6 +11,7 @@ screen counts against whoever left it, and the signed-in login can read its own 
 import os
 import sys
 import tempfile
+import threading
 
 import quota as q
 
@@ -117,6 +118,21 @@ import storage_line as sl  # noqa: E402
 
 store = appmod.store
 tables_now = set(store._table_names())
+# Ten asking at once: on SQLite they share one connection, and used to get each other's answers mixed (2026-12-26).
+mixed = []
+def _ask():
+    for _ in range(300):
+        try:
+            if set(store._table_names()) != tables_now:
+                mixed.append("a wrong list")
+        except Exception as e:  # noqa: BLE001
+            mixed.append(repr(e))
+_askers = [threading.Thread(target=_ask) for _ in range(10)]
+for _t in _askers:
+    _t.start()
+for _t in _askers:
+    _t.join()
+check("*** ten asking for the tables at once each get the right list ***", not mixed, (len(mixed), mixed[:2]))
 check("*** every table is counted or says why not (a new table cannot be left out by forgetting it) ***",
       tables_now <= set(q.USAGE_TABLES) | set(q.NOT_COUNTED),
       sorted(tables_now - set(q.USAGE_TABLES) - set(q.NOT_COUNTED)))
