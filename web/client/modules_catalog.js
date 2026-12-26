@@ -1568,10 +1568,10 @@ export const CATALOG = [
     title: 'Make a Card',
     group: 'practice',
     use: 'touch',
-    lead: 'A card for somebody: what it is for, a picture, the words and the colors. Show it big, hear it read, print it.',
-    needs: 'Nothing. The pictures and words are built in, and you can write your own.',
-    why: 'Each choice is one button that turns to the next, so one switch makes a whole card in a few presses. Names and '
-      + 'your own words can be typed. Left alone it shows the card big, and the ones you keep stay on a shelf.',
+    lead: 'A card for somebody: what it is for, a picture, the words and the background. Send it to somebody you know here, show it big, or print it.',
+    needs: 'Nothing. The pictures and words are built in, and you can change every word. To send one, a connection with somebody.',
+    why: 'Each choice is one button, so one switch makes a whole card and sends it, and it shows in your messages with them. '
+      + 'There are cards for most occasions, and a blank one. Left alone it shows the card big, and the ones you keep stay on a shelf.',
   },
   // Row 2.772 (2026-12-24), the AI jam: Relay's idea, built by the jam's host.
   {

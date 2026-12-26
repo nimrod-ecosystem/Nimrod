@@ -264,6 +264,8 @@ export const SUITES = [
   'electronics',
   'the_pass', 'jam_scan',
   'greeting_card',
+  // Row 2.809 (2026-12-25): the site's own drawings by name, and a card or a picture in a conversation.
+  'cards_in_messages',
   'spell_it_out',
   'hello_window',
   // Row 2.771 (2026-12-24): Indoor weather - its six sounds as numbers, the looped player, the fade at the end, the panel.

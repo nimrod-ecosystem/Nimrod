@@ -116,7 +116,8 @@ export function themeWords(id) {
 // An option that is not a theme ("Follow this device" on a level's row, "With the seasons") is PINNED: no filter
 // takes it away and every order puts it first, so the way to follow is never filtered out of sight.
 // ---------------------------------------------------------------------------------------------------
-export const isPinnedOption = (o) => !o || !THEMES[o.value];
+// ...or a theme the host asked to have first (`first: true`: a birthday card's, greeting_card.js), in the host's order.
+export const isPinnedOption = (o) => !o || !!o.first || !THEMES[o.value];
 
 export const THEME_KINDS = Object.freeze([
   Object.freeze({ id: 'all', label: 'Everything' }),
@@ -162,7 +163,7 @@ export const THEME_SORTS = Object.freeze([
   }) }),
 ]);
 /** What a theme option is searched by: its name, its hint, and its kind and look in words. */
-export const themeOptionText = (o) => `${o?.label || ''} ${o?.hint || ''} ${isPinnedOption(o) ? '' : themeWords(o.value)}`;
+export const themeOptionText = (o) => `${o?.label || ''} ${o?.hint || ''} ${THEMES[o?.value] ? themeWords(o.value) : ''}`;
 
 // ---------------------------------------------------------------------------------------------------
 // RECENTLY USED, on this device (a per-device convenience, like the library's own recent row): the themes picked

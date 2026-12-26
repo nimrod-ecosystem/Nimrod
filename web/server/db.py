@@ -51,9 +51,9 @@ import storage_line  # only the history cap, so the privacy page states the numb
 log = logging.getLogger("nimrod")
 from datetime import datetime, timedelta, timezone
 
-# What chat_messages gained when a message began to leave once both had saved it, and to carry a recommendation (chats.py).
+# What chat_messages gained when a message began to leave once both had saved it, to carry a recommendation, and to be a card (chats.py, cards.py).
 CHAT_ADDED = (("passes", "INTEGER"), ("from_saved", "TEXT"), ("to_saved", "TEXT"), ("rec", "TEXT"), ("rec_seen", "INTEGER"),
-              ("rec_gone", "INTEGER"))
+              ("rec_gone", "INTEGER"), ("card", "TEXT"))
 # ...and turn_games, when "it is your turn" moved out of the log and onto the game (`turn_notice`).
 TURN_ADDED = (("notice", "TEXT"),)
 SCREEN_NOTE_COLS = ("user_id TEXT NOT NULL, profile_id TEXT NOT NULL, stream TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, "
@@ -1607,9 +1607,10 @@ class _Store:
                             "A game nobody has touched for 30 days is removed, and so is a finished one after 30 days.", True,
                             "when you or somebody you are connected with starts a game with the other"),
         "chat_messages":   ("The messages you and somebody you are connected with write to each other: the words, who wrote "
-                            "them and when, and a song or video one of you recommended. Each is removed after 30 days, or "
+                            "them and when, a song or video one of you recommended, and a card's words and which picture, "
+                            "colors and background it has (not a picture of it). Each is removed after 30 days, or "
                             "a day after both of you have it saved in your own Nimrod folders.", True,
-                            "when one of you writes a message, or recommends a song or video"),
+                            "when one of you writes a message, sends a card, or recommends a song or video"),
         "screen_notes":    ("The note showing on a screen: the words, who signed it, when, and which login wrote it. The "
                             "one showing stays until it is changed or taken down. An earlier one is removed 30 days after "
                             "that, or a day after it is saved in your own Nimrod folder.", True,
@@ -2582,19 +2583,21 @@ class _Store:
 
     # -------------------------------------------- conversations (chats.py): one copy, and not for ever
     _CHAT_COLS = ("id, conv, from_person, from_name, to_person, to_name, text, created_at, passes, from_saved, to_saved, "
-                  "rec, rec_seen, rec_gone")
+                  "rec, rec_seen, rec_gone, card")
 
     @classmethod
     def _chat_row(cls, r) -> dict:
         return dict(zip(cls._CHAT_COLS.split(", "), r))
 
-    def chat_add(self, conv: str, frm: tuple[str, str, str], to: tuple[str, str, str], text: str, rec: dict | None = None) -> dict:
+    def chat_add(self, conv: str, frm: tuple[str, str, str], to: tuple[str, str, str], text: str, rec: dict | None = None,
+                 card: dict | None = None) -> dict:
         """One message. `frm` and `to` are (account, person, the name the OTHER one knows them by). `rec`: the song or
-        video it recommends (recommend.build_row)."""
+        video it recommends (recommend.build_row). `card`: the card it is (cards.clean), whose words `text` is."""
         with self._tx() as cur:
             cur.execute(self._q("INSERT INTO chat_messages(conv, from_account, from_person, from_name, to_account, to_person, "
-                                "to_name, text, created_at, passes, rec) VALUES(?,?,?,?,?,?,?,?,?,1,?)"),
-                        (conv, *frm, *to, text, _now(), json.dumps(rec) if rec else None))
+                                "to_name, text, created_at, passes, rec, card) VALUES(?,?,?,?,?,?,?,?,?,1,?,?)"),
+                        (conv, *frm, *to, text, _now(), json.dumps(rec) if rec else None,
+                         json.dumps(card, ensure_ascii=False) if card else None))
             # The two can write at the same moment, but only this person writes as `frm`, so their newest is this one.
             cur.execute(self._q(f"SELECT {self._CHAT_COLS} FROM chat_messages WHERE conv=? AND from_person=? "
                                 "ORDER BY id DESC LIMIT 1"), (conv, frm[1]))
