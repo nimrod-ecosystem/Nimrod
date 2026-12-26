@@ -23,6 +23,7 @@ import { parseTodo, addTask, updateTask, tickPatch, fitsIn, TODO_PRIORITY_LEVELS
 import { matchesQuery, queryWords, sortWith, searchBoxHTML, selectHTML, labelledSelectHTML, filtersButtonHTML, ensureSortFilterCss } from '../sort_filter.js';
 import { readList, changeList, allow, TODO_DEFAULT_LIST, listFileName, readRecord, changeRecord } from '../todo_folder.js';
 import { boardColumns, BOARD_COLUMNS, cueIcon, cuesFor, cueTask, cueLabel } from '../task_cues.js';
+import { tryQueue, triedBefore, markWorks, markBroken, linkParts, taskKey } from '../try_next.js';
 import { parseRoutine, routineStatus, slotForRun, appendRun, parseRecords, recordFileName, describe, dayOf, timeOf } from '../routine.js';
 
 export const TODO_TYPE = 'todo';
@@ -298,6 +299,8 @@ const STYLE = `
 .td-step{font-size:1.4rem;line-height:1.3;margin:0}
 .td-run-btns{display:flex;flex-wrap:wrap;gap:8px}
 .td-run-btns .td-btn{min-width:7em;text-align:center}
+.td-trysteps{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:4px}
+.td-link{color:var(--link, var(--text));overflow-wrap:anywhere}
 .td-tools{margin:0 0 10px}
 .td-tools[hidden]{display:none}  /* .sf-tools sets display:flex, which would beat the hidden attribute */
 .td-tools .sf-select{min-height:44px}
@@ -348,6 +351,8 @@ registerModule(
     let run = null, idleTimer = null, said = '', unsaved = null;
     // (note JZ 4 c) the minutes somebody said they have; 0: not asked. Kept on this panel only, never saved.
     let fitMin = 0;
+    // (row 2.803) TRY NEXT: the tasks with #kind/try, one at a time (try_next.js). null: the list is showing.
+    let trying = null;         // { skipped: Set of task keys, said: what the last press did, bad: it was not saved }
     let boardNow = false;      // true only while the board is being drawn: its cards carry the cue pictures
     // (row 2.679) SEARCH, SORT AND FILTER. `query` lives as long as the panel (kept past it only with "Remember what was
     // searched for"); `memPicked` is what was picked here, for a screen with nowhere to keep it; `view` is what is drawn.
@@ -521,6 +526,57 @@ registerModule(
         </button>${checkRow}${inner}</li>`;
     }
 
+    // On a screen nothing opens a page over the dashboard (page_links.js): there the address stays words.
+    const linked = (words) => linkParts(words).map((p) => (!p.href ? esc(p.text) : ctx.isScreen ? esc(p.href)
+      : `<a class="td-link" href="${esc(p.href)}" target="_blank" rel="noopener">${esc(p.href.replace(/^https?:\/\//, ''))}</a>`)).join('');
+
+    function tryHTML(tasks) {
+      const all = tryQueue(tasks, { now: now() });
+      const left = all.filter((t) => !trying.skipped.has(taskKey(t)));
+      const back = '<button type="button" class="n-btn is-soft is-left td-btn" data-td-try="back">Back to the list</button>';
+      const said = trying.said ? `<p class="td-say${trying.bad ? ' is-late' : ''}" data-td-trysaid role="status">${esc(trying.said)}</p>` : '';
+      const t = left[0];
+      if (!t) {
+        return `<div class="td-run" data-td-tryview="none">${said}<p class="td-step">${all.length ? 'Those are all the others.' : 'Nothing left to try.'}</p>
+          <div class="td-run-btns">${all.length ? `<button type="button" class="n-btn is-soft is-left td-btn" data-td-try="again">Go through the ${all.length} skipped</button>` : ''}${back}</div></div>`;
+      }
+      const key = taskKey(t);
+      const steps = [];
+      const w = (ts, depth) => { for (const c of ts) { if (!c.done) steps.push(`<li${depth ? ` style="margin-left:${depth * 1.2}em"` : ''}>${linked(c.text)}</li>`); w(c.children, depth + 1); } };
+      w(t.children, 0);
+      return `<div class="td-run" data-td-tryview="${esc(key)}">${said}
+        <p class="td-say">${left.length === 1 ? 'The last one' : `${left.length} to try`}${triedBefore(t) ? ' · Changed since you last tried it' : ''}</p>
+        <p class="td-step" data-td-trytext>${linked(t.text)}</p>
+        ${steps.length ? `<ol class="td-trysteps">${steps.join('')}</ol>` : ''}
+        ${t.notes.map((n) => `<p class="td-note">${linked(n)}</p>`).join('')}
+        <div class="td-check" style="margin-left:0"><input type="text" maxlength="300" data-td-why="${esc(key)}" aria-label="What went wrong, if it doesn’t work" placeholder="What went wrong, if it doesn’t work"></div>
+        <div class="td-run-btns">
+          <button type="button" class="n-btn is-soft is-left td-btn" data-td-try="works">Works</button>
+          <button type="button" class="n-btn is-soft is-left td-btn" data-td-try="broken">Doesn’t work</button>
+          <button type="button" class="n-btn is-soft is-left td-btn" data-td-try="skip">Skip for now</button>
+          ${back}</div></div>`;
+    }
+
+    async function tryPress(what) {
+      if (what === 'start') { trying = { skipped: new Set(), said: '', bad: false }; paintNow(); return; }
+      if (!trying) return;
+      if (what === 'back') { trying = null; paintNow(); return; }
+      if (what === 'again') { trying = { skipped: new Set(), said: '', bad: false }; paintNow(); return; }
+      const key = root.querySelector('[data-td-tryview]')?.dataset.tdTryview;
+      const t = tryQueue(parseTodo(lastText || '').tasks, { now: now() }).find((x) => taskKey(x) === key);
+      if (!t || trying.busy) return;
+      if (what === 'skip') { trying.skipped.add(key); trying.said = ''; paintNow(); return; }
+      const why = root.querySelector('[data-td-why]')?.value || '';
+      const mine = trying;
+      mine.busy = true;                          // a second press while the file is written would answer twice
+      let r = null;
+      try { r = await changeList(listName(), (text) => (what === 'works' ? markWorks(text, t, { now: now() }) : markBroken(text, t, why, { now: now() })), { store }); } catch { r = null; }
+      mine.busy = false;
+      mine.bad = !r?.ok || r.state === 'unchanged';
+      mine.said = mine.bad ? 'That could not be saved. Try again.' : what === 'works' ? 'Saved: it works.' : 'Saved: it doesn’t work. It will come back here when it has been changed.';
+      await refresh({ force: true });
+    }
+
     // THE TOOLS: the shared search box, "Order" and "Filters…" (sort_filter.js's controls and look). Drawn again only when
     // what they offer changed, so a dropdown somebody is in is not pulled out from under them; the search box is never
     // drawn again at all, so typing is never interrupted.
@@ -605,7 +661,9 @@ registerModule(
               <ul class="td-list">${c.tasks.map((x) => taskHTML(x)).join('') || '<li class="td-say">Nothing here</li>'}</ul></section>`).join('')}</div>`
           : `<ul class="td-list">${shown.map((x) => taskHTML(x)).join('')}</ul>`;
         boardNow = false;
-        body = `${addRow}${fitRow}${note}<p class="td-say" data-td-say="ok"><span data-td-count="${left}">${left ? `${left} to do` : 'Nothing to do'}</span>${tickedOpen
+        const toTry = tryQueue(doc.tasks, { now: now() }).length;
+        const tryRow = toTry ? `<p class="td-say"><button type="button" class="n-btn is-soft is-left td-btn" data-td-try="start">Try next (${toTry})</button></p>` : '';
+        body = trying ? tryHTML(doc.tasks) : `${addRow}${fitRow}${note}${tryRow}<p class="td-say" data-td-say="ok"><span data-td-count="${left}">${left ? `${left} to do` : 'Nothing to do'}</span>${tickedOpen
           ? ` · <span class="is-late" data-td-count-ticked="${tickedOpen}">${tickedOpen === 1 ? 'one ticked task has' : `${tickedOpen} ticked tasks have`} sub-tasks left</span>` : ''}${where ? ` · ${esc(where)}/${esc(listFileName(listName()))}` : ''}</p>
           ${narrowRow}${tasksHTML}`;
       }
@@ -613,7 +671,7 @@ registerModule(
       const typing = root.querySelector('[data-td-add] input')?.value || '';
       const whys = [...root.querySelectorAll('[data-td-why]')].filter((x) => x.value).map((x) => [x.dataset.tdWhy, x.value]);
       const focused = root.ownerDocument.activeElement?.dataset?.tdWhy;
-      paintTools(doc);
+      paintTools(trying ? null : doc);
       bodyEl.innerHTML = body;
       const box = root.querySelector('[data-td-add] input');
       if (box && typing) box.value = typing;
@@ -744,6 +802,8 @@ registerModule(
         paintNow();
         return;
       }
+      const tr = t.closest('[data-td-try]');
+      if (tr) { tryPress(tr.dataset.tdTry); return; }
       const step = t.closest('[data-td-step]');
       if (step) { stepPress(step.dataset.tdStep); return; }
       const start = t.closest('[data-td-run]');
@@ -845,7 +905,7 @@ registerModule(
       adoptSaved();
       toolsSig = '';
       if (everyChanged) schedule();
-      if (listChanged) { lastText = null; lastState = null; refresh({ force: true }); }
+      if (listChanged) { trying = null; lastText = null; lastState = null; refresh({ force: true }); }
       else if (viewChanged) refresh({ force: true });
     }
 

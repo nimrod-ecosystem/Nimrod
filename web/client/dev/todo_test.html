@@ -27,6 +27,7 @@ import { createBus } from '../bus.js';
 import '../modules/todo.js';
 import { TODO_VERB_TOPICS, TODO_SORTS, TODO_VIEW_KEY, todoView, todoFacets, narrowTasks, todoShown } from '../modules/todo.js';
 import { sortForShowing, subtaskProgress } from '../todo_md.js';
+import { tryQueue, triedBefore, markWorks, markBroken, linkParts } from '../try_next.js';
 import { CATALOG } from '../modules_catalog.js';
 
 const out = document.getElementById('results');
@@ -450,6 +451,71 @@ try {
     const qc = hc.querySelector('[data-td-q]'); qc.value = 'brackets'; qc.dispatchEvent(new Event('input', { bubbles: true }));
     check('*** searched, the count on a task is still of all its sub-tasks, not only the ones shown ***', pr('tc1')?.textContent === '2 of 4 done', pr('tc1')?.textContent);
     ic.destroy(); hc.remove();
+  }
+
+  section('Try next: what somebody has to try, one at a time (row 2.803)');
+  {
+    const T0 = ['# List', '- [ ] Try the clock https://example.org/a. #by/code #kind/try ^tb001', '    - [ ] Open it', '    - It is on Home.',
+      '- [ ] Try the bell #by/claude #owner/mike #kind/try ⏫ ^tb002', '- [ ] Buy milk ^tb003', '- [x] Tried already #kind/try ^tb004', '- [ ] No id yet #kind/try', ''].join('\n');
+    const at = { now: new Date(2026, 11, 26) };
+    const q = (x) => tryQueue(parseTodo(x).tasks, at).map((t) => t.text.split(' ').slice(0, 3).join(' '));
+    check('*** only open tasks of the kind "try", the high one first ***', J(q(T0)) === J(['Try the bell', 'Try the clock', 'No id yet']), J(q(T0)));
+    const first = (x, id) => tryQueue(parseTodo(x).tasks, at).find((t) => (t.id || '') === id);
+    const w = markWorks(T0, first(T0, 'tb001'), at);
+    check('*** Works: the task and its step are done, every other line as it was ***', /- \[x\] Try the clock.*\^tb001/.test(w.text) && /- \[x\] Open it/.test(w.text)
+      && w.text.split('\n').filter((l, i) => l !== T0.split('\n')[i]).length === 2 && !q(w.text).includes('Try the clock'), w.text);
+    const b = markBroken(T0, first(T0, 'tb002'), ' no  sound ', at);
+    check('*** Doesn’t work: a fix with the words, for whoever added it, and it leaves the line ***',
+      /^    - \[ \] Doesn't work: no sound #owner\/claude #kind\/fix ➕ 2026-12-26 \^t/m.test(b.text) && !q(b.text).includes('Try the bell'), b.text);
+    const fixed = updateTask(b.text, b.id, { done: true }, at).text;
+    check('*** the fix ticked, it is back to be tried, and says it changed ***', q(fixed)[0] === 'Try the bell' && triedBefore(first(fixed, 'tb002')) && !triedBefore(first(T0, 'tb002')));
+    const n = markBroken(T0, first(T0, ''), '', at);
+    check('a task with no id is given one, to hang the fix on', /- \[ \] No id yet #kind\/try \^t[0-9a-f]{4}\n    - \[ \] Doesn't work #kind\/fix/.test(n.text), n.text);
+    check('a task deleted meanwhile changes nothing', markWorks('- [ ] Other\n', { id: 'tb001' }) === null && markBroken('', { id: 'x' }, 'a') === null);
+    check('an address is a link without the full stop after it', J(linkParts('See https://example.org/a. Then go')) === J([{ text: 'See ' }, { href: 'https://example.org/a' }, { text: '. Then go' }]));
+
+    const open = async (id, extra = {}) => {
+      const host = document.createElement('div'); host.className = 'host'; document.body.append(host);
+      const bus = createBus();
+      const inst = mountModule('todo', { mount: host, bus, state: null, events: null, user: null, profileId: 'p', personId: null,
+        instanceId: id, folderStore: store, now: () => new Date(2026, 11, 26, 9), ...extra });
+      await inst.init(); await until(() => inst.impl.__probe().state === 'ok');
+      return { host, bus, inst, press: (what) => host.querySelector(`[data-td-try="${what}"]`)?.click(), words: () => host.querySelector('[data-td-trytext]')?.textContent || '' };
+    };
+    file._set('- [ ] Buy milk ^tb003\n');
+    const p0 = await open('try0');
+    check('a list with nothing to try has no button for it', !p0.host.querySelector('[data-td-try]'));
+    p0.inst.destroy(); p0.host.remove();
+    file._set(T0);
+    const p = await open('try1');
+    check('the list offers it, with how many', /Try next \(3\)/.test(p.host.querySelector('[data-td-try="start"]')?.textContent || ''));
+    p.press('start');
+    check('*** one thing shows, not the list ***', /Try the bell/.test(p.words()) && !p.host.querySelector('[data-td-tick]') && p.host.querySelector('[data-td-tools]').hidden);
+    check('every button is on a switch’s walk', ['works', 'broken', 'skip', 'back'].every((x) => p.inst.impl.__probe().walk.stops().includes(p.host.querySelector(`[data-td-try="${x}"]`))));
+    p.press('skip');
+    check('Skip shows the next and writes nothing', /Try the clock/.test(p.words()) && file._text() === T0);
+    const a = p.host.querySelector('[data-td-trytext] a');
+    check('its address is a link, in a new tab', a?.href === 'https://example.org/a' && a.target === '_blank' && a.rel === 'noopener');
+    p.host.querySelector('[data-td-why]').value = 'It is <b>blank</b>';
+    file._set(`${T0}- [ ] Written meanwhile\n`);
+    await p.inst.impl.__probe().refresh();
+    check('words being typed survive the file changing', p.host.querySelector('[data-td-why]').value === 'It is <b>blank</b>');
+    p.press('broken'); p.press('broken');
+    await until(() => /No id yet/.test(p.words()));
+    check('*** Doesn’t work is written once, with the words, and the edit made meanwhile is kept ***',
+      (file._text().match(/Doesn't work: It is <b>blank<\/b> #owner\/code #kind\/fix/g) || []).length === 1 && /Written meanwhile/.test(file._text()), file._text());
+    p.press('works');
+    check('Works is written, and the skipped one is offered again', await until(() => /- \[x\] No id yet/.test(file._text()) && /Go through the 1 skipped/.test(p.host.textContent)), file._text());
+    p.press('again');
+    check('...and shows', /Try the bell/.test(p.words()));
+    p.press('back');
+    check('*** Back is the list again ***', !!p.host.querySelector('[data-td-tick]') && !p.host.querySelector('[data-td-tryview]') && !p.host.querySelector('[data-td-tools]').hidden);
+    p.inst.destroy(); p.host.remove();
+    file._set(T0);
+    const s = await open('try2', { isScreen: true });
+    s.press('start'); s.press('skip');
+    check('*** on a screen the address is words, never a link that covers the dashboard ***', /example\.org\/a/.test(s.words()) && !s.host.querySelector('[data-td-tryview] a'));
+    s.inst.destroy(); s.host.remove();
   }
 
   section('nothing waits on anybody');
