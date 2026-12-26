@@ -50,7 +50,7 @@ const MODULES = [
   ...['brickbreaker', 'lighthouse', 'relay_run', 'buildit', 'dressup', 'switchboard', 'sortbricks'].map((type) => ({ type, on: started, press: 'select' })),
   { type: 'brickdrop', on: started, press: 'turn' },
   { type: 'stackline', on: started, press: 'drop' },
-  { type: 'brickmosaic', on: started, press: 'press' },
+  { type: 'brickmosaic', on: started, press: 'press', first: { autostart: false } },
   { type: 'rhythm', on: started, press: 'select' },
   { type: 'escape_room', on: (r) => r.probe().phase !== 'waiting', press: 'select' },
   { type: 'story', on: (r) => r.probe().begun, press: 'next' },
