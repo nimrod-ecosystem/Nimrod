@@ -22,9 +22,16 @@
 # quietly excludes the two things that are actually broken would be exactly the "rule nobody
 # checks" problem this exists to fix.
 #
-# NOT YET VERIFIED ON A REAL RUNNER. Written from `run_suite.py`'s own documented contract
-# ("usable from a hook or CI") since pushing is Mike's step, not this session's — the first real
-# run on GitHub's infrastructure is the actual proof, not this comment.
+# EVERY RUN BEFORE 2026-12-26 STOPPED BEFORE THE FIRST SUITE: 31 seconds into the step, which is run_suite.py giving up on
+# Chrome after its 60 tries half a second apart. The likely cause is that newer Ubuntu does not let a downloaded Chrome make
+# its sandbox. So Chrome gets --no-sandbox here: the machine is thrown away after the job, and Chrome opens only this repo's
+# pages. The step "Does Chrome start" says why, if that was not it.
+#
+# IN EIGHT PARTS, side by side: one machine takes the better part of an hour, and eight leave room for a second push under the
+# free plan's twenty jobs at once. A public repo's jobs on these standard machines cost nothing.
+#
+# WHAT FAILED IS ALSO SAID AS AN ANNOTATION, which can be read without signing in to GitHub (the step's log cannot);
+# web/tools/ship.py --on-github reads it. Everything here is public: the pushed branch, its messages, the logs.
 name: web
 
 on:
@@ -34,10 +41,19 @@ on:
     paths: ['web/**', '.github/workflows/web.yml']
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   suites:
-    name: web/client/dev suites
+    name: web/client/dev suites (${{ matrix.part }} of 8)
     runs-on: ubuntu-latest
+    # Several times what a part should take, and far under the six hours a stuck one would otherwise hold a machine for.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false            # every part finishes, so one run says everything that failed
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
 
@@ -65,14 +81,35 @@ jobs:
             sleep 1
           done
 
-      - name: Run every dev/*_test.html suite
+      - name: Does Chrome start
         env:
           CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: |
-          names=$(ls web/client/dev/*_test.html | sed 's#.*/##; s/_test\.html$//')
-          py_status=0
-          python web/tools/run_suite.py $names || py_status=$?
-          exit $py_status
+          "$CHROME_PATH" --version
+          if ! timeout 60 "$CHROME_PATH" --headless=new --no-sandbox --dump-dom about:blank > /dev/null 2> chrome.log; then
+            tail -20 chrome.log
+            echo "::error title=Chrome does not start::$(tail -5 chrome.log | tr '\n' ' ' | cut -c1-800)"
+            exit 1
+          fi
+
+      # Every eighth suite, so the slow ones (kiosk and its neighbours by name) land on different machines.
+      - name: Run this part of the dev/*_test.html suites
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+          SUITE_CHROME_ARGS: --no-sandbox
+          SUITE_WAIT: '400'       # seconds for one suite: what ship.py gives them on the desktop
+          PART: ${{ matrix.part }}
+        run: |
+          names=$(ls web/client/dev/*_test.html | sed 's#.*/##; s/_test\.html$//' | awk -v p="$PART" 'NR % 8 == p - 1')
+          status=0
+          python web/tools/run_suite.py $names > suites.log 2>&1 || status=$?
+          cat suites.log
+          if [ "$status" -ne 0 ]; then
+            said=$(grep -E '^(FAIL|lint .*FAIL)' suites.log | cut -c1-200 | head -30)
+            [ -n "$said" ] || said=$(tail -5 suites.log | cut -c1-300)
+            echo "::error title=Suites failed::$(printf '%s' "$said" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          fi
+          exit $status
 
       - name: Server log (only reached on failure)
         if: failure()

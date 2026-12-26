@@ -23,11 +23,20 @@ THE CHECKS, IN ORDER (the first failure stops it; nothing is pushed):
   5. PUSH: `git push origin <the checked commit>:main`, with every sign-in window forbidden (GCM_INTERACTIVE=never), so it can never put a
      pop-up on the screen. With no stored sign-in it fails and says so; Mike signs in once (see `--help`).
 
+--on-github: THE CLIENT SUITES RUN ON GITHUB'S MACHINES, NOT HERE (2026-12-26: test runs were filling the desktop). Steps 1 to 3
+run first, here, as always; then the commit is pushed to a side branch, check/<its id>, .github/workflows/web.yml runs EVERY
+suite on it, and only a run that GitHub calls a success lets step 5 push it to main. No answer, an answer that cannot be read,
+or no run at all is a failure, not a pass. The side branch is taken away again afterwards.
+  *** THE COMMIT IS PUBLIC FROM THE MOMENT THE SIDE BRANCH IS PUSHED ***, tested or not, and taking the branch away does not
+  undo that. So this refuses to start unless step 1 used this computer's private list of names; the hashed list is not enough.
+Render deploys main only, so a side branch does not reach the site.
+
 A FAILURE writes a short note saying what failed and where: to the screen, and to --note FILE when given (Code passes its
 private list there). Exit status 0 only when pushed (or with --dry-run, when everything would have been).
 
   py -3.13 web/tools/ship.py              check and push
   py -3.13 web/tools/ship.py --dry-run    check only
+  py -3.13 web/tools/ship.py --on-github  the client suites on GitHub's machines, then push
   py -3.13 web/tools/ship.py --note <file>
 
 ONE SIGN-IN, ONCE: terminal git signs in through Git Credential Manager, which keeps the sign-in in Windows'
@@ -38,6 +47,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import json
 import os
 import re
 import socket
@@ -45,6 +55,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -202,6 +213,76 @@ def run_python_tests(files: list[str]) -> list[str]:
     return out
 
 
+# Asking without signing in allows 60 questions an hour from this address. One every 90 seconds leaves some for the other
+# threads here, and two hours is far past what eight machines need: longer than that and something is stuck.
+ASK_EVERY = 90
+ASK_FOR = 2 * 60 * 60
+
+
+def ask_github(path: str):
+    """GitHub's public answer about this repo, or None when it did not give one (offline, or too many questions this hour)."""
+    m = re.search(r'github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?\s*$', git('remote', 'get-url', 'origin'))
+    if not m:
+        return None
+    req = urllib.request.Request(f'https://api.github.com/repos/{m.group(1)}/{path}',
+                                 headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'ship.py'})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.loads(r.read())
+    except (OSError, ValueError):
+        return None
+
+
+def said_on_github(run_id) -> list[str]:
+    """What each failed part said, from its annotations (readable without signing in, which the logs are not)."""
+    out = []
+    for job in (ask_github(f'actions/runs/{run_id}/jobs?per_page=50') or {}).get('jobs', []):
+        if job.get('conclusion') in ('success', 'skipped'):
+            continue
+        words = [a.get('message', '') for a in ask_github(f"check-runs/{job.get('id')}/annotations") or []
+                 if a.get('annotation_level') == 'failure' and not a.get('message', '').startswith('Process completed')]
+        out.append(f"{job.get('name')}: " + (' '.join(words)[:1500] or str(job.get('conclusion'))))
+    return out
+
+
+def push_to(sha: str, ref: str):
+    """Push one commit to one branch ('' for sha takes the branch away), with every sign-in window forbidden."""
+    env = {**os.environ, 'GCM_INTERACTIVE': 'never', 'GIT_TERMINAL_PROMPT': '0'}
+    return subprocess.run(['git', '-C', str(ROOT), 'push', 'origin', f'{sha}:refs/heads/{ref}'], capture_output=True, text=True,
+                          encoding='utf-8', errors='replace', env=env)
+
+
+def run_suites_on_github(sha: str) -> list[str]:
+    """Every client suite, on GitHub, for exactly this commit. [] only when GitHub says the run succeeded."""
+    ref = f'check/{sha[:12]}'
+    p = push_to(sha, ref)
+    if p.returncode != 0:
+        return [f'the side branch {ref} could not be pushed: ' + (p.stderr or p.stdout).strip()[-400:]]
+    print(f'   {ref} is on GitHub; its machines are running every client suite')
+    try:
+        run = None
+        for _ in range(ASK_FOR // ASK_EVERY):
+            time.sleep(ASK_EVERY)
+            runs = (ask_github(f'actions/runs?head_sha={sha}&event=push&per_page=50') or {}).get('workflow_runs', [])
+            # This commit, on this branch, by this workflow: the same commit may also have run somewhere else.
+            run = next((r for r in runs if r.get('path', '').startswith('.github/workflows/web.yml') and r.get('head_branch') == ref
+                        and r.get('head_sha') == sha), None) or run
+            if run and run.get('status') == 'completed':
+                break
+        if not run:
+            return ['GitHub shows no run of the suites for this commit']
+        where = run.get('html_url', '')
+        if run.get('status') != 'completed':
+            return [f'the suites did not finish on GitHub in {ASK_FOR // 60} minutes: {where}']
+        if run.get('conclusion') == 'success':
+            return []
+        return [f"the suites on GitHub: {run.get('conclusion')}, {where}", *said_on_github(run.get('id'))]
+    finally:
+        gone = push_to('', ref)
+        if gone.returncode != 0:
+            print(f'   {ref} is still on GitHub; it can be deleted there')
+
+
 def built_twice(files: list[str]) -> list[str]:
     """What this change builds a second time, as lines to print. [] when it touches no site code or builds nothing twice."""
     if not any(f.startswith(('web/client/', 'web/server/', 'web/tools/')) and f.endswith(('.js', '.html', '.py')) for f in files):
@@ -240,7 +321,11 @@ def main(argv=None):
     ap.add_argument('--dry-run', action='store_true', help='check only')
     ap.add_argument('--note', default=None, help='a file to append a short note to when something fails')
     ap.add_argument('--skip-suites', action='store_true', help='(for a change with no client or Python code) skip step 4')
+    ap.add_argument('--on-github', action='store_true',
+                    help="run every client suite on GitHub's machines; the commit is public on a side branch while they run")
     a = ap.parse_args(argv)
+    if a.on_github and (a.dry_run or a.skip_suites):
+        ap.error('--on-github pushes a side branch and runs the suites: it does not go with --dry-run or --skip-suites')
     git('fetch', 'origin', check=False)
     sha = git('rev-parse', 'HEAD').strip()
     rng = f"{git('rev-parse', 'origin/main').strip()}..{sha}"
@@ -256,6 +341,10 @@ def main(argv=None):
     if r.returncode != 0:
         note(a.note, ['1. The personal-information check stopped it:', (r.stdout + r.stderr).strip()[-600:]])
         return 1
+    if a.on_github and 'private list' not in r.stdout:
+        note(a.note, ['1. This computer\'s private list of names was not used, and --on-github makes the commit public before it is '
+                      'tested. Set NIMROD_BLOCKED_NAMES to the list, or leave --on-github out.'])
+        return 1
     print('1. personal information: clear')
     bad = check_secrets(rng, files)
     if bad:
@@ -269,11 +358,17 @@ def main(argv=None):
     print('3. sizes: fine' + (f' (large: {"; ".join(said)})' if said else ''))
     if not a.skip_suites:
         suites = suites_for(files) if any(f.startswith('web/client/') for f in files) else []
-        fails = run_client_suites(suites) + run_python_tests(files)
+        away = a.on_github and any(f.startswith('web/') or f == '.github/workflows/web.yml' for f in files)   # what web.yml runs for
+        fails = run_python_tests(files)
+        if away and not fails:                                # nothing is made public for a change that already failed here
+            fails = run_suites_on_github(sha)
+        elif not away:
+            fails = run_client_suites(suites) + fails
+        ran = 'every client suite, on GitHub,' if away else f'{len(suites)} client suites'
         if fails:
-            note(a.note, [f'4. Tests failed ({len(suites)} client suites run):', '; '.join(fails[:12])])
+            note(a.note, [f'4. Tests failed ({ran} run):' if not away else '4. Tests failed:', '; '.join(fails[:12])])
             return 1
-        print(f'4. tests: {len(suites)} client suites and the Python tests beside the changes passed')
+        print(f'4. tests: {ran} and the Python tests beside the changes passed')
     twice = built_twice(files)
     print('   built twice: ' + ('nothing new' if not twice else 'look at these (the push goes on):\n     ' + '\n     '.join(twice[:20])))
     mixed = seen_but_not_sent(sha)
@@ -285,9 +380,7 @@ def main(argv=None):
     if not still_ours(sha):
         note(a.note, [f'5. {sha[:8]} was checked, but this branch was changed and no longer has it. Nothing pushed; run this again.'])
         return 1
-    env = {**os.environ, 'GCM_INTERACTIVE': 'never', 'GIT_TERMINAL_PROMPT': '0'}
-    p = subprocess.run(['git', '-C', str(ROOT), 'push', 'origin', f'{sha}:refs/heads/main'], capture_output=True, text=True,
-                       encoding='utf-8', errors='replace', env=env)
+    p = push_to(sha, 'main')
     if p.returncode != 0:
         why = (p.stderr or p.stdout).strip()
         hint = (' No sign-in is stored for terminal git: sign in once with  git credential-manager github login'
