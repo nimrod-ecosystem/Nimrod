@@ -35,6 +35,7 @@ import { mulberry32 } from '../rng.js';
 import * as R from '../word_hands.js';
 import { GAME, DEFAULTS, wayWords, turnWords } from '../modules/word_hands.js';
 import { MORE } from '../word_hands_words.js';
+import { keepStats } from '../kept_stats.js';
 import * as S from '../word_hands_stats.js';
 import * as C from '../word_contest.js';
 import * as H from '../word_hands_hub.js';
@@ -119,6 +120,8 @@ try {
 
   section('which words count');
   {
+    const more = new Set(MORE);
+    check('*** a short form that is only ever written is no word; a real one stays, however rare (Mike, 2026-12-26) ***', !['kcal', 'psia', 'hhd', 'dkl', 'csc'].some((w) => more.has(w) || R.isWord(w)) && more.has('mon') && more.has('kbar'));
     check('everyday, long and plural words count', ['cat', 'cats', 'kitchen', 'quit'].every((w) => R.isWord(w)));
     check('a string that is no word does not', !R.isWord('xzt') && !R.isWord('constructor') && !R.isWord('a'));
     check('two-letter words count, and can be turned off', R.isWord('ox') && !R.isWord('ox', { two: false }) && !R.isWord('zz'));
@@ -838,6 +841,32 @@ try {
     check('...and is, once the free one does not answer', !!down.host.querySelector('[data-key="claude"]') && !!down.host.querySelector('[data-key="contest"]'), down.line());
     check('*** ZEN counts, and so do APP, GIF, BENTO and YANKEE; no slur came with them ***', ['zen', 'app', 'gif', 'bento', 'yankee'].every((w) => R.isWord(w)) && !R.EVERYDAY.some((w) => heldBack(w, 'adults')) && heldBack('uzi', 'children'));
     check('an AI that fails is no answer, not an error', (await C.askAboutWord({ chat: async () => { throw new Error('test'); } }, 'x')).ok === false);
+  }
+
+  section('*** a word that should not count (Mike, 2026-12-26) ***');
+  {
+    const until = async (fn) => { for (let i = 0; i < 240 && !fn(); i++) await new Promise((r) => setTimeout(r, 25)); return fn(); };
+    const t = mount(); t.pub('next'); t.go('solo'); t.go('deck'); give(t.probe().g, 'catdogx'); lay(t.probe().g, 'cat'); lay(t.probe().g, 'dog'); t.pub('next');
+    t.host.querySelector('.wh-what[data-mean="cat"]').click();
+    await until(() => t.probe().meaning?.state === 'found');
+    check('it is offered beside what the word means', /CAT should not count/.test(t.host.querySelector('[data-key="drop:cat"]')?.textContent || ''), J(t.probe().items));
+    check('one switch reaches it', t.go('drop:cat'));
+    const g = t.probe().g;
+    check('*** out: its cards are a pile again, the other word stays, and it says how to have it back ***', J(R.me(g).words.map((ids) => R.wordOf(R.me(g), ids))) === '["dog"]' && R.me(g).groups.length === 1
+      && /out of your games/.test(t.line()) && /spell it again/.test(t.line()), t.line());
+    check('kept with the panel, and nowhere else: the word list itself is as it was', J(t.state.get().stats.out) === '[{"w":"cat","out":true}]' && R.isWord('cat'));
+    t.go('all');
+    check('*** spelled again, it does not count, and nobody is asked: one press has it back ***', /took CAT out/.test(t.line()) && /Count CAT anyway/.test(t.host.querySelector('[data-key="contest"]')?.textContent || ''), t.line());
+    t.go('contest');
+    check('back: laid, and counted from then on', R.me(g).words.length === 2 && C.outWords(t.state.get().stats).length === 0 && !(t.state.get().stats.kept || []).length, J(t.state.get().stats));
+    check('*** an older copy of the numbers cannot take it out again ***', C.outWords(keepStats({ out: [{ w: 'cat', out: true }] }, t.state.get().stats)).length === 0);
+    t.inst.destroy();
+    const again = mount({ saved: { stats: { out: [{ w: 'cat', out: true }] } } }); again.pub('next'); again.go('solo'); again.go('deck'); give(again.probe().g, 'catx');
+    for (const k of ['c:1000', 'c:1001', 'c:1002', 'word']) again.go(k);
+    check('the next game remembers', R.me(again.probe().g).words.length === 0 && /took CAT out/.test(again.line()), again.line());
+    again.inst.destroy();
+    const has = (o) => R.vocabulary({ tier: 2, ...o }).map((v) => v.word);
+    check('*** the computer does not play it either, and an anagram of it still counts ***', has().includes('act') !== has().includes('cat') && !has({ skip: ['cat'] }).includes('cat') && has({ skip: ['cat'] }).includes('act'));
   }
 
   section('*** out without taking a card first (Mike, 2026-12-22) ***');

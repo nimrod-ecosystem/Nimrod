@@ -1600,7 +1600,7 @@ class _Store:
                             "when a module you added writes one, or somebody takes their turn in a game with you"),
         # The 30 days are turn_games.KEEP_DAYS; test_turn_games.py fails if the two differ.
         "turn_games":      ("A game you are playing with somebody in turns, while it waits for the next one: who the two of "
-                            "you are, the cards, whose turn it is, the points so far, the words of the last round counted, and the notice that it is your turn, until it is not. "
+                            "you are, the cards, whose turn it is, the points so far, the words of the last round counted, any word one of you says should not count, and the notice that it is your turn, until it is not. "
                             "A game nobody has touched for 30 days is removed, and so is a finished one after 30 days.", True,
                             "when you or somebody you are connected with starts a game with the other"),
         "chat_messages":   ("The messages you and somebody you are connected with write to each other: the words, who wrote "
