@@ -123,11 +123,11 @@ export const tokenKey = (clientId) => `nimrod.spotify.tokens.${clientId}`;
 const EXPIRY_SKEW_MS = 60000;
 // How long a started sign-in may take before its saved verifier is thrown away.
 const PENDING_TTL_MS = 15 * 60000;
-// Songs read per request (Spotify's own most, 50), and the most read for one playlist: ten requests. A playlist
-// longer than 500 songs is picked from its first 500. A bound, so a huge playlist is not a hundred requests
-// before anything plays; listed for Mike rather than made a setting (nobody is served by tuning it).
+// Songs read per request (Spotify's own most, 50), and the most read for one playlist: forty requests. It was
+// 500 songs, so in a list of 1,000 the second half never played in the site's order (row 2.805). Still a bound, so a
+// huge playlist is not hundreds of requests before anything plays; listed for Mike rather than made a setting.
 export const TRACK_PAGE = 50;
-export const MAX_TRACKS = 500;
+export const MAX_TRACKS = 2000;
 
 export const SPOTIFY_MESSAGES = Object.freeze({
   // (row 2.55) Names the row it means, so nobody has to hunt the settings for it.
@@ -793,7 +793,7 @@ export function createSpotifyPlayer({
     connected: () => !!spotify?.connected?.(),
 
     /** Start a favourite: `{ ok, device, order: 'ours'|'spotify', note }` or `{ ok: false, reason }`. */
-    async play({ uri, device = '', force = false, ask = true } = {}) {
+    async play({ uri, device = '', force = false, ask = true, songs = null } = {}) {
       quit(false);
       tell(null);
       note = '';
@@ -809,8 +809,10 @@ export function createSpotifyPlayer({
         if (other) return { ok: false, reason: 'playing-elsewhere', device: other };
       }
       const type = u.split(':')[1];
-      if (picker && read(shuffle, true) && (type === 'playlist' || type === 'album')) {
-        const t = await spotify.tracks(u);
+      // (row 2.805) A pasted list of songs is its own song list: Spotify is not asked for one.
+      const given = Array.isArray(songs) && songs.length > 1 ? { ok: true, tracks: songs.map((id) => ({ id })) } : null;
+      if (picker && read(shuffle, true) && (given || type === 'playlist' || type === 'album')) {
+        const t = given || await spotify.tracks(u);
         if (g !== gen || dead) return { ok: false, reason: 'superseded' };
         if (t.ok && t.tracks.length) {
           const first = picker.next(t.tracks);
@@ -824,7 +826,8 @@ export function createSpotifyPlayer({
         }
         note = SPOTIFY_MESSAGES[t.reason] || '';
       }
-      const r = await spotify.play({ uri: u, device });
+      // In the list's own order: the first 100 songs handed over at once (more is not known to be taken in one request).
+      const r = given ? await spotify.playTracks({ uris: songs.slice(0, 100), device }) : await spotify.play({ uri: u, device });
       if (g !== gen || dead) return { ok: false, reason: 'superseded' };
       if (!r.ok) return r;
       run = { ours: false, pool: [], current: null, queued: null, fails: 0, idles: 0 };

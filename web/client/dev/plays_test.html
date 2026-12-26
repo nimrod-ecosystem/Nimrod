@@ -206,6 +206,13 @@ check('*** a play keeps whose screen it played on (the person id), when the scre
       const ids = plays.plays({ panel: 'ph-1' }).map((e) => e.data.id);
       check('only the newest five are kept, oldest first', J(ids) === J(['p3', 'p4', 'p5', 'p6', 'p7']), J(ids));
       check('the default is 500 a panel: ten times the 50 the picker read from the server', PLAYS_DEFAULTS.keep === 500);
+      const songs = createPlays({ now: () => (t += 1000) });
+      for (let i = 0; i < 1100; i++) await songs.log({ source: i % 11 ? 'spotify' : 'photos', id: `s${i}`, panel: 'mu-1' });
+      check('*** (row 2.805) a list of 1,000 songs is remembered whole, so none comes back early ***',
+        songs.plays({ panel: 'mu-1', source: 'spotify' }).length === 1000);
+      for (let i = 0; i < 520; i++) await songs.log({ source: 'photos', id: `q${i}`, panel: 'mu-1' });
+      check('...while photos keep their 500, and do not push the songs out', songs.plays({ panel: 'mu-1', source: 'photos' }).length === 500
+        && songs.plays({ panel: 'mu-1', source: 'spotify' }).length === 1000);
     }
 
     section('*** the one-time move: a panel\'s old server rows come down once, then the server is not read for plays ***');

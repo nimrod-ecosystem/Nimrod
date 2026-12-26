@@ -72,8 +72,8 @@ export const EMBED_WORDS = Object.freeze({
     + 'then come back and press play again. Being signed in to the Spotify app does not count. Whole songs may also need '
     + 'Spotify Premium. Still previews? In this browser’s Settings, Privacy and security, Third-party cookies, add '
     + 'spotify.com under “Allowed to use third-party cookies”.',
-  'own-order': 'This plays in Spotify’s own order here. The site’s shuffle needs your own Spotify app connected, and a '
-    + 'playlist you made or share.',
+  'own-order': 'This plays in Spotify’s own order here. For the site’s shuffle, connect your own Spotify app (for a '
+    + 'playlist you made or share), or add the songs themselves: “Change the list” says how.',
   'default-speaker': 'Spotify’s player always uses this computer’s own speaker. Its sound cannot be sent to another one from '
     + 'this page.',
   stalled: 'Spotify stopped after a song. If there were more songs, Spotify’s own player stopped between them, which it '
@@ -321,7 +321,7 @@ export function createEmbedPlayer({
 
   const api = {
     /** Play a Spotify link here: `{ ok, order: 'ours'|'spotify', note }` or `{ ok: false, reason, device? }`. */
-    async play({ uri, force = false } = {}) {
+    async play({ uri, force = false, songs = null } = {}) {
       const g = ++gen;
       clearWait();
       clearStart();
@@ -353,10 +353,12 @@ export function createEmbedPlayer({
       st.note = '';
       // (2026-11-29) With the app's song list, the site loads each song itself in BOTH orders: shuffled by our picker,
       // or the list's own order with the shuffle off. Leaving "in order" to Spotify's player is what stalled (above).
-      if (typeof tracksFor === 'function' && (type === 'playlist' || type === 'album') && (picker || !read(shuffle, true))) {
+      // (row 2.805) A pasted list of songs (`songs`) is its own song list: no app needed.
+      const given = Array.isArray(songs) && songs.length > 1 ? { ok: true, tracks: songs.map((id) => ({ id })) } : null;
+      if ((given || (typeof tracksFor === 'function' && (type === 'playlist' || type === 'album'))) && (picker || !read(shuffle, true))) {
         const inOrder = !picker || !read(shuffle, true);
         let t = null;
-        try { t = await tracksFor(u); } catch { t = null; }
+        try { t = given || await tracksFor(u); } catch { t = null; }
         if (g !== gen || dead) return { ok: false, reason: 'superseded' };
         if (t && t.ok && t.tracks?.length) {
           const pick = inOrder ? t.tracks[0].id : picker.next(t.tracks);

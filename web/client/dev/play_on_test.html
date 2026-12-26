@@ -38,7 +38,7 @@ import {
   parsePlayOn, playOnWords, playOnChoices, sinkIdFor, speakerFields, setOutputsForTest, rememberSpotifySpeakers,
   knownSpotifySpeakers, SPEAKER_KINDS, speakerKey, PLAY_ON_HERE, panelSpeakerField, routeToSpeaker, PANEL_SPEAKER_KEY,
 } from '../speakers.js';
-import { musicSpeechRoutes, watchFavourites, MUSIC_PLAY_ON_TOPIC, PLAY_ON_HERE_ROUTE_ID } from '../music_favourites.js';
+import { parseSource, normalizeSource, describeSource, songUris, musicSpeechRoutes, watchFavourites, MUSIC_PLAY_ON_TOPIC, PLAY_ON_HERE_ROUTE_ID } from '../music_favourites.js';
 import { createMusicRouter, messageFor } from '../music_player.js';
 import { createSpotify, createSpotifyPlayer, SPOTIFY_MESSAGES, SPOTIFY_SCOPE_SETS } from '../music_spotify.js';
 import { createLocalMusic } from '../music_local.js';
@@ -195,6 +195,32 @@ try {
     audio.setActive('cue', false);
     check('*** the cue ends: the bus resumes it ***', fi.ctl.log.at(-1)[0] === 'resume' && emb.state().busPaused === false, J(fi.ctl.log.slice(-2)));
     audio.unregister('cue');
+
+    section('2b2. a pasted list of songs (row 2.805): the site chooses, with no app');
+    {
+      const ids = ['4uLU6hMCjMI75M1A2tKUQC', '3n3Ppam7vgaVa1iaRUc9Lp', '7ouMYWpwJ422jRcDASZB7P'];
+      const uris = ids.map((i) => `spotify:track:${i}`);
+      // One-line boxes drop the line breaks, so the links run together.
+      const src = parseSource(ids.map((i) => `https://open.spotify.com/track/${i}`).join('') + `spotify:track:${ids[0]}`);
+      check('*** links pasted run together are read apart, each once, and kept as ids ***',
+        J(src) === J({ kind: 'spotify', uri: uris[0], songs: ids }) && J(normalizeSource(src)) === J(src) && J(songUris(src)) === J(uris), J(src));
+      check('one song link is still one song', parseSource(`https://open.spotify.com/track/${ids[0]}?si=x`).songs === undefined);
+      check('the list says how many', describeSource(src) === '3 Spotify songs');
+      const f = fakeIframeApi(); const p = createMusicPicker({ everyFirst: () => true }); const T = heldTimers();
+      const e = createEmbedPlayer({ host: () => stage, loadApi: f.load, picker: p, setTimer: T.setTimer, clearTimer: T.clearTimer });
+      const r = await e.play({ uri: src.uri, songs: songUris(src) });
+      await settle();
+      check('*** it plays in OUR order, and says nothing about Spotify\'s ***', r.ok && r.order === 'ours' && r.note === '' && e.canSkip(), J(r));
+      const heard = [];
+      for (let i = 0; i < 3; i++) {
+        const u = e.state().current; heard.push(u);
+        f.ctl.emit('playback_update', upd(u));
+        f.ctl.emit('playback_update', upd(u, { pos: 200000 }));
+      }
+      check('*** every song once before any comes back, each counted ***', new Set(heard).size === 3
+        && uris.every((u) => p.state().stats[u]?.n === 1), J({ heard, s: p.state().stats }));
+      e.destroy();
+    }
 
     section('2c. without the app: Spotify\'s own order, still counted, and the end of the list ends the run');
     const fi2 = fakeIframeApi();

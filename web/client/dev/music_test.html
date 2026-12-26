@@ -1109,6 +1109,31 @@ const FAVS = normalizeFavourites([
       alog.includes('play:blob:Hymns/morning.mp3') && audio.state()['music:mu1:local']?.active === true
       && audio.state()['music:mu1:youtube']?.active === false && yp.stopped >= 1, J({ alog, st: audio.state() }));
 
+    // (row 2.805) A YouTube playlist played by the panel itself: it always started at the first video, in order.
+    for (const shuffled of [true, false]) {
+      const el = document.createElement('div'); document.body.append(el);
+      const p = stubPlayer(); const b = createBus();
+      const plays = createPlays({ store: memoryPlayStore() });
+      const st = fakeState({ youtubeShuffle: shuffled, favourites: [{ id: 'l1', name: 'Videos', source: { kind: 'youtube', playlistId: 'PLR0lG5yo6NRE' } }] });
+      const mm = mountModule('music', ctxFor(el, `ytl${shuffled}`, { bus: b, rootBus: b, personId: null, makePersonState: null, state: st, playerFactory: p.factory, plays }));
+      mm.init(); await tick();
+      const vids = ['v1', 'v2', 'v3', 'v4', 'v5'];
+      // Heard before: every one but v4. So v4 is the one that is due.
+      for (const v of vids) if (v !== 'v4') await panelPlays({ plays, instanceId: `ytl${shuffled}`, profileId: 'p' }, 'youtube').played(v);
+      el.querySelector('[data-act="play"]').click(); await tick();
+      p.h.onPlaylist(vids);
+      const firstUp = p.loaded[0];
+      check('a video asked for is not a play until it plays', (plays.stats({ source: 'youtube', panel: `ytl${shuffled}` })[firstUp]?.n || 0) === (firstUp === 'v4' ? 0 : 1));
+      for (let i = 0; i < vids.length; i++) { p.h.onPlaying(); p.h.onEnded(); }
+      await tick();
+      if (shuffled) check('*** a YouTube playlist here is picked by the site: the one played least comes first, each once, then it ends ***',
+        firstUp === 'v4' && p.loaded.length === 5 && new Set(p.loaded).size === 5 && !mm.impl.__probe().status.playing, J(p.loaded));
+      else check('...and in the playlist\'s own order with the row off', J(p.loaded) === J(vids), J(p.loaded));
+      const n = plays.stats({ source: 'youtube', panel: `ytl${shuffled}` });
+      check('*** every video that played is counted ***', n.v4?.n === 1 && n.v1?.n === 2, J(n));
+      mm.destroy(); el.remove();
+    }
+
     // The switch walk.
     rootBus.publish('music/select');
     check('the first select only shows the highlight', probe().lit === 0);

@@ -73,11 +73,16 @@ export const PLAY_LABELS_TOPIC = 'plays/labels';
 //   textMax   longest title / artist kept: a song or video name, not a description
 //   idMax     longest id kept: a file path can be long; a URI or video id is under 60
 //   keep      plays kept per panel on this device (newest first): ten times what the picker read from the server
+//   keepBy    more for a source whose lists are long (row 2.805). A list of 1,000 songs outran 500 plays: songs heard early
+//             in the pass were forgotten, counted as never played, and came back before the rest had been heard. 4,000 is
+//             two passes of the longest list read (music_spotify.js MAX_TRACKS). Not for photos: a panel's record is
+//             written whole at every play, and a photo changes every few seconds where a song lasts minutes.
 export const PLAYS_DEFAULTS = Object.freeze({
   keepText: Object.freeze(['folder']),
   textMax: 200,
   idMax: 500,
   keep: 500,
+  keepBy: Object.freeze({ spotify: 4000, youtube: 4000 }),
 });
 
 const WORD_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -308,7 +313,19 @@ export function createPlays({ store = memoryPlayStore(), bus = null, keepText = 
   const loads = new Map();           // panel -> the load in flight / done
   const subs = new Set();
   const cap = Math.max(1, Number(keep) | 0);
-  const trim = (rows) => (rows.length > cap ? rows.slice(rows.length - cap) : rows);
+  const capOf = (source) => (keep === PLAYS_DEFAULTS.keep && PLAYS_DEFAULTS.keepBy[source]) || cap;
+  // The newest of each source, each to its own number.
+  const trim = (rows) => {
+    if (rows.length <= cap) return rows;
+    const n = {};
+    const out = [];
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const s = String(rows[i]?.data?.source || '');
+      n[s] = (n[s] || 0) + 1;
+      if (n[s] <= capOf(s)) out.push(rows[i]);
+    }
+    return out.reverse();
+  };
   const notify = (panel) => { for (const f of [...subs]) { try { f(panel); } catch (e) { console.error('plays: subscriber', e); } } };
   const remember = (panel, rec) => { records.set(panel, asRecord(panel, rec)); notify(panel); };
   const all = () => [...records.values()].flatMap((r) => r.rows);

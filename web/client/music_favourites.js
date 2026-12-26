@@ -23,6 +23,7 @@
 //     { kind: 'file',    sourceId, path }     one file on a connected media source
 //     { kind: 'folder',  sourceId, album }    every music file in one folder of it
 //     { kind: 'spotify', uri, device? }       a Spotify track/album/playlist/artist/episode/show
+//     { kind: 'spotify', uri, songs: [id] }   Spotify songs pasted as a list of links (row 2.805); `uri` is the first
 //     { kind: 'archive', id }                 the sound files of one Internet Archive item (row 2.69, archive_org.js)
 //
 // PURE except `watchFavourites`, which only wraps a state handle it is given.
@@ -65,6 +66,21 @@ export function parseSpotifyUri(input) {
   return r ? `spotify:${r.type}:${r.id}` : '';
 }
 
+// A LIST OF SPOTIFY SONGS, PASTED (row 2.805). Spotify tells a site the songs of a playlist only through a connected app,
+// and only for one the person made or shares. Pasted song links need neither, so the site's own shuffle can choose among
+// them for anybody. Only the ids are kept. A song id is 22 letters and numbers, read by its length on purpose: a
+// one-line box drops the line breaks, so one link can run straight into the next.
+const SONG_LINK = /(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/|spotify:track:)([A-Za-z0-9]{22})/g;
+// The most kept in one favourite: as many as are read of a playlist (music_spotify.js MAX_TRACKS). About 50 KB of ids,
+// far under the server's 2 MiB for one saved list; a bound so a paste cannot grow without end.
+export const MAX_SONGS = 2000;
+export function parseSpotifySongs(input) {
+  return [...new Set([...String(input || '').matchAll(SONG_LINK)].map((m) => m[1]))].slice(0, MAX_SONGS);
+}
+/** A Spotify source's pasted songs as URIs, or null when it is an ordinary link. */
+export const songUris = (src) => (src?.kind === 'spotify' && src.songs?.length > 1
+  ? src.songs.map((id) => `spotify:track:${id}`) : null);
+
 /**
  * What somebody pasted, as a source - or null. A YouTube VIDEO wins over its playlist when a watch URL
  * carries both, because the person pasted the page of one video. Local sources are not pasted: the
@@ -73,6 +89,8 @@ export function parseSpotifyUri(input) {
 export function parseSource(input) {
   const s = String(input || '').trim();
   if (!s) return null;
+  const songs = parseSpotifySongs(s);
+  if (songs.length > 1) return { kind: 'spotify', uri: `spotify:track:${songs[0]}`, songs };
   const sp = parseSpotifyUri(s);
   if (sp) return { kind: 'spotify', uri: sp };
   const vid = parseVideoId(s);
@@ -109,7 +127,9 @@ export function normalizeSource(raw) {
       const uri = parseSpotifyUri(str(raw.uri));
       if (!uri) return null;
       const device = str(raw.device);
-      return device ? { kind: 'spotify', uri, device } : { kind: 'spotify', uri };
+      const songs = [...new Set((Array.isArray(raw.songs) ? raw.songs : [])
+        .filter((id) => typeof id === 'string' && /^[A-Za-z0-9]{22}$/.test(id)))].slice(0, MAX_SONGS);
+      return { kind: 'spotify', uri, ...(songs.length > 1 ? { songs } : {}), ...(device ? { device } : {}) };
     }
     case 'archive': {
       const id = parseArchiveId(str(raw.id));
@@ -123,6 +143,7 @@ export function normalizeSource(raw) {
 export function describeSource(src, sourceLabel = null) {
   if (!src) return 'nowhere';
   if (src.kind === 'youtube') return src.videoId ? 'a YouTube video' : 'a YouTube playlist';
+  if (src.kind === 'spotify' && src.songs?.length > 1) return `${src.songs.length} Spotify songs` + (src.device ? ` on ${src.device}` : '');
   if (src.kind === 'spotify') return `Spotify ${src.uri.split(':')[1] || ''}`.trim() + (src.device ? ` on ${src.device}` : '');
   if (src.kind === 'archive') return 'an Internet Archive item';
   const where = sourceLabel ? ` in ${sourceLabel}` : '';
