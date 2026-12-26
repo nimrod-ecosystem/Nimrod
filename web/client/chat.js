@@ -147,6 +147,9 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     if (pickBox) return;
     pickBox = host.ownerDocument.createElement('div');
     pickBox.className = 'cv-pick'; pickBox.dataset.cvPick = '';
+    // The pictures answer their own presses and keys (picture_picker.js); the page around them does not act on them too. Asked of the
+    // box and not of what was pressed: a choice empties the box, and what was pressed is then in nothing.
+    for (const ev of ['click', 'keydown']) pickBox.addEventListener(ev, (e) => e.stopPropagation());
     form.before(pickBox);
     form.querySelector('[data-cv-act="pictures"]').setAttribute('aria-expanded', 'true');
     picker = a.mountPicturePicker(pickBox, { title: 'Choose a picture', builtIn: a.artSource(), walkAct: 'chat', pageSize: PICTURES_SHOWN, onCancel: () => { shutPictures(); onDrawn?.(); },
@@ -305,8 +308,6 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     return true;
   }
   host.addEventListener('click', (e) => {
-    // The pictures answer their own presses (picture_picker.js); the page around this one does not act on them too.
-    if (e.target instanceof Element && e.target.closest('[data-cv-pick]')) { e.stopPropagation(); return; }
     const b = e.target instanceof Element ? e.target.closest('[data-cv-act]') : null;
     if (!b || !host.contains(b)) return;
     e.preventDefault(); e.stopPropagation();        // the page around it does not also act on the press
@@ -325,8 +326,6 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
   }, { signal: ac.signal });
   form.addEventListener('submit', (e) => { e.preventDefault(); send(text.value); }, { signal: ac.signal });
   text.addEventListener('input', peeked, { signal: ac.signal });
-  // A key typed in the pictures' search box is not the screen's either.
-  host.addEventListener('keydown', (e) => { if (e.target instanceof Element && e.target.closest('[data-cv-pick]')) e.stopPropagation(); }, { signal: ac.signal });
   // Enter sends, Shift and Enter is a new line; and a key typed here is not the screen's.
   text.addEventListener('keydown', (e) => {
     e.stopPropagation();

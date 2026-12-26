@@ -223,6 +223,7 @@ registerModule(
       restLater();
       clearTimeout(ear);
       ear = cfg.listenMs > 0 ? setTimeout(() => { ear = null; announce(); }, cfg.listenMs) : null;
+      if (!listening) announce();       // a press that only opens a list draws nothing, so it would not have been said
     }
 
     // ---- the lists: what it is for, the picture, the background, who to send it to ------------------------------------------
