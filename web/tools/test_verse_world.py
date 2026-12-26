@@ -8,10 +8,11 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import research_check as C  # noqa: E402
 import verse_pack as V  # noqa: E402
 import verse_world as W  # noqa: E402
 
-HAVE = json.loads(W.PACK.read_text(encoding='utf-8'))['items']
+HAVE = json.loads(W.ALL.read_text(encoding='utf-8'))['items']
 
 
 class World(unittest.TestCase):
@@ -29,6 +30,13 @@ class World(unittest.TestCase):
         for it in HAVE:
             self.assertEqual(it['status'], 'verified' if it['reference'] in W.CHECKED else 'unverified')
             self.assertTrue(it['tradition'] and it['areas'] and it['sources'][0]['url'])
+
+    def test_the_site_has_the_checked_ones_and_offers_every_tradition(self):
+        ready = [it for it in HAVE if it['status'] == 'verified']
+        self.assertEqual(json.loads(W.PACK.read_text(encoding='utf-8'))['items'] if W.PACK.exists() else [], ready)
+        hub = (W.PACK.parents[1] / 'history_hub.js').read_text(encoding='utf-8')
+        self.assertEqual([t for t in {it['tradition'] for it in HAVE} if f"'{t}'" not in hub], [])
+        self.assertEqual(C.validate(json.loads(W.ALL.read_text(encoding='utf-8')), C.load_schema(), C.load_schema()), [])
 
     def test_a_later_moment_is_on_a_verse_that_is_here(self):
         verses = {it['reference'] for it in HAVE} | {V.reference(c) for _, c in V.in_turn(V.PICKS)}

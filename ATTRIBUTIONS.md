@@ -190,7 +190,7 @@ credit.
 
 ## Lines from many religions and philosophies - Through history
 
-`web/client/research/verses__world.json`, written by `web/tools/verse_world.py`, which copies each line out of its source
+`web/client/research/verses__world.json` once the first is checked, and `web/tools/verse_world.json` until then, written by `web/tools/verse_world.py`, which copies each line out of its source
 
 | | |
 |---|---|

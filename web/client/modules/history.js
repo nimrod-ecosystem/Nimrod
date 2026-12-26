@@ -109,7 +109,8 @@ export function chooserHtml(hub) {
     <p class="vm-small" data-hs-count role="status"></p>`;
 }
 
-function keep(p, patch) { p.state?.set?.(patch); p.hub.set(patch); }
+// Both are kept at once: a note may have opened the choice up since this panel last kept it, and its old half would bring that back.
+function keep(p, patch) { const c = p.hub.choice(); p.state?.set?.({ area: c.area, whose: c.whose, ...patch }); p.hub.set(patch); }
 registerModule(
   { type: HISTORY_TYPE, title: 'Through history', core: 'new', dependsOn: 'none', importance: 'optional',
     description: 'Verses, sayings, and discoveries through history, one at a time. Choose the part of history and whose, and the map, the timeline, and the notes beside it follow.',

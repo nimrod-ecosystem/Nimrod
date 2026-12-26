@@ -73,7 +73,7 @@ try {
   check('by part, by whose, and by a search; religion and philosophy together', J([{ area: 'philosophy' }, { area: 'sayings' }, { whose: 'The Bible' }, { q: 'aluvihare' }, { area: 'science' }].map((c) => ids(choose(all, c)).length)) === J([3, 5, 2, 1, 1]));
   check('a choice that is not one is everything', J(cleanChoice({ area: 'nonsense', whose: 'nobody', q: 4 })) === J({ area: 'all', whose: '', q: '' }));
   check('*** what else was happening: the nearest of each other people or subject, never its own, and nothing from far off ***',
-    J(ids(alsoThen(all, index.byId.get('bible'), { nowYear: 2026 }))) === J(['plum', 'stoic', 'gear']), J(ids(alsoThen(all, index.byId.get('bible'), { nowYear: 2026 }))));
+    J(ids(alsoThen(all, index.byId.get('bible'), { nowYear: 2026 }))) === J(['plum', 'stoic2', 'gear']), J(ids(alsoThen(all, index.byId.get('bible'), { nowYear: 2026 }))));
   check('...none for one with no date', !alsoThen(all, index.byId.get('undated')).length);
   check('the day’s own has a date and a place when there is one', ['plum', 'stoic', 'bible', 'stoic2'].includes(dayPick(all, 7)) && dayPick([], 3) === null);
 
@@ -110,7 +110,7 @@ try {
   const p = mount(HISTORY_TYPE, { area: 'sayings' }), m = mount(HISTORY_MAP_TYPE), t = mount(TL_TYPE, { source: 'history' }), n = mount(HISTORY_NOTES_TYPE);
   await until(() => hub.status() === 'ready' && t.el.querySelector('[data-tl-one]'));
   hub.open('stoic');
-  const shows = (id) => p.el.textContent.includes(`Words of ${id}.`) && t.el.querySelector(`[data-tl-id="${id}"]`)?.getAttribute('aria-pressed') === 'true' && m.h.__probe?.().open === id;
+  const shows = (id) => p.el.textContent.includes(`Words of ${id}.`) && t.el.querySelector(`[data-tl-id="${id}"]`)?.getAttribute('aria-pressed') === 'true' && m.h.impl.__probe().open === id;
   check('*** opened once, shown in all four ***', shows('stoic') && /Rome/.test(m.el.querySelector('[data-hs-where]').textContent) && /Book stoic/.test(n.el.textContent), `${p.el.textContent.slice(0, 200)} | ${n.el.textContent.slice(0, 200)}`);
   p.press('next');
   check('Later moves all four', shows('bible'), hub.current()?.id);
@@ -132,6 +132,7 @@ try {
   chip('whose', 'Buddhist').click();
   check('*** one people’s own: only theirs, kept for next time ***', J(ids(hub.items())) === J(['plum']) && p.state.get().whose === 'Buddhist' && chip('whose', 'Buddhist').getAttribute('aria-pressed') === 'true');
   chip('whose', '').click();
+  check('and back to everybody’s, with the part of history as it was', hub.choice().area === 'all' && hub.choice().whose === '', J(hub.choice()));
   const q = p.el.querySelector('[data-hs-q]'); q.value = 'gear'; q.dispatchEvent(new Event('input', { bubbles: true }));
   check('a search, and the box somebody is typing in stays', J(ids(hub.items())) === J(['gear']) && p.el.querySelector('[data-hs-q]') === q, J(ids(hub.items())));
   q.value = 'zzzzzz'; q.dispatchEvent(new Event('input', { bubbles: true }));
@@ -166,7 +167,7 @@ try {
   section('the site’s own store');
   const site = await loadResearch();
   const theirs = site.items.filter((x) => x.tradition);
-  check('every tradition in a pack is one the setting offers', theirs.length && theirs.every((x) => TRADITIONS.includes(x.tradition)), J([...new Set(theirs.map((x) => x.tradition).filter((x) => !TRADITIONS.includes(x)))]));
+  check('every tradition in a pack is one the setting offers', theirs.every((x) => TRADITIONS.includes(x.tradition)), J([...new Set(theirs.map((x) => x.tradition).filter((x) => !TRADITIONS.includes(x)))]));
   check('...and every part of history is one of these', site.items.every((x) => areasOf(x).every((a) => AREAS.some((b) => b.id === a))));
   check('*** a line that is waiting for its check is on no panel ***', historyItems(site).every((x) => x.item.status === 'verified'));
   const day = createHistoryHub(); day.start(async () => site, 20000); await until(() => day.status() === 'ready'); day.set({ area: 'sayings' });

@@ -12,7 +12,8 @@ line breaks taken out. A line that is not there, or is there in two wordings, st
 
 EVERY ONE IS `unverified`, SO NO SCREEN SHOWS IT YET. The tool knows that the words are in the book. It does not know that the number
 beside them is right, that the line means alone what it means in its place, or that its people would want it here. A person's or
-Footnote's check says that, and its reference then goes in CHECKED.
+Footnote's check says that, and its reference then goes in CHECKED. The site's packs hold nothing unchecked (didyouknow_test.html), so
+every line is written to verse_world.json beside this file, and only the checked ones to the site's pack, which is listed once it has one.
 
 ONE DATE AND ONE PLACE FOR A BOOK, shared by its lines. `told` is said on the card when somebody from outside wrote the words down, or
 they were written down long after they were first said: Mike asked for whole regions whose sayings were kept by mouth, and a card that
@@ -28,6 +29,7 @@ WIKI = 'https://en.wikipedia.org/wiki/'
 GUTENBERG = 'https://www.gutenberg.org/ebooks/'
 WS = 'https://en.wikisource.org/wiki/'
 ARCHIVE = 'https://archive.org/details/'
+ALL = Path(__file__).resolve().parent / 'verse_world.json'
 PACK = Path(__file__).resolve().parents[1] / 'client' / 'research' / 'verses__world.json'
 MADE_ON = '2026-12-26'
 
@@ -219,6 +221,10 @@ def build(folder: Path) -> tuple[dict, list[str]]:
     return {'schema': 'nimrod.research.v1', 'kind': 'verses', 'name': 'world', 'generated': MADE_ON, 'items': items}, bad
 
 
+def save(path: Path, data: dict) -> None:
+    path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
+
+
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     folders = [a for a in argv if not a.startswith('--')]
@@ -231,10 +237,16 @@ def main(argv=None) -> int:
     if bad:
         return 1
     if '--write' in argv:
-        PACK.write_text(json.dumps(pack, indent=1, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
-        print(f'{len(pack["items"])} lines written to {PACK.name}')
+        save(ALL, pack)
+        ready = [it for it in pack['items'] if it['status'] == 'verified']
+        if ready:
+            save(PACK, {**pack, 'items': ready})
+            index = json.loads((PACK.parent / 'index.json').read_text(encoding='utf-8'))
+            index['packs'] = sorted({*index['packs'], PACK.name})
+            save(PACK.parent / 'index.json', index)
+        print(f'{len(pack["items"])} lines written to {ALL.name}, {len(ready)} of them checked and on the site')
         return 0
-    same = json.loads(PACK.read_text(encoding='utf-8')) == pack
+    same = json.loads(ALL.read_text(encoding='utf-8')) == pack
     print(f'{len(pack["items"])} lines, ' + ('every one as its source has it' if same else 'NOT the same as the sources: run with --write and look at the change'))
     return 0 if same else 1
 
