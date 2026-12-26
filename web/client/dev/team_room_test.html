@@ -97,7 +97,9 @@ try {
   check('*** not set up: no wake button ***', !button(e.h, TEAM_WORDS.wake) && !e.h.querySelector('[data-tr-wake-note]'));
   check('room for a spoken post', e.h.querySelector('textarea').maxLength === 2000);
   const way = [...e.h.querySelectorAll('a')].find((x) => x.textContent === TEAM_WORDS.office);
-  check('the way to the AI office', way?.getAttribute('href') === '/modules?m=ai_office' && way.getBoundingClientRect().height >= 43);
+  check('the way to the AI office', way?.getAttribute('href') === '/modules?m=ai_office'
+    && await until(() => way.getBoundingClientRect().height >= 43),   // chat.css loads beside the room: a fast computer gets here first
+    `${way?.getAttribute('href')} ${way?.getBoundingClientRect().height} high, ${way && getComputedStyle(way).display}`);
   s4.bell = true; s4.posts.push(post(9, 'Pip', 'x')); await e.v.send('plain');
   button(e.h, TEAM_WORDS.who).click(); button(e.h, TEAM_WORDS.makeKey('Relay')).click();
   check('*** a key for Relay, shown, and named as shown once ***', await until(() => e.h.querySelector('input[readonly]')?.value === 'nt_shown-once' && !button(e.h, TEAM_WORDS.makeKey('Relay'))));

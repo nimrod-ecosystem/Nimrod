@@ -249,6 +249,8 @@ try {
   await until(() => !$('#examples').hidden, 8000);
   $('#ex-cards [data-example="basic"] [data-ex-make]')?.click();
   check('(setup) Plain Nimrod is made this account’s Home, and the edit bar is live', await until(() => editIdle() && !eb('add').disabled, 30000));
+  // On the screen, not only un-hidden: on GitHub's machines the tray was measured before it was laid out, 0 by 0.
+  const trayUp = () => !tray().hidden && R(tray()).height > 0;
   const sheetOK = (name) => {
     const t = tray(); const r = R(t); const s = css(t);
     const close = t.querySelector('button');
@@ -268,17 +270,17 @@ try {
     check(`${name}: the sheet keeps 16px inside its edges`, parseFloat(s.paddingLeft) >= 16 && parseFloat(s.paddingRight) >= 16, `${s.paddingLeft}/${s.paddingRight}`);
   };
   eb('add').click();
-  check('(setup) Add opens its tray', await until(() => !tray().hidden && /Add to your Home/.test(tray().textContent)));
+  check('(setup) Add opens its tray', await until(() => trayUp() && /Add to your Home/.test(tray().textContent)));
   sheetOK('Add');
   tray().querySelector('[data-edit="closetray"]').click();
   check('...Close puts the sheet away', await until(() => tray().hidden));
   eb('scene').click();
-  check('(setup) Scene opens its tray', await until(() => !tray().hidden && /The scene/.test(tray().textContent)));
+  check('(setup) Scene opens its tray', await until(() => trayUp() && /The scene/.test(tray().textContent)));
   sheetOK('Scene');
   tray().querySelector('[data-edit="closetray"]').click();
   await until(() => tray().hidden);
   eb('change').click();
-  check('(setup) Change opens its tray', await until(() => !tray().hidden && !!tray().querySelector('[data-edit-change]')));
+  check('(setup) Change opens its tray', await until(() => trayUp() && !!tray().querySelector('[data-edit-change]')));
   sheetOK('Change');
   tray().querySelector('[data-edit="closetray"]').click();
   await until(() => tray().hidden);
@@ -328,7 +330,7 @@ try {
   const mSmall = smallTargets(menuPanel()), mOut = sticksOut(menuPanel());
   check('[320] the menu: every row 44px, nothing sticking out', mSmall.length === 0 && mOut.length === 0, [...mSmall, ...mOut].join(' ; '));
   eb('add').click();
-  check('(setup) Add opens', await until(() => !tray().hidden && /Add to your Home/.test(tray().textContent)));
+  check('(setup) Add opens', await until(() => trayUp() && /Add to your Home/.test(tray().textContent)));
   sheetOK('[320] Add');
   check('[320] with the sheet open: still no sideways page scroll', doc.documentElement.scrollWidth <= vw() + 0.5);
 
