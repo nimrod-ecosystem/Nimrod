@@ -380,6 +380,7 @@ import './modules/lamplighter.js';     // registers 'lamplighter' (the game jam,
 import './modules/music_box.js';       // registers 'music_box' (round two of the jam, 2026-12-25: Peg Music Box)
 import './modules/switchboard.js';     // registers 'switchboard' (game jam: Switchboard)
 import './modules/escape_room.js';     // registers 'escape_room' (row 2.786: Escape room)
+import './modules/brick_adventure.js'; // registers 'brick_adventure' (row 2.803: Brick Adventure)
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';            // registers 'quilt' (game jam: Patchwork Quilt)

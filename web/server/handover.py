@@ -25,7 +25,7 @@ LEFT_OUT = frozenset({
     "good_jar", "personal", "presslog", "archive", "voice_model", "voice_review", "camera", "home_controls",            # a person's own, the home
 })
 CARRIES = frozenset({
-    "adventure", "algebra", "ask_ball", "bank", "beanstalk", "board", "brain_games", "brickbreaker", "brickbuilder", "brickdrop", "brickmosaic",
+    "adventure", "algebra", "ask_ball", "bank", "beanstalk", "board", "brain_games", "brick_adventure", "brickbreaker", "brickbuilder", "brickdrop", "brickmosaic",
     "bricks", "calculator", "card_box", "card_sort", "clock", "comet", "comet_ambient", "crossword", "didyouknow", "dressup", "electronics",
     "escape_room", "fill_plate", "game_jam", "hello_window", "how_big", "indoor_weather", "karaoke", "kitchen_measures", "lamplighter", "lighthouse",
     "livecams", "music", "music_box", "name_that", "night_sky", "overlays", "paint_pots", "photos", "play_objects", "pond", "postcard_train",
