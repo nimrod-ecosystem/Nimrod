@@ -44,6 +44,7 @@ ONE_HOME = {
     r'\.(?:webkit)?[Rr]equestFullscreen\b': ('fullscreen.js', 'entering full screen'),
     r'\.(?:webkit)?[Ee]xitFullscreen\b': ('fullscreen.js', 'leaving full screen'),
     r'[/\'"`]meanings/': ('word_meaning.js', 'reading what a word means'),
+    r'[/\'"`]plain_meanings/': ('word_meaning.js', 'reading our own plain meanings of the common words'),
     r'[/\'"`]meanings_wiktionary/': ('word_meaning.js', 'reading what a word means from Wiktionary (share-alike: shown as a card, copied nowhere)'),
 }
 
