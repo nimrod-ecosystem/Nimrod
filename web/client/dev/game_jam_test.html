@@ -140,15 +140,18 @@ try {
   check('...with what they made, and a button to open it', J(y.went) === '["/modules.html?m=indoor_weather&from=game_jam"]');
   y.$('[data-maker-act="back"]').click();
   check('...and back to the list', !y.$('.mk') && y.$('[data-game]').offsetHeight > 0);
-  y.press('select');
-  check('*** one switch: Meet the makers is the first stop, and the names on the cards are none ***', y.$('.is-scan')?.textContent === 'Meet the makers' && y.$$('[data-game] [data-maker]').every((b) => b.hasAttribute('data-walk-skip')), y.$('.is-scan')?.textContent);
-  y.press('select');
-  const firstUp = y.inst.impl.__probe().meeting;
-  check('...and it opens the first of them', firstUp === makersIn()[0], firstUp);
-  y.$('[data-maker-act="next"]').click();
-  check('...then the next', y.inst.impl.__probe().meeting === makersIn()[1]);
-  check('read aloud: the name, the quote and what they made', makerWords('Tally').startsWith('Tally. ') && madeBy('Tally').every((g) => makerWords('Tally').includes(g.title)));
   y.inst.destroy();
+  // A panel nobody has touched: a tap moves the light to where the tap was.
+  const z = await open(spare(), { games: JAM_GAMES });
+  z.press('select');
+  check('*** one switch: Meet the makers is the first stop, and the names on the cards are none ***', z.$('.is-scan')?.textContent === 'Meet the makers' && z.$$('[data-game] [data-maker]').every((b) => b.hasAttribute('data-walk-skip')), z.$('.is-scan')?.textContent);
+  z.press('select');
+  const firstUp = z.inst.impl.__probe().meeting;
+  check('...and it opens the first of them', firstUp === makersIn()[0], firstUp);
+  z.$('[data-maker-act="next"]').click();
+  check('...then the next', z.inst.impl.__probe().meeting === makersIn()[1]);
+  check('read aloud: the name, the quote and what they made', makerWords('Tally').startsWith('Tally. ') && madeBy('Tally').every((g) => makerWords('Tally').includes(g.title)));
+  z.inst.destroy();
   check('*** the jam’s own are known by name and maker; another module is not one of them ***', JAM_GAMES.every((g) => inJam(g.type) && jamWords(g.type).includes(g.by)) && !inJam('clock') && jamWords('clock') === '');
 
   const b = await open(spare(), { personId: null });
