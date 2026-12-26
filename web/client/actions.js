@@ -46,6 +46,7 @@ export const ROLE_CYCLE_TOPIC  = 'system/role-cycle';
 export const PLAY_PAUSE_TOPIC = 'shell/play-pause';
 export const PROMOTE_TOPIC = 'shell/promote';
 export const DEMOTE_TOPIC = 'shell/demote';
+export const FULL_SCREEN_TOPIC = 'shell/full-screen';   // { on }: row 2.806, kiosk.js answers
 // edit_mode.js EDIT_PANEL_TOPIC, the same string (written out so this file imports nothing).
 export const EDIT_PANEL_TOPIC = 'shell/edit-panel';
 // *** THE BAR BY SWITCH (2026-10-02; transport_bar.js `createBarScan`). *** Pressed, the transport bar takes
@@ -182,6 +183,9 @@ export const SYSTEM_ACTIONS = [
   { id: 'shell/play-pause', label: 'Pause or play the panel you picked', topic: PLAY_PAUSE_TOPIC, group: 'System' },
   { id: 'shell/promote', label: 'Make the panel you picked bigger (it fills its dashboard, then the screen)', topic: PROMOTE_TOPIC, group: 'System' },
   { id: 'shell/demote', label: 'Make it smaller again (one level)', topic: DEMOTE_TOPIC, group: 'System' },
+  // Row 2.806: "enter full screen" and "exit full screen". On and off, so said twice it stays; `system/fullscreen` is the toggle.
+  { id: 'shell/full-screen-on', label: 'Full screen on', topic: FULL_SCREEN_TOPIC, payload: { on: true }, group: 'System' },
+  { id: 'shell/full-screen-off', label: 'Full screen off', topic: FULL_SCREEN_TOPIC, payload: { on: false }, group: 'System' },
   // 2026-10-02 (edit_mode.js): edit the chosen (focused) panel; pressed again, stop. `shell/edit-panel` with no
   // id means the focused panel and no `on` toggles (arrangement.js answers it).
   { id: 'shell/edit-panel', label: 'Edit the panel you picked', topic: EDIT_PANEL_TOPIC, payload: {}, group: 'System' },
