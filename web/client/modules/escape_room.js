@@ -216,8 +216,9 @@ registerModule(
       plays.active();
       if (was === 'on') return false;
       ringAt = now();
-      if (stepping() && !walk?.current()) lightFirst();
-      return !(full() && was === 'resting');
+      const unseen = stepping() && !walk?.current();
+      if (unseen) lightFirst();
+      return unseen || !(full() && was === 'resting');   // never press what was only lit this moment
     }
     function turn(id, d) {
       if (go.solved) { if (now() - openedAt >= OPEN_HOLD_MS) nextGo(); return; }
@@ -269,7 +270,7 @@ registerModule(
       walk?.destroy(); walk = null;
     }
     /** The ring's button may have gone with the view it was in: light the first one here. */
-    function relight() { if (three && walk && phase === 'on' && stepping() && !three.over() && !walk.current()) { lightFirst(); ringAt = now(); } }
+    function relight() { if (three && walk && phase === 'on' && stepping() && !three.over() && !walk.stops().includes(walk.current())) { lightFirst(); ringAt = now(); } }
     function sound(ev) {
       if (!ev || !cfg.sounds) return;
       tones.setActive(true);
