@@ -141,6 +141,18 @@ try {
   p.press('choose');
   check('Done goes back to the card', !p.el.querySelector('[data-hs-q]') && /Choose/.test(p.el.textContent) && !!p.el.querySelector('.dyk-text'));
 
+  {
+    // Seen in the first pictures of it (2026-12-26): four cards squashed to fit, each one's words over the next.
+    const box = document.createElement('div'); box.className = 'hs-body'; box.style.cssText = 'height:120px;width:300px';
+    const words = 'A long line about something else that was happening then. '.repeat(4);
+    box.innerHTML = notesHtml(ITEMS[0], [1, 2, 3, 4].map((k) => ({ item: fact(`w${k}`, 'music', { text: words, when: { from: '0065' } }) })), []);
+    document.body.append(box);
+    const cards = [...box.querySelectorAll('.hs-also')];
+    check('the cards beside it keep their height in a short panel, and scroll', cards.length === 4 && cards.every((c) => c.scrollHeight <= c.clientHeight + 1) && box.scrollHeight > box.clientHeight,
+      J(cards.map((c) => [c.scrollHeight, c.clientHeight])));
+    box.remove();
+  }
+
   section('one switch');
   hub.open('stoic');
   for (const ty of [HISTORY_TYPE, HISTORY_MAP_TYPE, HISTORY_NOTES_TYPE]) check(`${ty}: next, press, and back`, ['select', 'next', 'prev'].every((v) => verbsFor(ty).includes(v)));

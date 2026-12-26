@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- LOOKS AT the ready-made "Through history" dashboard on a real screen (row 2.714), for a picture. Not a test.
+     ?theme=default|dusk|...   the size is the browser window's -->
+<html><head><meta charset="utf-8"><title>history look</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../modules.css"><link rel="stylesheet" href="../settings.css"><link rel="stylesheet" href="../kiosk.css">
+<style>html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/1.5 var(--font);overflow:hidden}#stage{position:fixed;inset:0;display:flex;overflow:hidden}#stage>*{flex:1;min-width:0}</style></head><body><div id="stage"></div>
+<script type="module">
+import { prebuiltRecord, layoutFor, recordSettings } from '../dashboards.js';
+import { createDraft } from '../home_dashboard.js';
+import { mountEmbeddedScreen } from '../home_embed.js';
+const theme = new URLSearchParams(location.search).get('theme') || 'default';
+const rec = prebuiltRecord('history'), refs = Object.fromEntries(rec.modules.map((m) => [m.ref, `look-${m.ref}`]));
+const draft = createDraft();
+draft.seed('settings', { ...recordSettings(rec, refs), theme });
+for (const m of rec.modules) if (m.state) draft.seed(refs[m.ref], m.state);
+window.look = await mountEmbeddedScreen({ stage: document.getElementById('stage'), layout: layoutFor(rec, refs), wrapState: (h, k) => draft.wrap(h, k),
+  record: { id: 'look-history', name: rec.name, person_id: null, modules: rec.modules.map((m, i) => ({ id: refs[m.ref], type: m.type, position: i })) } });
+document.title = 'history look: up';
+</script></body></html>

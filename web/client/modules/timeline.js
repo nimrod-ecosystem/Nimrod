@@ -353,7 +353,9 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     const v = view();
     const marks = layout(entries, scale, v);
     const lanes = Math.max(1, ...marks.map((m) => m.lane + 1));
-    const rule = ticks(scale, v, nowYear()).map((t) => `<span class="tl-tick" style="left:${pct(t.x)}">${esc(t.label)}</span>`).join('');
+    // Centred on its year, except within a tenth of an end, where half a label would hang off a phone-sized panel. (It was the first
+    // and last label wherever they stood, which pushed "400 BC" onto "200 BC".)
+    const rule = ticks(scale, v, nowYear()).map((t) => `<span class="tl-tick"${t.x < 0.1 ? ' data-end="a"' : t.x > 0.9 ? ' data-end="b"' : ''} style="left:${pct(t.x)}">${esc(t.label)}</span>`).join('');
     const dots = marks.map((m) => {
       const e = entries[m.i];
       const cls = `tl-mark tl-${m.shape}${m.fuzzy ? ' tl-fuzzy' : ''}${m.i === i ? ' tl-sel' : ''}`;
