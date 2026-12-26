@@ -125,7 +125,7 @@ OWN_COPY = {
     'a color picker of its own': (r'type="color"', ('color_picker.js',), ''),
     'a yes or no box from the browser': (r'\b(?:window|globalThis)\.(?:confirm|alert|prompt)\(', ('ask_in_place.js',), ''),
     'a shuffle of its own': (r'\b(?:const|function)\s+shuffled?\b', ('rng.js',), ''),
-    'an esc() of its own': (r'\b(?:const|function)\s+(?:esc|escapeHtml|escHtml|escapeHTML)\b', ('quiz_flow.js',), ''),
+    'an esc() of its own': (r'\b(?:const|function)\s+(?:esc|escapeHtml|escHtml|escapeHTML)\b', ('esc.js', 'quiz_flow.js'), ''),
     'speaking without the output bus': (r'\bspeechSynthesis\b|\bSpeechSynthesisUtterance\b', ('voice.js',), ''),
     'a sound maker of its own': (r'\bcreateOscillator\(', ('game_tones.js',), ''),
     'opening the microphone or camera itself': (r'\bgetUserMedia\(', ('mic_owner.js', 'camera_owner.js'), ''),

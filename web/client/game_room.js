@@ -24,7 +24,7 @@ import { authHeaders, httpError } from './auth.js';
 
 // Mirrored from game_rooms.py, and deliberately duplicated: a boundary that widens because another file grew an entry
 // is not a boundary.
-export const GAME_KINDS = Object.freeze(['room', 'join', 'admit', 'turn', 'answer', 'leave', 'ping']);
+export const GAME_KINDS = Object.freeze(['room', 'join', 'admit', 'turn', 'answer', 'leave', 'ping', 'show', 'press']);
 export const MAX_GAME_BYTES = 4096;
 export const MAX_SEATS = 4;
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -77,11 +77,11 @@ export function normalizeCode(s) {
 /** 'KX49PM' -> 'KX4 9PM': how a code is shown and read out. */
 export const codeWords = (code) => (String(code || '').length === CODE_LEN ? `${code.slice(0, 3)} ${code.slice(3)}` : String(code || ''));
 
-const wsURL = (base, ticket) => {
+const wsURL = (base, path) => {
   const origin = base || (typeof location !== 'undefined' ? `${location.protocol}//${location.host}` : '');
   const scheme = origin.startsWith('https') ? 'wss' : 'ws';
   const host = origin.replace(/^https?:\/\//, '');
-  return `${scheme}://${host}/api/game?t=${encodeURIComponent(ticket)}`;
+  return `${scheme}://${host}/api/game${path}`;
 };
 
 /** Is this a message this screen may send? (The server checks every field again; this catches a muddled caller.) */
@@ -95,6 +95,7 @@ export function sendable(msg) {
 
 export function connectGameRoom({
   user = null,
+  guest = false,                 // no sign-in: the guests' own door, no ticket (game_rooms.py, "A guest's phone")
   base = '',
   fetchImpl = (typeof fetch !== 'undefined' ? fetch.bind(globalThis) : null),
   SocketImpl = (typeof WebSocket !== 'undefined' ? WebSocket : null),
@@ -128,11 +129,11 @@ export function connectGameRoom({
   async function open() {
     if (closed) return;
     setState('connecting');
-    let ticket;
-    try { ticket = await ticketFor(); authFailed = false; }
+    let path;
+    try { path = guest ? '/guest' : `?t=${encodeURIComponent(await ticketFor())}`; authFailed = false; }
     catch (err) { authFailed = err?.status === 401 || err?.status === 403; setState('offline'); retry(); return; }
     if (closed) return;
-    try { sock = new SocketImpl(wsURL(base, ticket)); }
+    try { sock = new SocketImpl(wsURL(base, path)); }
     catch { setState('offline'); retry(); return; }
     const mine = sock;
     sock.onopen = () => { if (sock !== mine) return; attempt = 0; setState('connected'); };
@@ -175,12 +176,14 @@ export function connectGameRoom({
  *   onChange called whenever anything shown changes
  *   onTurn({ seat, serial, round, category })            a turn for one of THIS screen's seats
  *   onAnswer({ seat, serial, category, right, points, skipped?, why? })   the host: a result from another screen
+ *   onShow([{ seat, serial, line, buttons: [{ id, label }] }])   a phone as a controller: what it offers now (phone_pads.js)
+ *   onPress({ seat, serial, id })                        the host: one of those buttons was pressed
  *   onEnd(why)                                           the room is over for this screen (END_WORDS)
  * Phases: 'idle' -> 'opening' | 'joining' -> ('asking') -> 'in' -> 'ended'.
  */
 export function createRoomClient({
   link,
-  onChange = () => {}, onTurn = () => {}, onAnswer = () => {}, onEnd = () => {},
+  onChange = () => {}, onTurn = () => {}, onAnswer = () => {}, onEnd = () => {}, onShow = () => {}, onPress = () => {},
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
   askBackstopMs = ASK_BACKSTOP_MS,
@@ -198,6 +201,7 @@ export function createRoomClient({
   let state = { phase: 'lobby', round: 0, rounds: 0, category: null, turn: null, totals: {} };
   let waiting = [];           // the host's: [{ id, names, how, from }]
   let admit = 'ask';
+  let guests = true;          // the host's: may phones with no account ask; null where the site takes none
   let call = false;
   let hostAway = false;
   let ended = '';
@@ -258,11 +262,13 @@ export function createRoomClient({
         return;
       case 'room':
         if (phase !== 'in' || m.code !== code) return;
-        seats = Array.isArray(m.seats) ? m.seats.map((s) => ({ id: String(s.id), name: String(s.name || ''), device: String(s.device), away: !!s.away })) : [];
+        seats = Array.isArray(m.seats) ? m.seats.map((s) => ({ id: String(s.id), name: String(s.name || ''), device: String(s.device), away: !!s.away,
+          ...(s.login === undefined ? {} : { mine: s.mine === true, guest: s.guest === true, asked: String(s.asked || ''), login: Number(s.login), from: String(s.from || '') }) })) : [];
         state = m.state && typeof m.state === 'object' ? { ...m.state, totals: { ...(m.state.totals || {}) } } : state;
         waiting = Array.isArray(m.waiting) ? m.waiting : [];
         admit = m.admit === 'connected' ? 'connected' : 'ask';
         call = !!m.call;
+        guests = m.guests === null ? null : m.guests !== false;
         hostAway = !!m.hostAway;
         changed();
         return;
@@ -271,6 +277,12 @@ export function createRoomClient({
         return;
       case 'answer':
         if (phase === 'in' && role === 'host') { try { onAnswer({ ...m }); } catch (err) { console.error('game room: answer', err); } }
+        return;
+      case 'show':
+        if (phase === 'in' && role === 'guest') { try { onShow(Array.isArray(m.shows) ? m.shows : []); } catch (err) { console.error('game room: show', err); } }
+        return;
+      case 'press':
+        if (phase === 'in' && role === 'host') { try { onPress({ seat: m.seat, serial: m.serial, id: m.id }); } catch (err) { console.error('game room: press', err); } }
         return;
       default:
     }
@@ -298,25 +310,28 @@ export function createRoomClient({
   }
 
   return {
-    /** Host: open a room. `seats`: this screen's players' names; `person`: a call room's person. */
-    open({ game = 'quiz_mix', seats: names = [], admit: a = 'ask', person = null } = {}) {
-      const s = (names.length ? names : ['Player 1']).slice(0, MAX_SEATS).map((name) => ({ name: String(name || '') }));
+    /** Host: open a room. `seats`: this screen's players' names; `person`: a call room's person; `pads`: every seat is a phone's. */
+    open({ game = 'quiz_mix', seats: names = [], admit: a = 'ask', person = null, pads = false } = {}) {
+      const s = (names.length || pads ? names : ['Player 1']).slice(0, MAX_SEATS).map((name) => ({ name: String(name || '') }));
       const o = { game, seats: s, admit: a === 'connected' ? 'connected' : 'ask' };
       if (person) o.person = person;
       return begin('opening', { kind: 'room', open: o });
     },
-    /** Guest: ask to join a room by code. */
-    join(c, names = []) {
+    /** Guest: ask to join a room by code. `pass`: the key from last time in this room, for a phone with no account. */
+    join(c, names = [], pass = '') {
       const nc = normalizeCode(c);
       if (!nc) return false;
       joinSeats = (names.length ? names : ['Player']).slice(0, MAX_SEATS).map((n) => String(n || ''));
-      return begin('joining', { kind: 'join', code: nc, seats: joinSeats.map((name) => ({ name })) });
+      return begin('joining', { kind: 'join', code: nc, seats: joinSeats.map((name) => ({ name })), ...(pass ? { key: pass } : {}) });
     },
     admitOne: (id, yes) => (role === 'host' ? sendNow({ kind: 'admit', id, yes: !!yes }) : false),
     setAdmit: (mode) => (role === 'host' ? sendNow({ kind: 'room', admit: mode === 'connected' ? 'connected' : 'ask' }) : false),
+    setGuests: (on) => (role === 'host' ? sendNow({ kind: 'room', guests: !!on }) : false),
     update: (st) => (role === 'host' && phase === 'in' ? sendNow({ kind: 'room', state: st }) : false),
     turn: (t) => (role === 'host' && phase === 'in' ? sendNow({ kind: 'turn', ...t }) : false),
     answer: (a) => (role === 'guest' && phase === 'in' ? sendNow({ kind: 'answer', ...a }) : false),
+    show: (shows) => (role === 'host' && phase === 'in' ? sendNow({ kind: 'show', shows }) : false),
+    press: (p) => (role === 'guest' && phase === 'in' ? sendNow({ kind: 'press', ...p }) : false),
     remove: (id) => (role === 'host' ? sendNow({ kind: 'leave', id }) : false),
     /** Leave (a guest), stop asking, or end the room for everybody (the host). Ends here at once either way. */
     leave(why = 'stopped') {
@@ -324,9 +339,9 @@ export function createRoomClient({
       try { link.send({ kind: 'leave' }); } catch { /* gone */ }
       end(why);
     },
-    phase: () => phase, role: () => role, code: () => code, you: () => you, waiterId: () => waiterId,
+    phase: () => phase, role: () => role, code: () => code, key: () => key, you: () => you, waiterId: () => waiterId,
     seats: () => seats.map((s) => ({ ...s })), state: () => ({ ...state, totals: { ...(state.totals || {}) } }),
-    waiting: () => waiting.slice(), admit: () => admit, call: () => call, hostAway: () => hostAway, ended: () => ended,
+    waiting: () => waiting.slice(), admit: () => admit, guests: () => guests, call: () => call, hostAway: () => hostAway, ended: () => ended,
     connected: () => link.state() === 'connected',
     destroy() {
       if (phase === 'in' || phase === 'asking' || phase === 'joining' || phase === 'opening') { try { link.send({ kind: 'leave' }); } catch { /* gone */ } }

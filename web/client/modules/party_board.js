@@ -13,6 +13,9 @@
 // NOTHING IS TIMED, so nobody is hurried and a game left alone waits. It is kept after every turn: opening the panel again offers
 // to go on. `back`, or "Leave this challenge", ends a challenge with the turn, so one that cannot be played strands nobody.
 //
+// PHONES AS CONTROLLERS (row 2.785, phone_pads.js). "Play with phones" is a screen with a square to scan. A phone shows the buttons the
+// board shows, for the player whose turn it is; whoever has no phone plays on the TV, which keeps every button.
+//
 // DEFAULTS, argued (each a setting): 5 rounds, since ten with four people is 120 questions. Three questions, one for each star.
 
 import { registerModule, mountModule, extendCtx } from '../module.js';
@@ -33,6 +36,7 @@ import { SCORE_TOPIC } from '../score_source.js';
 import { esc } from '../quiz_flow.js';
 import { memoryState } from '../memory_state.js';
 import { createRollListener } from '../spoken_roll.js';
+import { createPhonePads, buttonsIn, challengeOffer, isPhonePlayer } from '../phone_pads.js';
 import { GAME as QUIZ, USE_KEYS } from './quiz_mix.js';
 import './switchboard.js';     // the mini games (mini_games.js): a page with this game has them
 import './beanstalk.js';
@@ -47,7 +51,7 @@ import {
 
 export const GAME = 'party_board';
 export const STEP_MS = 380;            // one space: slow enough to count along
-export const DEFAULTS = Object.freeze({ players: '', board: 'loop', end: 'rounds', rounds: LENGTH.rounds, goal: LENGTH.goal, questions: 3, speak: true, sounds: true, realDice: false });
+export const DEFAULTS = Object.freeze({ players: '', board: 'loop', end: 'rounds', rounds: LENGTH.rounds, goal: LENGTH.goal, questions: 3, speak: true, sounds: true, realDice: false, alsoHere: false });
 const LOOP_NAME = 'The loop';
 /** Which of Quiz mix's games each kind of challenge draws on. */
 export const KIND_SOURCES = Object.freeze({
@@ -71,6 +75,8 @@ const SETTINGS = [
     options: [1, 2, 3].map((v) => ({ value: v, label: String(v) })), note: 'Each right answer is a star, or more on a space worth 4 or 5.' },
   { key: 'realDice', label: 'The die', default: false, level: 'standard', onLabel: 'We roll a real one', offLabel: 'On the screen',
     note: 'Roll a real die, and say it: “I rolled a 6”, “Betty rolled a 3”. Or press the number. Hearing it needs “Spoken commands”, under Voice.' },
+  { key: 'alsoHere', label: 'With phones, this screen has a player too', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'Only the phones play',
+    note: 'For when nobody is chosen in Players. Choose people there and they always play, on this screen or on their phone.' },
   { key: 'speak', label: 'Say whose turn it is and what happened', default: true, level: 'standard', onLabel: 'Said aloud', offLabel: 'Only shown' },
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
 ];
@@ -120,8 +126,9 @@ const CSS = `
 .pb-nums{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;max-width:15rem}
 .pb-nums .pb-btn{min-width:0;padding:0;flex:0 0 30%;font-size:clamp(16px,4cqmin,28px)}
 .pb-hear{margin:0;font-size:clamp(12px,calc(var(--w)*.03),20px);line-height:1.25}
-.pb-who{display:grid;gap:.5rem;width:min(100%,24rem)}
+.pb-who{display:grid;gap:.5rem;width:fit-content;min-width:min(100%,24rem);max-width:100%}
 .pb-who[data-many]{grid-template-columns:1fr 1fr;width:min(100%,40rem)}
+.pb-setup .qm-lobby{justify-content:center;align-items:center;font-size:clamp(14px,3cqmin,24px)}
 .pb-row{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center}
 .pb-game{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;padding:4px}
 .pb-board{--w:min(100cqw - 8px, 100cqh - 5.5rem);width:var(--w);height:var(--w);flex:none;display:grid;gap:3px;
@@ -232,7 +239,28 @@ registerModule(
     const offs = [];
     const plays = createPlayWatch(bus, ctx);
 
-    const players = () => { try { return resolvePlayers(cfg.players, { personId: ctx.personId || null, host: ctx.screenPlayers || null, max: PLAYERS_MAX }); } catch { return [{ id: 'player', name: '', index: 0 }]; } };
+    const own = () => { try { return resolvePlayers(cfg.players, { personId: ctx.personId || null, host: ctx.screenPlayers || null, max: PLAYERS_MAX }); } catch { return [{ id: 'player', name: '', index: 0 }]; } };
+    // ---- phones (phone_pads.js) ----
+    /** What players chose: the ones from phones, kept only inside a game that is not finished, or everybody else. */
+    const ofPhones = (o, phones) => Object.fromEntries(Object.entries(o).filter(([id]) => isPhonePlayer(id) === phones));
+    const picksOf = (phones) => ofPhones(picks, phones);
+    let phoneScreen = false, phoneAsk = false;      // phoneAsk: opened during a game because somebody was asking, so it closes once they are answered
+    const screenName = () => { try { return ctx.screenPlayers?.self?.()?.name || 'This screen'; } catch { return 'This screen'; } };
+    /** Nobody chosen: the one player is whoever is at the screen. With phones it is usually only the TV. */
+    const ownWithPhones = () => { const p = own(); return p.length > 1 || p[0]?.name ? p : cfg.alsoHere ? [{ ...p[0], name: screenName() }] : []; };
+    const pads = createPhonePads(ctx, { game: GAME, onChange: () => render(),
+      now: () => ({ players: g ? g.players : ownWithPhones(), playing: !!g, over: g?.phase === 'over', turn: g && g.phase !== 'over' ? playerNow(g).id : null, inner: !!inner, round: g?.round, rounds: g?.rounds,
+        stars: (id) => g.players.find((p) => p.id === id)?.stars || 0, max: PLAYERS_MAX, make: (name) => resolvePlayers([{ kind: 'guest', name }])[0],
+        line: g ? line() : 'You are in. The game starts when somebody presses Start on the TV.' }),
+      offer: (id) => {
+        if (!g) return { buttons: [{ id: 'pick', label: `You get: ${PLAY_WORDS[playOf(picks[id])]}`, press: () => act('pick', id) }] };
+        if (g.phase === 'over' || playerNow(g).id !== id) return null;
+        if (inner) return challengeOffer(innerType === QUIZ ? inner.impl?.__engine : null, toInner, (v) => !!verbTarget(innerType, v));
+        return { key: `${g.round}.${g.turn}.${g.phase}`, buttons: buttonsIn(midNow(), (a, arg) => { phoneScreen = false; act(a, arg); }) };      // a press goes on with the game, so the TV shows it
+      } });
+    /** The middle of the board, and while the TV shows the phones screen instead, what would be there: nobody's phone goes blank for it. */
+    const midNow = () => { if (!phoneScreen) return root?.querySelector('.pb-mid'); const d = document.createElement('div'); d.innerHTML = goHtml(); return d; };
+    const players = () => pads.players() || own();
     const save = (patch) => { try { state?.set?.(patch); } catch (err) { console.error(`${GAME}: save`, err); } };
     const keep = () => { kept = g && g.phase !== 'over' ? gameFrom(g) : null; save({ game: kept }); };
     /** Whether this person steps through choices with a switch: the menu's "How you choose things". Read each time: it can change. */
@@ -320,6 +348,7 @@ registerModule(
     // ---- the challenge: another game, for one round -----------------------------------------------------------
     function play() {
       if (begin(g) !== 'playing') return;
+      phoneScreen = false;
       const p = playerNow(g), seat = seatOf(p, ctx.personId || null), mini = gameOf(g.challenge), quiz = mini.type === QUIZ;
       render();
       const box = root.querySelector('[data-inner]');
@@ -327,11 +356,12 @@ registerModule(
       // The last report wins nothing: the first one counts, and the box closes after the game that called has returned.
       const done = (result) => { if (told || dead) return; told = true; setT(() => { if (!dead) closeWith(result); }, 0); };
       try {
-        inner = mountModule(mini.type, extendCtx(ctx, { ...(quiz ? {} : ownRecords(seat)), mount: box, bus: innerBus(bus), instanceId: `${ctx.instanceId || GAME}:round`, events: null, screenPlayers: null, hidePolicy: null,
+        inner = mountModule(mini.type, extendCtx(ctx, { ...(quiz && !isPhonePlayer(p) ? {} : ownRecords(seat)), mount: box, bus: innerBus(bus), instanceId: `${ctx.instanceId || GAME}:round`, events: null, screenPlayers: null, hidePolicy: null,
           state: memoryState(quiz ? challengeSettings({ kind: g.challenge.kind, seat, questions: cfg.questions, speak: cfg.speak, sayChoice: steps() }) : { ...mini.settings, sounds: cfg.sounds }, { tellNow: true }),
           round: { level: null, player: seat, limitMs: ROUND_MS, done } }));
         innerType = mini.type;
         inner.init();
+        pads.tell();
       } catch (err) {
         console.error(`${GAME}: challenge`, err);
         closeWith({ stars: 0, ended: 'left' });
@@ -392,15 +422,20 @@ registerModule(
       if (dead) return;
       if (a === 'start') start(newGame({ players: players(), picks, end: cfg.end, rounds: cfg.rounds, goal: cfg.goal, road: boardFor(cfg.board, buildRow())?.road, board: cfg.board }));
       else if (a === 'goon' && kept) start(gameFrom(kept));
-      else if (a === 'pick') { picks = { ...picks, [arg]: PLAYS[(PLAYS.indexOf(playOf(picks[arg])) + 1) % PLAYS.length] }; save({ picks }); render(); }
+      else if (a === 'pick') { picks = { ...picks, [arg]: PLAYS[(PLAYS.indexOf(playOf(picks[arg])) + 1) % PLAYS.length] }; if (!isPhonePlayer(arg)) save({ picks: picksOf(false) }); render(); }
       else if (a === 'look') { looking = arg; render(); }
-      else if (a === 'be') { looks = { ...looks, [looking]: arg === 'own' ? '' : arg }; looking = null; save({ looks }); render(); }
+      else if (a === 'be') { const who = looking; looks = { ...looks, [looking]: arg === 'own' ? '' : arg }; looking = null; if (!isPhonePlayer(who)) save({ looks: ofPhones(looks, false) }); render(); }
       else if (a === 'looked') { looking = null; render(); }
       else if (a === 'end') { cfg.end = ENDS[(ENDS.indexOf(cfg.end) + 1) % ENDS.length]; save({ end: cfg.end }); render(); }
       else if (a === 'length') setLength(LENGTH.picks.find((n) => n > lengthNow()) || LENGTH.picks[0]);
       else if (a === 'fewer') setLength(lengthNow() - 1);
       else if (a === 'longer') setLength(lengthNow() + 1);
       else if (a === 'players') { try { bus.publish(SYSTEM_TOPICS.settings, { from: GAME, claim() {} }); } catch { /* no menu here */ } }
+      else if (a === 'phones') { phoneScreen = true; phoneAsk = pads.waiting().length > 0; pads.open(); render(); }
+      else if (a === 'phonesdone' || a === 'phonesoff') { phoneScreen = false; if (a === 'phonesoff') pads.close(); render(); }
+      else if (a === 'letin' || a === 'notnow') pads.admit(arg, a === 'letin');
+      else if (a === 'phoneout') pads.out(arg);
+      else if (a === 'phoneguests') pads.guests();
       else if (a === 'roll') rollNow();
       else if (a === 'rolled') { if (g?.phase === 'roll') rollNow(Number(arg)); }
       else if (a === 'way') { choose(g, Number(arg), { rand }); if (g.phase === 'move') { sound('step'); keep(); render(); move(); } else if (g.phase !== 'fork') { sound('step'); landed(); } }
@@ -417,11 +452,11 @@ registerModule(
 
     // ---- drawing ---------------------------------------------------------------------------------------------------
     function setupHtml() {
-      const ps = players(), many = ps.length > 1;
+      const ps = players(), many = ps.length > 1 || pads.has(ps[0].id);
       return `<div class="pb-setup"><h2>${esc(TITLE)}</h2><p>Roll, move, and play for stars. What would ${many ? 'each player' : 'you'} like?</p>`
-        + `<div class="pb-who"${ps.length > 4 ? ' data-many' : ''}>${ps.map((p) => `<div class="pb-one">${button('look', piece(p), { arg: p.id, name: `Who ${p.name || 'you'} will be` })}${button('pick', `${many ? `${esc(nameOf(p))}: ` : ''}${PLAY_WORDS[playOf(picks[p.id])]}`, { arg: p.id })}</div>`).join('')}</div>`
+        + `<div class="pb-who"${ps.length > 4 ? ' data-many' : ''}>${ps.map((p) => `<div class="pb-one">${button('look', piece(p), { arg: p.id, name: `Who ${p.name || 'you'} will be` })}${button('pick', `${many ? `${esc(nameOf(p))}${pads.has(p.id) ? ' (phone)' : ''}: ` : ''}${PLAY_WORDS[playOf(picks[p.id])]}`, { arg: p.id })}</div>`).join('')}</div>`
         + `<div class="pb-row">${kept ? button('goon', `Go on: ${roundWords(kept).replace('Round', 'round')}`, { main: true }) : ''}${button('start', kept ? 'New game' : 'Start', { main: !kept })}</div>`
-        + `<div class="pb-row">${button('end', cfg.end === 'stars' ? 'Ends at a number of stars' : 'Ends after some rounds')}${button('board', `Board: ${esc(boardNow().name)}`)}${button('players', 'Players')}</div>`
+        + `<div class="pb-row">${button('end', cfg.end === 'stars' ? 'Ends at a number of stars' : 'Ends after some rounds')}${button('board', `Board: ${esc(boardNow().name)}`)}${button('players', 'Players')}${pads.can() ? button('phones', pads.waiting().length ? 'Phones: somebody is asking' : 'Play with phones') : ''}</div>`
         + `<div class="pb-row">${button('fewer', '−', { name: 'One less' })}${button('length', cfg.end === 'stars' ? `First to ${starWords(lengthNow())}` : `${lengthNow()} ${lengthNow() === 1 ? 'round' : 'rounds'}`)}${button('longer', '+', { name: 'One more' })}</div></div>`;
     }
     // Whose turn it is stands in front, so it is never one of the ones only counted.
@@ -448,42 +483,55 @@ registerModule(
         + LOOKS.filter((l) => !taken.has(l.id)).map((l) => one(l.id, l.name, `<span class="pb-face">${lookFace(l.id)}</span>`, l.id === mine)).join('')
         + `</div><div class="pb-row">${button('looked', 'Back')}</div></div>`;
     }
+    const phonesHtml = () => `<div class="pb-setup"><h2>Play with phones</h2>${pads.screenHtml(button)}</div>`;
     const spaceHtml = (kind, i) => {
       const { row, col } = cellOf(i), here = g.phase !== 'over' && playerNow(g).at === i;
       const worth = kind === 'challenge' ? worthAt(i) : 0, big = worth > STARS_MAX;
       return `<div class="pb-space nb-face" data-space="${kind}" data-c="${COLOURS[kind]}" style="grid-area:${row + 1} / ${col + 1}"${here ? ' data-here' : ''} title="${SPACE_WORDS[kind]}${big ? `, worth ${starWords(worth)}` : ''}">`
         + `<span class="pb-mark">${big ? `${worth}★` : MARKS[kind]}</span><span class="pb-pieces">${piecesHtml(piecesOn(i))}</span></div>`;
     };
-    function gameHtml() {
-      const now = playerNow(g), teams = hasTeams(g.players);
-      const ways = g.phase === 'fork' ? waysNow(g) : [], built = viewNow();
+    const waysHere = () => (g.phase === 'fork' ? waysNow(g) : []);
+    /** What can be pressed in the middle of the board now: a phone shows the same. */
+    function goHtml() {
+      const ways = waysHere();
       const wayWords = (n) => { const s = roadOf(g)[n], w = worthAt(n, roadOf(g)); return s.kind === 'challenge' && w > STARS_MAX ? `worth ${starWords(w)}` : SPACE_WORDS[s.kind].toLowerCase(); };
-      const go = { roll: rolling() ? `${numbersHtml()}${button('roll', 'Roll for me', { main: true })}` : button('roll', 'Roll', { main: true }), ready: button('play', 'Play', { main: true }), after: button('next', 'Next', { main: true }),
+      return { roll: rolling() ? `${numbersHtml()}${button('roll', 'Roll for me', { main: true })}` : button('roll', 'Roll', { main: true }), ready: button('play', 'Play', { main: true }), after: button('next', 'Next', { main: true }),
         fork: `<div class="pb-ways">${ways.map((n, k) => button('way', `${WAYS[k]}: ${wayWords(n)}`, { main: k === 0, arg: String(k) })).join('')}</div>`,
         over: button('setup', 'Play again', { main: true }) }[g.phase] || '';
+    }
+    function gameHtml() {
+      const now = playerNow(g), teams = hasTeams(g.players);
+      const ways = waysHere(), built = viewNow();
+      const go = goHtml();
       const where = g.players.map((p) => `${nameOf(p)}: space ${p.at + 1}, ${SPACE_WORDS[roadOf(g)[p.at].kind]}`).join('. ');
       const rows = g.players.map((p) => `<li${p === now && g.phase !== 'over' ? ' data-now' : ''}>${piece(p)} ${esc(nameOf(p))} <span>${p.stars} ★</span></li>`).join('')
         + (teams ? table(g).map((r) => `<li data-team>${esc(`${r.mark} ${r.name}`.trim())} <span>${r.stars} ★</span></li>`).join('') : '');
       const mid = `<div class="pb-mid"><p class="pb-round">${roundWords(g)}</p><p class="pb-say" role="status" aria-live="polite">${esc(g.phase === 'over' ? `${line()} ${earned}`.trim() : line())}</p>${rolling() ? '' : dieHtml(g.die)}${go}</div>`;
+      const phonesButton = pads.busy() ? button('phones', pads.waiting().length ? 'Somebody is asking to join' : 'Phones') : '';
       const list = `<ul class="pb-table" aria-label="Stars">${rows}</ul>`;
       if (built) {
         const at = (i) => `style="left:${(built.at[i].x * 100).toFixed(2)}%;top:${(built.at[i].y * 100).toFixed(2)}%"`;
         const on = roadOf(g).map((_, i) => piecesOn(i)).map((ps, i) => (ps.length ? `<span class="pb-on" ${at(i)}${ps.includes(now) && g.phase !== 'over' ? ' data-here' : ''}>${piecesHtml(ps)}</span>` : '')).join('');
         return `<div class="pb-game" data-built><div class="pb-map" style="--ar:${(built.w / built.h).toFixed(4)}" role="group" aria-label="The board. ${esc(where)}">${built.svg}${on}`
-          + `${ways.map((n, k) => `<span class="pb-on pb-way" ${at(n)}>${WAYS[k]}</span>`).join('')}</div><div class="pb-side">${mid}${list}</div></div>`;
+          + `${ways.map((n, k) => `<span class="pb-on pb-way" ${at(n)}>${WAYS[k]}</span>`).join('')}</div><div class="pb-side">${mid}${list}${phonesButton}</div></div>`;
       }
       return `<div class="pb-game"${g.players.length > 4 ? ' data-many' : ''}><div class="pb-board nb-bricks" role="group" aria-label="The board. ${esc(where)}">${BOARD.map(spaceHtml).join('')}`
-        + `${mid}</div>${list}</div>`;
+        + `${mid}</div>${list}${phonesButton}</div>`;
     }
     const playHtml = () => `<div class="pb-play"><div class="pb-top"><p>${esc(line())}, for up to ${starWords(starsFor(gameOf(g.challenge).type === QUIZ ? cfg.questions : STARS_MAX, g.challenge?.worth))}</p>${button('leave', 'Leave this challenge')}</div><div class="pb-inner" data-inner></div></div>`;
     function render() {
       if (dead || !root) return;
+      pads.place(); draw(); pads.tell();
+    }
+    function draw() {
+      // Opened in a game because somebody asked: once nobody is asking, the game comes back by itself.
+      if (g && phoneScreen && phoneAsk && !pads.waiting().length) phoneScreen = false;
       hearing();
       if (looking && (g || !players().some((p) => p.id === looking))) looking = null;
-      const at = g ? g.phase : looking ? 'looks' : 'setup';
+      const at = phoneScreen ? 'phones' : g ? g.phase : looking ? 'looks' : 'setup';
       root.toggleAttribute('data-steps', steps());
       if (at === 'playing' && stage === 'playing') return;         // the game being played draws itself
-      const html = !g ? (looking ? looksHtml() : setupHtml()) : at === 'playing' ? playHtml() : gameHtml();
+      const html = phoneScreen ? phonesHtml() : !g ? (looking ? looksHtml() : setupHtml()) : at === 'playing' ? playHtml() : gameHtml();
       if (html === drawn) return;
       const lit = at === stage ? walk?.current() : null, a = lit?.dataset.act, arg = lit?.dataset.arg;
       root.innerHTML = html; drawn = html; root.dataset.stage = at; stage = at;
@@ -493,7 +541,7 @@ registerModule(
     }
 
     return {
-      __probe: () => ({ g, cfg: { ...cfg }, picks: { ...picks }, kept, stage, inner, moving: moveTimer != null, lit: walk?.current()?.dataset.act || null }),
+      __probe: () => ({ g, cfg: { ...cfg }, picks: { ...picks }, kept, stage, inner, moving: moveTimer != null, lit: walk?.current()?.dataset.act || null, pads }),
       __act: act,
       init() {
         const doc = mount.ownerDocument;
@@ -530,8 +578,8 @@ registerModule(
           const n = { ...DEFAULTS };
           for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) n[k] = s[k];
           cfg = n;
-          if (s.picks && typeof s.picks === 'object') picks = { ...s.picks };
-          if (s.looks && typeof s.looks === 'object') looks = { ...s.looks };
+          if (s.picks && typeof s.picks === 'object') picks = { ...picksOf(true), ...s.picks };      // a phone's is not on the row (picksOf), and is not lost to it
+          if (s.looks && typeof s.looks === 'object') looks = { ...ofPhones(looks, true), ...s.looks };
           if (!g) kept = gameFrom(s.game);
         };
         apply(state?.get?.() || {});
@@ -544,6 +592,7 @@ registerModule(
       onShow() { hidden = false; tones?.setActive(true); inner?.onShow(); hearing(); },
       destroy() {
         dead = true;
+        pads.destroy();
         stopMove(); closeInner();
         for (const f of offs.splice(0)) { try { f?.(); } catch { /* gone */ } }
         root?.removeEventListener('click', onClick);

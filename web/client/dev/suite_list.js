@@ -199,6 +199,8 @@ export const SUITES = [
   'kitchen_measures',
   // row 2.774 (2026-12-24): the party board game.
   'party_board',
+  // row 2.785 (2026-12-25): phones as controllers for it.
+  'phone_pads',
   'mini_games',
   // row 2.754 (2026-12-24): Relay Run and the things it earns.
   'relay_run',
