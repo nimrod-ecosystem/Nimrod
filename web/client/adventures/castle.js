@@ -281,7 +281,7 @@ T.........
 8887654444
 4444444444
 4444444321
-0000000000
+4000000000
 0000000000
 0000000000
 0000000000`,
@@ -458,7 +458,7 @@ T.........
             talk('cupboard', 'Listen to the cupboard', '', 'Click, click, click. “Well, look at you,” says Gusset, to a corner.'),
             talk('porch', 'Listen to the porch', '', 'Latch is humming. There is rain, too, loud and close, drumming on something. It never once lands on Latch.'),
           ] },
-        { id: 'armchair', label: 'The old armchair', foe: { hearts: 3, rest: [4, 2], art: 'armchair', artAsleep: 'armchairAsleep' }, on: [6, 1],
+        { id: 'armchair', label: 'The old armchair', foe: { hearts: 3, rest: [1, 1], art: 'armchair', artAsleep: 'armchairAsleep' }, on: [6, 1],
           say: 'A big armchair is blocking the way, with its arms folded. Nobody has sat in it for years, and it wants you to know that it does not mind at all.',
           choices: [
             { id: 'cushion', label: 'Give it the cushion', when: 'has:cushion', take: ['cushion'], sleep: true, say: 'It tries the cushion on the left. It tries it on the right. Its arms come slowly down. Then it shuffles over to the corner to be comfortable, which it had forgotten was the whole idea.' },

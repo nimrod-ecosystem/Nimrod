@@ -293,7 +293,8 @@ registerModule(
       const inner = `<span class="ba-foot"></span><span class="ba-in">${d.html}</span>`;
       const press = can.has(f.id) && !f.asleep;
       const words = f.kind === 'player' ? (g.players.length > 1 ? esc(f.player.name) : '') : f.asleep ? '' : `${esc(f.spot.label.replace(/^The (.)/, (_, c) => c.toUpperCase()))}${f.hearts ? ` ${'♥'.repeat(f.hearts)}` : ''}`;
-      const tag = words && (press || f.kind !== 'art') ? `<span class="ba-tag">${words}</span>` : '';
+      const under = f.kind === 'art' && g.players.some((p) => p.x === f.x && p.z === f.z);      // its name would be written across whoever stands on it
+      const tag = words && !under && (press || f.kind !== 'art') ? `<span class="ba-tag">${words}</span>` : '';
       // The same moves as the buttons beside the board, so they are out of the walk, the tab order and what is read out.
       return press ? `<button type="button" class="ba-fig" data-walk-skip tabindex="-1" aria-hidden="true" data-act="go" data-arg="${esc(f.id)}" style="${style}">${inner}${tag}</button>`
         : `<span class="ba-fig" aria-hidden="true"${f.kind === 'player' ? ` data-player="${esc(f.id)}"` : ''}${now ? ' data-now' : ''} style="${style}">${inner}${tag}</span>`;

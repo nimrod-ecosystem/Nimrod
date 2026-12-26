@@ -38,8 +38,11 @@ export function levelBuild({ map, levels = '', name = 'Board', look = {} }) {
   const m = mapRows(map); const { w, d } = m;
   if (!w) return null;
   let plates = 0; basePlates(w, d, () => { plates += 1; });      // mapParts puts these first
-  const flat = mapParts(m, { floor: look.floor || SAND, wall: look.wall || SLATE });
-  const ground = levelPieces({ ...mapRows(levels), w, d }).map((p) => ({ part: p.part, w: p.w * GRID, l: p.d * GRID, h: p.h,
+  // One level at a time: a wall brick is cut as long as it can be, and one across two levels would hang in the air over the lower.
+  const up = mapRows(levels); const colours = { floor: look.floor || SAND, wall: look.wall || SLATE };
+  const flat = mapParts({ w, d, is: () => '.' }, colours);
+  for (let n = 0; n <= 9; n++) flat.push(...mapParts({ w, d, is: (x, z) => (levelAt(up, x, z) === n ? m.is(x, z) : '.') }, colours).slice(plates));
+  const ground = levelPieces({ ...up, w, d }).map((p) => ({ part: p.part, w: p.w * GRID, l: p.d * GRID, h: p.h,
     x: p.x * GRID, z: p.z * GRID, y: 0, rot: 0, colour: p.part === 'brick' ? look.rise || RISE : look.stair || look.floor || SAND }));
   const parts = [...flat.slice(0, plates), ...ground, ...flat.slice(plates)].map((p, i) => ({ ...p, id: `p${i + 1}` }));
   return normalizeBuild({ id: newId(), name, floor: { w: w * GRID, d: d * GRID }, parts: settleOrder(parts), dowels: { mode: 'practical' } });

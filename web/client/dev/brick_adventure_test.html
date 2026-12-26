@@ -32,6 +32,7 @@ import { createFakeAudioContext } from '../game_tones.js';
 import { settle } from '../brick_builder.js';
 import { dowelPlan, inventory, piecesHeld } from '../brick_joints.js';
 import { STEP_MM } from '../brick_dungeon.js';
+import { mapRows } from '../brick_board.js';
 import { levelBuild, readLevels } from '../brick_levels.js';
 import { ADVENTURES, metIn } from '../brick_adventures.js';
 import { THINGS } from '../brick_adventure_art.js';
@@ -90,11 +91,12 @@ try {
   }
   }
   section('*** the adventure as data ***');
+  if (QUEST) check(`it is ${QUEST} that is being tried`, ADVENTURES.filter((x) => x.id === QUEST).length === 1);
   check('every place can be walked to, every name is known, every miss has words', !R.problemsIn(A).length, J(R.problemsIn(A)));
   check('*** everybody met said yes to being in games: they are in the pool ***', metIn(A).length === 5 && metIn(A).every(poolCharacter), J(metIn(A)));
   check('... and none of them is somebody to fight', Object.values(A.boards).every((b) => b.spots.every((s) => !(s.who && s.foe))));
   // For every adventure there is: data that holds together, boards that can be built, and played by somebody who likes to try what they have not tried.
-  for (const a of ADVENTURES.filter((x) => !QUEST || x === ADVENTURES.at(-1) || x.id === QUEST).slice(QUEST ? -1 : 0)) {
+  for (const a of ADVENTURES.filter((x) => !QUEST || x.id === QUEST)) {
     const bad = R.problemsIn(a), all = Object.entries(a.boards), art = { ...THINGS, ...a.art };
     check(`${a.title}: ${all.length} boards, and nothing wrong in the data`, !bad.length, bad.slice(0, 12).join(' | '));
     if (bad.length) continue;
@@ -102,6 +104,17 @@ try {
       all.flatMap(([, b]) => b.spots.flatMap((s) => [s.art, s.foe?.art, s.foe?.artAsleep])).filter((x) => x && !art[x]).join());
     check('... everybody met is in the pool, and no two people are the same person on one board', metIn(a).every(poolCharacter) && all.every(([, b]) => { const w = b.spots.map((s) => s.who).filter(Boolean); return new Set(w).size === w.length; }), J(metIn(a)));
     check('... no long dash anywhere, and no line is a page', !/[—–]/.test(J(a)) && !/"[^"]{520,}"/.test(J(a)));
+    // Every 40 mm cell of a piece that is off the ground has a piece right under it; and nobody can walk up onto a wall.
+    const air = [];
+    for (const [id, b] of all) {
+      const { build, cells } = R.boardOf(a, id); const m = mapRows(b.map);
+      const over = (p, x, z) => x >= p.x && x < p.x + p.w && z >= p.z && z < p.z + p.l;
+      for (const p of build.parts) if (p.y > 0) for (let x = p.x; x < p.x + p.w; x += 40) for (let z = p.z; z < p.z + p.l; z += 40) {
+        if (!build.parts.some((q) => over(q, x, z) && Math.abs(q.y + q.h - p.y) < 0.01)) air.push(`${id} ${x / 40},${z / 40}`);
+      }
+      for (const c of cells) if ('#PRT'.includes(m.is(c.x, c.z))) air.push(`${id} walk on ${c.x},${c.z}`);
+    }
+    check(`... no piece hangs over a gap, and no wall can be walked on${air.length ? `: ${air.slice(0, 12).join('; ')}` : ''}`, !air.length);
     const loose = all.filter(([id]) => { const { build } = R.boardOf(a, id); return inventory(build, { bed: 180 }).tooBig || J(settle(build.parts)) !== J(build.parts) || dowelPlan(build).bare; }).map(([id]) => id);
     check('... every board can be printed and built', !loose.length, loose.join());
     const seen = new Map(), ends = {}, stuckAt = []; let longest = 0, r = 11; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
@@ -308,7 +321,7 @@ try {
   }
   // For looking at it by hand.
   const show = document.getElementById('show'); applyTheme(show, 'default');
-  if (QUEST) { show.style.cssText = 'position:fixed;right:0;top:0;width:1000px;height:620px;margin:0;z-index:9;background:#F7F4D5'; }
+  if (QUEST) { show.style.cssText = 'position:fixed;right:0;top:0;width:1000px;height:620px;margin:0;z-index:9;background:#F7F4D5'; applyTheme(show, 'default'); }
   const look = QUEST ? ADVENTURES.find((a) => a.id === QUEST) || ADVENTURES.at(-1) : A;
   let s = null;
   window.__act = (a, arg) => s.inst.impl.__act(a, arg);
