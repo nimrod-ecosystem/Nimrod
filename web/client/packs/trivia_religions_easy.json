@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Religions trivia (easy)",
- "description": "50 easy questions about the world's religions, large and small: beliefs, practices, holidays, history; respectful, no claims about which is true. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "100 easy questions about the world's religions, large and small: beliefs, practices, holidays, history; respectful, no claims about which is true. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -354,20 +354,20 @@
    "ai_written": true
   },
   {
-   "question": "How many days after Easter is the Christian Feast of the Ascension celebrated?",
+   "question": "Counting Easter Sunday as the first day, on which day is the Christian Feast of the Ascension traditionally celebrated?",
    "answers": [
-    "Forty days",
-    "Seven days",
-    "Fifty days",
-    "One hundred days"
+    "The 40th day",
+    "The 7th day",
+    "The 50th day",
+    "The 100th day"
    ],
-   "correct": "Forty days",
+   "correct": "The 40th day",
    "difficulty": "easy",
    "category": "Religions",
-   "explain": "The Ascension commemorates Jesus rising into heaven on the 40th day after the Resurrection.",
+   "explain": "The Ascension commemorates Jesus rising into heaven. It traditionally falls on a Thursday, the 40th day of Easter when Easter Sunday is counted as the first.",
    "source": {
-    "url": "https://www.britannica.com/topic/Ascension-Christianity",
-    "title": "Ascension"
+    "url": "https://en.wikipedia.org/wiki/Feast_of_the_Ascension",
+    "title": "Feast of the Ascension"
    },
    "ai_written": true
   },
@@ -400,7 +400,7 @@
    "correct": "A god who created the world",
    "difficulty": "easy",
    "category": "Religions",
-   "explain": "Jainism has no belief in a creator god, though it does teach karma, rebirth and the soul.",
+   "explain": "Jainism has no belief in a creator god, though it does teach karma, rebirth, and the soul.",
    "source": {
     "url": "https://www.britannica.com/summary/Jainism",
     "title": "Jainism summary"
@@ -491,7 +491,7 @@
    "correct": "Theravada",
    "difficulty": "easy",
    "category": "Religions",
-   "explain": "Buddhism spread across Asia and developed into traditions such as Theravada, Mahayana and Vajrayana.",
+   "explain": "Buddhism spread across Asia and developed into traditions such as Theravada, Mahayana, and Vajrayana.",
    "source": {
     "url": "https://www.britannica.com/topic/Buddhism",
     "title": "Buddhism"
@@ -528,7 +528,7 @@
    "correct": "A steel bracelet",
    "difficulty": "easy",
    "category": "Religions",
-   "explain": "The Five Ks are uncut hair, a comb, short trousers, a ceremonial sword and a steel bracelet (kara).",
+   "explain": "The Five Ks are uncut hair, a comb, short trousers, a ceremonial sword, and a steel bracelet (kara).",
    "source": {
     "url": "https://www.britannica.com/summary/Sikhism",
     "title": "Beliefs and practices of Sikhism"
@@ -681,7 +681,7 @@
    "ai_written": true
   },
   {
-   "question": "Which Christian holy day, 50 days after Easter, commemorates the descent of the Holy Spirit on the disciples?",
+   "question": "Which Christian holy day, on the 50th day counting Easter Sunday as the first, commemorates the descent of the Holy Spirit on the disciples?",
    "answers": [
     "Epiphany",
     "Advent",
@@ -693,8 +693,8 @@
    "category": "Religions",
    "explain": "Pentecost, named from the Greek for \"fiftieth,\" commemorates the descent of the Holy Spirit on Jesus' disciples.",
    "source": {
-    "url": "https://www.britannica.com/topic/Pentekostarion",
-    "title": "Pentekostarion"
+    "url": "https://en.wikipedia.org/wiki/Pentecost",
+    "title": "Pentecost"
    },
    "ai_written": true
   },
@@ -914,6 +914,910 @@
    "source": {
     "url": "https://www.britannica.com/summary/Bahai-Faith",
     "title": "Beliefs and practices of the Bahaʾi faith"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How were the famous medieval churches of Lalibela, in the mountains of Ethiopia, made?",
+   "answers": [
+    "Built from sun-dried mud",
+    "Carved out of solid rock",
+    "Woven from bamboo and reeds",
+    "Assembled from cedar logs"
+   ],
+   "correct": "Carved out of solid rock",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "There are eleven of them, and they are credited to King Lalibela, who wanted to create a New Jerusalem. They are still a place of pilgrimage today.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/18",
+    "title": "Rock-Hewn Churches, Lalibela - UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Potala Palace, high above the city of Lhasa, was the winter palace of which religious leader?",
+   "answers": [
+    "The Aga Khan",
+    "The Dalai Lama",
+    "The Grand Mufti",
+    "The Patriarch of Moscow"
+   ],
+   "correct": "The Dalai Lama",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The palace stands on Red Mountain at an altitude of 3,700 meters. The Dalai Lama also had a summer palace nearby, called Norbulingka.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/707",
+    "title": "Historic Ensemble of the Potala Palace, Lhasa - UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do millions of Hindu pilgrims gather to do at the festival called the Kumbh Mela?",
+   "answers": [
+    "Climb a snowy mountain",
+    "Light a giant bonfire",
+    "Bathe in a sacred river",
+    "Fly kites from rooftops"
+   ],
+   "correct": "Bathe in a sacred river",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The name means the festival of the sacred pitcher. UNESCO calls it the largest peaceful gathering of pilgrims on earth.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/kumbh-mela-01258",
+    "title": "Kumbh Mela - UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At what age does a Jewish boy traditionally have his bar mitzvah?",
+   "answers": [
+    "7",
+    "10",
+    "13",
+    "18"
+   ],
+   "correct": "13",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The ceremony for a girl is called a bat mitzvah, and it is held at 12 or 13. The word mitzvah means commandment, and is also used to mean a good deed.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/bar-and-bat-mitzvah-101/",
+    "title": "Bar and Bat Mitzvah 101 - My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "During the Jewish festival of Sukkot, where do many families eat their meals?",
+   "answers": [
+    "On the synagogue steps",
+    "In a boat on a lake",
+    "At a long table in the street",
+    "In a hut with a leafy roof"
+   ],
+   "correct": "In a hut with a leafy roof",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The hut is called a sukkah, and its roof should let the stars be seen at night. It recalls the shelters the Israelites lived in during 40 years in the desert.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/sukkot-101/",
+    "title": "Sukkot 101 - My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the story of Esther is read aloud at the Jewish festival of Purim, what do listeners do whenever the villain Haman is named?",
+   "answers": [
+    "Close their eyes",
+    "Make a loud noise",
+    "Turn to face the wall",
+    "Stand on one leg"
+   ],
+   "correct": "Make a loud noise",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "People stamp, shout, and whirl noisemakers called graggers to drown out his name. Many come to the reading in costume.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/purim-101/",
+    "title": "Purim 101 - My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The shofar, sounded in synagogues at the Jewish New Year, is made from what?",
+   "answers": [
+    "A ram's horn",
+    "A conch shell",
+    "A hollow reed",
+    "A brass pipe"
+   ],
+   "correct": "A ram's horn",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Three kinds of sound are blown on it: a steady blast, a broken note, and a quavering note.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/the-shofar/",
+    "title": "The Shofar - My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Kitchens that keep kosher often have two sets of dishes. Which two kinds of food are they keeping apart?",
+   "answers": [
+    "Fruit and vegetables",
+    "Bread and fish",
+    "Meat and dairy",
+    "Eggs and rice"
+   ],
+   "correct": "Meat and dairy",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The rule grew from a verse in the Torah against cooking a baby goat in its mother's milk. Foods that are neither, such as eggs and fish, are called pareve.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/kosher-food/",
+    "title": "Kosher Food - My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Western Wall, where Jewish people come to pray, is a remnant of what?",
+   "answers": [
+    "A Roman theater",
+    "The Second Temple",
+    "A Crusader castle",
+    "King David's tomb"
+   ],
+   "correct": "The Second Temple",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The Temple was destroyed, but a part remained. Jewish people have long seen the wall as a sign of strength and hope.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/western-wall/",
+    "title": "The Western Wall - My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which preacher began the Salvation Army with his wife Catherine on the streets of East London?",
+   "answers": [
+    "John Wesley",
+    "Charles Spurgeon",
+    "Billy Graham",
+    "William Booth"
+   ],
+   "correct": "William Booth",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The Booths started in 1865, and their movement became known as the Christian Mission. It took the name Salvation Army in 1878, along with uniforms and officers.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.salvationarmy.org.uk/about-us/our-history",
+    "title": "Our history - The Salvation Army"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Vesak, the most sacred day of the year for millions of Buddhists, falls on what kind of night?",
+   "answers": [
+    "A new moon",
+    "A full moon",
+    "A lunar eclipse",
+    "The longest night"
+   ],
+   "correct": "A full moon",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The United Nations marks it on the day of the full moon in May. It honors the Buddha's birth, his enlightenment, and his passing, all said to have happened on this day.",
+   "source": {
+    "url": "https://www.un.org/en/observances/vesak-day",
+    "title": "Vesak Day - United Nations"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do people joyfully throw at one another during the Hindu spring festival of Holi?",
+   "answers": [
+    "Ripe tomatoes",
+    "Handfuls of rice",
+    "Colored powder",
+    "Paper streamers"
+   ],
+   "correct": "Colored powder",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Holi is also known as the Festival of Colors. Large bonfires are lit too, recalling a legend in which good wins over evil.",
+   "source": {
+    "url": "https://www.bbc.co.uk/religion/religions/hinduism/holydays/holi_1.shtml",
+    "title": "BBC - Religions - Hinduism: Holi"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "As the story goes, who came upon the first of the Dead Sea Scrolls in a desert cave in 1947?",
+   "answers": [
+    "A shepherd seeking a stray",
+    "A pilot who had crashed",
+    "A monk out gathering herbs",
+    "A soldier hiding from a storm"
+   ],
+   "correct": "A shepherd seeking a stray",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The young Bedouin threw a stone into the dark and heard pots breaking. Most of the large clay jars inside were empty, but he also found old scrolls, some wrapped in linen.",
+   "source": {
+    "url": "https://www.deadseascrolls.org.il/learn-about-the-scrolls/discovery-and-publication",
+    "title": "Discovery and Publication - The Leon Levy Dead Sea Scrolls Digital Library"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Sistine Chapel in the Vatican takes its name from which pope?",
+   "answers": [
+    "Julius II",
+    "Clement VII",
+    "Sixtus IV",
+    "Gregory XIII"
+   ],
+   "correct": "Sixtus IV",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "He had an older chapel on the spot restored between 1477 and 1480. It was his nephew, Pope Julius II, who later asked Michelangelo to paint the ceiling.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.museivaticani.va/content/museivaticani/en/collezioni/musei/cappella-sistina/storia-cappella-sistina.html",
+    "title": "The Sistine Chapel, History - Vatican Museums"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to Buddhist tradition, where was the Buddha when he reached enlightenment?",
+   "answers": [
+    "Inside a cave",
+    "Aboard a ship",
+    "Under a tree",
+    "On a mountaintop"
+   ],
+   "correct": "Under a tree",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "It is known as the Bodhi Tree. A giant tree said to be its direct descendant still grows beside the Mahabodhi Temple at Bodh Gaya in India.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/1056",
+    "title": "Mahabodhi Temple Complex at Bodh Gaya - UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On Mexico's Day of the Dead, why do families lay a path of flower petals and candles from the cemetery to their home?",
+   "answers": [
+    "To keep evil spirits outside",
+    "To guide the souls of loved ones",
+    "To mark the way for a parade",
+    "To ask the saints for rain"
+   ],
+   "correct": "To guide the souls of loved ones",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The festival celebrates a brief return to Earth by relatives who have died. Their favorite dishes are cooked and set out around the home shrine.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "title": "Indigenous festivity dedicated to the dead - UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What are Quaker meetings for worship best known for?",
+   "answers": [
+    "Long periods of silence",
+    "Dancing in a circle",
+    "Loud organ music",
+    "Clouds of incense"
+   ],
+   "correct": "Long periods of silence",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "In a silent meeting, no one leads the worship. Anyone who feels moved to speak may do so, but sometimes a whole hour passes without a word.",
+   "source": {
+    "url": "https://www.bbc.co.uk/religion/religions/christianity/subdivisions/quakers_1.shtml",
+    "title": "BBC - Religions - Christianity: Quakers"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What are all visitors asked to do before entering the main hall of a Sikh gurdwara?",
+   "answers": [
+    "Ring a bell and bow three times",
+    "Light a candle and say their name",
+    "Wash their face and put on white",
+    "Take off their shoes and cover their head"
+   ],
+   "correct": "Take off their shoes and cover their head",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "People of any faith are welcome in a gurdwara. It traditionally has four doors, a sign that people from every direction may come in.",
+   "source": {
+    "url": "https://www.bbc.co.uk/religion/religions/sikhism/ritesrituals/gurdwara_1.shtml",
+    "title": "BBC - Religions - Sikhism: The Gurdwara"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did Christian families traditionally feast on rich foods such as pancakes on Shrove Tuesday?",
+   "answers": [
+    "To celebrate the wheat harvest",
+    "To use them up before Lent",
+    "To honor the patron saint of cooks",
+    "To welcome the new year"
+   ],
+   "correct": "To use them up before Lent",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Food that would not last through the forty days of fasting had to be eaten. The same custom gave us the French name Mardi Gras, which means fat Tuesday.",
+   "source": {
+    "url": "https://www.bbc.co.uk/religion/religions/christianity/holydays/lent_1.shtml",
+    "title": "BBC - Religions - Christianity: Lent"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which city is holy to Jews, Christians, and Muslims alike, and is home to the Dome of the Rock?",
+   "answers": [
+    "Damascus",
+    "Istanbul",
+    "Jerusalem",
+    "Cairo"
+   ],
+   "correct": "Jerusalem",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The Dome of the Rock was built in the 7th century. The old city around it has 220 historic monuments, including the Church of the Holy Sepulchre.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/148",
+    "title": "Old City of Jerusalem and its Walls - UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Kaaba, the building at the center of Islam's holiest mosque, has a name that refers to which shape?",
+   "answers": [
+    "Sphere",
+    "Cube",
+    "Pyramid",
+    "Cylinder"
+   ],
+   "correct": "Cube",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Pilgrims walk around it seven times, moving anticlockwise. It is draped in a cloth called the kiswah, which is replaced every year.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kaaba",
+    "title": "Kaaba - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which soldiers, known for their colorful Renaissance-style uniforms, protect the Pope?",
+   "answers": [
+    "The Swiss Guard",
+    "The Beefeaters",
+    "The Janissaries",
+    "The Cossacks"
+   ],
+   "correct": "The Swiss Guard",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The guard was founded in 1506 under Pope Julius II. It is sometimes called the smallest army in the world.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Swiss_Guard",
+    "title": "Swiss Guard - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does white smoke rising from the Sistine Chapel tell the waiting crowd?",
+   "answers": [
+    "A saint has been named",
+    "The Pope has fallen ill",
+    "Midnight Mass has begun",
+    "A new pope has been chosen"
+   ],
+   "correct": "A new pope has been chosen",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The smoke comes from a temporary chimney on the chapel roof. Black smoke means that the cardinals have voted without reaching a decision.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Conclave",
+    "title": "Conclave - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the job of a muezzin at a mosque?",
+   "answers": [
+    "Teaching children to read",
+    "Giving the call to prayer",
+    "Collecting money for the poor",
+    "Looking after the building"
+   ],
+   "correct": "Giving the call to prayer",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The call was traditionally made from the minaret, the tower of the mosque. The first muezzin was Bilal ibn Rabah, in the time of the Prophet Muhammad.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Muezzin",
+    "title": "Muezzin - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Hindu god Ganesha, loved as the remover of obstacles, has the head of which animal?",
+   "answers": [
+    "A lion",
+    "A monkey",
+    "An elephant",
+    "A bull"
+   ],
+   "correct": "An elephant",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "He is also seen as a bringer of good luck. Hindu texts describe him as the son of the god Shiva and the goddess Parvati.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ganesha",
+    "title": "Ganesha - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do the beads of a rosary help a Catholic to do?",
+   "answers": [
+    "Follow the days of Lent",
+    "Keep count of prayers",
+    "Remember the saints' days",
+    "Choose a Bible reading"
+   ],
+   "correct": "Keep count of prayers",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "With the beads keeping track of the Hail Marys, the mind is free to meditate. The word rosary comes from the Latin for a rose garden or garland of roses.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Rosary",
+    "title": "Rosary, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ashes used in churches on Ash Wednesday are often made by burning what?",
+   "answers": [
+    "Palms from last year's Palm Sunday",
+    "Candles left over from Christmas",
+    "Worn pages from old prayer books",
+    "Straw from the Christmas manger"
+   ],
+   "correct": "Palms from last year's Palm Sunday",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The ashes are a sign of repentance. In ancient times, people dusted themselves with ashes to show sorrow for their sins.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ash_Wednesday",
+    "title": "Ash Wednesday, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What makes a church a cathedral?",
+   "answers": [
+    "It has a tall spire",
+    "It holds a saint's tomb",
+    "It was built by a king",
+    "It is the seat of a bishop"
+   ],
+   "correct": "It is the seat of a bishop",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The word comes from the Latin cathedra, meaning a seat or chair. The bishop's chair stands in the church as a sign of his role as a teacher.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Cathedral",
+    "title": "Cathedral, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How many branches did the golden menorah in the ancient Temple in Jerusalem have?",
+   "answers": [
+    "Five",
+    "Six",
+    "Seven",
+    "Twelve"
+   ],
+   "correct": "Seven",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The Hanukkah menorah is different, with nine candle holders. One of them, called the shamash, is used to light the others.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Menorah",
+    "title": "Menorah, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to the Bible, what was kept inside the Ark of the Covenant?",
+   "answers": [
+    "The crown of King David",
+    "The tablets of the Ten Commandments",
+    "The harp and songs of King David",
+    "The bones of the prophet Moses"
+   ],
+   "correct": "The tablets of the Ten Commandments",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The Ark had gold rings on its sides, so that it could be carried on two wooden poles. It was later placed in the innermost shrine of the Temple in Jerusalem.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ark_of_the_Covenant",
+    "title": "Ark of the Covenant, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do the two small dots in the black and white yin-yang symbol stand for?",
+   "answers": [
+    "Each side holds a trace of the other",
+    "Good will win over evil in the end",
+    "The sun and the moon share one sky",
+    "Every life returns to where it began"
+   ],
+   "correct": "Each side holds a trace of the other",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Yin is the darker element and goes with the night, while yang is the brighter one and goes with the day.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Yin_and_Yang",
+    "title": "Yin and Yang, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to legend, what did Saint Patrick use a shamrock to explain to the Irish?",
+   "answers": [
+    "The Ten Commandments",
+    "The Resurrection",
+    "The Last Supper",
+    "The Holy Trinity"
+   ],
+   "correct": "The Holy Trinity",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The three leaves on one stem stood for the Father, the Son, and the Holy Spirit. Patrick was born in Roman Britain and first came to Ireland at 16, as a kidnapped slave.",
+   "source": {
+    "url": "https://www.history.com/topics/st-patricks-day/history-of-st-patricks-day",
+    "title": "History of St. Patrick's Day, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name Halloween comes from its place on the calendar. It is the evening before which Christian holy day?",
+   "answers": [
+    "All Saints' Day",
+    "Michaelmas",
+    "Candlemas",
+    "Epiphany"
+   ],
+   "correct": "All Saints' Day",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "All Saints' Day on November 1 was also called All-hallows. The night before became All-Hallows Eve, and in time Halloween.",
+   "source": {
+    "url": "https://www.history.com/topics/halloween/history-of-halloween",
+    "title": "Halloween: Origins, Meaning and Traditions, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Saint Nicholas, the bishop behind the story of Santa Claus, served the town of Myra. In which modern country is it?",
+   "answers": [
+    "Finland",
+    "Germany",
+    "Turkey",
+    "Russia"
+   ],
+   "correct": "Turkey",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "One story says he tossed bags of gold through a poor family's window, and they landed in stockings or shoes left by the fire to dry. That led to the custom of hanging up stockings.",
+   "source": {
+    "url": "https://www.stnicholascenter.org/who-is-st-nicholas",
+    "title": "Who is St. Nicholas?, St. Nicholas Center"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is traditionally smashed at a Jewish wedding, just before the guests shout \"Mazel tov\"?",
+   "answers": [
+    "A clay pot",
+    "A glass",
+    "A mirror",
+    "A dinner plate"
+   ],
+   "correct": "A glass",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "It is wrapped in a napkin first. One old explanation is that it recalls the destruction of the Temple in Jerusalem, even at a time of joy.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/breaking-the-glass-at-a-jewish-wedding/",
+    "title": "Breaking the Glass at a Jewish Wedding, My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A Jewish couple marries beneath a cloth canopy called a chuppah. What does the canopy stand for?",
+   "answers": [
+    "The night sky over Eden",
+    "The robe of a high priest",
+    "The sail of Noah's ark",
+    "The couple's new home"
+   ],
+   "correct": "The couple's new home",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The canopy is held up on four poles. Its open sides also call to mind the tent of Abraham, who welcomed travelers from every direction.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/the-huppah-or-wedding-canopy/",
+    "title": "The Huppah, or Wedding Canopy, My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Judaism, what is a kippah, also known as a yarmulke?",
+   "answers": [
+    "A head covering",
+    "A prayer shawl",
+    "A braided loaf",
+    "A wine cup"
+   ],
+   "correct": "A head covering",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Jewish law does not strictly require it, but covering the head is seen as a sign of reverence for God.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/kippah/",
+    "title": "Kippah, My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which event does the Muslim holy month of Ramadan commemorate?",
+   "answers": [
+    "The birth of Muhammad in Mecca",
+    "Muhammad's last sermon",
+    "Muhammad's first revelation",
+    "The building of the first mosque"
+   ],
+   "correct": "Muhammad's first revelation",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "People fasting eat a meal called suhoor before dawn. Travelers and people who are seriously ill are among those excused from the fast.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ramadan",
+    "title": "Ramadan, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Muslims carry out a ritual called wudu before they pray. What does it involve?",
+   "answers": [
+    "Lighting a lamp",
+    "Washing with water",
+    "Giving away a coin",
+    "Ringing a small bell"
+   ],
+   "correct": "Washing with water",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "It is a way of becoming clean before prayer. Shoes are also taken off before stepping into a mosque's carpeted prayer hall.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Mosque",
+    "title": "Mosque, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who said that an angel led him to gold plates, which he translated as the Book of Mormon?",
+   "answers": [
+    "Brigham Young",
+    "John Wesley",
+    "Roger Williams",
+    "Joseph Smith"
+   ],
+   "correct": "Joseph Smith",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "He said he recovered the plates in 1827, guided by an angel named Moroni. A newspaper of the day called the book the \"Golden Bible.\"",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.churchofjesuschrist.org/study/history/topics/gold-plates?lang=eng",
+    "title": "Gold Plates, The Church of Jesus Christ of Latter-day Saints"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Gospel story remembered on Palm Sunday, how did Jesus enter Jerusalem?",
+   "answers": [
+    "Riding a donkey",
+    "Riding a camel",
+    "On a white horse",
+    "In an ox cart"
+   ],
+   "correct": "Riding a donkey",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "It was a young donkey that had never been ridden before. Worshippers today recall the day by walking in processions with palm leaves or branches.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Palm_Sunday",
+    "title": "Palm Sunday, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Islamic calendar counts its years from which event?",
+   "answers": [
+    "The birth of Muhammad",
+    "The completion of the Quran",
+    "Muhammad's move to Medina",
+    "The building of the Kaaba"
+   ],
+   "correct": "Muhammad's move to Medina",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The journey from Mecca, called the Hijrah, took place in the year 622. It was Umar, the second caliph, who made that year the first of the calendar.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hijrah",
+    "title": "Hijrah, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Baptized Sikh men share the name Singh. Which animal does the name mean?",
+   "answers": [
+    "Tiger",
+    "Lion",
+    "Eagle",
+    "Elephant"
+   ],
+   "correct": "Lion",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Guru Gobind Singh introduced the shared name around 1699 to encourage equality and unity. Sikh women use the name Kaur.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Singh",
+    "title": "Singh, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why do Tibetan Buddhists hang colorful prayer flags where the wind will catch them?",
+   "answers": [
+    "To mark the graves of monks",
+    "To guide travelers over the passes",
+    "To ask the sky for rain",
+    "To spread goodwill on the wind"
+   ],
+   "correct": "To spread goodwill on the wind",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The five colors stand for five elements. Blue is sky, white is air, red is fire, green is water, and yellow is earth.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Prayer_flag",
+    "title": "Prayer flag, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The plump, smiling \"Laughing Buddha\" is not the Buddha who founded Buddhism. Who was he?",
+   "answers": [
+    "A Chinese monk",
+    "A Japanese emperor",
+    "An Indian prince",
+    "A Tibetan king"
+   ],
+   "correct": "A Chinese monk",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "He is known as Budai, which means \"cloth sack,\" after the bag he carries on his wanderings. Many Buddhists honor him as a form of Maitreya, the Buddha of the future.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Budai",
+    "title": "Budai, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which river do Hindus worship as a goddess of purification and forgiveness, who came down from heaven to earth?",
+   "answers": [
+    "The Indus",
+    "The Mekong",
+    "The Ganges",
+    "The Brahmaputra"
+   ],
+   "correct": "The Ganges",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The goddess is called Ganga. The story says the god Shiva caught her in his matted hair to break her fall, so that her force would not shatter the earth.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ganges_in_Hinduism",
+    "title": "Ganges in Hinduism, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Mexican Christmas tradition of Las Posadas, people walk from house to house singing. What are they acting out?",
+   "answers": [
+    "The Wise Men following the star",
+    "Mary and Joseph seeking a room",
+    "Shepherds searching for lost sheep",
+    "Angels announcing the good news"
+   ],
+   "correct": "Mary and Joseph seeking a room",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Posada is Spanish for lodging. The custom lasts nine nights, for the nine months of Mary's pregnancy, and evenings end with carols, a meal, and a piñata.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Las_Posadas",
+    "title": "Las Posadas, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which saint is said to have staged the first Christmas nativity scene, in an Italian cave in 1223?",
+   "answers": [
+    "Benedict of Nursia",
+    "Anthony of Padua",
+    "Thomas Aquinas",
+    "Francis of Assisi"
+   ],
+   "correct": "Francis of Assisi",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The scene was set up near the town of Greccio in central Italy, and living people took the parts.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nativity_scene",
+    "title": "Nativity scene, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mexico's beloved image of Our Lady of Guadalupe is said to have appeared on what?",
+   "answers": [
+    "A peasant's cloak",
+    "A church window",
+    "A chapel wall",
+    "A wooden door"
+   ],
+   "correct": "A peasant's cloak",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Juan Diego had filled his cloak with roses found blooming in December. When he opened it before the archbishop, the flowers fell and the image was seen on the cloth.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Our_Lady_of_Guadalupe",
+    "title": "Our Lady of Guadalupe, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the Hindu greeting \"namaste\" literally mean?",
+   "answers": [
+    "Peace be with you",
+    "Welcome to my home",
+    "I bow to you",
+    "May you live long"
+   ],
+   "correct": "I bow to you",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "It joins the Sanskrit words for a bow and for \"to you.\" It is often said with the palms pressed together in front of the chest.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Namaste",
+    "title": "Namaste, Wikipedia"
    },
    "ai_written": true
   }

@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Mythology trivia (easy)",
- "description": "50 easy questions about myths and legends from cultures around the world. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "98 easy questions about myths and legends from cultures around the world. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -141,7 +141,7 @@
    "ai_written": true
   },
   {
-   "question": "Which epic poem by Homer centres on Achilles' quarrel with Agamemnon during the Trojan War?",
+   "question": "Which epic poem by Homer centers on Achilles' quarrel with Agamemnon during the Trojan War?",
    "answers": [
     "The Odyssey",
     "The Iliad",
@@ -151,7 +151,7 @@
    "correct": "The Iliad",
    "difficulty": "easy",
    "category": "Mythology",
-   "explain": "Homer's Iliad centres on Achilles' quarrel with Agamemnon late in the war and ends with the death of the Trojan hero Hector.",
+   "explain": "Homer's Iliad centers on Achilles' quarrel with Agamemnon late in the war and ends with the death of the Trojan hero Hector.",
    "source": {
     "url": "https://www.britannica.com/topic/Achilles-Greek-mythology",
     "title": "Achilles"
@@ -178,7 +178,7 @@
    "ai_written": true
   },
   {
-   "question": "How many labours did King Eurystheus set Hercules in the traditional cycle?",
+   "question": "How many labors did King Eurystheus set Hercules in the traditional cycle?",
    "answers": [
     "Seven",
     "Nine",
@@ -196,7 +196,7 @@
    "ai_written": true
   },
   {
-   "question": "Hercules wore the skin of which beast after slaying it as the first of his labours?",
+   "question": "Hercules wore the skin of which beast after slaying it as the first of his labors?",
    "answers": [
     "The Nemean Lion",
     "The Erymanthian Boar",
@@ -206,7 +206,7 @@
    "correct": "The Nemean Lion",
    "difficulty": "easy",
    "category": "Mythology",
-   "explain": "The first labour was the slaying of the Nemean lion, and Hercules wore its skin afterwards.",
+   "explain": "The first labor was the slaying of the Nemean lion, and Hercules wore its skin afterwards.",
    "source": {
     "url": "https://www.britannica.com/topic/Labours-of-Hercules",
     "title": "Labours of Hercules"
@@ -448,7 +448,7 @@
    "correct": "Poseidon",
    "difficulty": "easy",
    "category": "Mythology",
-   "explain": "Poseidon was the Greek god of the sea, earthquakes and horses. His Roman counterpart is Neptune.",
+   "explain": "Poseidon was the Greek god of the sea, earthquakes, and horses. His Roman counterpart is Neptune.",
    "answerKind": "character",
    "source": {
     "url": "https://kennethreitz.org/knowledge/mythology/greek-roman-equivalents",
@@ -467,7 +467,7 @@
    "correct": "Thursday",
    "difficulty": "easy",
    "category": "Mythology",
-   "explain": "Thursday comes from \"Thor's day\". Tuesday, Wednesday and Friday are named after Tyr, Odin and Frigg.",
+   "explain": "Thursday comes from \"Thor's day\". Tuesday, Wednesday, and Friday are named after Tyr, Odin, and Frigg.",
    "source": {
     "url": "https://whizbeeapp.com/topics/norse-mythology",
     "title": "Norse Mythology for Kids"
@@ -673,7 +673,7 @@
    "correct": "Shiva",
    "difficulty": "easy",
    "category": "Mythology",
-   "explain": "The trimurti is the triad of Brahma the creator, Vishnu the preserver and Shiva the destroyer.",
+   "explain": "The trimurti is the triad of Brahma the creator, Vishnu the preserver, and Shiva the destroyer.",
    "answerKind": "character",
    "source": {
     "url": "https://www.britannica.com/topic/trimurti-Hinduism",
@@ -938,6 +938,872 @@
    "source": {
     "url": "https://www.britannica.com/topic/Sun-Wukong",
     "title": "Sun Wukong"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, what did the many-headed dog Cerberus guard?",
+   "answers": [
+    "The gates of the underworld",
+    "The apples of the Hesperides",
+    "The throne on Mount Olympus",
+    "The maze beneath Knossos"
+   ],
+   "correct": "The gates of the underworld",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Hercules had to fetch Cerberus as one of his twelve labors. The dog was usually shown with three heads and a serpent for a tail.",
+   "source": {
+    "url": "https://www.theoi.com/Ther/KuonKerberos.html",
+    "title": "Cerberus, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In ancient Greece, why was a coin placed in the mouth of a dead person?",
+   "answers": [
+    "To buy a gift for Persephone",
+    "To bribe the hound Cerberus",
+    "To settle debts with the living",
+    "To pay the ferryman Charon"
+   ],
+   "correct": "To pay the ferryman Charon",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Charon carried the dead across the water in his boat for the fee of one small coin. Those who could not pay were left to wander as ghosts.",
+   "source": {
+    "url": "https://www.theoi.com/Khthonios/Kharon.html",
+    "title": "Charon, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did Odysseus manage to hear the song of the Sirens and still survive?",
+   "answers": [
+    "He wore a helmet made by Athena",
+    "He sang louder than they did",
+    "He was tied to his ship's mast",
+    "He sailed past while they slept"
+   ],
+   "correct": "He was tied to his ship's mast",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "His crew had their ears blocked with wax, so they could not hear the song at all. In ancient art the Sirens were shown as part woman and part bird.",
+   "source": {
+    "url": "https://www.theoi.com/Pontios/Seirenes.html",
+    "title": "Sirens, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Sphinx asked what goes on four feet, then two feet, then three feet. What was the answer?",
+   "answers": [
+    "Time",
+    "Man",
+    "The sun",
+    "A shadow"
+   ],
+   "correct": "Man",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "A baby crawls on all fours, an adult walks on two feet, and an old person adds a cane. Oedipus solved the riddle and freed the city of Thebes.",
+   "source": {
+    "url": "https://www.theoi.com/Ther/Sphinx.html",
+    "title": "Sphinx, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Eating the seeds of which fruit bound Persephone to spend part of every year in the underworld?",
+   "answers": [
+    "Watermelon",
+    "Pomegranate",
+    "Grape",
+    "Fig"
+   ],
+   "correct": "Pomegranate",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Her return each spring was marked by flowers and new grain. When she went back below in winter, the plants died down again.",
+   "source": {
+    "url": "https://www.theoi.com/Khthonios/Persephone.html",
+    "title": "Persephone, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Norse myth, what kind of bridge is Bifrost, which links the world of the gods with the world of humans?",
+   "answers": [
+    "A rainbow",
+    "A fallen tree",
+    "A giant serpent",
+    "A frozen river"
+   ],
+   "correct": "A rainbow",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "The bridge joins Asgard to Midgard and is guarded by the watchful god Heimdall. The giants are fated to storm across it at Ragnarok.",
+   "source": {
+    "url": "https://norse-mythology.org/cosmology/bifrost/",
+    "title": "Bifrost, Norse Mythology for Smart People"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Almost everything in the world swore not to harm the Norse god Baldur. Which plant was left out, and killed him?",
+   "answers": [
+    "Holly",
+    "Ivy",
+    "Hemlock",
+    "Mistletoe"
+   ],
+   "correct": "Mistletoe",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "His mother Frigg thought the plant too small and innocent to ask. Loki made it into a weapon and tricked the blind god Hod into throwing it.",
+   "source": {
+    "url": "https://norse-mythology.org/tales/the-death-of-baldur/",
+    "title": "The Death of Baldur, Norse Mythology for Smart People"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Norse myth, who chose which fallen warriors would go to Valhalla?",
+   "answers": [
+    "The Norns",
+    "The Frost Giants",
+    "The Valkyries",
+    "The Dwarves"
+   ],
+   "correct": "The Valkyries",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Their name means choosers of the slain. The warriors taken to Valhalla would fight at Odin's side during Ragnarok.",
+   "source": {
+    "url": "https://norse-mythology.org/gods-and-creatures/valkyries/",
+    "title": "Valkyries, Norse Mythology for Smart People"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was Orpheus told not to do while leading his wife Eurydice out of the underworld?",
+   "answers": [
+    "Play his lyre",
+    "Speak her name",
+    "Look back at her",
+    "Drink the water"
+   ],
+   "correct": "Look back at her",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "He turned round too soon and she was lost to him for ever. Eurydice had died of a snake bite on their wedding day.",
+   "source": {
+    "url": "https://mythopedia.com/topics/orpheus",
+    "title": "Orpheus, Mythopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was Sisyphus condemned to do for ever in the Greek underworld?",
+   "answers": [
+    "Fill a jar full of holes",
+    "Push a boulder up a hill",
+    "Hold up the heavens",
+    "Count grains of sand"
+   ],
+   "correct": "Push a boulder up a hill",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Each time he reached the top, the boulder rolled down and he had to begin again. It was his punishment for acting against the will of the gods.",
+   "source": {
+    "url": "https://mythopedia.com/topics/sisyphus",
+    "title": "Sisyphus, Mythopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Trojan princess Cassandra could foretell the future. What was the curse that came with her gift?",
+   "answers": [
+    "Nobody would believe her",
+    "She could only see bad news",
+    "She forgot each vision",
+    "She spoke only in riddles"
+   ],
+   "correct": "Nobody would believe her",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Apollo gave her the gift, then cursed her when she turned him down. Her warnings about the Trojan Horse went unheeded.",
+   "source": {
+    "url": "https://mythopedia.com/topics/cassandra",
+    "title": "Cassandra, Mythopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, with whom did the handsome youth Narcissus fall hopelessly in love?",
+   "answers": [
+    "The goddess of the moon",
+    "A statue he had carved",
+    "The queen of the Amazons",
+    "His own reflection"
+   ],
+   "correct": "His own reflection",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "He gazed into a pool until he pined away, and the nymphs turned him into the flower that bears his name. It was a punishment for cruelly spurning an admirer.",
+   "source": {
+    "url": "https://www.theoi.com/Heros/Narkissos.html",
+    "title": "Narcissus, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Egyptian goddess Bastet was usually shown with the head of which animal?",
+   "answers": [
+    "A cow",
+    "A falcon",
+    "A crocodile",
+    "A cat"
+   ],
+   "correct": "A cat",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Some early images suggest that she began as a lioness. She was a protector of pregnant women and became gentler over time.",
+   "source": {
+    "url": "https://mythopedia.com/topics/bastet",
+    "title": "Bastet, Mythopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In some Indigenous stories of North America, how does the thunderbird make thunder?",
+   "answers": [
+    "By cracking open an egg",
+    "By beating a great drum",
+    "By flapping its wings",
+    "By dropping rocks from the sky"
+   ],
+   "correct": "By flapping its wings",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Lightning comes from the bird opening and closing its eyes. Some traditions also say that it hunts whales.",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/thunderbird",
+    "title": "Thunderbird, The Canadian Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In East Asian folklore, which animal lives on the moon, pounding away with a mortar and pestle?",
+   "answers": [
+    "A tortoise",
+    "A rabbit",
+    "A monkey",
+    "A crane"
+   ],
+   "correct": "A rabbit",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "People saw its shape in the dark markings on the moon. In China it is said to pound the elixir of life, while in Japan and Korea it is making rice cakes.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Moon_rabbit",
+    "title": "Moon rabbit, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The kitsune of Japanese folklore is a shape-shifting spirit in the form of which animal?",
+   "answers": [
+    "A fox",
+    "A cat",
+    "An owl",
+    "A badger"
+   ],
+   "correct": "A fox",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "It may have as many as nine tails, and more tails usually mean an older and more powerful spirit. Kind ones are said to be messengers of the deity Inari.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kitsune",
+    "title": "Kitsune, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was the point of King Arthur's table being round?",
+   "answers": [
+    "No knight sat above another",
+    "It could be rolled into battle",
+    "It copied the shape of the sun",
+    "It fitted inside a round tower"
+   ],
+   "correct": "No knight sat above another",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "A round table has no head, so everyone seated at it has equal status. It was first described in 1155 by a writer named Wace.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Round_Table",
+    "title": "Round Table, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to Chinese legend, which color frightens away the New Year monster called the Nian?",
+   "answers": [
+    "White",
+    "Green",
+    "Blue",
+    "Red"
+   ],
+   "correct": "Red",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "The beast is also said to fear fire and loud noise. The legend is used to explain the lanterns, drums, and firecrackers of the New Year.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nian",
+    "title": "Nian, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before it meant a lost city of gold, who or what was El Dorado?",
+   "answers": [
+    "A ship laden with treasure",
+    "A mountain that shone at dawn",
+    "A ruler covered in gold dust",
+    "A statue in a jungle temple"
+   ],
+   "correct": "A ruler covered in gold dust",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Spanish accounts told of a ruler who washed the gold off in a sacred lake. The legend is linked to the Muisca people of present-day Colombia.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/El_Dorado",
+    "title": "El Dorado, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Scottish folklore, a selkie can change between a human and which animal?",
+   "answers": [
+    "An otter",
+    "A seal",
+    "A swan",
+    "A salmon"
+   ],
+   "correct": "A seal",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Selkies change by putting on or taking off their skin. The stories belong above all to the Northern Isles of Scotland.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Selkie",
+    "title": "Selkie, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Hindu god Hanuman, famed for his strength, is known for his unwavering devotion to which hero?",
+   "answers": [
+    "Arjuna",
+    "Rama",
+    "Karna",
+    "Bhima"
+   ],
+   "correct": "Rama",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Hanuman is also believed to be the spiritual son of the wind god Vayu. His weapon is a mace called the gada.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hanuman",
+    "title": "Hanuman, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Anansi, the trickster of West African and Caribbean folktales, is usually shown as which creature?",
+   "answers": [
+    "A spider",
+    "A hare",
+    "A tortoise",
+    "A parrot"
+   ],
+   "correct": "A spider",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "His name is the word for that creature in the Akan language of Ghana. Enslaved Africans carried his stories across the Atlantic.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Anansi",
+    "title": "Anansi, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which month is named after the Roman god of beginnings and doorways, who was shown with two faces?",
+   "answers": [
+    "March",
+    "May",
+    "June",
+    "January"
+   ],
+   "correct": "January",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "The gates of the temple of Janus in Rome stood open in time of war. They were closed to mark the arrival of peace.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Janus",
+    "title": "Janus, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In legend, the Irish giant Finn MacCool built the Giant's Causeway so that he could do what?",
+   "answers": [
+    "Escape from a sea monster",
+    "Drive his cattle to market",
+    "Fight a giant in Scotland",
+    "Visit his bride in Wales"
+   ],
+   "correct": "Fight a giant in Scotland",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "In one telling Finn hides in a cradle dressed as a baby. His rival sees the size of the child, imagines the father, and flees.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Giant%27s_Causeway",
+    "title": "Giant's Causeway, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Hindu goddess Lakshmi is worshipped above all as the goddess of what?",
+   "answers": [
+    "War and victory",
+    "Rivers and rain",
+    "Wealth and good fortune",
+    "Death and rebirth"
+   ],
+   "correct": "Wealth and good fortune",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "She is the consort of the god Vishnu. She is also honored as a goddess of beauty and abundance.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lakshmi",
+    "title": "Lakshmi, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, Arachne was a mortal who dared to challenge Athena to a weaving contest. What was she finally turned into?",
+   "answers": [
+    "A silkworm",
+    "A spider",
+    "A moth",
+    "A beetle"
+   ],
+   "correct": "A spider",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Arachne was so skilled at weaving that she thought she could compete with the goddess Athena herself.",
+   "source": {
+    "url": "https://www.theoi.com/Heroine/Arakhne.html",
+    "title": "Arachne, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Hera punished a chattering nymph who had kept her from noticing the affairs of Zeus. What was the nymph's name?",
+   "answers": [
+    "Calypso",
+    "Daphne",
+    "Echo",
+    "Thetis"
+   ],
+   "correct": "Echo",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Echo later fell in love with Narcissus. When he rejected her, she wasted away until only her voice was left.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://www.theoi.com/Nymphe/NympheEkho.html",
+    "title": "Echo, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, young Phaethon begged his father for a turn at driving something, and it ended in disaster. What was it?",
+   "answers": [
+    "The ferry of the dead",
+    "The ship of the Argonauts",
+    "The war chariot of Ares",
+    "The chariot of the sun"
+   ],
+   "correct": "The chariot of the sun",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Phaethon quickly lost control of the horses and set the earth ablaze, so Zeus struck him down with a thunderbolt.",
+   "source": {
+    "url": "https://www.theoi.com/Titan/Phaethon.html",
+    "title": "Phaethon, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After the Titans lost their war against Zeus, what was the Titan Atlas condemned to carry on his shoulders?",
+   "answers": [
+    "The heavens",
+    "The oceans",
+    "Mount Olympus",
+    "The underworld"
+   ],
+   "correct": "The heavens",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Heracles once took over the load while Atlas fetched some golden apples for him, then tricked Atlas into taking it back.",
+   "source": {
+    "url": "https://www.theoi.com/Titan/TitanAtlas.html",
+    "title": "Atlas, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The winged Greek goddess Nike shares her name with a sportswear brand. What was she the goddess of?",
+   "answers": [
+    "Speed",
+    "Victory",
+    "Strength",
+    "Courage"
+   ],
+   "correct": "Victory",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Nike stood for victory both in war and in peaceful competition. The Romans called her Victoria.",
+   "source": {
+    "url": "https://www.theoi.com/Daimon/Nike.html",
+    "title": "Nike, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Greek god Asclepius carried a staff with a serpent wrapped around it. What was he the god of?",
+   "answers": [
+    "Farming",
+    "Travel",
+    "Medicine",
+    "Music"
+   ],
+   "correct": "Medicine",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Asclepius became so skilled that he could bring the dead back to life. Zeus saw this as a crime against nature and destroyed him.",
+   "source": {
+    "url": "https://www.theoi.com/Ouranios/Asklepios.html",
+    "title": "Asclepius, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why was the Hydra, the many-headed serpent of Greek myth, so hard for Heracles to kill?",
+   "answers": [
+    "Its heart was hidden in a cave",
+    "Its skin was made of iron",
+    "It could turn itself invisible",
+    "It grew two heads for each one cut off"
+   ],
+   "correct": "It grew two heads for each one cut off",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Heracles won with help from his nephew Iolaus. They used burning brands on the stumps to stop new heads from growing.",
+   "source": {
+    "url": "https://www.theoi.com/Ther/DrakonHydra.html",
+    "title": "Lernaean Hydra, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, what happened to the dead when they drank from the Lethe, a river of the underworld?",
+   "answers": [
+    "They forgot their lives",
+    "They grew young again",
+    "They saw the future",
+    "They fell in love"
+   ],
+   "correct": "They forgot their lives",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "The Lethe was the river of forgetfulness. The shades of the dead drank its water to lose the memory of their mortal lives.",
+   "source": {
+    "url": "https://www.theoi.com/Khthonios/PotamosLethe.html",
+    "title": "Lethe, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Eris, the Greek goddess of strife, was left out of a wedding, so she threw a golden apple among the goddesses. What was written on it?",
+   "answers": [
+    "To the wisest",
+    "To the fairest",
+    "To the bravest",
+    "To the eldest"
+   ],
+   "correct": "To the fairest",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Hera, Aphrodite, and Athena all claimed the apple. Their quarrel led to the Trojan War.",
+   "source": {
+    "url": "https://www.theoi.com/Daimon/Eris.html",
+    "title": "Eris, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The griffin of legend has the body of a lion. Which creature gives it its head and wings?",
+   "answers": [
+    "A raven",
+    "A swan",
+    "An eagle",
+    "An owl"
+   ],
+   "correct": "An eagle",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Griffins were said to guard rich deposits of gold in the mountains of Scythia, and to fight off the one-eyed people who tried to take it.",
+   "source": {
+    "url": "https://www.theoi.com/Thaumasios/Grypes.html",
+    "title": "Griffins, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Golden Fleece sought by Jason came from a flying animal that was later placed among the stars. Which sign of the zodiac did it become?",
+   "answers": [
+    "Taurus",
+    "Leo",
+    "Capricorn",
+    "Aries"
+   ],
+   "correct": "Aries",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "The fleece belonged to a flying ram, sent by a cloud nymph to rescue her two children from being sacrificed.",
+   "source": {
+    "url": "https://www.theoi.com/Ther/KriosKhrysomallos.html",
+    "title": "The Golden-Fleeced Ram, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ancient Egyptian god Sobek was shown with the head of a dangerous animal from the Nile. Which animal?",
+   "answers": [
+    "A crocodile",
+    "A hippopotamus",
+    "A cobra",
+    "A scorpion"
+   ],
+   "correct": "A crocodile",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Egyptians worshiped Sobek partly to keep crocodiles calm. His fierceness also made him a patron of the army.",
+   "source": {
+    "url": "https://egyptianmuseum.org/deities-sobek",
+    "title": "Sobek, Rosicrucian Egyptian Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Artemis, the Greek goddess of hunting and wild animals, had a twin brother among the Olympian gods. Who was he?",
+   "answers": [
+    "Ares",
+    "Hermes",
+    "Apollo",
+    "Hephaestus"
+   ],
+   "correct": "Apollo",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Artemis also watched over childbirth and protected young girls until they married.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://www.theoi.com/Olympios/Artemis.html",
+    "title": "Artemis, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Egyptian god Horus, whose eye became a famous symbol, was shown with the head of which bird?",
+   "answers": [
+    "A vulture",
+    "A goose",
+    "A falcon",
+    "A heron"
+   ],
+   "correct": "A falcon",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Egypt's pharaohs were regarded as Horus in earthly form, and the god was often shown wearing a double crown.",
+   "source": {
+    "url": "https://egyptianmuseum.org/deities-horus",
+    "title": "Horus, Rosicrucian Egyptian Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Jormungand is a gigantic creature of Norse myth, so long that its body circles the whole human world. What kind of creature is it?",
+   "answers": [
+    "A whale",
+    "A wolf",
+    "An eel",
+    "A serpent"
+   ],
+   "correct": "A serpent",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "It lives in the ocean around the world. Thor once hooked it on a fishing trip, but a frightened giant cut the line.",
+   "source": {
+    "url": "https://norse-mythology.org/gods-and-creatures/giants/jormungand/",
+    "title": "Jormungand, Norse Mythology for Smart People"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which animals pull the chariot of Thor, the Norse god of thunder?",
+   "answers": [
+    "Goats",
+    "Horses",
+    "Bears",
+    "Reindeer"
+   ],
+   "correct": "Goats",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "In one story Thor cooks the two goats for supper, then uses his hammer to bring them back to life the next morning.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tanngrisnir_and_Tanngnj%C3%B3str",
+    "title": "Tanngrisnir and Tanngnjóstr, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Chinese myth, the world once had ten of something, until the archer Hou Yi shot down nine of them. What were they?",
+   "answers": [
+    "Moons",
+    "Suns",
+    "Dragons",
+    "Comets"
+   ],
+   "correct": "Suns",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "The ten suns had risen together and scorched the earth. Hou Yi left a single sun in the sky.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Chang%27e",
+    "title": "Chang'e, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In legend, the hero Holger Danske sleeps in Kronborg Castle, his beard grown down to the floor. When will he wake up?",
+   "answers": [
+    "When his beard turns white",
+    "When the castle bells ring",
+    "When a princess kisses him",
+    "When Denmark is in great danger"
+   ],
+   "correct": "When Denmark is in great danger",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Holger Danske is also known as Ogier the Dane. The legend says he will rise and save the nation.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Holger_Danske",
+    "title": "Ogier the Dane, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In some Scandinavian folktales, what happens to a troll that is caught in sunlight?",
+   "answers": [
+    "It turns to stone",
+    "It falls asleep",
+    "It turns invisible",
+    "It becomes human"
+   ],
+   "correct": "It turns to stone",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Some landmarks in Scandinavia are said to be trolls that stayed out too long. Trolls were also said to hate the din of church bells.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Troll",
+    "title": "Troll, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Hawaiian myth, why did the hero Maui climb Haleakala and catch the sun with a rope?",
+   "answers": [
+    "To light a dark cave",
+    "To make the days longer",
+    "To warm the cold sea",
+    "To win a bride"
+   ],
+   "correct": "To make the days longer",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "The days were so short that his mother could not get her bark cloth dry. The name Haleakala means \"house of the sun.\"",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/M%C4%81ui_(Hawaiian_mythology)",
+    "title": "Māui (Hawaiian mythology), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "While Odysseus was away, Penelope told her suitors she would choose one of them when her weaving was done. How did she put them off for years?",
+   "answers": [
+    "She hid the loom in a cave",
+    "She wove with invisible thread",
+    "She undid her work at night",
+    "She gave the cloth to beggars"
+   ],
+   "correct": "She undid her work at night",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Penelope said she was weaving a burial shroud for Laertes. The trick worked for three years, until a servant gave it away.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Penelope",
+    "title": "Penelope, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The sculptor Pygmalion fell deeply in love in a famous Greek myth. With what?",
+   "answers": [
+    "A face in a dream",
+    "A voice in a well",
+    "A portrait of a queen",
+    "A statue he had carved"
+   ],
+   "correct": "A statue he had carved",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "In Ovid's telling the goddess Venus granted his wish and brought the statue to life. The story helped inspire a play by George Bernard Shaw.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pygmalion_(mythology)",
+    "title": "Pygmalion (mythology), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a well-loved Japanese tale, an old woman finds something floating down a river, and the hero Momotaro is born from it. What is it?",
+   "answers": [
+    "A giant peach",
+    "A giant melon",
+    "A lotus flower",
+    "A wooden bowl"
+   ],
+   "correct": "A giant peach",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Momotaro shares his millet dumplings with a dog, a monkey, and a pheasant, and they help him defeat a band of ogres.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Momotar%C5%8D",
+    "title": "Momotarō, Wikipedia"
    },
    "ai_written": true
   }

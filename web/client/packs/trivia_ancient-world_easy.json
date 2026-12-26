@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Ancient world trivia (easy)",
- "description": "50 easy questions about prehistory and the early civilizations: Mesopotamia, Egypt, the Indus, China, the Americas. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "100 easy questions about prehistory and the early civilizations: Mesopotamia, Egypt, the Indus, China, the Americas. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -148,7 +148,7 @@
    "correct": "The Nile",
    "difficulty": "easy",
    "category": "Ancient world",
-   "explain": "The Great Pyramid and its neighbours are on the west bank of the Nile in northern Egypt.",
+   "explain": "The Great Pyramid and its neighbors are on the west bank of the Nile in northern Egypt.",
    "source": {
     "url": "https://www.britannica.com/place/Great-Pyramid-of-Giza",
     "title": "Great Pyramid of Giza"
@@ -220,7 +220,7 @@
    "correct": "Ancient Greek",
    "difficulty": "easy",
    "category": "Ancient world",
-   "explain": "The stone carries one decree in hieroglyphs, Demotic script and ancient Greek.",
+   "explain": "The stone carries one decree in hieroglyphs, Demotic script, and ancient Greek.",
    "source": {
     "url": "https://smarthistory.org/the-rosetta-stone/",
     "title": "The Rosetta Stone"
@@ -402,7 +402,7 @@
    "correct": "Planned grid streets and drains",
    "difficulty": "easy",
    "category": "Ancient world",
-   "explain": "These cities had grid-based street layouts, standardized bricks and extensive drainage systems.",
+   "explain": "These cities had grid-based street layouts, standardized bricks, and extensive drainage systems.",
    "source": {
     "url": "https://www.worldhistory.org/Indus_Valley_Civilization/",
     "title": "Indus Valley Civilization - World History Encyclopedia"
@@ -511,7 +511,7 @@
    "correct": "Conscripted soldiers and convicts",
    "difficulty": "easy",
    "category": "Ancient world",
-   "explain": "The Qin-era wall was built largely by soldiers, conscripts and convicts sent north under guard.",
+   "explain": "The Qin-era wall was built largely by soldiers, conscripts, and convicts sent north under guard.",
    "source": {
     "url": "https://www.worldhistory.org/Great_Wall_of_China/",
     "title": "Great Wall of China - World History Encyclopedia"
@@ -593,15 +593,15 @@
   {
    "question": "Which trio of crops was central to early Maya agriculture?",
    "answers": [
-    "Wheat, rice and barley",
-    "Corn, beans and squash",
-    "Oats, millet and tea",
-    "Olives, grapes and figs"
+    "Wheat, rice, and barley",
+    "Corn, beans, and squash",
+    "Oats, millet, and tea",
+    "Olives, grapes, and figs"
    ],
-   "correct": "Corn, beans and squash",
+   "correct": "Corn, beans, and squash",
    "difficulty": "easy",
    "category": "Ancient world",
-   "explain": "The early Maya were farmers who grew crops such as corn, beans, squash and cassava.",
+   "explain": "The early Maya were farmers who grew crops such as corn, beans, squash, and cassava.",
    "source": {
     "url": "https://www.ebsco.com/research-starters/anthropology/pre-hispanic-city-chichen-itza",
     "title": "Pre-Hispanic City of Chichen-Itza"
@@ -741,15 +741,15 @@
     "Heart surgery",
     "Kidney transplants",
     "Eye lens replacement",
-    "Brain surgery"
+    "Skull surgery"
    ],
-   "correct": "Brain surgery",
+   "correct": "Skull surgery",
    "difficulty": "easy",
    "category": "Ancient world",
-   "explain": "Evidence shows that the Inca performed brain surgeries.",
+   "explain": "Inca surgeons cut holes in the skull, mostly to treat head injuries, and healed bone shows that many patients survived.",
    "source": {
-    "url": "https://kids.nationalgeographic.com/history/article/inca-civilization",
-    "title": "Inca civilization facts and history"
+    "url": "https://www.nationalgeographic.com/history/article/what-is-trepanation-skull-surgery-peru-inca-archaeology-science",
+    "title": "Amazing Things We've Learned From 800 Ancient Skull Surgeries"
    },
    "ai_written": true
   },
@@ -794,16 +794,16 @@
    "answers": [
     "Around 2,000 to 3,000 years",
     "Around 5,000 to 6,000 years",
-    "Around 15,000 to 17,000 years",
+    "Around 17,000 to 22,000 years",
     "Around 40,000 to 45,000 years"
    ],
-   "correct": "Around 15,000 to 17,000 years",
+   "correct": "Around 17,000 to 22,000 years",
    "difficulty": "easy",
    "category": "Ancient world",
-   "explain": "The animal paintings at Lascaux are about 15,000 to 17,000 years old, from the Upper Paleolithic period.",
+   "explain": "The paintings at Lascaux, mostly of animals, are now usually estimated to be 17,000 to 22,000 years old, though their exact age is still debated.",
    "source": {
-    "url": "https://www.history.com/this-day-in-history/september-12/lascaux-cave-paintings-discovered",
-    "title": "Lascaux cave paintings discovered"
+    "url": "https://en.wikipedia.org/wiki/Lascaux",
+    "title": "Lascaux"
    },
    "ai_written": true
   },
@@ -854,7 +854,7 @@
    "correct": "Wheat",
    "difficulty": "easy",
    "category": "Ancient world",
-   "explain": "Early Middle Eastern farmers relied on the abundant natural stands of wheat and barley. Rice, maize and sorghum became staples in other regions.",
+   "explain": "Early Middle Eastern farmers relied on the abundant natural stands of wheat and barley. Rice, maize, and sorghum became staples in other regions.",
    "source": {
     "url": "https://www.worldhistory.org/article/1937/dynamics-of-the-neolithic-revolution/",
     "title": "Dynamics of the Neolithic Revolution - World History Encyclopedia"
@@ -912,6 +912,912 @@
    "source": {
     "url": "https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/history/",
     "title": "History of Stonehenge"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ancient rock-cut city of Petra is one of the great sights of which modern country?",
+   "answers": [
+    "Jordan",
+    "Tunisia",
+    "Morocco",
+    "Armenia"
+   ],
+   "correct": "Jordan",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Petra was the capital of the Nabataeans and grew rich on caravans carrying incense, silks, and spices. It is half built and half carved into the red sandstone.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/326",
+    "title": "Petra, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Egypt is not the only land of ancient pyramids on the Nile. In which neighboring country did the kings of Kush build theirs, at Meroe?",
+   "answers": [
+    "Libya",
+    "Sudan",
+    "Israel",
+    "Chad"
+   ],
+   "correct": "Sudan",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Meroe was the royal city of the Kingdom of Kush, a major power for more than a thousand years. Kushite rulers even occupied Egypt for close to a century.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/1336",
+    "title": "Archaeological Sites of the Island of Meroe, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What are the famous Nasca Lines of Peru?",
+   "answers": [
+    "Mountain paths paved with stone",
+    "Canals dug to water dry fields",
+    "Giant designs scratched on the ground",
+    "Rows of statues facing the sea"
+   ],
+   "correct": "Giant designs scratched on the ground",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "They show living creatures, plants, and imaginary beings, as well as geometric shapes several kilometers long. They were made between about 500 BC and AD 500.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/700",
+    "title": "Lines and Geoglyphs of Nasca and Palpa, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ancient kingdom of Aksum, known for its towering carved stone obelisks, had its heart in which modern African country?",
+   "answers": [
+    "Ghana",
+    "Nigeria",
+    "Senegal",
+    "Ethiopia"
+   ],
+   "correct": "Ethiopia",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Aksum was once the most powerful state between the Eastern Roman Empire and Persia. One of its obelisks, over 23 meters high, is carved to look like a nine-story building.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/15",
+    "title": "Aksum, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At the Battle of Marathon in 490 BC, the Athenians drove back an invasion by which people?",
+   "answers": [
+    "The Persians",
+    "The Romans",
+    "The Egyptians",
+    "The Vikings"
+   ],
+   "correct": "The Persians",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The Athenians won in a single afternoon under their general Miltiades. The modern marathon race is said to commemorate the feat of a Greek soldier that year.",
+   "source": {
+    "url": "https://www.britannica.com/event/Battle-of-Marathon",
+    "title": "Battle of Marathon, Encyclopaedia Britannica"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Roman emperor visited Britain in AD 122 and ordered a wall built right across the north of it?",
+   "answers": [
+    "Nero",
+    "Hadrian",
+    "Caligula",
+    "Constantine"
+   ],
+   "correct": "Hadrian",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The wall ran 73 miles, from the River Tyne in the east to Bowness-on-Solway in the west. It was the north-west frontier of the Roman empire for nearly 300 years.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.english-heritage.org.uk/visit/places/hadrians-wall/hadrians-wall-history-and-stories/history/",
+    "title": "History of Hadrian's Wall, English Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ancient Olympic Games were a religious festival held in honor of which god?",
+   "answers": [
+    "Poseidon",
+    "Apollo",
+    "Zeus",
+    "Hermes"
+   ],
+   "correct": "Zeus",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "They took place at Olympia, a sacred spot with an altar to him. At the height of their popularity at least 40,000 spectators packed the stadium each day.",
+   "source": {
+    "url": "https://www.olympics.com/ioc/ancient-olympic-games",
+    "title": "Ancient Olympic Games, International Olympic Committee"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Romans built the Pont du Gard, a towering three-level bridge in southern France, mainly to carry what across a river?",
+   "answers": [
+    "Marching soldiers",
+    "Blocks of marble",
+    "Racing chariots",
+    "Water for a city"
+   ],
+   "correct": "Water for a city",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "It was part of an aqueduct about 50 kilometers long that supplied the city of Nîmes. The bridge stands almost 50 meters high.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/344",
+    "title": "Pont du Gard (Roman Aqueduct), UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Siddhartha Gautama, born in the gardens of Lumbini, is better known by what name?",
+   "answers": [
+    "The Buddha",
+    "Confucius",
+    "Genghis Khan",
+    "Zoroaster"
+   ],
+   "correct": "The Buddha",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Lumbini soon became a place of pilgrimage. One of the pilgrims was the Indian emperor Ashoka, who put up a pillar there.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/666",
+    "title": "Lumbini, the Birthplace of the Lord Buddha, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What prize was given to a winner at the ancient Olympic Games?",
+   "answers": [
+    "A gold medal",
+    "A wreath of leaves",
+    "A silver cup",
+    "A purple cloak"
+   ],
+   "correct": "A wreath of leaves",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The wreaths were cut from olive trees growing at Olympia. There was only one winner, with nothing for second or third place.",
+   "source": {
+    "url": "https://www.olympics.com/ioc/ancient-olympic-games",
+    "title": "Ancient Olympic Games, International Olympic Committee"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which animals did Hannibal of Carthage famously take over the Alps on his way to attack the Romans?",
+   "answers": [
+    "Camels",
+    "Lions",
+    "Elephants",
+    "Ostriches"
+   ],
+   "correct": "Elephants",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "He is said to have set out with nearly 40 of them, along with a huge army. The march from Spain into Italy covered about 1,000 miles.",
+   "source": {
+    "url": "https://www.history.com/articles/hannibal",
+    "title": "Hannibal, HISTORY"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Roman leader was assassinated by a group of senators on the Ides of March?",
+   "answers": [
+    "Mark Antony",
+    "Augustus",
+    "Pompey",
+    "Julius Caesar"
+   ],
+   "correct": "Julius Caesar",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The Ides of March was March 15, and the year was 44 BC. He had just declared himself dictator for life, and the senators feared he would become king.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.history.com/articles/julius-caesar",
+    "title": "Julius Caesar, HISTORY"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did the Colosseum in Rome have to keep spectators comfortable on hot days?",
+   "answers": [
+    "Awnings for shade",
+    "Fans turned by oxen",
+    "Snow from the Alps",
+    "A solid stone roof"
+   ],
+   "correct": "Awnings for shade",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The awnings were unfurled from the top story to keep off the sun. The Colosseum had seating for more than 50,000 people.",
+   "source": {
+    "url": "https://www.history.com/articles/colosseum",
+    "title": "Colosseum, HISTORY"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which great philosopher was hired to tutor the young Alexander the Great?",
+   "answers": [
+    "Pythagoras",
+    "Aristotle",
+    "Socrates",
+    "Epicurus"
+   ],
+   "correct": "Aristotle",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Alexander was 13 when his father, King Philip, called on Aristotle. The lessons gave him an interest in literature, science, medicine, and philosophy.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.history.com/articles/alexander-the-great",
+    "title": "Alexander the Great, HISTORY"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who or what was Bucephalus, the beloved companion of Alexander the Great?",
+   "answers": [
+    "His dog",
+    "His ship",
+    "His horse",
+    "His brother"
+   ],
+   "correct": "His horse",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Alexander tamed the wild stallion when he was only 12. Bucephalus was his battle companion for most of his life, and Alexander was devastated when the horse died.",
+   "source": {
+    "url": "https://www.history.com/articles/alexander-the-great",
+    "title": "Alexander the Great, HISTORY"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Greek philosopher Socrates was famous for teaching people in what way?",
+   "answers": [
+    "By painting pictures",
+    "By writing long books",
+    "By staying silent",
+    "By asking questions"
+   ],
+   "correct": "By asking questions",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "His dogged search for the truth angered many Athenians. He was put on trial and died because he refused to abandon his principles.",
+   "source": {
+    "url": "https://www.pbs.org/empires/thegreeks/characters/socrates_p1.html",
+    "title": "The Greeks: Socrates, PBS"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Cleopatra of Egypt had famous romances with two Roman leaders. One was Julius Caesar. Who was the other?",
+   "answers": [
+    "Mark Antony",
+    "Augustus",
+    "Marcus Aurelius",
+    "Cicero"
+   ],
+   "correct": "Mark Antony",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Cleopatra came from a family of Macedonian rulers founded by one of Alexander the Great's generals. She was said to speak as many as a dozen languages.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.history.com/articles/cleopatra",
+    "title": "Cleopatra, HISTORY"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Garum was a sauce the ancient Romans loved to put on their food. What was it made from?",
+   "answers": [
+    "Roasted nuts",
+    "Fermented fish",
+    "Crushed grapes",
+    "Soured milk"
+   ],
+   "correct": "Fermented fish",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "It is thought to have tasted much like the fish sauces used in Asian cooking today. The Greeks were using it before the Romans.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Garum",
+    "title": "Garum, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The costly purple dye worn by the powerful in ancient Rome came from which creatures?",
+   "answers": [
+    "Beetles",
+    "Jellyfish",
+    "Sea snails",
+    "Butterflies"
+   ],
+   "correct": "Sea snails",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "It is called Tyrian purple after the Phoenician city of Tyre, in what is now Lebanon. Making it took tens of thousands of snails and a great deal of work.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tyrian_purple",
+    "title": "Tyrian purple, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the legend of Rome's beginnings, which animal fed the abandoned twins Romulus and Remus?",
+   "answers": [
+    "A goat",
+    "A bear",
+    "A cow",
+    "A wolf"
+   ],
+   "correct": "A wolf",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The story says she cared for them in a cave until a shepherd named Faustulus adopted them. The wolf and twins have been a symbol of Rome since at least the 3rd century BC.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Romulus_and_Remus",
+    "title": "Romulus and Remus, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did a Roman hypocaust keep a villa or bathhouse warm?",
+   "answers": [
+    "Hot air flowed under the floor",
+    "Mirrors aimed sunlight indoors",
+    "Hot sand was packed in the roof",
+    "Animals were kept in the cellar"
+   ],
+   "correct": "Hot air flowed under the floor",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Some systems also sent the hot air through pipes in the walls. It was a forerunner of modern central heating.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hypocaust",
+    "title": "Hypocaust, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the ancient ballgame of Mexico and Central America, what was the heavy ball made of?",
+   "answers": [
+    "Leather",
+    "Rubber",
+    "Wood",
+    "Clay"
+   ],
+   "correct": "Rubber",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The ball was solid and could weigh as much as 9 pounds. Players are thought to have struck it mostly with their hips.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mesoamerican_ballgame",
+    "title": "Mesoamerican ballgame, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which ancient Greek is traditionally called the Father of Medicine?",
+   "answers": [
+    "Herodotus",
+    "Euclid",
+    "Hippocrates",
+    "Homer"
+   ],
+   "correct": "Hippocrates",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "He came from the island of Kos and helped make medicine a profession of its own. The oath that carries his name is still in use today.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hippocrates",
+    "title": "Hippocrates, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ancient Egyptians wore small charms called scarabs. What creature is a scarab?",
+   "answers": [
+    "A snake",
+    "A falcon",
+    "A frog",
+    "A beetle"
+   ],
+   "correct": "A beetle",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The charms were linked to the god Khepri. Many had designs or hieroglyphs cut into the flat base so they could also be used as seals.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Scarab_(artifact)",
+    "title": "Scarab (artifact), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was senet, which people in ancient Egypt enjoyed for some 2,000 years?",
+   "answers": [
+    "A board game",
+    "A sweet cake",
+    "A river race",
+    "A type of harp"
+   ],
+   "correct": "A board game",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Two players moved their pawns on a board of 30 squares. The earliest known picture of it dates from about 2620 BC.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Senet",
+    "title": "Senet, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Chopsticks have been around in China for more than 3,000 years. What were they mainly used for at first?",
+   "answers": [
+    "Cooking",
+    "Weaving",
+    "Writing",
+    "Counting"
+   ],
+   "correct": "Cooking",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "They were good for reaching deep into pots of boiling water or oil. Eating with them became common only around AD 400, when food was being cut into smaller pieces.",
+   "source": {
+    "url": "https://www.history.com/articles/a-brief-history-of-chopsticks",
+    "title": "A Brief History of Chopsticks, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 60 minutes in our hour can be traced back to a people who did their astronomy by counting in sixties. Who were they?",
+   "answers": [
+    "The Babylonians",
+    "The Etruscans",
+    "The Vikings",
+    "The Carthaginians"
+   ],
+   "correct": "The Babylonians",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The Babylonians inherited their base 60 system from the Sumerians. Sixty is a handy number because it divides so easily into fractions.",
+   "source": {
+    "url": "https://www.scientificamerican.com/article/experts-time-division-days-hours-minutes/",
+    "title": "Why is a minute divided into 60 seconds, an hour into 60 minutes, yet there are only 24 hours in a day?, Scientific American"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to the old story, why did King Nebuchadnezzar build the Hanging Gardens of Babylon?",
+   "answers": [
+    "To cheer up his homesick love",
+    "To celebrate the birth of a son",
+    "To feed the city during a siege",
+    "To thank the gods for ending a drought"
+   ],
+   "correct": "To cheer up his homesick love",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The story says he built them for Amytis, who missed her homeland. No mention of the gardens has been found in Babylon's own writings, so they may never have existed.",
+   "source": {
+    "url": "https://www.history.com/articles/seven-wonders-of-the-ancient-world",
+    "title": "The Seven Wonders of the Ancient World, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Pharos, one of the Seven Wonders of the Ancient World, stood on a small island near Alexandria in Egypt. What was it?",
+   "answers": [
+    "A lighthouse",
+    "A library",
+    "A palace",
+    "A stadium"
+   ],
+   "correct": "A lighthouse",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "It helped guide ships in and out of the city's busy harbor. A series of earthquakes eventually destroyed it, but its picture survives on ancient coins.",
+   "source": {
+    "url": "https://www.history.com/articles/seven-wonders-of-the-ancient-world",
+    "title": "The Seven Wonders of the Ancient World, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Parthenon still stands on the Acropolis in Greece. It was built as a temple to which goddess?",
+   "answers": [
+    "Athena",
+    "Aphrodite",
+    "Demeter",
+    "Hera"
+   ],
+   "correct": "Athena",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "A gold and ivory statue of Athena once stood inside. Over the centuries the building also served as a Christian church, a mosque, and an ammunition store.",
+   "source": {
+    "url": "https://www.history.com/articles/parthenon",
+    "title": "Parthenon, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "To \"cross the Rubicon\" means to pass the point of no return. What was the Rubicon that Julius Caesar crossed?",
+   "answers": [
+    "A river",
+    "A desert",
+    "A bridge",
+    "A mountain pass"
+   ],
+   "correct": "A river",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Caesar had been told to give up his army and come home. Instead he led it across the river into Italy, and a civil war began.",
+   "source": {
+    "url": "https://www.history.com/articles/julius-caesar",
+    "title": "Julius Caesar, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In AD 330, the Roman emperor Constantine gave his empire a new capital, Constantinople. What is that city called today?",
+   "answers": [
+    "Istanbul",
+    "Athens",
+    "Damascus",
+    "Venice"
+   ],
+   "correct": "Istanbul",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Before Constantine, the place was an old Greek settlement called Byzantium. The name Istanbul became official in 1930.",
+   "source": {
+    "url": "https://www.history.com/articles/constantinople",
+    "title": "Constantinople, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Leonidas led a famous last stand against a huge Persian army at the pass of Thermopylae. Which Greek city was he king of?",
+   "answers": [
+    "Sparta",
+    "Corinth",
+    "Athens",
+    "Thebes"
+   ],
+   "correct": "Sparta",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Leonidas stayed to fight in 480 BC with 300 of his fellow Spartans. The Persian invasion had been launched by King Xerxes the First.",
+   "source": {
+    "url": "https://www.history.com/articles/leonidas",
+    "title": "Leonidas, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word \"democracy\" comes from ancient Greek. What did it mean?",
+   "answers": [
+    "Rule by the people",
+    "Voice of the wise",
+    "City of the free",
+    "Meeting of equals"
+   ],
+   "correct": "Rule by the people",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Cleisthenes introduced the system in Athens in 507 BC. Only adult male citizens could take part, so women, foreigners, and enslaved people were left out.",
+   "source": {
+    "url": "https://www.history.com/articles/ancient-greece-democracy",
+    "title": "Ancient Greek Democracy, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did ancient Athens choose the 500 citizens who served on its council each year?",
+   "answers": [
+    "By drawing lots",
+    "By a public election",
+    "By athletic contests",
+    "By order of the king"
+   ],
+   "correct": "By drawing lots",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Fifty men came from each of the ten Athenian tribes, and they served for one year. Generals were among the few officials who were actually elected.",
+   "source": {
+    "url": "https://www.history.com/articles/ancient-greece-democracy",
+    "title": "Ancient Greek Democracy, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ancient Maya loved chocolate. How did they usually have it?",
+   "answers": [
+    "As a frothy drink",
+    "As a frozen dessert",
+    "As a solid candy bar",
+    "As a filling for pastries"
+   ],
+   "correct": "As a frothy drink",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Maya chocolate was thick and often mixed with chili peppers, honey, or water. In many homes it was served with every meal.",
+   "source": {
+    "url": "https://www.history.com/articles/history-of-chocolate",
+    "title": "History of Chocolate, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the legend of the Trojan War, how did Greek soldiers finally get inside the walls of Troy?",
+   "answers": [
+    "Hidden in a wooden horse",
+    "Dressed as wedding guests",
+    "Through a secret tunnel",
+    "Over the wall on ladders"
+   ],
+   "correct": "Hidden in a wooden horse",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The Trojans pulled the horse into the city themselves, and the Greeks climbed out at night. Troy stood in what is now western Turkey.",
+   "source": {
+    "url": "https://www.history.com/articles/trojan-war",
+    "title": "Trojan War, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What are the roads built by the ancient Romans especially famous for?",
+   "answers": [
+    "Running very straight",
+    "Being paved with marble",
+    "Having roofs against rain",
+    "Following every riverbank"
+   ],
+   "correct": "Running very straight",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Roman surveyors planned for speed, so their roads often went straight up steep hills. Stone markers along the way told travelers the distance to the nearest town.",
+   "source": {
+    "url": "https://www.history.com/articles/8-ways-roads-helped-rome-rule-the-ancient-world",
+    "title": "8 Ways Roads Helped Rome Rule the Ancient World, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Silk Road was a web of trade routes to the West. Which country did its famous silk come from?",
+   "answers": [
+    "China",
+    "Egypt",
+    "Persia",
+    "Greece"
+   ],
+   "correct": "China",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Traders in the Roman Empire were eager for Chinese silk. The name Silk Road is much newer, and was made up by a German geographer in 1877.",
+   "source": {
+    "url": "https://www.history.com/articles/silk-road",
+    "title": "Silk Road, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Roman towns such as Pompeii, people with no kitchen at home often went to a thermopolium. What could they get there?",
+   "answers": [
+    "Ready-to-eat food",
+    "A haircut and shave",
+    "A hot steam bath",
+    "Medicine for a fever"
+   ],
+   "correct": "Ready-to-eat food",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The name means a place where something hot is sold. Some had wall paintings of foods such as fish and poultry, which may have shown what was on offer.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Thermopolium",
+    "title": "Thermopolium, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Business leaders and sports coaches still study \"The Art of War,\" an ancient book of military advice. In which country was it written?",
+   "answers": [
+    "China",
+    "Japan",
+    "India",
+    "Greece"
+   ],
+   "correct": "China",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The book has thirteen chapters and is traditionally credited to a strategist named Sun Tzu. It is also used in teaching at West Point, the United States Military Academy.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Art_of_War",
+    "title": "The Art of War, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Attila, nicknamed \"the Scourge of God,\" terrified the Roman Empire in the fifth century AD. Which people did he rule?",
+   "answers": [
+    "The Huns",
+    "The Vandals",
+    "The Mongols",
+    "The Saxons"
+   ],
+   "correct": "The Huns",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Attila at first shared power with his brother Bleda. He invaded Italy but turned back from Rome after meeting Pope Leo the First.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Attila",
+    "title": "Attila, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Thousands of years ago, people in the Andes of South America tamed the vicuña. Which woolly farm animal is descended from it?",
+   "answers": [
+    "The alpaca",
+    "The angora goat",
+    "The merino sheep",
+    "The yak"
+   ],
+   "correct": "The alpaca",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Alpacas are bred mainly for their wool and graze high in the mountains. The Moche people of ancient Peru often showed them in their art.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Alpaca",
+    "title": "Alpaca, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Anubis, the ancient Egyptian god who protected tombs, was often shown as a man with the head of which animal?",
+   "answers": [
+    "A jackal",
+    "A falcon",
+    "A crocodile",
+    "A ram"
+   ],
+   "correct": "A jackal",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Anubis was also the god of embalming and a guide for souls on their way to the afterlife.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Anubis",
+    "title": "Anubis, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ancient Egyptians believed that a dead person's heart would be weighed on a scale. What was it weighed against?",
+   "answers": [
+    "A feather",
+    "A gold coin",
+    "A loaf of bread",
+    "A lotus flower"
+   ],
+   "correct": "A feather",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The ostrich feather stood for Ma'at, or truth. A heart lighter than the feather meant the person could go on to a heavenly life.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Anubis",
+    "title": "Anubis, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Romans once called it Sextilis, but in 8 BC they renamed it in honor of an emperor. Which month is it?",
+   "answers": [
+    "August",
+    "March",
+    "January",
+    "May"
+   ],
+   "correct": "August",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The emperor was Augustus. The old name came from its place as the sixth month in the original Roman calendar, which had only ten.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/August",
+    "title": "August, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Pantheon in Rome has a huge concrete dome. What is at the very top of it?",
+   "answers": [
+    "An opening to the sky",
+    "A statue of Jupiter",
+    "A great bronze bell",
+    "A stained glass window"
+   ],
+   "correct": "An opening to the sky",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The opening has never been covered, so rain falls through it and drains away under the floor. The building is still used as a church.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pantheon,_Rome",
+    "title": "Pantheon, Rome, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Ishtar Gate of ancient Babylon was covered in glazed bricks decorated with bulls and dragons. What color were most of the bricks?",
+   "answers": [
+    "Blue",
+    "Red",
+    "White",
+    "Green"
+   ],
+   "correct": "Blue",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The vivid glaze imitated a precious blue stone called lapis lazuli. The Pergamon Museum in Berlin has a reconstruction that combines original fragments with new bricks.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ishtar_Gate",
+    "title": "Ishtar Gate, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ancient Egyptians of every social class wore a cosmetic called kohl. Which part of the face did they put it on?",
+   "answers": [
+    "Around the eyes",
+    "Across the cheeks",
+    "On the lips",
+    "Along the hairline"
+   ],
+   "correct": "Around the eyes",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Kohl was not just for looks. It was thought to protect against eye ailments and the harsh rays of the sun.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kohl_(cosmetics)",
+    "title": "Kohl (cosmetics), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Greek historian Herodotus wrote that India had a \"wool\" more beautiful than that of sheep. What was he describing?",
+   "answers": [
+    "Cotton",
+    "Silk",
+    "Linen",
+    "Cashmere"
+   ],
+   "correct": "Cotton",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "His words suggest that cotton was not yet known in Greece in the fifth century BC. People in the Indus Valley had been growing it for a very long time by then.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/History_of_cotton",
+    "title": "History of cotton, Wikipedia"
    },
    "ai_written": true
   }

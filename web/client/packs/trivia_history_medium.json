@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "History trivia (medium)",
- "description": "50 medium questions about world and US history, from ancient times to about 2000. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "99 medium questions about world and US history, from ancient times to about 2000. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -49,7 +49,7 @@
    "ai_written": true
   },
   {
-   "question": "The Rosetta Stone carries the same text in hieroglyphic, demotic and which other language?",
+   "question": "The Rosetta Stone carries the same text in hieroglyphic, demotic, and which other language?",
    "answers": [
     "Ancient Greek",
     "Latin",
@@ -59,7 +59,7 @@
    "correct": "Ancient Greek",
    "difficulty": "medium",
    "category": "History",
-   "explain": "The stone has three scripts: hieroglyphic, demotic and Greek. Scholars could read the Greek, which gave them a way into the other two.",
+   "explain": "The stone has three scripts: hieroglyphic, demotic, and Greek. Scholars could read the Greek, which gave them a way into the other two.",
    "source": {
     "url": "https://www.britannica.com/topic/hieroglyphic-writing/Discovery-of-the-Rosetta-Stone",
     "title": "Hieroglyphic writing - Rosetta Stone, Ancient Egypt, Decipherment | Britannica"
@@ -469,7 +469,7 @@
    "ai_written": true
   },
   {
-   "question": "Which Patriot leader organized the Boston Tea Party with about 60 members of the Sons of Liberty?",
+   "question": "Which Patriot leader called for a mass meeting when the first tea ship reached Boston in 1773, and later defended the Boston Tea Party in public?",
    "answers": [
     "Samuel Adams",
     "Patrick Henry",
@@ -479,11 +479,11 @@
    "correct": "Samuel Adams",
    "difficulty": "medium",
    "category": "History",
-   "explain": "After Governor Hutchinson refused to send the tea ships back, Samuel Adams organized the protest.",
+   "explain": "Samuel Adams called the meeting of November 29, 1773, which drew thousands. Whether he helped plan the Tea Party itself is not known.",
    "answerKind": "person",
    "source": {
-    "url": "https://www.history.com/this-day-in-history/december-16/the-boston-tea-party",
-    "title": "The Boston Tea Party | HISTORY"
+    "url": "https://en.wikipedia.org/wiki/Samuel_Adams",
+    "title": "Samuel Adams - Wikipedia"
    },
    "ai_written": true
   },
@@ -498,7 +498,7 @@
    "correct": "The Beaver",
    "difficulty": "medium",
    "category": "History",
-   "explain": "The tea ships were the Dartmouth, the Eleanor and the Beaver, moored at Griffin's Wharf.",
+   "explain": "The tea ships were the Dartmouth, the Eleanor, and the Beaver, moored at Griffin's Wharf.",
    "source": {
     "url": "https://www.masshist.org/features/boston-tea-party",
     "title": "Boston Tea Party | Massachusetts Historical Society"
@@ -926,6 +926,891 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Code_of_Hammurabi",
     "title": "Code of Hammurabi - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Snow fell in New England and cold rain soaked Europe in 1816, the \"Year Without a Summer\". What had caused it?",
+   "answers": [
+    "A volcanic eruption",
+    "A comet passing Earth",
+    "A vast forest fire",
+    "A shift in the Gulf Stream"
+   ],
+   "correct": "A volcanic eruption",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Mount Tambora in Indonesia erupted in 1815. It threw up ash and fine particles that spread around the globe and cooled the planet.",
+   "source": {
+    "url": "https://scied.ucar.edu/learning-zone/how-climate-works/mount-tambora-and-year-without-summer",
+    "title": "Mount Tambora and the Year Without a Summer (UCAR)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Swiss businessman Henry Dunant was so shaken by the wounded at the Battle of Solferino that he helped start which organization?",
+   "answers": [
+    "Amnesty International",
+    "Save the Children",
+    "The Salvation Army",
+    "The Red Cross"
+   ],
+   "correct": "The Red Cross",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Dunant wrote a book about what he saw. He later went bankrupt and was nearly forgotten, but the Red Cross lived on.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Henry_Dunant",
+    "title": "Henry Dunant (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was Lech Wałęsa's job at the Gdansk shipyards before he became famous as a strike leader in Poland?",
+   "answers": [
+    "Crane driver",
+    "Welder",
+    "Night watchman",
+    "Electrician"
+   ],
+   "correct": "Electrician",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "He started at the shipyards in 1967 and led the great strike there in August 1980. It won workers the right to form their own independent union.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lech_Wa%C5%82%C4%99sa",
+    "title": "Lech Wałęsa (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which everyday food was never rationed in Britain during the Second World War, but was rationed after it, in 1946?",
+   "answers": [
+    "Cheese",
+    "Bread",
+    "Sugar",
+    "Bacon"
+   ],
+   "correct": "Bread",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The end of the war brought extra cuts, not relief. Food rationing in Britain did not end completely until 1954.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rationing_in_the_United_Kingdom",
+    "title": "Rationing in the United Kingdom (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Londoners once held fairs on the frozen River Thames. Besides colder winters, what helped the river to freeze?",
+   "answers": [
+    "Warships moored in rows across the river",
+    "The closely spaced piers of London Bridge",
+    "Heaps of rubble left by the Great Fire",
+    "Salt being taken out of the water upstream"
+   ],
+   "correct": "The closely spaced piers of London Bridge",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Ice became stuck between the piers of the medieval bridge and almost dammed the river. The 1814 fair even had a parading elephant.",
+   "source": {
+    "url": "https://www.historic-uk.com/HistoryUK/HistoryofEngland/The-Thames-Frost-Fairs/",
+    "title": "The Thames Frost Fairs (Historic UK)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After the \"Great Stink\" from the Thames overwhelmed Victorian London, which engineer was put in charge of building new sewers?",
+   "answers": [
+    "Thomas Telford",
+    "Robert Stephenson",
+    "Joseph Bazalgette",
+    "Isambard Kingdom Brunel"
+   ],
+   "correct": "Joseph Bazalgette",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Before that, the government had tried soaking the curtains of Parliament in chloride of lime.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.historic-uk.com/HistoryUK/HistoryofBritain/Londons-Great-Stink/",
+    "title": "London's Great Stink (Historic UK)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1500s, mines at Potosí, high in the Andes of today's Bolivia, sent Spain a flood of which metal?",
+   "answers": [
+    "Copper",
+    "Silver",
+    "Gold",
+    "Mercury"
+   ],
+   "correct": "Silver",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "In the second half of that century, the mountain above the town gave an estimated 60% of all the silver mined in the world. The town sits more than 4,000 meters up.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Potos%C3%AD",
+    "title": "Potosí (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is unusual about how the famous medieval churches of Lalibela in Ethiopia were made?",
+   "answers": [
+    "They were built from ships' timbers",
+    "They were made of blocks of salt",
+    "They were carved out of solid rock",
+    "They were woven from living trees"
+   ],
+   "correct": "They were carved out of solid rock",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "There are eleven of them. Tradition says that King Lalibela was told to build a second Jerusalem in Ethiopia.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rock-Hewn_Churches,_Lalibela",
+    "title": "Rock-Hewn Churches, Lalibela (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Old stories linked the stone ruins of Great Zimbabwe in southern Africa with which famous ruler?",
+   "answers": [
+    "The Queen of Sheba",
+    "Genghis Khan",
+    "Cleopatra",
+    "Alexander the Great"
+   ],
+   "correct": "The Queen of Sheba",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "A Portuguese writer in 1552 took it for one of her cities. Objects found at the site pointed instead to the local Karanga people as its builders.",
+   "source": {
+    "url": "https://www.pbs.org/wgbh/nova/israel/zimbabwe.html",
+    "title": "Mystery of Great Zimbabwe (PBS NOVA)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The temple of Angkor Wat stands among the remains of the capitals of which empire?",
+   "answers": [
+    "The Majapahit Empire",
+    "The Mongol Empire",
+    "The Khmer Empire",
+    "The Mughal Empire"
+   ],
+   "correct": "The Khmer Empire",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The empire flourished from about the 9th to the 15th century. The Angkor site in Cambodia covers some 400 square kilometers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Angkor",
+    "title": "Angkor (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After slavery was abolished in the British Empire, almost half a million contract workers were shipped to Mauritius from where?",
+   "answers": [
+    "Ireland",
+    "Egypt",
+    "Jamaica",
+    "India"
+   ],
+   "correct": "India",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The scheme became known as the \"Great Experiment\". Many of the workers were sent to the island's sugar estates.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Aapravasi_Ghat",
+    "title": "Aapravasi Ghat (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 15th and 16th centuries, the city of Timbuktu in West Africa was famous as a great center of what?",
+   "answers": [
+    "Silk weaving",
+    "Diamond cutting",
+    "Islamic learning",
+    "Shipbuilding"
+   ],
+   "correct": "Islamic learning",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "This was the city's golden age. It had a busy trade in books with the rest of the Islamic world, and thousands of manuscripts were written there.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Timbuktu",
+    "title": "Timbuktu (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which American naval officer led four ships into Tokyo Bay in 1853 to press Japan to open up to trade?",
+   "answers": [
+    "David Farragut",
+    "John Paul Jones",
+    "Matthew Perry",
+    "George Dewey"
+   ],
+   "correct": "Matthew Perry",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Japan had expelled most foreigners in 1639. For two centuries it had let in only certain Dutch and Chinese ships.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://history.state.gov/milestones/1830-1860/opening-to-japan",
+    "title": "The United States and the Opening to Japan, 1853 (US Office of the Historian)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Egyptian president took over the Suez Canal Company in 1956, setting off an international crisis?",
+   "answers": [
+    "Mohamed Naguib",
+    "Gamal Abdel Nasser",
+    "Hosni Mubarak",
+    "Anwar Sadat"
+   ],
+   "correct": "Gamal Abdel Nasser",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The company was a joint British and French business. Nasser offered full payment for it, but both governments were outraged.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://history.state.gov/milestones/1953-1960/suez",
+    "title": "The Suez Crisis, 1956 (US Office of the Historian)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before it declared independence in 1903, Panama was part of which country?",
+   "answers": [
+    "Costa Rica",
+    "Colombia",
+    "Mexico",
+    "Venezuela"
+   ],
+   "correct": "Colombia",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Colombia's congress had turned down an American offer for a canal. US warships were then sent to support Panama's independence.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1899-1913/panama-canal",
+    "title": "Building the Panama Canal, 1903–1914 (US Office of the Historian)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After the United States, which was the second country in the Americas to become independent?",
+   "answers": [
+    "Argentina",
+    "Haiti",
+    "Mexico",
+    "Brazil"
+   ],
+   "correct": "Haiti",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Haiti was born from a slave revolt against French rule. The United States did not officially recognize it until 1862.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1784-1800/haitian-rev",
+    "title": "The United States and the Haitian Revolution, 1791–1804 (US Office of the Historian)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did everyone in Sweden have to start doing differently at five o'clock one morning in September 1967?",
+   "answers": [
+    "Measuring in meters and kilograms",
+    "Driving on the right-hand side",
+    "Setting clocks to Moscow time",
+    "Paying in a new currency"
+   ],
+   "correct": "Driving on the right-hand side",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The day was called Dagen H. The neighboring countries already drove on the right, but Swedes had voted heavily against the change in 1955.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dagen_H",
+    "title": "Dagen H (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a 1667 treaty, England gave up the tiny nutmeg island of Run to the Dutch. Which island, occupied in 1664, did it keep?",
+   "answers": [
+    "Bermuda",
+    "Manhattan",
+    "Jamaica",
+    "Singapore"
+   ],
+   "correct": "Manhattan",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The Treaty of Breda let each side keep what it held. Run is only about 3 kilometers long, but its nutmeg and mace made it valuable.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Run_(island)",
+    "title": "Run (island) (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1932, Australian soldiers with machine guns were sent out against which crop-damaging creatures?",
+   "answers": [
+    "Locusts",
+    "Rabbits",
+    "Emus",
+    "Kangaroos"
+   ],
+   "correct": "Emus",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The birds split into small, alert groups and proved very hard to hit. The so-called Emu War barely changed their numbers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Emu_War",
+    "title": "Emu War (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Portugal's almost bloodless revolution of 1974 is named after which flower, which people put in soldiers' guns?",
+   "answers": [
+    "Carnation",
+    "Jasmine",
+    "Rose",
+    "Tulip"
+   ],
+   "correct": "Carnation",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Carnations were in season, and Lisbon's flower market was full of them. The revolution ended nearly half a century of authoritarian rule.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Carnation_Revolution",
+    "title": "Carnation Revolution (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1618, angry Protestants in Prague threw two royal governors out of a castle window. Which war did this help to start?",
+   "answers": [
+    "The Nine Years' War",
+    "The Hundred Years' War",
+    "The Thirty Years' War",
+    "The Seven Years' War"
+   ],
+   "correct": "The Thirty Years' War",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The men survived a fall of about 70 feet. Catholics said that angels had saved them, and Protestants later said it was a dung heap.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Defenestrations_of_Prague",
+    "title": "Defenestrations of Prague (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Between the 1950s and 1970s, Britain had a series of clashes at sea known as the Cod Wars. Who was its main opponent?",
+   "answers": [
+    "Norway",
+    "Iceland",
+    "Denmark",
+    "Canada"
+   ],
+   "correct": "Iceland",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The quarrel was over the waters around Iceland. Iceland came out the winner and secured its claims.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cod_Wars",
+    "title": "Cod Wars (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did officials of the Inca Empire keep records of things like taxes and the census?",
+   "answers": [
+    "With beads sewn on belts",
+    "With marks pressed in clay",
+    "With notches cut in bones",
+    "With knots tied in cords"
+   ],
+   "correct": "With knots tied in cords",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The knotted cords are called quipus. The Inca used a decimal system of knots, and the color and order of the cords mattered too.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Quipu",
+    "title": "Quipu (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1896 Emperor Menelik II of Ethiopia defeated the invading army of which European country at Adwa?",
+   "answers": [
+    "Portugal",
+    "Italy",
+    "Britain",
+    "France"
+   ],
+   "correct": "Italy",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The two sides had signed a treaty in 1889 that did not say the same thing in both languages. The Italian version implied that Ethiopia was a protectorate.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Emperor_Menelik_II",
+    "title": "Menelik II (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country made Sirimavo Bandaranaike the world's first elected woman prime minister, in 1960?",
+   "answers": [
+    "Ceylon, now Sri Lanka",
+    "Siam, now Thailand",
+    "Burma, now Myanmar",
+    "Persia, now Iran"
+   ],
+   "correct": "Ceylon, now Sri Lanka",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "She took over her party's leadership after her husband, who had also been prime minister, was assassinated in 1959. She served three times.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sirimavo_Bandaranaike",
+    "title": "Sirimavo Bandaranaike (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1518, hundreds of people in Strasbourg could not stop dancing in the streets. What did the town do at first to help them?",
+   "answers": [
+    "Rang the church bells all day",
+    "Built a stage and hired a band",
+    "Flooded the streets with water",
+    "Gave everybody heavy wooden shoes"
+   ],
+   "correct": "Built a stage and hired a band",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Doctors blamed \"hot blood\" and thought the dancers should dance it off. It ended only in September, when they were taken to a mountaintop shrine to pray.",
+   "source": {
+    "url": "https://www.history.com/news/what-was-the-dancing-plague-of-1518",
+    "title": "What Was the Dancing Plague of 1518?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In January 1919, a giant storage tank burst in Boston and a wall of liquid rushed through the streets. What was in the tank?",
+   "answers": [
+    "Whale oil",
+    "Beer",
+    "Vinegar",
+    "Molasses"
+   ],
+   "correct": "Molasses",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The wave was about fifteen feet high and moved at 35 miles per hour. The harbor stayed stained brown until the summer.",
+   "source": {
+    "url": "https://www.history.com/news/the-great-molasses-flood-of-1919",
+    "title": "The Great Molasses Flood of 1919"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In December 1675, King Charles II of England ordered which popular meeting places in London to close, because he feared the political talk there?",
+   "answers": [
+    "Coffeehouses",
+    "Theaters",
+    "Bathhouses",
+    "Bookshops"
+   ],
+   "correct": "Coffeehouses",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The ban lasted only 11 days. The king had also sent spies to listen to what the customers were saying.",
+   "source": {
+    "url": "https://www.history.com/news/coffee-houses-revolutions",
+    "title": "How Coffee Houses Fueled Revolutions"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The great insurance market Lloyd's of London grew out of what kind of business, popular with sailors and merchants?",
+   "answers": [
+    "A rope and sail maker's yard",
+    "A pawnbroker's shop",
+    "A coffeehouse",
+    "A ferry company"
+   ],
+   "correct": "A coffeehouse",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Coffeehouses were places to trade news and ideas. People in Oxford called them \"penny universities,\" because the price of a cup let you join the talk.",
+   "source": {
+    "url": "https://www.history.com/news/coffee-houses-revolutions",
+    "title": "How Coffee Houses Fueled Revolutions"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which African capital city was named in honor of an American president?",
+   "answers": [
+    "Freetown",
+    "Monrovia",
+    "Libreville",
+    "Lusaka"
+   ],
+   "correct": "Monrovia",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Liberia's capital is named for James Monroe. The country began as a colony for free Black Americans and declared its independence in 1847.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1830-1860/liberia",
+    "title": "Founding of Liberia, 1847"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At the busiest point of the Berlin Airlift of 1948 and 1949, about how often did a plane land at Tempelhof Airport?",
+   "answers": [
+    "Every 45 seconds",
+    "Every 10 minutes",
+    "Every half hour",
+    "Every two hours"
+   ],
+   "correct": "Every 45 seconds",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The Soviets had blocked the roads, railroads, and waterways into West Berlin. The blockade began in June 1948 and was lifted in May 1949.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1945-1952/berlin-airlift",
+    "title": "The Berlin Airlift, 1948–1949"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "John Harrison, whose sea clocks helped sailors find their longitude in the 1700s, had taught himself clockmaking. What was he by trade?",
+   "answers": [
+    "A blacksmith",
+    "A ship's captain",
+    "A schoolteacher",
+    "A carpenter"
+   ],
+   "correct": "A carpenter",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "In 1714 the British government had offered a large reward for a way to find a ship's exact longitude at sea.",
+   "source": {
+    "url": "https://www.rmg.co.uk/stories/topics/harrisons-clocks-longitude-problem",
+    "title": "Harrison's clocks and the longitude problem"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "President Theodore Roosevelt won the Nobel Peace Prize for helping to end a war between which two countries?",
+   "answers": [
+    "France and Germany",
+    "Russia and Japan",
+    "Greece and Turkey",
+    "Chile and Peru"
+   ],
+   "correct": "Russia and Japan",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The peace talks were held in Portsmouth, New Hampshire, in 1905. Japan came away with the southern half of the island of Sakhalin.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1899-1913/portsmouth-treaty",
+    "title": "The Treaty of Portsmouth and the Russo-Japanese War, 1904–1905"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The pirates of North Africa's Barbary States demanded tribute from passing ships until 1830, when which country invaded Algeria?",
+   "answers": [
+    "Spain",
+    "Italy",
+    "France",
+    "Britain"
+   ],
+   "correct": "France",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The Barbary States were Morocco, Algiers, Tunis, and Tripoli. The young United States had fought both Tripoli and Algiers over tribute and captured sailors.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1801-1829/barbary-wars",
+    "title": "Barbary Wars, 1801–1805 and 1815–1816"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When an American U-2 spy plane was shot down over the Soviet Union in 1960, what did the United States first say it had been doing?",
+   "answers": [
+    "Studying the weather",
+    "Delivering the mail",
+    "Rescuing lost climbers",
+    "Testing a new passenger jet"
+   ],
+   "correct": "Studying the weather",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The story fell apart when Nikita Khrushchev revealed that the pilot, Francis Gary Powers, was alive. Powers was later traded for a captured Soviet spy.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1953-1960/u2-incident",
+    "title": "U-2 Overflights and the Capture of Francis Gary Powers, 1960"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1854, Dr. John Snow traced a deadly cholera outbreak in London's Soho to one source. What did officials then do?",
+   "answers": [
+    "They burned down a warehouse",
+    "They closed a fish market",
+    "They took the handle off a water pump",
+    "They emptied a crowded prison"
+   ],
+   "correct": "They took the handle off a water pump",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Most deaths were clustered around one public pump in Broad Street. Many doctors of the time still believed that disease spread through bad smells.",
+   "source": {
+    "url": "https://www.sciencemuseum.org.uk/objects-and-stories/medicine/cholera-victorian-london",
+    "title": "Cholera in Victorian London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ships Erebus and Terror, whose wrecks were found in 2014 and 2016, vanished in the 1840s while exploring what?",
+   "answers": [
+    "The source of the Amazon River",
+    "The Northwest Passage",
+    "The Great Barrier Reef",
+    "The Strait of Magellan"
+   ],
+   "correct": "The Northwest Passage",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Sir John Franklin's expedition set out in 1845 and never came home. Inuit communities worked with Parks Canada to find the Erebus.",
+   "source": {
+    "url": "https://www.rmg.co.uk/stories/topics/hms-terror-erebus-history-franklin-lost-expedition",
+    "title": "HMS Terror and Erebus: the history of Franklin's lost expedition"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the industrial towns of Britain, what was a \"knocker-up\" paid to do?",
+   "answers": [
+    "Wake people up for work",
+    "Collect the weekly rent",
+    "Repair broken front doors",
+    "Sell newspapers door to door"
+   ],
+   "correct": "Wake people up for work",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "They tapped on upstairs windows with a long, light stick, and one woman used a pea shooter. In a few places the job lasted until the early 1970s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Knocker-up",
+    "title": "Knocker-up"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For some two centuries, Japan let only one Western nation trade there, from a small man-made island at Nagasaki. Which nation was it?",
+   "answers": [
+    "The English",
+    "The Spanish",
+    "The French",
+    "The Dutch"
+   ],
+   "correct": "The Dutch",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The Dutch moved to the island of Dejima in 1641. Coffee, chocolate, and billiards all reached Japan through it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dejima",
+    "title": "Dejima"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In August 1989, about two million people in Estonia, Latvia, and Lithuania protested against Soviet rule in what way?",
+   "answers": [
+    "They turned off all their lights",
+    "They joined hands in a human chain",
+    "They refused to use Soviet money",
+    "They sailed small boats to Sweden"
+   ],
+   "correct": "They joined hands in a human chain",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The chain ran about 420 miles across the three countries. It marked 50 years since the pact between Nazi Germany and the Soviet Union.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Baltic_Way",
+    "title": "Baltic Way"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "One day in October 1975, about 90 percent of the women in which country stopped both their paid jobs and their housework?",
+   "answers": [
+    "Ireland",
+    "Denmark",
+    "Iceland",
+    "Portugal"
+   ],
+   "correct": "Iceland",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Fathers had to take over, and stores sold out of sausages, a popular meal. Five years later the country elected a woman as president.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/1975_Icelandic_women%27s_strike",
+    "title": "1975 Icelandic women's strike"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A famous story says that the African envoy Nzinga, later a queen, was offered only a floor mat by a Portuguese governor. What did she do?",
+   "answers": [
+    "Used her attendant as a seat",
+    "Took the governor's own chair",
+    "Stayed on her horse",
+    "Sent for a golden throne"
+   ],
+   "correct": "Used her attendant as a seat",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "This let her talk with the governor face to face. Nzinga later ruled in what is now northern Angola and fought the Portuguese with Dutch help.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nzinga_of_Ndongo_and_Matamba",
+    "title": "Nzinga of Ndongo and Matamba"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Queen Christina of Sweden gave up her throne in 1654, changed her religion, and settled in which city?",
+   "answers": [
+    "Vienna",
+    "Rome",
+    "Paris",
+    "Madrid"
+   ],
+   "correct": "Rome",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "She became a Catholic and refused to marry. As queen she had brought the thinker René Descartes to Sweden.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Christina,_Queen_of_Sweden",
+    "title": "Christina, Queen of Sweden"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Napoleon's army invaded Portugal in 1807, where did the Portuguese royal court go?",
+   "answers": [
+    "To Britain",
+    "To the Azores",
+    "To Angola",
+    "To Brazil"
+   ],
+   "correct": "To Brazil",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The court sailed just before the French arrived, with British warships as escorts. Rio de Janeiro then served as the capital for thirteen years.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Transfer_of_the_Portuguese_court_to_Brazil",
+    "title": "Transfer of the Portuguese court to Brazil"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the Ottoman army besieged Vienna in 1683, the king of which country led the army that came to the rescue?",
+   "answers": [
+    "Poland",
+    "Sweden",
+    "Spain",
+    "Denmark"
+   ],
+   "correct": "Poland",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "King John III Sobieski led the charge himself, at the head of the heavy cavalry known as the Winged Hussars.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Battle_of_Vienna",
+    "title": "Battle of Vienna"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was the shape of the new capital, Baghdad, that the caliph al-Mansur built in the 760s?",
+   "answers": [
+    "A star",
+    "A square",
+    "A circle",
+    "A crescent"
+   ],
+   "correct": "A circle",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The Round City had four gates and took about four years to build. Its official name meant \"City of Peace.\"",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Round_city_of_Baghdad",
+    "title": "Round city of Baghdad"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1860s, which country fought a ruinous war against Brazil, Argentina, and Uruguay all at once?",
+   "answers": [
+    "Bolivia",
+    "Paraguay",
+    "Peru",
+    "Chile"
+   ],
+   "correct": "Paraguay",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The War of the Triple Alliance was the deadliest war between countries in Latin American history. It ended in 1870 after Paraguay's president was killed in battle.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/War_of_the_Triple_Alliance",
+    "title": "Paraguayan War"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "King Sejong the Great, who ruled Korea in the 1400s, is honored for giving his people what?",
+   "answers": [
+    "Their first paper money",
+    "A new religion",
+    "A great defensive wall",
+    "Their own alphabet"
+   ],
+   "correct": "Their own alphabet",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The alphabet, now called Hangul, was published in 1446. Koreans had been writing with Chinese characters, which were hard to learn and did not suit the language.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hangul",
+    "title": "Hangul"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Wu Zetian, who took the throne in the year 690, is the only woman ever to have done what?",
+   "answers": [
+    "Ruled China as emperor",
+    "Led the Mongol Empire",
+    "Governed Japan as shogun",
+    "Reigned as Queen of Korea"
+   ],
+   "correct": "Ruled China as emperor",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "She first came to the palace at about 14 as a minor wife of an earlier emperor. She later set aside the Tang dynasty and declared her own, the Zhou.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wu_Zetian",
+    "title": "Wu Zetian"
    },
    "ai_written": true
   }

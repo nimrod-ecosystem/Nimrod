@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Mythology trivia (medium)",
- "description": "50 medium questions about myths and legends from cultures around the world. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "100 medium questions about myths and legends from cultures around the world. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -48,7 +48,7 @@
    "ai_written": true
   },
   {
-   "question": "Which pair of Titans were the parents of Zeus, Poseidon, Hera, Demeter and Hestia?",
+   "question": "Which pair of Titans were the parents of Zeus, Poseidon, Hera, Demeter, and Hestia?",
    "answers": [
     "Uranus and Gaia",
     "Oceanus and Tethys",
@@ -224,7 +224,7 @@
    "correct": "Ask and Embla",
    "difficulty": "medium",
    "category": "Mythology",
-   "explain": "Odin, Vili and Ve were said to have made the first human beings, Ask and Embla.",
+   "explain": "Odin, Vili, and Ve were said to have made the first human beings, Ask and Embla.",
    "source": {
     "url": "https://kids.britannica.com/kids/article/Odin/353560",
     "title": "Odin - Britannica Kids"
@@ -232,7 +232,7 @@
    "ai_written": true
   },
   {
-   "question": "In Norse myth, Thor's hammer Mjollnir was among items the dwarves made as a penance after Loki cut off whose golden hair?",
+   "question": "In Norse myth, the chain of events that led dwarves to forge Thor's hammer Mjollnir began when Loki cut off whose golden hair?",
    "answers": [
     "Frigg's",
     "Freyja's",
@@ -242,10 +242,10 @@
    "correct": "Sif's",
    "difficulty": "medium",
    "category": "Mythology",
-   "explain": "Loki shaved Thor's wife Sif's hair while she slept. As a penance he had the dwarf craftsmen make magical items, including Mjollnir.",
+   "explain": "Loki cut off the hair of Sif, Thor's wife, and had to get dwarves to make her new golden hair. He then bet his head that two other dwarf brothers could not make treasures as fine, and one of the things they made was Mjollnir.",
    "source": {
-    "url": "https://www.routesnorth.com/language-and-culture/norse-gods-goddesses-and-giants/",
-    "title": "Norse gods, goddesses and giants you might not know - Routes North"
+    "url": "https://norse-mythology.org/tales/loki-and-the-dwarves/",
+    "title": "The Creation of Thor's Hammer - Norse Mythology for Smart People"
    },
    "answerKind": "character",
    "ai_written": true
@@ -523,7 +523,7 @@
    "ai_written": true
   },
   {
-   "question": "Which hero leads the warband at the centre of the Fenian Cycle of Irish mythology?",
+   "question": "Which hero leads the warband at the center of the Fenian Cycle of Irish mythology?",
    "answers": [
     "Cú Chulainn",
     "Conchobar mac Nessa",
@@ -533,7 +533,7 @@
    "correct": "Fionn mac Cumhaill",
    "difficulty": "medium",
    "category": "Mythology",
-   "explain": "The Fenian Cycle centres on Fionn mac Cumhaill and his warband. Cú Chulainn belongs to the Ulster Cycle.",
+   "explain": "The Fenian Cycle centers on Fionn mac Cumhaill and his warband. Cú Chulainn belongs to the Ulster Cycle.",
    "source": {
     "url": "https://www.danielkirkpatrick.co.uk/irish-mythology/",
     "title": "Irish Mythology: The Four Cycles"
@@ -702,7 +702,7 @@
    "correct": "A magical staff",
    "difficulty": "medium",
    "category": "Mythology",
-   "explain": "The Ruyi Jingu Bang is a magical staff that can shrink, expand or multiply at will.",
+   "explain": "The Ruyi Jingu Bang is a magical staff that can shrink, expand, or multiply at will.",
    "source": {
     "url": "https://www.advantour.com/china/culture/chinese-mythology.htm",
     "title": "Chinese Mythology and Legends - Advantour"
@@ -914,7 +914,7 @@
    "ai_written": true
   },
   {
-   "question": "Which creator-trickster of the Pacific Northwest is said to have brought the first people the sun, moon, fire and salmon, usually by stealing them?",
+   "question": "Which creator-trickster of the Pacific Northwest is said to have brought the first people the sun, moon, fire, and salmon, usually by stealing them?",
    "answers": [
     "Coyote",
     "Raven",
@@ -930,6 +930,907 @@
     "title": "Native American Mythology: The Complete Guide - Gods and Monsters"
    },
    "answerKind": "character",
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, Hera took the hundred eyes of the slain giant Argus and set them on what?",
+   "answers": [
+    "The tail of the peacock",
+    "The wings of the butterfly",
+    "The coat of the leopard",
+    "The feathers of the owl"
+   ],
+   "correct": "The tail of the peacock",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Argus had been guarding Io, who had been turned into a heifer. Hermes lulled him to sleep with music and then killed him.",
+   "source": {
+    "url": "https://www.theoi.com/Gigante/GiganteArgosPanoptes.html",
+    "title": "Argus Panoptes, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The winged horse Pegasus sprang from the neck of which slain monster?",
+   "answers": [
+    "Medusa",
+    "The Chimera",
+    "The Hydra",
+    "The Minotaur"
+   ],
+   "correct": "Medusa",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Pegasus appeared when the Gorgon was beheaded. The hero Bellerophon later tamed him and rode him into battle.",
+   "source": {
+    "url": "https://www.theoi.com/Ther/HipposPegasos.html",
+    "title": "Pegasus, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After his adventures with Bellerophon, Pegasus flew up to Olympus. What job did he do there for Zeus?",
+   "answers": [
+    "He carried the thunderbolts",
+    "He pulled the sun across the sky",
+    "He guarded the golden apples",
+    "He brought the souls of heroes"
+   ],
+   "correct": "He carried the thunderbolts",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The winged horse became the thunderbolt bearer of Zeus. Before that he had carried Bellerophon into battle against a fire-breathing monster.",
+   "source": {
+    "url": "https://www.theoi.com/Ther/HipposPegasos.html",
+    "title": "Pegasus, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Greek huntress Atalanta would marry only a man who beat her in a foot race. What did Aphrodite give one suitor to help him win?",
+   "answers": [
+    "Golden apples",
+    "Winged sandals",
+    "A silver bridle",
+    "A magic cloak"
+   ],
+   "correct": "Golden apples",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The suitor is called Melanion in some versions and Hippomenes in others. The couple were later turned into lions for defiling a shrine.",
+   "source": {
+    "url": "https://www.theoi.com/Heroine/Atalanta.html",
+    "title": "Atalanta, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Hera threw her son Hephaestus out of Olympus. What gift did the smith god use to take his revenge on her?",
+   "answers": [
+    "A throne that held her fast",
+    "A mirror that made her look old",
+    "A necklace that made her sleep",
+    "A crown that struck her dumb"
+   ],
+   "correct": "A throne that held her fast",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Hera stayed trapped in the cursed seat until Dionysus persuaded Hephaestus to release her. He returned to Olympus afterwards.",
+   "source": {
+    "url": "https://www.theoi.com/Olympios/Hephaistos.html",
+    "title": "Hephaestus, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The nymph Syrinx was changed into something to escape the god Pan. He then made his pipes out of it. What was it?",
+   "answers": [
+    "A clump of reeds",
+    "A hollow oak",
+    "A bed of ivy",
+    "A willow tree"
+   ],
+   "correct": "A clump of reeds",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Pan had the horns, legs, and tail of a goat and roamed the wild country of Arcadia. His unseen presence was said to cause panic in travelers.",
+   "source": {
+    "url": "https://www.theoi.com/Georgikos/Pan.html",
+    "title": "Pan, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, Daphne was turned into a tree to escape Apollo, and he made that tree his sacred plant. Which tree was it?",
+   "answers": [
+    "Laurel",
+    "Olive",
+    "Cypress",
+    "Myrtle"
+   ],
+   "correct": "Laurel",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "In one version, Daphne was exhausted by the chase and cried out to Gaia, the earth goddess, who transformed her. In Ovid's version she begs her father, a river god, for help.",
+   "source": {
+    "url": "https://www.theoi.com/Nymphe/NympheDaphne.html",
+    "title": "Daphne, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which day of the week is named after the Norse god who lost a limb to the wolf Fenrir?",
+   "answers": [
+    "Tuesday",
+    "Friday",
+    "Monday",
+    "Saturday"
+   ],
+   "correct": "Tuesday",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The god is Tyr, known in Old English as Tiw. The wolf bit him when it found it could not break free of its bonds.",
+   "source": {
+    "url": "https://norse-mythology.org/gods-and-creatures/the-aesir-gods-and-goddesses/tyr/",
+    "title": "Tyr, Norse Mythology for Smart People"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Norse goddess Freya owned a magical set of plumes. Whoever wore them could take the shape of which bird?",
+   "answers": [
+    "A falcon",
+    "A raven",
+    "A swan",
+    "An owl"
+   ],
+   "correct": "A falcon",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Freya also ruled an afterlife realm called Folkvang. One Old Norse poem says she chose half of the warriors slain in battle to live there.",
+   "source": {
+    "url": "https://norse-mythology.org/gods-and-creatures/the-vanir-gods-and-goddesses/freya/",
+    "title": "Freya, Norse Mythology for Smart People"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The kappa, a Japanese water spirit, keeps its power in a dish of water on its head. What is the well-known trick for defeating it?",
+   "answers": [
+    "Bow to it",
+    "Offer it hot tea",
+    "Ask it to sing",
+    "Give it new shoes"
+   ],
+   "correct": "Bow to it",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "A kappa feels obliged to return a bow, and if it bows low enough the water spills out of the dish. Kappa are also known for loving cucumbers and sumo wrestling.",
+   "source": {
+    "url": "https://yokai.com/kappa/",
+    "title": "Kappa, Yokai.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The baku of Japanese legend has the body of a bear and the head of an elephant. What does it eat?",
+   "answers": [
+    "Bad dreams",
+    "Lost shadows",
+    "Fallen stars",
+    "Broken promises"
+   ],
+   "correct": "Bad dreams",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "People used to embroider the written character for baku on their pillows to keep nightmares away.",
+   "source": {
+    "url": "https://yokai.com/baku/",
+    "title": "Baku, Yokai.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Aztec god Tlaloc is usually shown with fangs and rings like goggles around his eyes. What did he control?",
+   "answers": [
+    "Rain and thunder",
+    "Fire and volcanoes",
+    "Death and the night",
+    "Trade and markets"
+   ],
+   "correct": "Rain and thunder",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "He could bless crops or ruin them. He also ruled a green paradise of endless spring called Tlalocan.",
+   "source": {
+    "url": "https://mythopedia.com/topics/tlaloc",
+    "title": "Tlaloc, Mythopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Chinese myth, the goddess Nüwa melted down five colored stones. What did she use them to repair?",
+   "answers": [
+    "A hole in the sky",
+    "A crack in the moon",
+    "A break in a river dam",
+    "A gap in the Great Wall"
+   ],
+   "correct": "A hole in the sky",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Nüwa is usually pictured with a human face and a long serpent body. In the best known story about her, she makes human beings out of river clay.",
+   "source": {
+    "url": "https://mythopedia.com/topics/nuwa",
+    "title": "Nüwa, Mythopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Garuda, the great bird that carries the Hindu god Vishnu, is the sworn enemy of which animals?",
+   "answers": [
+    "Snakes",
+    "Tigers",
+    "Elephants",
+    "Monkeys"
+   ],
+   "correct": "Snakes",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The feud began when the mother of serpents enslaved Garuda's own mother. Thailand and Indonesia both use Garuda as a national symbol.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Garuda",
+    "title": "Garuda, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Korea's founding legend, a tiger and another animal lived in a cave on garlic and mugwort, hoping to become human. Which animal lasted the course?",
+   "answers": [
+    "A bear",
+    "A fox",
+    "A crane",
+    "A deer"
+   ],
+   "correct": "A bear",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The tiger gave up after about twenty days, but the bear stayed and became a woman. The legend tells of Dangun, who is said to have founded Gojoseon, the first kingdom of Korea, in 2333 BC.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Dangun",
+    "title": "Dangun, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In legend, the old phoenix builds its own nest and sets it alight. What is the nest made of?",
+   "answers": [
+    "Cinnamon twigs",
+    "Olive branches",
+    "Papyrus reeds",
+    "Golden straw"
+   ],
+   "correct": "Cinnamon twigs",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "A new young phoenix rises from the ashes. The earliest picture of such a bird is the Bennu of ancient Egypt.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Phoenix_(mythology)",
+    "title": "Phoenix (mythology), New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Hindu goddess Sarasvati is often shown on a swan or a white lotus, holding a stringed instrument. What is she the goddess of?",
+   "answers": [
+    "Learning and the arts",
+    "War and victory",
+    "Harvest and cattle",
+    "Marriage and the home"
+   ],
+   "correct": "Learning and the arts",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Her consort is Brahma, the creator god. The spring festival of Vasant Panchami is dedicated to her.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Sarasvati",
+    "title": "Sarasvati, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a Chinese legend, two lovers parted by the Milky Way meet on one day each year. What forms the bridge that lets them cross?",
+   "answers": [
+    "A flock of magpies",
+    "A beam of moonlight",
+    "A school of golden carp",
+    "A row of paper lanterns"
+   ],
+   "correct": "A flock of magpies",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The lovers are a cowherd and a weaver girl, linked to the stars Altair and Vega. Their meeting is marked by the Qixi Festival in China and Tanabata in Japan.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Cowherd_and_the_Weaver_Girl",
+    "title": "The Cowherd and the Weaver Girl, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Irish legend, a jealous stepmother turned the four Children of Lir into swans. What did she let them keep?",
+   "answers": [
+    "Their power of speech",
+    "Their human faces",
+    "Their golden crowns",
+    "Their father's castle"
+   ],
+   "correct": "Their power of speech",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The spell lasted 900 years: 300 in each of three different places.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Children_of_Lir",
+    "title": "Children of Lir, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Hawaiian tradition, who are the Menehune, said to build temples, roads, and fishponds by night?",
+   "answers": [
+    "A race of tiny people",
+    "A family of giant turtles",
+    "A band of ghostly warriors",
+    "A pair of twin sea gods"
+   ],
+   "correct": "A race of tiny people",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "They are said to live in remote forests and valleys and to love bananas. If they have not finished a building by dawn, they abandon it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Menehune",
+    "title": "Menehune, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In legend, the Vietnamese people descend from the hundred children of a mountain goddess and what kind of father?",
+   "answers": [
+    "A dragon lord",
+    "A tiger king",
+    "A river turtle",
+    "A thunder giant"
+   ],
+   "correct": "A dragon lord",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The children hatched from a hundred eggs. When the couple parted, he took fifty of them to the sea and she took the rest to the highlands.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/L%E1%BA%A1c_Long_Qu%C3%A2n",
+    "title": "Lạc Long Quân, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Jewish folklore, a clay golem could be brought to life with the Hebrew word for truth. Rubbing out its first letter stopped the golem, because what did the word then say?",
+   "answers": [
+    "Dead",
+    "Sleep",
+    "Dust",
+    "Silence"
+   ],
+   "correct": "Dead",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The Hebrew word emet, truth, becomes met, dead. The most famous golem is the one said to have been made by Rabbi Judah Loew to protect the Jews of Prague.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Golem",
+    "title": "Golem, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Philippine myth, a huge serpent called the Bakunawa swallows the moon and causes an eclipse. How did villagers make it spit the moon out?",
+   "answers": [
+    "They banged pots and pans",
+    "They lit fires on the beach",
+    "They threw salt into the sea",
+    "They hid inside in silence"
+   ],
+   "correct": "They banged pots and pans",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The din was meant to startle the serpent. In one version there were once seven moons to light the night. Some accounts instead tell of soothing music played to lull it to sleep.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bakunawa",
+    "title": "Bakunawa, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Shango, the Yoruba god of thunder and lightning, is known by which weapon?",
+   "answers": [
+    "A double-headed axe",
+    "A three-pronged spear",
+    "A long curved sword",
+    "A bow of polished horn"
+   ],
+   "correct": "A double-headed axe",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Shango is said to have been a king of the Oyo Empire before he was worshipped as a god. He is also linked with dance, drumming, and justice.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Shango",
+    "title": "Shango, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Kokopelli, a fertility spirit of the American Southwest, is usually drawn with a humped back and playing which instrument?",
+   "answers": [
+    "A flute",
+    "A drum",
+    "A rattle",
+    "A harp"
+   ],
+   "correct": "A flute",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "His playing is said to chase away the winter. He watches over both childbirth and farming, and he is a trickster too.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kokopelli",
+    "title": "Kokopelli, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Japanese legend, earthquakes happen when a giant creature called Namazu thrashes about underground. What kind of creature is it?",
+   "answers": [
+    "A catfish",
+    "A tortoise",
+    "A centipede",
+    "A salamander"
+   ],
+   "correct": "A catfish",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "A god pins the catfish down with a sacred stone, and the ground shakes when he lets his guard fall. Prints of the creature sold in great numbers after an earthquake near Edo in 1855.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Namazu",
+    "title": "Namazu, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In an Aboriginal Australian story, a thirsty frog named Tiddalik swallows all the fresh water in the land. How do the other animals get it back?",
+   "answers": [
+    "They make him laugh",
+    "They sing him to sleep",
+    "They tickle his feet",
+    "They scare him with fire"
+   ],
+   "correct": "They make him laugh",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "An eel tied himself into comical shapes until the frog burst out laughing. The water poured out and refilled the lakes, swamps, and rivers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tiddalik",
+    "title": "Tiddalik, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before the Chinese New Year, some families smear honey on the lips of a paper picture of the Kitchen God. What is he about to do?",
+   "answers": [
+    "Report on the family in heaven",
+    "Taste the New Year feast",
+    "Kiss the children good night",
+    "Sing to wake the ancestors"
+   ],
+   "correct": "Report on the family in heaven",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "He tells the Jade Emperor how each household behaved over the past year. The honey is meant to sweeten his words, or to stick his lips together.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kitchen_God",
+    "title": "Kitchen God, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Welsh myth, the hero Lleu was cursed never to have a human wife. What did two magicians use to make him a bride named Blodeuwedd?",
+   "answers": [
+    "Flowers",
+    "Seashells",
+    "Snow",
+    "Feathers"
+   ],
+   "correct": "Flowers",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "She was made from the blossoms of oak, broom, and meadowsweet. After she betrayed Lleu, she was turned into an owl.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Blodeuwedd",
+    "title": "Blodeuwedd, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Polynesian stories, Hina's lover Tuna is an eel who can become a man. What useful plant first grew from his buried head?",
+   "answers": [
+    "The coconut tree",
+    "The banana plant",
+    "The sugarcane",
+    "The sweet potato"
+   ],
+   "correct": "The coconut tree",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "In the version from Mangaia, Tuna himself asks Hina to bury his head. In Tahiti, he is her husband and is killed in a duel with Māui.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hina_(goddess)",
+    "title": "Hina (goddess), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A giant once held Thor's hammer for ransom and demanded a goddess in return. How did Thor get close enough to take it back?",
+   "answers": [
+    "He dressed as the bride",
+    "He hid in a wine barrel",
+    "He turned into a goat",
+    "He posed as a blacksmith"
+   ],
+   "correct": "He dressed as the bride",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Loki went along disguised as the handmaiden. When the bride ate far too much at the feast, he explained that she had been too excited to eat for eight days.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/%C3%9Erymskvi%C3%B0a",
+    "title": "Þrymskviða, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Aztec myth, two gods volunteered to become the new sun, but one lost his nerve. What did the braver one, Nanahuatzin, have to do?",
+   "answers": [
+    "Walk into a fire",
+    "Leap off a mountain",
+    "Swim under the sea",
+    "Fight a giant jaguar"
+   ],
+   "correct": "Walk into a fire",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "His rival turned back from the heat at first, then followed him in and became the much less spectacular moon. In this story, our world is the fifth, after four earlier ones were destroyed.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Five_Suns",
+    "title": "Five Suns, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Irish legend, young Fionn was told to cook the Salmon of Knowledge but not to eat it. How did he get its wisdom anyway?",
+   "answers": [
+    "He sucked his burned thumb",
+    "He breathed in the steam",
+    "He drank the cooking water",
+    "He swallowed a tiny bone"
+   ],
+   "correct": "He sucked his burned thumb",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "A drop of hot fat from the fish had splashed on him. His master, a poet, had spent seven years trying to catch that salmon.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Salmon_of_Knowledge",
+    "title": "Salmon of Knowledge, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Koschei, a villain of Russian folktales, is hard to kill because he keeps his death hidden outside his body. Where is it often said to be?",
+   "answers": [
+    "In a needle inside an egg",
+    "In a ring inside a fish",
+    "In a coin inside a loaf",
+    "In a pearl inside a tree"
+   ],
+   "correct": "In a needle inside an egg",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "In that version, the egg is inside a duck, the duck is inside a hare, and the hare is inside a chest. The chest is on a faraway mythical island called Buyan.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Koschei",
+    "title": "Koschei, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mwindo, a hero of the Nyanga people of the Congo, is born holding a magic scepter that can revive the dead. What everyday object is it?",
+   "answers": [
+    "A flyswatter",
+    "A cooking spoon",
+    "A fishing rod",
+    "A drumstick"
+   ],
+   "correct": "A flyswatter",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "It is made from a buffalo tail on a wooden handle. Mwindo uses it to bring his uncles back to life before he chases his father, the evil chief Shemwindo.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mwindo_epic",
+    "title": "Mwindo epic, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Greek dawn goddess Eos asked Zeus to let her beloved Tithonus live forever. What did she forget to ask for?",
+   "answers": [
+    "Eternal youth",
+    "Good eyesight",
+    "A place on Olympus",
+    "Peaceful sleep"
+   ],
+   "correct": "Eternal youth",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Tithonus grew older and frailer without end. In some tellings he shriveled up and became a grasshopper or a cicada.",
+   "source": {
+    "url": "https://www.theoi.com/Titan/Eos.html",
+    "title": "Eos, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Egyptian god Bes was a bearded, dwarf-like figure in a lion's mask. Whom was he believed to protect?",
+   "answers": [
+    "Children and expectant mothers",
+    "Merchants and their caravans",
+    "Farmers and their cattle",
+    "Scribes and their pupils"
+   ],
+   "correct": "Children and expectant mothers",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Bes was linked with loud instruments and wild dancing. Along with his unruly beard and lion's mask, they were thought to drive evil spirits out of the house.",
+   "source": {
+    "url": "https://egyptianmuseum.org/deities-bes",
+    "title": "Bes, Rosicrucian Egyptian Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Norse myth, why did the marriage of the giantess Skadi and the sea god Njord fail?",
+   "answers": [
+    "Neither could stand the other's home",
+    "He lost her skis in a wager",
+    "She was already promised to Thor",
+    "He forgot their wedding day"
+   ],
+   "correct": "Neither could stand the other's home",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Njord hated the cold, dreary mountains, and Skadi hated the light and noise of the seashore. She is known for her bow, snowshoes, and skis.",
+   "source": {
+    "url": "https://norse-mythology.org/gods-and-creatures/giants/skadi/",
+    "title": "Skadi, Norse Mythology for Smart People"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Kama, the Hindu god of love, carries a bow strung with a line of humming bees. What is the bow itself made of?",
+   "answers": [
+    "Sugarcane",
+    "Peacock bone",
+    "Sandalwood",
+    "Ivory"
+   ],
+   "correct": "Sugarcane",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "His arrows are decorated with five kinds of fragrant flowers. When he crossed Shiva, the god burned him to ash with a glance from his third eye.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Kama",
+    "title": "Kama, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The tengu, a winged or long-nosed spirit of Japanese mountains, often carries a magic fan. What is the fan best known for doing?",
+   "answers": [
+    "Stirring up great winds",
+    "Putting enemies to sleep",
+    "Turning leaves into gold",
+    "Calling wolves to help"
+   ],
+   "correct": "Stirring up great winds",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "In some folktales, the fan can also make a person's nose grow or shrink. Early tengu looked like birds of prey, and the long nose came later.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Tengu",
+    "title": "Tengu, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The nine Muses of Greek myth were the daughters of Zeus and Mnemosyne. What was their mother the goddess of?",
+   "answers": [
+    "Memory",
+    "Harmony",
+    "Justice",
+    "Night"
+   ],
+   "correct": "Memory",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Mnemosyne was a Titan who was also credited with inventing language and words. Hesiod says Zeus spent nine nights with her, matching the nine Muses.",
+   "source": {
+    "url": "https://www.theoi.com/Titan/TitanisMnemosyne.html",
+    "title": "Mnemosyne, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The lion-headed Egyptian goddess Sekhmet was feared for bringing plague and war. Which workers nevertheless took her as their patron?",
+   "answers": [
+    "Physicians",
+    "Boatbuilders",
+    "Goldsmiths",
+    "Bakers"
+   ],
+   "correct": "Physicians",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "A goddess who could send plague could also prevent it and cure disease. In a calmer mood, she was said to become the cat goddess Bastet.",
+   "source": {
+    "url": "https://egyptianmuseum.org/deities-sekhmet",
+    "title": "Sekhmet, Rosicrucian Egyptian Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ten-headed demon king Ravana won a promise that no god or spirit could defeat him. Which group did he scornfully leave off his list?",
+   "answers": [
+    "Humans",
+    "Serpents",
+    "Demons",
+    "Giants"
+   ],
+   "correct": "Humans",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Ravana had first asked Brahma for immortality and been refused. He thought mortals were beneath his notice, so he never asked for protection from them.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ravana",
+    "title": "Ravana, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, the giant Talos circled the island of Crete three times a day, hurling rocks at strangers. What was he made of?",
+   "answers": [
+    "Bronze",
+    "Marble",
+    "Clay",
+    "Oak"
+   ],
+   "correct": "Bronze",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The smith god Hephaestus built him, rather like an ancient robot. When he tried to stop the Argonauts from landing, they destroyed him with the help of Medea's magic.",
+   "source": {
+    "url": "https://www.theoi.com/Gigante/GiganteTalos.html",
+    "title": "Talos, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Aeolus gave Odysseus a tightly tied bag holding the winds. Why did the sailors open it on the way home?",
+   "answers": [
+    "They thought it held treasure",
+    "They needed wind for the sails",
+    "They were hungry for food",
+    "They heard a voice inside"
+   ],
+   "correct": "They thought it held treasure",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The crew expected gold and silver, but the winds rushed out all together. The storm blew the ships back to the island of Aeolus.",
+   "source": {
+    "url": "https://www.theoi.com/Titan/Aiolos.html",
+    "title": "Aeolus, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Heimdall, the watchman of the Norse gods, has ears so sharp that he can hear grass growing. What else can he hear growing?",
+   "answers": [
+    "Wool on sheep",
+    "Antlers on deer",
+    "Scales on fish",
+    "Bark on trees"
+   ],
+   "correct": "Wool on sheep",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "He also needs less sleep than a bird and can see for hundreds of miles by day or night. He sounds his horn, Gjallarhorn, when intruders approach.",
+   "source": {
+    "url": "https://norse-mythology.org/gods-and-creatures/the-aesir-gods-and-goddesses/heimdall/",
+    "title": "Heimdall, Norse Mythology for Smart People"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The basilisk of European legend could kill with a look. Which everyday sound was said to be deadly to it?",
+   "answers": [
+    "A rooster crowing",
+    "A church bell ringing",
+    "A baby crying",
+    "A dog barking"
+   ],
+   "correct": "A rooster crowing",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Some legends said that seeing itself in a mirror would also kill it. Its natural enemy was often said to be the weasel.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Basilisk",
+    "title": "Basilisk, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Castor and Pollux, the twins of the constellation Gemini, had a sister even more famous than they were. Who was she?",
+   "answers": [
+    "Helen of Troy",
+    "Medea",
+    "Ariadne",
+    "Penelope"
+   ],
+   "correct": "Helen of Troy",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Castor was known as a horseman and Pollux as a boxer. Pollux, a son of Zeus, was offered immortality and insisted on sharing it with his twin.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://www.theoi.com/Ouranios/Dioskouroi.html",
+    "title": "Dioscuri, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In ancient Rome, priestesses tended the sacred fire of the goddess Vesta. What did people fear it meant if the fire went out?",
+   "answers": [
+    "Vesta had stopped protecting the city",
+    "The harvest would come too early",
+    "The emperor had told a lie",
+    "A new god was about to be born"
+   ],
+   "correct": "Vesta had stopped protecting the city",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Vesta was the goddess of the hearth. Her priestesses served for 30 years, with ten as students, ten in service, and ten as teachers.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Vestal_Virgin",
+    "title": "Vestal Virgin, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The fire-breathing Chimera of Greek myth was part lion and part serpent. Which farm animal made up the rest of it?",
+   "answers": [
+    "A goat",
+    "A bull",
+    "A horse",
+    "A pig"
+   ],
+   "correct": "A goat",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The hero Bellerophon killed the monster while riding Pegasus. One version says he drove a lance tipped with lead into its flaming throat.",
+   "source": {
+    "url": "https://www.theoi.com/Ther/Khimaira.html",
+    "title": "Chimera, Theoi Project"
+   },
    "ai_written": true
   }
  ]

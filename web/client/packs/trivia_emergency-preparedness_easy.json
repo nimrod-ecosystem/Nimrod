@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Emergency preparedness trivia (easy)",
- "description": "25 questions drawn only from Nimrod's fact-checked course Practical emergency preparedness at home; each cites a page the course cites. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "73 questions drawn only from Nimrod's fact-checked course Practical emergency preparedness at home; each cites a page the course cites. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Practical emergency preparedness at home (Nimrod course) and the pages it cites",
   "kind": "ai-written-from-checked-course"
@@ -101,20 +101,20 @@
    "ai_written": true
   },
   {
-   "question": "What does the course say about sending photos or videos in a text to 911?",
+   "question": "What does Minnesota's official advice say about pictures in a text to 911?",
    "answers": [
-    "Send one photo of the scene first",
-    "Do not send them, because call centers cannot receive them",
-    "Send photos only of the home address",
-    "Send a short video if typing is slow"
+    "Send one picture of the scene first",
+    "Do not use pictures",
+    "Send pictures only of the home address",
+    "Send a picture if typing is slow"
    ],
-   "correct": "Do not send them, because call centers cannot receive them",
+   "correct": "Do not use pictures",
    "difficulty": "easy",
    "category": "Emergency preparedness",
-   "explain": "Call centers cannot receive photos or videos. If you need to show something, describe it in words.",
+   "explain": "Minnesota says to use simple words, with no pictures, emojis, slang, or abbreviations. Text your location and the type of emergency.",
    "source": {
-    "url": "https://ocfa.org/residents/text-911/",
-    "title": "Text 911 (repeats FCC guidelines)"
+    "url": "https://dps.mn.gov/divisions/ecn/programs/911/Pages/text-to-911.aspx",
+    "title": "Text-to-911, Minnesota Department of Public Safety"
    },
    "ai_written": true
   },
@@ -183,7 +183,7 @@
    "correct": "They should keep coughing while you stay close and watch",
    "difficulty": "easy",
    "category": "Emergency preparedness",
-   "explain": "A person who can cough forcefully should keep coughing. Choking is when they cannot speak, cry or cough forcefully.",
+   "explain": "A person who can cough forcefully should keep coughing. Choking is when they cannot speak, cry, or cough forcefully.",
    "source": {
     "url": "https://www.mayoclinic.org/first-aid/first-aid-choking/basics/art-20056637",
     "title": "Choking: First aid"
@@ -309,7 +309,7 @@
    "correct": "Every 6 months",
    "difficulty": "easy",
    "category": "Emergency preparedness",
-   "explain": "Check every 6 months so the contents are current and working. Replace old food, water, medicines and batteries.",
+   "explain": "Check every 6 months so the contents are current and working. Replace old food, water, medicines, and batteries.",
    "source": {
     "url": "https://www.cdc.gov/disability-emergency-preparedness/people-with-disabilities/build-a-kit.html",
     "title": "Building an Emergency Kit"
@@ -394,7 +394,7 @@
     "So a call may get through when local lines are busy",
     "So they can drive over quickly",
     "So long-distance calls are free",
-    "So they know the neighbours"
+    "So they know the neighbors"
    ],
    "correct": "So a call may get through when local lines are busy",
    "difficulty": "easy",
@@ -435,7 +435,7 @@
    "correct": "Call 911 from outside and stay out",
    "difficulty": "easy",
    "category": "Emergency preparedness",
-   "explain": "Get out, stay out, and call 911 from outside. Never go back inside for people, pets or things.",
+   "explain": "Get out, stay out, and call 911 from outside. Never go back inside for people, pets, or things.",
    "source": {
     "url": "https://www.redcross.org/about-us/news-and-events/news/2026/20-ways-to-prevent-a-home-fire.html",
     "title": "Fire Prevention Week: 20 Ways to Help You Avoid a Home Fire"
@@ -457,6 +457,873 @@
    "source": {
     "url": "https://adata.org/factsheet/emergency-power/",
     "title": "Emergency Power Planning for People Who Use Electricity and Battery-Dependent Assistive Technology and Medical Devices"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Fire extinguisher training uses the word PASS. The P is for pull, and the two S's are for squeeze and sweep. What is the A for?",
+   "answers": [
+    "Alert",
+    "Aim",
+    "Attack",
+    "Advance"
+   ],
+   "correct": "Aim",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "You aim low, at the base of the fire. Then you squeeze the lever slowly and sweep the nozzle from side to side.",
+   "source": {
+    "url": "https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/fire-extinguishers/",
+    "title": "U.S. Fire Administration: Fire extinguishers"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the U.S. Fire Administration say to keep near the stove, ready to put out a fire in a pan?",
+   "answers": [
+    "A jug of cold water",
+    "A damp tea towel",
+    "A bag of flour",
+    "A lid or baking sheet"
+   ],
+   "correct": "A lid or baking sheet",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Covering the pan puts the fire out. The same advice says to turn pot handles toward the back of the stove so nobody can bump them.",
+   "source": {
+    "url": "https://www.usfa.fema.gov/prevention/home-fires/prevent-fires/cooking/",
+    "title": "U.S. Fire Administration: Cooking fire safety"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After the last rumble of thunder, how long does the U.S. National Weather Service say to stay in shelter?",
+   "answers": [
+    "At least 30 minutes",
+    "At least 5 minutes",
+    "At least 3 hours",
+    "At least 6 hours"
+   ],
+   "correct": "At least 30 minutes",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "If you can hear thunder, lightning is close enough to strike you. A solid building or an enclosed, metal-topped vehicle counts as safe shelter.",
+   "source": {
+    "url": "https://www.weather.gov/safety/lightning-tips",
+    "title": "National Weather Service: Lightning safety tips"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these does the U.S. National Weather Service tell you to avoid indoors during a thunderstorm?",
+   "answers": [
+    "Reading by torchlight",
+    "Wearing woollen clothes",
+    "Taking a bath",
+    "Sitting on a sofa"
+   ],
+   "correct": "Taking a bath",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The advice is to keep away from plumbing, including sinks, baths, and faucets. Corded phones and concrete walls are on the list to avoid as well.",
+   "source": {
+    "url": "https://www.weather.gov/safety/lightning-tips",
+    "title": "National Weather Service: Lightning safety tips"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The distress call \"Mayday\" was chosen because it sounds like a phrase meaning \"help me\" in which language?",
+   "answers": [
+    "Spanish",
+    "French",
+    "Italian",
+    "Dutch"
+   ],
+   "correct": "French",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "It echoes the French m'aider. A radio officer at Croydon Airport proposed it in the 1920s, when much of the traffic flew between Croydon and Paris.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mayday",
+    "title": "Mayday (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The world's oldest emergency telephone number service began in 1937. In which city did it start?",
+   "answers": [
+    "New York",
+    "Paris",
+    "Berlin",
+    "London"
+   ],
+   "correct": "London",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The number was 999. It followed a house fire in Wimpole Street, where a neighbor ringing the fire brigade had been held in a queue by the telephone exchange.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/999_(emergency_telephone_number)",
+    "title": "999 (emergency telephone number) (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Japan holds Disaster Prevention Day every year on the first of September. What kind of disaster in 1923 does the date mark?",
+   "answers": [
+    "An earthquake",
+    "A volcanic eruption",
+    "A nuclear accident",
+    "A typhoon"
+   ],
+   "correct": "An earthquake",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The Great Kanto earthquake struck Tokyo and the area around it on that date. The day is now used for disaster preparations across the country.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Disaster_Prevention_Day",
+    "title": "Disaster Prevention Day (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Since 1944, which animal in a hat and blue jeans has reminded Americans to prevent wildfires?",
+   "answers": [
+    "A beaver",
+    "A raccoon",
+    "A bear",
+    "A moose"
+   ],
+   "correct": "A bear",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Smokey Bear wore his hat and jeans on his very first poster. His famous line is \"Only You Can Prevent Wildfires\".",
+   "source": {
+    "url": "https://smokeybear.com/en/smokeys-history",
+    "title": "Smokey Bear: Smokey Through the Years"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Swiss businessman, shaken by the battlefield at Solferino in 1859, went on to found the Red Cross?",
+   "answers": [
+    "Henri Nestlé",
+    "Henry Dunant",
+    "César Ritz",
+    "Louis Chevrolet"
+   ],
+   "correct": "Henry Dunant",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "He organized help for the wounded on his own initiative and later wrote a book about it. He shared the Nobel Peace Prize in 1901.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.nobelprize.org/prizes/peace/1901/dunant/facts/",
+    "title": "Nobel Prize: Henry Dunant, facts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "If your clothes catch fire, you are taught to stop, drop and then do what?",
+   "answers": [
+    "Crawl",
+    "Shout",
+    "Run",
+    "Roll"
+   ],
+   "correct": "Roll",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Rolling on the ground helps to starve the flames of oxygen. Some versions add a step, which is to cover your face with your hands.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Stop,_drop_and_roll",
+    "title": "Stop, drop and roll (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Back country skiers often carry a small radio device called a transceiver or beacon. What is it for?",
+   "answers": [
+    "Finding people buried in snow",
+    "Checking the depth of the snow",
+    "Calling the nearest ski lift",
+    "Scaring bears off the trail"
+   ],
+   "correct": "Finding people buried in snow",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Everyone in the group sets the device to transmit before they set out. After an avalanche, the others switch to receive and follow the signal.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Avalanche_transceiver",
+    "title": "Avalanche transceiver (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Thames Barrier has steel gates that can be raised across the river. What does it chiefly protect London from?",
+   "answers": [
+    "Oil spills from ships",
+    "Drifting winter ice",
+    "Surges from the sea",
+    "Shortages of drinking water"
+   ],
+   "correct": "Surges from the sea",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "It has 10 gates and stretches 520 meters across the river near Woolwich. When raised, the main gates stand as high as a five story building.",
+   "source": {
+    "url": "https://www.gov.uk/guidance/the-thames-barrier",
+    "title": "GOV.UK: The Thames Barrier"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Morse code, what is the pattern of the distress signal SOS?",
+   "answers": [
+    "Three dashes, three dots, three dashes",
+    "Three dots, three dashes, three dots",
+    "Two dots, two dashes, two dots",
+    "Six dots followed by three dashes"
+   ],
+   "correct": "Three dots, three dashes, three dots",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The letters did not stand for anything at first. Phrases such as \"save our souls\" were made up to fit them later.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/SOS",
+    "title": "SOS (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You are on a beach and the sea suddenly drains away, baring the ocean floor. What may be about to arrive?",
+   "answers": [
+    "A tornado",
+    "A heatwave",
+    "A sandstorm",
+    "A tsunami"
+   ],
+   "correct": "A tsunami",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The wave could arrive within minutes, so the advice is not to wait for an official warning. A loud roar from the ocean is another natural sign.",
+   "source": {
+    "url": "https://www.weather.gov/safety/tsunami-during",
+    "title": "National Weather Service: During a tsunami"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to the U.S. Geological Survey, how many major earthquakes have scientists ever successfully predicted?",
+   "answers": [
+    "None",
+    "Three",
+    "About a dozen",
+    "Nearly half"
+   ],
+   "correct": "None",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Scientists can only work out the chance of a quake in an area over a number of years. A true prediction would need the date and time, the place, and the magnitude.",
+   "source": {
+    "url": "https://www.usgs.gov/faqs/can-you-predict-earthquakes",
+    "title": "USGS: Can you predict earthquakes?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In icy weather, which part of a road usually freezes first?",
+   "answers": [
+    "A tunnel",
+    "A bridge",
+    "A car park",
+    "A roundabout"
+   ],
+   "correct": "A bridge",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Bridges and overpasses freeze before other surfaces, which makes them especially dangerous. Even a small build-up of ice is a hazard for drivers and walkers.",
+   "source": {
+    "url": "https://www.weather.gov/safety/winter-ice-frost",
+    "title": "National Weather Service: Ice and frost"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before hurricanes had lists of modern first names, many in the West Indies were named after what?",
+   "answers": [
+    "Ships they had sunk",
+    "Local governors",
+    "Saints' days",
+    "Greek gods"
+   ],
+   "correct": "Saints' days",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "A storm took the name of the saint whose day it struck on. Puerto Rico was hit by two called San Felipe, both on 13 September, in 1876 and 1928.",
+   "source": {
+    "url": "https://www.nhc.noaa.gov/aboutnames_history.shtml",
+    "title": "National Hurricane Center: Tropical cyclone naming history"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "If you are stranded in a winter storm, why should you melt snow before you swallow it?",
+   "answers": [
+    "Unmelted snow makes you sleepy",
+    "Unmelted snow has no water in it",
+    "Unmelted snow damages your teeth",
+    "Unmelted snow chills your body"
+   ],
+   "correct": "Unmelted snow chills your body",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The U.S. National Weather Service warns that eating unmelted snow lowers your body temperature. It also suggests moving your arms, legs, fingers, and toes from time to time to keep warm.",
+   "source": {
+    "url": "https://www.weather.gov/safety/winter-during",
+    "title": "National Weather Service: Caught in a winter storm"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why does the U.S. Geological Survey tell people to put on sturdy shoes after an earthquake?",
+   "answers": [
+    "To guard against broken glass",
+    "To keep out rising water",
+    "To soften any aftershocks",
+    "To avoid electric shocks"
+   ],
+   "correct": "To guard against broken glass",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Broken glass and debris can cause injuries once the shaking stops. People are also told to expect aftershocks.",
+   "source": {
+    "url": "https://www.usgs.gov/faqs/what-do-i-do-after-earthquake",
+    "title": "USGS: What do I do AFTER an earthquake?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Old stone markers in Japan, some more than 600 years old, warn people to move uphill after a big earthquake. What danger are they about?",
+   "answers": [
+    "Forest fires",
+    "Lava flows",
+    "Tsunamis",
+    "Whirlwinds"
+   ],
+   "correct": "Tsunamis",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The stone at Aneyoshi tells people not to build homes below it. Some of the stones stand as much as 3 meters tall.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tsunami_stone",
+    "title": "Tsunami stone (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A tornado warning sounds. Which of these places does the U.S. National Weather Service say to go to?",
+   "answers": [
+    "A basement",
+    "A mobile home",
+    "A garden shed",
+    "A gymnasium"
+   ],
+   "correct": "A basement",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "A safe room or an inside room away from windows is also advised. Large open rooms such as cafeterias and auditoriums should be avoided.",
+   "source": {
+    "url": "https://www.weather.gov/safety/tornado-during",
+    "title": "National Weather Service: During a tornado"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Weather forecasters give a \"wind chill\" figure in winter. What does it describe?",
+   "answers": [
+    "How fast a cold front moves",
+    "How cold it feels on the skin",
+    "How much snow will drift",
+    "How cold the sea has become"
+   ],
+   "correct": "How cold it feels on the skin",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Wind draws heat away from the body, so moving air feels colder than still air. At 0 degrees Fahrenheit, a 15 mile an hour wind makes it feel like minus 19.",
+   "source": {
+    "url": "https://www.weather.gov/safety/cold-wind-chill-chart",
+    "title": "National Weather Service: Understanding wind chill"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which hand-worked kitchen tool does the U.S. Geological Survey list for an earthquake kit?",
+   "answers": [
+    "A potato masher",
+    "A rolling pin",
+    "A can opener",
+    "An egg whisk"
+   ],
+   "correct": "A can opener",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The list asks for a mechanical one, to go with several days of canned and packaged food. It also suggests extra pet food and a camp stove or barbecue for cooking outdoors.",
+   "source": {
+    "url": "https://www.usgs.gov/faqs/what-emergency-supplies-do-i-need-earthquake",
+    "title": "USGS: What emergency supplies do I need for an earthquake?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You have to get out of a house that is filling with smoke. How does the U.S. government's Ready campaign say to move?",
+   "answers": [
+    "Crawling low along the floor",
+    "Walking tall with arms raised",
+    "Running with your eyes shut",
+    "Shuffling backward to the door"
+   ],
+   "correct": "Crawling low along the floor",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Heavy smoke and poisonous gases collect first along the ceiling, so the better air is near the floor.",
+   "source": {
+    "url": "https://www.ready.gov/home-fires",
+    "title": "Home Fires | Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the U.S. government's Ready campaign say to do every day to a real Christmas tree, to lower the risk of fire?",
+   "answers": [
+    "Turn it around",
+    "Water it",
+    "Shake it",
+    "Trim its branches"
+   ],
+   "correct": "Water it",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "A dry tree catches fire more easily. The tree should also stand at least three feet from any source of heat.",
+   "source": {
+    "url": "https://www.ready.gov/home-fires",
+    "title": "Home Fires | Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Your car is stuck in deep snow and you want to run the engine for warmth. Which part of the car does the U.S. National Weather Service say to clear of snow?",
+   "answers": [
+    "The license plate",
+    "The front bumper",
+    "The exhaust pipe",
+    "The roof rack"
+   ],
+   "correct": "The exhaust pipe",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "A blocked pipe can let poisonous gas build up. The advice is to run the motor for about 10 minutes each hour, with a window open a crack.",
+   "source": {
+    "url": "https://www.weather.gov/safety/winter-during",
+    "title": "During a Winter Storm | National Weather Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The U.S. National Weather Service has a slogan for drivers who come to a flooded road. How does \"Turn Around\" end?",
+   "answers": [
+    "\"Find High Ground\"",
+    "\"Stay Safe and Sound\"",
+    "\"Head Back to Town\"",
+    "\"Don't Drown\""
+   ],
+   "correct": "\"Don't Drown\"",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "People underestimate the power of water. Just 12 inches of rushing water can carry away most cars.",
+   "source": {
+    "url": "https://www.weather.gov/safety/flood-turn-around-dont-drown",
+    "title": "Turn Around Don't Drown | National Weather Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Hurricanes and typhoons are the same kind of storm. What decides which name is used?",
+   "answers": [
+    "The time of year",
+    "The part of the world",
+    "The amount of rain",
+    "The height of the waves"
+   ],
+   "correct": "The part of the world",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The storm is a hurricane in the North Atlantic and a typhoon in the Northwest Pacific. In both places its winds must reach at least 74 miles per hour.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/cyclone.html",
+    "title": "What is the difference between a hurricane and a typhoon? | NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "American forecasters issue both tornado watches and tornado warnings. Which one means you should take shelter immediately?",
+   "answers": [
+    "A warning",
+    "A watch",
+    "Both of them equally",
+    "Neither one of them"
+   ],
+   "correct": "A warning",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "A watch means tornadoes are possible in the next several hours. A warning means one has been spotted, or that radar shows a storm rotating in a way that could produce one.",
+   "source": {
+    "url": "https://www.nssl.noaa.gov/education/svrwx101/tornadoes/faq/",
+    "title": "Severe Weather 101: Tornado FAQ | NOAA National Severe Storms Laboratory"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the name of the instrument that scientists use to record the shaking of an earthquake?",
+   "answers": [
+    "A barograph",
+    "A hygrometer",
+    "A seismograph",
+    "An anemometer"
+   ],
+   "correct": "A seismograph",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Its base moves with the ground while a hanging weight stays still. The instrument records the difference between the two.",
+   "source": {
+    "url": "https://www.usgs.gov/programs/earthquake-hazards/science-earthquakes",
+    "title": "The Science of Earthquakes | U.S. Geological Survey"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After a large earthquake, smaller ones often follow in the same place. What are they called?",
+   "answers": [
+    "Backwashes",
+    "Undertows",
+    "Groundswells",
+    "Aftershocks"
+   ],
+   "correct": "Aftershocks",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Depending on the size of the main earthquake, they can go on for weeks, months, or even years.",
+   "source": {
+    "url": "https://www.usgs.gov/programs/earthquake-hazards/science-earthquakes",
+    "title": "The Science of Earthquakes | U.S. Geological Survey"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why do people need an alarm to tell them that carbon monoxide is in the air?",
+   "answers": [
+    "It has no smell or color",
+    "It smells like fresh bread",
+    "It only gathers outdoors",
+    "It only appears at night"
+   ],
+   "correct": "It has no smell or color",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The gas is made whenever fuel is burned, as in furnaces, stoves, cars, and charcoal grills.",
+   "source": {
+    "url": "https://www.cdc.gov/carbon-monoxide/about/index.html",
+    "title": "Carbon Monoxide Poisoning Basics | CDC"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The U.S. government's list for a basic disaster kit includes a whistle. What is it for?",
+   "answers": [
+    "Scaring off animals",
+    "Signaling for help",
+    "Testing the wind",
+    "Calling the family dog"
+   ],
+   "correct": "Signaling for help",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The same list includes a dust mask to filter dirty air, and a wrench or pliers to turn off utilities.",
+   "source": {
+    "url": "https://www.ready.gov/kit",
+    "title": "Build A Kit | Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You are driving when an earthquake begins. What does the U.S. government's Ready campaign tell you to do?",
+   "answers": [
+    "Speed up and head for home",
+    "Get out and lie under the car",
+    "Pull over, stop, and set the brake",
+    "Drive on slowly with the horn sounding"
+   ],
+   "correct": "Pull over, stop, and set the brake",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "People who are already outdoors are told to stay in the open, away from buildings, trees, streetlights, and power lines.",
+   "source": {
+    "url": "https://www.ready.gov/earthquakes",
+    "title": "Earthquakes | Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why do ocean scientists discourage people from calling a tsunami a \"tidal wave\"?",
+   "answers": [
+    "Tides have little to do with it",
+    "The name belongs to a surf contest",
+    "It is really a kind of whirlpool",
+    "The name is thought to be unlucky"
+   ],
+   "correct": "Tides have little to do with it",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Tsunamis are caused by events such as earthquakes and undersea volcanic eruptions. Over deep water they may travel as fast as a jet plane.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/tsunami.html",
+    "title": "What is a tsunami? | NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which American came up with the lightning rod, to protect buildings during storms?",
+   "answers": [
+    "Thomas Edison",
+    "Samuel Morse",
+    "Alexander Hamilton",
+    "Benjamin Franklin"
+   ],
+   "correct": "Benjamin Franklin",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Around 1750 he began to think about ways to protect people and buildings from lightning. He described an iron rod about 8 or 10 feet long, sharpened to a point at the end.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://fi.edu/en/science-and-education/benjamin-franklin/lightning-rod",
+    "title": "Lightning Rod | The Franklin Institute"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On which kind of ground does a wildfire usually spread fastest?",
+   "answers": [
+    "Going downhill",
+    "Going uphill",
+    "On flat land",
+    "Along a riverbed"
+   ],
+   "correct": "Going uphill",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Heat from the flames rises and warms the plants higher up the slope, so they are ready to burn when the fire arrives.",
+   "source": {
+    "url": "https://www.nps.gov/articles/wildland-fire-behavior.htm",
+    "title": "Wildland Fire Behavior | U.S. National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1973, lava from a new volcano threatened to close the harbor on the Icelandic island of Heimaey. What did people spray on the lava to slow it down?",
+   "answers": [
+    "Wet cement",
+    "Fine sand",
+    "Seawater",
+    "Fish oil"
+   ],
+   "correct": "Seawater",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The water cooled and hardened the front of the lava, and the harbor was saved. Heat from the lava was later used to supply hot water to nearly every house on the island.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Eldfell",
+    "title": "Eldfell | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How have ships traditionally flown their national flag to show that they are in distress?",
+   "answers": [
+    "Upside down",
+    "Folded in half",
+    "Below the deck",
+    "Dipped in the sea"
+   ],
+   "correct": "Upside down",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Another old signal was to tie a knot in the flag, which made what sailors called a wheft.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Distress_signal",
+    "title": "Distress signal | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which spotted dogs ran with horse-drawn fire engines and became the mascots of American firehouses?",
+   "answers": [
+    "Beagles",
+    "Pointers",
+    "Great Danes",
+    "Dalmatians"
+   ],
+   "correct": "Dalmatians",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "They get along very well with horses. They ran ahead of the carriages to clear the way and guide the horses to the fire.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dalmatian_dog",
+    "title": "Dalmatian dog | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The thin, shiny foil blankets in many emergency kits were first developed in 1964. For which organization's work were they made?",
+   "answers": [
+    "The Red Cross",
+    "NASA",
+    "The Boy Scouts",
+    "The U.S. Postal Service"
+   ],
+   "correct": "NASA",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "They came from the Marshall Space Flight Center, for the American space program. Marathon runners are often handed one at the finish line to keep warm.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Space_blanket",
+    "title": "Space blanket | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A vault on the Norwegian islands of Svalbard, in the Arctic, holds backup copies of something from all over the world, in case the originals are lost. What does it store?",
+   "answers": [
+    "Gold bars",
+    "Rare stamps",
+    "Seeds",
+    "Vaccines"
+   ],
+   "correct": "Seeds",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "It holds duplicates of seeds kept in gene banks around the world. The first withdrawal came in 2015, because of the civil war in Syria.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Svalbard_Global_Seed_Vault",
+    "title": "Svalbard Global Seed Vault | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Saint Florian was a Roman army commander who is often shown with a pitcher of water. Which emergency workers have him as their patron saint?",
+   "answers": [
+    "Firefighters",
+    "Lifeguards",
+    "Paramedics",
+    "Mountain guides"
+   ],
+   "correct": "Firefighters",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "He is said to have trained a group of soldiers whose only duty was to fight fires. He is also the patron saint of chimney sweeps and soapmakers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Saint_Florian",
+    "title": "Saint Florian | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Allied aircrews in the Second World War nicknamed their inflatable life jackets after a curvy Hollywood star. Who was she?",
+   "answers": [
+    "Greta Garbo",
+    "Bette Davis",
+    "Judy Garland",
+    "Mae West"
+   ],
+   "correct": "Mae West",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The yellow, vest-like jackets were said to give the wearer something of her figure. The name also came from rhyming slang.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mae_West",
+    "title": "Mae West | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What color is the \"black box\" that investigators look for after an airplane accident?",
+   "answers": [
+    "Dark green",
+    "Bright orange",
+    "Pure white",
+    "Sky blue"
+   ],
+   "correct": "Bright orange",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The color makes it easier to find among the debris. An Australian scientist, David Warren, built an early version in the 1950s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flight_recorder",
+    "title": "Flight recorder | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Reverend John Flynn founded a famous emergency service that brings medical help by airplane to people in remote places. Which country does it serve?",
+   "answers": [
+    "Canada",
+    "Scotland",
+    "Australia",
+    "South Africa"
+   ],
+   "correct": "Australia",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "It is the Royal Flying Doctor Service. In its first year it flew about 20,000 miles in 50 flights.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Royal_Flying_Doctor_Service",
+    "title": "Royal Flying Doctor Service | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Grace Darling became a national heroine in England in 1838, when she helped to row out to a shipwreck in rough seas. What was her father's job?",
+   "answers": [
+    "Lighthouse keeper",
+    "Navy admiral",
+    "Village doctor",
+    "Ship's carpenter"
+   ],
+   "correct": "Lighthouse keeper",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "She spotted the wreck of the Forfarshire from an upstairs window. She and her father set out in a rowboat because they judged the weather too rough for the lifeboat to put out from shore.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Grace_Darling",
+    "title": "Grace Darling | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You are trapped in your car by a blizzard, with snow blowing hard and no building in sight. What does the U.S. National Weather Service tell you to do?",
+   "answers": [
+    "Walk back along the road",
+    "Stay in the vehicle",
+    "Climb onto the roof",
+    "Dig a cave in the snow"
+   ],
+   "correct": "Stay in the vehicle",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "People quickly lose their bearings in wind-driven snow. A bright cloth tied to the antenna or door helps rescuers to see the car.",
+   "source": {
+    "url": "https://www.weather.gov/safety/winter-during",
+    "title": "During a Winter Storm | National Weather Service"
    },
    "ai_written": true
   }

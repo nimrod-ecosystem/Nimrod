@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Film and TV trivia (hard)",
- "description": "95 hard questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "117 hard questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -137,7 +137,7 @@
    "ai_written": true
   },
   {
-   "question": "Which composer scored Kurosawa's Rashomon, Ikiru and Seven Samurai?",
+   "question": "Which composer scored Kurosawa's Rashomon, Ikiru, and Seven Samurai?",
    "answers": [
     "Fumio Hayasaka",
     "Akira Ifukube",
@@ -564,7 +564,7 @@
    "ai_written": true
   },
   {
-   "question": "As of the mid-2020s, how many of William Hartnell's 134 episodes as a regular were missing from the archives?",
+   "question": "After two lost Doctor Who episodes were recovered in March 2026, how many of William Hartnell's 134 episodes as a regular were still missing?",
    "answers": [
     "42",
     "18",
@@ -574,10 +574,10 @@
    "correct": "42",
    "difficulty": "hard",
    "category": "Film and TV",
-   "explain": "42 of Hartnell's 134 episodes as a regular were missing in the mid-2020s. The number has changed before, when lost episodes turned up.",
+   "explain": "42 were still missing. The two recovered episodes were parts 1 and 3 of \"The Daleks' Master Plan\"; before that the number was 44.",
    "source": {
-    "url": "https://en.wikipedia.org/wiki/First_Doctor",
-    "title": "First Doctor – Wikipedia"
+    "url": "https://en.wikipedia.org/wiki/Doctor_Who_missing_episodes",
+    "title": "Doctor Who missing episodes – Wikipedia"
    },
    "ai_written": true
   },
@@ -784,7 +784,7 @@
    "ai_written": true
   },
   {
-   "question": "Which actor played Tony Blundetto in the fifth-season premiere of The Sopranos, 'Two Tonys'?",
+   "question": "Which actor joined the main cast of The Sopranos in its fifth season as Tony Blundetto?",
    "answers": [
     "Steve Buscemi",
     "Michael Rapaport",
@@ -794,7 +794,7 @@
    "correct": "Steve Buscemi",
    "difficulty": "hard",
    "category": "Film and TV",
-   "explain": "Steve Buscemi played Tony Blundetto, Tony Soprano's cousin, in the season 5 opener.",
+   "explain": "Steve Buscemi played Tony Blundetto, Tony Soprano's cousin. He is billed in the season 5 opener, \"Two Tonys\", but is seen there only in photographs; he first appears in person in the next episode, \"Rat Pack\".",
    "answerKind": "person",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Two_Tonys",
@@ -803,7 +803,7 @@
    "ai_written": true
   },
   {
-   "question": "In which Fawlty Towers episode was Andrew Sachs almost knocked unconscious when John Cleese accidentally grabbed a real frying pan instead of a padded prop?",
+   "question": "In which Fawlty Towers episode was Andrew Sachs seriously hurt when John Cleese hit him with a real metal pan?",
    "answers": [
     "The Wedding Party",
     "The Germans",
@@ -813,10 +813,10 @@
    "correct": "The Wedding Party",
    "difficulty": "hard",
    "category": "Film and TV",
-   "explain": "In \"The Wedding Party\", Sachs was hit over the head with a genuine frying pan. His other serious injury, second-degree burns from a fire, came in \"The Germans\".",
+   "explain": "It was \"The Wedding Party\". Director John Howard Davies said he had Cleese use a metal pan; Cleese would have preferred a rubber one. Sachs was also burned while making \"The Germans\".",
    "source": {
-    "url": "https://en.wikipedia.org/wiki/Manuel_(Fawlty_Towers)",
-    "title": "Manuel (Fawlty Towers)"
+    "url": "https://en.wikipedia.org/wiki/Fawlty_Towers",
+    "title": "Fawlty Towers – Wikipedia"
    },
    "ai_written": true
   },
@@ -1201,7 +1201,7 @@
    "correct": "Paul Verhoeven",
    "difficulty": "hard",
    "category": "Film and TV",
-   "explain": "Scott cast Hauer after seeing his work in Verhoeven's Katie Tippel, Soldier of Orange and Turkish Delight.",
+   "explain": "Scott cast Hauer after seeing his work in Verhoeven's Katie Tippel, Soldier of Orange, and Turkish Delight.",
    "answerKind": "person",
    "source": {
     "url": "https://warnerbros.fandom.com/wiki/Blade_Runner",
@@ -1257,7 +1257,7 @@
    "correct": "Shaw Brothers",
    "difficulty": "hard",
    "category": "Film and TV",
-   "explain": "Blade Runner's production companies were The Ladd Company, Shaw Brothers and the Blade Runner Partnership.",
+   "explain": "Blade Runner's production companies were The Ladd Company, Shaw Brothers, and the Blade Runner Partnership.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Blade_Runner",
     "title": "Blade Runner"
@@ -1303,7 +1303,7 @@
    "ai_written": true
   },
   {
-   "question": "Who co-created The Prisoner with Patrick McGoohan?",
+   "question": "Which script editor of The Prisoner is sometimes credited as its co-creator alongside Patrick McGoohan, though the claim is disputed?",
    "answers": [
     "Sydney Newman",
     "Brian Clemens",
@@ -1313,11 +1313,11 @@
    "correct": "George Markstein",
    "difficulty": "hard",
    "category": "Film and TV",
-   "explain": "George Markstein is listed as co-creator of The Prisoner alongside Patrick McGoohan.",
+   "explain": "George Markstein was the script editor for the first thirteen episodes. The series has no 'created by' credit, and most opinion credits McGoohan alone.",
    "answerKind": "person",
    "source": {
-    "url": "https://www.wikidata.org/wiki/Q714753",
-    "title": "The Prisoner - Wikidata"
+    "url": "https://en.wikipedia.org/wiki/The_Prisoner",
+    "title": "The Prisoner"
    },
    "ai_written": true
   },
@@ -1397,7 +1397,7 @@
    "ai_written": true
   },
   {
-   "question": "Which composer is credited with the music for Battleship Potemkin?",
+   "question": "Which composer wrote the original score for Battleship Potemkin, played at its 1926 Berlin premiere?",
    "answers": [
     "Dmitri Shostakovich",
     "Edmund Meisel",
@@ -1407,11 +1407,11 @@
    "correct": "Edmund Meisel",
    "difficulty": "hard",
    "category": "Film and TV",
-   "explain": "Edmund Meisel is credited with the film's music.",
+   "explain": "Edmund Meisel wrote the score in twelve days. Later versions of the film used other music, including symphonies by Shostakovich.",
    "answerKind": "person",
    "source": {
-    "url": "https://emanuellevy.com/review/battleship-potemkin-1925-6/",
-    "title": "Battleship Potemkin (1925): Eisenstein Silent Masterpiece"
+    "url": "https://en.wikipedia.org/wiki/Battleship_Potemkin",
+    "title": "Battleship Potemkin"
    },
    "ai_written": true
   },
@@ -1565,7 +1565,7 @@
    "ai_written": true
   },
   {
-   "question": "Robert Towne's first solo screenplay, which Columbia objected to for its near-constant profanity, was for which 1973 Jack Nicholson film?",
+   "question": "Columbia objected to the near-constant profanity in Robert Towne's screenplay for which 1973 Jack Nicholson film?",
    "answers": [
     "Five Easy Pieces",
     "Carnal Knowledge",
@@ -1714,7 +1714,7 @@
    "ai_written": true
   },
   {
-   "question": "Whose voice remains in the group vocals of 'We're Off to See the Wizard' in the finished Wizard of Oz film?",
+   "question": "Which actor was replaced during filming of The Wizard of Oz, yet can still be heard in the group vocals of 'We're Off to See the Wizard'?",
    "answers": [
     "Jack Haley",
     "Ray Bolger",
@@ -1767,6 +1767,404 @@
    "source": {
     "url": "https://movies.fandom.com/wiki/The_Wizard_of_Oz",
     "title": "The Wizard of Oz (Movies Wiki)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which brothers projected films to a paying audience at Berlin's Wintergarten theater in November 1895, weeks before the Lumière show at the Grand Café in Paris?",
+   "answers": [
+    "The Pathé brothers",
+    "The Skladanowsky brothers",
+    "The Fleischer brothers",
+    "The Kaufman brothers"
+   ],
+   "correct": "The Skladanowsky brothers",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Their projector, the Bioskop, used two loops of film side by side. A booking in Paris was canceled after the Lumière show, though they were still paid in full.",
+   "source": {
+    "url": "https://www.victorian-cinema.net/skladanowsky",
+    "title": "Who's Who of Victorian Cinema: Skladanowsky"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Émile Reynaud showed animated pictures on a screen in Paris before the Lumières showed films. What did he do with most of his picture bands late in life?",
+   "answers": [
+    "He sold them to Charles Pathé",
+    "He buried them in his garden",
+    "He threw them into the Seine",
+    "He left them to the Louvre"
+   ],
+   "correct": "He threw them into the Seine",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "He did it in a fit of depression, after the new cinema had ended his shows. Only two of the bands survived.",
+   "source": {
+    "url": "https://www.victorian-cinema.net/reynaud",
+    "title": "Who's Who of Victorian Cinema: Émile Reynaud"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before Georges Méliès turned to stage magic and films, he worked in his family's factory. What did it make?",
+   "answers": [
+    "Footwear",
+    "Clocks",
+    "Umbrellas",
+    "Furniture"
+   ],
+   "correct": "Footwear",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "In 1888 he took over the Théâtre Robert-Houdin, a famous home of stage magic in Paris. Many of the illusions he created there later inspired his films.",
+   "source": {
+    "url": "https://www.victorian-cinema.net/melies",
+    "title": "Who's Who of Victorian Cinema: Georges Méliès"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Étienne-Jules Marey, a pioneer of moving pictures, perfected a \"photographic gun\" that took twelve exposures in a second. What was his profession?",
+   "answers": [
+    "Astronomer",
+    "Gunsmith",
+    "Physiologist",
+    "Portrait painter"
+   ],
+   "correct": "Physiologist",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "He had trained in medicine and studied the circulation of the blood. His gun was inspired by a \"photographic revolver\" made by the astronomer Jules Janssen.",
+   "source": {
+    "url": "https://www.victorian-cinema.net/marey",
+    "title": "Who's Who of Victorian Cinema: Étienne-Jules Marey"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Louis Le Prince filmed traffic on Leeds Bridge in 1888. Why did he never get to enjoy fame as an inventor of moving pictures?",
+   "answers": [
+    "He was jailed for copying a patent",
+    "He vanished after boarding a train",
+    "He lost his sight in an explosion",
+    "He gave up film to become a priest"
+   ],
+   "correct": "He vanished after boarding a train",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "He was last seen in September 1890 getting on a train to Paris after visiting his brother in Dijon. The mystery has never been settled.",
+   "source": {
+    "url": "https://www.victorian-cinema.net/leprince",
+    "title": "Who's Who of Victorian Cinema: Louis Le Prince"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In what job did Léon Gaumont first take on Alice Guy, who became a pioneering film director?",
+   "answers": [
+    "Costume maker",
+    "Stage actress",
+    "Film colorist",
+    "Secretary"
+   ],
+   "correct": "Secretary",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "She met Gaumont in 1895 through her mother's charity work. In 1910 she founded her own production company, Solax, in the United States.",
+   "source": {
+    "url": "https://www.victorian-cinema.net/guy",
+    "title": "Who's Who of Victorian Cinema: Alice Guy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Norman McLaren's short film Neighbours, made in Canada, two men come to blows over the ownership of what?",
+   "answers": [
+    "A flower",
+    "A fence",
+    "A dog",
+    "A deck chair"
+   ],
+   "correct": "A flower",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "McLaren brought his live actors to life with methods normally used to make drawings and puppets move. The film is a parable about two people who fight over something small.",
+   "source": {
+    "url": "https://www.nfb.ca/film/neighbours_voisins/",
+    "title": "National Film Board of Canada: Neighbours"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Atanarjuat: The Fast Runner was the first feature film made in the Inuktitut language. What happens in its most famous chase?",
+   "answers": [
+    "The hero rides a whale out to sea",
+    "The hero drives dogs over a cliff",
+    "The hero runs naked over sea ice",
+    "The hero swims beneath a glacier"
+   ],
+   "correct": "The hero runs naked over sea ice",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The film is based on an old Inuit folktale, and eight elders told the story as it had been passed down to them. It won the Caméra d'Or for best first feature at Cannes.",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/atanarjuat-the-fast-runner",
+    "title": "The Canadian Encyclopedia: Atanarjuat: The Fast Runner"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Insiang, the first film from the Philippines ever selected for Cannes, was made by which director?",
+   "answers": [
+    "Lino Brocka",
+    "Ishmael Bernal",
+    "Mike de Leon",
+    "Brillante Mendoza"
+   ],
+   "correct": "Lino Brocka",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "He shot the film in just 11 days in December 1976. It is a study of a young woman raised in a poor neighborhood.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.film-foundation.org/world-cinema?page=3",
+    "title": "The Film Foundation: World Cinema Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did the Thai director Apichatpong Weerasethakul come by the story told in his film Mysterious Object at Noon?",
+   "answers": [
+    "He dreamed it during a long fever",
+    "He took it from an old temple mural",
+    "He found it in his mother's letters",
+    "He had different people continue it"
+   ],
+   "correct": "He had different people continue it",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "He passed the tale along as in the party game where a message changes from person to person. It grew into a story about a teacher and a boy who cannot walk.",
+   "source": {
+    "url": "https://www.film-foundation.org/mysterious-object-at-noon",
+    "title": "The Film Foundation: Mysterious Object at Noon"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Sergei Parajanov's film The Color of Pomegranates evokes the life of Sayat Nova. Who was he?",
+   "answers": [
+    "A Georgian king",
+    "An Armenian poet",
+    "A Persian painter",
+    "A Ukrainian monk"
+   ],
+   "correct": "An Armenian poet",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Sayat Nova lived in the 18th century. Parajanov cared more about color, costume, and the details of daily life than about telling the poet's story in the usual way.",
+   "source": {
+    "url": "https://www.film-foundation.org/world-cinema?page=5",
+    "title": "The Film Foundation: World Cinema Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Shadi Abdel Salam's Egyptian film The Night of Counting the Years was inspired by a real case from 1881. What was the case about?",
+   "answers": [
+    "The theft of a royal train",
+    "A strike by canal diggers",
+    "The looting of old tombs",
+    "The forging of a holy book"
+   ],
+   "correct": "The looting of old tombs",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The looting took place at Thebes, the site of many ancient Egyptian burials. The film is also known by its Arabic title, Al Momia.",
+   "source": {
+    "url": "https://www.film-foundation.org/world-cinema",
+    "title": "The Film Foundation: World Cinema Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 1931 silent film Limite is a landmark of Brazilian cinema. What is remarkable about its director, Mário Peixoto?",
+   "answers": [
+    "He was blind in both eyes",
+    "He was a serving general",
+    "He had never seen a movie",
+    "He never finished another"
+   ],
+   "correct": "He never finished another",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "He was only 21 when he made it, and it was both his first film and his last. It was forgotten for many years before being restored.",
+   "source": {
+    "url": "https://www.film-foundation.org/world-cinema?page=3",
+    "title": "The Film Foundation: World Cinema Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Historians regard El Apóstol, a lost satire made with paper cutouts, as the world's first animated feature film. In which country was it made?",
+   "answers": [
+    "Italy",
+    "Argentina",
+    "Russia",
+    "Mexico"
+   ],
+   "correct": "Argentina",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "It made fun of President Hipólito Yrigoyen, who dreams of borrowing thunderbolts from Zeus to clean up Buenos Aires. The only known copy burned in a studio fire in 1926.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/El_Ap%C3%B3stol",
+    "title": "Wikipedia: El Apóstol"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For his horror film The Tingler, William Castle had buzzing motors fixed under some theater seats. What had the motors been made for?",
+   "answers": [
+    "Ringing school bells",
+    "Shaking milk bottles",
+    "De-icing airplane wings",
+    "Powering barber clippers"
+   ],
+   "correct": "De-icing airplane wings",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "They were small surplus motors left over from World War II. Castle called the gimmick Percepto, and Vincent Price's voice told the audience to scream for their lives.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Tingler",
+    "title": "Wikipedia: The Tingler"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Stierlitz, a Soviet spy working undercover in Nazi Germany, became the hero of countless Russian jokes. Which television series made him famous?",
+   "answers": [
+    "Seventeen Moments of Spring",
+    "The Shield and the Sword",
+    "The Meeting Place Cannot Be Changed",
+    "The Adjutant of His Excellency"
+   ],
+   "correct": "Seventeen Moments of Spring",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "City streets were said to empty when it was first shown. The KGB supervised the work, as part of an effort to improve its public image.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Seventeen_Moments_of_Spring",
+    "title": "Wikipedia: Seventeen Moments of Spring"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Japanese drama serial Oshin was a hit in dozens of countries. In Vietnam, the heroine's name became an everyday word for what?",
+   "answers": [
+    "A strict mother-in-law",
+    "A long rainy season",
+    "A cheap bowl of rice",
+    "A domestic worker"
+   ],
+   "correct": "A domestic worker",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Oshin is sent away at the age of seven to work as a babysitter. In Iran, second-hand clothing shops came to be called Tanakura, a nod to her trade in the story.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Oshin",
+    "title": "Wikipedia: Oshin"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the word \"paradise\" refer to in the title of the French film Children of Paradise, set in the Paris theater world?",
+   "answers": [
+    "The cheap upper seats",
+    "The star's dressing room",
+    "The painted stage sky",
+    "The café by the theater"
+   ],
+   "correct": "The cheap upper seats",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "In French, \"paradis\" is a nickname for the high gallery where ordinary people sat. The film was made during the German occupation, and its set designer and composer had to work in secret because they were Jewish.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Children_of_Paradise",
+    "title": "Wikipedia: Children of Paradise"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When The Battle of Algiers was released in the United States, it carried a notice to viewers. What did the notice tell them?",
+   "answers": [
+    "That the French army had approved it",
+    "That no newsreel footage was used",
+    "That all the actors were soldiers",
+    "That the ending had been changed"
+   ],
+   "correct": "That no newsreel footage was used",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Gillo Pontecorvo's film looked so much like real news coverage that people could be fooled. Only one of the cast, Jean Martin, was a professional actor.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Battle_of_Algiers",
+    "title": "Wikipedia: The Battle of Algiers"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which famous Italian writer supplied the intertitles, and even the title, for the silent epic Cabiria, set during Rome's wars with Carthage?",
+   "answers": [
+    "Luigi Pirandello",
+    "Italo Svevo",
+    "Gabriele D'Annunzio",
+    "Filippo Marinetti"
+   ],
+   "correct": "Gabriele D'Annunzio",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "He also named the characters, including the strongman Maciste, who went on to appear in many more films. In 1914 Cabiria was shown on the White House lawn to President Wilson.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cabiria",
+    "title": "Wikipedia: Cabiria"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Abbas Kiarostami's film Close-Up follows the real trial of a poor Iranian movie lover. What had he done?",
+   "answers": [
+    "Smuggled banned films into Tehran",
+    "Broken into a movie theater at night",
+    "Stolen a camera from a film crew",
+    "Pretended to be a famous director"
+   ],
+   "correct": "Pretended to be a famous director",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Hossain Sabzian told a family that he was Mohsen Makhmalbaf and that they might appear in his next film. Nearly everyone in Close-Up plays himself or herself, including the real Makhmalbaf.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Close-Up_(1990_film)",
+    "title": "Wikipedia: Close-Up (1990 film)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Silent films lasted into the mid-1930s in Japan, partly because of the popularity of the benshi. Who were the benshi?",
+   "answers": [
+    "Live narrators",
+    "Theater owners",
+    "Kabuki dancers",
+    "Film censors"
+   ],
+   "correct": "Live narrators",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "They told the story and voiced the characters while the film was running. Many were famous in their own right, and posters often carried a photo of the benshi.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Benshi",
+    "title": "Wikipedia: Benshi"
    },
    "ai_written": true
   }

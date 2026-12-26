@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Ancient world trivia (medium)",
- "description": "50 medium questions about prehistory and the early civilizations: Mesopotamia, Egypt, the Indus, China, the Americas. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "99 medium questions about prehistory and the early civilizations: Mesopotamia, Egypt, the Indus, China, the Americas. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -29,7 +29,7 @@
    "ai_written": true
   },
   {
-   "question": "Around 2100 BC, which ruler of Ur built ziggurats at Ur, Eridu, Uruk and Nippur?",
+   "question": "Around 2100 BC, which ruler of Ur built ziggurats at Ur, Eridu, Uruk, and Nippur?",
    "answers": [
     "Sargon of Akkad",
     "Ur-Nammu",
@@ -796,15 +796,15 @@
   {
    "question": "Göbekli Tepe's monumental stone enclosures in Turkey were built by what kind of people?",
    "answers": [
-    "Early farmers growing wheat and barley",
-    "Hunter-gatherers who had not yet farmed",
+    "Farmers with herds of sheep and goats",
+    "Hunter-gatherers",
     "Nomadic horse-riding herders",
     "Bronze Age traders from Mesopotamia"
    ],
-   "correct": "Hunter-gatherers who had not yet farmed",
+   "correct": "Hunter-gatherers",
    "difficulty": "medium",
    "category": "Ancient world",
-   "explain": "Göbekli Tepe's builders were hunter-gatherers living around the start of the Neolithic. They built the monuments before farming was established.",
+   "explain": "Göbekli Tepe was built by hunter-gatherers more than 11,000 years ago, around the start of the Neolithic. They ate a lot of grain and may have begun to tend it, but no domesticated grain has been found there.",
    "source": {
     "url": "https://archaeology.org/issues/may-june-2021/features/turkey-gobekli-tepe-hunter-gatherers/",
     "title": "Features - Last Stand of the Hunter-Gatherers? - Archaeology Magazine - May/June 2021"
@@ -918,6 +918,894 @@
     "title": "Why Göbekli Tepe Changed Everything About Prehistory"
    },
    "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "In ancient Athens, what did citizens write a politician's name on when voting to send him into exile?",
+   "answers": [
+    "Pieces of broken pottery",
+    "Strips of papyrus",
+    "Smooth olive leaves",
+    "Small sheets of lead"
+   ],
+   "correct": "Pieces of broken pottery",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The scrap of pottery was called an ostracon, which gives us the word ostracism. The man sent away kept his property and could come back after ten years.",
+   "source": {
+    "url": "https://www.livius.org/articles/concept/ostracism/",
+    "title": "Ostracism, Livius.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Cai Lun, an official at the court of Han dynasty China, is traditionally given the credit for inventing what?",
+   "answers": [
+    "Paper",
+    "Gunpowder",
+    "Porcelain",
+    "The compass"
+   ],
+   "correct": "Paper",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "He made it with pulp from tree bark and hemp. Earlier forms of paper already existed, but his method led to paper being made on a large scale.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cai_Lun",
+    "title": "Cai Lun, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did Eratosthenes work out by comparing midsummer noon shadows in two Egyptian cities?",
+   "answers": [
+    "The size of the Earth",
+    "The length of the year",
+    "The distance to the Moon",
+    "The height of the pyramids"
+   ],
+   "correct": "The size of the Earth",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "He compared Alexandria with Syene, now Aswan, and gave the distance around the Earth as 250,000 stadia.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Eratosthenes/",
+    "title": "Eratosthenes, MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "About 1,800 years before Copernicus, what did the Greek astronomer Aristarchus of Samos propose?",
+   "answers": [
+    "The Earth goes round the Sun",
+    "The Moon causes the ocean tides",
+    "The planets have their own moons",
+    "The Milky Way is made of stars"
+   ],
+   "correct": "The Earth goes round the Sun",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "He is celebrated as the first to propose a universe centered on the Sun, but the Greeks did not accept the idea. He also tried to work out the sizes and distances of the Sun and Moon.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Aristarchus/",
+    "title": "Aristarchus, MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the first century AD, Heron of Alexandria described a hollow metal ball that spun round by itself. What made it turn?",
+   "answers": [
+    "Steam",
+    "Magnets",
+    "Falling sand",
+    "Coiled springs"
+   ],
+   "correct": "Steam",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Jets of steam escaping through bent tubes pushed the ball round. Heron described over 100 machines, including a fire engine and one worked by a coin.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Heron/",
+    "title": "Heron, MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Herodotus marvelled at mounted messengers whom neither snow, rain, heat nor darkness could stop. Which empire did they serve?",
+   "answers": [
+    "The Persian Empire",
+    "The Roman Empire",
+    "The Egyptian Empire",
+    "The Carthaginian Empire"
+   ],
+   "correct": "The Persian Empire",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "A fresh horse and rider waited at each day's distance along the route. The Royal Road between Sardis and Susa took an ordinary traveler about ninety days.",
+   "source": {
+    "url": "https://www.livius.org/articles/concept/royal-road/",
+    "title": "Royal Road, Livius.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The oracle at Delphi told which king that if he attacked, he would destroy a mighty kingdom, which turned out to be his own?",
+   "answers": [
+    "Croesus of Lydia",
+    "Priam of Troy",
+    "Leonidas of Sparta",
+    "Philip of Macedon"
+   ],
+   "correct": "Croesus of Lydia",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Croesus went to war against Cyrus of Persia and lost. The priests at Delphi, who had received much gold and silver, then had to explain why such a pious man had been punished.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.livius.org/articles/person/croesus/",
+    "title": "Croesus, Livius.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Carthaginian admiral Hanno left an account of a great sea voyage that passed an erupting volcano. Which coast was he exploring?",
+   "answers": [
+    "The west coast of Africa",
+    "The south coast of India",
+    "The north coast of Britain",
+    "The east coast of Arabia"
+   ],
+   "correct": "The west coast of Africa",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "His account also holds the first known report about gorillas. No other first-hand report of those shores is known until the Portuguese wrote theirs two thousand years later.",
+   "source": {
+    "url": "https://www.livius.org/articles/person/hanno-1-the-navigator/",
+    "title": "Hanno the Navigator, Livius.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In AD 9, which leader of Germanic tribes wiped out three Roman legions in the Teutoburg Forest?",
+   "answers": [
+    "Arminius",
+    "Vercingetorix",
+    "Alaric",
+    "Attila"
+   ],
+   "correct": "Arminius",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The defeat meant Germania was never included in the Roman Empire. Centuries later he became a German national hero under the name Hermann.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.livius.org/articles/battle/teutoburg-forest-9-ce/",
+    "title": "Teutoburg Forest (9 CE), Livius.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After escaping from their training school, Spartacus and his fellow gladiators made their first camp on which mountain?",
+   "answers": [
+    "Vesuvius",
+    "Etna",
+    "Olympus",
+    "Stromboli"
+   ],
+   "correct": "Vesuvius",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "They broke out armed only with choppers and spits from a kitchen, then came across a transport of gladiators' weapons.",
+   "source": {
+    "url": "https://www.livius.org/articles/person/spartacus/",
+    "title": "Spartacus, Livius.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A wooden tablet from about AD 100, found at the Roman fort of Vindolanda in northern England, carries a message from one woman to another. What is it?",
+   "answers": [
+    "A birthday party invitation",
+    "A recipe for honey cakes",
+    "A complaint about the rain",
+    "A request for a cooking pot"
+   ],
+   "correct": "A birthday party invitation",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Claudia Severa asked her friend Sulpicia Lepidina to come on 11 September and make the day more enjoyable. The tablet is now in the British Museum.",
+   "source": {
+    "url": "https://romaninscriptionsofbritain.org/inscriptions/TabVindol291",
+    "title": "Birthday Invitation of Sulpicia Lepidina, Roman Inscriptions of Britain"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "During the Roman midwinter festival of Saturnalia, which small gift did friends commonly give one another?",
+   "answers": [
+    "Wax candles",
+    "Painted eggs",
+    "Paper lanterns",
+    "Playing cards"
+   ],
+   "correct": "Wax candles",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The candles perhaps stood for the light returning after the solstice. Little figures of pottery or wax were given too, and masters served their slaves at table.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Saturnalia",
+    "title": "Saturnalia, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which ingredient, shipped across the Roman Empire from near the Bay of Naples, was prized for making strong concrete?",
+   "answers": [
+    "Volcanic ash",
+    "Crushed marble",
+    "Powdered bone",
+    "Dried seaweed"
+   ],
+   "correct": "Volcanic ash",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The ash came from the area of Pozzuoli. Researchers have since found that white lumps of lime in the mix also help the concrete to heal itself.",
+   "source": {
+    "url": "https://news.mit.edu/2023/roman-concrete-durability-lime-casts-0106",
+    "title": "Riddle solved: Why was Roman concrete so durable?, MIT News"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was stuffed inside the shoes of Ötzi, the Copper Age man found frozen in the Alps, to keep his feet warm?",
+   "answers": [
+    "Dry grass",
+    "Goose down",
+    "Sheep's wool",
+    "Birch bark"
+   ],
+   "correct": "Dry grass",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "A mesh made from the inner bark of the linden tree held the grass in place inside a deerskin upper. People who tested copies found them comfortable over long distances, but not much use in the wet.",
+   "source": {
+    "url": "https://www.iceman.it/en/clothing/",
+    "title": "Clothing, South Tyrol Museum of Archaeology"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At Chankillo in Peru, thirteen ancient towers stand in a line along a ridge. What were they used for more than 2,000 years ago?",
+   "answers": [
+    "Telling the date by the Sun",
+    "Sending signals with smoke",
+    "Storing grain for the winter",
+    "Guarding a mountain road"
+   ],
+   "correct": "Telling the date by the Sun",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Watching which tower the Sun rose or set beside gave the date to within a day or two. The towers were built in about the third century BC.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Chankillo",
+    "title": "Chankillo, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "More than 3,000 years ago, hunters and gatherers built the huge earth mounds and ridges of Poverty Point. In which US state are they?",
+   "answers": [
+    "Louisiana",
+    "Arizona",
+    "Oregon",
+    "Vermont"
+   ],
+   "correct": "Louisiana",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The site in the Lower Mississippi Valley has five mounds and six curved ridges. Nothing in North America surpassed it for at least 2,000 years.",
+   "source": {
+    "url": "https://www.nps.gov/articles/000/monumental-earthworks-of-poverty-point-world-heritage-site.htm",
+    "title": "Monumental Earthworks of Poverty Point World Heritage Site, US National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Roman emperor was born at Leptis Magna, in what is now Libya, and later made the city far grander?",
+   "answers": [
+    "Septimius Severus",
+    "Marcus Aurelius",
+    "Constantine",
+    "Vespasian"
+   ],
+   "correct": "Septimius Severus",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "He gave his home town a magnificent new forum and a massive basilica, and rebuilt its docks. The ruins are among the best preserved Roman sites in the Mediterranean.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Leptis_Magna",
+    "title": "Leptis Magna, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A sacred tree in the ancient city of Anuradhapura, Sri Lanka, is believed to have grown from a cutting of which famous tree?",
+   "answers": [
+    "The Buddha's fig tree",
+    "The olive tree of Athena",
+    "The cedar of Solomon",
+    "The banyan of Krishna"
+   ],
+   "correct": "The Buddha's fig tree",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Sanghamitta, who founded an order of Buddhist nuns in Sri Lanka, is said to have brought the cutting from India in the 3rd century BC. The tree is still alive.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jaya_Sri_Maha_Bodhi",
+    "title": "Jaya Sri Maha Bodhi, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The sheer cliffs of Las Médulas in Spain were left behind when the Romans used water power to break up the hills. What were they after?",
+   "answers": [
+    "Gold",
+    "Marble",
+    "Salt",
+    "Coal"
+   ],
+   "correct": "Gold",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The Romans began mining here in the 1st century AD, worked the site for two centuries and then left. The scars they made can still be seen.",
+   "source": {
+    "url": "https://www.unesco.org/archives/multimedia/document-1377",
+    "title": "Las Médulas, UNESCO Multimedia Archives"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the dry lands of ancient Persia, what was a qanat?",
+   "answers": [
+    "A tunnel carrying water",
+    "A tower for catching wind",
+    "An inn for camel caravans",
+    "A pit for storing ice"
+   ],
+   "correct": "A tunnel carrying water",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "A qanat slopes gently, so water drains along it from higher ground by gravity, with no pumping. One near Kerman is about 70 km long, and thousands are still in use in Iran.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Qanat",
+    "title": "Qanat, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Antikythera mechanism, an ancient Greek device full of bronze gears, has been called the first computer. Where was it found?",
+   "answers": [
+    "In a shipwreck",
+    "In a royal tomb",
+    "Under a temple",
+    "Down a dry well"
+   ],
+   "correct": "In a shipwreck",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Divers explored the wreck in 1900 and 1901. The device showed the positions of the Sun, Moon, and planets, and one of its dials predicted eclipses.",
+   "source": {
+    "url": "https://www.history.com/articles/antikythera-mechanism-ancient-computer-secrets",
+    "title": "The Antikythera Mechanism, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Nok people, who made striking terracotta figures from about 900 BC, lived in what is now which African country?",
+   "answers": [
+    "Nigeria",
+    "Kenya",
+    "Morocco",
+    "Madagascar"
+   ],
+   "correct": "Nigeria",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Leaving aside the art of ancient Egypt, Nok sculptures are regarded as the earliest large figures in the round from the African continent.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nok_culture",
+    "title": "Nok culture, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In kottabos, a game played at ancient Greek drinking parties, what did guests fling at a target?",
+   "answers": [
+    "The last of their wine",
+    "The stones of their olives",
+    "The bones from their meat",
+    "The rings off their fingers"
+   ],
+   "correct": "The last of their wine",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "A player hooked a finger through the handle of a wide, shallow cup called a kylix and flicked the wine, hoping to win a prize.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kylix",
+    "title": "Kylix, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What living cargo did Hatshepsut's trading expedition bring back to Egypt from the Land of Punt?",
+   "answers": [
+    "Myrrh trees",
+    "Tea bushes",
+    "War horses",
+    "Silkworms"
+   ],
+   "correct": "Myrrh trees",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "There were 31 of the trees. The voyage was recorded in carvings on the walls of her temple at Deir el-Bahari.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hatshepsut",
+    "title": "Hatshepsut, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Indian emperor had his remorse for the suffering caused by his conquest of Kalinga carved into rock?",
+   "answers": [
+    "Ashoka",
+    "Akbar",
+    "Chandragupta",
+    "Shah Jahan"
+   ],
+   "correct": "Ashoka",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The inscriptions speak of his profound sorrow and regret. He was gradually drawn towards Buddhism, and is credited with helping it to spread across Asia.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ashoka",
+    "title": "Ashoka, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Roman emperor Caligula got his nickname as a small boy living among soldiers on the Rhine. What does the name refer to?",
+   "answers": [
+    "A boot",
+    "A helmet",
+    "A drum",
+    "A spear"
+   ],
+   "correct": "A boot",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "He was with his father, the general Germanicus, when the troops began calling him after the soldier's boot.",
+   "source": {
+    "url": "https://www.livius.org/articles/person/caligula/",
+    "title": "Caligula - Livius"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Persian king founded the ceremonial city of Persepolis, in what is now Iran?",
+   "answers": [
+    "Darius the Great",
+    "Cyrus the Great",
+    "Xerxes",
+    "Cambyses"
+   ],
+   "correct": "Darius the Great",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Darius ruled from 522 to 486 BC. Alexander the Great's army wrecked several of the city's palaces in 330 BC.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.livius.org/articles/place/persepolis/",
+    "title": "Persepolis - Livius"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the third century AD, Queen Zenobia seized Egypt from the Romans. Which desert city did she rule from?",
+   "answers": [
+    "Palmyra",
+    "Petra",
+    "Babylon",
+    "Damascus"
+   ],
+   "correct": "Palmyra",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Palmyra is in modern Syria. The emperor Aurelian defeated and captured Zenobia in AD 272.",
+   "source": {
+    "url": "https://www.livius.org/articles/person/zenobia/",
+    "title": "Zenobia - Livius"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did the name of the ancient city of Carthage mean in the language of its Phoenician founders?",
+   "answers": [
+    "New city",
+    "Safe harbor",
+    "White walls",
+    "Queen's hill"
+   ],
+   "correct": "New city",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The Phoenician name was Kart hadasht. Carthage was new compared with its older neighbor, Utica.",
+   "source": {
+    "url": "https://www.livius.org/articles/place/carthage/",
+    "title": "Carthage - Livius"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Mausoleum at Halicarnassus was one of the Seven Wonders of the Ancient World. In which modern country did it stand?",
+   "answers": [
+    "Turkey",
+    "Greece",
+    "Egypt",
+    "Lebanon"
+   ],
+   "correct": "Turkey",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Halicarnassus is now the town of Bodrum. Artemisia built the great monument there for the ruler Maussolus, who died in 353 BC.",
+   "source": {
+    "url": "https://www.livius.org/articles/place/halicarnassus-bodrum/",
+    "title": "Halicarnassus (Bodrum) - Livius"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In AD 132, the Chinese inventor Zhang Heng unveiled a device in which a metal dragon dropped a ball into the mouth of a toad. What was it for?",
+   "answers": [
+    "Detecting earthquakes",
+    "Predicting eclipses",
+    "Measuring rainfall",
+    "Announcing the hour"
+   ],
+   "correct": "Detecting earthquakes",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "There were eight dragon heads, each facing a different direction. The one that dropped its ball showed the direction of the earthquake.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Zhang_Heng",
+    "title": "Zhang Heng - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which city did the scholar Hypatia, daughter of the mathematician Theon, lecture on mathematics and philosophy around AD 400?",
+   "answers": [
+    "Alexandria",
+    "Athens",
+    "Rome",
+    "Antioch"
+   ],
+   "correct": "Alexandria",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Hypatia became head of the city's Platonist school. She is described as the first woman to make a substantial contribution to the development of mathematics.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Hypatia/",
+    "title": "Hypatia - MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did the Greek mathematician Archimedes ask to have shown on his tomb?",
+   "answers": [
+    "A sphere inside a cylinder",
+    "A lever lifting the Earth",
+    "A crown in a bath of water",
+    "A screw raising a stream"
+   ],
+   "correct": "A sphere inside a cylinder",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "He wanted it shown with his discovery about the ratio between the two shapes. The Roman statesman Cicero later searched for the grave in Sicily and found it.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Archimedes/",
+    "title": "Archimedes - MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Vestal Virgins of ancient Rome tended a sacred fire. For how many years did they promise to serve?",
+   "answers": [
+    "30",
+    "7",
+    "15",
+    "50"
+   ],
+   "correct": "30",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The time was split into ten years of learning, ten of service, and ten of teaching. Unlike most Roman women, they could own property and make a will.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Vestal_Virgin",
+    "title": "Vestal Virgin - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Pilgrims to the Egyptian city of Bubastis, home of the goddess Bastet, bought mummies of which animal as offerings?",
+   "answers": [
+    "Cats",
+    "Crocodiles",
+    "Baboons",
+    "Falcons"
+   ],
+   "correct": "Cats",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Bastet was first shown as a fierce lioness, but later she was generally seen as a domestic cat.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Bast",
+    "title": "Bast - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Colossus of Rhodes, a giant statue that was one of the Seven Wonders, showed which Greek god?",
+   "answers": [
+    "Helios",
+    "Poseidon",
+    "Ares",
+    "Hermes"
+   ],
+   "correct": "Helios",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The statue stood for only about 56 years before an earthquake snapped it at the knees.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Colossus_of_Rhodes",
+    "title": "Colossus of Rhodes - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After surviving a siege, how did the people of Rhodes raise the money to build their Colossus?",
+   "answers": [
+    "Selling the enemy's abandoned siege gear",
+    "Taxing every ship that used the harbor",
+    "Ransoming a captured enemy prince",
+    "Melting down the coins of the city"
+   ],
+   "correct": "Selling the enemy's abandoned siege gear",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The attacker, Demetrius, left his equipment behind, and it sold for 300 talents. Centuries later, the fallen statue was said to have been carried away as scrap on 900 camels.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Colossus_of_Rhodes",
+    "title": "Colossus of Rhodes - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who was emperor of Rome when Queen Boudica led her great revolt in Britain?",
+   "answers": [
+    "Nero",
+    "Augustus",
+    "Trajan",
+    "Constantine"
+   ],
+   "correct": "Nero",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Boudica's army destroyed the towns that are now London, Colchester, and St Albans. Nero briefly considered pulling his forces out of Britain.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Boudica",
+    "title": "Boudica - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Roman writer Pliny the Younger left letters describing which disaster, which killed his uncle?",
+   "answers": [
+    "The eruption of Vesuvius",
+    "The Great Fire of Rome",
+    "The flooding of the Tiber",
+    "The sinking of a grain fleet"
+   ],
+   "correct": "The eruption of Vesuvius",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "His uncle, Pliny the Elder, wanted to rescue people and study the eruption, but he did not survive. The younger Pliny was 17 at the time.",
+   "source": {
+    "url": "https://www.livius.org/articles/person/pliny-the-younger/",
+    "title": "Pliny the Younger - Livius"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Warriors from the African kingdom of Kush carried off a bronze head of the Roman emperor Augustus. Where did they bury it, as an insult to him?",
+   "answers": [
+    "Under a temple's steps",
+    "Beneath a stable floor",
+    "Inside a city's garbage pit",
+    "At the bottom of a well"
+   ],
+   "correct": "Under a temple's steps",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The head was looted from Roman Egypt in 24 BC by the forces of Queen Amanirenas. It is now in the collection of the British Museum.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mero%C3%AB_Head",
+    "title": "Meroë Head - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Cynisca, a Spartan princess, was the first woman to win at the ancient Olympic Games. What was her event?",
+   "answers": [
+    "Chariot racing",
+    "Discus throwing",
+    "Long jumping",
+    "Distance running"
+   ],
+   "correct": "Chariot racing",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Women were generally barred from competing, but they could take part in the horse events as owners of the teams. Her four-horse team won in 396 BC and again in 392 BC.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cynisca",
+    "title": "Cynisca - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A clay tablet from the city of Ur, about 3,750 years old, is known as the oldest written customer complaint. What was the unhappy customer trying to buy?",
+   "answers": [
+    "Copper",
+    "Barley",
+    "Wool",
+    "Perfume"
+   ],
+   "correct": "Copper",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "A man named Nanni wrote to the merchant Ea-nasir to say the metal was poor and his messengers had been treated badly. He wanted his money back.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Complaint_tablet_to_Ea-n%C4%81%E1%B9%A3ir",
+    "title": "Complaint tablet to Ea-nāṣir - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Lord of Sipán, a Moche ruler of ancient Peru, was buried wearing gold and silver necklaces. What food were the beads shaped like?",
+   "answers": [
+    "Peanuts",
+    "Potatoes",
+    "Chili peppers",
+    "Pineapples"
+   ],
+   "correct": "Peanuts",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Archaeologist Walter Alva was called in after police raided looters at the site in 1987. The ruler's own tomb was found untouched by thieves.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lord_of_Sip%C3%A1n",
+    "title": "Lord of Sipán - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lady Dai, a Chinese noblewoman who died around 168 BC, was so well preserved that experts could tell what she ate shortly before death. What was it?",
+   "answers": [
+    "Melon",
+    "Rice",
+    "Duck",
+    "Noodles"
+   ],
+   "correct": "Melon",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Melon seeds were still in her stomach. Her tomb at Mawangdui, near the city of Changsha, also held finely woven silk clothes.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mawangdui",
+    "title": "Mawangdui - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What kept carpets, clothing, and tattooed skin from rotting for over 2,000 years in the Pazyryk tombs of Siberia?",
+   "answers": [
+    "Ice",
+    "Salt",
+    "Honey",
+    "Peat"
+   ],
+   "correct": "Ice",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Water seeped into the tombs and froze solid. One of the finds is probably the oldest surviving pile carpet in the world.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pazyryk_burials",
+    "title": "Pazyryk burials - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Roman laundry workers, called fullers, trampled clothes in tubs of water and cleaning chemicals. Which surprising source gave them ammonia?",
+   "answers": [
+    "Urine",
+    "Vinegar",
+    "Seaweed",
+    "Rotten eggs"
+   ],
+   "correct": "Urine",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The mixture loosened grease as workers stood in the tubs and stamped on the cloth. It was then rinsed in basins of fresh water.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fullo",
+    "title": "Fullo - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Around 1158 BC, Egyptian craftsmen walked off the job in one of the first known labor strikes. What had they been working on?",
+   "answers": [
+    "Royal tombs",
+    "The Great Sphinx",
+    "Nile warships",
+    "A desert canal"
+   ],
+   "correct": "Royal tombs",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The men lived at Deir el-Medina and worked in the Valley of the Kings for Ramesses III. They stopped because their grain rations, which were their pay, had not arrived.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Deir_el-Medina_strikes",
+    "title": "Deir el-Medina strikes - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At Budj Bim in Australia, the Gunditjmara people long ago built channels, weirs, and dams across an old lava flow. What were they mainly trapping?",
+   "answers": [
+    "Eels",
+    "Crocodiles",
+    "Turtles",
+    "Ducks"
+   ],
+   "correct": "Eels",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The channels led water into low-lying areas where short-finned eels and other fish could be caught. Budj Bim is a volcano in the state of Victoria.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Budj_Bim",
+    "title": "Budj Bim - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "An iron pillar in Delhi, India, dates from the time of the Gupta emperors, about 1,600 years ago. What is it most famous for?",
+   "answers": [
+    "Hardly rusting",
+    "Humming in the wind",
+    "Leaning to one side",
+    "Pointing due north"
+   ],
+   "correct": "Hardly rusting",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The iron is rich in phosphorus, which helped a thin protective layer form on the surface. The pillar is usually linked to the emperor Chandragupta II.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Iron_pillar_of_Delhi",
+    "title": "Iron pillar of Delhi - Wikipedia"
+   },
    "ai_written": true
   }
  ]

@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Sports trivia (medium)",
- "description": "50 medium questions about rules, famous athletes, events and records that no longer change. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "99 medium questions about rules, famous athletes, events and records that no longer change. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -95,7 +95,7 @@
    "correct": "Iffley Road",
    "difficulty": "medium",
    "category": "Sports",
-   "explain": "Bannister ran his record mile at Oxford University's Iffley Road track on 6 May 1954. The track has since been renamed in his honour.",
+   "explain": "Bannister ran his record mile at Oxford University's Iffley Road track on 6 May 1954. The track has since been renamed in his honor.",
    "source": {
     "url": "https://www.guinnessworldrecords.com/records/hall-of-fame/first-sub-four-minute-mile",
     "title": "Roger Bannister: First sub-four-minute mile"
@@ -188,7 +188,7 @@
    "correct": "Jackie Robinson",
    "difficulty": "medium",
    "category": "Sports",
-   "explain": "Mack Robinson finished second to Owens in the 200 m. His younger brother Jackie later broke baseball's colour barrier.",
+   "explain": "Mack Robinson finished second to Owens in the 200 m. His younger brother Jackie later broke baseball's color barrier.",
    "answerKind": "person",
    "source": {
     "url": "https://usopm.org/virtual-exhibit-jesse-owens-incredible-performance-at-berlin-1936/",
@@ -197,7 +197,7 @@
    "ai_written": true
   },
   {
-   "question": "Which German long jumper advised Jesse Owens during qualifying in 1936 and went on to win silver behind him?",
+   "question": "Which German long jumper won silver behind Jesse Owens in 1936 and was the first to congratulate him?",
    "answers": [
     "Gerhard Stöck",
     "Rudolf Harbig",
@@ -207,11 +207,11 @@
    "correct": "Luz Long",
    "difficulty": "medium",
    "category": "Sports",
-   "explain": "Luz Long's advice helped Owens qualify for the long jump final. Owens took gold and Long took silver.",
+   "explain": "Luz Long took silver behind Owens and was the first to congratulate him. The two posed for photos together and walked to the dressing room side by side.",
    "answerKind": "person",
    "source": {
-    "url": "https://www.cnn.com/2024/07/04/sport/jesse-owens-grandson-1936-olympics-berlin-spt-intl",
-    "title": "Jesse Owens' achievements at 1936 Olympics were 'thumb in the eye' to Adolf Hitler, says US athlete's grandson"
+    "url": "https://en.wikipedia.org/wiki/Luz_Long",
+    "title": "Luz Long"
    },
    "ai_written": true
   },
@@ -803,7 +803,7 @@
    "ai_written": true
   },
   {
-   "question": "Which Roman emperor banned the ancient Olympic Games, roughly 1,500 years before they were revived in 1896?",
+   "question": "Which Roman emperor is traditionally said to have banned the ancient Olympic Games, roughly 1,500 years before they were revived in 1896?",
    "answers": [
     "Nero",
     "Constantine",
@@ -813,7 +813,7 @@
    "correct": "Theodosius I",
    "difficulty": "medium",
    "category": "Sports",
-   "explain": "Emperor Theodosius I banned the ancient Games, and they were reborn in Athens in 1896.",
+   "explain": "Emperor Theodosius I is traditionally said to have banned the ancient Games in AD 393, and they were reborn in Athens in 1896.",
    "answerKind": "person",
    "source": {
     "url": "https://www.history.com/this-day-in-history/april-6/first-modern-olympic-games",
@@ -930,6 +930,888 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/1988_French_Open_%E2%80%93_Women%27s_singles",
     "title": "1988 French Open – Women's singles"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these is NOT one of the three traditional games at the heart of Mongolia's Naadam festival?",
+   "answers": [
+    "Horse racing",
+    "Falconry",
+    "Wrestling",
+    "Archery"
+   ],
+   "correct": "Falconry",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Naadam is held every July across Mongolia and centers on horse racing, wrestling, and archery. Performances such as overtone singing are part of it too.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/naadam-mongolian-traditional-festival-00395",
+    "title": "Naadam, Mongolian traditional festival (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What prize do the oil wrestlers at Turkey's Kırkpınar festival compete for?",
+   "answers": [
+    "A silver saddle",
+    "A bronze shield",
+    "A golden belt",
+    "A jewelled sword"
+   ],
+   "correct": "A golden belt",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The winner takes the Kırkpınar Golden Belt and the title of Chief Pehlivan. The wrestlers compete in thick leather trousers called kıspet.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/kirkpinar-oil-wrestling-festival-00386",
+    "title": "Kırkpınar oil wrestling festival (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Sweden's Vasaloppet ski race recalls the flight of Gustav Vasa in 1521. Whose soldiers was he escaping?",
+   "answers": [
+    "The Russian tsar's",
+    "The Polish king's",
+    "The German emperor's",
+    "The Danish king's"
+   ],
+   "correct": "The Danish king's",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Gustav Vasa went on to lead an uprising against the occupying forces. The ski race in his memory began in 1922.",
+   "source": {
+    "url": "https://www.vasaloppet.se/en/about-us/history/",
+    "title": "History (Vasaloppet)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which sport was first known by the name Mintonette?",
+   "answers": [
+    "Volleyball",
+    "Badminton",
+    "Table tennis",
+    "Netball"
+   ],
+   "correct": "Volleyball",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "William G. Morgan created the game at the YMCA in Holyoke, Massachusetts. Dr. Alfred Halstead suggested the name Volley Ball, and it stuck.",
+   "source": {
+    "url": "https://www.volleyhall.org/history-of-volleyball.html",
+    "title": "History of Volleyball (International Volleyball Hall of Fame)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did William G. Morgan invent volleyball in the 1890s?",
+   "answers": [
+    "To keep sailors fit on long voyages",
+    "To give older men a gentler game than basketball",
+    "To train tennis players during the winter",
+    "To teach schoolchildren to work as a team"
+   ],
+   "correct": "To give older men a gentler game than basketball",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Basketball was proving too strenuous for the local businessmen at his YMCA. Morgan borrowed the idea of a net from tennis.",
+   "source": {
+    "url": "https://www.volleyhall.org/history-of-volleyball.html",
+    "title": "History of Volleyball (International Volleyball Hall of Fame)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1971, a friendly visit by American players of which sport helped to thaw relations between the United States and China?",
+   "answers": [
+    "Basketball",
+    "Badminton",
+    "Table tennis",
+    "Gymnastics"
+   ],
+   "correct": "Table tennis",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Chairman Mao invited the American team while it was in Japan for the world championships. President Nixon himself visited China in February 1972.",
+   "source": {
+    "url": "https://www.history.com/news/ping-pong-diplomacy",
+    "title": "How Ping-Pong Diplomacy Thawed the Cold War (History)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the Irish game of hurling called when it is played by women?",
+   "answers": [
+    "Shinty",
+    "Rounders",
+    "Ringette",
+    "Camogie"
+   ],
+   "correct": "Camogie",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Hurling is said to go back 2,000 years and appears in the legends of the hero Cú Chulainn. The stick is a hurley and the small ball is a sliotar.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/hurling-01263",
+    "title": "Hurling (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Kok-boru, a fierce contest between two teams on horseback, is a traditional game of which country?",
+   "answers": [
+    "Bulgaria",
+    "Kyrgyzstan",
+    "Nepal",
+    "Portugal"
+   ],
+   "correct": "Kyrgyzstan",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Riders score by getting an object called an ulak into the other team's goal. It was traditionally a goat's carcass, but modern games use a molded copy.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/kok-boru-traditional-horse-game-01294",
+    "title": "Kok boru, traditional horse game (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which animal is the traditional prize for the champion in Korean wrestling, known as ssireum?",
+   "answers": [
+    "A horse",
+    "A pig",
+    "An ox",
+    "A goat"
+   ],
+   "correct": "An ox",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The ox stands for a plentiful harvest. North and South Korea share the UNESCO listing for this sport, in which wrestlers grip a cloth belt around the waist and thigh.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/traditional-korean-wrestling-ssirum-ssireum-01533",
+    "title": "Traditional Korean wrestling, Ssirum/Ssireum (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Iranian game of chogan has been played for over 2,000 years. Which modern sport does it most resemble?",
+   "answers": [
+    "Polo",
+    "Croquet",
+    "Cricket",
+    "Fencing"
+   ],
+   "correct": "Polo",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Chogan, also spelled chovgan, is regarded as the forerunner of polo. The modern form of polo was developed in India and then taken up in the West.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Polo",
+    "title": "Polo (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Jimmy Van Alen worried that tennis matches could drag on without end. What did he invent to shorten them?",
+   "answers": [
+    "The shot clock",
+    "The tiebreak",
+    "The second serve",
+    "The let rule"
+   ],
+   "correct": "The tiebreak",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "It was part of a scoring system he devised in 1958, which he named the Van Alen Streamlined Scoring System.",
+   "source": {
+    "url": "https://www.tennisfame.com/hall-of-famers/inductees/jimmy-van-alen",
+    "title": "Jimmy Van Alen (International Tennis Hall of Fame)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1970, which of tennis's four major tournaments became the first to use tiebreaks?",
+   "answers": [
+    "Wimbledon",
+    "The French Open",
+    "The Australian Open",
+    "The US Open"
+   ],
+   "correct": "The US Open",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The tiebreak was the idea of the American Jimmy Van Alen, who had worked out his streamlined scoring system back in 1958.",
+   "source": {
+    "url": "https://www.tennisfame.com/hall-of-famers/inductees/jimmy-van-alen",
+    "title": "Jimmy Van Alen (International Tennis Hall of Fame)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dwight Davis gave the trophy for tennis's Davis Cup. Which post did he later hold in the United States government?",
+   "answers": [
+    "Secretary of War",
+    "Chief Justice",
+    "Vice President",
+    "Postmaster General"
+   ],
+   "correct": "Secretary of War",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "He served in President Calvin Coolidge's cabinet from 1925 to 1929, and was then governor-general of the Philippines.",
+   "source": {
+    "url": "https://www.tennisfame.com/hall-of-famers/inductees/dwight-davis",
+    "title": "Dwight Davis (International Tennis Hall of Fame)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At a Mexican charreada, what do spectators come to watch?",
+   "answers": [
+    "Cliff diving",
+    "Masked wrestling",
+    "Riding and roping",
+    "Rooftop racing"
+   ],
+   "correct": "Riding and roping",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Charrería grew out of the everyday work of herding livestock. The male riders are called charros and the women charras.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/charreria-equestrian-tradition-in-mexico-01108",
+    "title": "Charrería, equestrian tradition in Mexico (UNESCO)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The last-placed rider in the Tour de France is called the \"lanterne rouge\", or red lantern. Where does the name come from?",
+   "answers": [
+    "The door of a roadside inn",
+    "The back of a railway train",
+    "The top of a lighthouse",
+    "The gate of a walled town"
+   ],
+   "correct": "The back of a railway train",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Signalmen looked for the red lamp on the last vehicle to be sure no carriages had come loose. Riders have sometimes competed for last place because of the publicity.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lanterne_rouge",
+    "title": "Lanterne rouge (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Football's World Cup trophy was stolen in England in 1966. Who found it, wrapped in newspaper, in south London?",
+   "answers": [
+    "A milkman on his round",
+    "A boy playing football",
+    "A vicar in his churchyard",
+    "A pet dog and his owner"
+   ],
+   "correct": "A pet dog and his owner",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Pickles, a mixed-breed collie, found it beside a parked car a week after the theft. He was named Dog of the Year and won a year of free food.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pickles_(dog)",
+    "title": "Pickles (dog) (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why are spectators at a goalball match asked to stay silent during play?",
+   "answers": [
+    "The players must hear the ball",
+    "The referee gives spoken orders",
+    "The game began in a monastery",
+    "The players must count aloud"
+   ],
+   "correct": "The players must hear the ball",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The ball has bells inside, and every player wears eyeshades that block out all light. The game was devised in 1946 to help in the recovery of visually impaired veterans of the Second World War.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Goalball",
+    "title": "Goalball (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1984 Nawal El Moutawakel became the first Arab woman to win an Olympic gold medal. Which country did she run for?",
+   "answers": [
+    "Algeria",
+    "Egypt",
+    "Morocco",
+    "Tunisia"
+   ],
+   "correct": "Morocco",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "She won the first women's Olympic 400 meters hurdles. King Hassan II declared that girls born on the day of her victory should be named after her.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nawal_El_Moutawakel",
+    "title": "Nawal El Moutawakel (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Scottish sport of tossing the caber, what earns the highest score?",
+   "answers": [
+    "The longest throw",
+    "The straightest throw",
+    "The highest throw",
+    "The quickest throw"
+   ],
+   "correct": "The straightest throw",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The pole should turn end over end and land pointing directly away from the thrower, like a clock hand at twelve. The word caber comes from the Gaelic for a wooden beam.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Caber_toss",
+    "title": "Caber toss (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is unusual about the winner of the Palio, the famous horse race in the Italian city of Siena?",
+   "answers": [
+    "The horse can win without its rider",
+    "The slowest horse takes the prize",
+    "The winner is chosen by the crowd",
+    "The riders swap horses halfway"
+   ],
+   "correct": "The horse can win without its rider",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The jockeys ride bareback for three laps of the city's main square. The prize is a banner of painted silk.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Palio_di_Siena",
+    "title": "Palio di Siena (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In ice hockey, a \"Gordie Howe hat trick\" means a goal, an assist, and what else in the same game?",
+   "answers": [
+    "A lost tooth",
+    "A blocked shot",
+    "A broken stick",
+    "A fight"
+   ],
+   "correct": "A fight",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Although it carries his name, Gordie Howe managed it only twice in a career that touched five decades.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gordie_Howe_hat_trick",
+    "title": "Gordie Howe hat trick (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these was an Olympic event at every Summer Games from 1900 to 1920?",
+   "answers": [
+    "Arm wrestling",
+    "Tug of war",
+    "Sack racing",
+    "Ten-pin bowling"
+   ],
+   "correct": "Tug of war",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Teams had between five and eight members, depending on the year. In London in 1908 the gold medal went to the City of London Police.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tug_of_war_at_the_Summer_Olympics",
+    "title": "Tug of war at the Summer Olympics (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is sailing's America's Cup named after?",
+   "answers": [
+    "The continent",
+    "The country",
+    "A yacht",
+    "A shipping line"
+   ],
+   "correct": "A yacht",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The schooner America won the trophy in 1851 in a race around the Isle of Wight, off the south coast of England.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/America%27s_Cup",
+    "title": "America's Cup (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "England and Scotland play rugby each year for the Calcutta Cup. What was the trophy made from?",
+   "answers": [
+    "Melted-down coins",
+    "A captured cannon",
+    "A temple bell",
+    "Old ship fittings"
+   ],
+   "correct": "Melted-down coins",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The Calcutta rugby club was losing members, so those who were left withdrew its funds of 270 rupees and had them melted down.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Calcutta_Cup",
+    "title": "Calcutta Cup (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Wilma Rudolph came home from the 1960 Rome Olympics with three gold medals. On what condition would she attend her homecoming parade?",
+   "answers": [
+    "It had to be racially integrated",
+    "It had to raise money for charity",
+    "It had to include her teammates",
+    "It had to pass her old school"
+   ],
+   "correct": "It had to be racially integrated",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Rudolph refused to attend a segregated parade. Her running in Rome had made her known as the fastest woman in the world.",
+   "source": {
+    "url": "https://www.womenshistory.org/education-resources/biographies/wilma-rudolph",
+    "title": "Wilma Rudolph, National Women's History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Sprinter Wilma Rudolph wore a leg brace as a child, and her doctor said she would never walk again. Which illness had she survived?",
+   "answers": [
+    "Polio",
+    "Tuberculosis",
+    "Diphtheria",
+    "Rickets"
+   ],
+   "correct": "Polio",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Rudolph survived both polio and scarlet fever. She went on to win three gold medals at the 1960 Olympics in Rome.",
+   "source": {
+    "url": "https://www.womenshistory.org/education-resources/biographies/wilma-rudolph",
+    "title": "Wilma Rudolph, National Women's History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After winning Wimbledon, Althea Gibson broke another color barrier in the 1960s by joining the women's professional tour in which other sport?",
+   "answers": [
+    "Golf",
+    "Bowling",
+    "Basketball",
+    "Track cycling"
+   ],
+   "correct": "Golf",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Gibson was the first Black golfer in the Ladies Professional Golf Association. She played 171 events between 1963 and 1977.",
+   "source": {
+    "url": "https://www.womenshistory.org/education-resources/biographies/althea-gibson",
+    "title": "Althea Gibson, National Women's History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After turning professional in 1958, tennis champion Althea Gibson played exhibition matches while touring with which famous team?",
+   "answers": [
+    "The Harlem Globetrotters",
+    "The New York Yankees",
+    "The Brooklyn Dodgers",
+    "The Kansas City Monarchs"
+   ],
+   "correct": "The Harlem Globetrotters",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Gibson also recorded a jazz album and had a role in a John Wayne movie, The Horse Soldiers.",
+   "source": {
+    "url": "https://www.womenshistory.org/education-resources/biographies/althea-gibson",
+    "title": "Althea Gibson, National Women's History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Baseball star Roberto Clemente died in a plane crash in 1972. What was the purpose of his flight?",
+   "answers": [
+    "Taking relief to earthquake victims",
+    "Traveling to a World Series game",
+    "Opening a baseball school in Cuba",
+    "Collecting an award in Washington"
+   ],
+   "correct": "Taking relief to earthquake victims",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Clemente was flying from Puerto Rico to Nicaragua. The Hall of Fame waived its usual five-year wait and elected him in 1973.",
+   "source": {
+    "url": "https://baseballhall.org/hall-of-famers/clemente-roberto",
+    "title": "Roberto Clemente, National Baseball Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Pitcher Satchel Paige spent most of his career in the Negro Leagues. How old was he when he made his American League debut in 1948?",
+   "answers": [
+    "42",
+    "36",
+    "31",
+    "27"
+   ],
+   "correct": "42",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Paige had been a professional since the 1920s. He made his debut for Cleveland two days after the club signed him.",
+   "source": {
+    "url": "https://baseballhall.org/hall-of-famers/paige-satchel",
+    "title": "Satchel Paige, National Baseball Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1926, Gertrude Ederle became the first woman to swim the English Channel. What was remarkable about her time?",
+   "answers": [
+    "It was faster than any man's before her",
+    "It was exactly equal to the men's best",
+    "It was twice as long as she had planned",
+    "It was never written down by officials"
+   ],
+   "correct": "It was faster than any man's before her",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The American swimmer, known as Trudy, was not only the first woman across. She was also quicker than all the men who had done it.",
+   "source": {
+    "url": "https://www.ishof.org/honoree/honoree-gertrude-ederle/",
+    "title": "Gertrude Ederle, International Swimming Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Sepak takraw is a Southeast Asian sport like volleyball, but played with the feet and head. What is its ball traditionally made of?",
+   "answers": [
+    "Rattan",
+    "Coconut husk",
+    "Buffalo hide",
+    "Pressed cork"
+   ],
+   "correct": "Rattan",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The sport is also called kick volleyball. Two teams of three play it, and they may not use their arms or hands to return the ball.",
+   "source": {
+    "url": "https://www.topendsports.com/sport/list/sepak-takraw.htm",
+    "title": "Sepak Takraw, Topend Sports"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Korfball, a sport in which men and women play on the same team, was invented by a Dutch schoolteacher. What does \"korf\" mean?",
+   "answers": [
+    "Basket",
+    "Together",
+    "Circle",
+    "Throw"
+   ],
+   "correct": "Basket",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Players score by throwing the ball through a bottomless basket. A mixed team has four women and four men.",
+   "source": {
+    "url": "https://www.topendsports.com/sport/list/korfball.htm",
+    "title": "Korfball, Topend Sports"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In orienteering, competitors race between checkpoints using a map and compass. How did the sport begin?",
+   "answers": [
+    "As training for Swedish soldiers",
+    "As a game for Swiss schoolchildren",
+    "As a test for Canadian fur trappers",
+    "As a contest for Scottish shepherds"
+   ],
+   "correct": "As training for Swedish soldiers",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "It grew from a military exercise into a sport of its own. Athletes find their own way around the course against the clock, and the fastest time wins.",
+   "source": {
+    "url": "https://www.topendsports.com/sport/list/orienteering.htm",
+    "title": "Orienteering, Topend Sports"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before it was sold as the Frisbee, one plastic throwing toy was called the Pluto Platter. Which craze was that name meant to cash in on?",
+   "answers": [
+    "Flying saucers",
+    "Disney cartoons",
+    "Rocket racing",
+    "Drive-in diners"
+   ],
+   "correct": "Flying saucers",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Walter Morrison hoped to profit from the interest in UFOs after the 1947 Roswell sightings. Wham-O renamed the disc in 1958.",
+   "source": {
+    "url": "https://www.museumofplay.org/toys/frisbee/",
+    "title": "Frisbee, The Strong National Museum of Play"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the late 1800s, New England students are said to have shouted \"Frisbie!\" as a warning. What were they throwing?",
+   "answers": [
+    "Pie plates",
+    "Straw hats",
+    "Barrel lids",
+    "Horseshoes"
+   ],
+   "correct": "Pie plates",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The plates came from a bakery in Bridgeport, Connecticut. Some accounts say the students threw cookie tin lids instead.",
+   "source": {
+    "url": "https://www.museumofplay.org/toys/frisbee/",
+    "title": "Frisbee, The Strong National Museum of Play"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to some historians, the first skateboarders were athletes from another sport who fitted wheels to boards. Which sport?",
+   "answers": [
+    "Surfing",
+    "Snowboarding",
+    "Ice hockey",
+    "Roller derby"
+   ],
+   "correct": "Surfing",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Skateboarding seems to have begun when the sea was too calm to surf. Riders copied their wave moves on dry land.",
+   "source": {
+    "url": "https://www.museumofplay.org/toys/skateboard/",
+    "title": "Skateboard, The Strong National Museum of Play"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Under the Rules of Golf, what is the largest number of clubs a player may start a round with?",
+   "answers": [
+    "14",
+    "12",
+    "16",
+    "18"
+   ],
+   "correct": "14",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Carrying too many brings a penalty. In stroke play it can cost up to four strokes in a round.",
+   "source": {
+    "url": "https://www.randa.org/en/rog/the-rules-of-golf/rule-4",
+    "title": "Rule 4, The Rules of Golf, The R&A"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bandy is a team sport on ice that is considered a forerunner of ice hockey. What do its players hit with their sticks?",
+   "answers": [
+    "A round ball",
+    "A flat puck",
+    "A rubber ring",
+    "A wooden disc"
+   ],
+   "correct": "A round ball",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Bandy borrows its scale from soccer. Each team has 11 players, and the ice is about the size of a soccer field.",
+   "source": {
+    "url": "https://www.topendsports.com/sport/list/bandy.htm",
+    "title": "Bandy, Topend Sports"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The French ball game pétanque was created around 1910 so that a friend with severe rheumatism could play. What did it remove from an older game?",
+   "answers": [
+    "The run before the throw",
+    "The need to bend down",
+    "The heavy metal balls",
+    "The long walk uphill"
+   ],
+   "correct": "The run before the throw",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Players stand still in a circle to throw. The name comes from words meaning \"feet planted\" on the ground.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/P%C3%A9tanque",
+    "title": "Pétanque, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The original five events of the modern pentathlon were said to copy the skills needed by which person?",
+   "answers": [
+    "A cavalryman behind enemy lines",
+    "A messenger in ancient Greece",
+    "A knight at a royal tournament",
+    "An explorer crossing a desert"
+   ],
+   "correct": "A cavalryman behind enemy lines",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The soldier would have to ride a strange horse, fight with pistol and sword, swim, and run. The sport joined the Olympics in 1912.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Modern_pentathlon",
+    "title": "Modern pentathlon, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dutch runner Fanny Blankers-Koen, a mother of two, won four gold medals at the 1948 London Olympics. What was her nickname?",
+   "answers": [
+    "The Flying Housewife",
+    "The Amsterdam Arrow",
+    "The Galloping Granny",
+    "The Tulip Express"
+   ],
+   "correct": "The Flying Housewife",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "She won the 100 meters, the 200 meters, the 80-meter hurdles, and the sprint relay.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fanny_Blankers-Koen",
+    "title": "Fanny Blankers-Koen, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After Fanny Blankers-Koen won four sprinting golds in 1948, what did the city of Amsterdam give her so that she \"need not run so much\"?",
+   "answers": [
+    "A bicycle",
+    "A canal boat",
+    "A rocking chair",
+    "A tram pass"
+   ],
+   "correct": "A bicycle",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The bicycle was meant to let her go through life at a slower pace. Her most treasured possession was an autograph from Jesse Owens.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fanny_Blankers-Koen",
+    "title": "Fanny Blankers-Koen, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the cycling event called keirin, riders follow a pacer before sprinting for the line. Why was it developed in Japan around 1948?",
+   "answers": [
+    "For people to bet on",
+    "For police to train with",
+    "For testing new bicycles",
+    "For the Tokyo Olympics"
+   ],
+   "correct": "For people to bet on",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Keirin began in what is now the city of Kitakyushu. It became an Olympic event for men at Sydney in 2000 and for women at London in 2012.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Keirin",
+    "title": "Keirin, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The butterfly grew out of a loophole in the rules of which other swimming stroke?",
+   "answers": [
+    "Breaststroke",
+    "Backstroke",
+    "Sidestroke",
+    "Front crawl"
+   ],
+   "correct": "Breaststroke",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Swimmers in the 1920s began bringing their arms forward over the water. The butterfly had its own Olympic race for the first time in 1956.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Butterfly_stroke",
+    "title": "Butterfly stroke, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the fast court game of jai alai, what do players use to catch and hurl the ball?",
+   "answers": [
+    "A curved wicker basket",
+    "A padded leather mitten",
+    "A short wooden paddle",
+    "A long-handled net"
+   ],
+   "correct": "A curved wicker basket",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The game is Basque, and its name means \"merry festival.\" The court has no right-hand wall, so everyone must play right-handed.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jai_alai",
+    "title": "Jai alai, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Norway's Sonja Henie won three Olympic figure skating titles before becoming a movie star. Which fashion is she credited with bringing to the ice?",
+   "answers": [
+    "The short skirt",
+    "The long white glove",
+    "The feathered hat",
+    "The one-piece bodysuit"
+   ],
+   "correct": "The short skirt",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Henie also made white boots popular. When other skaters copied them, she changed to beige so that she would still stand out.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sonja_Henie",
+    "title": "Sonja Henie, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Elfstedentocht in the Netherlands is a tour of 11 historic cities that is held only in very cold winters. How do people travel the route?",
+   "answers": [
+    "On ice skates",
+    "On horse-drawn sleds",
+    "On cross-country skis",
+    "On snowshoes"
+   ],
+   "correct": "On ice skates",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The route through Friesland is about 120 miles long. The ice must be at least 6 inches thick all the way before the tour can go ahead.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Elfstedentocht",
+    "title": "Elfstedentocht, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Pato, a game on horseback that mixes polo and basketball, was named the national sport of which country in 1953?",
+   "answers": [
+    "Argentina",
+    "Mexico",
+    "Portugal",
+    "Chile"
+   ],
+   "correct": "Argentina",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The name is Spanish for \"duck,\" because early players used a duck in a basket. The modern game uses a ball with six handles.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pato",
+    "title": "Pato, Wikipedia"
    },
    "ai_written": true
   }

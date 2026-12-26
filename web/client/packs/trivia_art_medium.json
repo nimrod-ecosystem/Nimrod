@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Art trivia (medium)",
- "description": "50 medium questions about visual art: painters, sculptors, famous works, movements, techniques, museums. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "99 medium questions about visual art: painters, sculptors, famous works, movements, techniques, museums. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -11,7 +11,7 @@
  "generated": "2026-11-01",
  "items": [
   {
-   "question": "Which Louvre employee stole the Mona Lisa in August 1911?",
+   "question": "Which former Louvre worker stole the Mona Lisa in August 1911?",
    "answers": [
     "Francesco Melzi",
     "Giorgio Vasari",
@@ -21,11 +21,11 @@
    "correct": "Vincenzo Peruggia",
    "difficulty": "medium",
    "category": "Art",
-   "explain": "Vincenzo Peruggia, a worker at the Louvre, stole the Mona Lisa on 21 August 1911.",
+   "explain": "Vincenzo Peruggia, who had worked at the Louvre for a short time, stole the Mona Lisa on 21 August 1911.",
    "answerKind": "person",
    "source": {
-    "url": "https://www.dailyartmagazine.com/mona-lisa/",
-    "title": "Masterpiece Story: Mona Lisa by Leonardo da Vinci"
+    "url": "https://en.wikipedia.org/wiki/Vincenzo_Peruggia",
+    "title": "Vincenzo Peruggia"
    },
    "ai_written": true
   },
@@ -920,6 +920,896 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/The_Scream",
     "title": "The Scream - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Amrita Sher-Gil, a pioneer of modern Indian painting, had an Indian father and an opera singer mother. In which European city was she born?",
+   "answers": [
+    "Vienna",
+    "Lisbon",
+    "Budapest",
+    "Warsaw"
+   ],
+   "correct": "Budapest",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Her mother was Hungarian and her father was a Punjabi scholar. She trained in Paris and first won recognition at 19 for her painting Young Girls.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Amrita_Sher-Gil",
+    "title": "Amrita Sher-Gil (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The street plan of Brasília, Brazil's purpose-built capital, is often compared to the shape of what?",
+   "answers": [
+    "A bird in flight",
+    "A leaping jaguar",
+    "A coffee bean",
+    "A coiled snake"
+   ],
+   "correct": "A bird in flight",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The city was created from nothing in 1956 by the planner Lucio Costa and its chief architect. They wanted every building to be in harmony with the overall design.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/445",
+    "title": "Brasilia (UNESCO World Heritage Centre)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 2004, who became the first woman to receive the Pritzker Architecture Prize?",
+   "answers": [
+    "Kazuyo Sejima",
+    "Denise Scott Brown",
+    "Jeanne Gang",
+    "Zaha Hadid"
+   ],
+   "correct": "Zaha Hadid",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Hadid was born in Iraq and became a British citizen. The award was already 26 years old when she won it.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.pritzkerprize.com/laureates/2004",
+    "title": "Zaha Hadid, 2004 Laureate (The Pritzker Architecture Prize)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which architect designed the glass pyramid that serves as the main entrance to the Louvre?",
+   "answers": [
+    "Renzo Piano",
+    "I. M. Pei",
+    "Norman Foster",
+    "Philip Johnson"
+   ],
+   "correct": "I. M. Pei",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The pyramid also works as a skylight for the large extension built beneath the courtyard. Pei designed the Bank of China building in Hong Kong too.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.pritzkerprize.com/laureates/1983",
+    "title": "Ieoh Ming Pei, 1983 Laureate (The Pritzker Architecture Prize)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Alebrijes are brightly colored Mexican folk sculptures of fantastic creatures. Where did Pedro Linares get the idea for them in 1936?",
+   "answers": [
+    "From an Aztec temple wall",
+    "From a traveling circus",
+    "From a dream while he was ill",
+    "From a bestiary in a library"
+   ],
+   "correct": "From a dream while he was ill",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "He told of seeing a donkey with butterfly wings and a lion with an eagle's head, all shouting the word alebrijes. He made the first ones from papier-mâché.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Alebrije",
+    "title": "Alebrije (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Ghanaian artist El Anatsui is famous for huge, shimmering, cloth-like works made from what?",
+   "answers": [
+    "Liquor bottle caps",
+    "Old bicycle chains",
+    "Broken phone screens",
+    "Painted seashells"
+   ],
+   "correct": "Liquor bottle caps",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Anatsui likes the way the caps can be arranged as freely as cloth. The drink brands printed on them also hint at history and politics.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/El_Anatsui",
+    "title": "El Anatsui (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word grotesque was first used for the fanciful wall paintings found in the buried palace of which Roman emperor?",
+   "answers": [
+    "Hadrian",
+    "Augustus",
+    "Trajan",
+    "Nero"
+   ],
+   "correct": "Nero",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The palace, the Domus Aurea, was rediscovered by chance in the late 1400s. Visitors were lowered in on ropes as if into a cave, and the Italian for cave gave us the word.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Grotesque",
+    "title": "Grotesque (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1291 a law concentrated Venice's glassmakers on the island of Murano. Besides guarding their secrets, what was another reason?",
+   "answers": [
+    "To be close to the sand",
+    "To protect the city from fire",
+    "To avoid paying a papal tax",
+    "To keep the canals clean"
+   ],
+   "correct": "To protect the city from fire",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Glass furnaces often caught fire, which was a special danger in cities with wooden buildings. Murano was Europe's main center for luxury glass until the Italian Renaissance.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Murano_glass",
+    "title": "Murano glass (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Japanese raku pottery, shaped by hand rather than on a wheel, is traditionally made for use in what?",
+   "answers": [
+    "Flower arranging",
+    "Sumo tournaments",
+    "The tea ceremony",
+    "Calligraphy lessons"
+   ],
+   "correct": "The tea ceremony",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "In the 1500s the tea master Sen no Rikyū had a tile maker named Chōjirō produce the first bowls. Raku pieces are taken from the kiln while still glowing hot.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Raku_ware",
+    "title": "Raku ware (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Rio de Janeiro's statue of Christ the Redeemer is made of reinforced concrete. What is it covered with?",
+   "answers": [
+    "Soapstone",
+    "Marble",
+    "Sandstone",
+    "Limestone"
+   ],
+   "correct": "Soapstone",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Soapstone was chosen because it lasts well and is easy to work. An earlier design showed Christ holding a globe in one hand and a cross in the other.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Christ_the_Redeemer_(statue)",
+    "title": "Christ the Redeemer (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Jeff Koons's giant sculpture Puppy sits outside the Guggenheim Museum in Bilbao. What covers the dog's body?",
+   "answers": [
+    "Mirrored glass",
+    "Pink balloons",
+    "Woollen yarn",
+    "Flowering plants"
+   ],
+   "correct": "Flowering plants",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Puppy is a West Highland terrier over 12 meters tall, made of stainless steel, soil, and plants. The museum points out that it is literally still growing.",
+   "source": {
+    "url": "https://www.guggenheim-bilbao.eus/en/the-collection/works/puppy",
+    "title": "Puppy (Guggenheim Museum Bilbao)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Holbein's painting The Ambassadors, a strange stretched shape lies at the men's feet. What does it become when seen from the side?",
+   "answers": [
+    "A sleeping dog",
+    "A human skull",
+    "A royal crown",
+    "A sailing ship"
+   ],
+   "correct": "A human skull",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "This kind of distorted picture is called anamorphosis. The skull is a memento mori, a reminder that everyone must die.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/hans-holbein-the-younger-the-ambassadors",
+    "title": "Hans Holbein the Younger, The Ambassadors (National Gallery, London)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Impressionist painter Berthe Morisot married the brother of which other famous artist?",
+   "answers": [
+    "Edgar Degas",
+    "Claude Monet",
+    "Édouard Manet",
+    "Paul Cézanne"
+   ],
+   "correct": "Édouard Manet",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "She married Eugène Manet in 1874, the same year as the first Impressionist exhibition. She had already posed for Édouard several times.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/artists/berthe-morisot",
+    "title": "Berthe Morisot (National Gallery, London)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The French painter Rosa Bonheur won international fame in 1853 with a monumental picture of what?",
+   "answers": [
+    "A horse fair",
+    "A naval battle",
+    "A royal wedding",
+    "A grape harvest"
+   ],
+   "correct": "A horse fair",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Queen Victoria greatly admired The Horse Fair when it was shown in England. Bonheur specialized in animals, and a friend wrote that she kept lions at home.",
+   "source": {
+    "url": "https://nmwa.org/art/artists/rosa-bonheur/",
+    "title": "Rosa Bonheur (National Museum of Women in the Arts)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Louise Bourgeois made giant spider sculptures, including one called Maman, as a tribute to her mother. What was her mother's work?",
+   "answers": [
+    "She was a nurse",
+    "She was a weaver",
+    "She was a dancer",
+    "She was a baker"
+   ],
+   "correct": "She was a weaver",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Maman stands almost 9 meters tall and carries a sac of eggs. Bourgeois saw spiders as both protectors and predators.",
+   "source": {
+    "url": "https://www.guggenheim-bilbao.eus/en/the-collection/works/maman",
+    "title": "Maman (Guggenheim Museum Bilbao)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At the age of 52, the artist Maria Sibylla Merian made a dangerous voyage to Suriname. What did she go there to draw?",
+   "answers": [
+    "Ruined temples",
+    "Active volcanoes",
+    "Colonial governors",
+    "Insects and plants"
+   ],
+   "correct": "Insects and plants",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "She traveled with her younger daughter and spent two years at work until malaria forced her home. Her lavish book on the insects of Suriname came out in 1705.",
+   "source": {
+    "url": "https://nmwa.org/art/artists/maria-sibylla-merian/",
+    "title": "Maria Sibylla Merian (National Museum of Women in the Arts)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Ardabil Carpet from Iran is called the world's oldest dated carpet. How do experts know exactly when it was made?",
+   "answers": [
+    "The date is woven into it",
+    "A bill of sale was found",
+    "It appears in a dated painting",
+    "Its dyes were tested in a lab"
+   ],
+   "correct": "The date is woven into it",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "An inscription at one edge gives the year 946 in the Muslim calendar, which is 1539 to 1540. William Morris inspected the carpet for the museum and praised its perfection.",
+   "source": {
+    "url": "https://www.vam.ac.uk/articles/the-ardabil-carpet",
+    "title": "The Ardabil Carpet (Victoria and Albert Museum)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tipu's Tiger, a nearly life-sized wooden tiger made for an Indian ruler, has what hidden inside its body?",
+   "answers": [
+    "A water clock",
+    "A throne seat",
+    "A small organ",
+    "A treasure chest"
+   ],
+   "correct": "A small organ",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Turning a handle lifts the arm of the soldier under the tiger and makes the sound of his dying moans. It belonged to Tipu Sultan of Mysore, who used tigers and tiger stripes to decorate his possessions.",
+   "source": {
+    "url": "https://www.vam.ac.uk/articles/tipus-tiger",
+    "title": "Tipu's Tiger (Victoria and Albert Museum)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which court painter to the emperors in Vienna and Prague made portraits of the seasons built entirely from fruit and plants?",
+   "answers": [
+    "Pieter Bruegel",
+    "Giuseppe Arcimboldo",
+    "Albrecht Altdorfer",
+    "Paolo Veronese"
+   ],
+   "correct": "Giuseppe Arcimboldo",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "His Summer of 1563 never shows the surface of a natural face. He wove his signature and the date into the straw of the figure's clothes.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.khm.at/en/artworks/summer-71",
+    "title": "Summer, Giuseppe Arcimboldo (Kunsthistorisches Museum, Vienna)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The painted tiles that decorate so many Portuguese buildings are called azulejos. What does the Arabic source of the word mean?",
+   "answers": [
+    "Blue water",
+    "Bright wall",
+    "Holy pattern",
+    "Polished stone"
+   ],
+   "correct": "Polished stone",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The Arabic word is zellij. Until the mid-1500s Portugal relied on imported tiles, mostly from Spain, and in the 1700s large orders came in from its colony of Brazil.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Azulejo",
+    "title": "Azulejo (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Most early Italian paintings were done in tempera. Which kitchen ingredient usually held the color together?",
+   "answers": [
+    "Egg yolk",
+    "Olive oil",
+    "Honey",
+    "Vinegar"
+   ],
+   "correct": "Egg yolk",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Paint needs a medium to bind its particles of pigment. Egg tempera had been in use since ancient times but became less common after 1500.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/glossary/tempera",
+    "title": "Tempera, Glossary (National Gallery, London)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which landmark did the artists Christo and Jeanne-Claude wrap in silvery fabric for two weeks in 1995?",
+   "answers": [
+    "The Eiffel Tower in Paris",
+    "The Colosseum in Rome",
+    "The Reichstag in Berlin",
+    "The Parthenon in Athens"
+   ],
+   "correct": "The Reichstag in Berlin",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The German parliament held a vote on the idea, which passed by 292 to 223. It took 100,000 square meters of fabric, tied with blue rope.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wrapped_Reichstag",
+    "title": "Wrapped Reichstag (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name of kente, the colorful woven cloth of Ghana, comes from an Asante word for which object its pattern resembles?",
+   "answers": [
+    "A drum",
+    "A shield",
+    "A ladder",
+    "A basket"
+   ],
+   "correct": "A basket",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Kente is woven by hand in strips of silk and cotton. In Ashanti folklore, weavers invented it by trying to copy the patterns of Anansi the spider.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kente_cloth",
+    "title": "Kente cloth (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bartholdi sculpted the Statue of Liberty, but which engineer was responsible for the metal framework that holds it up?",
+   "answers": [
+    "Gustave Eiffel",
+    "John Roebling",
+    "Joseph Paxton",
+    "Isambard Brunel"
+   ],
+   "correct": "Gustave Eiffel",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The statue was made in Paris as a gift from France for the centenary of American independence. It was inaugurated in 1886.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Statue_of_Liberty",
+    "title": "Statue of Liberty (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Paintings by the Dutch artist Judith Leyster were long mistaken for the work of which other painter from Haarlem?",
+   "answers": [
+    "Frans Hals",
+    "Jan Steen",
+    "Paulus Potter",
+    "Carel Fabritius"
+   ],
+   "correct": "Frans Hals",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "In 1893 her own monogram, her initials entwined with a five-pointed star, was found under a false Frans Hals signature on a painting acquired by the Louvre.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://nmwa.org/art/artists/judith-leyster/",
+    "title": "Judith Leyster, National Museum of Women in the Arts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What ended the French painter Suzanne Valadon's early career as a circus performer?",
+   "answers": [
+    "A fall from a trapeze",
+    "A bite from a lion",
+    "A fire in the big top",
+    "A quarrel with a clown"
+   ],
+   "correct": "A fall from a trapeze",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "She then became a model for painters including Renoir and Toulouse-Lautrec. Her son, Maurice Utrillo, became an artist too.",
+   "source": {
+    "url": "https://nmwa.org/art/artists/suzanne-valadon/",
+    "title": "Suzanne Valadon, National Museum of Women in the Arts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The American folk artist Grandma Moses turned to painting at 78 because arthritis had stopped her doing what?",
+   "answers": [
+    "Embroidery",
+    "Playing piano",
+    "Baking bread",
+    "Milking cows"
+   ],
+   "correct": "Embroidery",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "She had made needlework pictures of farm life, and friends suggested she try painting the same scenes instead.",
+   "source": {
+    "url": "https://nmwa.org/art/artists/grandma-moses/",
+    "title": "Grandma Moses, National Museum of Women in the Arts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Nam June Paik, born in Seoul in 1932, is often called the father of which kind of art?",
+   "answers": [
+    "Video art",
+    "Land art",
+    "Street art",
+    "Body art"
+   ],
+   "correct": "Video art",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "After graduating from the University of Tokyo he went to Germany, drawn by an interest in avant-garde music, composition, and performance.",
+   "source": {
+    "url": "https://americanart.si.edu/artist/nam-june-paik-3670",
+    "title": "Nam June Paik, Smithsonian American Art Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1922, which building in Spain gave M. C. Escher his first look at Moorish tile patterns that fit together with no gaps?",
+   "answers": [
+    "The Alhambra in Granada",
+    "The Alcázar in Seville",
+    "The Mezquita in Córdoba",
+    "The Aljafería in Zaragoza"
+   ],
+   "correct": "The Alhambra in Granada",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The walls were covered with tiles in geometric patterns that fit together perfectly. The visit was the seed for a number of his later masterpieces.",
+   "source": {
+    "url": "https://mcescher.com/about/biography/",
+    "title": "Biography, M. C. Escher official website"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Robert Smithson's Spiral Jetty, a huge coil of rock and earth, winds out into which body of water?",
+   "answers": [
+    "Great Salt Lake",
+    "Lake Michigan",
+    "Chesapeake Bay",
+    "San Francisco Bay"
+   ],
+   "correct": "Great Salt Lake",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The coil is about 1,500 feet long. The lake's reddish water, colored by microbes, was part of what drew Smithson there.",
+   "source": {
+    "url": "https://www.diaart.org/visit/visit-our-locations-sites/robert-smithson-spiral-jetty",
+    "title": "Robert Smithson, Spiral Jetty, Dia Art Foundation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why could visitors not see the giant earthwork Spiral Jetty for most of the thirty years after it was built in 1970?",
+   "answers": [
+    "It was under water",
+    "It was fenced off by the army",
+    "It was buried by a landslide",
+    "It was covered by desert sand"
+   ],
+   "correct": "It was under water",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Robert Smithson built it when the lake was unusually low, and by 1972 it was submerged. Droughts brought it back into view in 2002.",
+   "source": {
+    "url": "https://www.diaart.org/visit/visit-our-locations-sites/robert-smithson-spiral-jetty",
+    "title": "Robert Smithson, Spiral Jetty, Dia Art Foundation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dorothea Lange took her famous 1936 photograph Migrant Mother in a California camp of workers who picked which crop?",
+   "answers": [
+    "Peas",
+    "Cotton",
+    "Grapes",
+    "Oranges"
+   ],
+   "correct": "Peas",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The woman was Florence Owens Thompson, and the camp was in Nipomo, California. Lange was photographing farm workers for a government agency, the Resettlement Administration.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Migrant_Mother",
+    "title": "Migrant Mother, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Renaissance portrait painter Lavinia Fontana of Bologna married a fellow artist. What unusual role did he take on?",
+   "answers": [
+    "He worked as her assistant",
+    "He posed for all her saints",
+    "He signed her work as his own",
+    "He taught her to paint"
+   ],
+   "correct": "He worked as her assistant",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "He also managed their growing household while her fame as a portrait painter spread within and beyond Italy.",
+   "source": {
+    "url": "https://nmwa.org/art/artists/lavinia-fontana/",
+    "title": "Lavinia Fontana, National Museum of Women in the Arts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The potter Maria Martinez of San Ildefonso Pueblo, New Mexico, became famous for reviving pottery of what color?",
+   "answers": [
+    "All black",
+    "Pure white",
+    "Bright turquoise",
+    "Deep yellow"
+   ],
+   "correct": "All black",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "She and her husband, Julian, revived an ancient local process. She shaped the pots and he painted designs on them in liquid clay.",
+   "source": {
+    "url": "https://nmwa.org/art/artists/maria-martinez/",
+    "title": "Maria Martinez, National Museum of Women in the Arts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1885 the French sculptor Camille Claudel became a studio assistant to which famous artist?",
+   "answers": [
+    "Auguste Rodin",
+    "Aristide Maillol",
+    "Frédéric Bartholdi",
+    "Constantin Brancusi"
+   ],
+   "correct": "Auguste Rodin",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "She modeled hands and feet for his Burghers of Calais and posed for figures in his Gates of Hell.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://nmwa.org/art/artists/camille-claudel/",
+    "title": "Camille Claudel, National Museum of Women in the Arts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "James Hampton secretly built a dazzling throne room from found objects in a rented garage in Washington, D.C. What was his day-to-day job?",
+   "answers": [
+    "Janitor",
+    "Bus driver",
+    "Mail carrier",
+    "Barber"
+   ],
+   "correct": "Janitor",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "He was a janitor for the General Services Administration from 1946 until he died in 1964. His materials included foil, jelly jars, light bulbs, and cardboard.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/James_Hampton_(artist)",
+    "title": "James Hampton (artist), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before he was known for his jungle paintings, how did Henri Rousseau earn his living?",
+   "answers": [
+    "Inspecting goods at a toll station",
+    "Keeping animals at the Paris zoo",
+    "Sailing on ships to the tropics",
+    "Growing orchids in a greenhouse"
+   ],
+   "correct": "Inspecting goods at a toll station",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "He worked at a toll station on the edge of Paris from 1871 to 1885, which earned him the nickname Le Douanier, the customs officer.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/artists/henri-rousseau",
+    "title": "Henri Rousseau, National Gallery, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do the more than 200 sculptures in Oslo's Vigeland Park have in common?",
+   "answers": [
+    "One sculptor made them all",
+    "They all show Norse gods",
+    "They were gifts from other nations",
+    "They are all carved from marble"
+   ],
+   "correct": "One sculptor made them all",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The park is the life work of Gustav Vigeland, with figures in granite, bronze, and wrought iron.",
+   "source": {
+    "url": "https://vigeland.museum.no/en/vigelandpark",
+    "title": "Vigeland Park, Vigeland Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Nek Chand built the Rock Garden in the Indian city of Chandigarh mostly out of what?",
+   "answers": [
+    "Household and industrial waste",
+    "Marble from ruined palaces",
+    "Driftwood from the Ganges",
+    "Boulders from the Himalayas"
+   ],
+   "correct": "Household and industrial waste",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "He used things like broken bangles, tiles, and bottles. He worked in secret, because building was banned there, and was not found out until 1975.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rock_Garden_of_Chandigarh",
+    "title": "Rock Garden of Chandigarh, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Abaporu, a celebrated 1928 painting by Tarsila do Amaral of Brazil, has a title in the Tupi language. What does it mean?",
+   "answers": [
+    "The man who eats people",
+    "The woman who tames snakes",
+    "The giant who drinks rivers",
+    "The child who talks to birds"
+   ],
+   "correct": "The man who eats people",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "It inspired a Brazilian movement that aimed to swallow foreign culture and turn it into something of its own.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Abaporu",
+    "title": "Abaporu, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tingatinga, a bright style of painting often showing wild animals, comes from which African country?",
+   "answers": [
+    "Tanzania",
+    "Senegal",
+    "Morocco",
+    "Nigeria"
+   ],
+   "correct": "Tanzania",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "It is named after the painter Edward Tingatinga. The strong colors traditionally come from layers of bicycle paint.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tingatinga_(painting)",
+    "title": "Tingatinga (painting), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Guna women of Panama sew colorful layered cloth panels called molas. Which piece of clothing are they made for?",
+   "answers": [
+    "A blouse",
+    "A headscarf",
+    "A sandal",
+    "A belt"
+   ],
+   "correct": "A blouse",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The pattern appears when parts of each cloth layer are cut away. The designs may have grown out of an older tradition of painting the body.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mola_(art_form)",
+    "title": "Mola (art form), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The brewer who paid for Copenhagen's Little Mermaid statue had been charmed by which kind of show based on the fairy tale?",
+   "answers": [
+    "A ballet",
+    "An opera",
+    "A puppet play",
+    "A silent film"
+   ],
+   "correct": "A ballet",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Carl Jacobsen, son of the founder of Carlsberg, saw it at the Royal Theatre and ordered the statue in 1909.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Little_Mermaid_(statue)",
+    "title": "The Little Mermaid (statue), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who was the model for the body of the Little Mermaid, the bronze statue in Copenhagen's harbor?",
+   "answers": [
+    "The sculptor's wife",
+    "The brewer's daughter",
+    "A Danish princess",
+    "A fisherman's sister"
+   ],
+   "correct": "The sculptor's wife",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Edvard Eriksen first asked the ballerina Ellen Price, but she would not pose nude, so his wife, Eline, sat for him.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Little_Mermaid_(statue)",
+    "title": "The Little Mermaid (statue), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which period was the first set of Russian nesting dolls, or matryoshkas, made?",
+   "answers": [
+    "The 1890s",
+    "The 1590s",
+    "The 1690s",
+    "The 1790s"
+   ],
+   "correct": "The 1890s",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "They are newer than many people think. The first set had eight dolls, from a mother holding a rooster down to a baby.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Matryoshka_doll",
+    "title": "Matryoshka doll, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name of the typeface Helvetica comes from the Latin word for which nationality?",
+   "answers": [
+    "Swiss",
+    "Dutch",
+    "Danish",
+    "Austrian"
+   ],
+   "correct": "Swiss",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The Swiss designer Max Miedinger drew it in the 1950s. It was first called Neue Haas Grotesk, a name thought unsuitable for the German market.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Helvetica",
+    "title": "Helvetica, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Japanese netsuke are tiny carved toggles that held pouches and boxes on a cord from the sash. Why did people need them?",
+   "answers": [
+    "Kimono had no pockets",
+    "Bags were banned in cities",
+    "Swords filled both hands",
+    "Buttons were taxed heavily"
+   ],
+   "correct": "Kimono had no pockets",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Men hung things like pipes, tobacco, money, and seals from the sash. The simple fasteners grew into detailed works of art.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Netsuke",
+    "title": "Netsuke, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do the people of Djenné, in Mali, do together at a yearly festival for their Great Mosque?",
+   "answers": [
+    "Replaster its earth walls",
+    "Repaint its blue dome",
+    "Polish its bronze doors",
+    "Relay its marble floor"
+   ],
+   "correct": "Replaster its earth walls",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The mosque is built of sun-baked earth bricks, which the weather wears down. Men apply the plaster while women and girls carry water.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Great_Mosque_of_Djenn%C3%A9",
+    "title": "Great Mosque of Djenné, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bundles of palm sticks jut out from the walls of the Great Mosque of Djenné in Mali. What practical use do they have?",
+   "answers": [
+    "Scaffolding for repairs",
+    "Perches for messenger birds",
+    "Hooks for drying cloth",
+    "Racks for storing grain"
+   ],
+   "correct": "Scaffolding for repairs",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The sticks are called toron. Workers use them each year when the earth walls are given a fresh coat of plaster.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Great_Mosque_of_Djenn%C3%A9",
+    "title": "Great Mosque of Djenné, Wikipedia"
    },
    "ai_written": true
   }

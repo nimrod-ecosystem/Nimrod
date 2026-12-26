@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "History trivia (easy)",
- "description": "50 easy questions about world and US history, from ancient times to about 2000. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "99 easy questions about world and US history, from ancient times to about 2000. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -222,7 +222,7 @@
    "correct": "Santa María",
    "difficulty": "easy",
    "category": "History",
-   "explain": "Columbus set out with the Santa María, the Niña and the Pinta.",
+   "explain": "Columbus set out with the Santa María, the Niña, and the Pinta.",
    "source": {
     "url": "https://www.britannica.com/summary/Christopher-Columbus",
     "title": "Early career and voyages of Christopher Columbus"
@@ -386,7 +386,7 @@
    "correct": "A medieval fortress and political prison",
    "difficulty": "easy",
    "category": "History",
-   "explain": "The Bastille was a medieval fortress, armory and political prison that became a symbol of royal tyranny.",
+   "explain": "The Bastille was a medieval fortress, armory, and political prison that became a symbol of royal tyranny.",
    "source": {
     "url": "https://courses.lumenlearning.com/suny-hccc-worldhistory2/chapter/the-storming-of-the-bastille/",
     "title": "The Storming of the Bastille"
@@ -524,7 +524,7 @@
    "ai_written": true
   },
   {
-   "question": "After the 1914 assassination of the Austro-Hungarian heir, which country did Austria-Hungary declare war on?",
+   "question": "After the 1914 assassination of the Austro-Hungarian heir, which country did Austria-Hungary declare war on first?",
    "answers": [
     "Russia",
     "France",
@@ -888,25 +888,25 @@
    "ai_written": true
   },
   {
-   "question": "Why was the 14th-century plague nicknamed the \"Black Death\"?",
+   "question": "What did the Italian writer Boccaccio say appeared on the arms and thighs of many Black Death victims?",
    "answers": [
-    "Black spots appeared on the skin of many victims",
-    "Mourners across Europe wore black for years",
-    "Victims' bodies were burned and turned to ash",
-    "It spread mostly during moonless winter nights"
+    "Black or purplish spots",
+    "White scaly patches",
+    "Rings of yellow blisters",
+    "Patches of thick hair"
    ],
-   "correct": "Black spots appeared on the skin of many victims",
+   "correct": "Black or purplish spots",
    "difficulty": "easy",
    "category": "History",
-   "explain": "The usual explanation is the black spots that developed on the skin of many victims. Some historians think the name came later, from a Latin phrase meaning \"dreadful death\".",
+   "explain": "Boccaccio, who lived through the plague in the 1300s, described dark spots on the arms, thighs, and elsewhere, and said they were a sign that death was near.",
    "source": {
-    "url": "https://www.britannica.com/summary/Black-Death-Key-Facts",
+    "url": "https://en.wikipedia.org/wiki/Black_Death",
     "title": "Black Death"
    },
    "ai_written": true
   },
   {
-   "question": "On which continent did the plague that caused the Black Death originate?",
+   "question": "A 2022 study of ancient DNA traced the origins of the Black Death to which continent?",
    "answers": [
     "Africa",
     "North America",
@@ -916,10 +916,897 @@
    "correct": "Asia",
    "difficulty": "easy",
    "category": "History",
-   "explain": "The plague originated in Asia and spread westward along trade routes to reach Europe.",
+   "explain": "Researchers studied plague DNA from 14th-century graves near Lake Issyk Kul, in what is now Kyrgyzstan in Central Asia. Some historians still argue for other starting places.",
    "source": {
-    "url": "https://www.britannica.com/event/Black-Death",
-    "title": "Black Death"
+    "url": "https://www.mpg.de/18778852/0607-evan-origins-of-the-black-death-identified-150495-x",
+    "title": "Origins of the Black Death identified"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Between the 10th and 16th centuries, the people of Easter Island put up hundreds of huge figures called moai. What are they made of?",
+   "answers": [
+    "Bronze",
+    "Stone",
+    "Wood",
+    "Clay"
+   ],
+   "correct": "Stone",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The islanders were Polynesian settlers who developed this style of carving on their own. Their name for the island is Rapa Nui.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/715/",
+    "title": "Rapa Nui National Park, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which people built the mountain city of Machu Picchu?",
+   "answers": [
+    "The Aztecs",
+    "The Maya",
+    "The Olmecs",
+    "The Incas"
+   ],
+   "correct": "The Incas",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "It stands 2,430 meters above the sea on the eastern slopes of the Andes. Its walls and terraces look as if they were cut naturally from the rock.",
+   "source": {
+    "url": "https://whc.unesco.org/en/list/274/",
+    "title": "Historic Sanctuary of Machu Picchu, UNESCO World Heritage Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "To which island prison was Nelson Mandela sent after he was given a life sentence in 1964?",
+   "answers": [
+    "Robben Island",
+    "Devil's Island",
+    "Alcatraz Island",
+    "Goree Island"
+   ],
+   "correct": "Robben Island",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "He was moved to a prison in Cape Town in 1982 and finally walked free in February 1990. Four years later he became president of South Africa.",
+   "source": {
+    "url": "https://www.nelsonmandela.org/biography",
+    "title": "Biography of Nelson Mandela, Nelson Mandela Foundation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In December 1903, how did the Wright brothers decide which of them would try to fly their powered airplane first?",
+   "answers": [
+    "They drew straws",
+    "The older one went",
+    "They tossed a coin",
+    "They ran a race"
+   ],
+   "correct": "They tossed a coin",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Wilbur won the toss, but the plane stalled and dove into the sand. Three days later it was Orville's turn, and he made the famous first flight.",
+   "source": {
+    "url": "https://www.nps.gov/wrbr/learn/historyculture/thefirstflight.htm",
+    "title": "1903: The First Flight, US National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After Rosa Parks was arrested in 1955, what did thousands of Black citizens of Montgomery, Alabama, refuse to use for about a year?",
+   "answers": [
+    "The public library",
+    "The city buses",
+    "The movie theaters",
+    "The post office"
+   ],
+   "correct": "The city buses",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "About 17,000 people joined the boycott. The city had to desegregate its buses thirteen months later.",
+   "source": {
+    "url": "https://www.nps.gov/people/rosa-parks.htm",
+    "title": "Rosa Parks, US National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was Ellis Island in New York Harbor best known for between 1892 and 1924?",
+   "answers": [
+    "Training new sailors",
+    "Building warships",
+    "Holding prisoners of war",
+    "Checking in immigrants"
+   ],
+   "correct": "Checking in immigrants",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Over 12 million people passed through, and the inspection usually took three to seven hours. It was called both the Island of Hope and the Island of Tears.",
+   "source": {
+    "url": "https://www.nps.gov/elis/learn/historyculture/index.htm",
+    "title": "History & Culture, Ellis Island, US National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "From which country did the United States buy Alaska in 1867?",
+   "answers": [
+    "Russia",
+    "Britain",
+    "Norway",
+    "Spain"
+   ],
+   "correct": "Russia",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "There were never more than about four hundred permanent Russian settlers in Alaska. Russia had first offered to sell it in 1859, but the American Civil War delayed the deal.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1866-1898/alaska-purchase",
+    "title": "Purchase of Alaska, 1867, US Office of the Historian"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which city did Anne Frank and her family hide during World War II?",
+   "answers": [
+    "Brussels",
+    "Copenhagen",
+    "Amsterdam",
+    "Vienna"
+   ],
+   "correct": "Amsterdam",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "They hid in an annex behind her father's business. Anne had been given her diary on her thirteenth birthday, just before they went into hiding.",
+   "source": {
+    "url": "https://www.annefrank.org/en/anne-frank/who-was-anne-frank/",
+    "title": "Who was Anne Frank?, Anne Frank House"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1698, the Russian ruler Peter the Great decided that men should pay a tax if they wanted to keep what?",
+   "answers": [
+    "Their boots",
+    "Their beards",
+    "Their fur hats",
+    "Their pet dogs"
+   ],
+   "correct": "Their beards",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Peter wanted Russians to look like the clean shaven Europeans he had met on his travels. Men who paid were given a token, silver for nobles and copper for commoners.",
+   "source": {
+    "url": "https://www.smithsonianmag.com/smart-news/why-peter-great-established-beard-tax-180964693/",
+    "title": "Why Peter the Great Established a Beard Tax, Smithsonian Magazine"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The world's first artificial satellite, Sputnik 1, was launched in 1957. About how big was it?",
+   "answers": [
+    "The size of a golf ball",
+    "The size of a city bus",
+    "The size of a grand piano",
+    "The size of a beach ball"
+   ],
+   "correct": "The size of a beach ball",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "It was about 58 centimeters, or 23 inches, across. It took about 98 minutes to go once around the Earth.",
+   "source": {
+    "url": "https://www.nasa.gov/history/sputnik/index.html",
+    "title": "Sputnik and the Dawn of the Space Age, NASA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In November 1957 the Soviet Union sent an animal named Laika into orbit. What kind of animal was she?",
+   "answers": [
+    "A dog",
+    "A cat",
+    "A monkey",
+    "A rabbit"
+   ],
+   "correct": "A dog",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "She flew aboard Sputnik 2, only a month after Sputnik 1. It carried a much heavier load than the first satellite.",
+   "source": {
+    "url": "https://www.nasa.gov/history/sputnik/index.html",
+    "title": "Sputnik and the Dawn of the Space Age, NASA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1930 Gandhi led a march of some 240 miles to the sea to protest a British law and tax on which everyday item?",
+   "answers": [
+    "Rice",
+    "Sugar",
+    "Salt",
+    "Soap"
+   ],
+   "correct": "Salt",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "British law stopped Indians from collecting or selling it themselves, so they had to buy it from their rulers. Nearly 60,000 people were arrested during the protests.",
+   "source": {
+    "url": "https://www.history.com/articles/salt-march",
+    "title": "Salt March, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1630s, prices in the Netherlands soared and then suddenly crashed for which fashionable luxury?",
+   "answers": [
+    "Silk stockings",
+    "Tulip bulbs",
+    "Coffee beans",
+    "Pocket watches"
+   ],
+   "correct": "Tulip bulbs",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The bubble burst in 1637. The historian Anne Goldgar searched the Dutch archives and could not find a single person who went bankrupt because of it.",
+   "source": {
+    "url": "https://www.history.com/articles/tulip-mania-financial-crash-holland",
+    "title": "The Real Story Behind the 17th-Century Tulip Mania, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Aztecs used which kind of bean as money as well as for making a drink?",
+   "answers": [
+    "Coffee beans",
+    "Vanilla beans",
+    "Kidney beans",
+    "Cacao beans"
+   ],
+   "correct": "Cacao beans",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "These are the beans that chocolate is made from. The Aztecs believed they were a gift from the gods and valued them more than gold.",
+   "source": {
+    "url": "https://www.history.com/articles/history-of-chocolate",
+    "title": "History of Chocolate, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Florence Nightingale became known as \"The Lady with the Lamp\" while nursing soldiers in which war?",
+   "answers": [
+    "The Crimean War",
+    "The Boer War",
+    "World War I",
+    "The Seven Years' War"
+   ],
+   "correct": "The Crimean War",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "She carried a lamp through the dark hospital hallways on her evening rounds. In 1860 she set up a training school for nurses.",
+   "source": {
+    "url": "https://www.history.com/articles/florence-nightingale-1",
+    "title": "Florence Nightingale, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the traveler Marco Polo reached China, he entered the court of which powerful ruler?",
+   "answers": [
+    "Genghis Khan",
+    "Attila the Hun",
+    "Kublai Khan",
+    "Tamerlane"
+   ],
+   "correct": "Kublai Khan",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Marco Polo set out at age 17 and was away for 24 years. He later worked on his famous travel book while he was in a Genoese prison.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.history.com/articles/marco-polo",
+    "title": "Marco Polo, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "About 1,000 years ago, which seafarers built a small camp at L'Anse aux Meadows in Newfoundland, Canada?",
+   "answers": [
+    "The Portuguese",
+    "The Vikings",
+    "The Venetians",
+    "The Phoenicians"
+   ],
+   "correct": "The Vikings",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "They sailed there from Greenland and put up buildings of timber and sod. It is the first known evidence of Europeans in the Americas.",
+   "source": {
+    "url": "https://parks.canada.ca/lhn-nhs/nl/meadows",
+    "title": "L'Anse aux Meadows National Historic Site, Parks Canada"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ireland's Great Hunger began in 1845 when a plant disease ruined which crop?",
+   "answers": [
+    "Wheat",
+    "Barley",
+    "Cabbages",
+    "Potatoes"
+   ],
+   "correct": "Potatoes",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The disease was caused by a mold that spread quickly across the country. Tenant farmers relied heavily on this one crop for their food.",
+   "source": {
+    "url": "https://www.history.com/articles/irish-potato-famine",
+    "title": "Irish Potato Famine, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In April 1961, who became the first human being to travel into space?",
+   "answers": [
+    "Yuri Gagarin",
+    "Alan Shepard",
+    "John Glenn",
+    "Gherman Titov"
+   ],
+   "correct": "Yuri Gagarin",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "His spacecraft, Vostok 1, went once around the Earth. He came down by parachute near the city of Engels in Russia, separately from his capsule.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Vostok_1",
+    "title": "Vostok 1, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Penny Black of 1840 was the world's first stick-on postage stamp. Whose portrait was on it?",
+   "answers": [
+    "King George III",
+    "Prince Albert",
+    "Queen Victoria",
+    "King William IV"
+   ],
+   "correct": "Queen Victoria",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Before this, it was normal for the person receiving a letter to pay for it. The new stamp let the sender pay one penny, however far the letter went.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Penny_Black",
+    "title": "Penny Black, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Orient Express was a famous luxury train that linked Paris with which city in the east?",
+   "answers": [
+    "Moscow",
+    "Istanbul",
+    "Baghdad",
+    "Jerusalem"
+   ],
+   "correct": "Istanbul",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The first trip, in 1883, went only from Paris to Vienna. The route was later extended right across Europe.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Orient_Express",
+    "title": "Orient Express, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1400s, which African animal amazed the Chinese court, where it was taken for a lucky magical beast called the qilin?",
+   "answers": [
+    "A hippopotamus",
+    "A crocodile",
+    "An elephant",
+    "A giraffe"
+   ],
+   "correct": "A giraffe",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "It was brought back in the days of the great voyages of Admiral Zheng He. People saw it as a sign that heaven approved of the emperor.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Zheng_He",
+    "title": "Zheng He, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1893, which country became the first in the world to give all women the right to vote in parliamentary elections?",
+   "answers": [
+    "New Zealand",
+    "Switzerland",
+    "Great Britain",
+    "France"
+   ],
+   "correct": "New Zealand",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The campaign was led by Kate Sheppard. Women voted for the first time that November, about ten weeks after the law was signed.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Women%27s_suffrage_in_New_Zealand",
+    "title": "Women's suffrage in New Zealand, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On the morning of Queen Elizabeth II's coronation in 1953, London heard that climbers had reached the top of which mountain for the first time?",
+   "answers": [
+    "Kilimanjaro",
+    "The Matterhorn",
+    "Mount Everest",
+    "Mont Blanc"
+   ],
+   "correct": "Mount Everest",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Edmund Hillary and Tenzing Norgay had reached the summit four days earlier, on 29 May. The team had trained in the mountains of Wales.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/1953_British_Mount_Everest_expedition",
+    "title": "1953 British Mount Everest expedition, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In what kind of business did the Great Fire of London start in 1666?",
+   "answers": [
+    "A tavern",
+    "A bakery",
+    "A candle shop",
+    "A blacksmith's"
+   ],
+   "correct": "A bakery",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "It stood in Pudding Lane. The main way to fight fires then was to pull down buildings in the path of the flames, but the Lord Mayor waited too long to order it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Great_Fire_of_London",
+    "title": "Great Fire of London, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The riders of the Pony Express carried mail for only 18 months, from 1860 to 1861. What new link across the United States took over from them?",
+   "answers": [
+    "The telephone",
+    "The telegraph",
+    "The railroad",
+    "The radio"
+   ],
+   "correct": "The telegraph",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The Pony Express carried mail more than 1,800 miles from Missouri to California in 10 days. It was officially ended on October 26, 1861, when San Francisco was in direct contact with New York City.",
+   "source": {
+    "url": "https://www.nps.gov/poex/learn/historyculture/index.htm",
+    "title": "History & Culture, Pony Express National Historic Trail"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Harriet Tubman led enslaved people to freedom on the Underground Railroad. Which name from the Bible was she given?",
+   "answers": [
+    "Ruth",
+    "Esther",
+    "Moses",
+    "Solomon"
+   ],
+   "correct": "Moses",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The abolitionist William Lloyd Garrison called her Moses, and the name stuck. She also served the US Army as a spy, scout, nurse, and cook.",
+   "source": {
+    "url": "https://www.nps.gov/people/harriet-tubman.htm",
+    "title": "Harriet Tubman, US National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the United States of the 1920s, what was a \"speakeasy\"?",
+   "answers": [
+    "A silent movie house",
+    "A public debating club",
+    "A telephone exchange",
+    "A secret, illegal bar"
+   ],
+   "correct": "A secret, illegal bar",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Speakeasies sprang up after a ban on making and selling alcohol took effect in 1920. Mobsters ran them in cities across the country.",
+   "source": {
+    "url": "https://themobmuseum.org/exhibits/prohibition/",
+    "title": "Prohibition, The Mob Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Chernobyl nuclear accident of 1986 happened in the Soviet Union. In which present-day country is the plant?",
+   "answers": [
+    "Ukraine",
+    "Belarus",
+    "Russia",
+    "Lithuania"
+   ],
+   "correct": "Ukraine",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The accident came early on April 26, 1986. The town of Pripyat, where the plant's operators lived, was evacuated the next day.",
+   "source": {
+    "url": "https://world-nuclear.org/information-library/safety-and-security/safety-of-plants/chernobyl-accident",
+    "title": "Chernobyl Accident 1986, World Nuclear Association"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Aztec capital, Tenochtitlan, stood on an island in a lake. Which modern city was built on its ruins?",
+   "answers": [
+    "Guatemala City",
+    "Mexico City",
+    "Panama City",
+    "Havana"
+   ],
+   "correct": "Mexico City",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The Aztecs, also called the Mexica, founded their capital in Lake Texcoco. They added to the land by making small artificial islands called chinampas.",
+   "source": {
+    "url": "https://education.nationalgeographic.org/resource/tenochtitlan/",
+    "title": "Tenochtitlán, National Geographic Education"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Legend says the Aztecs were told to build their capital where they saw an eagle eating a snake. What was the eagle perched on?",
+   "answers": [
+    "A temple",
+    "A pine tree",
+    "A canoe",
+    "A cactus"
+   ],
+   "correct": "A cactus",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The place they settled became Tenochtitlan, the capital of the Aztec Empire. The people who founded it are also known as the Mexica.",
+   "source": {
+    "url": "https://education.nationalgeographic.org/resource/tenochtitlan/",
+    "title": "Tenochtitlán, National Geographic Education"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Bayeux Tapestry is about 70 meters long. Whose conquest of England does it show?",
+   "answers": [
+    "Julius Caesar's",
+    "King Canute's",
+    "William of Normandy's",
+    "William of Orange's"
+   ],
+   "correct": "William of Normandy's",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "It tells the story of the conquest of 1066. Although it is called a tapestry, the story is told in embroidery.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.bayeuxmuseum.com/en/the-bayeux-tapestry/",
+    "title": "The Bayeux Tapestry, Bayeux Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did the United States create in 1872 that is often called the first of its kind in the world?",
+   "answers": [
+    "Yellowstone National Park",
+    "The New York City Subway",
+    "The Library of Congress",
+    "The Smithsonian museums"
+   ],
+   "correct": "Yellowstone National Park",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "President Ulysses S. Grant signed the law on March 1, 1872. The National Park Service calls Yellowstone the world's first national park.",
+   "source": {
+    "url": "https://www.nps.gov/yell/learn/historyculture/yellowstoneestablishment.htm",
+    "title": "Birth of a National Park, Yellowstone National Park"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1620 the Mayflower set out for America with a second ship, the Speedwell. Why was the Speedwell left behind?",
+   "answers": [
+    "It caught fire",
+    "It was stolen",
+    "It got lost",
+    "It leaked"
+   ],
+   "correct": "It leaked",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The ships had to turn back twice because of the leaks. The Mayflower went on alone with 102 passengers and spent 66 days at sea.",
+   "source": {
+    "url": "https://plimoth.org/for-students/homework-help/mayflower-and-mayflower-compact",
+    "title": "Mayflower and Mayflower Compact, Plimoth Patuxet Museums"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At Christmas 1914, some British and German soldiers stopped fighting and met between the trenches. Which sport did some of them play?",
+   "answers": [
+    "Soccer",
+    "Cricket",
+    "Tennis",
+    "Baseball"
+   ],
+   "correct": "Soccer",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "One soldier remembered it as a general kick-about with goals they had made up. Men from the two sides also traded songs, tobacco, and wine.",
+   "source": {
+    "url": "https://www.history.com/articles/christmas-truce-1914-world-war-i-soldier-accounts",
+    "title": "Christmas Truce of 1914 soldier accounts, HISTORY"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who led the first expedition to reach the South Pole, in December 1911?",
+   "answers": [
+    "Ernest Shackleton",
+    "Roald Amundsen",
+    "Robert Falcon Scott",
+    "Fridtjof Nansen"
+   ],
+   "correct": "Roald Amundsen",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Amundsen raised the flag of Norway at the pole on December 14, 1911. The British explorer Robert Falcon Scott arrived about five weeks later and learned he had been beaten.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.rmg.co.uk/stories/maritime-history/race-south-pole-scott-amundsen",
+    "title": "The race to the South Pole, Royal Museums Greenwich"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did the United States finally end its nationwide ban on alcohol in 1933?",
+   "answers": [
+    "By a court ruling",
+    "By a new tax on beer",
+    "By changing the Constitution",
+    "By a presidential pardon"
+   ],
+   "correct": "By changing the Constitution",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The ban had come in with the 18th Amendment, which took effect in 1920. The 21st Amendment overturned it.",
+   "source": {
+    "url": "https://themobmuseum.org/exhibits/prohibition/",
+    "title": "Prohibition, The Mob Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For whom did the emperor Shah Jahan build the Taj Mahal in India?",
+   "answers": [
+    "His mother",
+    "His eldest son",
+    "His teacher",
+    "His wife"
+   ],
+   "correct": "His wife",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "It was built as a tomb for Mumtaz Mahal, and Shah Jahan was later laid to rest there too. More than 20,000 workers and artisans took part.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Taj_Mahal",
+    "title": "Taj Mahal, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Joan of Arc became a French heroine for helping to save which city from an English siege?",
+   "answers": [
+    "Orléans",
+    "Marseille",
+    "Bordeaux",
+    "Strasbourg"
+   ],
+   "correct": "Orléans",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "She came from a peasant family and won her fame during the Hundred Years' War. She was made a saint in 1920.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Joan_of_Arc",
+    "title": "Joan of Arc, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Catherine the Great was born a German princess named Sophie. Which country did she rule for 34 years?",
+   "answers": [
+    "Austria",
+    "Russia",
+    "Sweden",
+    "Denmark"
+   ],
+   "correct": "Russia",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "She came to power in 1762 by overthrowing her own husband, Peter III. She had him arrested and made him sign away the throne.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Catherine_the_Great",
+    "title": "Catherine the Great, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did the Australian outlaw Ned Kelly famously wear in his last shootout with the police, in 1880?",
+   "answers": [
+    "A stolen police uniform",
+    "A bright red wedding coat",
+    "A homemade suit of armor",
+    "A priest's long black robe"
+   ],
+   "correct": "A homemade suit of armor",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The Kelly gang's armor was made from parts of stolen plows and weighed about 44 kilograms, or 97 pounds, a suit. Kelly was the only member of the gang to survive the fight.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ned_Kelly",
+    "title": "Ned Kelly, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before she became First Lady of Argentina in 1946, how did Eva Perón, known as Evita, earn her living?",
+   "answers": [
+    "As a nurse",
+    "As a teacher",
+    "As a dressmaker",
+    "As an actress"
+   ],
+   "correct": "As an actress",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "She was born into poverty and moved to Buenos Aires at the age of 15. There she worked on the stage, on the radio, and in films.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Eva_Per%C3%B3n",
+    "title": "Eva Perón, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1947 the Norwegian explorer Thor Heyerdahl and his crew crossed much of the Pacific on the Kon-Tiki. What was it?",
+   "answers": [
+    "A wooden raft",
+    "A rubber dinghy",
+    "A steel submarine",
+    "A seaplane"
+   ],
+   "correct": "A wooden raft",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "It was built of balsa logs without any metal. The six men sailed for 101 days from Peru until they struck a reef in Polynesia.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kon-Tiki_expedition",
+    "title": "Kon-Tiki expedition, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How old was Puyi, the last emperor of China, when he came to the throne in 1908?",
+   "answers": [
+    "Eleven",
+    "Two",
+    "Eighteen",
+    "Six"
+   ],
+   "correct": "Two",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "He was two years and ten months old, and he was the last emperor of the Qing dynasty. Much later in life he worked as a gardener.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Puyi",
+    "title": "Puyi, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "During the Berlin Airlift, the American pilot Gail Halvorsen became a hero to the city's children. What did he drop from his plane for them?",
+   "answers": [
+    "Toy soldiers",
+    "Warm mittens",
+    "Candy",
+    "Comic books"
+   ],
+   "correct": "Candy",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "His first little parachutes were made from handkerchiefs. He wiggled the plane's wings so the children would know him, and they called him Uncle Wiggly Wings.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gail_Halvorsen",
+    "title": "Gail Halvorsen, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 500s, two monks hid something from China inside their bamboo canes and took it to the Byzantine emperor. What luxury could his people then make for themselves?",
+   "answers": [
+    "Porcelain",
+    "Perfume",
+    "Paper",
+    "Silk"
+   ],
+   "correct": "Silk",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The canes held silkworm eggs or very young larvae. The emperor who backed the plan was Justinian I.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Smuggling_of_silkworm_eggs_into_the_Byzantine_Empire",
+    "title": "Smuggling of silkworm eggs into the Byzantine Empire, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Václav Havel became president of Czechoslovakia after the peaceful Velvet Revolution of 1989. What kind of writer was he?",
+   "answers": [
+    "A playwright",
+    "A sportswriter",
+    "A food critic",
+    "A travel writer"
+   ],
+   "correct": "A playwright",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Havel was also a human rights activist. Crowds in the revolution jingled their keys to tell the Communist leaders it was time to go home.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Velvet_Revolution",
+    "title": "Velvet Revolution, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why were the people who rushed to California to look for gold called \"forty-niners\"?",
+   "answers": [
+    "Each paid 49 dollars to go",
+    "Many of them came in 1849",
+    "The trip took them 49 days",
+    "They traveled in groups of 49"
+   ],
+   "correct": "Many of them came in 1849",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Gold was found at Sutter's Mill in January 1848, and arrivals peaked the next year. Hundreds of ships were left empty at San Francisco when their crews ran off to the goldfields.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/California_gold_rush",
+    "title": "California gold rush, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Over which ocean did the pilot Amelia Earhart disappear in 1937, while trying to fly around the world?",
+   "answers": [
+    "The Atlantic",
+    "The Indian",
+    "The Pacific",
+    "The Arctic"
+   ],
+   "correct": "The Pacific",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Five years earlier she had become the first woman to fly alone nonstop across the Atlantic. She landed in a pasture in Northern Ireland.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Amelia_Earhart",
+    "title": "Amelia Earhart, Wikipedia"
    },
    "ai_written": true
   }

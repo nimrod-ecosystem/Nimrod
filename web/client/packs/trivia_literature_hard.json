@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Literature trivia (hard)",
- "description": "50 hard questions about novels, plays, poems, authors, characters and literary history, from any country (no long quotations). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "75 hard questions about novels, plays, poems, authors, characters and literary history, from any country (no long quotations). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -39,7 +39,7 @@
    "correct": "Frank Budgen",
    "difficulty": "hard",
    "category": "Literature",
-   "explain": "Joyce told his friend Frank Budgen that he considered Ulysses the only all-round character in literature. Gorman, Gilbert and Larbaud were also in Joyce's circle but are not the recipient of this remark.",
+   "explain": "Joyce told his friend Frank Budgen that he considered Ulysses the only all-round character in literature. Gorman, Gilbert, and Larbaud were also in Joyce's circle but are not the recipient of this remark.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Ulysses_(novel)",
     "title": "Ulysses (novel)"
@@ -66,7 +66,7 @@
    "ai_written": true
   },
   {
-   "question": "In 1936, when Sylvia Beach feared she would have to close her Paris bookshop, which writer organised the 'Friends of Shakespeare and Company' to help her?",
+   "question": "In 1936, when Sylvia Beach feared she would have to close her Paris bookshop, which writer organized the 'Friends of Shakespeare and Company' to help her?",
    "answers": [
     "Paul Valéry",
     "André Malraux",
@@ -76,7 +76,7 @@
    "correct": "André Gide",
    "difficulty": "hard",
    "category": "Literature",
-   "explain": "André Gide organised a group of writers into a club called Friends of Shakespeare and Company in 1936 to support Beach's shop.",
+   "explain": "André Gide organized a group of writers into a club called Friends of Shakespeare and Company in 1936 to support Beach's shop.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Sylvia_Beach",
     "title": "Sylvia Beach"
@@ -234,7 +234,7 @@
    "ai_written": true
   },
   {
-   "question": "At the annual festival at the emperor's court, which dance is Genji asked to perform?",
+   "question": "In 'The Tale of Genji', which dance does Genji perform at the grand rehearsal the Emperor holds in the Palace?",
    "answers": [
     "Plum Blossoms in the Snow",
     "Moonlight on the Autumn River",
@@ -244,10 +244,10 @@
    "correct": "Waves of the Blue Sea",
    "difficulty": "hard",
    "category": "Literature",
-   "explain": "After returning to court with Murasaki, Genji is asked to dance 'Waves of the Blue Sea' at the annual festival.",
+   "explain": "The Emperor holds a rehearsal in the Palace so that Fujitsubo will not miss the spectacle, and Genji dances the 'Waves of the Blue Sea' with To no Chujo as his partner.",
    "source": {
-    "url": "https://www.ebsco.com/research-starters/literature-and-writing/tale-genji-murasaki-shikibu/",
-    "title": "The Tale of Genji by Murasaki Shikibu"
+    "url": "https://www.gutenberg.org/files/66057/66057-h/66057-h.htm",
+    "title": "The Tale of Genji by Murasaki Shikibu, translated by Arthur Waley"
    },
    "ai_written": true
   },
@@ -307,7 +307,7 @@
    "ai_written": true
   },
   {
-   "question": "In John Polidori's The Vampyre, the vampire is a figure modelled on Lord Byron. What is his name?",
+   "question": "In John Polidori's The Vampyre, the vampire is a figure modeled on Lord Byron. What is his name?",
    "answers": [
     "Augustus Darvell",
     "Lord Ruthven",
@@ -317,7 +317,7 @@
    "correct": "Lord Ruthven",
    "difficulty": "hard",
    "category": "Literature",
-   "explain": "Polidori's vampire, Lord Ruthven, was modelled on Byron himself. Darvell is the figure in Byron's own abandoned fragment.",
+   "explain": "Polidori's vampire, Lord Ruthven, was modeled on Byron himself. Darvell is the figure in Byron's own abandoned fragment.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/Fragment_of_a_Novel",
     "title": "Fragment of a Novel"
@@ -417,7 +417,7 @@
    "ai_written": true
   },
   {
-   "question": "Which character from Tristram Shandy became Laurence Sterne's favourite pen name and the protagonist of his next novel?",
+   "question": "Which character from Tristram Shandy became Laurence Sterne's favorite pen name and the protagonist of his next novel?",
    "answers": [
     "Doctor Slop",
     "Corporal Trim",
@@ -427,7 +427,7 @@
    "correct": "Yorick",
    "difficulty": "hard",
    "category": "Literature",
-   "explain": "The parson Yorick became Sterne's favourite nom de plume and the protagonist of A Sentimental Journey.",
+   "explain": "The parson Yorick became Sterne's favorite nom de plume and the protagonist of A Sentimental Journey.",
    "source": {
     "url": "https://en.wikipedia.org/wiki/The_Life_and_Opinions_of_Tristram_Shandy,_Gentleman",
     "title": "The Life and Opinions of Tristram Shandy, Gentleman"
@@ -928,6 +928,459 @@
    "source": {
     "url": "https://www.ebsco.com/research-starters/literature-and-writing/one-hundred-years-solitude-analysis-setting/",
     "title": "One Hundred Years of Solitude: Analysis of Setting"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Phillis Wheatley, the enslaved poet of colonial Boston, took her last name from the family who bought her. Where did her first name come from?",
+   "answers": [
+    "A heroine in Roman poetry",
+    "The ship that carried her",
+    "The family's late daughter",
+    "The minister who baptized her"
+   ],
+   "correct": "The ship that carried her",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "She was brought to North America on a ship called the Phillis. Her book of poems was published in London with support from the Countess of Huntingdon.",
+   "source": {
+    "url": "https://www.womenshistory.org/education-resources/biographies/phillis-wheatley",
+    "title": "Phillis Wheatley, National Women's History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Portuguese poet Fernando Pessoa wrote as several invented poets, each with his own life story. What was the profession of Ricardo Reis?",
+   "answers": [
+    "Naval engineer",
+    "Bookkeeper",
+    "Doctor",
+    "Priest"
+   ],
+   "correct": "Doctor",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Reis was a doctor and classicist who wrote odes in the manner of Horace. Another of the invented poets, Álvaro de Campos, was a naval engineer.",
+   "source": {
+    "url": "https://poets.org/poet/fernando-pessoa",
+    "title": "Fernando Pessoa, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Japanese dramatist Chikamatsu largely gave up writing for kabuki actors around 1705. What kind of theater did he write for instead?",
+   "answers": [
+    "Puppet theater",
+    "Masked Noh theater",
+    "Shadow theater",
+    "Temple dance theater"
+   ],
+   "correct": "Puppet theater",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Nobody knows exactly why he made the change. One suggestion is that puppets were easier to control than ambitious actors.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Chikamatsu_Monzaemon",
+    "title": "Chikamatsu Monzaemon, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did the 17th-century Mexican poet Sor Juana Inés de la Cruz choose to enter a convent?",
+   "answers": [
+    "To escape a charge of heresy",
+    "To fulfill her mother's vow",
+    "To recover from a lost love",
+    "To carry on with her studies"
+   ],
+   "correct": "To carry on with her studies",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "She was more interested in learning than in marriage. Her room in the convent was filled with books, scientific instruments, and maps.",
+   "source": {
+    "url": "https://poets.org/poet/sor-juana-ines-de-la-cruz",
+    "title": "Sor Juana Inés de la Cruz, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Chinese classic Water Margin, 108 outlaws defeat the imperial forces sent against them. What does the emperor then do?",
+   "answers": [
+    "He gives up his throne to their leader",
+    "He pardons them and puts them in his army",
+    "He grants them a kingdom in the south",
+    "He marries his daughter to their leader"
+   ],
+   "correct": "He pardons them and puts them in his army",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The outlaws are later sent south to fight another rebel, Fang La, who had declared himself an emperor. The campaign brings them to a tragic end.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Water_Margin",
+    "title": "Water Margin, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ivo Andrić wrote The Bridge on the Drina while living quietly in Belgrade during World War II. What post had he held until 1941?",
+   "answers": [
+    "Director of the national theater",
+    "Editor of a Sarajevo newspaper",
+    "Ambassador to Germany",
+    "Professor of history in Vienna"
+   ],
+   "correct": "Ambassador to Germany",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "His time as Yugoslavia's ambassador ended when Germany invaded his country. He finished three of his most famous novels during the war.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ivo_Andric",
+    "title": "Ivo Andrić, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The three novels of Naguib Mahfouz's Cairo Trilogy follow one family over three generations. What are the books named after?",
+   "answers": [
+    "Streets",
+    "Coffeehouses",
+    "Daughters",
+    "Mosques"
+   ],
+   "correct": "Streets",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The titles are Palace Walk, Palace of Desire, and Sugar Street. The family is headed by the patriarch el-Sayyed Ahmed Abdel Gawad.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Naguib_Mahfouz",
+    "title": "Naguib Mahfouz, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before he wrote The Good Soldier Švejk, Jaroslav Hašek edited a magazine called The Animal World. Why was he dismissed?",
+   "answers": [
+    "He sold the office dogs to readers",
+    "He filled it with political cartoons",
+    "He copied articles from a rival",
+    "He wrote about animals he had made up"
+   ],
+   "correct": "He wrote about animals he had made up",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Hašek played jokes in real life as well as on paper. He also worked for a time as a dog salesman.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Jaroslav_Hasek",
+    "title": "Jaroslav Hašek, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The haiku master Matsuo Bashō took his pen name from something his students gave him for his hut. What was it?",
+   "answers": [
+    "A bronze temple bell",
+    "A banana tree",
+    "A straw raincoat",
+    "A pair of cranes"
+   ],
+   "correct": "A banana tree",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Bashō is the Japanese word for the tree his students planted in the yard. Before that he had written under the name Tōsei.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Matsuo_Bash%C5%8D",
+    "title": "Matsuo Bashō, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The author of the Japanese novels Kokoro and I Am a Cat chose the pen name Sōseki, from a Chinese idiom. What does it suggest about him?",
+   "answers": [
+    "That he is lonely",
+    "That he is sleepless",
+    "That he is stubborn",
+    "That he is penniless"
+   ],
+   "correct": "That he is stubborn",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Natsume Sōseki began signing his poems with the name after a friend, the poet Masaoka Shiki, tutored him in haiku. His portrait later appeared on Japan's 1,000-yen note for twenty years.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Natsume_Soseki",
+    "title": "Natsume Sōseki, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What strange belief did the American writer Philip K. Dick hold about Stanisław Lem, the Polish author of Solaris?",
+   "answers": [
+    "That he was really a committee",
+    "That he was an American in hiding",
+    "That he could foresee the future",
+    "That he had died years before"
+   ],
+   "correct": "That he was really a committee",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Dick thought that a group working on Communist Party orders was writing under Lem's name to sway public opinion. Lem was one real man, who had survived the Nazi occupation as a mechanic and welder.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Stanislaw_Lem",
+    "title": "Stanisław Lem, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The poet Rainer Maria Rilke worked for a time as secretary to which artist?",
+   "answers": [
+    "Paul Cézanne",
+    "Gustav Klimt",
+    "Edvard Munch",
+    "Auguste Rodin"
+   ],
+   "correct": "Auguste Rodin",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Rilke became the sculptor's friend in 1902. As a boy he had been sent to military school by parents who hoped he would become an officer.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://poets.org/poet/rainer-maria-rilke",
+    "title": "Rainer Maria Rilke, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before he wrote In Search of Lost Time, Marcel Proust translated two books by which English writer, despite his shaky English?",
+   "answers": [
+    "Thomas Carlyle",
+    "John Ruskin",
+    "George Eliot",
+    "Walter Pater"
+   ],
+   "correct": "John Ruskin",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "When an editor questioned his work, Proust replied that he did not claim to know English, but he did claim to know Ruskin.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Marcel_Proust",
+    "title": "Marcel Proust, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Chilean poet Pablo Neruda began a long diplomatic career in 1927, when he was made honorary consul in which place?",
+   "answers": [
+    "Egypt",
+    "Turkey",
+    "Burma",
+    "Morocco"
+   ],
+   "correct": "Burma",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Sending poets abroad as diplomats was a tradition in Latin America. Neruda ended his career as ambassador to France.",
+   "source": {
+    "url": "https://poets.org/poet/pablo-neruda",
+    "title": "Pablo Neruda, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which famous event of the 16th century did the Spanish playwright Lope de Vega take part?",
+   "answers": [
+    "The conquest of Peru",
+    "The voyage of the Spanish Armada",
+    "The first trip around the world",
+    "The defense of Malta"
+   ],
+   "correct": "The voyage of the Spanish Armada",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "His ship, the San Juan, made it home to Spain after the expedition failed. He was also one of the most productive playwrights in history, and hundreds of his plays survive.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Lope_de_Vega",
+    "title": "Lope de Vega, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1940s an Australian magazine hailed a dead young poet named Ern Malley as a genius. What was the truth about him?",
+   "answers": [
+    "He was alive and living abroad",
+    "He had copied a French poet",
+    "He was the magazine's own editor",
+    "He was invented as a hoax"
+   ],
+   "correct": "He was invented as a hoax",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Two writers, James McAuley and Harold Stewart, made up his whole life's work in an afternoon to mock modern poetry. They picked words and phrases from books opened at random.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ern_Malley_hoax",
+    "title": "Ern Malley hoax, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Leopard, Giuseppe Tomasi di Lampedusa's novel of Sicily in the 1860s, what is the hobby of the hero, Prince Fabrizio?",
+   "answers": [
+    "Astronomy",
+    "Falconry",
+    "Clockmaking",
+    "Botany"
+   ],
+   "correct": "Astronomy",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The Prince studies the sky while Garibaldi's forces change the world around him. Lampedusa died in 1957, before the novel was published.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Leopard",
+    "title": "The Leopard, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Hayy ibn Yaqdhan, a philosophical novel from 12th-century Muslim Spain, a boy grows up alone on an island. What animal raises him?",
+   "answers": [
+    "A lioness",
+    "A she-wolf",
+    "An antelope",
+    "A brown bear"
+   ],
+   "correct": "An antelope",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Hayy works out science, philosophy, and religion for himself just by observing the world. He does not meet another human being until he is about 30.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hayy_ibn_Yaqdhan",
+    "title": "Hayy ibn Yaqdhan, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Tale of Kiều, the great verse epic of Vietnam, why does the young heroine Kiều agree to sell herself?",
+   "answers": [
+    "To pay for her lover's studies",
+    "To save her father and brother",
+    "To ransom her village from bandits",
+    "To buy medicine for her dying mother"
+   ],
+   "correct": "To save her father and brother",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "A silk dealer had framed her family, and her father and brother faced prison. The poet Nguyễn Du took the story from a Chinese novel and used it to show the upheavals of his own time.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Tale_of_Kieu",
+    "title": "The Tale of Kiều, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Georges Perec's novel Life: A User's Manual visits the rooms of a Paris apartment building one by one. What decides the order?",
+   "answers": [
+    "The moves of a chess knight",
+    "The route of the mail carrier",
+    "The ages of the tenants",
+    "The letters of the alphabet"
+   ],
+   "correct": "The moves of a chess knight",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Perec treated the building as a grid of ten squares by ten. One of the main characters paints 500 watercolors of ports and has them made into jigsaw puzzles.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Life:_A_User%27s_Manual",
+    "title": "Life: A User's Manual, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Juan Rulfo's Mexican novel Pedro Páramo, Juan Preciado goes to the town of Comala to find his father. What does he learn about the people he meets there?",
+   "answers": [
+    "They are waiting for a miracle",
+    "They have forgotten their names",
+    "They are hiding from the army",
+    "They are ghosts"
+   ],
+   "correct": "They are ghosts",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Juan had promised his dying mother that he would make the journey. Gabriel García Márquez said that he could recite the whole book, forward and backward.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pedro_P%C3%A1ramo",
+    "title": "Pedro Páramo, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Persian poem The Conference of the Birds, thirty birds survive a long journey to find their king, the Simorgh. What do they discover?",
+   "answers": [
+    "The king has long been dead",
+    "The king is the hoopoe who led them",
+    "They themselves are the king",
+    "The king was a caged nightingale"
+   ],
+   "correct": "They themselves are the king",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The ending turns on a play on words, because si morgh means thirty birds in Persian. To get there, the birds have to cross seven valleys.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Conference_of_the_Birds",
+    "title": "The Conference of the Birds, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which novelist retold the story of Brazil's Canudos war in The War of the End of the World, and dedicated the book to Euclides da Cunha?",
+   "answers": [
+    "Jorge Amado",
+    "Mario Vargas Llosa",
+    "Carlos Fuentes",
+    "Alejo Carpentier"
+   ],
+   "correct": "Mario Vargas Llosa",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Da Cunha had written the classic account of the war, Os Sertões. The Peruvian novelist also made him a character in the book.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Os_Sert%C3%B5es",
+    "title": "Os Sertões, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Season of Migration to the North, by the Sudanese writer Tayeb Salih, is often read as an answer to which earlier novel?",
+   "answers": [
+    "Heart of Darkness",
+    "A Passage to India",
+    "Robinson Crusoe",
+    "King Solomon's Mines"
+   ],
+   "correct": "Heart of Darkness",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Instead of a European going into Africa, it tells of Africans who went to Europe and came home. It first appeared in a Beirut magazine in 1966.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Season_of_Migration_to_the_North",
+    "title": "Season of Migration to the North, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Halldór Laxness's novel Independent People, what brings the stubborn Icelandic sheep farmer Bjartur a spell of prosperity?",
+   "answers": [
+    "The discovery of hot springs",
+    "A legacy from America",
+    "The arrival of the railroad",
+    "World War I"
+   ],
+   "correct": "World War I",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The war sends the price of Icelandic mutton and wool soaring. Bjartur borrows money to build a new house, and he loses the farm when the good times end.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Independent_People",
+    "title": "Independent People, Wikipedia"
    },
    "ai_written": true
   }

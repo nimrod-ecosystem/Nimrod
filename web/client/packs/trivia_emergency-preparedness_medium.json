@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Emergency preparedness trivia (medium)",
- "description": "25 questions drawn only from Nimrod's fact-checked course Practical emergency preparedness at home; each cites a page the course cites. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "74 questions drawn only from Nimrod's fact-checked course Practical emergency preparedness at home; each cites a page the course cites. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Practical emergency preparedness at home (Nimrod course) and the pages it cites",
   "kind": "ai-written-from-checked-course"
@@ -122,11 +122,11 @@
    "question": "On the one-page medical sheet, what does \"baseline\" mean?",
    "answers": [
     "The lowest dose of each medicine",
-    "The person's usual abilities, behaviour and signs",
+    "The person's usual abilities, behavior, and signs",
     "The first reading taken at the hospital",
     "The date the page was last updated"
    ],
-   "correct": "The person's usual abilities, behaviour and signs",
+   "correct": "The person's usual abilities, behavior, and signs",
    "difficulty": "medium",
    "category": "Emergency preparedness",
    "explain": "Baseline is what is usual for this person. It lets staff see what has changed.",
@@ -173,17 +173,17 @@
    "ai_written": true
   },
   {
-   "question": "According to the course, how many firefighters usually help someone out of a burning home?",
+   "question": "A journal for emergency dispatchers says at least how many firefighters should usually be set aside to help people with disabilities out of a building?",
    "answers": [
-    "One firefighter",
-    "At least two firefighters",
-    "At least four firefighters",
-    "A full crew of six"
+    "One",
+    "Two",
+    "Four",
+    "Six"
    ],
-   "correct": "At least two firefighters",
+   "correct": "Two",
    "difficulty": "medium",
    "category": "Emergency preparedness",
-   "explain": "At least two firefighters usually help someone out. If the agency knows early, it can call for backup.",
+   "explain": "In most cases, at least two firefighters should be set aside to help. If the agency knows early, it can call for backup.",
    "source": {
     "url": "https://www.iaedjournal.org/accessibility-in-fire-emergencies",
     "title": "Accessibility In Fire Emergencies"
@@ -381,7 +381,7 @@
    "correct": "Every 6 months",
    "difficulty": "medium",
    "category": "Emergency preparedness",
-   "explain": "Check kits every 6 months. Replace old food, water, medicines and batteries.",
+   "explain": "Check kits every 6 months. Replace old food, water, medicines, and batteries.",
    "source": {
     "url": "https://www.cdc.gov/disability-emergency-preparedness/people-with-disabilities/build-a-kit.html",
     "title": "Building an Emergency Kit"
@@ -457,6 +457,890 @@
    "source": {
     "url": "https://adata.org/factsheet/emergency-power/",
     "title": "Emergency Power Planning for People Who Use Electricity and Battery-Dependent Assistive Technology and Medical Devices"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why does the UK Met Office leave out storm names beginning with Q, U, X, Y, and Z?",
+   "answers": [
+    "To match the American hurricane lists",
+    "To keep them free for royal names",
+    "To make them easier to say in Welsh",
+    "To avoid clashes with ship call signs"
+   ],
+   "correct": "To match the American hurricane lists",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The Met Office follows the naming habits of the US National Hurricane Center. This keeps storm names consistent across the North Atlantic.",
+   "source": {
+    "url": "https://weather.metoffice.gov.uk/warnings-and-advice/uk-storm-centre",
+    "title": "UK Storm Centre, Met Office"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Australia's fire danger signs use four levels. Moderate, High, and Extreme are three of them. What is the fourth and worst?",
+   "answers": [
+    "Overwhelming",
+    "Black Alert",
+    "Uncontrollable",
+    "Catastrophic"
+   ],
+   "correct": "Catastrophic",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "On a Catastrophic day the advice is to leave bushfire risk areas for your survival, early in the morning or even the night before.",
+   "source": {
+    "url": "https://afdrs.com.au/",
+    "title": "Australian Fire Danger Rating System"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "New Zealand teaches people near the coast the slogan \"Long or Strong, Get Gone\". What is it that may be long or strong?",
+   "answers": [
+    "A warning siren",
+    "A gust of wind",
+    "A river current",
+    "An earthquake"
+   ],
+   "correct": "An earthquake",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "If shaking lasts more than a minute or makes it hard to stand, people should head for high ground or inland at once. They should not wait for an official tsunami warning.",
+   "source": {
+    "url": "https://www.geonet.org.nz/news/6ZyJ5du06EUflIwfiteUrT",
+    "title": "A tsunami isn't just a big wave, GeoNet"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Hong Kong warns of heavy rain with colored signals. After amber and red, which color means the very heaviest rain?",
+   "answers": [
+    "Blue",
+    "Black",
+    "Purple",
+    "White"
+   ],
+   "correct": "Black",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The black signal means more than 70 millimeters of rain in an hour, and people are told to stay indoors or take shelter.",
+   "source": {
+    "url": "https://www.hko.gov.hk/en/wservice/warning/rainstor.htm",
+    "title": "Rainstorm Warning System, Hong Kong Observatory"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In some nuclear emergencies, officials may tell people to take potassium iodide tablets. Which part of the body do they protect?",
+   "answers": [
+    "The liver",
+    "The thyroid",
+    "The lungs",
+    "The kidneys"
+   ],
+   "correct": "The thyroid",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The tablets fill this gland in the neck with safe iodine, so it does not take in the radioactive kind. They should only be taken when officials or a healthcare provider say so.",
+   "source": {
+    "url": "https://www.cdc.gov/radiation-emergencies/treatment/potassium-iodide.html",
+    "title": "Potassium Iodide (KI), CDC"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Swiss snow experts warn mountain skiers to take note of a \"whumpf\" sound. What does it suggest?",
+   "answers": [
+    "The lake ice is melting",
+    "Rescuers are signalling",
+    "The snow could avalanche",
+    "A blizzard is close by"
+   ],
+   "correct": "The snow could avalanche",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Whumpf sounds and shooting cracks are typical when the avalanche danger is \"considerable\", the third of five levels. Avalanches can then be set off easily on steep slopes.",
+   "source": {
+    "url": "https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/about-the-avalanche-bulletin/danger-levels/",
+    "title": "Danger levels, WSL Institute for Snow and Avalanche Research SLF"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When volcanic ash is falling, which of these are people advised not to wear if they can help it?",
+   "answers": [
+    "Face masks",
+    "Contact lenses",
+    "Long sleeves",
+    "Sturdy boots"
+   ],
+   "correct": "Contact lenses",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Ash can stick to the lenses, and rubbing the eye can scratch it. Goggles or ordinary glasses are the better choice.",
+   "source": {
+    "url": "https://www.philstar.com/health-and-family/2020/01/13/1984492/do-not-wear-contact-lenses-ophthalmologist-advises-amid-ashfall",
+    "title": "'Do not wear contact lenses,' ophthalmologist advises amid ashfall, Philstar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A derecho is a kind of damaging thunderstorm wind. What does the Spanish word \"derecho\" mean?",
+   "answers": [
+    "Great anger",
+    "Sudden night",
+    "Straight ahead",
+    "Broken trees"
+   ],
+   "correct": "Straight ahead",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Physics professor Gustavus Hinrichs of Iowa used the word to tell these straight-line winds apart from the turning winds of a tornado.",
+   "source": {
+    "url": "https://www.spc.noaa.gov/misc/AbtDerechos/derechofacts.htm",
+    "title": "About Derechos, NOAA Storm Prediction Center"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country has built enough nuclear fallout shelters to hold its entire population?",
+   "answers": [
+    "Switzerland",
+    "Ireland",
+    "Portugal",
+    "Belgium"
+   ],
+   "correct": "Switzerland",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Most Swiss buildings put up since the 1960s have a shelter. In 2006 there were places for about 114 per cent of the population.",
+   "source": {
+    "url": "https://www.swissinfo.ch/eng/society/bunkers-for-all/995134",
+    "title": "Bunkers for all, SWI swissinfo.ch"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "St Bernard dogs once helped rescue travelers in the Swiss Alps. Which familiar detail about them do the monks who kept them say is untrue?",
+   "answers": [
+    "They worked at a high pass",
+    "They searched in snow",
+    "They wore casks of liquor",
+    "They lived with monks"
+   ],
+   "correct": "They wore casks of liquor",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The casks are often traced to a painting by Edwin Landseer from 1820. The most famous of the dogs, Barry, is said to have saved between 40 and 100 lives.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/St._Bernard_(dog_breed)",
+    "title": "St. Bernard (dog breed), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A rip current is pulling a swimmer out to sea. Which way does the US ocean agency NOAA say to swim first?",
+   "answers": [
+    "Straight to the beach",
+    "Out to deeper water",
+    "Down to the seabed",
+    "Along the shore"
+   ],
+   "correct": "Along the shore",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Swimming straight back against the current wears people out. The advice is to swim parallel to the shore, then return to land at an angle.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/ripcurrent.html",
+    "title": "What is a rip current? NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "It is a myth that lightning never strikes twice. About how often is the Empire State Building hit, on average?",
+   "answers": [
+    "Once in ten years",
+    "900 times a year",
+    "23 times a year",
+    "Once a year"
+   ],
+   "correct": "23 times a year",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The US National Weather Service says lightning often hits the same place again and again, above all if it is tall, pointed and standing alone.",
+   "source": {
+    "url": "https://www.weather.gov/safety/lightning-myths",
+    "title": "Lightning Myths and Facts, National Weather Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Atlantic storm names come from lists that are used in turn. If a name is not retired, after how many years does its list come round again?",
+   "answers": [
+    "Two",
+    "Thirty",
+    "Six",
+    "Fifteen"
+   ],
+   "correct": "Six",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "There are six lists in rotation. A name is only dropped when a storm was so deadly or costly that using it again would be insensitive.",
+   "source": {
+    "url": "https://www.nhc.noaa.gov/aboutnames.shtml",
+    "title": "Tropical Cyclone Names, National Hurricane Center"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who founded the American Red Cross in 1881, after working with the Red Cross in Europe?",
+   "answers": [
+    "Harriet Tubman",
+    "Clara Barton",
+    "Jane Addams",
+    "Dorothea Dix"
+   ],
+   "correct": "Clara Barton",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "She had helped civilians during the Franco-Prussian War. She then led the American Red Cross for 23 years.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.nps.gov/clba/learn/kidsyouth/chron3.htm",
+    "title": "Clara Barton Chronology 1870-1912, US National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 2004 ten-year-old Tilly Smith saw the sea frothing in Thailand and warned people on the beach before the tsunami hit. Where had she learned the signs?",
+   "answers": [
+    "From a local fisherman",
+    "In a geography lesson",
+    "From a hotel leaflet",
+    "In a disaster film"
+   ],
+   "correct": "In a geography lesson",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Her class in Surrey had studied tsunamis just two weeks earlier and watched old footage of one from 1946. About 100 people were on the beach.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tilly_Smith",
+    "title": "Tilly Smith, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 2005 Bob Brotchie urged people to save a contact called ICE, for \"In Case of Emergency\", in their phones. What was his job?",
+   "answers": [
+    "Newsreader",
+    "Paramedic",
+    "Phone designer",
+    "Coastguard"
+   ],
+   "correct": "Paramedic",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "He had been on difficult calls where patients could not speak and nobody could tell who they were. He wanted one standard way to find a contact.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/In_Case_of_Emergency",
+    "title": "In Case of Emergency, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "American disaster officials have an informal way to judge how bad a storm was. They check whether which restaurant chain is still open?",
+   "answers": [
+    "Taco Bell",
+    "Waffle House",
+    "Burger King",
+    "Pizza Hut"
+   ],
+   "correct": "Waffle House",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Green means the full menu is on, yellow means a limited menu and red means closed. Craig Fugate came up with it in Florida after Hurricane Charley in 2004.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Waffle_House_Index",
+    "title": "Waffle House Index, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A green \"running man\" sign marks emergency exits in much of the world. In which country was it designed?",
+   "answers": [
+    "South Korea",
+    "Japan",
+    "Singapore",
+    "Canada"
+   ],
+   "correct": "Japan",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Yukio Ota designed the figure in 1979, and the running man became an international standard in the 1980s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Exit_sign",
+    "title": "Exit sign, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After Chicago's deadly Iroquois Theatre fire of 1903, Carl Prinzler helped to develop a safety device. What was it?",
+   "answers": [
+    "Battery smoke alarms",
+    "Ceiling water sprinklers",
+    "Push bars for exit doors",
+    "Folding fire ladders"
+   ],
+   "correct": "Push bars for exit doors",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "People in the fire had struggled with the door latches. With a push bar, a locked door pops open when people press on it from inside. He worked with an architect, Henry Dupont.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Crash_bar",
+    "title": "Crash bar, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did New Zealand choose 111 as its emergency number in the 1950s?",
+   "answers": [
+    "Its dials ran backwards, so it acted like 999",
+    "It stood for police, fire, and ambulance",
+    "It was the quickest number to dial by hand",
+    "It was the police station's old number"
+   ],
+   "correct": "Its dials ran backwards, so it acted like 999",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The number 1 on a New Zealand dial sat where 9 sat on a British one. British-built exchanges therefore handled 111 just like a 999 call.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Emergency_telephone_number",
+    "title": "Emergency telephone number, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which American inventor of a three-way traffic signal also made a smoke hood, and used it in 1916 to rescue workers from a tunnel under Lake Erie?",
+   "answers": [
+    "Lewis Latimer",
+    "Elijah McCoy",
+    "Garrett Morgan",
+    "George Eastman"
+   ],
+   "correct": "Garrett Morgan",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "He had patented the hood, also called a breathing device, in 1914. It won first prize at a safety exhibition in New York.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Garrett_Morgan",
+    "title": "Garrett Morgan, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After a major accident, medical teams use \"triage\" to decide who is treated first. The word comes from French. What does it mean?",
+   "answers": [
+    "Healing",
+    "Sorting",
+    "Hurrying",
+    "Counting"
+   ],
+   "correct": "Sorting",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Napoleon's surgeon Dominique-Jean Larrey laid the groundwork for it. He wanted the wounded treated by how badly they were hurt, not by rank or nationality.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Triage",
+    "title": "Triage, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1854 Hamaguchi Goryo guided Japanese villagers uphill in the dark, away from a tsunami. What did he have set alight to show the way?",
+   "answers": [
+    "Paper lanterns",
+    "A temple gate",
+    "Fishing boats",
+    "Sheaves of rice"
+   ],
+   "correct": "Sheaves of rice",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The rice was drying after the harvest. More than nine in ten villagers escaped, and the story became required reading in Japanese textbooks.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hamaguchi_Gory%C5%8D",
+    "title": "Hamaguchi Goryo, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You are stranded and a rescue helicopter is in sight. Which signal means \"yes, I need help\"?",
+   "answers": [
+    "One hand on the head",
+    "Both arms raised",
+    "One arm raised",
+    "Both arms folded"
+   ],
+   "correct": "Both arms raised",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Two raised arms make the shape of a letter Y, for yes. One arm up and one down imitates an N, for no.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Distress_signal",
+    "title": "Distress signal, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When a big earthquake strikes off Mexico's southern coast, up to how much warning can Mexico City's alarm system give?",
+   "answers": [
+    "About a minute",
+    "About half a day",
+    "About an hour",
+    "About two days"
+   ],
+   "correct": "About a minute",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The 1985 Mexico City earthquake led the country to rethink how it prepares. The city's alert system began with 12 sensors in 1991 and opened to the public in 1993.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mexican_Seismic_Alert_System",
+    "title": "Mexican Seismic Alert System, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A thick dust storm has forced you to pull off the road and stop. What does the U.S. National Weather Service say to do with your vehicle's lights?",
+   "answers": [
+    "Turn them all off",
+    "Use the high beams",
+    "Use the hazard lights",
+    "Flash the headlights"
+   ],
+   "correct": "Turn them all off",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The advice is to keep your foot off the brake too, so that the tail lights are not lit.",
+   "source": {
+    "url": "https://www.weather.gov/safety/wind-dust-storm",
+    "title": "Dust Storms and Haboobs, National Weather Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Resusci Anne, the manikin used to teach CPR, was developed with two doctors by the Norwegian Åsmund Lærdal. What was his trade?",
+   "answers": [
+    "Making toys",
+    "Making clocks",
+    "Making shoes",
+    "Making boats"
+   ],
+   "correct": "Making toys",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The manikin's face was modeled on the death mask of an unknown young woman, said to have drowned in the Seine in the late 1800s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Resusci_Anne",
+    "title": "Resusci Anne, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On the Indonesian island of Simeulue, people kept alive the memory of a 1907 tsunami in a tradition called smong. In what form was it commonly passed down?",
+   "answers": [
+    "As lullabies",
+    "As woven cloth",
+    "As cave paintings",
+    "As shadow puppets"
+   ],
+   "correct": "As lullabies",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Smong was handed down by word of mouth. It was also recited as verse in prayer halls.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Smong",
+    "title": "Smong, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Many ambulances carry a blue six-pointed star called the Star of Life. Which symbol did it replace on American ambulances in the 1970s?",
+   "answers": [
+    "An orange cross",
+    "A white crescent",
+    "A yellow triangle",
+    "A green heart"
+   ],
+   "correct": "An orange cross",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The American Red Cross had objected in 1973 that the orange cross looked too much like its own emblem.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Star_of_Life",
+    "title": "Star of Life, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1950s, the American civil defense film \"Duck and Cover\" taught schoolchildren what to do in an atomic attack. What kind of animal was its cartoon star, Bert?",
+   "answers": [
+    "A turtle",
+    "A duck",
+    "A rabbit",
+    "A beaver"
+   ],
+   "correct": "A turtle",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The film was paid for by the U.S. Federal Civil Defense Administration. It told children what to do when they saw the flash.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Duck_and_Cover_(film)",
+    "title": "Duck and Cover (film), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the year 132, the Chinese inventor Zhang Heng showed the court a device with eight bronze dragon heads, each holding a ball. What did it mean when a ball dropped?",
+   "answers": [
+    "A distant earthquake had struck",
+    "A river was about to flood",
+    "A great storm was coming",
+    "A fire had broken out nearby"
+   ],
+   "correct": "A distant earthquake had struck",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The ball fell into the mouth of a metal toad, and which toad caught it showed the direction of the earthquake.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Zhang_Heng",
+    "title": "Zhang Heng, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Someone has just been struck by lightning. According to the U.S. National Weather Service, when is it safe to touch them to give first aid?",
+   "answers": [
+    "Right away",
+    "After about one minute",
+    "Once the rain has stopped",
+    "Only with rubber gloves on"
+   ],
+   "correct": "Right away",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The human body does not store electricity. The real danger to a helper is more lightning, so both people should get to a safe place as soon as possible.",
+   "source": {
+    "url": "https://www.weather.gov/safety/lightning-myths",
+    "title": "Lightning Myths, National Weather Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to the U.S. National Weather Service, which of these makes no difference to where lightning strikes?",
+   "answers": [
+    "Whether an object is metal",
+    "Whether an object is tall",
+    "Whether an object is pointed",
+    "Whether an object is isolated"
+   ],
+   "correct": "Whether an object is metal",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Metal does not attract lightning, but it does conduct it. That is why people are still told to stay away from metal fences and railings in a storm.",
+   "source": {
+    "url": "https://www.weather.gov/safety/lightning-myths",
+    "title": "Lightning Myths, National Weather Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "People living near some volcanoes must be ready for a lahar, a fast flow of water and rock fragments. Which country gave the world the word \"lahar\"?",
+   "answers": [
+    "Indonesia",
+    "Iceland",
+    "Japan",
+    "Italy"
+   ],
+   "correct": "Indonesia",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "A lahar can be hot or cold and usually pours into a river valley. The U.S. Geological Survey says a moving one looks like a churning slurry of wet concrete.",
+   "source": {
+    "url": "https://www.usgs.gov/programs/VHP/lahars-move-rapidly-down-valleys-rivers-concrete",
+    "title": "Lahars move rapidly down valleys like rivers of concrete, U.S. Geological Survey"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Emergency beacons that call for rescue come in several types. Where would you find the type known as an ELT, which a hard jolt can set off by itself?",
+   "answers": [
+    "In an aircraft",
+    "In a lifeboat",
+    "In a hiker's pack",
+    "In a racing car"
+   ],
+   "correct": "In an aircraft",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "ELT stands for Emergency Locator Transmitter. Boats use a type called an EPIRB, and hikers can carry a small one called a PLB.",
+   "source": {
+    "url": "https://www.sarsat.noaa.gov/emergency-406-beacons/",
+    "title": "Emergency 406 Beacons, NOAA SARSAT"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The red cross on a white background was adopted in 1864 to protect medical staff on the battlefield. It is the exact reverse of which country's flag?",
+   "answers": [
+    "Switzerland",
+    "Denmark",
+    "Austria",
+    "Norway"
+   ],
+   "correct": "Switzerland",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The sign had to be easy to make and easy to see from a distance. The red crescent and other signs were formally recognized later.",
+   "source": {
+    "url": "https://www.icrc.org/en/document/emblems",
+    "title": "The emblems, International Committee of the Red Cross"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Floodwater is rising inside a house and people must go higher. Which place does the U.S. government's Ready campaign warn them not to climb into?",
+   "answers": [
+    "A closed attic",
+    "An upstairs bedroom",
+    "A top-floor hallway",
+    "An upstairs bathroom"
+   ],
+   "correct": "A closed attic",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "People can be trapped there as the water keeps rising. The advice is to go to the highest level of the building, but not into a closed attic.",
+   "source": {
+    "url": "https://www.ready.gov/hurricanes",
+    "title": "Hurricanes, Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A grizzly bear attacks a hiker who has no time to use bear spray. What does the U.S. National Park Service say the hiker should do first?",
+   "answers": [
+    "Lie flat and play dead",
+    "Climb the nearest tree",
+    "Run downhill at full speed",
+    "Throw the backpack away"
+   ],
+   "correct": "Lie flat and play dead",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The advice is to lie on your stomach with your pack on and your hands behind your neck. For a black bear it is the opposite: do not play dead.",
+   "source": {
+    "url": "https://www.nps.gov/subjects/bears/safety.htm",
+    "title": "Staying Safe Around Bears, U.S. National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why does the U.S. government's Ready campaign tell people to turn off or disconnect electronics during a power cut?",
+   "answers": [
+    "Power may return with a damaging surge",
+    "Idle devices can give off harmful fumes",
+    "Unused cords can draw in lightning",
+    "Plugged-in devices delay the repair crews"
+   ],
+   "correct": "Power may return with a damaging surge",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Electricity can come back with brief surges or spikes. Unplugging appliances and electronics protects them.",
+   "source": {
+    "url": "https://www.ready.gov/power-outages",
+    "title": "Power Outages, Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which disaster led to the creation of the International Ice Patrol, which warns ships about icebergs in the North Atlantic?",
+   "answers": [
+    "The sinking of the Titanic",
+    "The sinking of the Lusitania",
+    "The loss of the Mary Celeste crew",
+    "The wreck of the Endurance"
+   ],
+   "correct": "The sinking of the Titanic",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The patrol is run by the U.S. Coast Guard and paid for by a group of nations. Each year on April 15 a wreath is laid at the site of the disaster.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/International_Ice_Patrol",
+    "title": "International Ice Patrol, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In wartime Britain, families could sleep inside a steel Morrison shelter in their own home during air raids. By day, what could it be used as?",
+   "answers": [
+    "A dining table",
+    "A coal bunker",
+    "A wardrobe",
+    "A bathtub"
+   ],
+   "correct": "A dining table",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "It was named after Herbert Morrison, the minister in charge of home security. The Anderson shelter was the kind set up in the garden.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Morrison_shelter",
+    "title": "Air raid shelter, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before modern extinguishers took over, some people kept a glass \"fire grenade\" filled with liquid. How would a person use one to fight a fire?",
+   "answers": [
+    "Thrown at the base of the fire",
+    "Rolled slowly along the floor",
+    "Sprayed through a rubber hose",
+    "Poured slowly around the flames"
+   ],
+   "correct": "Thrown at the base of the fire",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Early ones held salt water, and later ones held carbon tetrachloride. Extinguishers using that chemical were withdrawn in the 1950s because it was poisonous.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fire_extinguisher",
+    "title": "Fire extinguisher, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Miners once carried the Davy lamp, invented in 1815, because an open flame could set off gas underground. What was placed around its flame to make it safer?",
+   "answers": [
+    "A mesh screen",
+    "A ring of water",
+    "A wool sleeve",
+    "A clay cup"
+   ],
+   "correct": "A mesh screen",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Air could pass through the tiny holes, but the flame could not get out. The flame also burned higher, with a blue tinge, when dangerous gas was near.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Davy_lamp",
+    "title": "Davy lamp, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Europe has a yearly day to spread the word about its shared emergency phone number. On which date is it held, chosen because the date matches the number?",
+   "answers": [
+    "February 11",
+    "September 11",
+    "October 10",
+    "September 9"
+   ],
+   "correct": "February 11",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The number is 112, and Europeans write February 11 as 11/2. The day was set up in 2009.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/112_(emergency_telephone_number)",
+    "title": "112 (emergency telephone number), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The emergency number 112 uses two different digits, unlike Britain's 999. What problem was that meant to reduce?",
+   "answers": [
+    "Accidental calls",
+    "Crossed lines",
+    "Slow connections",
+    "Forgotten numbers"
+   ],
+   "correct": "Accidental calls",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "A number made of one repeated digit is easier to dial by mistake. The low digits 1 and 2 were also quick to dial on old rotary phones.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/112_(emergency_telephone_number)",
+    "title": "112 (emergency telephone number), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The weather service of the Philippines warns the public with numbered Wind Signals when a tropical cyclone approaches. Which number stands for the strongest winds?",
+   "answers": [
+    "Signal 5",
+    "Signal 1",
+    "Signal 3",
+    "Signal 10"
+   ],
+   "correct": "Signal 5",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Signal 5 means winds of 185 kilometers an hour or more. Signal 1 gives about 36 hours to get ready, but Signal 5 gives only about 12.",
+   "source": {
+    "url": "https://www.pagasa.dost.gov.ph/learning-tools/tropical-cyclone-wind-signal",
+    "title": "Tropical Cyclone Wind Signal, PAGASA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tornadoes in the United States are rated on the Enhanced Fujita Scale. What do experts study to decide a tornado's rating?",
+   "answers": [
+    "The damage it left behind",
+    "The height of its funnel",
+    "The time it spent on the ground",
+    "The size of the hail with it"
+   ],
+   "correct": "The damage it left behind",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Wind speeds are then estimated from the damage. The scale uses 28 damage indicators and came into use in 2007.",
+   "source": {
+    "url": "https://www.nssl.noaa.gov/education/svrwx101/tornadoes/faq/",
+    "title": "Severe Weather 101: Tornado FAQ, NOAA National Severe Storms Laboratory"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The U.S. Geological Survey lists crescent and pipe wrenches among the supplies to keep for an earthquake. What are they for?",
+   "answers": [
+    "Turning off the gas and water",
+    "Prying open jammed doors",
+    "Bolting furniture to the walls",
+    "Tapping signals to rescuers"
+   ],
+   "correct": "Turning off the gas and water",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The same list includes a fire extinguisher, a portable radio, and heavy-duty plastic bags for waste.",
+   "source": {
+    "url": "https://www.usgs.gov/faqs/what-emergency-supplies-do-i-need-earthquake",
+    "title": "What emergency supplies do I need for an earthquake?, U.S. Geological Survey"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1917, Vince Coleman stayed at his post in Halifax, Canada, to warn that a burning ammunition ship was about to explode. Whom was he trying to stop?",
+   "answers": [
+    "Trains heading for the city",
+    "Ships entering the harbor",
+    "Children walking to school",
+    "Soldiers leaving their barracks"
+   ],
+   "correct": "Trains heading for the city",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Coleman was a train dispatcher, and he sent his warnings down the line by telegraph in Morse code.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Vince_Coleman_(train_dispatcher)",
+    "title": "Vince Coleman (train dispatcher), Wikipedia"
    },
    "ai_written": true
   }
