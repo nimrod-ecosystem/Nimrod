@@ -33,9 +33,8 @@ import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD, normalize } fr
 import { esc } from '../quiz_flow.js';
 import { UNIT, MEASURES, NAMES, NUMW, ORD, mixed, writeNum, writeQty, sayQty, amountName, measureText, measureSaid, scoopWords, joinAnd, bestExact, nearest,
   ownKey, ownFields, ownedMeasures, toMl } from '../kitchen_units.js';
-export { UNIT, MEASURES, writeQty, sayQty, amountName, bestExact, nearest, ownedMeasures, toMl };
-
 export const TYPE = 'kitchen_measures';
+export { UNIT, MEASURES, writeQty, sayQty, amountName, bestExact, nearest, ownedMeasures, toMl };
 
 // THE NUMBERS AND THE MEASURES A RECIPE SAYS, to pick from, smallest first. Ten numbers: the ones on measuring spoons and cups,
 // then 1½, 2 and 3; anything else is a job for the recipe book, which takes any number.
