@@ -23,8 +23,8 @@ import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
 import { CATALOG } from '../modules_catalog.js';
 import { verbsFor } from '../actions.js';
-import { RUNGS, START_ID, LIGHT_YEAR, indexOf, rungAt, onward, sayNumber, sizeWords, besideWords, rungWords, placed, zoomFor } from '../how_big.js';
-import { DRAW, drawHowBig, skyAt } from '../how_big_draw.js';
+import { RUNGS, START_ID, LIGHT_YEAR, indexOf, rungAt, onward, sayNumber, sizeWords, besideWords, likeWords, likePair, alongAt, EVERYDAY, rungWords, placed, zoomFor } from '../how_big.js';
+import { DRAW, drawHowBig, drawLike, skyAt } from '../how_big_draw.js';
 import { HB_TYPE, HB_DEFAULTS, HB_EVERY, HB_SETTINGS, hbConfig, hbCard } from '../modules/how_big.js';
 
 const out = document.getElementById('results');
@@ -88,6 +88,17 @@ try {
   check('each says how many of the last one it takes, and the first does not', besideWords(0) === '' && besideWords(indexOf('giraffe')) === 'About 3 people, end to end, would be as tall as the giraffe.', besideWords(indexOf('giraffe')));
   check('a light-year is explained wherever it is used, and nowhere else', RUNGS.every((r, i) => hbCard(i, hbConfig()).includes(LIGHT_YEAR) === /light-year/.test(sizeWords(r))));
 
+  section('2b. Beside things you know');
+  const pairs = RUNGS.map((r, i) => likePair(i));
+  check('every rung but the first has an everyday pair, and it is never the two being shown', pairs[0] === null && likeWords(0) === ''
+    && pairs.slice(1).every((p, k) => p && EVERYDAY.includes(RUNGS[p.small].id) && EVERYDAY.includes(RUNGS[p.big].id) && p.small !== k && p.big !== k + 1));
+  check('*** the pair is as far apart as the two it stands for, and says "roughly" when it is not ***', pairs.slice(1).every((p, k) => {
+    const want = RUNGS[k + 1].size / RUNGS[k].size, off = Math.max(p.ratio / want, want / p.ratio);
+    return p.near === (off <= 1.25) && off < 1.7 && /roughly/.test(likeWords(k + 1)) === !p.near;
+  }));
+  check('the Moon to the Earth is like two things in the room', likeWords(indexOf('earth')) === 'The Moon next to the Earth is like a cat next to a person.', likeWords(indexOf('earth')));
+  check('the ladder bar runs from one end to the other', alongAt(0) === 0 && alongAt(n - 1) === 1 && RUNGS.every((r, i) => !i || alongAt(i) > alongAt(i - 1)));
+
   section('3. True to scale');
   const W = 390, H = 300;
   let scale = true, fits = true;
@@ -124,6 +135,15 @@ try {
   for (let u = 0; u < n - 1; u += 0.13) for (const [w, h] of [[W, H], [900, 120], [120, 400]]) { try { drawHowBig(c, { w, h, u }); } catch (e) { threw = `${u} ${w}: ${e.message}`; } }
   check('every point of the zoom draws, in wide, short and narrow pictures', !threw, threw);
 
+  let empty = '';
+  for (let i = 1; i < n; i++) for (const [w, h] of [[84, 48], [190, 104]]) {
+    drawLike(c, { w, h, i });
+    const d = c.getImageData(0, 0, w, h - 7).data; let seen = 0;
+    for (let k = 3; k < d.length; k += 4) if (d[k] > 60) seen++;
+    if (seen < 40) empty += `${RUNGS[i].id} ${w} `;
+  }
+  check('every everyday pair draws, small and large', !empty, empty);
+
   section('5. The panel');
   const a = mount();
   check('it opens on the person, in words and picture', a.name() === 'A person' && a.el.querySelector('canvas').width > 0 && /person/i.test(a.el.querySelector('.hb-pic').getAttribute('aria-label')));
@@ -137,7 +157,7 @@ try {
   a.el.querySelector('.hb-pic').click();
   check('a tap on the picture goes up too', a.name() === 'A blue whale');
   a.btn('say').click();
-  check('"Read it" says the name, the size and the rest', a.said.length === 1 && /^A blue whale\. About 98 feet long\. About 5 and a half giraffes/.test(a.said[0][0]) && a.said[0][1].source === HB_TYPE, a.said[0]?.[0]);
+  check('"Read it" says the name, the size and the rest', a.said.length === 1 && /^A blue whale\. About 98 feet long\. About 5 and a half giraffes.* The giraffe next to the whale is /.test(a.said[0][0]) && a.said[0][1].source === HB_TYPE, a.said[0]?.[0]);
   a.bus.publish('how_big/select'); check('the switch goes up', a.name() === 'The Statue of Liberty');
   a.bus.publish('how_big/prev'); check('...and back takes it down', a.name() === 'A blue whale');
   check('nothing was read out except when asked', a.said.length === 1);
@@ -159,6 +179,8 @@ try {
     && J(hbConfig({ units: 'x', everyMs: 7, zoomMs: -1, readAloud: 'yes', showSource: 0 })) === J({ ...HB_DEFAULTS }), J(hbConfig({ units: 'x', everyMs: 7, zoomMs: -1, readAloud: 'yes', showSource: 0 })));
   const d = mount({ saved: { everyMs: 0, readAloud: true, showSource: false } });
   check('only when pressed: no timer', HB_EVERY.includes(0) && !d.p().waiting);
+  check('the everyday comparison stays on screen, and can be turned off', /like a/.test(a.el.querySelector('[data-hb-like]').textContent) && a.el.querySelector('.hb-like').clientHeight > 40);
+  d.state.set({ showLike: false }); check('...off', d.el.querySelector('.hb-like').clientHeight === 0); d.state.set({ showLike: true });
   check('the source line can be off', !d.el.querySelector('[data-hb-source]'));
   d.btn('next').click(); check('read each one aloud', d.said.length === 1);
   d.state.set({ units: 'metric', showSource: true });
