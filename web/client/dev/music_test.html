@@ -581,7 +581,8 @@ const FAVS = normalizeFavourites([
       const tc = await c.sp.tracks(LONG);
       await tc.whole;
       check('*** a list Spotify cuts short says by how much, and a used-up quota is not asked again and again ***',
-        tc.ok && tc.tracks.length === 2000 && tc.short.includes('2,000 of its 7,030 songs') && c.f.calls.length === 41 && !c.waits.length, J([tc.tracks.length, tc.short, c.f.calls.length]));
+        tc.ok && [2000, 1980].includes(tc.tracks.length)   // 40 pages of 50; 1,980 when the short last page is one of them
+          && tc.short.includes(`${tc.tracks.length.toLocaleString('en-US')} of its 7,030 songs`) && c.f.calls.length === 41 && !c.waits.length, J([tc.tracks.length, tc.short, c.f.calls.length]));
     }
     {
       const ids = Array.from({ length: MAX_SONGS + 5 }, (_, i) => `P${String(i).padStart(21, '0')}`);
