@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>my_place: one location for the whole site — test</title>
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;margin:24px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+  .box{position:relative;width:900px;height:640px;border:1px solid #999;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>my_place: where you are, said once for the whole site (row 2.814)</h1>
+<p>Every lookup and forecast goes to a FAKE answer; nothing here leaves the computer.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="stage"></div>
+<script type="module">
+import { createMyPlace, askMyPlace, lookUpPlace, lookUpWords, placeRecord, typedPosition, MY_PLACE_KEY, OPEN_METEO_GEOCODE } from '../my_place.js';
+import { skyFrom, followSky } from '../sky.js';
+import { createBus } from '../bus.js';
+import { mountModule } from '../module.js';
+import '../modules/weather.js';
+import { SKY_TYPE } from '../modules/night_sky.js';
+import { createProfilesClient } from '../profile.js';
+import { mountKiosk } from '../kiosk.js';
+
+const out = document.getElementById('results'), stage = document.getElementById('stage');
+let passed = 0, failed = 0;
+const check = (name, cond, detail = '') => {
+  cond ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = cond ? 'pass' : 'fail';
+  d.textContent = `${cond ? 'PASS' : 'FAIL'}  ${name}${!cond && detail ? '   ' + detail : ''}`;
+  out.append(d);
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (f, ms = 8000) => { for (let t = 0; t < ms; t += 40) { try { if (await f()) return true; } catch { /* not yet */ } await sleep(40); } return false; };
+const box = () => { const el = document.createElement('div'); el.className = 'box'; stage.append(el); return el; };
+
+const TOWN = { name: 'Riverton', admin1: 'Wyoming', country: 'United States', latitude: 43.02496, longitude: -108.38010 };
+const TOWNS = [TOWN, { name: 'Riverton', admin1: 'Utah', country: 'United States', latitude: 40.52189, longitude: -111.9391 }];
+const calls = [];
+const FORECAST = { current: { time: '2026-12-25T14:15', temperature_2m: 5, apparent_temperature: 3, weather_code: 2, is_day: 1, wind_speed_10m: 9 }, hourly: {}, daily: {} };
+const reply = (j) => new Response(JSON.stringify(j), { headers: { 'content-type': 'application/json' } });
+const realFetch = window.fetch.bind(window);
+let geoDown = false;
+async function fakeFetch(url, opts) {
+  const u = String(url?.url || url);
+  if (!u.includes('open-meteo.com')) return realFetch(url, opts);
+  calls.push(u);
+  if (!u.startsWith(OPEN_METEO_GEOCODE)) return reply(FORECAST);
+  if (geoDown) throw new TypeError('Failed to fetch');
+  const q = new URL(u).searchParams.get('name');
+  return reply(q === '82501' ? { results: [TOWN] } : q === 'Riverton' ? { results: TOWNS } : {});
+}
+window.fetch = fakeFetch;
+const row = (v = {}) => { const subs = new Set(); return { get: () => v, set(p) { v = { ...v, ...p }; for (const f of [...subs]) f(v); }, subscribe(f) { subs.add(f); return () => subs.delete(f); }, flush() {}, load: async () => {}, destroy() {} }; };
+
+(async () => {
+try {
+  // ---- the rules ----
+  const zip = await lookUpPlace('82501');
+  check('*** a zip code is found, its position rounded, and the zip code is not in what is kept ***', zip.kind === 'found' && zip.place.lat === 43 && zip.place.lon === -108.4
+    && !JSON.stringify(placeRecord(zip.place)).includes('82501'), JSON.stringify(zip));
+  check('a name with two towns asks which', (await lookUpPlace('Riverton')).matches?.length === 2);
+  check('one nobody has says so', /was found/.test(lookUpWords(await lookUpPlace('Xyzzy'), 'Xyzzy')) && (await lookUpPlace('8')).kind === 'short');
+  let n = calls.length;
+  check('a latitude and longitude is looked up nowhere', (await lookUpPlace('40.7128, -74.006')).place.lat === 40.7 && calls.length === n);
+  geoDown = true; check('no connection: said, not thrown', /Could not look up/.test(lookUpWords(await lookUpPlace('82501'), '82501'))); geoDown = false;
+  check('nonsense on the row is no place', placeRecord({ lat: 200, lon: 0 }) === null && placeRecord('x') === null && placeRecord({ name: 'x' }) === null && typedPosition('95, 200') === null);
+
+  // ---- one place ----
+  {
+    const r = row({ theme: 'x' });
+    let ok = false, heard = 0, asked = 0;
+    const p = createMyPlace({ row: () => r, ready: () => ok, search: async () => { asked++; return null; } });
+    p.subscribe(() => { heard++; });
+    p.want();
+    check('*** nothing is written while whose screen this is is not known ***', p.offer(zip.place) === false && !(MY_PLACE_KEY in r.get()) && asked === 0);
+    ok = true;
+    check('then a place given before is taken', p.offer(zip.place) === true && p.get().name.startsWith('Riverton') && heard === 1 && r.get().theme === 'x');
+    check('*** another one does not replace it ***', p.offer({ name: 'Elsewhere', lat: 10, lon: 10 }) === false && p.get().lat === 43);
+    p.changed(); await sleep(0);
+    check('with one set, nobody goes looking', asked === 0);
+    p.set(null); check('and it can be emptied', p.get() === null && heard === 2);
+  }
+
+  // ---- the sky ----
+  {
+    const bus = createBus(); let mine = null; const seen = [];
+    const f = followSky({ bus, read: () => ({}), place: () => mine, onTick: (o) => seen.push(o), setTimer: () => 0, clearTimer: () => {}, setSky: () => {} });
+    bus.publish('weather/now', { code: 0, isDay: true, lat: 10, lon: 20, at: Date.now() });
+    check('sunset goes by the Weather panel’s place', seen.at(-1).lat === 10);
+    mine = zip.place; f.sync();
+    check('*** and by the person’s own once it is set ***', seen.at(-1).lat === 43 && seen.at(-1).lon === -108.4);
+    f.stop();
+    check('a place with no weather still has a sunset', typeof skyFrom({ lat: 43, lon: -108.4 }, { mode: 'both' }).time === 'string');
+  }
+
+  // ---- Weather ----
+  const weather = (saved, r) => {
+    const host = box(); host.style.cssText = 'width:560px;height:480px';
+    const state = row(saved), bus = createBus(), myPlace = createMyPlace({ row: () => r });
+    const inst = mountModule('weather', { mount: host, bus, state, events: null, personId: null, instanceId: `w${Math.random()}`, myPlace, fetch: fakeFetch, lang: 'en-US' });
+    inst.init();
+    return { host, state, bus, myPlace, inst, q: (s) => host.querySelector(s), place: () => inst.impl.__probe().place, done() { inst.destroy(); host.remove(); } };
+  };
+  {
+    const r = row(), w = weather({ place: '82501', chosenPlace: { query: '82501', ...zip.place }, hours: 3 }, r);
+    check('*** the zip code already given to Weather becomes the site’s one place ***', r.get()[MY_PLACE_KEY]?.lat === 43, JSON.stringify(r.get()));
+    check('...and the panel follows it from then on, its other settings kept', w.state.get().place === '' && w.state.get().hours === 3 && w.place().lat === 43);
+    w.myPlace.set({ name: 'Riverton, Utah, United States', lat: 40.5, lon: -111.9 });
+    check('*** changed once, changed there ***', w.place().lat === 40.5 && await until(() => calls.at(-1).includes('latitude=40.5')));
+    w.state.set({ place: '10, 20' });
+    check('a different place for one panel stays that panel’s own', w.place().lat === 10 && w.myPlace.get().lat === 40.5);
+    w.done();
+  }
+  {
+    const r = row(); n = calls.length;
+    const w = weather({}, r);
+    await sleep(50);
+    check('no place: nothing is sent, and there is a button to set one', calls.length === n && !!w.q('[data-act="where"]'));
+    w.bus.publish('weather/select'); w.bus.publish('weather/select');      // lights it, then presses it
+    check('*** by switch: the box opens in the panel ***', !!w.q('[data-aip-input]'));
+    w.q('[data-aip-input]').value = 'Xyzzy'; w.q('[data-aip-save]').click();
+    check('not found: says so and asks again, what was typed still there', await until(() => /was found/.test(w.q('.aip')?.textContent || '')) && w.q('[data-aip-input]').value === 'Xyzzy');
+    w.q('[data-aip-input]').value = 'Riverton'; w.q('[data-aip-save]').click();
+    check('two towns: a button for each', await until(() => w.host.querySelectorAll('[data-aip-pick]').length === 2));
+    const b = w.q('[data-aip-pick]').getBoundingClientRect();
+    check('big enough to press', b.height >= 48, String(b.height));
+    w.bus.publish('weather/next'); w.bus.publish('weather/next'); w.bus.publish('weather/select');
+    check('*** by switch: the second one is chosen, kept as the site’s place, and the weather is shown ***', await until(() => r.get()[MY_PLACE_KEY]?.lat === 40.5 && !!w.q('[data-weather-temp]')), JSON.stringify(r.get()));
+    w.done();
+  }
+
+  // ---- Tonight's sky ----
+  {
+    const r = row(), host = box(), bus = createBus(), myPlace = createMyPlace({ row: () => r });
+    host.style.cssText = 'width:390px;height:700px';
+    const inst = mountModule(SKY_TYPE, { mount: host, bus, state: row({ everyMs: 0 }), events: null, personId: null, instanceId: 'sky1', myPlace, reducedMotion: true });
+    inst.init();
+    const q = (s) => host.querySelector(s), where = () => q('[data-act="where"]');
+    check('*** guessing: it says so, and offers a button ***', /going by this device’s time zone/.test(q('[data-story]').textContent) && !where().hidden, q('[data-story]').textContent);
+    where().click();
+    check('the box opens in the panel', !!q('[data-aip-input]') && q('[data-aip-input]').getBoundingClientRect().height >= 48);
+    q('[data-aip-input]').value = '82501'; q('[data-aip-save]').click();
+    check('*** a zip code there is the site’s place, and the sky is the one over it ***', await until(() => r.get()[MY_PLACE_KEY]?.lat === 43 && inst.impl.__probe().place.lat === 43));
+    check('...and it stops saying it is guessing, and the button goes', await until(() => where().hidden) && !/time zone/.test(q('[data-story]').textContent));
+    bus.publish('weather/now', { lat: 10, lon: 20 });
+    check('a Weather panel showing another town does not move it', inst.impl.__probe().place.lat === 43);
+    inst.destroy(); host.remove();
+  }
+
+  // ---- a real screen: Settings, and a place given to Weather on another dashboard ----
+  {
+    const user = `place-${Date.now()}`;
+    const profiles = createProfilesClient({ user });
+    const other = await profiles.create('Other');
+    const wid = (await profiles.addModule(other.id, 'weather')).id;
+    const st = await import('../state.js');
+    const s = st.createState({ url: profiles.stateURL(other.id, wid), user });
+    await s.load(); s.set({ place: '82501', chosenPlace: { query: '82501', ...zip.place } }); await s.flush();
+    const here = await profiles.create('Here');
+    await profiles.addModule(here.id, 'weather');
+    const root = box();
+    const k = await mountKiosk(root, { user, profileId: here.id, profiles, bus: createBus() });
+    const rowOf = (id) => k.menu.readRows().find((i) => i.id === id);
+    check('*** a screen finds the zip code given to Weather on another dashboard ***', await until(() => /^Riverton/.test(rowOf('set:myPlace')?.value || ''), 15000), String(rowOf('set:myPlace')?.value));
+    check('the row is on People, under its own heading, and is the person’s', rowOf('set:myPlace').tab === 'people' && rowOf('set:myPlace').scope === 'person' && !!rowOf('place-head'), JSON.stringify([rowOf('set:myPlace')?.tab, rowOf('set:myPlace')?.scope]));
+    rowOf('set:myPlace').commit('Riverton');
+    check('two towns are rows to press', await until(() => !!rowOf('place-pick:1')));
+    const { entriesFrom } = await import('../settings_index.js');
+    check('*** the list an AI may read says a place is set, not where ***', !JSON.stringify(entriesFrom(k.menu.readRows())).includes('Riverton'));
+    rowOf('place-pick:1').run();
+    check('pressing one keeps it, and the list goes', await until(() => /Utah/.test(rowOf('set:myPlace').value) && !rowOf('place-pick:0')), rowOf('set:myPlace').value);
+    check('the Weather panel here shows it', await until(() => /Utah/.test(root.querySelector('[data-weather-place]')?.textContent || '')));
+    rowOf('set:myPlace').commit('Xyzzy');
+    check('one that is not found says so, and the place stays', await until(() => /was found/.test(rowOf('place-find')?.label || '')) && /Utah/.test(rowOf('set:myPlace').value));
+    k.destroy();
+  }
+} catch (e) { check('the suite threw', false, String(e?.stack || e)); }
+const sum = document.getElementById('summary');
+sum.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+sum.className = failed ? 'fail' : 'pass';
+sum.dataset.done = 'true'; sum.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

@@ -27,7 +27,7 @@
 //   * ONE SWITCH / TWO: control_walk.js steps every button in reading order and wraps; `select` presses the lit one
 //     (the first press only lights, the walk's own rule). No timed or quick press anywhere.
 //   * TOUCH and KEYBOARD: they are ordinary buttons (Tab, Enter, Space).
-//   * VOICE: while it listens (`listenForButtons`, for `listenMs` after it shows or is pressed), saying a button's name
+//   * VOICE: while it listens (`listenForButtons`, for `listenMs` after a press), saying a button's name
 //     ("three quarters of a cup", "double", "say it") presses that button, through the speech layer's answer seam
 //     (input_speech.js `speech/grammar` / `speech/answer`, as town.js does). With the wake phrase, "next" and "select"
 //     walk it like any module (actions.js MODULE_VERBS).
@@ -94,8 +94,9 @@ export const PICK_DEFAULT = Object.freeze({ pickAmount: 'cup34', pickChange: 'ha
 const ownKey = (id) => `own_${id}`;
 // Listening for button names, as town.js argues for place names: FOR, "double" said with flour on both hands is the
 // point. AGAINST: while it listens, words said without the wake phrase go here, and the speech layer quiets music and
-// videos beside it, as for any game that listens. A minute after it shows or is pressed bounds that; "as long as it
-// shows" and off are each one setting away. Only with the microphone on.
+// videos beside it, as for any game that listens. So nothing here turns a microphone on: that is the person's own voice setting
+// (`speechOn`). And with it on, this waits for a press (2026-12-25): a panel nobody has touched does not quiet the room. A minute after
+// a press bounds it; "as long as it shows", which somebody has to choose, and off are each one setting away.
 const LISTEN_DEFAULT_MS = 60000;
 
 export const KITCHEN_DEFAULTS = Object.freeze({
@@ -399,11 +400,11 @@ export const KITCHEN_SETTINGS = [
   { key: 'sayAloud', label: 'Say the answer aloud', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No, only show it' },
   { key: 'listenForButtons', label: 'Press a button by saying its name', default: true, level: 'standard',
     onLabel: 'Yes ("double", "half a cup")', offLabel: 'No',
-    note: 'Only with the microphone on. While it listens, words said without the wake phrase go here, and videos and music '
+    note: 'Only when voice is on for you, and after a press here. While it listens, words said without the wake phrase go here, and videos and music '
       + 'beside it go quiet, as for any game that listens.' },
   { key: 'listenMs', label: 'Listen for button names for', kind: 'choice', default: LISTEN_DEFAULT_MS, level: 'standard',
-    options: [{ value: 30000, label: '30 seconds after it shows or is pressed' }, { value: 60000, label: '1 minute after it shows or is pressed' },
-      { value: 300000, label: '5 minutes after it shows or is pressed' }, { value: 0, label: 'As long as it shows' }],
+    options: [{ value: 30000, label: '30 seconds after a press' }, { value: 60000, label: '1 minute after a press' },
+      { value: 300000, label: '5 minutes after a press' }, { value: 0, label: 'As long as it shows' }],
     appliesWhen: (v) => !v || v.listenForButtons !== false },
 ];
 
@@ -493,6 +494,11 @@ registerModule(
       const ms = cfg().listenMs;
       if (ms > 0) listenTimer = setTimeout(() => { listenTimer = null; if (listening) { listening = false; announce(false); } }, ms);
     }
+    /** Shown, or a setting changed: listening starts by itself only when somebody chose "as long as it shows". */
+    function settleListening() {
+      const always = cfg().listenMs === 0;
+      if (listening ? !listenWanted() || (always && listenTimer) : listenWanted() && always) openListening();
+    }
     function heard(r) {
       if (dead || !listening) return;
       const hit = buttonFromSpeech(r && typeof r === 'object' ? r.text : r);
@@ -513,10 +519,10 @@ registerModule(
         bus.subscribe(`${TYPE}/next`, () => openListening());
         bus.subscribe(`${TYPE}/prev`, () => openListening());
         bus.subscribe(SPEECH_ANSWER_TOPIC, (r) => heard(r));
-        const o = state?.subscribe?.(() => { draw(); if (listenWanted() !== listening) openListening(); });
+        const o = state?.subscribe?.(() => { draw(); settleListening(); });
         if (typeof o === 'function') offState = o;
         draw();
-        openListening();
+        settleListening();
       },
       onResize() { /* the layout is CSS; nothing to measure */ },
       onHide() {
@@ -524,7 +530,7 @@ registerModule(
         if (listenTimer) { clearTimeout(listenTimer); listenTimer = null; }
         if (listening) { listening = false; announce(false); }
       },
-      onShow() { hidden = false; draw(); openListening(); },
+      onShow() { hidden = false; draw(); settleListening(); },
       destroy() {
         dead = true;
         if (listenTimer) { clearTimeout(listenTimer); listenTimer = null; }

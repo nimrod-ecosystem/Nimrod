@@ -217,6 +217,7 @@ import { createDeviceStore } from './starting_defaults.js';
 import { flashLimitFrom, FLASH_LIMIT_DEFAULT, flashLimitFieldWith, minFlashPeriodMs } from './flash_limit.js';
 import { FLASH_WARNING_FIELD, FLASH_WARNING_KEY, shouldWarn, flashSeen, markFlashSeen, showFlashWarning } from './flash_warning.js';   // row 2.124
 import { deviceId, deviceName } from './device_id.js';   // 2026-10-25: ring one screen
+import { createMyPlace, lookUpPlace, lookUpWords, typedPosition, MY_PLACE_FIELD, MY_PLACE_KEY } from './my_place.js';   // (row 2.814) one location for the whole site
 import { provideSettings, entriesFrom } from './settings_index.js';   // (row 2.771) the menu's rows as one list
 import { MIC_KEY, micField, refreshMics, knownMics, openMicTester } from './mic_choice.js';   // 2026-10-26: which microphone
 // Hiding a panel can mute or pause it (ad7dc49): a per-panel setting, asked once when a person hides one.
@@ -1852,6 +1853,7 @@ export async function mountKiosk(root, {
   function applyPerson(row) {
     const r = row || {};
     personRow = r;
+    try { myPlace.changed(); } catch (err) { console.error('kiosk: location', err); }
     // The person is a level of the chain (2026-10-02): a screen, dashboard and device that never picked
     // follow the person's colours and backgrounds.
     try { syncShownTheme(); } catch (err) { console.error('kiosk: the person level', err); }
@@ -2345,6 +2347,7 @@ export async function mountKiosk(root, {
     const sig = JSON.stringify(embedPerson?.get?.() || null);
     if (torn || sig === embedSig) return;
     embedSig = sig;
+    try { myPlace.changed(); } catch (err) { console.error('kiosk: location', err); }
     try { menu.refresh(); } catch { /* no menu yet */ }
   }
   // A module or a Home that is only being tried: the page says who is looking. (A real dashboard's person is read further down.)
@@ -2385,6 +2388,31 @@ export async function mountKiosk(root, {
   // *** THE SCREEN'S DIAL BRAIN (row 2.422; dial_host.js argues why here and not in a Dial panel). *** It hears the Dial's
   // words, keeps its place across a change of dashboard, and walks the screen's person's scenes. Every read is for the
   // person the screen is for at that moment (a screen that learns its person later reads theirs from then on).
+  // *** WHERE THE PERSON IS, ONCE FOR THE WHOLE SITE (row 2.814; my_place.js). *** On `choiceRow`, like the other choices that are a
+  // person's own. Written only once this screen knows whose it is, so a place does not land on the wrong row.
+  const myPlace = createMyPlace({
+    row: () => choiceRow(),
+    ready: () => (embedded ? !personHost?.personId || !!embedPerson : personKnown.get().settled && (!personKnown.get().personId || !!personRow)),
+    search: findGivenPlace,
+  });
+  // A Weather panel on another of this person's dashboards may already have been told. Looked for when a panel wants a place.
+  async function findGivenPlace() {
+    const pid = screenPersonNow();
+    for (const d of (await profiles.list(pid || undefined)) || []) {
+      const got = d.id === profileId ? arr.profile() : await profiles.get(d.id);
+      for (const m of (got?.modules || []).filter((x) => x.type === 'weather')) {
+        const key = m.stateKey || m.id;
+        const st = makeState ? makeState(key, {}, d.id) : createState({ url: profiles.stateURL(d.id, key), user });
+        try {
+          await st.load?.();
+          const s = st.get?.() || {}, text = String(s.place || '').trim();
+          const at = text && (s.chosenPlace?.query === text ? s.chosenPlace : typedPosition(text));
+          if (at) return at;
+        } finally { try { st.destroy?.(); } catch { /* gone */ } }
+      }
+    }
+    return null;
+  }
   const dialScenesRows = new Map();
   const dialHost = createDialHost({
     bus,
@@ -2532,6 +2560,8 @@ export async function mountKiosk(root, {
     // 2026-10-02: the screen's "person known" answer first (settled from the screen's row before any
     // panel mounts -- see `personKnown`), then the background lookup's.
     get personId() { return personKnown.get().personId || personId || null; },
+    myPlace,   // (row 2.814) the person's one location
+
     // THE ANSWER ITSELF, retained (person_known.js): `get()`, `subscribe(fn)`, `whenSettled()`. A panel
     // that must not use a person before the screen knows (a media list) waits on it; one that draws
     // first follows it. Hosts without it (home.js, the suites' own ctx) are treated as already settled.
@@ -3050,6 +3080,7 @@ export async function mountKiosk(root, {
   });
   // The flash limit reads the screen's row from here on (see `flashLimitNow`).
   screenRowNow = () => settings.get() || {};
+  settings.subscribe(() => { try { myPlace.changed(); } catch (err) { console.error('kiosk: location', err); } });   // a screen with no person keeps it here
   settings.subscribe((s) => { try { automation.load(s?.automations || []); } catch (err) { console.error('kiosk: automations', err); } });
   // ---- THE ARRANGEMENT: what is on this screen, and where (step 6 of the port, Stage 1) ------
   //
@@ -3657,7 +3688,8 @@ export async function mountKiosk(root, {
   // Before then, or with no version watch (an embed), always calm.
   let seasonCalm = null;
   try {
-    skyFollow = followSky({ bus, read: readScreen, subscribe: (fn) => settings.subscribe(fn),
+    skyFollow = followSky({ bus, read: readScreen, place: () => myPlace.get(),
+      subscribe: (fn) => { const offs = [settings.subscribe(fn), myPlace.subscribe(fn)]; return () => { for (const off of offs) off?.(); }; },
       calm: () => { try { return !seasonCalm || seasonCalm() == null; } catch { return true; } },
       onTheme: (o) => { if (!torn && isFollowTheme(lastShownTheme)) applyKioskTheme(lastShownTheme, { fade: !!o?.fade }); },
       // (2026-11-28) Dusk to night and night to dawn change the after-dark theme by themselves: at a calm moment only (the
@@ -5376,7 +5408,7 @@ export async function mountKiosk(root, {
   const PERSON_ROW_IDS = new Set(['history-place', 'game', 'controls', 'activity']);
   const SCREEN_WHO_IDS = new Set(['conversation', 'who-pick', 'who-none', 'screen-players', ...PLAY_AS_FIELDS.map((f) => `set:${f.key}`),
     ...VOICE_OPEN_FIELDS.map((f) => `set:${f.key}`), 'set:booksOpen']);
-  const CHOICE_ROW_IDS = new Set([`set:${CHOOSE_MODE_KEY}`, `set:${BAR_SCAN_FIELD.key}`, `set:${BETA_KEY}`]);
+  const CHOICE_ROW_IDS = new Set([`set:${MY_PLACE_KEY}`, 'place-find', `set:${CHOOSE_MODE_KEY}`, `set:${BAR_SCAN_FIELD.key}`, `set:${BETA_KEY}`]);
   const ACCOUNT_THEME_ID = 'account:theme';   // (row 2.781)
   const LEVEL_LOOK_IDS = new Set(['set:theme', 'set:panelSurface']);
   const LOOK_ROW_IDS = new Set([...LEVEL_LOOK_IDS, 'set:panelGap', ...SCENE_KEYS.map((k) => `set:${k}`)]);
@@ -5430,6 +5462,7 @@ export async function mountKiosk(root, {
       { rank: 3.5, has: /^(beta-head|set:showBeta)$/ },
     ],
     people: [
+      { rank: 0.3, id: 'place-head', label: 'Your location', has: /^(set:myPlace$|place-)/ },
       { rank: 0.5, has: /^(games-start-head|person:(start|kid|wordLevel))$/ },
       { rank: 0.7, id: 'history-head', label: 'Scores and history', has: /^history-place$/ },
     ],
@@ -8535,6 +8568,31 @@ export async function mountKiosk(root, {
   // LIVE AND BETA (2026-10-14, beta.js BETA_FIELD): "Beta things", on the same row as "How you choose things" (the
   // person's, else the screen's), on the This screen tab. Not in a kiosk embedded in a page: the page keeps it.
   const betaShowNow = () => betaShowOf((choiceRow().get?.() || {})[BETA_KEY]);
+  // YOUR LOCATION (row 2.814): one box, and under it what came of what was typed. A name with several towns lists them, each a row to
+  // press, so a switch or a voice picks one the way it picks anything else here.
+  let placeFind = null;           // { words } or { text, matches }, about the last thing typed
+  function placeItems() {
+    if (torn || (embedded && !embedPerson)) return [];
+    const look = async (text) => {
+      if (!text) { placeFind = null; myPlace.set(null); return; }
+      const mine = placeFind = { words: `Looking up “${text}”…` };
+      const found = await lookUpPlace(text, { lang: (typeof navigator !== 'undefined' && navigator.language) || 'en' });
+      if (torn || placeFind !== mine) return;
+      placeFind = found.kind === 'pick' ? { text, matches: found.matches } : found.place ? null : { words: lookUpWords(found, text) };
+      if (found.place) myPlace.set(found.place);
+      menu.refresh();
+    };
+    const rows = fieldItems([normalizeField(MY_PLACE_FIELD)], {
+      values: () => ({ [MY_PLACE_KEY]: myPlace.get()?.name || '' }), level: complexity(), onStep: (k, v) => { look(v); },
+    });
+    if (rows.length && placeFind?.words) rows.push({ kind: 'item', id: 'place-find', disabled: true, label: placeFind.words });
+    if (rows.length && placeFind?.matches) {
+      rows.push({ kind: 'item', id: 'place-find', disabled: true, label: `Which “${placeFind.text}”?` });
+      placeFind.matches.forEach((m, i) => rows.push({ kind: 'item', id: `place-pick:${i}`, label: m.name, scope: menuPerson() ? 'person' : 'screen',
+        run: () => { placeFind = null; myPlace.set(m); menu.refresh(); } }));
+    }
+    return rows.map((it) => ({ ...it, ...MENU_TAB.people(0) }));
+  }
   function betaItems() {
     if (torn || (embedded && !embedPerson)) return [];
     const rows = fieldItems([normalizeField(BETA_FIELD)], {
@@ -8578,7 +8636,7 @@ export async function mountKiosk(root, {
           ? 'nobody yet — their bindings and voice come with them'
           : `now: ${whoState?.name || '…'}`,
       }];
-    })()), ...voiceItems(), ...chooseModeItems(), ...usualStartItems(), ...playersItems(),   // players: its own tab
+    })()), ...placeItems(), ...voiceItems(), ...chooseModeItems(), ...usualStartItems(), ...playersItems(),   // players: its own tab
       ...voiceOpenItems(), ...betaItems()],   // voice open (2026-10-12): the This screen tab; then Beta (2026-10-14)
     // SCREEN-LEVEL SETTINGS. Written to the profile settings blob, which IS the screen level
     // of the inheritance chain — the same place the theme, the layout and the recovery policy

@@ -1565,7 +1565,10 @@ class _Store:
                             "remembered in your browser, never here. Your page: the parts on it, what you wrote in "
                             "About me, who can see your page, which parts of it they are "
                             "shown, its colors, and whether it shows older messages. And if "
-                            "you set a place for Weather: the town "
+                            "you set your location (Settings, People): the town's name and its "
+                            "position rounded to about 11 km, with your own settings, for the weather, "
+                            "tonight's sky and when it gets dark. The zip code you type is not kept. If "
+                            "you give a Weather panel a different place: the town "
                             "you typed, the match you picked with its position rounded to "
                             "about 11 km, and the last forecast, so the panel knows where to "
                             "look and still has something to show without a connection. "
@@ -1742,8 +1745,8 @@ class _Store:
         "your photos, videos or recordings, or any sound you record or add (a word for an AAC board card, a voice "
         "recording) - they stay on your device or in your Nimrod folder; the only sounds this site keeps are its own",
         "camera feeds - they never leave the device",
-        "your location - the device is never asked where it is (a town you type for "
-        "Weather is a setting, listed above)",
+        "your location - the device is never asked where it is (a town you type is a setting, "
+        "listed above)",
         "browsing history",
         # Row 2.58: refused by storage_line.py (kind `play`, stream `plays`); kept by client/plays.js on the device.
         # The parenthesis comes out once remove_play_history.py has been run against this database.

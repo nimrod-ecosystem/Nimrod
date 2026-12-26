@@ -157,6 +157,7 @@ export function skyFrom(reading, { now = Date.now(), mode = 'both' } = {}) {
  *   subscribe  (fn) => off: told when that row changes (optional)
  *   onTheme({ fade })  "With the seasons" now paints something else: re-apply the theme. `fade` is true
  *              when the DATE moved it (fade the scene, livescene FADE_MS), false when a setting did (at once)
+ *   place()    (row 2.814) the person's one location ({ lat, lon }), or null: used before the reading's own
  *   calm()     (seasons, 2026-10-05) true when the screen may change its look now. Design's decision 3: "at
  *              midnight or on the next screen change, not in the middle of a game or a call". A change the
  *              date brings WAITS while calm() is false, re-asked every tick (a minute), and lands the first
@@ -167,7 +168,7 @@ export function skyFrom(reading, { now = Date.now(), mode = 'both' } = {}) {
  */
 export function followSky({ bus, read = () => ({}), subscribe = null, onTheme = null, onTick = null, now = () => Date.now(),
   setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (id) => clearTimeout(id), calm = () => true,
-  doc = (typeof document !== 'undefined' ? document : null), tickMs = SKY_TICK_MS, setSky = setSceneSky } = {}) {
+  doc = (typeof document !== 'undefined' ? document : null), tickMs = SKY_TICK_MS, setSky = setSceneSky, place = null } = {}) {
   let reading = null;
   let state = null;
   let seasonKey = null;
@@ -194,7 +195,10 @@ export function followSky({ bus, read = () => ({}), subscribe = null, onTheme = 
     let cfg = {};
     try { cfg = read() || {}; } catch { cfg = {}; }
     const t = now();
-    const next = skyFrom(reading, { now: t, mode: cfg[SKY_FOLLOW_KEY] });
+    // (row 2.814) The person's own location, when they have set one: a Weather panel may be showing another town.
+    let mine = null;
+    try { mine = place?.() || null; } catch { mine = null; }
+    const next = skyFrom(mine ? { ...reading, lat: mine.lat, lon: mine.lon } : reading, { now: t, mode: cfg[SKY_FOLLOW_KEY] });
     state = next;
     try { setSky({ time: next.time, weather: next.weather }); } catch (err) { console.error('sky: scene', err); }
     // (2026-11-28) Every check, for the screen's own clock-driven looks (the after-dark theme): told the place and the time.
