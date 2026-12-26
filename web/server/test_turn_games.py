@@ -118,21 +118,6 @@ g2["pile"], g2["deck"] = g2["pile"] + g2["deck"], []
 T.take(g2, 0, "deck", R)
 check("the deck runs out: the thrown cards are drawn from again, all but the top one", len(g2["pile"]) == 1 and len(g2["players"][0]["hand"]) == 4)
 
-section("*** a word that should not count: both have to say so ***")
-g3 = T.new_game(points=POINTS, rand=R)
-T.doubt(g3, 1, "cat")
-check("one alone: each is told who said it, and it is not agreed", T.view(g3, 1)["doubts"] == [{"word": "cat", "by": "me"}]
-      and T.view(g3, 0)["doubts"] == [{"word": "cat", "by": "them"}] and T.agreed_out(g3) == {})
-T.doubt(g3, 0, "cat")
-check("both: agreed, for the next game too", T.view(g3, 0)["doubts"] == [{"word": "cat", "by": "both"}] and list(T.agreed_out(g3)) == ["cat"])
-T.doubt(g3, 0, "cat"); T.doubt(g3, 1, "cat")
-check("each can take it back, and nothing is left", T.view(g3, 0)["doubts"] == [])
-check("only a word is one", all(refused(lambda w=w: T.doubt(g3, 0, w), 400) for w in ("", "a", "Cat", "c t", "a" * 12, None, 5, ["cat"])))
-for i in range(T.DOUBTS_MAX):
-    T.doubt(g3, 0, "b" + "".join(chr(97 + i // 26 ** k % 26) for k in range(3)))
-check("a changed page cannot fill the row", refused(lambda: T.doubt(g3, 0, "cat"), 400) and len(g3["doubts"]) == T.DOUBTS_MAX)
-check("a game from before this has none", T.view({k: x for k, x in g3.items() if k != "doubts"}, 0)["doubts"] == [])
-
 section("the conversation's rules")
 check("the same conversation from either side, naming neither", chats.conversation("a", "b") == chats.conversation("b", "a")
       and chats.conversation("a", "b") != chats.conversation("a", "c"))
@@ -213,11 +198,6 @@ check("*** the same press twice does nothing twice ***", move(PAT, old, do="take
 check("Sam is told only that a new card was taken", games(SAM)["games"][0]["players"][1]["did"] == {"took": None})
 v = move(PAT, v, do="throw", card=v["hand"][0]["id"], lay=[]).json()
 check("Pat throws: Sam's turn", v["turn"] == 1 and games(SAM)["games"][0]["turn"] == 0)
-v = move(PAT, v, do="doubt", word="cat").json()
-check("*** a word can be doubted when it is not your turn, and the turn stays where it was ***", v["doubts"] == [{"word": "cat", "by": "me"}]
-      and v["turn"] == 1 and games(SAM)["games"][0]["doubts"] == [{"word": "cat", "by": "them"}], str(v))
-v = move(PAT, v, do="doubt", word="cat").json()
-check("and that can be taken back; something that is not a word is refused", v["doubts"] == [] and move(PAT, v, do="doubt", word="<b>").status_code == 400)
 n = letters(SAM)
 check("*** one quiet notice in Sam's mailbox, written by the server, naming Pat as Sam knows them ***",
       len(n) == 1 and n[0]["kind"] == "your-turn" and n[0]["data"]["fromName"] == "Pat" and n[0]["data"]["words"] == "it is your turn in Word Hands", str(n))

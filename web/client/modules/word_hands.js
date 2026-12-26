@@ -46,7 +46,7 @@ import { cardArt, cardVars, hasOwnDeck, watchTheme } from '../card_deck.js';
 import * as R from '../word_hands.js';
 import { roundRow, roundsOf, joinRounds, roundLines, roundBars, playLine, ROUND_KIND, SPANS, spanOf } from '../word_hands_stats.js';
 import { GAMEPLAY_STREAM } from '../telemetry.js';
-import { outWords, withOut, contestAI, askAboutWord, askMeaning, noFreeHere, claudeIfReady } from '../word_contest.js';
+import { contestAI, askAboutWord, askMeaning, noFreeHere, claudeIfReady } from '../word_contest.js';
 import { lookUp, askedItem, noCardWords, watchMeaningShown, MEANING_TOPIC, MEANING_PRESS_TOPIC, MEANING_CSS } from '../word_meaning.js';
 import { cardHtml as meaningHtml, cardWords as meaningWords } from './didyouknow.js';
 import { barSvg } from './charts.js';
@@ -56,7 +56,7 @@ import { createPointsLedger } from '../points.js';
 import { createFactPoints } from '../fact_points.js';
 import { passScores, friendLines, FRIEND_SCORES_CHANGED } from '../score_pass.js';
 import { createTurnClient } from '../turn_client.js';
-import { friendGame, friendRound, layFor, agreedOut, doubtOf, layOf, gameWords } from '../word_hands_friend.js';
+import { friendGame, friendRound, layFor, layOf, gameWords } from '../word_hands_friend.js';
 import { mountChat, ownChatField, OWN_CHAT_KEY, watchChatShown } from '../chat.js';
 
 export const GAME = 'word_hands';
@@ -223,7 +223,7 @@ registerModule(
       if (addWords([...m.values()].map((e) => ({ word: e.word, tier: tierOfLevel(e.level) })))) vocabs = new Map();
     });
     function vocab(tier, longest, wide = false) {
-      const o = { tier, longest, wide, two: cfg.two !== false, wordLevel: wordLevel.get(), skip: outNow() };
+      const o = { tier, longest, wide, two: cfg.two !== false, wordLevel: wordLevel.get() };
       const k = JSON.stringify(o);
       if (!vocabs.has(k)) vocabs.set(k, R.vocabulary(o));
       return vocabs.get(k);
@@ -234,10 +234,7 @@ registerModule(
     const ptsNow = () => (friendly() && gameNow()?.points) || R.parsePoints(cfg.letterPoints);
     const env = () => ({ rand, pts: ptsNow(), soloCalls: cfg.soloCalls, countForMe: cfg.countForMe,
       everyday: vocab(1, 8), common: vocab(2, 8), vocabFor: (l) => { const v = R.LEVELS[l] || R.LEVELS.easy; return vocab(v.tier, v.longest, v.wide); } });
-    /** The words taken out of the games being played now: this person's own, or the ones these two agree on (word_contest.js). */
-    const outNow = () => (friendly() ? agreedOut(gameNow()) : outWords(stats));
-    const listed = (w) => R.isWord(w, { two: cfg.two !== false, wordLevel: wordLevel.get() });
-    const isWord = (w) => !outNow().includes(w) && listed(w);
+    const isWord = (w) => R.isWord(w, { two: cfg.two !== false, wordLevel: wordLevel.get() });
 
     function say(text) {
       if (!cfg.sayAloud || !text || !ctx.output?.say) return;
@@ -261,7 +258,6 @@ registerModule(
       const items = canAskMeaning() ? [{ key: 'asknow', label: 'Ask Nimrod what it means' }] : [];
       if (claude && meaning?.state === 'none' && (!canAskMeaning() || meaning.unanswered)) items.push({ key: 'askclaude', label: 'Ask Claude what it means (uses AI credit)' });
       if (reading) wordsShown().forEach((w) => items.push({ key: `m:${w}`, label: up(w) }));
-      if (meaning) items.push(...outItem(meaning.word));
       items.push({ key: 'read', label: 'Back to the game' });
       return items;
     }
@@ -296,7 +292,6 @@ registerModule(
         if (g.spelling.length > 1) add('word', `Submit ${up(R.wordOf(p, g.spelling))}`);
         if ([g.spelling, ...(p.groups || [])].filter((ids) => ids.length > 1).length > 1) add('all', 'Submit all');
         if (contest?.state === 'offer') add('contest', contestAI(ctx, cfg.contestWho) ? `Ask Nimrod about ${up(contest.word)}` : `Count ${up(contest.word)} anyway`);
-        if (contest?.state === 'agreed') add(`drop:${contest.word}`, `Count ${up(contest.word)} again`);
         if (contest?.state === 'told') add('contest', `Count ${up(contest.word)} anyway`);
         if (contest && claude && canAskClaude()) add('claude', `Ask Claude about ${up(contest.word)} (uses AI credit)`);
         const put = new Set([...g.spelling, ...(p.groups || []).flat()]);
@@ -331,8 +326,6 @@ registerModule(
         add('go', g.round + 1 < g.sizes.length ? 'Next round' : 'See your stats');
       }
       if (wordsShown().length) add('read', 'What words mean');
-      if (meaning && meaningWatch?.shown()) items.push(...outItem(meaning.word));      // its box is in another panel
-      if (friendly()) (gameNow()?.doubts || []).filter((d) => d.by === 'them' && d.word !== meaning?.word).forEach((d) => items.push(...outItem(d.word)));
       if (g.phase === 'counted' || g.phase === 'over') {
         if (cfg.dyk !== false) add('fact', 'Did you know?');
         if (g.phase === 'over') add('stats', 'Your stats');      // between rounds: how that round went, and no more (Mike, 2026-12-24)
@@ -417,10 +410,8 @@ registerModule(
     // ---- a word the list turned down (word_contest.js) ------------------------------------------------------------
     /** It counts from now on, here: kept with the panel, and set down if it is still spelled out. */
     function keepWord(word, means) {
-      const wasOut = !friendly() && outWords(stats).includes(word);
-      if (wasOut) stats = withOut(stats, word, false);
-      if (!listed(word)) R.addPlayable([word]);
-      if (!wasOut) stats = { ...stats, kept: [...(stats.kept || []).filter((k) => k.w !== word), { w: word, ...(means ? { means } : {}) }] };
+      R.addPlayable([word]);
+      stats = { ...stats, kept: [...(stats.kept || []).filter((k) => k.w !== word), { w: word, ...(means ? { means } : {}) }] };
       contest = null;
       note = '';
       if (!g || !spelledNow(word)) return;
@@ -429,49 +420,6 @@ registerModule(
         const [ids] = R.me(g).groups.splice(at, 1);
         const was = g.spelling; g.spelling = ids; R.setDown(g, isWord); g.spelling = was;
       } else R.setDown(g, isWord);
-    }
-    /** What to offer about a word that was turned down. A word this screen holds back is not one to argue about. */
-    function turnedDown(word) {
-      if (heldBack(word, wordLevel.get()) || (word.length === 2 && cfg.two === false)) { contest = null; return; }
-      if (outNow().includes(word)) {
-        contest = { word, state: friendly() ? 'agreed' : 'told' };
-        note = friendly() ? `You and ${g.players[1].name} agreed that ${up(word)} does not count.` : `You took ${up(word)} out of your games.`;
-        return;
-      }
-      contest = { word, state: 'offer' };
-      offered();
-    }
-    // ---- a word that should not count (word_contest.js) ------------------------------------------------------------
-    /** The button for saying so about `word`, in a list; none for a word that does not count anyway, or once a game with somebody ended. */
-    function outItem(word) {
-      if (!word || !isWord(word) || (friendly() && gameNow()?.ended)) return [];
-      const by = friendly() ? doubtOf(gameNow(), word) : '';
-      const label = { me: `Let ${up(word)} count after all`, them: `${g?.players?.[1]?.name}: ${up(word)} should not count. Agree` }[by];
-      return [{ key: `drop:${word}`, label: label || `${up(word)} should not count` }];
-    }
-    /** A word laid that does not count any more is a pile again: its cards stay together, and are no longer safe in a word. */
-    function unlay() {
-      if (!g || !['take', 'play', 'wait'].includes(g.phase)) return;
-      const p = R.me(g), gone = (ids) => outNow().includes(R.wordOf(p, ids));
-      p.groups = [...(p.groups || []), ...p.words.filter(gone)];
-      p.words = p.words.filter((ids) => !gone(ids));
-    }
-    function dropWord(word) {
-      stopReading();
-      contest = null;
-      if (friendly()) {
-        send(() => turns.move(gameNow(), { do: 'doubt', word }), (v) => {
-          const name = v.with?.name || 'They', by = doubtOf(v, word);
-          if (by === 'both') return `You both say ${up(word)} should not count. It is out of your games with ${name}.`;
-          return by === 'me' ? `${name} will be asked. ${up(word)} counts until you both agree.` : `${up(word)} counts.`;
-        });
-        return;
-      }
-      stats = withOut(stats, word, true);
-      unlay();
-      note = `${up(word)} is out of your games. Points already counted stay. To have it back, spell it again.`;
-      if (lit >= 0) lit = 0;
-      save(); render(); say(note);
     }
     /** A word was just turned down: say why nobody free can be asked here, and find out whether Claude can. */
     function offered() { if (!contestAI(ctx, cfg.contestWho)) { note += whyNoAsk(); findClaude(); } }
@@ -557,7 +505,6 @@ registerModule(
       if (was && R.me(was).hand.length && was.phase !== 'over') f.lay = layOf(was);
       while (f.seen < v.rounds.length && !v.rounds[f.seen]) f.seen += 1;       // counted long ago: the site keeps only the last round's words
       g = f.seen < v.rounds.length ? friendRound(v, f.seen) : friendGame(v, f.lay);
-      unlay();
       if (g.phase === 'over') f.end = true;
       const same = was && was.phase === g.phase && was.round === g.round;
       if (!same) { hub = null; closeFact(); }      // the table moved on: it is not left behind the stats or a fact
@@ -703,7 +650,6 @@ registerModule(
       }
       if (key === 'asknow') { askWhatItMeans(); return; }
       if (key === 'askclaude') { askWhatItMeans(claude, 'Claude'); return; }
-      if (key.startsWith('drop:')) { dropWord(key.slice(5)); return; }
       if (key.startsWith('m:')) { readAbout(key.slice(2)); return; }
       if (key === 'read') {
         const was = reading || !!meaning;
@@ -748,14 +694,15 @@ registerModule(
         if (R.setDown(g, isWord)) { said = w; contest = null; }
         else {
           said = note = `${w} is not on this game’s list.`;
-          turnedDown(w.toLowerCase());
-          said = note;
+          // A word this screen holds back is not one to argue about.
+          contest = heldBack(w.toLowerCase(), wordLevel.get()) || (w.length === 2 && cfg.two === false) ? null : { word: w.toLowerCase(), state: 'offer' };
+          if (contest) offered();
         }
       } else if (key === 'all') {
         const r = R.setDownAll(g, isWord);
         said = note = [r.down.length ? `${r.down.map(up).join(' and ')} submitted.` : '',
           r.not.length ? `${r.not.map(up).join(' and ')} ${r.not.length > 1 ? 'are' : 'is'} not on this game’s list.` : ''].filter(Boolean).join(' ');
-        if (r.not.length === 1) turnedDown(r.not[0]);
+        if (r.not.length === 1 && !heldBack(r.not[0], wordLevel.get()) && !(r.not[0].length === 2 && cfg.two === false)) { contest = { word: r.not[0], state: 'offer' }; offered(); }
       } else if (key === 'claude') {
         askNimrod(contest.word, claude, 'Claude');
         said = note = `Asking Claude about ${up(contest.word)}. You can go on playing.`;
@@ -777,7 +724,7 @@ registerModule(
       } else if (key === 'hint') said = note = hint();
       else if (key === 'go') { if (!R.nextRound(g, rand)) { endOfGame(); openHub({ span: 'game' }); said = endWords(); } }
       else if (key === 'new') { throwing = false; g = null; }
-      if (contest && ['offer', 'agreed'].includes(contest.state) && !spelledNow(contest.word)) contest = null;
+      if (contest?.state === 'offer' && !spelledNow(contest.word)) contest = null;
       keepRound();
       if (lit >= 0) lit = 0;
       save();

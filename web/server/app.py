@@ -3345,7 +3345,6 @@ class TurnMove(BaseModel):
     source: str = ""
     card: int = -1
     lay: list = []
-    word: str = ""
 
 
 _TURN_RAND = random.SystemRandom()      # a hand nobody can work out from the one before
@@ -3475,10 +3474,6 @@ def start_turn_game(person_id: str, body: TurnStart, background: BackgroundTasks
         g = turn_games.new_game(points=body.points, last_hand=body.last_hand, rand=_TURN_RAND)
     except turn_games.Refused as e:
         raise HTTPException(status_code=e.status, detail=e.detail)
-    # What these two agreed does not count, from the last game of theirs that is still here (turn_games.doubt).
-    before = [r for r in store.turn_games_of(person_id) if r["game"] == body.game and other in (r["a_person"], r["b_person"])]
-    if before:
-        g["doubts"] = turn_games.agreed_out(max(before, key=lambda r: r["updated_at"])["data"])
     made, row = store.turn_game_start(body.game, (user, person_id), (p["account"], other), g)
     if made:
         _turn_told(background, user, person_id, row, 0, p["account"], p["link"], letter=False)
@@ -3487,7 +3482,7 @@ def start_turn_game(person_id: str, body: TurnStart, background: BackgroundTasks
 
 @app.post("/api/people/{person_id}/turn-games/{gid}/move")
 def move_turn_game(person_id: str, gid: str, body: TurnMove, background: BackgroundTasks, user: str = Depends(current_user)):
-    """One move: take a card, or throw one (which ends the turn). Or say that a word should not count, which is nobody's turn."""
+    """One move: take a card, or throw one (which ends the turn)."""
     _own_side(user, person_id)
     row, side, account, link = _turn_mine(user, person_id, gid)
     left = _moved_on(user, person_id, row["b_person"] if side == 0 else row["a_person"])
@@ -3501,8 +3496,6 @@ def move_turn_game(person_id: str, gid: str, body: TurnMove, background: Backgro
             turn_games.take(g, side, body.source, _TURN_RAND)
         elif body.do == "throw":
             turn_games.throw(g, side, body.card, body.lay, _TURN_RAND)
-        elif body.do == "doubt":
-            turn_games.doubt(g, side, body.word)
         else:
             raise turn_games.Refused("Take a card, or throw one.")
     except turn_games.Refused as e:
