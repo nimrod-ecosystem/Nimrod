@@ -8,19 +8,23 @@
 //
 // THE TOWNS GO EAST, round and round, so the hour moves on as you travel. It opens on a town where it is about breakfast time.
 //
+// A FACT ABOUT EACH TOWN (hello_facts.js, 2026-12-26). Mike: "a little fact about whatever, facts or trivia about the places". It says where it
+// is from, in words and not as a link: a link on a screen with one switch is a way out of the panel with no way back.
+//
 // LEFT ALONE it stays true (the minute, the light) and moves on by itself now and then. It says nothing aloud unless asked: a
 // panel that talks on a timer talks to an empty room. Nothing here waits on anybody.
 
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { PLACES, knownPlaces, lookAt, whenWords, sayWords, placesFor, after, viewSvg, JUMPS } from '../hello_places.js';
+import { FACTS } from '../hello_facts.js';
 import { esc } from '../quiz_flow.js';
 
 export const TYPE = 'hello_window';
 export const TITLE = 'Hello from somewhere';
 // Two minutes before moving on: long enough to read it and say it aloud, short enough that somebody glancing up later finds
 // somewhere new. AGAINST: somebody who wants one town left up; "No, stays where it is", or keeping one town.
-export const DEFAULTS = Object.freeze({ stayMs: 120000, sayMoves: false, towns: 'all', ownWriting: true, clockHours: 'device' });
+export const DEFAULTS = Object.freeze({ stayMs: 120000, sayMoves: false, towns: 'all', ownWriting: true, showFact: true, clockHours: 'device' });
 const MINUTE = 60000;
 
 export const SETTINGS = [
@@ -33,6 +37,8 @@ export const SETTINGS = [
   { key: 'sayMoves', label: 'Says each town aloud when you go there', default: DEFAULTS.sayMoves, level: 'standard', onLabel: 'Yes', offLabel: 'No, only when I press Say hello',
     note: 'Only when you press a button, not when it moves by itself.' },
   { key: 'ownWriting', label: 'Shows hello in the language’s own writing too', default: DEFAULTS.ownWriting, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
+  { key: 'showFact', label: 'Shows something to know about each town', default: DEFAULTS.showFact, level: 'standard', onLabel: 'Yes', offLabel: 'No',
+    note: 'Each one was checked against the source named under it.' },
   { key: 'clockHours', label: 'How the time is written', kind: 'choice', default: DEFAULTS.clockHours, level: 'standard',
     options: [{ value: 'device', label: 'As this device does' }, { value: '12', label: '12 hours' }, { value: '24', label: '24 hours' }] },
 ];
@@ -54,6 +60,9 @@ const CSS = `
 .hw-when,.hw-sun{margin:0;font-size:clamp(14px,2.4cqi,19px);color:var(--text-muted,var(--text))}
 .hw-hello{margin:6px 0 0;font-size:clamp(20px,5cqi,38px);font-weight:700;color:var(--text-strong,var(--text));overflow-wrap:anywhere}
 .hw-hello small{font-size:.6em;font-weight:400;color:var(--text)}
+.hw-fact{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--border);font-size:clamp(15px,2.7cqi,22px);line-height:1.35}
+.hw-fact small{display:block;font-size:.75em;color:var(--text-muted,var(--text))}
+.hw-fact[hidden]{display:none}
 .hw-acts{display:flex;flex-wrap:wrap;gap:8px}
 .hw-acts button{flex:1 1 7.5em;min-height:48px;padding:6px 10px;border-radius:10px;border:2px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
 .hw-acts button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 -4px 0 var(--accent)}
@@ -102,6 +111,12 @@ registerModule(
     }
     const say = () => { try { ctx.output?.say?.(sayWords(view()), { source: TYPE }); } catch (err) { console.error(`${TYPE}: say`, err); } };
 
+    const factHere = () => (cfg.showFact && FACTS[place().id]) || null;
+    function sayFact() {
+      const f = factHere();
+      if (f) { try { ctx.output?.say?.(`${place().town}. ${f.fact}`, { source: TYPE }); } catch (err) { console.error(`${TYPE}: say`, err); } }
+    }
+
     /** Go to a town. `asked`: a person pressed something, so it may be said aloud. */
     function go(p, asked) {
       if (!p || dead) return;
@@ -125,6 +140,7 @@ registerModule(
       east: () => go(after(pool(), at), true),
       west: () => go(after(pool(), at, -1), true),
       hello: () => { movedAt = now().getTime(); say(); plan(); },      // the town stays while somebody listens to it
+      fact: () => { movedAt = now().getTime(); sayFact(); plan(); },
       keep,
       ...Object.fromEntries(Object.keys(JUMPS).map((k) => [k, () => jump(k)])),
     };
@@ -161,6 +177,9 @@ registerModule(
       const means = v.greeting === v.means ? '' : ` ${v.means}, in ${v.lang}`;
       const html = `${esc(v.greeting)}<small>${own ? `<bdi>${esc(own)}</bdi>` : ''}${esc(means)}</small>`;
       if (el.hello.dataset.was !== html) { el.hello.innerHTML = html; el.hello.dataset.was = html; }
+      const f = factHere(), factHtml = f ? `${esc(f.fact)}<small>From: ${esc(f.from)}</small>` : '';
+      if (el.fact.dataset.was !== factHtml) { el.fact.innerHTML = factHtml; el.fact.dataset.was = factHtml; }
+      el.fact.hidden = !f; el.readFact.hidden = !f;
       const isKept = kept.includes(p.id);
       el.keep.setAttribute('aria-pressed', String(isKept));
       put(el.keep, isKept ? 'Kept' : 'Keep this town');
@@ -176,10 +195,11 @@ registerModule(
       init() {
         const btn = (act, label) => `<button type="button" data-act="${act}">${esc(label)}</button>`;
         mount.innerHTML = `<style>${CSS}</style><div class="hw"><div class="hw-top"><div class="hw-pane"></div>
-          <div class="hw-words"><div class="hw-time"></div><h3 class="hw-town"></h3><p class="hw-when"></p><p class="hw-sun"></p><p class="hw-hello"></p></div></div>
-          <div class="hw-acts" role="group" aria-label="Where to look">${btn('east', 'Next town')}${btn('hello', 'Say hello')}${Object.entries(JUMPS).map(([k, j]) => btn(k, j.label)).join('')}${btn('keep', 'Keep this town')}</div></div>`;
+          <div class="hw-words"><div class="hw-time"></div><h3 class="hw-town"></h3><p class="hw-when"></p><p class="hw-sun"></p><p class="hw-hello"></p><p class="hw-fact" hidden></p></div></div>
+          <div class="hw-acts" role="group" aria-label="Where to look">${btn('east', 'Next town')}${btn('hello', 'Say hello')}${btn('fact', 'Read the fact')}${Object.entries(JUMPS).map(([k, j]) => btn(k, j.label)).join('')}${btn('keep', 'Keep this town')}</div></div>`;
         root = mount.querySelector('.hw');
-        for (const k of ['pane', 'time', 'town', 'when', 'sun', 'hello']) el[k] = root.querySelector(`.hw-${k}`);
+        for (const k of ['pane', 'time', 'town', 'when', 'sun', 'hello', 'fact']) el[k] = root.querySelector(`.hw-${k}`);
+        el.readFact = root.querySelector('[data-act="fact"]');
         el.keep = root.querySelector('[data-act="keep"]');
         el.day = root.querySelector('[data-act="day"]');
         root.addEventListener('click', onClick);

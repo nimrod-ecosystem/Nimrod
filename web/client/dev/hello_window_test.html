@@ -24,6 +24,7 @@
 <div id="summary">running…</div>
 <script type="module">
 import { PLACES, knownPlaces, lookAt, whenWords, sayWords, placesFor, after, viewSvg, greetingAt, partWords, JUMPS } from '../hello_places.js';
+import { FACTS } from '../hello_facts.js';
 import { TYPE, SETTINGS, DEFAULTS, VERBS, VOICE, canDraw } from '../modules/hello_window.js';
 import { getManifest, mountModule } from '../module.js';
 import { createBus } from '../bus.js';
@@ -86,6 +87,10 @@ try {
   check('*** each town’s place on the map agrees with its clock ***', apart.every(([, d]) => d < 4), J(apart.filter(([, d]) => d >= 4)));
   check('its own writing lines up with each greeting it has', PLACES.every((p) => !p.own.length
     || (!!p.own[0] && !!p.own[1] === !!p.morning && !!p.own[2] === !!p.evening)), J(PLACES.filter((p) => p.own.length && (!!p.own[1] !== !!p.morning || !!p.own[2] !== !!p.evening)).map((p) => p.id)));
+
+  check('*** every town has something to know about it, and says where it is from ***', PLACES.every((p) => { const f = FACTS[p.id]; return f && f.fact.length > 15 && f.fact.length <= 220 && f.from && /^https:/.test(f.url); }),
+    PLACES.filter((p) => !FACTS[p.id]).map((p) => p.id).join());
+  check('...and no fact is for a town that is not here', Object.keys(FACTS).every((id) => by(id)));
 
   section('what it is like there now');
   const eve = new Date('2026-12-24T21:35:00Z');       // 4:35 in the afternoon, New York
@@ -155,6 +160,13 @@ try {
   check('nothing was said aloud', a.said.length === 0);
   a.press(`${TYPE}/hello`);
   check('"Say hello" says it, once, through the shared speech', a.said.length === 1 && a.said[0][0].includes(by(a.p().at).town) && a.said[0][1].source === TYPE, J(a.said));
+
+  check('the fact shows, with where it is from', a.q('.hw-fact').textContent.includes(FACTS[a.p().at].fact) && a.q('.hw-fact').textContent.includes(FACTS[a.p().at].from));
+  a.btn('fact').click();
+  check('...and is read aloud when asked', a.said.length === 2 && a.said[1][0].endsWith(FACTS[a.p().at].fact)); a.said.length = 1;
+  a.state.set({ showFact: false });
+  check('...and can be turned off, its button too', a.q('.hw-fact').hidden && a.btn('fact').hidden);
+  a.state.set({ showFact: true });
 
   section('touch, keyboard and arrows');
   was = a.p().at; a.btn('east').click();
