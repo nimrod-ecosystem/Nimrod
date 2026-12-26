@@ -71,11 +71,19 @@ export function parseSpotifyUri(input) {
 // them for anybody. Only the ids are kept. A song id is 22 letters and numbers, read by its length on purpose: a
 // one-line box drops the line breaks, so one link can run straight into the next.
 const SONG_LINK = /(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/|spotify:track:)([A-Za-z0-9]{22})/g;
-// The most kept in one favourite: as many as are read of a playlist (music_spotify.js MAX_TRACKS). About 50 KB of ids,
-// far under the server's 2 MiB for one saved list; a bound so a paste cannot grow without end.
-export const MAX_SONGS = 2000;
-export function parseSpotifySongs(input) {
-  return [...new Set([...String(input || '').matchAll(SONG_LINK)].map((m) => m[1]))].slice(0, MAX_SONGS);
+// The most kept in one favourite, and the one real reason for a number: a person's whole favourites list is saved as one
+// piece, which the server takes up to 2 MiB of (storage_line.py STATE_MAX_BYTES). This many ids is a quarter of that, and
+// about twice what Spotify lets one playlist hold. A longer paste is cut, and said (`addedWords`).
+export const MAX_SONGS = 20000;
+const songIds = (input) => [...new Set([...String(input || '').matchAll(SONG_LINK)].map((m) => m[1]))];
+export const parseSpotifySongs = (input) => songIds(input).slice(0, MAX_SONGS);
+/** What is said after a favourite is added: for pasted songs, how many, and how many were left out. */
+export function addedWords(name, source, pasted = '') {
+  if (!source?.songs) return `Added “${name}”.`;
+  const n = (v) => v.toLocaleString('en-US');
+  const cut = songIds(pasted).length - source.songs.length;
+  return `Added “${name}” with ${n(source.songs.length)} songs. ${cut > 0 ? `${n(cut)} more were left out: one favorite holds ${n(MAX_SONGS)}. Add those as a second one.`
+    : 'If the playlist has more, scroll to its end in Spotify, copy it again and add it again.'}`;
 }
 /** A Spotify source's pasted songs as URIs, or null when it is an ordinary link. */
 export const songUris = (src) => (src?.kind === 'spotify' && src.songs?.length > 1

@@ -209,10 +209,21 @@ check('*** a play keeps whose screen it played on (the person id), when the scre
       const songs = createPlays({ now: () => (t += 1000) });
       for (let i = 0; i < 1100; i++) await songs.log({ source: i % 11 ? 'spotify' : 'photos', id: `s${i}`, panel: 'mu-1' });
       check('*** (row 2.805) a list of 1,000 songs is remembered whole, so none comes back early ***',
-        songs.plays({ panel: 'mu-1', source: 'spotify' }).length === 1000);
+        Object.keys(songs.stats({ panel: 'mu-1', source: 'spotify' })).length === 1000);
       for (let i = 0; i < 520; i++) await songs.log({ source: 'photos', id: `q${i}`, panel: 'mu-1' });
       check('...while photos keep their 500, and do not push the songs out', songs.plays({ panel: 'mu-1', source: 'photos' }).length === 500
-        && songs.plays({ panel: 'mu-1', source: 'spotify' }).length === 1000);
+        && Object.keys(songs.stats({ panel: 'mu-1', source: 'spotify' })).length === 1000);
+      const big = createPlays({ now: () => (t += 1000), store: memoryPlayStore(), keep: 5 });
+      const t0 = t;
+      for (let i = 0; i < 24; i++) await big.log({ source: 'spotify', id: `b${i % 12}`, panel: 'mu-2' });
+      const st = big.stats({ panel: 'mu-2', source: 'spotify' });
+      check('*** a list far longer than the plays kept: every song still has its true count and its last time ***',
+        Object.keys(st).length === 12 && Object.values(st).every((x) => x.n === 2) && st.b0.last === t0 + 13000 && st.b11.last === t0 + 24000, J(st));
+      check('...and the record holds the newest rows plus the counts, so it does not grow with every play',
+        (await big.store.get('mu-2')).rows.length === 5 && Object.keys((await big.store.get('mu-2')).counts.spotify).length === 12);
+      const again = createPlays({ store: big.store, keep: 5 });
+      await again.load('mu-2');
+      check('...and the counts are there after a reload', J(again.stats({ panel: 'mu-2', source: 'spotify' })) === J(st));
     }
 
     section('*** the one-time move: a panel\'s old server rows come down once, then the server is not read for plays ***');

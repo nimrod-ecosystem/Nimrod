@@ -78,7 +78,7 @@ import { followPerson, personSources, personOf } from '../person_known.js';
 import { backupChoice, backupPanelField, backupPanelChoices, listedSources, degradedLine, BACKUP_KEY, BACKUP_NONE } from '../media_sources.js';
 import { subfoldersField, SUBFOLDERS_KEY } from '../media_sources.js';   // every folder inside (row 2.78)
 import {
-  watchFavourites, normalizeFavourites, parseSource, normalizeSource, describeSource, newFavouriteId,
+  watchFavourites, normalizeFavourites, parseSource, normalizeSource, describeSource, addedWords, newFavouriteId,
   musicSpeechRoutes, DEFAULT_STARTERS, MAX_NAME,
 } from '../music_favourites.js';
 import { createLocalMusic, FOLDER_ORDERS } from '../music_local.js';
@@ -542,9 +542,9 @@ registerModule(
       if (embed || !spStageEl || dead) return embed;
       embed = (ctx.spotifyEmbedFactory || createEmbedPlayer)({
         host: () => spStageEl, audio, audioId: `music:${instanceId}:spotify`, picker,
-        tracksFor: (u) => {
+        tracksFor: (u, how) => {
           const sp = cfg.spotifyOn ? spotifyFor() : null;
-          return sp?.connected?.() ? sp.tracks(u) : null;
+          return sp?.connected?.() ? sp.tracks(u, how) : null;
         },
         shuffle: () => cfg.spotifyShuffle !== false,
         // Only with the app connected can anything see where else the account plays; replacing our own song is no question.
@@ -983,13 +983,14 @@ registerModule(
         if (!source) { editMsg = 'Give the name of the music file.'; render(); return; }
       } else { editMsg = 'Paste a link, or pick a music folder.'; render(); return; }
       const before = favs.length;
+      const pasted = draft.link;
       const next = normalizeFavourites([...favs, { id: newFavouriteId(), name, source }]);
       if (next.length === before) { editMsg = `There is already a favorite called “${name}”.`; render(); return; }
       draft = { name: '', link: '', sourceId: draft.sourceId, kind: draft.kind, path: '' };
       editMsg = source.kind === 'spotify' && !cfg.spotifyOn
         ? `Added “${name}”. It plays here in Spotify’s own player. Your own Spotify app (below) adds other speakers.`
         : `Added “${name}”.`;
-      if (source.songs) editMsg = `Added “${name}” with ${source.songs.length} songs. If the playlist has more, scroll to its end in Spotify, copy it again and add it again.`;
+      if (source.songs) editMsg = addedWords(name, source, pasted);
       saveList(next);
     }
 

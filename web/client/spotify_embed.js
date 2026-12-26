@@ -358,11 +358,11 @@ export function createEmbedPlayer({
       if ((given || (typeof tracksFor === 'function' && (type === 'playlist' || type === 'album'))) && (picker || !read(shuffle, true))) {
         const inOrder = !picker || !read(shuffle, true);
         let t = null;
-        try { t = given || await tracksFor(u); } catch { t = null; }
+        try { t = given || await tracksFor(u, { inOrder }); } catch { t = null; }
         if (g !== gen || dead) return { ok: false, reason: 'superseded' };
         if (t && t.ok && t.tracks?.length) {
           const pick = inOrder ? t.tracks[0].id : picker.next(t.tracks);
-          if (pick) { first = pick; ours = true; chosen = { ours: true, inOrder, pool: t.tracks, current: pick, endedFor: null }; }
+          if (pick) { first = pick; ours = true; chosen = { ours: true, source: t, inOrder, pool: t.tracks, current: pick, endedFor: null }; }
         }
         if (!chosen) st.note = EMBED_WORDS['own-order'];
       } else if (type === 'playlist' || type === 'album' || type === 'artist' || type === 'show') {
@@ -373,6 +373,7 @@ export function createEmbedPlayer({
       if (!e.ok) return e;
       run = chosen || { ours: false, pool: [], current: first, endedFor: null };
       run.type = type;
+      run.source?.whole?.then(() => { if (run?.source?.short && g === gen && !dead) tell(); });   // drawn again, with the words
       st.uri = null;           // the first report of the song counts it
       st.ours = ours;
       try { const h = read(host, null); if (h) h.hidden = false; ctl.loadUri(first); ctl.play(); }
@@ -427,6 +428,6 @@ export function createEmbedPlayer({
       registered = false;
     },
   };
-  function state() { return { ...st, steering: !!run, timer: waitTimer != null, current: run?.current || null }; }
+  function state() { return { ...st, note: st.note || run?.source?.short || '', steering: !!run, timer: waitTimer != null, current: run?.current || null }; }
   return api;
 }
