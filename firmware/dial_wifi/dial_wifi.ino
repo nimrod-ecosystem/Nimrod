@@ -48,15 +48,16 @@
 //   JOY_GAP_MS 120  the least time between two joystick moves handed over: about 8 a second, inside the site's 20 a
 //                   second for one person's screens (drive.py PressRate) with room left for the knob and the keys. A
 //                   move not yet sent is replaced by the newer one (sender.h), so a slow answer is never a queue.
-//   WIFI_SLEEP false (2026-12-27) the radio's power saving, off: with it on (the board package's default on the S3) the
-//                   radio sleeps between the router's beacons, and each answer can wait a beacon or more. The Dial is on
-//                   USB power; on its battery, power saving would make it last longer, and costs only the lag.
 //   JOY_AGAIN_MS 400  a held push is sent again this often, because the screen stops the cursor when it hears nothing
 //                   for a second (cursor_drive.js GLIDE_STALE_MS): a lost request, or the Wi-Fi gone, must not leave
 //                   the cursor sailing on by itself.
 //   JOY_LEVELS 4    speeds each way: few enough that a small wobble does not send, enough for a slow aim and a fast sweep.
+//   WIFI_SLEEP false (2026-12-27) the radio's power saving, off: with it on (the board package's default on the S3) the
+//                   radio sleeps between the router's beacons, and each answer can wait a beacon or more. The Dial is on
+//                   USB power; on its battery, power saving would make it last longer, and costs only the lag.
 
 #include <M5Dial.h>
+#include <WiFi.h>        // WiFi.setSleep (2026-12-27)
 #include <NimrodDevice.h>
 #include <NimrodUnits.h>
 #include "sign_view.h"   // the Puzzle sign on Port B (firmware/nimrod_sign)

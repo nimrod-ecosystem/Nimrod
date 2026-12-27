@@ -93,8 +93,10 @@ struct Timing {
   uint32_t reused;      // of them, sent on a connection kept open from before (no handshake)
   uint32_t totalMs;     // their time, all together: totalMs / requests is the average
   uint32_t longestMs;   // the longest one
+  uint32_t closedForMemory;   // callAside's only: closed after a question because memory was short (ASIDE_FLOOR)
 };
 bool takeTiming(Timing &t);
+bool takeAsideTiming(Timing &t);   // the same for callAside's connection (the Dial's sign)
 bool hasKey();                        // the site gave it a key (pairing's first half), whoever's screens it presses for
 // The face: a title and up to three lines, centred.
 void face(const String &title, const String &l1 = "", const String &l2 = "", const String &l3 = "");
