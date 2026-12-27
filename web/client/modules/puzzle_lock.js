@@ -99,7 +99,7 @@ export function drawing(id, state) {
   }
   if (id === 'bells') {
     return `<div class="pl-bells" role="group" aria-label="Bells">${KEPT.bells.colors.map(([c, hex], i) => `<button type="button" class="pl-bell" style="--bell:${hex};--size:${100 - i * 8}%" data-act="turn:${c}" aria-pressed="${state.includes(i)}" aria-label="The ${c} bell">`
-      + `<svg viewBox="0 0 60 62" aria-hidden="true"><path d="M30 3Q46 5 47 26Q48 42 57 50H3Q12 42 13 26Q14 5 30 3Z" fill="#d9a62e" stroke="#7d5a14" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 36Q30 42 48 36" fill="none" stroke="${hex}" stroke-width="7"/><circle cx="30" cy="55" r="5" fill="#7d5a14"/></svg>`
+      + `<svg viewBox="0 0 60 62" aria-hidden="true"><path d="M30 3Q46 5 47 26Q48 42 57 50H3Q12 42 13 26Q14 5 30 3Z" fill="#d9a62e" stroke="#7d5a14" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 36Q30 42 48 36" fill="none" stroke="#3a2a0c" stroke-width="10"/><path d="M12 36Q30 42 48 36" fill="none" stroke="${hex}" stroke-width="7"/><circle cx="30" cy="55" r="5" fill="#7d5a14"/></svg>`
       + `<span aria-hidden="true">${c}</span></button>`).join('')}</div>`;
   }
   const [h, m] = state, hand = (deg, len, w) => `<path d="M0 6V-${len}" transform="rotate(${deg})" stroke="#241a14" stroke-width="${w}" stroke-linecap="round"/>`;

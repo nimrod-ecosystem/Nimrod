@@ -157,7 +157,7 @@ try {
     const rects = all().map((b) => b.getBoundingClientRect()), wide = all().map((b) => b.querySelector('svg').getBoundingClientRect().width);
     check('on a phone every bell is big enough for a finger, and inside', rects.length === 5 && rects.every((r) => r.width >= 44 && r.height >= 44 && r.left >= panel.left - 0.5 && r.right <= panel.right + 0.5), J(rects.map((r) => Math.round(r.width))));
     check('*** each says its color, and is a size of its own ***', new Set(all().map((b) => b.textContent)).size === 5 && wide.every((w, i) => !i || w < wide[i - 1]), J(wide.map(Math.round)));
-    const top = () => bell('white').querySelector('svg').getBoundingClientRect().top, before = top();
+    const top = () => bell('white').querySelector('svg').getBoundingClientRect().top - host.querySelector('.pl-bells').getBoundingClientRect().top, before = top();
     bell('white').click();
     check('*** a bell that is rung hangs lower, and its color is said ***', bell('white').getAttribute('aria-pressed') === 'true' && top() > before + 2 && /^White\. The bell rings/.test(say()), say());
     bell('green').click(); check('a wrong one: the ribbons go back up', /^Green\. The ribbons all go back up/.test(say()) && !host.querySelector('.pl-bell[aria-pressed="true"]'), say());
