@@ -37,6 +37,7 @@ function check(name, cond, detail = '') {
   d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
 }
 const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const part = async (t, f) => { section(t); try { await f(); } catch (err) { check(`"${t}" ran to its end`, false, String(err?.stack || err)); } };
 window.addEventListener('error', (e) => check('nothing uncaught', false, e.error?.stack || e.message));
 window.addEventListener('unhandledrejection', (e) => check('nothing uncaught', false, e.reason?.stack || String(e.reason)));
 const J = JSON.stringify;
@@ -59,7 +60,7 @@ try {
   section('the puzzles (kept_puzzles.js)');
   check('each has a piece for a room that holds it, and a line on the list of what is earned', Object.entries(KEPT).every(([id, k]) =>
     FURNITURE[k.piece]?.holds === TYPE && FURNITURE[k.piece].puzzle === id && UNLOCKABLES[`furniture:${k.piece}`] && EARNED_PIECES.includes(k.piece)));
-  const clockmaker = (await FULL_ROOMS.find((r) => r.id === 'clockmaker').load()).default;
+  const clockmaker = (await FULL_ROOMS.find((r) => r.id === 'clockmaker').load()).default.room;
   check('*** each is earned by a puzzle that is really in that escape room ***', Object.values(KEPT).every((k) => {
     const [room, p] = UNLOCKABLES[`furniture:${k.piece}`].earn.count.split('.'); return room === clockmaker.id && !!clockmaker.puzzles[p] && k.room === clockmaker.title; }), clockmaker.title);
   let g = createGo('books', [3, 0, 5, 1]);
@@ -80,12 +81,12 @@ try {
   section('what may be hidden');
   check('*** not a room, a dashboard, the settings, or another of itself ***', ['room', 'view', 'director', 'settings', 'library', TYPE].every((t) => !canHide(t)));
   check('the list has what this page has, by name', hideable().some((o) => o.value === 'calculator') && hideable().every((o) => o.label && canHide(o.value)) && !hideable((t) => t === 'calculator').some((o) => o.value === 'calculator'));
-  check('every setting is audited, and is on by its default', auditFields(getManifest(TYPE)).length === 0 && fieldsFor(getManifest(TYPE)).every((f) => f.default === DEFAULTS[f.key]), J(auditFields(getManifest(TYPE))));
+  const man = getManifest(TYPE), bad = auditFields(fieldsFor(man), { type: TYPE, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
+  check('every setting is audited, and is on by its default', bad.length === 0 && fieldsFor(getManifest(TYPE)).every((f) => f.default === DEFAULTS[f.key]), J(bad));
 
-  section('in a panel of its own, set up and used with one switch');
   const seen = { made: 0, gone: 0 };
   registerModule({ type: 'good_jar', title: 'Good things jar', core: 'new', settings: [] }, (ctx) => ({ init() { seen.made++; seen.ctx = ctx; ctx.mount.innerHTML = '<button data-in>Inside</button>'; ctx.mount.addEventListener('click', () => { seen.pressed = true; }); }, destroy() { seen.gone++; } }));
-  {
+  await part('in a panel of its own, set up and used with one switch', async () => {
     const host = box('phone'), bus = createBus(), { make, makeEvents, rows } = rowsStore();
     const mount = () => { const m = mountModule(TYPE, { mount: host, bus, state: make('pl'), makeState: make, makeEvents, personId: null, instanceId: 'pl' }); m.init(); return m; };
     let m = mount();
@@ -117,10 +118,9 @@ try {
     make('pl').set({ skip: false }); m = mount(); check('after a reload it is shut, and still set', p().view === 'shut' && !q('[data-act="open"]'));
     m.destroy();
     rows.pl.data = { ...rows.pl.data, what: 'room' }; m = mount(); check('a saved row that would hide a room is not used', p().view === 'pick'); m.destroy();
-  }
+  });
 
-  section('locked in the Nimrod Game until it is earned');
-  {
+  await part('locked in the Nimrod Game until it is earned', async () => {
     const host = box(), bus = createBus(), { make, makeEvents, rows } = rowsStore();
     make(PROFILE_SETTINGS_KEY).set({ [GAME_ON_KEY]: true });
     const m = mountModule(TYPE, { mount: host, bus, state: make('pl'), makeState: make, makeEvents, personId: null, instanceId: 'pl' }); m.init();
@@ -132,10 +132,9 @@ try {
       check('unlocked free, it can be used', await until(() => host.querySelector('[data-act="puzzle:books"]')) && !!rows[EARNED_KEY].data.earned['furniture:secretShelf']);
     } else check('(setup) the game could be turned on here', false, J(Object.keys(rows)));
     m.destroy();
-  }
+  });
 
-  section('in a room, as furniture');
-  {
+  await part('in a room, as furniture', async () => {
     check('*** its name in the room is only what it looks like ***', asThing({ id: 's', kind: 'furniture', part: 'secretShelf' }, TYPE, FURNITURE.secretShelf).label === 'Bookshelf' && asThing({ id: 'c', kind: 'furniture', part: 'secretClock' }, TYPE, FURNITURE.secretClock).label === 'Grandfather clock');
     check('a name somebody typed still wins', asThing({ id: 's', label: 'Books' }, TYPE, FURNITURE.secretShelf).label === 'Books');
     check('other pieces are not offered it; these are', THINGS[TYPE].offered === false && !holdsField('').options.some((o) => o.value === TYPE) && holdsField(TYPE).options.some((o) => o.value === TYPE));
@@ -167,10 +166,9 @@ try {
     scene.setRecipe({ ...recipe, items: [{ ...recipe.items[1], part: 'secretShelf' }] });
     check('a piece changed for another starts again as that one', await until(() => things.get('tall')?.rec) && of('tall').puzzle === 'books');
     inst.destroy();
-  }
+  });
 
-  section('solving it in the escape room');
-  {
+  await part('solving it in the escape room', async () => {
     check('one solve earns it, and only it', withPlayed({}, 'escape_room', { 'clockmaker.books': 1 }).earned.join() === 'furniture:secretShelf' && withPlayed({}, 'escape_room', { 'clockmaker.mirrors': 1 }).earned.length === 0);
     const host = box(), bus = createBus(), { make, makeEvents, rows } = rowsStore();
     // A place kept from before this was built, with the clock solved and the books one press short.
@@ -191,7 +189,7 @@ try {
     again.init(); await until(() => again.impl.__probe().three); await sleep(100);
     check('...also after a reload', rows[EARNED_KEY].data.counts.escape_room['clockmaker.books'] === 1);
     again.destroy();
-  }
+  });
 } catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
 document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
 </script>
