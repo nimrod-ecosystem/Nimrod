@@ -112,6 +112,8 @@ export function walkStops(root, { selector = WALK_SELECTOR } = {}) {
  *   `follow`    true: a pointer press on a stop moves the light there
  *   `sections`  what counts as a section (WALK_SECTIONS); absent, every stop one at a time
  *   `leave`     stops whose press also leaves their section: a tab, whose page is what the person wants next
+ *   `keep`      true: a panel that draws itself again keeps its light, in the same place, without the next press (which only lights
+ *               a light that is gone). The site's own pages do it themselves (page_switch.js: they have more to decide)
  *   `within`    () => a window open over the page, whose stops are then the only ones; null when there is none
  *   A LIST THAT CAN GROW marks each thing in it `data-walk-key="<its id>"`: drawn again, the light stays on that thing rather than
  *   in that place. Without it, a note arriving at the top put the light on the note above, and the next press would change that one.
@@ -119,7 +121,7 @@ export function walkStops(root, { selector = WALK_SELECTOR } = {}) {
  * Returns { next, prev, select, current, stops, light, clear, destroy }.
  */
 export function createControlWalk(root, { selector = WALK_SELECTOR, lit = WALK_LIT, wrap = true, follow = true,
-  onPress = null, sections = null, leave = null, within = null } = {}) {
+  onPress = null, sections = null, leave = null, within = null, keep = false } = {}) {
   let cur = null;          // the lit element: a stop, or a section
   let curAt = -1;          // where it was, for a redraw that took it away
   let curIn = false;       // it is a section
@@ -168,7 +170,7 @@ export function createControlWalk(root, { selector = WALK_SELECTOR, lit = WALK_L
     }))];
     /** What is lit when what was lit has been drawn away: what is in its place, a section for a section. */
     const place = () => {
-      if (curAt < 0) return null;
+      if (curAt < 0 || !list.length) return null;
       const same = curKey === null ? [] : list.filter((x) => x.closest('[data-walk-key]')?.dataset.walkKey === curKey);
       const s = same.length ? same[Math.min(curNth, same.length - 1)] : list[Math.min(curAt, list.length - 1)];
       return curIn && up(s) !== root ? up(s) : s;
@@ -250,6 +252,14 @@ export function createControlWalk(root, { selector = WALK_SELECTOR, lit = WALK_L
     if (hit) paint(hit);
   };
   root?.addEventListener?.('click', onClick, true);
+  // Nothing to light yet (a panel reading its file): `cur` stays, and the next drawing is asked again.
+  const redrawn = keep && root ? new (root.ownerDocument.defaultView.MutationObserver)(() => {
+    if (!cur || root.contains(cur)) return;
+    if (sections) { const at = plan().place(); if (at) paint(at); return; }
+    const list = stops();
+    if (list.length) paint(list[Math.max(0, Math.min(curAt, list.length - 1))]);
+  }) : null;
+  redrawn?.observe(root, { childList: true, subtree: true });
   return {
     next: () => step(1),
     prev: () => step(-1),
@@ -260,6 +270,7 @@ export function createControlWalk(root, { selector = WALK_SELECTOR, lit = WALK_L
     clear: () => paint(null),
     destroy() {
       gone = true;
+      redrawn?.disconnect();
       root?.removeEventListener?.('click', onClick, true);
       paint(null);
     },

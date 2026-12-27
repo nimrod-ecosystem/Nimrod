@@ -35,7 +35,7 @@
   .cp-word { font-size:1.2rem; font-weight:800; }
   .cp-who { font-size:1rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
   .cp-stage { position:relative; flex:1 1 auto; min-height:240px; border-radius:14px; overflow:hidden;
-    background:var(--letterbox, var(--surface)); display:flex; align-items:center; justify-content:center; }
+    background:var(--letterbox, var(--surface)); color:var(--on-dark, var(--text)); display:flex; align-items:center; justify-content:center; }
   .cp-remote { width:100%; height:100%; object-fit:contain; background:var(--letterbox, var(--surface)); }
   .cp-remote[hidden], .cp-self[hidden], .cp-card[hidden] { display:none; }
   .cp-card { display:flex; flex-direction:column; align-items:center; gap:12px; padding:24px; text-align:center; }
@@ -86,7 +86,7 @@
   .cp-tile-initial { display:none; }
   .cp-tile-audio video { visibility:hidden; }
   .cp-tile-audio .cp-tile-initial { display:flex; position:absolute; inset:0; align-items:center; justify-content:center;
-    font-size:clamp(36px, 10vw, 64px); font-weight:800; color:var(--text); }
+    font-size:clamp(36px, 10vw, 64px); font-weight:800; color:var(--on-dark, var(--text)); }
   .cp-tile-name { position:absolute; left:0; right:0; bottom:0; padding:6px 10px; font-weight:700; font-size:.95rem;
     background:var(--surface); color:var(--text); opacity:.92; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .cp-knocks, .cp-add { display:flex; flex-direction:column; gap:8px; padding:10px 12px; border-radius:12px;

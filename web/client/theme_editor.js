@@ -14,9 +14,17 @@
 // It saves nothing itself: `save(defs)` is the caller's (themes.js: the person's row through watchMyThemes), so a
 // test or a page with no person can mount it. NO MODAL: it lives in the panel's own box, and "Done" (or the panel
 // being swapped away) leaves it. Nothing waits on an answer.
+//
+// BY SWITCH (row 2.851, 2026-12-27; the panel's moves went nowhere while this was open): the shared walk (control_walk.js), its
+// moves handed back for the panel to call. A name left empty is saved as "My theme", so nothing has to be typed.
+//   A COLOR. The browser's own color window cannot be worked with a switch, so a press on a color lists ways to move it
+//   (lighter, darker, more red...), each press a little further, the sample changing as it goes.
+//     ARGUED AGAINST a grid of ready colors: one press each, but hundreds of them to walk past, or too few to choose from.
 
 import { listThemes, DEFAULT_THEME, THEMES } from './theme.js';
-import { EDITABLE, buildTheme, themeProblems, fixWords, startingColours, customId, isCustomThemeId, normalizeDef }
+import { pickInPlace } from './ask_in_place.js';
+import { createControlWalk } from './control_walk.js';
+import { mix, EDITABLE, buildTheme, themeProblems, fixWords, startingColours, customId, isCustomThemeId, normalizeDef }
   from './custom_themes.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,6 +39,13 @@ export function problemText(p) {
   const r = Number(p?.ratio);
   return `${p?.what || 'Words'}: ${Number.isFinite(r) ? r.toFixed(1) : '?'} to 1, needs ${p?.need ?? 4.5}`;
 }
+
+/** The ways a switch moves a color: toward each of these. */
+export const COLOR_MOVES = Object.freeze([['Lighter', '#ffffff'], ['Darker', '#000000'], ['More red', '#ff0000'], ['More orange', '#ff8000'],
+  ['More yellow', '#ffff00'], ['More green', '#00a000'], ['More teal', '#00a0a0'], ['More blue', '#0000ff'], ['More purple', '#8000ff'],
+  ['More pink', '#ff40a0'], ['More gray', '#808080']]);
+/** How far one press goes: a sixth of the way. A guess, for Mike to change: enough to see each time, and about four presses is halfway. */
+export const COLOR_STEP = 1 / 6;
 
 /**
  * mountThemeEditor(host, { mine, save, onClose, editId, from }) -> { probe, destroy, set(key, value) }
@@ -54,12 +69,12 @@ export function mountThemeEditor(host, { mine = () => [], save = null, onClose =
       color:var(--text);background:var(--surface);display:flex;flex-direction:column;gap:10px">
     <h2 style="margin:0;font-size:1.15rem">${existing ? 'Change your theme' : 'Make your own theme'}</h2>
     <label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Start from
-      <select data-te-from>${startOptions().map((t) => `<option value="${esc(t.id)}"${t.id === draft.from ? ' selected' : ''}>${esc(t.label)}</option>`).join('')}</select></label>
+      <select data-te-from style="min-height:44px;max-width:100%;box-sizing:border-box;font:inherit">${startOptions().map((t) => `<option value="${esc(t.id)}"${t.id === draft.from ? ' selected' : ''}>${esc(t.label)}</option>`).join('')}</select></label>
     <label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Name
-      <input data-te-name type="text" maxlength="40" value="${esc(draft.label)}" placeholder="My theme"></label>
+      <input data-te-name type="text" style="min-height:44px;box-sizing:border-box;font:inherit" maxlength="40" value="${esc(draft.label)}" placeholder="My theme"></label>
     <div data-te-colours style="display:flex;gap:12px;flex-wrap:wrap">
       ${EDITABLE.map((e) => `<label style="display:flex;gap:6px;align-items:center">
-        <input type="color" data-te-c="${esc(e.key)}" value="${esc(draft.colours[e.key] || '#000000')}"> ${esc(e.label)}</label>`).join('')}
+        <input type="color" style="width:56px;height:44px" data-te-c="${esc(e.key)}" value="${esc(draft.colours[e.key] || '#000000')}"> ${esc(e.label)}</label>`).join('')}
     </div>
     <div data-te-sample style="border-radius:10px;padding:12px;background:var(--bg);color:var(--text);border:1px solid var(--border)">
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px">
@@ -82,11 +97,11 @@ export function mountThemeEditor(host, { mine = () => [], save = null, onClose =
         or Undo here, and your themes go back to how they were. Ctrl+Shift+Z puts the change back again.</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button type="button" data-te-fix>Fix the words</button>
-      <button type="button" data-te-save>Save</button>
-      <button type="button" data-te-undo>Undo the last save</button>
-      ${existing ? '<button type="button" data-te-delete>Delete this theme</button>' : ''}
-      <button type="button" data-te-close>Done</button>
+      <button type="button" class="n-btn" data-te-fix>Fix the words</button>
+      <button type="button" class="n-btn" data-te-save>Save</button>
+      <button type="button" class="n-btn" data-te-undo>Undo the last save</button>
+      ${existing ? '<button type="button" class="n-btn" data-te-delete>Delete this theme</button>' : ''}
+      <button type="button" class="n-btn" data-te-close>Done</button>
     </div>
   </div>`;
   const $ = (sel) => host.querySelector(sel);
@@ -204,14 +219,39 @@ export function mountThemeEditor(host, { mine = () => [], save = null, onClose =
   host.addEventListener('change', onInput);
   host.addEventListener('click', onClick);
   host.addEventListener('keydown', onKey);
+
+  // ---- a switch ----
+  async function moveColour(input) {
+    const key = input.dataset.teC, was = draft.colours[key];
+    const label = EDITABLE.find((e) => e.key === key)?.label || 'Color';
+    host.querySelector('[data-ask-in-place="color"] [data-aip-cancel]')?.click();       // another color's list, still open
+    for (let at = 0; ;) {
+      const got = await pickInPlace(input, { kind: 'color', cls: 'n-btn is-left', focus: false, after: $('[data-te-colours]'),
+        label: `${label}: each press moves it a little`, options: [...COLOR_MOVES.map(([words]) => words), 'As it was'], cancel: 'Done with this color',
+        onOpen: (first) => walk.light(first.parentElement.children[at]) });
+      if (gone) return;
+      if (got === null) { if (!host.querySelector('[data-ask-in-place="color"]')) walk.light(input); return; }
+      set(key, got < COLOR_MOVES.length ? mix(draft.colours[key], COLOR_MOVES[got][1], COLOR_STEP) : was);
+      at = got;                                                                            // the light stays on what was pressed
+    }
+  }
+  let gone = false;
+  const walk = createControlWalk(host, { sections: '[data-ask-in-place]',
+    onPress: (el) => { if (!el.matches('[data-te-c]')) return false; moveColour(el).catch((err) => console.error('theme editor: a color', err)); return true; } });
   paint();
 
   return {
+    next: walk.next, prev: walk.prev,
+    // A press may add a line above ("Saved", what is hard to read) and push the lit one out of a small panel.
+    select() { walk.select(); walk.current()?.scrollIntoView?.({ block: 'nearest' }); },
+    back() { const list = host.querySelector('[data-ask-in-place] [data-aip-cancel]'); if (list) list.click(); else onClose?.({ saved: draft.id }); },
     set, fix, save: doSave, delete: doDelete, undo: () => doUndo(false), redo: () => doUndo(true), repaint: paint,
     probe: () => ({ draft: current(), problems: problems(), canSave: !$('[data-te-save]')?.disabled, said,
       iKnowShown: !$('[data-te-iknow-box]')?.hidden, undoShown: !$('[data-te-undo]')?.hidden,
       sample: sample.style.getPropertyValue('--bg').trim() }),
     destroy() {
+      gone = true;
+      walk.destroy();
       host.removeEventListener('input', onInput);
       host.removeEventListener('change', onInput);
       host.removeEventListener('click', onClick);

@@ -1006,6 +1006,21 @@ try {
     check('live section ran', false, String((e && e.stack) || e));
   }
 
+  section('the phone page: the video box is beside its words');
+  {
+    const html = await (await fetch('../intercom.html')).text();
+    const css = document.createElement('style');
+    css.textContent = html.match(/<style>([\s\S]*?)<\/style>/)[1].match(/\.pm-(?:check|field)[^{]*\{[^}]*\}/g).join('\n');
+    const root = document.createElement('div'); document.body.append(css, root);
+    const page = await mountIntercomPage(root, { storage: null, search: '', nav: {},
+      fetchImpl: async (url) => ({ ok: true, status: 200, json: async () => (/\/api\/people$/.test(url) ? { people: [{ id: 'p1', name: 'Alex' }] } : { people: [] }) }) });
+    const box = root.querySelector('[data-video]').getBoundingClientRect();
+    const words = root.querySelector('[data-video] + span').getBoundingClientRect();
+    check('*** the box is to the left of its words, level with them, and big enough to see ***',
+      box.right <= words.left && box.top < words.bottom && box.bottom > words.top && box.width >= 22, JSON.stringify([box, words]));
+    page.destroy(); root.remove(); css.remove();
+  }
+
   section('the phone page is not indexed');
   {
     const txt = await fetch('../robots.txt', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).catch(() => '');

@@ -396,6 +396,8 @@ export function mountChoicePicker(root, {
     select,
     back,
     refresh: () => render(),
+    /** The switch's light off the list: a host with buttons of its own beside it has the light there (the Themes panel). */
+    unlight() { lit = { g: -1, i: -1 }; paintLit(); },
     /** (themes, 2026-10-06) Mark `v` as the one in force without drawing the list again (a host that keeps the
      *  list open after a choice: the Themes panel). The scroll, the search and the switch's light all stay. */
     setValue(v) {
