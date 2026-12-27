@@ -1155,6 +1155,11 @@ export function createArrangement({
   // A placed module's box, drawn where its entry says and recorded in `placedMeta`. (Its own function so a
   // panel FLOATED out of its slot -- `floatFromSlot` -- gets exactly the box a mounted one does.)
   const passes = (type) => { try { return !!getManifest(type)?.passesPresses; } catch { return false; } };
+  // (row 2.104) press-through and see-through, whatever Panel backgrounds says: it is laid over other things.
+  function pressThrough(host, type) {
+    if (passes(type)) { host.style.pointerEvents = 'none'; host.style.background = 'transparent'; host.dataset.passesPresses = ''; }
+    else if ('passesPresses' in host.dataset) { host.style.pointerEvents = ''; host.style.background = ''; delete host.dataset.passesPresses; }
+  }
   function placedWrap(def, entry) {
     const wrap = document.createElement('div');
     // `mod-box` so the module sizes itself against this box, as a slot's cell does.
@@ -1175,8 +1180,7 @@ export function createArrangement({
     const wrap = placedWrap(def, entry);
     const host = document.createElement('div'); host.className = 'k-mod';
     host.style.cssText = 'flex:1;min-width:0;min-height:0';
-    // (row 2.104) press-through and see-through, whatever Panel backgrounds says: it is laid over other things.
-    if (passes(def.type)) { host.style.pointerEvents = 'none'; host.style.background = 'transparent'; host.dataset.passesPresses = ''; }
+    pressThrough(host, def.type);
     wrap.append(host);
     syncDoor(def.id);
     // The same rule as a slot: one module that will not start is one broken box, not a broken screen.
@@ -1866,7 +1870,12 @@ export function createArrangement({
   }
 
   // Put a fresh record where the old one was: the stage, a slot, or (Stage R) a placed module.
+  // Its box is named again too (2026-12-27): the name stayed the first module's, so help described a panel that was no longer
+  // there, and a panel switched away from Overlays still could not be pressed.
   function replaceRec(id, fresh) {
+    const meta = placedMeta.get(id);
+    (meta?.wrap || fresh?.el?.closest?.('.k-cell'))?.setAttribute('data-kind', fresh.type);
+    if (meta) { meta.wrap.style.pointerEvents = passes(fresh.type) ? 'none' : 'auto'; pressThrough(fresh.el, fresh.type); }
     if (stageRec?.id === id) { stageRec = fresh; return; }
     for (const list of [slotRecs, placedRecs]) {
       const at = list.findIndex((r) => r.id === id);

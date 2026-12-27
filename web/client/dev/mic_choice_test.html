@@ -117,6 +117,8 @@ try {
     deny = null;
     prob().querySelector('[data-mic-again]').click();
     for (let i = 0; i < 8; i += 1) await tick();
+    check('every button is the shared one (buttons.css), and the window is no taller than what is in it',
+      [...box().querySelectorAll('button')].every((b) => b.classList.contains('n-btn')) && box().style.height === 'fit-content');
     check('*** allowed, then "Try again": the microphones, by name ***', prob().hidden && box().querySelectorAll('[data-mic-row]').length === 2 && stops === 1, box().textContent);
     const why = [...box().querySelectorAll('[data-mic-why]')].map((w) => w.hidden);
     check('*** one another program is holding says so on its own row; the other still works ***', J(why) === '[false,true]' && t4.live() === 1, J(why));

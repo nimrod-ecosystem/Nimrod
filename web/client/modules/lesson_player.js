@@ -38,6 +38,7 @@ import { TRIVIA_LESSON_QUESTIONS, WORDFORGE_LESSON_QUESTIONS, createLessons, rou
 import { TRANSCRIPT_STREAM } from '../transcript_quiz.js';
 import { LESSON_PARTS, CLASS_MINUTES, draftLessonPrompt, lessonFromReply, madeLessonId, TOPIC_MAX, LEARNER_MAX } from '../lesson_prompt.js';
 import { createAI } from '../ai.js';
+import { createControlWalk, WALK_SECTIONS } from '../control_walk.js';   // the forms by switch (row 2.851)
 import { deviceAI, readAIBackend } from '../nimrod_ai.js';
 import { TUTOR_SETTINGS, tutorOffered, createTutor, BEYOND_LABEL, QUESTION_MAX } from '../lesson_tutor.js';
 import { readLessonFolder, isFileLessonId } from '../lessons_folder.js';
@@ -489,6 +490,7 @@ const CSS = `
 .lp-m-light-in-turn .lp-lines li{animation:lp-fade .5s ease-out both;animation-delay:calc(var(--i) * .9s)}
 .lp-m-count-in .lp-obj:not(.lp-empty) i{animation:lp-fade .4s ease-out both;animation-delay:calc(var(--i) * .7s)}
 .lp-make{overflow:auto}
+.lp-make .is-scan{outline:4px solid var(--scan-ring,var(--focus,var(--accent,currentColor)));outline-offset:2px}
 .lp-make-in{max-width:44rem;margin:0 auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px;text-align:left}
 .lp-make-in h3,.lp-make-in h4{margin:.4em 0 .1em}
 .lp-make-f{display:flex;flex-direction:column;gap:4px;font-weight:600}
@@ -1090,6 +1092,7 @@ function lessonsModule(ctx) {
 
     function draw() {
       if (dead || !rootEl) return;
+      syncFormWalk();
       if (maker) { renderMaker(); return; }
       if (tutorUI) { renderTutor(); return; }
       if (recordView) { rootEl.innerHTML = recordHTML(); return; }
@@ -1160,6 +1163,23 @@ function lessonsModule(ctx) {
       if (!t || !mount.contains(t) || t.disabled) return;
       if (t.dataset.lpAnswer != null) answer(t.dataset.lpAnswer);
       else act(t.dataset.lpAct);
+    }
+    // THE FORMS OVER THE LESSON, BY SWITCH (row 2.851, 2026-12-27): making a lesson, removing one, and Ask. The lesson's own walk
+    // knows only the lesson's buttons, so with a form open the light had nowhere to go, no press closed it, and Next moved the
+    // lesson on underneath. While one is open the shared walk has the moves, and Back closes it.
+    let formWalk = null;
+    function syncFormWalk() {
+      const open = !!(maker || tutorUI);
+      if (open && !formWalk) formWalk = createControlWalk(rootEl, { sections: WALK_SECTIONS, keep: true });
+      else if (!open && formWalk) { formWalk.destroy(); formWalk = null; }
+    }
+    /** One of the four moves, to the open form. False: no form is open. */
+    function formMove(verb) {
+      if (!formWalk) return false;
+      if (verb !== 'back') { formWalk[verb](); return true; }
+      const list = rootEl.querySelector('[data-ask-in-place] [data-aip-cancel]');   // a drop-down's list first
+      if (list) list.click(); else if (tutorUI) closeTutor(); else closeMaker();
+      return true;
     }
     // A switch: next/prev walk the buttons showing (answers, then Back and Next); select presses the lit one.
     const walk = () => [...mount.querySelectorAll('.lp-ask button:not([disabled]), .lp-rec-who button, .lp-nav button:not([disabled])')];
@@ -1239,7 +1259,7 @@ function lessonsModule(ctx) {
       if (!r.ok) { tutorUI.status = r.cancelled ? 'Canceled.' : r.reason; render(); return; }
       tutorUI.question = ''; tutorUI.status = '';
       render();
-      mount.querySelector('[data-lt-field="question"]')?.focus?.({ preventScroll: true });
+      if (!formWalk?.current()) mount.querySelector('[data-lt-field="question"]')?.focus?.({ preventScroll: true });   // asked by switch: the light stays, and the keyboard is not taken
       if (cfg.speak !== false) {
         try { tutorSpeech = speech.say(r.text, { source: 'lesson' }).id; } catch (e) { console.error('lesson: say the answer', e); }
       }
@@ -1331,7 +1351,7 @@ function lessonsModule(ctx) {
           `<label><input type="checkbox" data-lm-part="${p.id}"${m.parts.has(p.id) ? ' checked' : ''}> ${esc(p.label)}</label>`).join('')}</fieldset>
         <h4>1. Ask an AI</h4>
         <p class="lp-cite">Copy this to an AI you use (such as claude.ai or ChatGPT), or ask the AI on this computer. The one on this computer cannot look things up, so it writes from what it knows.</p>
-        <textarea readonly rows="6" data-lm-prompt>${esc(draftOf(m))}</textarea>
+        <textarea readonly rows="6" data-walk-skip data-lm-prompt>${esc(draftOf(m))}</textarea>
         <div class="lp-make-row"><button type="button" data-lm-act="copy">Copy the prompt</button>
           <button type="button" data-lm-act="computer"${m.working ? ' disabled' : ''}>Ask the AI on this computer</button>
           ${m.working ? '<button type="button" data-lm-act="cancel">Cancel</button>' : ''}</div>
@@ -1516,10 +1536,10 @@ function lessonsModule(ctx) {
         // The bar's and a switch's verbs (actions.js MODULE_VERBS lesson_player). In Watch nothing waits to be pressed,
         // so next / prev move a part on or back; in Slides they walk the buttons, and select presses the lit one.
         // (row 2.113: Watch has buttons now too - answers, Back, Repeat, Next - so next / prev walk them in both forms.)
-        bus?.subscribe?.('lesson/next', () => { if (!gateInput()) moveLit(1); });
-        bus?.subscribe?.('lesson/prev', () => { if (!gateInput()) moveLit(-1); });
-        bus?.subscribe?.('lesson/select', () => { if (!gateInput()) selectLit(); });
-        bus?.subscribe?.('lesson/back', () => { if (!gateInput()) backward(); });
+        bus?.subscribe?.('lesson/next', () => { if (!formMove('next') && !gateInput()) moveLit(1); });
+        bus?.subscribe?.('lesson/prev', () => { if (!formMove('prev') && !gateInput()) moveLit(-1); });
+        bus?.subscribe?.('lesson/select', () => { if (!formMove('select') && !gateInput()) selectLit(); });
+        bus?.subscribe?.('lesson/back', () => { if (!formMove('back') && !gateInput()) backward(); });
         // A Lineup's turn (modules/director.js makeTurnAdapter, row 2.108): paused while it is not this module's turn,
         // played when it is. Where it got to is kept, so the next turn carries on.
         // And the transport bar's Pause / Play (actions.js MODULE_VERBS lessons pause / play, row 2.113).
@@ -1570,6 +1590,7 @@ function lessonsModule(ctx) {
         stopTimer();
         try { speech.destroy(); } catch { /* gone */ }
         mount.removeEventListener('click', onClick);
+        formWalk?.destroy(); formWalk = null;
         offAsk();
         mount.removeEventListener('input', onMakerInput);
         mount.removeEventListener('change', onMakerInput);

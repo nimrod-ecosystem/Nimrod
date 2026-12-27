@@ -78,7 +78,7 @@ import '../modules/progress.js';
 import '../modules/quests.js';
 import '../modules/room.js';
 import '../modules/sprint.js';
-import { LONG_QUESTION } from '../modules/trivia.js';
+import { LONG_QUESTION, pictureHtml } from '../modules/trivia.js';
 import '../modules/wallpaper.js';
 import '../modules/wordforge.js';
 import '../modules/youtube.js';
@@ -248,6 +248,21 @@ function signature(host) {
     await sleep(50);
     const o = overflow(c.host);
     check(`*** trivia: ${what} fits 420x300 ***`, o.x <= 2 && o.y <= 2, `overflows by ${o.x}x${o.y}px`);
+  }
+  // With a picture, as long as that pack's longest question and credit, tall and wide: drawn by luck too, once on GitHub.
+  for (const [what, width, height] of [['tall', 300, 420], ['wide', 640, 360]]) {
+    const c = makeCell(420, 300);
+    c.cap.textContent = `trivia, a ${what} picture — 420x300`;
+    c.host.classList.add('mod-host');
+    const picture = { url: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="teal"/></svg>`)}`,
+      width, height, creditBefore: 'The Metropolitan Museum of Art, New York (public domain, CC0)' };
+    c.host.innerHTML = `<div class="tv"><p class="tv-count">1 of 9</p>${pictureHtml({ picture }, false)}
+      <h3 class="tv-q">${'Which painter from far away made this view of a garden by the river with two boats in it? '.repeat(2).slice(0, 125)}</h3>
+      <ol class="tv-opts" data-opts>${['One', 'Two', 'Three', 'Four'].map((o, i) => `<li><button type="button" class="tv-opt" data-opt="${i}">${o}</button></li>`).join('')}</ol></div>`;
+    await c.host.querySelector('img').decode(); await sleep(50);
+    const o = overflow(c.host), im = c.host.querySelector('img').getBoundingClientRect();
+    check(`*** trivia: a ${what} picture, its question and an answer fit 420x300, and it can be seen ***`, o.x <= 2 && o.y <= 2 && im.height > 40 && im.width > 25,
+      `overflows by ${o.x}x${o.y}px, the picture ${Math.round(im.width)}x${Math.round(im.height)}`);
   }
 
   // =====================================================================================

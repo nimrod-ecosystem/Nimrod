@@ -36,6 +36,7 @@ import { createArrangement, moveKeeping, ROOM_PANEL_ID, PLACE_REQUEST_TOPIC, BAC
 import { createBus } from '../bus.js';
 import { readConfig } from '../restart.js';
 import '../modules/ambient_drift.js';     // a real `mount: 'ambient'` manifest for partition()
+import '../modules/overlays.js';          // the one that lets presses through
 import '../modules/clock.js';             // a registered type to switch a panel TO (switchPanel refuses unknown ones)
 
 const out = document.getElementById('results');
@@ -515,6 +516,21 @@ try {
     check('swapPanel with no type does nothing', (await t.arr.swapPanel('t1', '')) === false);
   }
 
+  section('a floating panel switched away from Overlays (2026-12-27)');
+  {
+    const t = make({ modules: [M.t1, { id: 'o1', type: 'overlays' }] });
+    t.arr.resolve({ preset: 'full', slots: ['t1'], placed: [{ id: 'o1', place: 'screen', x: 50, y: 50, w: 40, h: 40 }] });
+    t.arr.partition(); await t.arr.mountLayout();
+    const el = t.arr.recFor('o1')?.el, wrap = el?.closest('.k-pcell');
+    const through = () => [wrap, el].map((x) => getComputedStyle(x).pointerEvents).join();
+    check('Overlays lets every press through', !!wrap && through() === 'none,none', wrap && through());
+    await t.arr.switchPanel('o1', 'clock');
+    check('*** switched to a clock, it can be pressed, and its box is named a clock ***',
+      !!wrap && through() === 'auto,auto' && wrap.dataset.kind === 'clock' && !('passesPresses' in el.dataset), wrap && `${through()} ${wrap.dataset.kind}`);
+    await t.arr.switchPanel('o1', 'overlays');
+    check('...and back to Overlays, it lets them through again', !!wrap && through() === 'none,none' && wrap.dataset.kind === 'overlays', wrap && `${through()} ${wrap.dataset.kind}`);
+  }
+
   section('"Switch module" and Home\'s replace (2026-10-02)');
   {
     const t = make({ modules: [M.p1, M.t1] });
@@ -523,6 +539,8 @@ try {
     check('switchPanel: the SAME panel id becomes the other type, in the same host, on its own row',
       (await t.arr.switchPanel('t1', 'clock')) === true && t.arr.recFor('t1')?.type === 'clock'
       && t.arr.recFor('t1').el === host && t.arr.profile().modules.find((m) => m.id === 't1')?.stateKey === 't1--clock');
+    check('*** ...and its box says what is in it now, for help and everything else that asks ***',
+      host.closest('.k-cell').getAttribute('data-kind') === 'clock', host.closest('.k-cell').getAttribute('data-kind'));
     check('...and it remembers what it was', t.arr.baseTypeOf('t1') !== 'clock' && !!t.arr.baseTypeOf('t1'));
     check('switchPanel to an unknown type is refused, nothing torn down',
       (await t.arr.switchPanel('t1', 'no-such-module')) === false && t.arr.recFor('t1')?.type === 'clock');
