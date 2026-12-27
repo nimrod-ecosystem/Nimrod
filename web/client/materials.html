@@ -28,7 +28,7 @@
   .swatch{display:block;height:110px;border-radius:8px;margin-bottom:6px;background-position:center}
   #stage{position:relative;height:min(56vh,460px);border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
   #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  #drawing{display:block;height:150px;margin:8px 0 12px}
+  #drawing{display:block;height:150px;max-width:100%;margin:8px 0 12px}
   #said{margin:8px 0 0}
 </style>
 <!-- (row 2.164) the look this browser last settled on, painted before it is drawn (theme_boot.js) -->
@@ -43,6 +43,8 @@
     <b>Look</b>
     <button type="button" class="n-btn" id="plain" aria-pressed="false">Pattern only, no bumps or shine</button>
     <button type="button" class="n-btn" id="toon" aria-pressed="false">Toon shading in 3D</button>
+  </div>
+  <div class="row">
     <b>Color</b><span id="color"></span>
     <button type="button" class="n-btn" id="own">Its own color</button>
   </div>
@@ -113,7 +115,7 @@ const things = (m) => node('', { kids: [
     part(ball(0.34, 40), m, [-0.95, 0.34, 0]), part(box(0.6, 0.6, 0.6, 0.02), m, [0, 0.3, 0], [0, 28, 0]),
     part(lathe([[0, 0], [0.2, 0], [0.3, 0.22], [0.28, 0.42], [0.13, 0.62], [0.17, 0.74], [0.13, 0.74]], 40), m, [0.95, 0, 0])] })] });
 const LIGHTS = { sky: [0.42, 0.44, 0.5], ground: [0.22, 0.2, 0.18], main: { at: [-1.2, 3, 1.8], look: [0, 0, 0], color: [2.6, 2.4, 2.1] } };
-let three = null, turn = 0, watching = false;
+let three = null, turn = 0, watching = false, say = () => {};
 async function show() {
   const mine = ++turn, m = material(now.name, { color: now.color || undefined });
   for (const [k, b] of levels) b.setAttribute('aria-pressed', String(k === now.level));
@@ -128,13 +130,17 @@ async function show() {
   if (mine !== turn) return;                    // something else was pressed meanwhile
   if (three) three.replace(root);
   else {
-    three = createScene3d($('three'), { root, light: LIGHTS, toon: now.toon, onReady: () => three?.render(), onLost: () => three?.render() });
+    three = createScene3d($('three'), { root, light: LIGHTS, toon: now.toon, onReady: () => { $('three').style.visibility = ''; three?.render(); say(); }, onLost: () => three?.render() });
+    // Until it can draw it is a black box, for about 3 seconds the first time.
+    $('three').style.visibility = three && !three.ready() ? 'hidden' : '';
     if (three) { three.camera({ eye: [0, 1.15, 2.5], look: [0, 0.32, 0], fov: 32, wide: 2.9 }); watching ||= (new ResizeObserver(() => three?.render()).observe($('stage')), true); }
   }
   if (three) three.render();
   $('stage').hidden = !three;
-  $('said').textContent = [`${m.label}.`, missing ? 'There is no photo for this one yet, so this is the drawn one.' : '',
-    three ? '' : 'This browser can\'t draw in 3D, so only the flat pictures show.'].filter(Boolean).join(' ');
+  say = () => { $('said').textContent = [`${m.label}.`, missing ? 'There is no photo for this one yet, so this is the drawn one.' : '',
+    three ? '' : 'This browser can\'t draw in 3D, so only the flat pictures show.',
+    three && !three.ready() ? 'The 3D picture is getting ready.' : ''].filter(Boolean).join(' '); };
+  say();
   document.documentElement.dataset.shown = `${now.name}/${now.level}`;
 }
 show();
