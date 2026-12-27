@@ -118,6 +118,29 @@ try {
     owner.destroy();
   }
 
+  section('a named microphone gets its own processing, and a ladder choice that has just left is not silence (2026-12-27)');
+  {
+    const clock = fakeClock();
+    const mic = fakeMic();
+    const owner = createMicOwner({ open: mic.open, ...clock });
+    await owner.acquire('speech', PROFILES.raw);
+    await owner.acquire('call', PROFILES.call, 'usb-1');
+    check('*** a call on a chosen microphone is opened with echo cancelling, beside a raw recognizer ***',
+      mic.log.opens[1].deviceId === 'usb-1' && mic.log.opens[1].echoCancellation === true && mic.log.opens[0].echoCancellation === false
+      && owner.status().mismatch.length === 0, JSON.stringify(mic.log.opens));
+    owner.destroy();
+    const asked = [];
+    const gone = createMicOwner({ ...clock, open: (o) => { asked.push(o.deviceId || null);
+      return o.deviceId ? Promise.reject(Object.assign(new Error('gone'), { name: 'OverconstrainedError' })) : mic.open(o); } });
+    gone.configure({ deviceId: 'left-1' });
+    const s = await gone.acquire('speech', PROFILES.raw);
+    check('*** the usual one was just unplugged: the computer\'s default, not nothing ***', !!s && JSON.stringify(asked) === '["left-1",null]', JSON.stringify(asked));
+    let threw = null;
+    try { await gone.acquire('call', PROFILES.call, 'left-1'); } catch (e) { threw = e; }
+    check('...a device the caller NAMED is still that one or an error', threw?.name === 'OverconstrainedError');
+    gone.destroy();
+  }
+
   section('re-acquiring inside the grace window keeps the same stream');
   {
     const clock = fakeClock();

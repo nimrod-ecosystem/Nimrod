@@ -1159,6 +1159,14 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
       await sleep(30);
       check('nothing chosen: the computer\'s default, as before (no device named)', asked.length > 0 && asked.every((d) => d == null), JSON.stringify(asked));
       n.impl.__end('hangup'); n.inst.destroy();
+      asked.length = 0;
+      const stuck = { ...micOwner, acquire: (id, want, deviceId) => { asked.push(deviceId); return deviceId ? Promise.reject(Object.assign(new Error('busy'), { name: 'NotReadableError' }))
+        : Promise.resolve({ getAudioTracks: () => [{ kind: 'audio', id: 'm' }] }); } };
+      const b = mountMixed({ audio: createAudioBus(), extra: { micOwner: stuck, micRoute: () => 'in:HD Camera Mono' } });
+      b.t.ring({ name: 'Mike' });
+      await sleep(30);
+      check('*** the chosen one will not open: the call takes the usual one, never silence ***', JSON.stringify(asked.slice(0, 2)) === '["cam1",null]', JSON.stringify(asked));
+      b.impl.__end('hangup'); b.inst.destroy();
       setMicsForTest([]);
     }
     // 2026-10-26 (note CY): the bench's camera microphone opened and sent exact zeros; nothing said so.
@@ -1524,6 +1532,7 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
       check('read as the screen’s own person (their own names for people first)', h.log.viewer === 'p-self', String(h.log.viewer));
       check('each face is named for a screen reader', r.host.querySelector('[data-dial="p-dad"]')?.getAttribute('aria-label') === 'Call Dad');
       check('nothing was dialled by showing them', h.log.dialed.length === 0);
+      check('it says, where a call starts, what two different networks need', /Tailscale/.test(r.host.querySelector('[data-dial-networks]')?.textContent || ''));
       // THE SWITCH: nothing lit at first, so a stray press calls nobody.
       r.bus.publish(CALL_SELECT_TOPIC);
       await sleep(10);

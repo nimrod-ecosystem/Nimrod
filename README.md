@@ -23,9 +23,11 @@ assumption.**
   do — the way a game lets you remap controls. Most of it is plug and play. That includes the 3.5 mm
   adaptive switch jack the Xbox Adaptive Controller made standard, so the DIY switch ecosystem works
   here too. Adding a new input method means adding a source; nothing downstream changes.
-  **Planned:** hand and color tracking, and voice as an input. Neither is in this codebase yet, so
-  they are listed here the way the table below lists everything else rather than in the sentence
-  above it.
+  **Voice is in beta:** spoken commands are off until somebody turns them on. They run through a speech
+  program on your own computer, or through the browser's voice typing, which sends the sound to the
+  browser's maker. **Color tracking is built but new here:** a webcam follows a colored object as a pointer,
+  and it has not yet been tried in a room on this version. **Hand tracking is planned** and not in this
+  codebase yet.
 - **One session, many screens.** A phone, a TV, and a bedside tablet are clients on the same session,
   not three separate installs. Replace a screen and everything comes back.
 - **Games — word, math, life-skills and others.** All of them do capability testing underneath: which
