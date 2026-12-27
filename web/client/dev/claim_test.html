@@ -28,6 +28,7 @@ import {
   sharesFrom, twoPress, STOP_CONFIRM_MS, createClaimsClient, mountInviteSheet, mountCallName, removeWhy, holderName,
   callLevels,
 } from '../claim.js';
+import { COME_CARD_WORDS } from '../come_ask_card.js';
 import { SET_UP_WORDS } from '../set_up.js';
 import { mountJoinPage, JOIN_WORDS, backHere, AFTER_JOIN } from '../join_page.js';
 import { PEOPLE_TYPE } from '../people_page.js';
@@ -418,6 +419,32 @@ try {
     && act3('Pat', 'claim-msg').textContent.includes(CLAIM_WORDS.msgOff));
   act3('Pat', 'claim-msg').click();
   await until(() => act3('Pat', 'claim-msg').textContent.includes(CLAIM_WORDS.msgOn), 8000);
+  // "Come here", between two logins (row 2.831): the window, both ways, against the real site.
+  {
+    const card = () => act3('Pat', 'come-ask');
+    const act = (a) => q3(`[data-pp-sheet="comeask"] [data-cc-act="${a}"]`);
+    const sheetText = () => q3('[data-pp-sheet="comeask"]')?.textContent || '';
+    const patsMom = (await call('GET', '/api/people', A)).people.find((p) => p.id === mom.id);
+    const momAsks = async () => (await call('GET', '/api/people', M)).people.find((p) => p.come_mine && p.name === 'Pat').come_mine;
+    check('*** it starts off, both ways ***', !!card() && card().textContent.includes(COME_CARD_WORDS.button({ on: false })) && patsMom.come_theirs.on === false);
+    card().click();
+    check('the window says what it is, and where the sound is chosen', await until(() => act('on'), 6000) && sheetText().includes(COME_CARD_WORDS.what) && /Worth knowing/.test(sheetText()));
+    act('on').click();
+    check('*** on: the card says so, and Pat may ask ***', await until(() => act('off'), 8000) && card().textContent.includes(COME_CARD_WORDS.button({ on: true }))
+      && (await call('GET', '/api/people', A)).people.find((p) => p.id === mom.id).come_theirs.on === true);
+    await call('PUT', `/api/people/${mom.id}/come-keep`, A, { ask: true });     // Pat asks; the window reads it after her press
+    act('off').click();
+    await until(() => act('on') && act('yes'), 8000);
+    check('off again, and the card says Pat asks something', card().textContent.includes(COME_CARD_WORDS.button({ asked: true })));
+    check('*** a parent or guardian asks: she is told plainly what a yes means before she gives it ***', await until(() => act('yes') && act('no'), 8000)
+      && /you cannot turn it off/.test(sheetText()) && /does not let Pat see your screen/.test(sheetText()), sheetText());
+    act('yes').click();
+    check('*** yes: always on, with no switch to press, and it says who can end it ***', await until(() => card().textContent.includes(COME_CARD_WORDS.button({ kept: true })), 8000)
+      && !act('off') && !act('on') && sheetText().includes(COME_CARD_WORDS.kept('Pat')) && (await momAsks()).kept === true, sheetText());
+    await call('PUT', `/api/people/${mom.id}/come-keep`, A, { ask: false });
+    check('*** Pat ends it: hers to turn off again ***', J(await momAsks()) === J({ on: true, asked: false, kept: false }));
+    q3('[data-pp-close]').click();
+  }
   const stop = () => card3('Pat')?.querySelector('[data-pp-act="stop-share"]');
   stop().click();
   check('*** Stop sharing, first press: "Press again to stop sharing" - nothing stopped yet ***',

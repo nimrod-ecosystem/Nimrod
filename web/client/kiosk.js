@@ -195,6 +195,7 @@ import {
   createIntercomSender, INTERCOM_END_TOPIC,
 } from './intercom.js';
 // (note IB 2) asking for the intercom, screen to screen
+import { createComeAsk, COME_ASK_TOPIC } from './come_ask.js';
 import { createIntercomCaller, isIntercomYes, personByName, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC, INTERCOM_ASK_KIND } from './intercom_ask.js';
 import { PROFILES as MIC_PROFILES_IC } from './mic_owner.js';
 // The silent check-in (2026-10-14): a one-way look and/or listen; the room hears nothing; the screen says who it is.
@@ -10189,6 +10190,9 @@ export async function mountKiosk(root, {
                 say: (text) => output?.say?.(text, { source: 'notify' }),
                 // (step 5) an urgent kind (emergency): the person's own "Urgent" route, not the ordinary one
                 alert: (text) => output?.alert?.(text, { source: 'notify' }),
+                // (row 2.831) one from another login: the person's own "Worth knowing" choice (a sound, unless they changed
+                // it). Not its "On screen" part: the notice is already there.
+                quiet: (text) => output?.notify?.(text, { source: 'notify', exclude: ['screen'] }),
                 // (note KE 3 b) an emergency's repeat: the soft chime, at the screen's master volume (the room panel's way).
                 // Hush silences it like every other sound here; the notice itself stays, and their phone still gets it.
                 chime: () => { if (audio?.isHushed?.()) return; const l = Number(audio?.master?.()); playSound('chime-soft', { level: Number.isFinite(l) ? l : 1 }); },
@@ -11381,6 +11385,28 @@ export async function mountKiosk(root, {
         console.error('kiosk: asking for the intercom', err);
         icSay(`That did not reach ${to.name || 'them'}. Check the connection.`);
       } finally { try { box?.destroy?.(); } catch { /* gone */ } }
+    }));
+    // "ask Robin to come" (come_ask.js), whatever is showing: into their mailbox, and what happened said back here.
+    const comeSay = (t) => { try { output?.say?.(t, { source: 'come-ask' }); } catch { /* none */ } };
+    const comeAsk = createComeAsk({
+      say: comeSay,
+      self: () => ({ id: personId || '', name: (whoState && whoState.name) || '' }),
+      people: () => profiles.people(personId || undefined),
+      screens: async () => {
+        const rows = await profiles.list();
+        if (!Array.isArray(rows) || !rows.length) return null;     // an empty list is a page's on purpose, not an answer
+        const m = new Map();
+        for (const r of rows) if (r?.person_id) m.set(r.person_id, (m.get(r.person_id) || 0) + 1);
+        return m;
+      },
+      send: async (toId, letter) => {
+        const box = createEvents({ url: profiles.personEventsURL(toId, NOTIFY_STREAM_IC), user, push });
+        try { await box.append(letter.kind, letter.data); } finally { try { box.destroy?.(); } catch { /* gone */ } }
+      },
+    });
+    offsShell.push(bus.subscribe(COME_ASK_TOPIC, (m) => {
+      if (!user || !profiles.personEventsURL) { comeSay('Nobody is signed in here, so nobody was asked.'); return; }
+      comeAsk(m?.name || '').catch((err) => console.error('kiosk: asking somebody to come', err));
     }));
     offsShell.push(bus.subscribe(INTERCOM_CALLER_END_TOPIC, () => {
       try { intercomCaller?.end('stopped'); } catch (err) { console.error('kiosk: ending the intercom', err); }

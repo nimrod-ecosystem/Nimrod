@@ -30,6 +30,8 @@ import { PREBUILT_ROUTES } from '../dashboards.js';
 import { DND_COMMAND_TOPIC } from '../dnd.js';
 import { mountComeHere, VOICE_WORDS, voiceFits } from '../modules/come_here.js';
 import { createBus } from '../bus.js';
+import { comeAskFor, createComeAsk, COME_ASK_TOPIC } from '../come_ask.js';
+import { INTERCOM_ASK_TOPIC } from '../intercom_ask.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -100,6 +102,53 @@ function rig() {
     r.say(`${W} end do not disturb`);
     check('...and its end', r.seen[DND_COMMAND_TOPIC][0]?.act === 'off');
     check('none of them asked “Say it again?” or logged a miss', r.said.length === 0 && r.missed.length === 0, J([r.said, r.missed]));
+  }
+
+  section('"ask Robin to come" with no panel showing (come_ask.js)');
+  {
+    const yes = [['ask Robin to come here when he has a minute', 'robin'], ['Ask Robin to come.', 'robin'], ['please tell Robin Smith to come upstairs', 'robin smith'],
+      ['ask Robin if she can come', 'robin'], ['ask everybody to come', 'everybody'], ['ask José to come', 'josé']];
+    const badY = yes.filter(([s, n]) => comeAskFor(s)?.name !== n).map(([s]) => s);
+    check('*** Mike’s sentence and its other forms, with the name ***', !badY.length, badY.join(' | '));
+    const no = ['ask Robin what time it is', 'ask Robin to come up with a name', 'come here', 'ask to come', 'ask Robin for the intercom', 'I will ask Robin to come'];
+    check('anything else is not this command', no.every((s) => comeAskFor(s) === null), no.filter((s) => comeAskFor(s)).join(' | '));
+
+    const r = rig(); const got = [], ic = [];
+    r.bus.subscribe(COME_ASK_TOPIC, (m) => got.push(m.name)); r.bus.subscribe(INTERCOM_ASK_TOPIC, (m) => ic.push(m.name));
+    r.say(`${W} ask Robin to come here when he has a minute`);
+    check('*** one breath, whatever is showing: it reaches the screen ***', J(got) === '["robin"]' && r.said.length === 0 && r.missed.length === 0, J([got, r.said, r.missed]));
+    r.say('ask Robin to come here when he has a minute');
+    check('*** not said to the screen: nothing ***', got.length === 1);
+    r.say(`${W} ask Robin for the intercom`);
+    check('the intercom’s own sentence is still the intercom’s', J(ic) === '["robin"]' && got.length === 1);
+    r.bus.publish(SPEECH_ASK_TARGET_TOPIC, { source: 'come_here', instanceId: 'come-1', open: true, names: ['Robin'], notes: false });
+    r.say(`${W} ask Robin to come`);
+    check('*** a panel that answers to the name takes it, and nobody is asked twice ***', got.length === 1 && r.seen[r.bus.instanceTopic('come-1', SPEECH_ASK_TOPIC)].length === 1);
+
+    const folk = [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Robin Smith' }, { id: 'c', name: 'Lee' }, { id: 'x', name: 'Pat', home: false }];
+    const sent = [], said = [];
+    let broken = '';
+    const ask = createComeAsk({ people: async () => folk, self: () => ({ id: 'a', name: 'Sam' }), say: (t) => said.push(t), screens: async () => new Map([['b', 1]]),
+      send: async (to, l) => { if (to === broken) throw new Error('offline'); sent.push([to, l.kind, l.data.fromName]); } });
+    await ask('robin');
+    check('*** the first name is enough: the ordinary kind, from the screen’s person, and said back ***', J(sent) === J([['b', 'come-here', 'Sam']])
+      && said[0] === 'Asked Robin Smith to come here when they have a minute.', J([sent, said]));
+    await ask('the nurse');
+    check('*** a name nobody here has: nobody is asked, and it says so ***', sent.length === 1 && /nobody was asked/.test(said[1]), said[1]);
+    await ask('pat');
+    check('*** nor somebody with their own login who has not said yes, and it says that is why ***', sent.length === 1
+      && said[2] === 'Pat has their own login, and has not said you may ask them to come, so nobody was asked.', said[2]);
+    broken = 'b';
+    await ask('everybody');
+    check('*** everybody: each of the others, with who was not reached and who has no screen ***', J(sent.slice(1)) === J([['c', 'come-here', 'Sam']])
+      && /^Asked Lee to come/.test(said[3]) && /Lee has no screen yet/.test(said[3]) && /did not reach Robin Smith/.test(said[3]), said[3]);
+    folk[3].come_theirs = { on: true };
+    await ask('pat');
+    check('*** once they said yes: asked by name, and nothing said about a screen this login cannot see ***', sent.at(-1)[0] === 'x'
+      && said[4] === 'Asked Pat to come here when they have a minute.', said[4]);
+    broken = '';
+    await ask('everybody');
+    check('...but "everybody" is this login’s own people', J(sent.slice(-2).map((x) => x[0])) === J(['b', 'c']), J(sent));
   }
 
   section('Ask someone to come: one breath (the real panel, wired the way its module wires it)');
