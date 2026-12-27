@@ -48,18 +48,27 @@ let may = { manage: false, fixed: new Set() };
 /** May the person here move this module in and out of alpha? Only draws the button: the server asks again. */
 export const canMove = (type) => may.manage && !may.fixed.has(type);
 
+// Who this page asks as, once a caller has said (a test server's `?user=`; the live site has its cookie). A panel on the page that
+// was not told still asks as the same login, so its answer cannot take away what the page's own answer gave.
+let asWho = null;
+const who = (user) => { if (user) asWho = user; return asWho; };
+const watching = new Set();
+/** Run `fn` each time the stages are read or changed. Returns the way to stop. */
+export function onStages(fn) { watching.add(fn); return () => watching.delete(fn); }
+
 function take(d) {
   const stages = d && typeof d.stages === 'object' && d.stages ? d.stages : {};
   may = { manage: d?.manage === true, fixed: new Set(Array.isArray(d?.fixed) ? d.fixed : []) };
   applyStages(stages, { access: d?.access === true });
   try { globalThis.localStorage?.setItem(KEPT, JSON.stringify(stages)); } catch { /* private window: asked again next time */ }
+  for (const fn of [...watching]) { try { fn(); } catch (err) { console.error('alpha: stages', err); } }
 }
 try { applyStages(JSON.parse(globalThis.localStorage?.getItem(KEPT) || '{}') || {}); } catch { /* the code's own stages */ }
 
 /** Ask the server which modules are in alpha, and whether this login sees them. Does not throw; true when it answered. */
 export async function loadAlpha({ user = null, fetchImpl = globalThis.fetch } = {}) {
   try {
-    const r = await fetchImpl(ALPHA_URL, { headers: authHeaders(user), credentials: 'same-origin' });
+    const r = await fetchImpl(ALPHA_URL, { headers: authHeaders(who(user)), credentials: 'same-origin' });
     if (!r.ok) return false;
     const d = await r.json();
     if (!d || typeof d.stages !== 'object') return false;     // not this route's answer (a stand-in server, an old one)
@@ -71,7 +80,7 @@ export async function loadAlpha({ user = null, fetchImpl = globalThis.fetch } = 
 async function put(url, body, { user = null, fetchImpl = globalThis.fetch } = {}) {
   try {
     const r = await fetchImpl(url, { method: 'PUT', credentials: 'same-origin', body: JSON.stringify(body),
-      headers: { ...authHeaders(user), 'Content-Type': 'application/json' } });
+      headers: { ...authHeaders(who(user)), 'Content-Type': 'application/json' } });
     const d = await r.json().catch(() => null);
     return r.ok ? { ok: true, body: d } : { ok: false, why: typeof d?.detail === 'string' ? d.detail : ALPHA_WORDS.failed };
   } catch { return { ok: false, why: ALPHA_WORDS.failed }; }

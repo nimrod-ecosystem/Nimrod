@@ -436,7 +436,7 @@ import { pickCurrent, readLastPerson } from './people.js';
 import { applyTheme, getStoredTheme, resolveThemeId, mountThemePicker, holdPageTheme } from './theme.js';
 import { mountSiteSide, mountPersonSwitch } from './site_nav.js';
 // LIVE AND BETA (2026-10-14, beta.js): the person's "Beta things" (signed in), else this browser's.
-import { loadAlpha, stageWords } from './alpha.js';
+import { loadAlpha, stageWords, onStages } from './alpha.js';
 import { BETA_WORDS, FEEDBACK_HREF, createBetaChoice } from './beta.js';
 import { INPUTS_KEY } from './input_runtime.js';
 
@@ -704,6 +704,11 @@ const LIB_HOST = {
 let betaChoice = createBetaChoice();
 const libRec = mountPanel('library', $('lib'), { libraryHost: () => LIB_HOST,
   showBeta: () => betaChoice.get(), setShowBeta: (v) => betaChoice.set(v) });
+// Moved in or out of alpha: the big title says so at once. Only when its badge is wrong, so an open "More about" stays open.
+onStages(() => {
+  if (!shown?.item?.type) return;
+  if (($('try-head').querySelector('[data-beta-pill]')?.textContent || '') !== (stageWords(shown.item.type)?.badge || '')) paintHead(shown.item, shown.live);
+});
 $('lib').addEventListener('click', (e) => {
   const card = e.target instanceof Element ? e.target.closest('.lib-card[data-lib-key], [data-lib-recent-key]') : null;
   if (!card) return;

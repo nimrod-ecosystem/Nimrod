@@ -393,6 +393,16 @@ try {
     check('*** ...and in its own settings (the ⚙ menu beside it) ***', await until(() => /Beta: still being tweaked/.test($('#settings')?.textContent || ''), 10000),
       ($('#settings')?.textContent || '').slice(0, 200));
     check('*** ...but never on the module itself, while it is used ***', !/\bBeta\b/.test($('#stage')?.textContent || ''));
+    {
+      // Moved to alpha by the site's owner (a stand-in answers for the server): the title follows with no reload.
+      const al = await win.eval(`import(${JSON.stringify(new URL('./alpha.js', doc.baseURI).href)})`);
+      const answer = (stages) => async () => new Response(JSON.stringify({ stages, access: true, manage: true, fixed: [] }));
+      const pill = () => $('#try-head [data-beta-pill]')?.textContent;
+      await al.moveModule('town', true, { fetchImpl: answer({ town: 'alpha' }) });
+      check('*** moved to alpha: the big title says Alpha at once ***', pill() === 'Alpha', pill());
+      await al.moveModule('town', false, { fetchImpl: answer({}) });
+      check('...and Beta again when it is moved back', pill() === 'Beta', pill());
+    }
     $('#lib [data-lib-act="beta-hide"]')?.click();
     check('"Hide these": the beta cards go from the list, and a line says how many', await until(() => !$('#lib [data-lib-stage="beta"]')
       && !!$('#lib [data-lib-beta-hidden]')));
