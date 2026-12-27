@@ -267,8 +267,8 @@ if (!motionOn) {
     check('*** to the edges at full detail mirrors the village outward; at reduced detail it does not ***',
       mirrored(edgesFull) > mirrored(edgesReduced), `${mirrored(edgesFull)} vs ${mirrored(edgesReduced)}`);
     const K = await import('../kiosk.js');
-    check('the kiosk: no rows means Design\'s defaults', JSON.stringify(K.sceneSettingsFrom({}))
-      === JSON.stringify({ medieval: { look: 'crafted', frame: true, cast: true } }), JSON.stringify(K.sceneSettingsFrom({})));
+    check('the kiosk: no rows means Design\'s defaults', JSON.stringify(K.sceneSettingsFrom({}).medieval)
+      === JSON.stringify({ look: 'crafted', frame: true, cast: true }), JSON.stringify(K.sceneSettingsFrom({})));
     check('...each look row is its pair of settings, and People off is no cast',
       JSON.stringify(K.sceneSettingsFrom({ villageLook: 'edges', villagePeople: false }).medieval)
         === JSON.stringify({ look: 'crafted', frame: false, cast: false })

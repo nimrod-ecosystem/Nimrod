@@ -147,7 +147,7 @@ export const windWords = (kmh, units) => (!Number.isFinite(kmh) ? ''
 export function forecastUrl({ lat, lon }, days = DEFAULTS.days) {
   const d = Math.min(Math.max(Math.round(Number(days)) || 1, 2), MAX_DAYS);   // at least 2, so 12 hours can cross midnight
   return `${OPEN_METEO_FORECAST}?latitude=${roundCoord(lat)}&longitude=${roundCoord(lon)}`
-    + '&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m'
+    + '&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,snow_depth'
     + '&hourly=temperature_2m,weather_code,precipitation_probability,is_day'
     + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
     + `&timezone=auto&forecast_days=${d}`;
@@ -165,7 +165,7 @@ export function normalizeForecast(json) {
   const t = num(cur?.temperature_2m);
   if (!cur || t == null || typeof cur.time !== 'string') throw new Error('weather: no current reading in the answer');
   const now = { time: cur.time, tempC: t, feelsC: num(cur.apparent_temperature), code: num(cur.weather_code),
-    isDay: cur.is_day !== 0, windKmh: num(cur.wind_speed_10m) };
+    isDay: cur.is_day !== 0, windKmh: num(cur.wind_speed_10m), snowM: num(cur.snow_depth) };
   const h = json.hourly || {};
   const hours = [];
   (Array.isArray(h.time) ? h.time : []).forEach((time, i) => {
@@ -545,6 +545,8 @@ registerModule(
           bus.publish('weather/now', { icon: c.icon, words: c.words, temp: deg(n.tempC), stale: isStale(), at: g.at,
             spoken: spokenNow(g.model, units(), { place: p.kind === 'chosen' ? p.name : '' }),
             // (2026-12-24, What to wear: the numbers themselves, for a panel that works something out from them.)
+            // (row 2.781) `snowM`: how deep the snow lies there, in metres, for a scene's ground (seasons.js groundKind).
+            snowM: n.snowM ?? null,
             tempC: n.tempC, feelsC: n.feelsC, windKmh: n.windKmh, units: units(), ahead: aheadOf(g.model),
             code: n.code, isDay: n.isDay, lat: Number.isFinite(p.lat) ? p.lat : null, lon: Number.isFinite(p.lon) ? p.lon : null }, OWN);
         }
