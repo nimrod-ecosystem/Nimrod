@@ -117,7 +117,7 @@ try {
     m.destroy(); check('closing it leaves nothing', host.innerHTML === '');
     make('pl').set({ skip: false }); m = mount(); check('after a reload it is shut, and still set', p().view === 'shut' && !q('[data-act="open"]'));
     m.destroy();
-    rows.pl.data = { ...rows.pl.data, what: 'room' }; m = mount(); check('a saved row that would hide a room is not used', p().view === 'pick'); m.destroy();
+    rows.pl.data = { ...rows.pl.data, what: 'room' }; m = mount(); check('a saved row that would hide a room is not used, and it asks again', p().view === 'new'); m.destroy();
   });
 
   await part('locked in the Nimrod Game until it is earned', async () => {
