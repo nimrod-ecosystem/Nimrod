@@ -4909,7 +4909,7 @@ const toTab = (m, id) => {
       const bgRow = () => A()?.editSelection?.()?.fields?.find((f) => f.key === 'background') || null;
       check('*** the background is edited like a module: its card starts with Home’s list of backdrops ***',
         await settled(() => A()?.editing?.()?.id === 'scene:background' && !!bgRow(), 6000)
-          && bgRow().options.some((o) => /^Still: /.test(o.label)) && bgRow().options.some((o) => /^Rooms: /.test(o.label)),
+          && bgRow().options.some((o) => /^Still: /.test(o.label)) && bgRow().options.some((o) => /^Rooms and places: /.test(o.label)),
         JSON.stringify({ e: A()?.editing?.(), f: A()?.editSelection?.()?.fields?.map((f) => f.key) }));
       const roomId = bgRow()?.options?.find((o) => /^room:/.test(o.value))?.value;
       A().editSelection().set('background', roomId);

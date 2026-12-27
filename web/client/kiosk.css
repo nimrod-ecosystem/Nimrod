@@ -122,6 +122,14 @@
   .kiosk[data-panel-surface="veil"] .k-stage .k-mod{background:var(--board-veil,rgba(27,36,41,.72))}
   .kiosk[data-panel-surface="clear"] .k-stage .k-mod{background:transparent;
     text-shadow:var(--panel-halo,var(--board-halo,0 1px 2px rgba(0,0,0,.85),0 0 6px rgba(0,0,0,.6)))}
+  /* (row 2.832) OVER A PLACE THAT IS LIGHT WHERE THE THEME IS DARK, OR THE OTHER WAY ROUND (room_presets.js ROOM_PLACES `behind`), a
+     clear panel's words would be the place's own shade, and a halo is not enough. There, clear becomes see-through: the theme's
+     own surface at the veil's share (72). `light-dark()` reads the theme's color-scheme; a browser without it keeps clear.
+     `:where` so a panel's own choice, below, still wins. */
+  .kiosk:where([data-place-behind="dark"])[data-panel-surface="clear"] .k-stage .k-mod{
+    background:light-dark(color-mix(in srgb,var(--surface) 72%,transparent),transparent)}
+  .kiosk:where([data-place-behind="light"])[data-panel-surface="clear"] .k-stage .k-mod{
+    background:light-dark(transparent,color-mix(in srgb,var(--surface) 72%,transparent))}
   /* (2026-10-07) `--panel-halo` is derived by theme.js `panelHalo`: a moving theme's own `--board-halo`, exactly;
      on a still theme a halo the opposite of its words (the old dark halo smudged Nimrod light's dark words, and
      clear is the default now).

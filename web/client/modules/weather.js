@@ -550,6 +550,8 @@ registerModule(
             tempC: n.tempC, feelsC: n.feelsC, windKmh: n.windKmh, units: units(), ahead: aheadOf(g.model),
             code: n.code, isDay: n.isDay, lat: Number.isFinite(p.lat) ? p.lat : null, lon: Number.isFinite(p.lon) ? p.lon : null }, OWN);
         }
+        // Held by a piece in a room: its picture says it. Old weather is not the weather, so then it says nothing.
+        ctx.thing?.now(n && !isStale() ? { note: `${deg(n.tempC)} ${describeCode(n.code, n.isDay).words}` } : {});
       } catch { /* the room's window can wait */ }
     }
 

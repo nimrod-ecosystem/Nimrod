@@ -399,6 +399,8 @@ registerModule(
         }));
         incoming = incomingFrom(rows, { limit: prefs.incoming, whenOf });
       } catch { incoming = []; }
+      // Held by a piece in a room (a mailbox): how many there are, never what they say.
+      if (ctx.pagePart === 'messages') ctx.thing?.now({ count: incoming.length, note: incoming.length ? `${incoming.length} ${incoming.length === 1 ? 'message' : 'messages'}` : '' });
     }
     // Recommended to you: the songs and videos sent to the person this page is for (the owner's read).
     async function loadRecommended() {
