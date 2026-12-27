@@ -31,7 +31,7 @@ import { KIT, KIT_WORLDS } from '../theme_kits.js';
 const themeSurfaces = allSurfaces;
 import { THEMES } from '../theme.js';
 import { cardThemes } from '../playing_cards.js';
-import { CHECKS } from './theme_coverage.js';
+import { CHECKS, coverage, reportLines } from './theme_coverage.js';
 import { MARK_COLOURS, FLOOR_TILES, BRICK_MATERIALS, sheetVars } from '../sheet_colours.js';
 
 const out = document.getElementById('results');
@@ -178,6 +178,24 @@ try {
       + `${namedAdded.length ? ` and, written in by hand since, ${namedAdded.join(', ')}` : ''} (${KNOWN_GAPS[row.id].why})`, true);
     check(`...no theme on the ${row.id} gap list has quietly filled it`, filled.length === 0,
       `${filled.join(', ')} now answer "${row.label}": take them off KNOWN_GAPS.${row.id} (or ADDED_SINCE)`);
+  }
+
+  section('the missing list, the most used first (piece_use.js; Mike, 2026-12-26)');
+  {
+    const { pieceUse, SEEN_LINES, ROOMS, roomPieces, loads } = await import('./piece_use.js');
+    const c = coverage(), use = await pieceUse();
+    check('*** every line that changes with the theme says where it is seen, and no line is said that is gone ***',
+      c.lines.map((l) => l.id).sort().join() === [...SEEN_LINES].sort().join(), c.lines.map((l) => l.id).filter((id) => !SEEN_LINES.includes(id)).join(', '));
+    check('it reads what a module loads', loads("import { a } from '../card_deck.js';\nconst b = await import('./board.js');").join() === 'card_deck.js,modules/board.js');
+    check('the modules were read: some play cards, and not all do', use.lines.cards.modules > 1 && use.lines.cards.modules < use.of.modules / 2, JSON.stringify(use.lines.cards));
+    check('a scene is behind every module and every starter dashboard', use.lines.scene.modules === use.of.modules && use.lines.scene.dashboards === use.of.dashboards, JSON.stringify(use.of));
+    const n = Object.fromEntries(use.pieces);
+    check('a wall is in more rooms than a bed, and in no more than there are', n.Wall > n.Bed && n.Bed > 0 && n.Wall <= ROOMS.length, JSON.stringify(n));
+    check('a room with two chairs has a seat once', JSON.stringify(roomPieces([{ from: 'park', items: [{ part: 'sofa' }, { part: 'armchair' }] }])) === '[["Seat",1]]');
+    const lines = reportLines(c, use), at = (label) => lines.findIndex((l) => l.startsWith(`  ${label}`));
+    check('*** the report puts the board first (somebody talks with it), then a scene, then cards, and brick materials nobody sees yet last ***',
+      at('Board tokens') === 2 && at('Live scene') === 3 && at('Playing cards') > 3 && at('Brick materials') > at('Playing cards') && /seen nowhere yet/.test(lines[at('Brick materials')]), lines.join(' | '));
+    check('without the counts the list still comes, whole', reportLines(c)[0] === lines[0]);
   }
 
   section('the gap lists themselves');

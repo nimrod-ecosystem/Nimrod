@@ -64,6 +64,7 @@ export { DEVICE_THEME, isDeviceTheme };
 // bricks module (row 2.76): each theme's brick colours, put on the page as --brick-1 .. --brick-5 (below THEMES).
 import { brickVars } from './brick_colours.js';
 import { sheetVars } from './sheet_colours.js';
+import { wordVars } from './words_over.js';
 
 const SYSTEM_FONT =
   '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
@@ -595,6 +596,8 @@ export function applyTheme(rootEl, id, opts = {}) {
   set('--scan-ring', scanRingColor(vars));
   // The halo behind words on a FULLY CLEAR panel (kiosk.css `panelSurface: clear`, the default since 2026-10-07).
   set('--panel-halo', panelHalo(theme));
+  // Words straight over a scene or a photo, no panel behind them (words_over.js; the classes are in modules.css).
+  for (const [k, v] of Object.entries(wordVars(theme))) set(k, v);
   // *** `color-scheme`, NOT JUST OUR OWN CSS VARS. *** This is the one thing a theme controls
   // that our own stylesheet cannot override: the browser's OWN chrome for native form controls
   // (`<input type="time">`'s spinner and clock icon, scrollbars, and everything else this
