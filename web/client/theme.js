@@ -541,6 +541,28 @@ export function scanRingColor(vars) {
  * its words - light round dark words, dark round light ones - using the two halos Design already wrote (the light
  * one is the light live themes' own). Measured from `--text`, so a new theme gets the right one with no bookkeeping.
  */
+/**
+ * WHAT A CORNER NOTICE OR POP-UP SITS ON, SEE-THROUGH, SO THE THEME'S OWN WORDS READ ON IT WHATEVER IS BEHIND (2026-12-26). PURE.
+ * It was `--board-veil`, which goes with the talk board's own words, not the theme's. Six themes have dark words and a dark
+ * veil, so on the default theme "Come here" was dark green on dark gray, about 2 to 1.
+ *   The tint is that veil where the theme's words read on it, else the theme's `--surface`.
+ *   How solid: as the veil was, then more, until the words are at 4.5 to 1 with white behind it and with black behind it.
+ * AGAINST making some more solid than Design drew them: Design set the veil against each theme's own scene, for the board. A
+ * notice can sit over anybody's photo, and it is the one thing on the screen that has to be read.
+ */
+const VEIL_USUAL = 0.72;             // the veil's own strength in the default theme, for one that has none
+export function noticeVeil(theme) {
+  const v = theme?.vars || {}, words = v['--text'] || '#000000';
+  const hex = (rgb) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
+  const own = (/^rgba?\(([^)]+)\)$/.exec(String(v['--board-veil'] || '').trim())?.[1] || '').split(',').map(Number);
+  const mine = own.length >= 3 && own.every(Number.isFinite) && contrast(words, hex(own.slice(0, 3))) >= TEXT_MIN;
+  const tint = mine ? own.slice(0, 3) : parseHex(v['--surface']) || parseHex(onColor(words));
+  const reads = (a) => [0, 255].every((behind) => contrast(words, hex(tint.map((c) => c * a + behind * (1 - a)))) >= TEXT_MIN);
+  let pct = Math.round((own.length === 4 && Number.isFinite(own[3]) ? own[3] : VEIL_USUAL) * 100);
+  while (pct < 100 && !reads(pct / 100)) pct += 1;
+  return `rgba(${tint.join(',')},${pct / 100})`;
+}
+
 const HALO_LIGHT = '0 1px 2px rgba(255,255,255,.95), 0 0 7px rgba(255,255,255,.85)';
 const HALO_DARK = '0 1px 2px rgba(0,0,0,.85), 0 0 6px rgba(0,0,0,.6)';
 export function panelHalo(theme) {
@@ -598,6 +620,8 @@ export function applyTheme(rootEl, id, opts = {}) {
   set('--panel-halo', panelHalo(theme));
   // Words straight over a scene or a photo, no panel behind them (words_over.js; the classes are in modules.css).
   for (const [k, v] of Object.entries(wordVars(theme))) set(k, v);
+  // What a notice sits on where the screen's panels are see-through or clear (live_notices.css).
+  set('--notice-veil', noticeVeil(theme));
   // *** `color-scheme`, NOT JUST OUR OWN CSS VARS. *** This is the one thing a theme controls
   // that our own stylesheet cannot override: the browser's OWN chrome for native form controls
   // (`<input type="time">`'s spinner and clock icon, scrollbars, and everything else this

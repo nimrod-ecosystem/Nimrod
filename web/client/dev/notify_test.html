@@ -24,6 +24,7 @@ person's screens, said once, held while their Do not disturb is on, and the modu
 <script type="module">
 import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, NOTIFY_KINDS, notifyLetter, replyLetter, waiting, seenRow, keepMinOf, noticeWords, spokenWords, heldBy } from '../notify.js';
 import { createNotifyHost } from '../notify_host.js';
+import { applyTheme, contrast, noticeVeil, THEMES, TEXT_MIN } from '../theme.js';
 import { mountComeHere, COME_HERE_TYPE, COME_HERE_SETTINGS, EVERYBODY_ID } from '../modules/come_here.js';
 import { EMERGENCY_BOUNDARY, comesThrough, heldNow, throughRow, isUrgent, urgentRepeatSecOf } from '../notify.js';
 import { mountNotifyThrough } from '../notify_groups_panel.js';
@@ -901,6 +902,35 @@ function fakeState() {
       await T3.ready;
       check('no person chosen: the choice is not offered', hostT.querySelector('[data-nt-show-row]').hidden === true);
       T3.destroy(); hostT.remove();
+    }
+    // *** WORDS ON A NOTICE READ IN EVERY THEME (2026-12-26). *** "Come here" was about 2 to 1 on a see-through screen in the
+    // default theme. Read from what the page draws, over white, black and gray, since anything can be behind a corner notice.
+    {
+      const k = document.createElement('div');
+      k.className = 'kiosk';
+      k.innerHTML = '<div class="live-notices"><div class="live-note notify-live"><span class="ml-word">Come here</span></div><div class="live-note dnd-live">Do not disturb</div>'
+        + '<div class="live-note notify-live" data-urgent>Help</div></div><div class="notify-pop">Come here</div><div class="dnd-live dnd-ask-big">Yes or no?</div>';
+      document.body.append(k);
+      const boxes = [...k.querySelectorAll('.live-note, .notify-pop, .dnd-ask-big')];
+      const nums = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+      const hex = (rgb) => `#${rgb.map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`;
+      const low = [], seeThrough = new Set();
+      for (const surface of ['solid', 'veil', 'clear']) {
+        k.dataset.panelSurface = surface;
+        for (const id of Object.keys(THEMES)) {
+          applyTheme(k, id);
+          for (const box of boxes) {
+            const s = getComputedStyle(box), bg = nums(s.backgroundColor), a = bg[3] ?? 1;
+            if (surface !== 'solid' && !('urgent' in box.dataset) && a < 1) seeThrough.add(id);
+            const worst = Math.min(...[0, 128, 255].map((b) => contrast(hex(nums(s.color).slice(0, 3)), hex(bg.slice(0, 3).map((c) => c * a + b * (1 - a))))));
+            if (!(worst >= TEXT_MIN)) low.push(`${surface} ${id} ${box.className.split(' ').pop()} ${worst.toFixed(2)}`);
+          }
+        }
+      }
+      check('*** every notice, pop-up and question reads at 4.5 to 1 or more, in every theme, whatever is behind it ***', boxes.length === 5 && !low.length, low.join(' | '));
+      check('...and is still see-through where the panels are', seeThrough.size === Object.keys(THEMES).length, Object.keys(THEMES).filter((id) => !seeThrough.has(id)).join(', '));
+      check('a theme somebody made with no veil of its own gets one from its surface', noticeVeil({ vars: { '--text': '#222222', '--surface': '#fafafa' } }).startsWith('rgba(250,250,250,'));
+      k.remove();
     }
   } catch (err) {
     check('the suite ran to the end', false, String(err && err.stack || err));
