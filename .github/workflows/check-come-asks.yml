@@ -1,0 +1,28 @@
+# Only on this check branch, never on main: the server's own tests for the change, run on GitHub's machine.
+name: check-come-asks
+on: [push]
+permissions:
+  contents: read
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r web/server/requirements.txt httpx
+      - working-directory: web/server
+        run: |
+          status=0
+          for t in test_come_asks test_links test_claims test_turn_games test_screen_access test_webpush test_notify_groups; do
+            [ -f "$t.py" ] || { echo "no $t"; continue; }
+            if ! python "$t.py" > "$t.log" 2>&1; then
+              status=1
+              said=$( (grep -E '^FAIL' "$t.log" || true; tail -4 "$t.log") | cut -c1-500 | head -20)
+              echo "::error title=$t::$(printf '%s' "$said" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            fi
+            tail -1 "$t.log"
+          done
+          exit $status
