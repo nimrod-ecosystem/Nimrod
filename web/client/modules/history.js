@@ -17,6 +17,7 @@
 // card leads with its date and place.
 
 import { registerModule } from '../module.js';
+import { esc } from '../esc.js';
 import { historyHub, AREAS, TRADITIONS, areasOf, traditionOf, alsoThen, cleanChoice } from '../history_hub.js';
 import { sharedResearch } from '../research_load.js';
 import { itemLine, whenKnownWords, placeWords } from '../research_index.js';
@@ -28,7 +29,6 @@ import { mountVerseMore } from '../verse_more.js';
 import { linksOpenHere } from '../page_links.js';
 import { cardHtml, cardWords, dayNumber } from './didyouknow.js';
 
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const areaLabel = (id) => AREAS.find((a) => a.id === id)?.label || '';
 // The date alone, saying AD where a number that small would not read as a year.
