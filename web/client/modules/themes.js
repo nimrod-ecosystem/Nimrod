@@ -26,6 +26,8 @@
 //
 // A SWITCH WALKS IT with the gallery's own moves (actions.js MODULE_VERBS `themes`): next / prev a row (the "Show"
 // chips, then the rows of tiles), select goes into a row and takes a tile, back comes out of a row.
+// The bar's buttons ("Make your own theme") come first, one at a time, then the list's rows, and round again; the open editor
+// has the moves while it is open (row 2.851, 2026-12-27: a switch reached neither).
 //
 // `core: 'new'`: it needs `ctx.instanceId` (it never starts on itself).
 //
@@ -55,7 +57,8 @@ function ensureClearCss(doc) {
   const s = doc.createElement('style');
   s.id = CLEAR_CSS_ID;
   s.textContent = '[data-themes-root] .st-scrim.st-aspanel .st-panel{background:transparent}'
-    + '[data-themes-root] [data-themes-preview]{background:transparent!important}';
+    + '[data-themes-root] [data-themes-preview]{background:transparent!important}'
+    + '[data-themes-root] .is-scan{outline:4px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}';
   doc.head.append(s);
 }
 
@@ -69,7 +72,36 @@ registerModule(
     let torn = false;
     const offs = [];
     // The four moves, to whichever is showing: the menu (its open list) or the preview's gallery.
+    let barAt = -1;           // the switch's light among the bar's buttons; -1: not there
+    const barButtons = () => (editor ? [] : [...(rootEl?.querySelectorAll('[data-themes-bar] button') || [])]);
+    function lightBar(at) {
+      barAt = at;
+      barButtons().forEach((b, i) => b.classList.toggle('is-scan', i === at));
+    }
+    /** The bar's share of a move. True: it took it. */
+    function barMove(verb) {
+      const all = barButtons();
+      if (!all.length) return false;
+      if (barAt >= 0) {
+        if (verb === 'select') { all[barAt]?.click(); return true; }
+        if (verb === 'back') return true;
+        const to = barAt + (verb === 'next' ? 1 : -1);
+        if (to >= 0 && to < all.length) { lightBar(to); return true; }
+        lightBar(-1);                                          // past its end: the list's first row, or its last
+        return false;
+      }
+      const p = view ? view.pickerProbe?.() : preview?.__probe?.();
+      if (!p?.lit || p.lit.i >= 0) return false;               // inside a row, or the menu is on another page
+      const none = p.lit.g < 0;
+      const here = verb === 'next' ? none || p.lit.g === p.rows.length - 1 : verb === 'select' ? none : verb === 'prev' && p.lit.g === 0;
+      if (!here) return false;
+      if (view) view.pickerUnlight?.(); else preview?.unlight?.();
+      lightBar(verb === 'prev' ? all.length - 1 : 0);
+      return true;
+    }
     const move = (verb) => () => {
+      if (editor) { try { editor[verb](); } catch (err) { console.error('themes: a move', err); } return; }
+      if (barMove(verb)) return;
       if (view) { try { view[verb]?.(); } catch (err) { console.error('themes: a move', err); } return; }
       try { preview?.[verb]?.(); } catch (err) { console.error('themes: a move', err); }
     };
@@ -111,6 +143,7 @@ registerModule(
         // Undo and Redo for a screen with no keyboard (Ctrl+Z and Ctrl+Shift+Z on one with: kiosk.js).
         ...(mine.canUndo() ? [button('Undo the last change', 'data-themes-undo')] : []),
         ...(mine.canRedo() ? [button('Redo', 'data-themes-redo')] : []));
+      if (barAt >= 0) lightBar(Math.min(barAt, bar.children.length - 1));     // drawn again: the light stays in its place
     }
     function closeList() {
       try { view?.destroy?.(); } catch { /* gone */ }
@@ -121,6 +154,7 @@ registerModule(
     function openEditor(editId = null) {
       if (!mine || torn) return;
       closeList();
+      lightBar(-1);
       editor = mountThemeEditor(host, {
         mine: () => mine?.list() || [], save: (defs) => mine?.save(defs), editId,
         undo: () => !!mine?.undo(), redo: () => !!mine?.redo(), canUndo: () => !!mine?.canUndo(),

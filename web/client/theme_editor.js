@@ -14,9 +14,17 @@
 // It saves nothing itself: `save(defs)` is the caller's (themes.js: the person's row through watchMyThemes), so a
 // test or a page with no person can mount it. NO MODAL: it lives in the panel's own box, and "Done" (or the panel
 // being swapped away) leaves it. Nothing waits on an answer.
+//
+// BY SWITCH (row 2.851, 2026-12-27; the panel's moves went nowhere while this was open): the shared walk (control_walk.js), its
+// moves handed back for the panel to call. A name left empty is saved as "My theme", so nothing has to be typed.
+//   A COLOR. The browser's own color window cannot be worked with a switch, so a press on a color lists ways to move it
+//   (lighter, darker, more red...), each press a little further, the sample changing as it goes.
+//     ARGUED AGAINST a grid of ready colors: one press each, but hundreds of them to walk past, or too few to choose from.
 
 import { listThemes, DEFAULT_THEME, THEMES } from './theme.js';
-import { EDITABLE, buildTheme, themeProblems, fixWords, startingColours, customId, isCustomThemeId, normalizeDef }
+import { pickInPlace } from './ask_in_place.js';
+import { createControlWalk } from './control_walk.js';
+import { mix, EDITABLE, buildTheme, themeProblems, fixWords, startingColours, customId, isCustomThemeId, normalizeDef }
   from './custom_themes.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,6 +39,13 @@ export function problemText(p) {
   const r = Number(p?.ratio);
   return `${p?.what || 'Words'}: ${Number.isFinite(r) ? r.toFixed(1) : '?'} to 1, needs ${p?.need ?? 4.5}`;
 }
+
+/** The ways a switch moves a color: toward each of these. */
+export const COLOR_MOVES = Object.freeze([['Lighter', '#ffffff'], ['Darker', '#000000'], ['More red', '#ff0000'], ['More orange', '#ff8000'],
+  ['More yellow', '#ffff00'], ['More green', '#00a000'], ['More teal', '#00a0a0'], ['More blue', '#0000ff'], ['More purple', '#8000ff'],
+  ['More pink', '#ff40a0'], ['More gray', '#808080']]);
+/** How far one press goes: a sixth of the way. A guess, for Mike to change: enough to see each time, and about four presses is halfway. */
+export const COLOR_STEP = 1 / 6;
 
 /**
  * mountThemeEditor(host, { mine, save, onClose, editId, from }) -> { probe, destroy, set(key, value) }
@@ -204,14 +219,37 @@ export function mountThemeEditor(host, { mine = () => [], save = null, onClose =
   host.addEventListener('change', onInput);
   host.addEventListener('click', onClick);
   host.addEventListener('keydown', onKey);
+
+  // ---- a switch ----
+  async function moveColour(input) {
+    const key = input.dataset.teC, was = draft.colours[key];
+    const label = EDITABLE.find((e) => e.key === key)?.label || 'Color';
+    host.querySelector('[data-ask-in-place="color"] [data-aip-cancel]')?.click();       // another color's list, still open
+    for (let at = 0; ;) {
+      const got = await pickInPlace(input, { kind: 'color', cls: 'n-btn is-left', focus: false, after: $('[data-te-colours]'),
+        label: `${label}: each press moves it a little`, options: [...COLOR_MOVES.map(([words]) => words), 'As it was'], cancel: 'Done with this color',
+        onOpen: (first) => walk.light(first.parentElement.children[at]) });
+      if (gone) return;
+      if (got === null) { if (!host.querySelector('[data-ask-in-place="color"]')) walk.light(input); return; }
+      set(key, got < COLOR_MOVES.length ? mix(draft.colours[key], COLOR_MOVES[got][1], COLOR_STEP) : was);
+      at = got;                                                                            // the light stays on what was pressed
+    }
+  }
+  let gone = false;
+  const walk = createControlWalk(host, { sections: '[data-ask-in-place]',
+    onPress: (el) => { if (!el.matches('[data-te-c]')) return false; moveColour(el).catch((err) => console.error('theme editor: a color', err)); return true; } });
   paint();
 
   return {
+    next: walk.next, prev: walk.prev, select: walk.select,
+    back() { const list = host.querySelector('[data-ask-in-place] [data-aip-cancel]'); if (list) list.click(); else onClose?.({ saved: draft.id }); },
     set, fix, save: doSave, delete: doDelete, undo: () => doUndo(false), redo: () => doUndo(true), repaint: paint,
     probe: () => ({ draft: current(), problems: problems(), canSave: !$('[data-te-save]')?.disabled, said,
       iKnowShown: !$('[data-te-iknow-box]')?.hidden, undoShown: !$('[data-te-undo]')?.hidden,
       sample: sample.style.getPropertyValue('--bg').trim() }),
     destroy() {
+      gone = true;
+      walk.destroy();
       host.removeEventListener('input', onInput);
       host.removeEventListener('change', onInput);
       host.removeEventListener('click', onClick);

@@ -517,6 +517,37 @@ try {
     await settled(() => inst.impl.__probe().mode === 'preview', 2000);
     check('*** the bar offers Undo (for a screen with no keyboard), and it works ***', !!bar.querySelector('[data-themes-undo]')
       && (bar.querySelector('[data-themes-undo]').click(), !THEMES[faintId]) && !!bar.querySelector('[data-themes-redo]'));
+    // (row 2.851) By switch, from the list to a saved theme, with nothing typed.
+    {
+      const lit = () => mount.querySelector('.is-scan');
+      const go = async (v) => { bus.publish(THEMES_PANEL_VERBS[v]); await new Promise((r) => setTimeout(r, 5)); };
+      const reach = async (sel) => { for (let i = 0; i < 60; i++) { const w = mount.querySelector(sel), l = lit(); if (l && l === w) return true; await go(l && l.contains(w) ? 'select' : 'next'); } return false; };
+      const before = inst.impl.__probe().mine.length;
+      check('*** the bar’s buttons are reached first ***', await reach('[data-themes-make]') && inst.impl.__probe().picker.lit.g === -1);
+      const n = bar.querySelectorAll('button').length;
+      for (let i = 0; i < n; i++) await go('next');
+      check('...then the list’s rows', !lit() && inst.impl.__probe().picker.lit.g === 0, J(inst.impl.__probe().picker.lit));
+      await go('prev');
+      check('...and going back, the bar’s last button', lit() === bar.lastElementChild && inst.impl.__probe().picker.lit.g === -1);
+      await reach('[data-themes-make]'); await go('select');
+      check('*** a press opens the editor ***', inst.impl.__probe().mode === 'editor');
+      const e2 = inst.impl.__editor();
+      const link = () => e2.probe().draft.colours['--link'], was = link();
+      check('a color is reached', await reach('[data-te-c="--link"]'));
+      await go('select');
+      check('*** a press lists ways to move it, the light on the first ***', lit()?.textContent === 'Lighter', lit()?.outerHTML);
+      await go('select'); const one = link(); await go('select');
+      check('*** each press moves it further, and the light stays ***', one !== was && link() !== one && lit()?.textContent === 'Lighter', J([was, one, link()]));
+      for (let i = 0; i < 20 && lit()?.textContent !== 'As it was'; i++) await go('next');
+      await go('select');
+      check('"As it was" puts it back', link() === was, J([was, link()]));
+      await go('back');
+      check('Back puts the list away, and the light is on the color', !mount.querySelector('[data-ask-in-place]') && lit()?.matches('[data-te-c="--link"]') && inst.impl.__probe().mode === 'editor');
+      check('*** saved, with no name typed ***', await reach('[data-te-save]') && (await go('select'), inst.impl.__probe().mine.length === before + 1) && inst.impl.__probe().mine.some((d) => d.label === 'My theme'));
+      await go('back');
+      await settled(() => inst.impl.__probe().mode === 'preview', 2000);
+      check('*** Back leaves the editor, and the bar is reached again ***', inst.impl.__probe().mode === 'preview' && await reach('[data-themes-make]'));
+    }
     inst.destroy();
     // Without a person there is nowhere to keep one: no bar.
     const inst2 = mountModule('themes', { mount, bus, state: fakeState(), events: null, user: null, profileId: 'nobody', personId: null, instanceId: 'no-person' });
