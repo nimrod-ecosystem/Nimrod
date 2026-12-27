@@ -168,6 +168,9 @@ inline void begin(uint8_t pin, uint8_t brightness) {
   }
   FastLED.setMaxPowerInVoltsAndMilliamps(5, MAX_MILLIAMPS);
   FastLED.setBrightness(brightness);
+  // One dark frame now, so the RMT channel (and its interrupt) is made on the caller's core, not on whichever core first
+  // draws (2026-12-26: a sign drawn from a task beside the Wi-Fi flashed random colours; see dial_wifi/sign_view.h).
+  FastLED.clear(true);
 }
 
 }  // namespace nsign
