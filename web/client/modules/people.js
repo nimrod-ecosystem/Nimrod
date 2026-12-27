@@ -1707,6 +1707,8 @@ registerModule(
         armed = { key: armKey, at: Date.now() };
         clearTimeout(armTimer);
         armTimer = setTimeout(() => { if (armed && armed.key === armKey) { armed = null; render(); } }, STOP_CONFIRM_MS + 50);
+        const at = people().find((x) => x.id === pid) || {};
+        why = new Map([[armKey.split('|')[0], CLAIM_WORDS.stopWhat(at.kind === 'joined' ? at.name : (at.from || at.name || ''))]]);
         render();
         return;
       }

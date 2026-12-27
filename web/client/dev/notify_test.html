@@ -211,6 +211,12 @@ function fakeState() {
       check('*** a very short wait does not hide that one either ***', waiting([other(34, { always: true }, 20)], { keepMin: 1 }, T).length === 1
         && waiting([other(35, {}, 20)], { keepMin: 1 }, T).length === 0 && waiting([other(36, { always: true }, 40)], { keepMin: 1 }, T).length === 0);
       check('"always" means nothing without the server’s word that it came from another login', !waiting([other(37, { login: '', always: true })], {}, T)[0].always);
+      ph = 'off';
+      bx.push({ id: 38, kind: 'sharing-ended', data: { from: '', fromName: 'Alex', words: 'stopped sharing with you. You cannot ask each other to come now' }, created_at: iso(T - 24 * 60 * MIN) });
+      check('*** a connection ended yesterday: still said, in the corner, quietly, with only OK ***', !!live(38)?.closest('.live-notices')
+        && /^Alex: stopped sharing with you\. You cannot ask each other to come now/.test(live(38).querySelector('.ml-word').textContent)
+        && J([...live(38).querySelectorAll('button')].map((x) => x.textContent)) === J(['OK']) && aloud.length === 0, live(38)?.outerHTML);
+      check('...and nobody can send that kind from a page', notifyLetter('sharing-ended', { toId: 'b' }) === null);
       HO.destroy();
     }
     // ---- while Do not disturb was on (step 4) -------------------------------------------------------------------------
