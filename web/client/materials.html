@@ -7,6 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="/design-assets/nimrod-mark-favicon.svg">
 <meta name="description" content="Wood, metal, gravel, carpet, cardboard, and more for things you build, flat or in 3D.">
 <link rel="stylesheet" href="./layers.css">
+<link rel="stylesheet" href="./color_picker.css">
 <style>
   /* Fallbacks only: theme.js writes the real values on <html> before anything is drawn. */
   :root{
@@ -21,8 +22,7 @@
   .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
   .row b{min-width:5.5em}
   .n-btn[aria-pressed="true"]{border-color:var(--accent);outline:3px solid var(--accent);outline-offset:-1px;font-weight:700}
-  .row label{display:inline-flex;align-items:center;gap:8px;min-height:48px}
-  .row input[type=color]{width:64px;height:48px;padding:3px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+  #color .cp-swatch{width:44px;height:44px} #color .cp-fine input[type=color]{width:64px;height:48px}
   #all{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:16px 0}
   #all .n-btn{padding:8px;text-align:center}
   .swatch{display:block;height:110px;border-radius:8px;margin-bottom:6px;background-position:center}
@@ -43,7 +43,7 @@
     <b>Look</b>
     <button type="button" class="n-btn" id="plain" aria-pressed="false">Pattern only, no bumps or shine</button>
     <button type="button" class="n-btn" id="toon" aria-pressed="false">Toon shading in 3D</button>
-    <label>Color <input type="color" id="color"></label>
+    <b>Color</b><span id="color"></span>
     <button type="button" class="n-btn" id="own">Its own color</button>
   </div>
   <div id="all"></div>
@@ -63,6 +63,7 @@
 <script type="module">
 import { applyTheme, getStoredTheme, resolveThemeId } from './theme.js';
 import { BUILDING, SIMPLE, LEVELS, DEFAULT_LEVEL, addMaterial, dress, levelOf, material, material3d, materialPaint } from './materials.js';
+import { mountColorPicker } from './color_picker.js';
 import { readMaterials } from './material_import.js';
 import { createScene3d, node, part, ball, box, lathe, sheet } from './scene3d.js';
 applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
@@ -102,7 +103,7 @@ $('toon').addEventListener('click', () => {
   const c = $('three').cloneNode(); $('three').replaceWith(c);
   show();
 });
-$('color').addEventListener('input', () => { now.color = $('color').value; show(); });
+const color = mountColorPicker($('color'), { onPick: (hex) => { now.color = hex; show(); } });
 $('own').addEventListener('click', () => { now.color = null; show(); });
 
 // The things it is shown on, about half a metre each, on a plain table.
@@ -117,7 +118,7 @@ async function show() {
   const mine = ++turn, m = material(now.name, { color: now.color || undefined });
   for (const [k, b] of levels) b.setAttribute('aria-pressed', String(k === now.level));
   $('plain').setAttribute('aria-pressed', String(now.plain));
-  $('color').value = m.color;
+  color.set(m.color);
   const drawn = cards.map(([k, b, swatch]) => { b.setAttribute('aria-pressed', String(k === now.name)); return dress(swatch, k, { ...options(), px: 128 }); });
   const missing = now.level === 'real' && now.name in BUILDING && levelOf(now.name, 'real') !== 'real';
   const p = materialPaint(now.name, 'look', { level: now.level, color: now.color || undefined }), worn = `fill="${p.fill}"${p.filter ? ` filter="${p.filter}"` : ''}`;
