@@ -389,6 +389,7 @@ import './modules/escape_room.js';     // registers 'escape_room' (row 2.786: Es
 import './modules/brick_adventure.js'; // registers 'brick_adventure' (row 2.803: Brick Adventure)
 import './modules/escape_maker.js';    // registers 'escape_maker' (row 2.786: Escape room maker)
 import './modules/game_maker.js';      // registers 'game_maker' (row 2.825: Game Maker)
+import './modules/world_builder.js';   // registers 'world_builder' (row 2.837: World Builder)
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';            // registers 'quilt' (game jam: Patchwork Quilt)
