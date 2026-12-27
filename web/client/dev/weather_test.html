@@ -29,6 +29,8 @@ switch with no request, the switch verbs, and that teardown leaves no timer behi
 
 <script type="module">
 import '../modules/weather.js';
+import '../modules/clock.js';
+import { hour12, clockSays, hourOptions, shownTime } from '../clock_hours.js';
 import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
 import { CATALOG } from '../modules_catalog.js';
@@ -510,6 +512,30 @@ try {
     check('changing the place restarts with exactly one refresh pending', p.timers.refreshes().length === 1 && p.net.forecasts().length === 2
       && /latitude=48\.9/.test(p.net.forecasts()[1]));
     p.inst.destroy();
+  }
+
+  // *** THE HOURS ARE WRITTEN AS THE CLOCK IS SET (2026-12-27). *** A small screen said 00, 01, 02 beside a clock saying 11:09 PM.
+  section('12 or 24 hours, as the clock');
+  {
+    const kept = localStorage.getItem('nimrod:clock-hours');
+    const p = mount({ saved: { place: '39.8, -89.6' } });
+    await flush();
+    const first = () => p.text('.wx-hlabel');
+    const cEl = document.createElement('div'), cState = fakeState();
+    document.body.append(cEl);
+    const clock = mountModule('clock', { mount: cEl, bus: createBus(), state: cState, personId: null, instanceId: 'hours-clock' });
+    // The real state (state.js) hands its saved row to whoever subscribes; this suite's fake one only on a change.
+    clock.init(); cState.set({ hour12: false }); await flush();
+    check('*** a clock set to 24 hours, loaded after the weather: the strip is in 24 hours ***', /^\d\d$/.test(first()) && hour12() === false, first());
+    cState.set({ hour12: true }); await flush();
+    check('*** the clock changed to 12 hours: so is the strip, at once ***', /^\d\d?\s[AP]M$/.test(first()), first());
+    check('...and it is remembered for a dashboard with no clock', localStorage.getItem('nimrod:clock-hours') === '12');
+    clockSays({}, false);
+    check('a clock nobody set does not undo what somebody chose', hour12() === true);
+    check('just after midnight is 00:05 in 24 hours, not 24:05', new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', ...hourOptions(false), timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, 0, 5))) === '00:05');
+    check('a kept time, as shown', shownTime('00:05', true) === '12:05 AM' && shownTime('14:30', true) === '2:30 PM' && shownTime('14:30', false) === '14:30' && shownTime('14:30', undefined) === (hour12() ? '2:30 PM' : '14:30'));
+    clock.destroy(); cEl.remove(); p.inst.destroy();
+    if (kept === null) localStorage.removeItem('nimrod:clock-hours'); else localStorage.setItem('nimrod:clock-hours', kept);
   }
 } catch (err) {
   check('the suite ran to the end without throwing', false, String(err && err.stack || err));

@@ -776,6 +776,7 @@
 import { mountVersionChip } from './version_watch.js';
 mountVersionChip();
 import { listManifests, getManifest } from './module.js';
+import { hourOptions } from './clock_hours.js';
 import { matchesQuery } from './sort_filter.js';
 import { GROUPS, USE, groupItems, reconcile, titleFor } from './modules_catalog.js';
 import { inJam, jamWords } from './jam_games.js';
@@ -1578,7 +1579,7 @@ const subjectTitle = (s, t = HOME.target) => (s === HD.PROFILE_SUBJECT
   ? (t?.landing ? landTitle() : PROFILE_TITLE)
   : titleFor(ITEMS.find((m) => m.type === s) || { type: s }, manifests));
 const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short',
-  hour: 'numeric', minute: '2-digit' });
+  hour: 'numeric', minute: '2-digit', ...hourOptions() });
 const menuOpen = () => { try { return !!embed?.kiosk?.menu?.isOpen?.(); } catch { return false; } };
 const currentView = () => (menuOpen() ? 'edit' : 'live');
 

@@ -17,6 +17,8 @@
 // WHAT IT IS NOT: a way to call for help. "Come here when you have a minute" is a household message; the boundary in
 // the private aac_design.md section 8 stands (the emergency kind is step 5, with that line beside it).
 
+import { hourOptions } from './clock_hours.js';
+
 export const NOTIFY_STREAM = 'notify';
 export const NOTIFY_SEEN_KEY = 'notifySeen';
 export const NOTIFY_DEFAULTS = Object.freeze({ keepMin: 30 });
@@ -277,7 +279,7 @@ export function missedWhile(events, seen, since, now) {
   return out.sort((a, b) => a.id - b.id);
 }
 
-const clockAt = (t) => { try { return new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
+const clockAt = (t) => { try { return new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', ...hourOptions() }); } catch { return ''; } };
 /** The summary's lines: ["Sam, 2:10 PM: come here when you have a minute", ...]. `at` formats a time (a seam). PURE. */
 export const missedLines = (list, at = clockAt) => (list || []).map((n) => `${n.fromName || 'Somebody'}, ${at(n.sentAt)}: ${n.words}`);
 /** What is said once: "While do not disturb was on, 2 messages came. They are on the screen." PURE. */
