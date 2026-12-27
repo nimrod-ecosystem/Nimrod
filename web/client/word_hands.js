@@ -29,8 +29,11 @@ export const TWO_LETTER = Object.freeze(('ah am an as at ax be by do go ha he hi
 // MORE TWO-LETTER WORDS A PERSON MAY PLAY (row 2.719). Chosen here, one at a time, as words a general dictionary defines: the
 // notes of the scale and the names of letters, interjections, and the old and borrowed words tile-game players know. The
 // computer and the hints never use them: only the everyday ones above are fair to be beaten by.
-export const TWO_MORE = Object.freeze(('aa ab ad ae ag ai al ar aw ay ba bi bo da de ed ef eh el em en er es et ew ex fa fe gi hm id jo ka '
-  + 'ki la li lo ma mi mm mu na ne nu od oe oi ok om op os oy pe pi po qi re sh si ta te ti uh um un ut wo xi xu ya ye yo za')
+// Eighteen more on 2026-12-26 ("better too many words than too few"), each defined in Wiktionary as more than a short form: ho and mo
+// first, then birds, moths, Scots and old words.
+export const TWO_MORE = Object.freeze(('aa ab ad ae ag ai al ar aw ay ba bi bo da de ea ed ee ef eh el em en er es et ew ex fa fe fy gi hm ho id io '
+  + 'ja jo ka ki ko ky la li lo ma mi mm mo mu na ne nu ny od oe oi ok om oo op os ou oy pe pi po qi re se sh si ta te ti ug uh um un '
+  + 'ur ut wo xi xu ya ye yo yu za zo')
   .split(' '));
 // AND THE SHORT FAVOURITES THE LISTS LEAVE OUT (row 2.719, Mike: "all those like niche words that a lot of people play"): Q with no
 // U, and J, X, Z, V and W words, each one a general dictionary defines. Their plurals are written where they take an s.

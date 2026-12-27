@@ -398,6 +398,8 @@ try {
     check('the Qu card is a plain Q where only that makes a word', R.spell(['q', 'i']) === 'qi' && R.spell(['q', 'a', 't']) === 'qat' && R.spell(['q', 'i', 't']) === 'quit' && R.spell(['s', 'q', 'x']) === 'squx');
     check('the big list: over 50,000, none twice, no slurs, and none the computer uses', MORE.length > 50000 && new Set(MORE).size === MORE.length
       && !MORE.some((w) => heldBack(w, 'adults')) && !R.vocabulary({ tier: 3 }).some((v) => R.FAVOURITES.includes(v.word) || R.TWO_MORE.includes(v.word)), String(MORE.length));
+    check('*** words the lists turned down: other spellings, HO and MO, and rarer words; short forms and slurs stay out ***', ['ho', 'mo', 'ug'].every((w) => R.isWord(w))
+      && ['colourful', 'facelift', 'owt'].every((w) => MORE.includes(w)) && !['kcal', 'aeq'].some((w) => MORE.includes(w)));
     check('two-letter words off turns the new ones off too', !R.isWord('qi', { two: false }));
     const g = R.newGame({ rand: mulberry32(1) }); R.take(g, 'deck'); give(g, 'qatx');
     check('QAT is set down and scored: Qu 10, A 1, T 1', [...'qat'].every((f) => R.addLetter(g, idOf(g, f))) && R.setDown(g) && R.throwAway(g, idOf(g, 'x'), env()) && g.results[0].points === 12, J(g.results));
