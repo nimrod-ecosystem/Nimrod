@@ -150,7 +150,7 @@ const SETTINGS = [
     note: 'They come back into the game whenever the bar is put away.' },
   { key: 'sayAloud', label: 'Say what is lit, and each turn', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
   { key: 'letterPoints', label: 'What each letter is worth', kind: 'text', default: R.LETTER_POINTS_TEXT, level: 'advanced', maxLength: 160,
-    note: 'A letter, then its points. Q is the “Qu” card. A letter left out keeps its usual points.' },
+    note: 'A letter, then its points. Q is the Q(u) card. A letter left out keeps its usual points.' },
 ];
 
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -348,8 +348,8 @@ registerModule(
     function keepRound() {
       if (g?.phase !== 'counted' || g.kept === g.round) return;
       g.kept = g.round;
-      const now = Object.entries(ptsNow()), usual = R.parsePoints('');
-      const row = roundRow(g, { letterPoints: now.some(([f, n]) => usual[f] !== n) ? now.map(([f, n]) => f.toUpperCase() + n).join(' ') : '' });
+      const now = Object.entries(ptsNow()), first = R.parsePoints(R.FIRST_POINTS_TEXT);
+      const row = roundRow(g, { letterPoints: now.some(([f, n]) => first[f] !== n) ? now.map(([f, n]) => f.toUpperCase() + n).join(' ') : '' });
       lines = roundLines(rounds, row, Date.now());
       if (friendly() && rounds.some((r) => r.gid === row.gid && r.round === row.round)) return;      // another screen of theirs kept it
       const all = [...rounds.filter((r) => r.gid !== row.gid || r.round !== row.round), { ...row, at: Date.now() }];
@@ -821,7 +821,8 @@ registerModule(
     };
     function cardHtml(f, pts, { key = '', on = false, id = null } = {}) {
       const attrs = `class="wh-card"${id == null ? '' : ` data-card="${id}"`}${on ? ' data-on="1"' : ''} aria-label="${R.faceLabel(f)}, ${plural(pts[f], 'point')}"`;
-      const inner = `<b>${R.faceLabel(f)}</b><i>${pts[f]}</i>`;
+      // Q(u), because it is a plain Q too (QI, QAT), and a card that said only "Qu" did not show it (Mike, 2026-12-27).
+      const inner = `<b>${f === 'q' ? 'Q<small>(u)</small>' : R.faceLabel(f)}</b><i>${pts[f]}</i>`;
       return key ? `<button type="button" ${attrs} data-key="${key}">${inner}</button>` : `<span ${attrs} role="img">${inner}</span>`;
     }
     function countedHtml() {

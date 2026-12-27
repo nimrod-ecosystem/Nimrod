@@ -73,8 +73,13 @@ export const EVERYDAY = Object.freeze(('acai acais adulting afro afros americano
 export const DECK = Object.freeze({ a: 9, b: 2, c: 3, d: 4, e: 12, f: 2, g: 3, h: 3, i: 8, j: 1, k: 2, l: 5, m: 3,
   n: 6, o: 8, p: 3, q: 1, r: 6, s: 5, t: 6, u: 4, v: 1, w: 2, x: 1, y: 3, z: 1 });
 
-// THE LETTER SCORES: the values letter-tile games commonly use (Mike, 2026-12-22: "the standard scores"). A setting.
-export const LETTER_POINTS_TEXT = 'A1 B3 C3 D2 E1 F4 G2 H4 I1 J8 K5 L1 M3 N1 O1 P3 Q10 R1 S1 T1 U1 V4 W4 X8 Y4 Z10';
+// THE LETTER SCORES. A setting. They began as Scrabble's own (Mike, 2026-12-22: "the standard scores"), which were set for its tiles
+// and not for this deck. Mike, 2026-12-26: "Some of them seem off to me", and yes to the four that go UP: V 4 to 8, C 3 to 5, G 2 to 3,
+// U 1 to 2. Why those: dealt into made-up hands of three to six cards from this deck, V fitted an everyday word 40% of the time (J,
+// worth 8, fitted 31%), C 53%, U 64% and G 65%, all harder than their points said. Quiddler, a card game like this one, has them higher too.
+export const LETTER_POINTS_TEXT = 'A1 B3 C5 D2 E1 F4 G3 H4 I1 J8 K5 L1 M3 N1 O1 P3 Q10 R1 S1 T1 U2 V8 W4 X8 Y4 Z10';
+/** What they were until 2026-12-26. A kept round that names no scores was played by these: do not change them. */
+export const FIRST_POINTS_TEXT = 'A1 B3 C3 D2 E1 F4 G2 H4 I1 J8 K5 L1 M3 N1 O1 P3 Q10 R1 S1 T1 U1 V4 W4 X8 Y4 Z10';
 const readPoints = (text) => {
   const out = {};
   for (const m of String(text == null ? '' : text).toLowerCase().matchAll(/([a-z])\s*[:=]?\s*(\d{1,2})(?!\d)/g)) out[m[1]] = Number(m[2]);

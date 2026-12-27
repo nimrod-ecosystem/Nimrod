@@ -59,7 +59,8 @@ function check(name, cond, detail = '') {
 }
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
 const J = JSON.stringify;
-const PTS = R.parsePoints('');
+// The first scores, for every number written below: the ones a new game uses have their own checks ("the cards and the scores").
+const PTS = R.parsePoints(R.FIRST_POINTS_TEXT);
 const common = R.vocabulary({ tier: 2 });
 const vocabs = {};
 const vocabFor = (l) => (vocabs[l] ||= R.vocabulary({ tier: R.LEVELS[l].tier, longest: R.LEVELS[l].longest, wide: R.LEVELS[l].wide }));
@@ -79,7 +80,7 @@ function fakeState(initial = {}) {
     subscribe(fn) { subs.add(fn); fn(v); return () => subs.delete(fn); }, flush() {}, load: async () => {}, startPolling() {}, destroy() {} };
 }
 let n = 0;
-function mount({ host = null, saved = {}, seed = 3, state = fakeState(saved), extra = {} } = {}) {
+function mount({ host = null, saved = {}, seed = 3, state = fakeState({ letterPoints: R.FIRST_POINTS_TEXT, ...saved }), extra = {} } = {}) {
   if (!host) {
     host = document.createElement('div');
     host.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:960px;height:540px';
@@ -111,6 +112,8 @@ try {
     check('26 kinds of card, 104 in all', Object.keys(R.DECK).length === 26 && all === 104, String(all));
     check('enough for four hands of ten, the pile and a draw', all > 4 * 11 + 1);
     check('the usual letter scores: E 1, K 5, Q 10, Z 10', PTS.e === 1 && PTS.k === 5 && PTS.q === 10 && PTS.z === 10 && Object.keys(PTS).length === 26);
+    const usual = R.parsePoints('');
+    check('*** a new game: V 8, C 5, G 3 and U 2, and every other letter as it was ***', J(usual) === J({ ...PTS, v: 8, c: 5, g: 3, u: 2 }), J(usual));
     const mine = R.parsePoints('E3, k:7 rubbish!! Z');
     check('a changed table changes those letters and no others', mine.e === 3 && mine.k === 7 && mine.z === 10 && mine.a === 1, J(mine));
     check('Q is the Qu card: QUIT is three cards, and spells back', faces('quit').join() === 'q,i,t' && R.spell(faces('quit')) === 'quit' && R.faceLabel('q') === 'Qu');
@@ -598,6 +601,7 @@ try {
     check('*** the year is the past 365 days; a calendar year is beside it ***', see({ span: 'year' }).rounds === 4 && see({ span: 'oneyear', back: 1 }).rounds === 1 && see({ span: 'oneyear', back: 1 }).label === '2026' && see({ span: 'week' }).rounds === 2 && see({}).rounds === 5);
     check('one game is the newest one', see({ span: 'game' }).rounds === 2 && see({ span: 'game' }).words.join() === 'arm,quit,that');
     check('*** letters: how often, and for how many points; Qu is one card ***', J(all.letters.get('t')) === J({ n: 4, points: 4 }) && J(all.letters.get('q')) === J({ n: 1, points: 10 }) && !all.letters.has('u'), J([...all.letters]));
+    check('*** a round kept before the scores changed is still counted by the ones it was played with ***', H.hubModel([r('2027-05-01', 'c', 1, ['cat'])], H.newView(), { now }).letters.get('c').points === 3);
     check('letters worth something else in that game are counted so', H.hubModel([r('2027-05-01', 'c', 1, ['tat'], { letterPoints: 'T5 A1' })], H.newView(), { now }).letters.get('t').points === 10);
     check('*** TH beside SH ***', all.pairs.get('th') === 2 && all.pairs.get('sh') === 1 && /TH: 2 times\. SH: 1 time\./.test(H.hubWords(see({ page: 'pairs' }))));
     check('scores: the whole games, their average and best', /Games of 2 rounds: average 30, best 40/.test(H.hubWords(see({}))) && (H.hubHtml(see({})).match(/pc-line/g) || []).length === 2, H.hubWords(see({})));
@@ -851,6 +855,15 @@ try {
     const t = mount({ saved: { stats: { out: [{ w: 'cat', out: true }] } } }); t.pub('next'); t.go('solo'); t.go('deck'); give(t.probe().g, 'catx');
     for (const k of ['c:1000', 'c:1001', 'c:1002', 'word']) t.go(k);
     check('*** a word taken out on the day that could be done counts again ***', R.me(t.probe().g).words.length === 1, t.line());
+    t.inst.destroy();
+  }
+
+  {
+    const t = mount({ saved: { letterPoints: '' } }); t.pub('next'); t.go('solo'); t.go('deck'); give(t.probe().g, 'qixx');
+    const card = t.host.querySelector('.wh-card[data-card="1000"]');
+    for (const k of ['c:1000', 'c:1001', 'word']) t.go(k);
+    check('*** the Q card is a plain Q too: QI is laid as a word ***', R.me(t.probe().g).words.length === 1 && R.wordOf(R.me(t.probe().g), R.me(t.probe().g).words[0]) === 'qi', t.line());
+    check('...and it says so', !card || card.querySelector('b').textContent === 'Q(u)', card?.textContent);
     t.inst.destroy();
   }
 

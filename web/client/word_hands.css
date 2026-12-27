@@ -19,6 +19,7 @@
 .wh-card{display:inline-grid;place-items:center;position:relative;flex:none;width:var(--wh-cw);height:calc(var(--wh-cw) * 1.25);padding:0;
   border:2px solid var(--card-edge,var(--border));border-radius:calc(var(--wh-cw) * .12);background:var(--card-face,var(--surface));color:var(--suit-spades,var(--text));font:inherit;text-shadow:none}
 .wh-card b{font-size:calc(var(--wh-cw) * .56);line-height:1;font-weight:800}
+.wh-card b small{font-size:.5em;font-weight:700}
 .wh-card i{position:absolute;right:8%;bottom:5%;font-style:normal;font-weight:700;font-size:max(11px,calc(var(--wh-cw) * .2))}
 button.wh-card,.wh-spot,button.wh-word{cursor:pointer}
 .wh-card[data-state="back"]{background:repeating-linear-gradient(45deg,var(--surface) 0 6px,var(--border) 6px 9px)}

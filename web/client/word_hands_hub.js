@@ -15,7 +15,7 @@
 // before the newest one.
 
 import { barSvg, lineSvg } from './modules/charts.js';
-import { parsePoints, faceLabel } from './word_hands.js';
+import { parsePoints, faceLabel, FIRST_POINTS_TEXT } from './word_hands.js';
 import { heldBack } from './word_filter.js';
 import { watchShownOn, tellShownOn } from './shown_elsewhere.js';
 
@@ -105,7 +105,7 @@ export function hubModel(all, view, { now = Date.now(), level } = {}) {
   for (const r of rows) for (const w of wordsIn(r)) if (!seen.has(w)) { seen.add(w); if (inside.has(r)) fresh.add(w); }
   const letters = new Map(), pairs = [], worth = new Map();
   for (const r of pick.rows) {
-    const pts = parsePoints(r.letterPoints || '');
+    const pts = parsePoints(r.letterPoints || FIRST_POINTS_TEXT);
     for (const w of wordsIn(r)) {
       let sum = 0;
       for (const f of facesIn(w)) { const l = letters.get(f) || { n: 0, points: 0 }; l.n += 1; l.points += pts[f] || 0; sum += pts[f] || 0; letters.set(f, l); }

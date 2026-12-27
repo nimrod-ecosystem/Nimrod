@@ -21,7 +21,7 @@ const DAY_MS = 24 * 3600 * 1000;
 // round would be the best of the week.
 export const WEEK_DAYS = 7;
 
-/** The row for the round `g` has just counted. `letterPoints`: "A1 B3 ...", when the game was not played by the usual ones. */
+/** The row for the round `g` has just counted. `letterPoints`: "A1 B3 ...", when they were not the first ones (word_hands.js FIRST_POINTS_TEXT). */
 export function roundRow(g, { letterPoints = '' } = {}) {
   const r = g.round + 1;
   const mine = g.players[0].total;

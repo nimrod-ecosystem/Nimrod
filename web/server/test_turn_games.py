@@ -44,7 +44,7 @@ def refused(fn, status=None):
 
 
 JS = (Path(__file__).resolve().parent.parent / "client" / "word_hands.js").read_text(encoding="utf-8")
-POINTS = {m[0].lower(): int(m[1]) for m in re.findall(r"([A-Z])(\d+)", re.search(r"LETTER_POINTS_TEXT = '([^']+)'", JS)[1])}
+POINTS = {m[0].lower(): int(m[1]) for m in re.findall(r"([A-Z])(\d+)", re.search(r"FIRST_POINTS_TEXT = '([^']+)'", JS)[1])}
 
 section("the same cards as the page")
 js_deck = {k: int(v) for k, v in re.findall(r"([a-z]): (\d+)", re.search(r"DECK = Object\.freeze\(\{(.*?)\}\)", JS, re.S)[1])}
