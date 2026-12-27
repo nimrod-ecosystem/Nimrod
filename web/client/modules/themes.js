@@ -135,7 +135,7 @@ registerModule(
       const doc = bar.ownerDocument || document;
       const button = (text, attr, value = '') => {
         const b = doc.createElement('button');
-        b.type = 'button'; b.textContent = text; b.setAttribute(attr, value);
+        b.type = 'button'; b.className = 'n-btn'; b.textContent = text; b.setAttribute(attr, value);
         return b;
       };
       bar.replaceChildren(button('Make your own theme', 'data-themes-make'),

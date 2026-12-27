@@ -979,11 +979,13 @@ registerModule(
         if (own) { if (i === lit) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
       });
     }
-    function moveLit(d) { const n = walk().length; if (!n) return; lit = lit < 0 ? (d > 0 ? 0 : n - 1) : ((lit + d) % n + n) % n; paintLit(); }
-    function selectLit() { const list = walk(); if (!list.length) return; if (lit < 0) { lit = 0; paintLit(); return; }
+    // A move brings the lit one into the panel's view (a drawing alone does not: music starting would move the page under a reader).
+    const showLit = () => { try { walk()[lit]?.scrollIntoView?.({ block: 'nearest' }); } catch { /* no layout */ } };
+    function moveLit(d) { const n = walk().length; if (!n) return; lit = lit < 0 ? (d > 0 ? 0 : n - 1) : ((lit + d) % n + n) % n; paintLit(); showLit(); }
+    function selectLit() { const list = walk(); if (!list.length) return; if (lit < 0) { lit = 0; paintLit(); showLit(); return; }
       const b = list[lit];
       if (b.tagName === 'SELECT') {
-        const light = (el) => { if (dead) return; lit = Math.max(0, walk().indexOf(el)); paintLit(); };
+        const light = (el) => { if (dead) return; lit = Math.max(0, walk().indexOf(el)); paintLit(); showLit(); };
         chooseInPlace(b, { light }).catch((err) => console.error('music: a drop-down', err)).then(() => { if (drawLater) render(); });
       } else if (b.dataset.act) act(b);
       else pressStop(b);

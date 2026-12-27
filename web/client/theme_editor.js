@@ -69,12 +69,12 @@ export function mountThemeEditor(host, { mine = () => [], save = null, onClose =
       color:var(--text);background:var(--surface);display:flex;flex-direction:column;gap:10px">
     <h2 style="margin:0;font-size:1.15rem">${existing ? 'Change your theme' : 'Make your own theme'}</h2>
     <label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Start from
-      <select data-te-from>${startOptions().map((t) => `<option value="${esc(t.id)}"${t.id === draft.from ? ' selected' : ''}>${esc(t.label)}</option>`).join('')}</select></label>
+      <select data-te-from style="min-height:44px;max-width:100%;box-sizing:border-box;font:inherit">${startOptions().map((t) => `<option value="${esc(t.id)}"${t.id === draft.from ? ' selected' : ''}>${esc(t.label)}</option>`).join('')}</select></label>
     <label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Name
-      <input data-te-name type="text" maxlength="40" value="${esc(draft.label)}" placeholder="My theme"></label>
+      <input data-te-name type="text" style="min-height:44px;box-sizing:border-box;font:inherit" maxlength="40" value="${esc(draft.label)}" placeholder="My theme"></label>
     <div data-te-colours style="display:flex;gap:12px;flex-wrap:wrap">
       ${EDITABLE.map((e) => `<label style="display:flex;gap:6px;align-items:center">
-        <input type="color" data-te-c="${esc(e.key)}" value="${esc(draft.colours[e.key] || '#000000')}"> ${esc(e.label)}</label>`).join('')}
+        <input type="color" style="width:56px;height:44px" data-te-c="${esc(e.key)}" value="${esc(draft.colours[e.key] || '#000000')}"> ${esc(e.label)}</label>`).join('')}
     </div>
     <div data-te-sample style="border-radius:10px;padding:12px;background:var(--bg);color:var(--text);border:1px solid var(--border)">
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px">
@@ -97,11 +97,11 @@ export function mountThemeEditor(host, { mine = () => [], save = null, onClose =
         or Undo here, and your themes go back to how they were. Ctrl+Shift+Z puts the change back again.</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button type="button" data-te-fix>Fix the words</button>
-      <button type="button" data-te-save>Save</button>
-      <button type="button" data-te-undo>Undo the last save</button>
-      ${existing ? '<button type="button" data-te-delete>Delete this theme</button>' : ''}
-      <button type="button" data-te-close>Done</button>
+      <button type="button" class="n-btn" data-te-fix>Fix the words</button>
+      <button type="button" class="n-btn" data-te-save>Save</button>
+      <button type="button" class="n-btn" data-te-undo>Undo the last save</button>
+      ${existing ? '<button type="button" class="n-btn" data-te-delete>Delete this theme</button>' : ''}
+      <button type="button" class="n-btn" data-te-close>Done</button>
     </div>
   </div>`;
   const $ = (sel) => host.querySelector(sel);
@@ -241,7 +241,9 @@ export function mountThemeEditor(host, { mine = () => [], save = null, onClose =
   paint();
 
   return {
-    next: walk.next, prev: walk.prev, select: walk.select,
+    next: walk.next, prev: walk.prev,
+    // A press may add a line above ("Saved", what is hard to read) and push the lit one out of a small panel.
+    select() { walk.select(); walk.current()?.scrollIntoView?.({ block: 'nearest' }); },
     back() { const list = host.querySelector('[data-ask-in-place] [data-aip-cancel]'); if (list) list.click(); else onClose?.({ saved: draft.id }); },
     set, fix, save: doSave, delete: doDelete, undo: () => doUndo(false), redo: () => doUndo(true), repaint: paint,
     probe: () => ({ draft: current(), problems: problems(), canSave: !$('[data-te-save]')?.disabled, said,

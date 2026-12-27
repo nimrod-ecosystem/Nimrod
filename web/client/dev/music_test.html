@@ -1198,6 +1198,11 @@ const FAVS = normalizeFavourites([
       const reach = async (sel) => { for (let i = 0; i < 60; i++) { if (lit()?.matches(sel)) return true; await go(lit() ? 'next' : 'select'); } return false; };
       await reach('[data-act="edit"]'); await go('select'); await tick();
       check('*** the editor’s boxes and drop-downs are stops ***', await reach('[data-fav-name]') && await reach('[data-fav-link]') && await reach('[data-fav-source]'), lit()?.outerHTML);
+      el.style.cssText = 'height:160px;overflow:auto';
+      await go('next'); await reach('[data-fav-source]');
+      const sees = () => { const a = lit().getBoundingClientRect(), b = el.getBoundingClientRect(); return a.top >= b.top - 6 && a.top < b.bottom; };
+      check('*** in a small panel the lit one is brought into view ***', sees(), J([lit().getBoundingClientRect().top, el.getBoundingClientRect().top]));
+      el.style.cssText = '';
       const label = [...el.querySelector('[data-fav-source]').options].find((o) => o.value === 's1').textContent;
       await go('select');
       check('...and it is the only light', el.querySelectorAll('[data-on="1"]').length === 1);
