@@ -44,6 +44,7 @@
 // a timer's minutes. Lost on purpose: a timer length is one menu row, and a turn that changed the kind while a timer was
 // counting would throw the count away (a kind starts clean), so while anything counts or rings a turn only says so.
 
+import { dateLocale } from '../date_words.js';
 import { clockSays, hourOptions } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
@@ -359,7 +360,7 @@ export function fmt(cfg, now) {
     ...(cfg.seconds ? { second: '2-digit' } : {}), ...zone,
   }).format(now);
   const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'long', ...zone }).format(now);
-  const date = new Intl.DateTimeFormat(undefined,
+  const date = new Intl.DateTimeFormat(dateLocale(),
     { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', ...zone }).format(now);
   // 0–23 hour in the chosen zone, for part-of-day.
   const h = parseInt(new Intl.DateTimeFormat('en-US',

@@ -21,6 +21,7 @@
 // still holds the name the room shows); unticking somebody who has it by default writes `intercom: false` on their line
 // of the people list, which wins.
 
+import { isoWords } from './date_words.js';
 import { normalizeAllowed } from './intercom.js';
 import { permsFor, withSwitch, normalizePeople, LIST_FIELD } from './screen_permissions.js';
 
@@ -42,7 +43,7 @@ export function approvalCandidates({ owner = null, grants = [], allowed = [], no
     if (!account || out.some((x) => x.account === account)) continue;
     const live = !g.expires_at || String(g.expires_at) > now;
     out.push({ account, suggested: (g.label || '').trim().slice(0, 60) || shortName(account),
-               note: live ? (g.expires_at ? `may use these screens until ${String(g.expires_at).slice(0, 10)}` : 'may use these screens')
+               note: live ? (g.expires_at ? `may use these screens until ${isoWords(g.expires_at)}` : 'may use these screens')
                  : 'their permission to use these screens has ended',
                current: live });
   }

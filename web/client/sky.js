@@ -22,6 +22,7 @@
 // A HIDDEN PAGE DOES NO WORK: the minute's check is skipped while the document is hidden, and runs once
 // the moment it is shown again. (The scene's own movement is CSS; a hidden page paints nothing.)
 
+import { dateLocale } from './date_words.js';
 import { timeOfDay, weatherKind, groundKind, sceneHasSeason, weatherChoiceDefault, SNOW_SCENES, SCENE_SKY, WEATHER_CHOICES, GROUND_CHOICES, setSeasonContext, seasonContext, seasonalKey, HOLIDAYS, HOLIDAY_IDS,
   holidayWindow } from './seasons.js';
 import { setSceneSky, claimSceneSky } from './livescene.js';
@@ -128,7 +129,7 @@ export const HOLIDAY_FIELDS = Object.freeze(HOLIDAY_IDS.map((id) => Object.freez
 export function holidayDatesText(id, { now = Date.now(), lang } = {}) {
   const w = holidayWindow(id, new Date(now));
   if (!w) return '';
-  const f = (d) => d.toLocaleDateString(lang || undefined, { month: 'short', day: 'numeric' });
+  const f = (d) => d.toLocaleDateString(dateLocale(lang), { month: 'short', day: 'numeric' });
   return w.from.valueOf() === w.to.valueOf() ? f(w.from) : `${f(w.from)} to ${f(w.to)}`;
 }
 export const holidayRowLabel = (id, opts) => {

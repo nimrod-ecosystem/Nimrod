@@ -67,6 +67,7 @@
 //
 // Lines beginning `#` are comments, so a bank can be organized and annotated by whoever owns it.
 
+import { datesInText } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { createPointsLedger } from '../points.js';
 import { createTelemetry } from '../telemetry.js';
@@ -1107,12 +1108,12 @@ registerModule(
     // *** A SPELLING QUESTION (q.spell; Mike, 2026-10-07): EACH ANSWER IS SPELLED, NOT SAID. *** "Saying the word
     // makes it obvious bc the answer is the one it pronounces right." Letter by letter at the row's pace, "Or"
     // between them, while the question is open: here and where the scan lands. ../spell_aloud.js argues it.
-    const spoken = (o) => (q && q.spell ? spellAloud(o, { pace: spellPace(cfg) }) : o);
+    const spoken = (o) => (q && q.spell ? spellAloud(o, { pace: spellPace(cfg) }) : datesInText(o));
     const questionLines = () => {
       if (!q) return [];
       const open = q.options.filter((_, i) => !misses.includes(i));
-      return [levelled && ladder ? ladder.askPrefix() : '', q.question,
-        ...(q.spell ? spelledOptions(open, { pace: spellPace(cfg) }) : open)];
+      return [levelled && ladder ? ladder.askPrefix() : '', datesInText(q.question),
+        ...(q.spell ? spelledOptions(open, { pace: spellPace(cfg) }) : open.map(spoken))];
     };
     const litLine = () => (q && cfg.sayChoice !== false ? spoken(q.options[highlight]) : '');
     const AFTER_LINES = ['Next question', 'I think this question is wrong', 'Levels'];
@@ -1295,7 +1296,7 @@ registerModule(
             ? `<button type="button" class="tv-levelbtn" data-levels${done && after === 2 ? ' data-on="1"' : ''}>${levelUnset() ? 'Set your level' : 'Levels'}</button>` : ''}</p>
           ${held.length ? `<p class="tv-held" data-held>${heldNote()}</p>` : ''}
           ${pictureHtml(q, done)}
-          <h3 class="tv-q"${q.question.length > LONG_QUESTION ? ' data-long' : ''}>${turnChip(done)}${esc(q.question)}</h3>
+          <h3 class="tv-q"${q.question.length > LONG_QUESTION ? ' data-long' : ''}>${turnChip(done)}${esc(datesInText(q.question))}</h3>
           <ol class="tv-opts" data-opts>
             ${q.options.map((o, i) => {
               const right = done && i === q.correctIndex;
@@ -1307,7 +1308,7 @@ registerModule(
                 <button type="button" class="tv-opt" data-opt="${i}"
                   ${i === highlight ? 'data-on="1"' : ''}
                   ${right ? 'data-right="1"' : ''}${wrong ? 'data-wrong="1"' : ''}
-                  ${done || wrong ? 'disabled' : ''}>${esc(o)}${answerMarkHtml(right ? 'right' : (wrong ? 'wrong' : ''))}</button></li>`;
+                  ${done || wrong ? 'disabled' : ''}>${esc(datesInText(o))}${answerMarkHtml(right ? 'right' : (wrong ? 'wrong' : ''))}</button></li>`;
             }).join('')}
           </ol>
           ${done

@@ -268,11 +268,12 @@ function assemble(pages, page, { title, made }) {
 /**
  * The brief as a PDF. `doc`: a parsed brief (health_brief.js). `results`: parsed results.csv rows. -> { pdf: string (ASCII,
  * one character per byte), pages, lost: characters written as "?" }. Same contents and order as the .html phone copy.
- * `page`: a PDF_PAGES key (default 'phone'). `withIds`: include insurance and ID numbers. PURE.
+ * `page`: a PDF_PAGES key (default 'phone'). `withIds`: include insurance and ID numbers.
+ * `asof`: the date in words, from the page that asks (this file loads nothing to write one); without it, 2026-12-27. PURE.
  */
-export function phoneFilePDF(doc, results = [], { now = new Date(), withIds = false, title = 'Patient brief', page = 'phone' } = {}) {
+export function phoneFilePDF(doc, results = [], { now = new Date(), withIds = false, title = 'Patient brief', page = 'phone', asof: said = '' } = {}) {
   const made = now instanceof Date ? now : new Date(now);
-  const asof = made.toISOString().slice(0, 10);
+  const asof = said || made.toISOString().slice(0, 10);
   const size = PDF_PAGES[page] || PDF_PAGES.phone;
   const L = createLayout(size);
   let lost = 0;

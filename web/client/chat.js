@@ -20,6 +20,7 @@
 // what has been read is saved in this person's Nimrod folder if this device has one (message_keep.js), and a phone or computer
 // has "Save a copy". Not on a screen in a room, where a saved file has nowhere to go and the button would be one more stop.
 
+import { dateLocale } from './date_words.js';
 import { createSiteFeed, sendToSite } from './site_feed.js';
 import { whenOf, whenWords } from './modules/note.js';
 import { watchShownOn, tellShownOn } from './shown_elsewhere.js';
@@ -48,7 +49,7 @@ export const CHAT_WORDS = Object.freeze({
     error: 'Your messages could not be saved in your Nimrod folder just now. They stay here, up to 30 days, and it will try again.' },
 });
 /** "Jan 22": the day a message leaves, on this device's clock. PURE. */
-export const dayWords = (at) => { const d = new Date(at); return Number.isFinite(+d) ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(d) : ''; };
+export const dayWords = (at) => { const d = new Date(at); return Number.isFinite(+d) ? new Intl.DateTimeFormat(dateLocale(), { month: 'short', day: 'numeric' }).format(d) : ''; };
 
 // ---- "show it here, unless another panel does" (shown_elsewhere.js) ---------------------------------------------------
 const TOPICS = Object.freeze({ shown: 'chat/shown', ask: 'chat/ask', source: 'conversations' });

@@ -18,6 +18,7 @@
 // that talks every minute on its own interrupts everything else on the screen (a call, a video, the board); "Read it" (and
 // `select`) says it on request, and the row turns it on for a screen where a voice is wanted.
 
+import { isoWords, datesInText } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { find, itemLine, RESEARCH_KINDS, whenKnownWords, placeWords } from '../research_index.js';
 // (2026-11-23) The loader moved to research_load.js, shared with the word games; re-exported for the suites.
@@ -165,7 +166,7 @@ export function cardHtml(item, { showSource = true } = {}) {
       + (item.definition ? `<p class="dyk-text">${esc(item.definition)}</p>` : '')
       + (item.example ? `<p class="dyk-example">“${esc(item.example)}”</p>` : '');
   } else {
-    body = `<p class="dyk-text">${esc(item.text)}</p>`
+    body = `<p class="dyk-text">${esc(datesInText(item.text))}</p>`
       // (note GN, `true_as_of`) A fact that can change says when it was true, rather than state an old number as today's.
       + (item.trueAsOf ? `<p class="dyk-asof" data-dyk-asof>As of ${esc(asOfWords(item.trueAsOf))}</p>` : '');
   }
@@ -185,14 +186,8 @@ export function cardHtml(item, { showSource = true } = {}) {
 // module's own credits still name it (`DYK_CREDITS`, the row's note and ATTRIBUTIONS.md).
 // The words are definition_credit.js's, which every game that shows a meaning uses.
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-/** "2024", "2024-03" or "2024-03-09" as words: "2024", "March 2024", "9 March 2024". PURE. */
-export function asOfWords(v) {
-  const [y, m, d] = String(v || '').split('-');
-  if (!m) return y || '';
-  const month = MONTHS[Number(m) - 1] || '';
-  return d ? `${Number(d)} ${month} ${y}` : `${month} ${y}`;
-}
+/** "2024", "2024-03" or "2024-03-09" as words: "2024", "March 2024", "March 9, 2024". PURE. */
+export const asOfWords = (v) => isoWords(v);
 
 /** What is read aloud for a card: a quote with who said it; a word, spelled, then what it means; a fact, with when it was true. PURE. */
 export function cardWords(item) {

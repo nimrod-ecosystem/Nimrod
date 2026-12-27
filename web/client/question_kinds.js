@@ -36,6 +36,7 @@
 //   noteDeal(pid, game, id), stats(pid, game)   that history (asked when, how often), kept for the panel's life
 //   contests    the "I think this question is wrong" log (contests.js), or null: a held question is not dealt
 
+import { datesInText } from './date_words.js';
 import { FLOW_DEFAULTS, fill, esc, normalize, parseNumber } from './quiz_flow.js';
 import {
   createAdaptiveSession, openPersonLadder, openLadderStore, splitLadderStore, LADDER_STATE_OPTIONS, ADAPTIVE_DEFAULTS,
@@ -437,7 +438,7 @@ export function triviaSource(host) {
       host.noteDeal(pid, Trivia.GAME, pick.id);
       const pool = rows.filter((r) => r.pool === pick.row.pool);
       const q = Trivia.makeQuestion(pick.row, pool.length >= 4 ? pool : rows, { choices: 4, rand: host.rand });
-      const item = Object.freeze({ id: pick.id, kind: 'mcq', prompt: q.question, options: q.options, answer: q.answer,
+      const item = Object.freeze({ id: pick.id, kind: 'mcq', prompt: datesInText(q.question), options: q.options.map((o) => datesInText(o)), answer: datesInText(q.answer),
         explain: q.explain || '', source: 'trivia', ...(q.spell ? { spell: true } : {}) });
       return { item, game: Trivia.GAME, chance: chance(pick) };
     },

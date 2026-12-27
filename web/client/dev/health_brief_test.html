@@ -292,7 +292,7 @@ const J = JSON.stringify;
     // The Go doc, as it prints.
     const gd = el.querySelector('.bf-godoc');
     check('*** the Go doc: Patient information only, every line to write on, the date, no credit, no buttons ***',
-      gd && gd.querySelectorAll('tr').length === GO_DOC_STEMS.length && /As of 2026-12-02/.test(gd.textContent)
+      gd && gd.querySelectorAll('tr').length === GO_DOC_STEMS.length && /As of December 2, 2026/.test(gd.textContent)
       && !/Peter Yang/.test(gd.textContent) && !gd.querySelector('button'));
     check('...on screen it is hidden; only the print shows it (and hides the rest)', getComputedStyle(gd).display === 'none'
       && /@media print\{[^]*\.bf-screen\{display:none\}[^]*\.bf-godoc\{display:block/.test(BRIEF_CSS));
@@ -314,7 +314,7 @@ const J = JSON.stringify;
     check('*** "Save a copy for my phone": one page in the Health folder, beside the brief ***', await until(() => phone().length > 200)
       && /Brief for phone\.html/.test(el.textContent));
     check('*** ...with NO scripts, nothing it loads, the date large, the latest results said in words, a chart per test ***',
-      !/<script|<link|src=|@import/i.test(phone()) && /class="asof">As of 2026-12-02/.test(phone())
+      !/<script|<link|src=|@import/i.test(phone()) && /class="asof">As of December 2, 2026/.test(phone())
       && /Potassium:<\/strong> 5\.6 mmol\/L<span class="tag out">high/.test(phone()) && (phone().match(/<svg/g) || []).length === 3
       && /Ask about sleep/.test(phone()) && !/Call the pharmacy[^<]*<span class="tag">done/.test(phone()));
     const { phoneFileHTML } = await import('../health_phone.js');
@@ -352,11 +352,11 @@ const J = JSON.stringify;
       pdfSound(pdfText()) === '', pdfSound(pdfText()));
     const P = pdfText();
     check('...the same contents: "As of" large, the latest results with their word, a chart and a table per test, no done items',
-      /\/F2 20 Tf [\d.]+ [\d.]+ Td \(As of 2026-12-02\) Tj/.test(P) && /\(Potassium:\) Tj/.test(P) && /\/F2 11 Tf [\d.]+ [\d.]+ Td \(high\) Tj/.test(P)
+      /\/F2 20 Tf [\d.]+ [\d.]+ Td \(As of December 2, 2026\) Tj/.test(P) && /\(Potassium:\) Tj/.test(P) && /\/F2 11 Tf [\d.]+ [\d.]+ Td \(high\) Tj/.test(P)
       && (P.match(/\(Date\) Tj/g) || []).length === 3 && (P.match(/ c h B/g) || []).length >= 3 && /\(Ask\) Tj/.test(P)
       && !/\(pharmacy\) Tj[^]*\(\[done/.test(P));
     check('...phone-shaped by default (360 by 640 points), "As of" and the page number at every foot',
-      /\/MediaBox \[0 0 360 640\]/.test(P) && (P.match(/\(As of 2026-12-02  -  page \d+ of \d+\) Tj/g) || []).length === +(/\/Count (\d+)/.exec(P) || [])[1]);
+      /\/MediaBox \[0 0 360 640\]/.test(P) && (P.match(/\(As of December 2, 2026  -  page \d+ of \d+\) Tj/g) || []).length === +(/\/Count (\d+)/.exec(P) || [])[1]);
     const sel = el.querySelector('[data-act="pdfpage"]');
     check('...the PDF page size is a choice beside the button (Rule 1), Phone-shaped first', !!sel && sel.value === 'phone'
       && JSON.stringify([...sel.options].map((o) => o.value)) === '["phone","letter","a4"]');

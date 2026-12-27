@@ -10,6 +10,7 @@
 //   * The stories: checked against Wikipedia's page for each star or planet, 2026-12-24. The Greek tales are the usual ones.
 //   * The meteor nights: the yearly peaks, which move by a day or so from one year to the next, so they are said as "around".
 
+import { dateLocale } from './date_words.js';
 import { hourOptions } from './clock_hours.js';
 import { sunTimes } from './seasons.js';
 import { STARS, LINES } from './night_sky_stars.js';
@@ -248,7 +249,7 @@ export function nextMeteors(date, within = 10) {
 }
 
 export const timeWords = (ms, lang) => new Date(ms).toLocaleTimeString(lang, { hour: 'numeric', minute: '2-digit', ...hourOptions() });
-const dayWords = (ms, lang) => new Date(ms).toLocaleDateString(lang, { month: 'long', day: 'numeric' });
+const dayWords = (ms, lang) => new Date(ms).toLocaleDateString(dateLocale(lang), { month: 'long', day: 'numeric' });
 /** The first card: the sun's times, the moon, and anything coming up. { where, story } */
 export function tonightWords(now, moment, place, lang) {
   const sun = sunTimes(new Date(now), place.lat, place.lon);

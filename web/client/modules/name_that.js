@@ -69,6 +69,7 @@
 // WHO IS ASKED ABOUT (`personWho`): both (the default here), only our own people (the game exactly as it was,
 // for somebody for whom naming their family IS the exercise, row 2.45), or only known people. Argued below.
 
+import { datesInText } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { ownScoreField } from '../score_source.js';
 import {
@@ -753,7 +754,7 @@ export function knownBank(rows) {
     seen.add(key);
     const sources = Array.isArray(r.sources) ? r.sources : (Array.isArray(r.review?.sources) ? r.review.sources : []);
     out.push(Object.freeze({ id: `known:${key}`, key, kind: 'known', answerKind: r.answerKind, level: knownLevel(r),
-      question, answer, wrong: Object.freeze(wrong), explain: String(r.explain || '').trim(), sources }));
+      question, answer, wrong: Object.freeze(wrong), explain: datesInText(String(r.explain || '').trim()), sources }));
   }
   return Object.freeze(out);
 }
@@ -762,7 +763,7 @@ export function knownBank(rows) {
 const optionsOf = (it) => [it.answer, ...(it.wrong || [])];
 /** A known-people question, asked the Name that way: the question, three names, said, tapped or stepped through. */
 export const KNOWN_ADAPTER = Object.freeze({
-  ask: (it) => it.question,
+  ask: (it) => datesInText(it.question),
   // The answer and two of its wrong names, a different two each time it is asked.
   candidates: (it, c, rand = Math.random) => shuffle([it.answer, ...shuffle(it.wrong, rand).slice(0, 2)], rand),
   offer: (it, cand, c) => fill(c.offerLine, { candidate: cand }),

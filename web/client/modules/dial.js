@@ -8,6 +8,7 @@
 //
 // It makes no sound and moves nothing by itself. The clock screen redraws once a minute, only while it is showing.
 
+import { dateLocale } from '../date_words.js';
 import { hourOptions } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { DIAL_MENU, menuScreen, clockScreen, noteScreen } from '../dial_screens.js';
@@ -66,7 +67,7 @@ export function clockWords(date, clock = 'auto') {
   else if (clock !== '24') Object.assign(t, hourOptions());   // the same as the clock
   if (clock === '24') { t.hour12 = false; t.hour = '2-digit'; }
   return { time: date.toLocaleTimeString(undefined, t).replace(/\s+/g, ' '),
-    day: date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) };
+    day: date.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' }) };
 }
 
 const STATION_WORDS = { research: 'Research', drawing: 'Drawing', music: 'Music', checking: 'Checking' };

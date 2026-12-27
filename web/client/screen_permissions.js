@@ -22,6 +22,7 @@
 // read it as a permission. A switch not set takes its default; the table is in screen_access.py and `permsFor` below
 // mirrors it (screen_permissions_test.html checks the two agree on every case the server's test names).
 
+import { isoWords } from './date_words.js';
 import { CHECKIN_FIELDS, checkInOptionsFrom } from './checkin_options.js';
 
 export const LIST_FIELD = 'screenPeople';
@@ -186,7 +187,7 @@ export function peopleCandidates({ owner = null, grants = [], list = [], now = n
     const account = String(g.subject_id || '');
     if (!account) continue;
     const live = !g.expires_at || String(g.expires_at) > now;
-    const until = g.expires_at ? ` until ${String(g.expires_at).slice(0, 10)}` : '';
+    const until = g.expires_at ? ` until ${isoWords(g.expires_at)}` : '';
     const have = out.find((x) => x.account === account);
     const drive = !isCallOnly(g);
     if (have) {

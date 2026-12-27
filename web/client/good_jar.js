@@ -9,6 +9,8 @@
 // THE READY-MADE LINES are there because not everybody types: with one switch, a kind and then a line puts a note in. They say
 // only what happened, never how anybody should feel, and nothing here counts days missed or asks for one every day.
 
+import { dateLocale } from './date_words.js';
+
 export const NOTE_KEY = /^note_[a-z0-9]+_[a-z0-9]+$/;
 // A note is a line or two, to be read from across a room; at 200 letters it still fits the slip at phone size.
 export const NOTE_MAX = 200;
@@ -50,7 +52,7 @@ export function agoWords(at, now = Date.now()) {
   if (years > 0 && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()) return years === 1 ? 'a year ago today' : `${years} years ago today`;
   return `${n} days ago`;
 }
-export const dateWords = (at, lang) => new Date(at).toLocaleDateString(lang || undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+export const dateWords = (at, lang) => new Date(at).toLocaleDateString(dateLocale(lang), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
 /** The note for a day, the same all day and on every screen: one from an earlier day, a year-ago-today one first. Null with none. */
 export function noteOfDay(notes, now = Date.now()) {

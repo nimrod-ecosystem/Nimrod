@@ -9,6 +9,7 @@
 // Deleting takes two presses (Delete, then "Delete for good") because it cannot be undone; nothing
 // waits on the second press - leaving it is the same as Keep.
 
+import { dateLocale } from './date_words.js';
 import { hourOptions } from './clock_hours.js';
 import { withMeant, exportPairs } from './voice_recording.js';
 
@@ -40,7 +41,7 @@ export function reviewSummary(pairs = [], { keepDays = null } = {}) {
 
 function fmtWhen(at) {
   try {
-    return new Date(at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...hourOptions() });
+    return new Date(at).toLocaleString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...hourOptions() });
   } catch { return String(new Date(at)); }
 }
 
