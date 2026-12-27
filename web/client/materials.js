@@ -16,6 +16,7 @@
 //   shine, metal   0 to 1, and 0 or 1
 //   size           how many metres of a real surface one tile covers
 //   draw(u, v)     the drawn level: [pattern, height, shine] at a place on the tile, 0 to 1 each. Seamless: u and v go round.
+//   crafted        what it is made from in a world of craft supplies: wood is cardboard, metal is foil (the crafted level)
 //   photo          the realistic level: a picture in design-assets/materials/, or absent (the drawn one is shown).
 //                  web/tools/make_material_photo.py makes one from a library's zip or Blender's bake
 //
@@ -32,7 +33,7 @@ import { MATERIALS } from './scene3d.js';
  *  on a desktop (measured 2026-12-26; a Pi is not measured yet); a photo has finer things in it. */
 export const DRAWN_SIZE = 256;
 export const PHOTO_SIZE = 512;
-export const LEVELS = Object.freeze({ flat: 'Flat', drawn: 'Drawn', real: 'Realistic' });
+export const LEVELS = Object.freeze({ flat: 'Flat', drawn: 'Drawn', crafted: 'Crafted', real: 'Realistic' });
 /** Most of the site is drawings, and a photo beside a drawing looks wrong, so drawn is what you get when nobody says. */
 export const DEFAULT_LEVEL = 'drawn';
 const PHOTOS = new URL('./design-assets/materials/', import.meta.url);
@@ -79,39 +80,85 @@ function lock(u, v, nu, nv, seed) {
   }
   return [0, 0, 0.5];
 }
+/** Which of `n` by `n` scattered points is nearest: [how far, how much further the next one is, across, down, a number of its own]. */
+function nearest(u, v, n, seed, loose = 0.8) {
+  const x = u * n, y = v * n, i = Math.floor(x), j = Math.floor(y);
+  let best = [9, 0, 0, 0, 0], next = 9;
+  for (let q = j - 1; q <= j + 1; q++) for (let p = i - 1; p <= i + 1; p++) {
+    const a = wrap(p, n), b = wrap(q, n), dx = x - p - 0.5 - loose * (hash(a, b, seed) - 0.5), dy = y - q - 0.5 - loose * (hash(a, b, seed + 1) - 0.5), d = Math.hypot(dx, dy);
+    if (d < best[0]) { next = best[0]; best = [d, 0, dx, dy, hash(a, b, seed + 2)]; } else next = Math.min(next, d);
+  }
+  best[1] = next - best[0];
+  return best;
+}
+/** The short hairs in paper and felt, lying every way. */
+const fibers = (u, v, seed) => Math.max(noise(u, v, 14, 90, seed), noise(u, v, 90, 14, seed + 1), noise((u + v) % 1, wrap(u - v, 1), 12, 60, seed + 2));
 
 // ---- the first six: one of each kind Mike named. Each asks something different of the format. ---------------------------
+// Then the craft box (Mike, 2026-12-26: "things look like they're made out of cardboard and construction paper, and buttons and
+// foil"). The village already had paper and felt (village_kit.js), as colors with a grain laid over the whole picture, not as
+// something a thing can be made of. Each of the first six names the one that stands for it, so a whole room can be crafted.
 export const BUILDING = {
-  matte: { label: 'Matte paint', kind: 'matte', color: '#c9bca0', two: '#b3a588', shine: 0.05, metal: 0, size: 0.6, photo: 'matte.webp',
+  matte: { label: 'Matte paint', kind: 'matte', color: '#c9bca0', two: '#b3a588', shine: 0.05, metal: 0, size: 0.6, photo: 'matte.webp', crafted: 'paper',
     draw: (u, v) => [0.7 * step(0.35, 0.7, cloud(u, v, 4, 11)), 0.15 * cloud(u, v, 14, 14), 0.5] },
-  oak: { label: 'Oak', kind: 'wood', color: '#a9743f', two: '#6b4220', shine: 0.35, metal: 0, size: 0.5, photo: 'oak.webp',
+  oak: { label: 'Oak', kind: 'wood', color: '#a9743f', two: '#6b4220', shine: 0.35, metal: 0, size: 0.5, photo: 'oak.webp', crafted: 'cardboard',
     draw: (u, v) => {
       const y = v * 7 + 1.6 * noise(u, v, 2, 3, 21) + 0.3 * noise(u, v, 5, 9, 22), f = y - Math.floor(y);
       const line = Math.max(1 - step(0, 0.16, f), step(0.55, 1, f) * 0.8), fleck = step(0.66, 0.8, noise(u, v, 5, 70, 23));
       const d = clamp(0.8 * line + 0.35 * fleck);
       return [d, 0.5 - 0.4 * d, 0.55 - 0.15 * d];
     } },
-  steel: { label: 'Brushed steel', kind: 'metal', color: '#bcc3ca', two: '#868e97', shine: 0.8, metal: 1, size: 0.4, photo: 'steel.webp',
+  steel: { label: 'Brushed steel', kind: 'metal', color: '#bcc3ca', two: '#868e97', shine: 0.8, metal: 1, size: 0.4, photo: 'steel.webp', crafted: 'foil',
     draw: (u, v) => {
       const a = noise(u, v, 3, 128, 31), b = noise(u, v, 2, 47, 32);
       return [0.55 * a + 0.4 * b, 0.12 * a, 0.35 + 0.25 * b];
     } },
-  gravel: { label: 'Gravel', kind: 'stone', color: '#a39d92', two: '#5a554d', shine: 0.08, metal: 0, size: 0.6, photo: 'gravel.webp',
+  gravel: { label: 'Gravel', kind: 'stone', color: '#a39d92', two: '#5a554d', shine: 0.08, metal: 0, size: 0.6, photo: 'gravel.webp', crafted: 'buttons',
     draw: (u, v) => {                                                              // big pebbles, small ones between them, and the dark under both
       const a = pebble(u, v, 9, 41), b = pebble(u, v, 19, 45), top = a[0] > 0 ? a : b;
       return [top[0] > 0 ? clamp(0.55 * top[1] + 0.4 * (1 - top[0]) + (top === b ? 0.15 : 0)) : 1, top[0] * (top === b ? 0.55 : 0.9), 0.5];
     } },
-  carpet: { label: 'Carpet', kind: 'cloth', color: '#7f8f6a', two: '#4f5d40', shine: 0.02, metal: 0, size: 0.25, photo: 'carpet.webp',
+  carpet: { label: 'Carpet', kind: 'cloth', color: '#7f8f6a', two: '#4f5d40', shine: 0.02, metal: 0, size: 0.25, photo: 'carpet.webp', crafted: 'felt',
     draw: (u, v) => {
       const row = Math.floor(v * 20), x = u * 20 + (row % 2) * 0.5, col = wrap(Math.floor(x), 20);
       const a = x - Math.floor(x) - 0.5, b = v * 20 - row - 0.5, up = clamp(1 - 3.4 * (a * a + b * b * 1.3));
       return [clamp(0.95 - 0.85 * up + 0.25 * (hash(col, row, 51) - 0.5)), 0.7 * up, 0.5];
     } },
-  fur: { label: 'Fur', kind: 'fur', color: '#c9853f', two: '#7d4a1d', shine: 0.05, metal: 0, size: 0.35, photo: 'fur.webp',
+  fur: { label: 'Fur', kind: 'fur', color: '#c9853f', two: '#7d4a1d', shine: 0.05, metal: 0, size: 0.35, photo: 'fur.webp', crafted: 'yarn',
     draw: (u, v) => {
       const [along, across, id] = lock(u, v, 20, 9, 61), hair = noise(u, v, 110, 9, 65);
       return [clamp(0.95 - 0.95 * along + 0.35 * across * across + 0.25 * (id - 0.5) + 0.3 * (hair - 0.5)),
         clamp(0.75 * along + 0.25 * (1 - across * across) - 0.2 + 0.2 * hair), 0.5];
+    } },
+  cardboard: { label: 'Cardboard', kind: 'craft', color: '#c79a66', two: '#94683c', shine: 0.04, metal: 0, size: 0.3,
+    draw: (u, v) => {                                                              // the ribs inside show through as soft lines
+      const rib = 0.5 + 0.5 * Math.cos(2 * Math.PI * 18 * u), fleck = step(0.8, 0.92, noise(u, v, 26, 90, 71));
+      return [clamp(0.12 + 0.3 * (1 - rib) + 0.25 * cloud(u, v, 5, 72) + 0.45 * fleck), 0.3 * rib + 0.1 * noise(u, v, 60, 60, 73), 0.5];
+    } },
+  paper: { label: 'Construction paper', kind: 'craft', color: '#d9623f', two: '#a8432a', shine: 0.02, metal: 0, size: 0.25,
+    draw: (u, v) => { const f = fibers(u, v, 81), g = noise(u, v, 110, 110, 85); return [clamp(0.3 * step(0.8, 1, f) + 0.35 * g + 0.2 * cloud(u, v, 5, 86) + 0.5 * step(0.93, 1, g)), 0.06 * f + 0.1 * g, 0.5]; } },
+  felt: { label: 'Felt', kind: 'craft', color: '#4f8a6a', two: '#33604a', shine: 0, metal: 0, size: 0.2,
+    draw: (u, v) => { const f = fibers(u, v, 91), g = noise(u, v, 48, 48, 95); return [clamp(0.85 - 0.9 * f + 0.5 * g), 0.4 * f + 0.25 * g, 0.5]; } },
+  foil: { label: 'Foil', kind: 'craft', color: '#d5dadf', two: '#8b939c', shine: 0.9, metal: 1, size: 0.3,
+    draw: (u, v) => {                                                              // pressed flat after being crumpled: small sides, each leaning its own way
+      const [, gap, dx, dy, id] = nearest(u, v, 9, 101), lean = 6.283 * id, big = nearest(u, v, 4, 105), other = 6.283 * big[4];
+      const h = 0.5 + 0.35 * (dx * Math.cos(lean) + dy * Math.sin(lean)) + 0.3 * (big[2] * Math.cos(other) + big[3] * Math.sin(other)), fold = 1 - step(0, 0.09, gap);
+      return [clamp(0.15 + 0.55 * id * (1 - fold) + 0.3 * (1 - h)), clamp(h + 0.12 * fold), 0.5];
+    } },
+  buttons: { label: 'Buttons', kind: 'craft', color: '#e2a63a', two: '#6e4a1c', shine: 0.45, metal: 0, size: 0.35,
+    draw: (u, v) => {                                                              // a rim, a dish, and four holes; each turned its own way
+      const [d, , dx, dy, id] = nearest(u, v, 6, 111, 0.22), r = 0.38 + 0.05 * id, t = d / r;
+      if (t >= 1) return [clamp(0.85 + 0.15 * step(1.25, 1, t)), 0, 0.1];
+      const c = Math.cos(6 * id), s = Math.sin(6 * id), a = Math.abs(dx * c - dy * s) / r - 0.2, b = Math.abs(dx * s + dy * c) / r - 0.2, hole = step(0.13, 0.09, Math.hypot(a, b));
+      const rim = step(0.66, 0.76, t) * step(1, 0.92, t);
+      return [clamp(0.55 * id * id + 0.12 * step(0.76, 0.66, t) + hole), (0.55 + 0.35 * rim) * (1 - 0.8 * hole) * step(1, 0.93, t), 0.5];
+    } },
+  yarn: { label: 'Knitted yarn', kind: 'craft', color: '#c65a6b', two: '#7f3241', shine: 0, metal: 0, size: 0.25,
+    draw: (u, v) => {                                                              // each stitch is a V: two fat strands leaning in
+      const x = u * 14, side = x - Math.floor(x) - 0.5, y = v * 18 + 1.5 * Math.abs(side), row = y - Math.floor(y), across = Math.abs(side) * 2;
+      const up = clamp(Math.sqrt(Math.max(0, 1 - (2 * row - 1) ** 2)) * Math.sqrt(Math.max(0, 1 - (2 * across - 1) ** 4)));
+      const ply = 0.5 + 0.5 * Math.sin(2 * Math.PI * (2 * row + 1.5 * across));
+      return [clamp(0.95 - 0.8 * up + 0.22 * ply * up), 0.85 * up + 0.1 * ply * up, 0.5];
     } },
 };
 
@@ -177,18 +224,21 @@ async function photoTile(name, src) {
 }
 
 const tiles = new Map();
+/** What draws a material at a level: itself, or for crafted the one of the craft box that stands for it. */
+const drawnBy = (name, level) => (level === 'crafted' && BUILDING[name]?.crafted) || name;
 /** The level a material really has: a photo it does not have is its drawn one, and one of scene3d's own names is flat outside 3D. */
 export function levelOf(name, level = DEFAULT_LEVEL) {
   const m = BUILDING[name];
   if (level !== 'flat' && MINE.get(name)?.tile) return 'real';       // somebody's own has the one level it came with
   if (!m || level === 'flat') return 'flat';
-  return level === 'real' && m.photo ? 'real' : 'drawn';
+  return (level === 'real' && m.photo) || (level === 'crafted' && m.crafted) ? level : 'drawn';
 }
 /** The tile of a material at a level, made or fetched once; null for flat. A photo that will not load is its drawn one. */
 export function tileOf(name, level = DEFAULT_LEVEL) {
   const l = levelOf(name, level);
   if (l === 'flat') return Promise.resolve(null);
   if (MINE.has(name)) return Promise.resolve(MINE.get(name).tile);
+  if (l === 'crafted') return tileOf(drawnBy(name, l), 'drawn');
   const key = `${name}/${l}`;
   if (!tiles.has(key)) {
     tiles.set(key, l === 'drawn' ? Promise.resolve(drawnTile(name))
@@ -245,14 +295,14 @@ export async function dress(el, name, options) {
 export async function material3d(name, { level, color, two, bumps = true, upright = false, size } = {}) {
   const m = material(name, { color, two });
   if (!m) throw new Error(`materials: no material called ${name}`);
-  const own = !BUILDING[name] && !MINE.has(name), l = levelOf(name, level);
-  const look = { color: m.color, two: m.two, shine: bumps ? m.shine : 0.05, metal: bumps ? m.metal || 0 : 0, glow: m.glow || 0 };
+  const own = !BUILDING[name] && !MINE.has(name), l = levelOf(name, level), as = BUILDING[drawnBy(name, l)] || m;       // foil's shine, in steel's color
+  const look = { color: m.color, two: m.two, shine: bumps ? as.shine : 0.05, metal: bumps ? as.metal || 0 : 0, glow: m.glow || 0 };
   if (own) return level === 'flat' ? { ...look, two: m.color } : { ...look, pattern: m.pattern, fine: m.fine };   // scene3d draws its own
   if (l === 'flat') return { ...look, two: m.color };
   let tile = await tileOf(name, l);
   if (!bumps) tile = plain(tile);
   if (tile.own && !color) { look.color = look.two = '#ffffff'; look.own = true; }      // its picture, as it is
-  return { ...look, tile, size: (size || m.size) * (upright ? -1 : 1) };
+  return { ...look, tile, size: (size || as.size) * (upright ? -1 : 1) };
 }
 const plains = new Map();
 function plain(tile) {

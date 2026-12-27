@@ -46,13 +46,20 @@ const names = Object.keys(M.BUILDING);
     check('the same tile every time', M.drawnTile('fur', 64).data.join() === M.drawnTile('fur', 64).data.join());
 
     // ---- one list ----
-    check('*** one list: the six, and every name the 3D part already had ***', names.every((n) => M.material(n)) && Object.keys(MATERIALS).every((n) => M.materialNames().includes(n) && M.material(n)));
+    check('*** one list: these, and every name the 3D part already had ***', names.every((n) => M.material(n)) && Object.keys(MATERIALS).every((n) => M.materialNames().includes(n) && M.material(n)));
     check('a name nobody has is null, also "constructor"', M.material('cheese') === null && M.material('constructor') === null);
     const red = M.material('oak', { color: '#a83a26' });
     check('another color brings a pattern color to go with it, or takes the one given', red.color === '#a83a26' && red.two === '#682418' && M.material('oak', { color: '#a83a26', two: '#000000' }).two === '#000000', red.two);
     check('drawn unless somebody says; a photo that is not there is the drawn one; flat is flat',
       M.levelOf('oak') === 'drawn' && M.levelOf('oak', 'flat') === 'flat' && M.levelOf('brass', 'real') === 'flat'
       && names.every((n) => M.levelOf(n, 'real') === (M.BUILDING[n].photo ? 'real' : 'drawn')));
+
+    // ---- crafted: cardboard, paper, foil, buttons ----
+    const craft = (n) => M.BUILDING[n].crafted, box6 = names.filter((n) => M.BUILDING[n].kind === 'craft');
+    check('*** crafted: each building material has one of the craft box to stand for it ***', box6.length === 6 && names.every((n) => box6.includes(n) || box6.includes(craft(n)))
+      && (await M.tileOf('oak', 'crafted')).key === 'cardboard/drawn/256' && M.levelOf('oak', 'crafted') === 'crafted' && M.levelOf('foil', 'crafted') === 'drawn' && M.levelOf('brass', 'crafted') === 'flat');
+    const tin = await M.material3d('steel', { level: 'crafted', color: '#a83a26' }), foil = await M.material3d('foil');
+    check('...in the color it had, with the shine and size of what it is made from', tin.color === '#a83a26' && tin.shine === foil.shine && tin.size === foil.size && tin.tile === foil.tile);
 
     // ---- a photo's file ----
     const strip = new Uint8ClampedArray(2 * 3 * 2 * 4); for (let i = 0; i < 12; i++) strip.fill(i * 10, i * 4, i * 4 + 4);
