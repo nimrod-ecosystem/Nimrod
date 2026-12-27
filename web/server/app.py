@@ -920,6 +920,7 @@ def list_screens(request: Request, user: str = Depends(current_user)):
     for r in rows:      # (2026-12-27) what a controller could be given to run, for the ones that said what they are
         if r["firmware"]:
             r["firmware_options"] = device_updates.options(_firmware_manifest.get(), r["firmware"])
+            r["firmware_name"] = device_updates.name_of(_firmware_manifest.get(), r["firmware"])
     return {"screens": rows,
             "can_change": _screen_may_change(request, user)}
 

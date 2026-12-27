@@ -79,6 +79,13 @@ check("the board is read from the build's own name", {t["id"]: rf.board_of(t) fo
 check("*** a program with no Wi-Fi in it is not marked as updating over Wi-Fi ***",
       not any(t.get("updates") for t in rf.TARGETS if t.get("wifi") is False))
 
+section("a program's name (pure)")
+_L = {"targets": [{"id": "coreink", "label": "Core Ink"}, {"id": "bare"}]}
+check("*** a program that cannot be updated over Wi-Fi has its name too ***", du.name_of(_L, {"target": "coreink"}) == "Core Ink")
+check("one not on the list, one with no name, no list, no report: none", all(x == "" for x in (
+    du.name_of(_L, {"target": "gone"}), du.name_of(_L, {"target": "bare"}), du.name_of({}, {"target": "coreink"}),
+    du.name_of(None, {"target": "coreink"}), du.name_of(_L, None), du.name_of(_L, {}))))
+
 section("what a controller says (pure)")
 R = {"board": "dial", "target": "dial_wifi", "version": "0.3.7", "slot": 3342336, "failed": ""}
 check("a good report", du.clean_report(R) == R and du.clean_report({k: v for k, v in R.items() if k != "failed"}) == R)
@@ -139,6 +146,7 @@ try:
     check("*** nobody has pressed Update: nothing to install ***", ask().json() == {"update": None}, ask().text)
     check("the list says what it runs and what it could", row()["firmware"]["version"] == "0.3.7"
           and [o["target"] for o in row()["firmware_options"]] == ["dial_wifi", "dial_buttons"])
+    check("...by its plain name", row()["firmware_name"] == next(t["label"] for t in appmod._firmware_manifest.get()["targets"] if t["id"] == "dial_wifi"))
     check("a signed-in browser is not a controller (400)", pat.post("/api/device/firmware", json=R).status_code == 400)
     check("nobody signed in (401)", TestClient(appmod.app).post("/api/device/firmware", json=R).status_code == 401)
     check("a bad report (400)", ask(version="new").status_code == 400)
