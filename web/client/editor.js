@@ -285,6 +285,7 @@ export function openSceneEditor(opts = {}) {
   let box = null;
   let tree = null;
   let selectedId = ROOT_ID;
+  let askingPrev = false, topBefore = 0;      // a question is showing (`sel.asking`), and where the settings were scrolled to before it
   let selectedPrev = null;        // (step 2) the row the inspector was last drawn for: its scroll is kept for the same one
   let chosenLocal = ROOT_ID;      // a row that is not a panel (the dashboard, a cell, a group): chosen here, not in edit mode
   let views = [];
@@ -844,14 +845,21 @@ export function openSceneEditor(opts = {}) {
     const insTop = sameThing ? insEl.scrollTop : 0;
     const treeTop = treeEl.scrollTop;
     selectedPrev = id;
+    // A question (Save, Delete) starts at the top, its answers under it; answered, the settings are back where they were.
+    const asks = asksNow();
+    if (asks && !askingPrev) topBefore = insTop;
+    const top = !sameThing || (asks && !askingPrev) ? 0 : askingPrev && !asks ? topBefore : insTop;
+    askingPrev = asks;
+    insEl.toggleAttribute('data-se-asking', asks);
     drawBar(node, editing);
     drawTree();
     drawInspector(node, editing);
-    try { insEl.scrollTop = insTop; treeEl.scrollTop = treeTop; } catch { /* not laid out */ }
+    try { insEl.scrollTop = top; treeEl.scrollTop = treeTop; } catch { /* not laid out */ }
     keepInView();
     paint();
     if (focusKey) { const n = stops(true).find((b) => keyOf(b) === focusKey); try { n?.focus({ preventScroll: true }); } catch { /* gone */ } }
   }
+  const asksNow = () => !!editingNow() && safe(() => arr.editSelection(), null)?.asking === true;
   function drawBar(node, editing) {
     const t = toolsFor(node, editing);
     const why = new Map();      // a reason -> the tools it is for
@@ -934,6 +942,8 @@ export function openSceneEditor(opts = {}) {
     const sel = safe(() => arr.editSelection(), null);
     head.innerHTML = `<strong class="em-title" data-se-title>${esc(sel?.label || node.label)}</strong>${sel?.help ? `<p class="em-help" data-se-help>${esc(sel.help)}</p>` : ''}`;
     const split = splitSelection(sel);
+    // A QUESTION: only it and its answers. With the place and size rows between them, the answers were below the edge on a phone.
+    if (sel?.asking) { if (split.settings) section('s', split.settings); freshHead(); return; }
     // TRANSFORM first: a placed panel's (the edit model's), else a piece's own rows, else why it has none. Both are
     // presented one way (editor_targets.js presentTransform), and its numbers take typing (step 2).
     // (step 4) ...or a part of a page's: its place on the page and its height (editor_targets.js pagePartTransformSel).
@@ -1270,7 +1280,10 @@ export function openSceneEditor(opts = {}) {
   function stops(withInputs = false) {
     if (!box) return [];
     const sel = withInputs ? 'button, a[href], input, textarea' : 'button, a[href]';
-    return [...box.querySelectorAll(sel)].filter((b) => !b.disabled && !b.hidden && !b.closest('[hidden]') && keyOf(b));
+    // While a question is showing, a switch goes round its answers only (Cancel is one of them): the whole toolbar and list
+    // would be between Cancel and the next answer. A mouse, a finger, and Tab still reach everything.
+    const within = !withInputs && askingPrev && !insEl.hidden ? insEl : box;
+    return [...within.querySelectorAll(sel)].filter((b) => !b.disabled && !b.hidden && !b.closest('[hidden]') && keyOf(b));
   }
   function current() {
     if (scanKey === null) return null;
@@ -1460,7 +1473,7 @@ export function openSceneEditor(opts = {}) {
       const next = buildNow();
       const editing = editingNow();
       const id = next && editing ? nodeForEditing(next, editing) : null;
-      if (!next || sigOf(next) !== sigOf(tree) || (editing && id !== selectedId)) { render(); return; }
+      if (!next || sigOf(next) !== sigOf(tree) || asksNow() !== askingPrev || (editing && id !== selectedId)) { render(); return; }
       keepTree(next);
       drawBar(tree.nodes.get(selectedId) || null, editing);
       freshHead();
@@ -1613,6 +1626,10 @@ export function ensureSceneCss(doc = (typeof document !== 'undefined' ? document
 .se-tree[hidden]{display:none}
 .se-gap{flex:1;min-width:0}
 .se-ins{flex:none;width:min(340px,45%);overflow:auto;box-sizing:border-box}
+.se-ins[data-se-asking] .se-sec{border-top:0}
+.se-ins[data-se-asking] .se-sec :is(.em-head,.em-help){display:none}
+.se-ins[data-se-asking] .se-sec .em-opts{padding-top:0}
+.se-ins[data-se-asking] .em-act{display:inline-flex;margin:8px 8px 0 0}
 .se-row{display:block;width:100%;min-height:44px;margin:0 0 2px;padding:6px 8px 6px calc(8px + var(--se-d,0) * 16px);text-align:start;
   border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text);font:inherit;cursor:pointer}
 .se-row[data-se-kind="dashboard"],.se-row[data-se-kind="cell"],.se-row[data-se-kind="group"]{color:var(--text-soft,var(--text))}

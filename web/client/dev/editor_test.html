@@ -1203,6 +1203,8 @@ try {
     check('*** Save asks first, in the head of the settings, naming the board ***', await until(() => run('over') && run('cancel')
       && /save over your board “Snacks”/.test(e.el.querySelector('[data-se-help]')?.textContent || '')), e.el.querySelector('[data-se-help]')?.textContent);
     check('*** the light is on Cancel, so a second press changes nothing ***', await until(() => e.scan.current()?.dataset.emRun === 'cancel'), e.scan.current()?.outerHTML);
+    check('*** a switch goes round the answers only, and nothing is between the question and them ***', e.scan.stops().map((b) => b.dataset.emRun).join() === 'over,save-as,cancel'
+      && !sec(e, 't') && !sec(e, 'd'), e.scan.stops().map((b) => b.outerHTML).join());
     e.scan.select();
     check('...and it is back as it was, nothing saved', await until(() => run('save') && !run('over')) && rec().state.get().board.cells.length === 2);
     await to((el) => el?.dataset.emRun === 'save'); e.scan.select();
@@ -1230,6 +1232,15 @@ try {
     }
     check('...the list is folded to the one row', e.el.hasAttribute('data-se-part') && e.el.querySelector('[data-se-tree]').getBoundingClientRect().height < 80);
     row(e, 'panel:a1').click();
+    await until(() => run('delete'));
+    const ins = e.el.querySelector('[data-se-ins]');
+    await to((el) => el?.dataset.emRun === 'delete'); e.scan.select();
+    const whole = () => { const b = ins.getBoundingClientRect(); return ['delete-yes', 'cancel'].every((id) => { const r = run(id)?.getBoundingClientRect(); return r && r.height > 0 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1; }); };
+    check('*** on a phone, Delete it and Cancel are in view under the question, without scrolling ***', await until(() => whole() && ins.scrollTop === 0),
+      J([ins.scrollTop, ins.clientHeight, ins.scrollHeight]));
+    check('...the light on Cancel, and one press on is Delete it', e.scan.current()?.dataset.emRun === 'cancel' && (e.scan.next(), e.scan.current()?.dataset.emRun === 'delete-yes'));
+    e.scan.next(); e.scan.select();
+    check('...Cancel: the light is on Delete this board again, and the rest is back', await until(() => e.scan.current()?.dataset.emRun === 'delete' && e.scan.stops().length > 10));
     check('...and the board goes back where it was when the board itself is chosen', await until(() => !cell.style.translate && !e.el.hasAttribute('data-se-part')), cell.style.translate);
     rec().el.querySelectorAll('.ab-card')[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await until(() => !!cell.style.translate);
