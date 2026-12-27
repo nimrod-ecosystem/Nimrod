@@ -184,6 +184,17 @@ const put = async (s, data) => { await s.load(); s.set(data); await s.flush(); s
         && (await sleep(1500), await client.list()).map((p) => p.name).join() === 'My screen,Kitchen', J(await client.list()));
       fr.remove();
     }
+    // An account that has dashboards, on Home at a computer's width: the question is beside the sidebar.
+    {
+      localStorage.removeItem(BRING_KEY);
+      const h = await full('beside');
+      const fr = document.createElement('iframe'); fr.src = `/home?user=${encodeURIComponent(h.user)}`; document.body.append(fr);
+      const at = (s) => fr.contentDocument?.querySelector(s)?.getBoundingClientRect();
+      check('(setup) Home asks, with the sidebar drawn', await settled(() => at('.bring-fixed .bring')?.width > 0 && at('.s-side .s-navb')?.width > 0, 30000));
+      const bar = at('.bring-fixed .bring'), side = at('.s-side');
+      check('*** the question covers none of the sidebar (its Home button) ***', !!bar && !!side && bar.left >= side.right, JSON.stringify([bar, side]));
+      fr.remove();
+    }
   } catch (err) {
     check('the suite ran to the end', false, String(err && err.stack || err));
   }

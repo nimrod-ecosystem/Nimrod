@@ -40,6 +40,8 @@
 /* On Home the dashboard fills the window, so the bar is over it, as the "Trying it as someone new" strip is. */
 .bring-fixed{position:fixed;top:0;left:8px;right:8px;z-index:2147483000;pointer-events:none}
 .bring-fixed > *{pointer-events:auto}
+/* Beside the sidebar (212px, the .shell above), not over its first button. Full screen has no sidebar. */
+@media (min-width:721px){ body.has-side:not(.land-noside):not(:has(:fullscreen)) .bring-fixed{left:220px} }
 .s-nav{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
 /* 44px: the touch-target floor every other control on these pages keeps (the old top bar's tabs had it). */
 .s-navb{display:flex;align-items:center;box-sizing:border-box;width:100%;min-height:44px;text-align:left;
