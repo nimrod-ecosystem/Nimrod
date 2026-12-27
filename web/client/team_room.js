@@ -33,6 +33,7 @@ export const TEAM_WORDS = Object.freeze({
   wakeNote: 'Relay’s answer takes minutes. It comes from a separate run, not from your conversation in the project, and each one uses some of your Claude plan.',
   notRung: 'Sent, but Relay could not be woken just now. If it cannot wait, write in the project instead.',
   makeKey: (n) => `Make a room key for ${n}`, keyOnce: (n) => `${n}’s key. Copy it now: it is shown only this once. It opens this room and nothing else.`,
+  comment: (on) => `Comment button on this device: ${on ? 'on' : 'off'}`,
   failed: 'That did not go. Your words are still here: try again.', lost: 'The team room could not be read just now.',
 });
 
@@ -45,6 +46,7 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
   let rows = [], members = [], more = false, said = '', busy = false, dead = false, drawn = '', who = false, arm = '', feed = null, bell = false, made = null, came = false;
   // THE TEAM'S PROFILES (ai_characters.js TEAM_CHARACTERS; the Profile panel shows the same ones). A face is drawn once: its
   // markup is new each time it is made, and the room is only redrawn when something changed. 64px: a face beside two lines.
+  let notes = null;                                           // the comment button's own choices (talk_note.js), once loaded
   let meet = showTeam === true, chats = {}, setting = '';     // `setting`: whose chat is being typed in
   let beside = { id: '', text: '' };                          // said beside one AI: the room's own line is out of sight from down there
   const drawnFaces = new Map();
@@ -90,6 +92,7 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
         + (made ? `<label class="cv-note">${esc(TEAM_WORDS.keyOnce(made.name))}<input class="cv-text" style="width:100%" readonly value="${esc(made.key)}"></label>` : '')
         + keyless.map((c) => btn('key', TEAM_WORDS.makeKey(c.name), c.name)).join('')
         + `<p class="cv-note">${TEAM_WORDS.gone}</p>` : '')
+      + (notes ? btn('comment', TEAM_WORDS.comment(notes.notePlace() !== 'off')) : '')
       + `<a class="cv-btn" data-pp-stop data-pp-act="chat" href="/modules?m=ai_office">${TEAM_WORDS.office}</a>`;
     const now = JSON.stringify([top, log, foot]);
     if (now !== drawn) {
@@ -158,6 +161,7 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
     if (what === 'in') return act('POST', `${encodeURIComponent(id)}/let-in`);
     if (what === 'no' || (what === 'out' && was === id)) return act('DELETE', encodeURIComponent(id));
     if (what === 'out') arm = id;
+    if (what === 'comment' && notes) { notes.setNotePlace(notes.notePlace() === 'off' ? 'left' : 'off'); return undefined; }      // it says so, and this draws again
     if (what === 'who') { who = !who; made = null; }
     if (what === 'meet') { meet = !meet; setting = ''; }
     if (what === 'chat') { beside = { id: '', text: '' }; setting = setting === id ? '' : id; draw(); $('chat')?.focus(); return undefined; }
@@ -208,10 +212,12 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
       onFail: (status) => { if ([401, 403, 404].includes(status)) { host.hidden = true; feed?.destroy(); return; } said = TEAM_WORDS.lost; draw(); } });
     await feed.read();
     if (dead || host.hidden) return;
-    chats = await readChats(opts);
+    [chats, notes] = await Promise.all([readChats(opts), import('./talk_note.js').catch(() => null)]);
     draw();
   }
   const ready = start();
+  const onPlace = () => draw();
+  globalThis.addEventListener?.('nimrod-note-place', onPlace, { signal: ac.signal });      // talk_note.js NOTE_CHANGED
   return {
     ready, send,
     __probe: () => ({ rows: rows.slice(), members: members.slice(), more, said, asked: !!feed }),

@@ -459,7 +459,8 @@ let siteOwner = false;   // (2026-12-14) /api/me `site_owner`: the accounts page
 const signedIn = (async () => {
   try {
     const r = await fetch('/api/me', { headers: authHeaders(devUser) });
-    if (r.ok) { const me = await r.json(); user = me.user || null; userEmail = me.email || ''; siteOwner = me.site_owner === true; }
+    if (r.ok) { const me = await r.json(); user = me.user || null; userEmail = me.email || ''; siteOwner = me.site_owner === true;
+      if (siteOwner) import('./talk_note.js').then((m) => m.mountTalkNote({ user })).catch((err) => console.error('comment button', err)); }   // row 2.856
   } catch { /* offline: the signed-out page is still a working page */ }
 })();
 const alphaKnown = loadAlpha({ user: devUser });   // which modules are in alpha, and whether this login is shown them

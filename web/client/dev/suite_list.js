@@ -357,6 +357,8 @@ export const SUITES = [
   'home_phone',
   // 2026-12-26: the hold-to-talk button (row 2.806).
   'hold_to_talk',
+  // 2026-12-27: a comment on what is showing, to the team room (row 2.856).
+  'talk_note',
   // 2026-10-13: Home's load (nothing but Home is painted on the way to it; the slow line; the line when it cannot start;
   // signed out still handed to /modules) and the site's sidebar beside the dashboard filling the window.
   'home_load',

@@ -715,7 +715,7 @@ export const BAR_ACT_GROUPS = Object.freeze({
   mediarewind: 'play', mediastop: 'play', mediaforward: 'play', mediatrackprev: 'play', mediatracknext: 'play',
   arrange: 'arrange', switch: 'arrange', save: 'arrange', swap: 'arrange', notifyspace: 'arrange', bigger: 'arrange', smaller: 'arrange',
   editpanel: 'arrange', mirror: 'arrange',
-  hush: 'screen', help: 'screen', settings: 'screen', fs: 'screen', hidebar: 'screen',
+  hush: 'screen', help: 'screen', comment: 'screen', settings: 'screen', fs: 'screen', hidebar: 'screen',
 });
 
 /** Shuffle and what it keeps the same (row 2.714; shell_verbs.js SHELL_SHUFFLE), on either bar: hidden while the picked panel has none. */
@@ -779,6 +779,30 @@ export function drawArrangeToggle(actionsEl, onPress, doc = actionsEl?.ownerDocu
   actionsEl.insertBefore(btn, first || null);
   return btn;
 }
+// *** COMMENT (row 2.856; Mike, 2026-12-27: "It should be anywhere, maybe somewhere on the transport bar"). *** talk_note.js's button, in the
+// same place on both bars: before the gear, so a game's bar has it behind "More". Only for the site's owner: a page that has the
+// comment window says so on <html> (COMMENT_FLAG), and without that no bar draws a thing. The window is the page's, outside any
+// screen, so the press is said on `window`, not on a screen's bus.
+export const COMMENT_ACT = 'comment';
+export const COMMENT_FLAG = 'commentButton';
+export const COMMENT_OPEN = 'nimrod-note-open';
+export const COMMENT_DRAWN = 'nimrod-note-drawn';
+export function drawCommentButton(actionsEl) {
+  const doc = actionsEl?.ownerDocument;
+  if (!doc) return null;
+  const on = doc.documentElement.dataset[COMMENT_FLAG] === 'on';
+  let b = actionsEl.querySelector(`:scope > [data-act="${COMMENT_ACT}"]`);
+  if (!b && on) {
+    b = doc.createElement('button');
+    b.type = 'button'; b.dataset.act = COMMENT_ACT; b.dataset.barGroup = 'screen';
+    b.textContent = '💬 Comment'; b.title = 'say or type a comment on what is showing (only you have this button)';
+    b.addEventListener('click', () => { doc.defaultView.dispatchEvent(new CustomEvent(COMMENT_OPEN)); });
+    actionsEl.insertBefore(b, actionsEl.querySelector(':scope > [data-act="settings"]'));
+    doc.defaultView.dispatchEvent(new CustomEvent(COMMENT_DRAWN));
+  }
+  if (b) b.hidden = !on;
+  return b;
+}
 /**
  * Mark each button with its group, mark where each group starts, and fold or open the arrange group. Idempotent: the
  * bars call it on every repaint. `waiting`: reasons the folded group carries a dot ("unsaved changes").
@@ -786,6 +810,7 @@ export function drawArrangeToggle(actionsEl, onPress, doc = actionsEl?.ownerDocu
 export function paintBarGroups(actionsEl, { open = false, waiting = [] } = {}) {
   if (!actionsEl) return;
   ensureBarGroupCss(actionsEl.ownerDocument);
+  drawCommentButton(actionsEl);
   actionsEl.dataset.arrange = open ? 'open' : 'folded';
   let last = null;
   for (const b of actionsEl.querySelectorAll(':scope > [data-act]')) {
