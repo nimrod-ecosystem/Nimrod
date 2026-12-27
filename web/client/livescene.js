@@ -3310,6 +3310,37 @@ if (!GROUND_THEMES.medieval) {
     },
   };
 }
+// CONCERT STAGE (row 2.841, 2026-12-26; beta): a stage seen from the front, its middle left open. Loaded only when it shows, like
+// Medieval, so "calm" has to be put on here: render()'s own pass over the lengths runs before the stage has arrived.
+if (!GROUND_THEMES.concert) {
+  GROUND_THEMES.concert = {
+    label: 'Concert stage (beta)',
+    ground: 'linear-gradient(180deg,#0b0e18,#191d31 60%,#06070c)',
+    tokens: {
+      '--ab-bg': '#10131f', '--ab-card': '#191d2e', '--ab-ink': '#e9e6f4', '--ab-line': '#8d7be0', '--ab-lit': '#e8a34c',
+      '--ab-sym-yes': '#bfe0c4', '--ab-sym-no': '#e8c0c4', '--ab-sym-need': '#e8d6a0',
+      '--ab-sym-hot': '#e8b394', '--ab-sym-cold': '#bfd6ee', '--ab-sym-love': '#d3c4ee',
+      '--ab-veil': 'rgba(11,14,24,.72)',
+    },
+    halo: 'dark',
+    render: ({ motion } = {}) => {
+      const box = __lsh('div', { className: 'ls-concert' });
+      box.style.cssText = 'position:absolute;inset:0;overflow:hidden';
+      import('./concert_stage.js').then((m) => {
+        if (!box.isConnected) return;                 // taken down, or drawn again, while it loaded
+        const stage = m.concertStage(box.ownerDocument);
+        if (motion === 'calm') {
+          for (const el of stage.querySelectorAll('[style]')) {
+            const d = parseFloat(el.style.animationDuration);
+            if (d > 0) el.style.animationDuration = (d * CALM_STRETCH) + 's';
+          }
+        }
+        box.append(stage);
+      }).catch((err) => console.error('livescene: concert', err));
+      return [box];
+    },
+  };
+}
 // NO WORLD (2026-10-18, row 2.104, modules/overlays.js): only the inhabitants and the weather, on a clear ground, for
 // laying over a dashboard or a module that has its own look. Not one of the scenes a person picks (listScenes).
 export const NO_WORLD = 'none';
@@ -3526,7 +3557,7 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     const snow = snowLook(cfg.scene, cfg.sky, own);
     if (cfg.parts?.snow !== undefined && cfg.parts.snow <= 0) snow.falling = false;
     const ng = __lsh('div', { className: 'ng' }, s.render({ date: dateNow(), time: cfg.sky?.time || null, weather: cfg.sky?.weather || null,
-      settings: own, snow }));
+      settings: own, snow, motion: m }));
     // The shared layer's weather overlays join the scene's own, once each (a theme already wearing
     // rain does not get a second rain).
     const look = cfg.scene === NO_WORLD ? { overlays: [], tints: [] } : skyLook(cfg.scene, cfg.sky, undefined, own);

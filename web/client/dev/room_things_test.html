@@ -152,6 +152,12 @@ try {
       (it.kind !== 'furniture' || FURNITURE[it.part]) && (!heldBy(it, FURNITURE[it.part]) || THINGS[heldBy(it, FURNITURE[it.part])]) && (!it.shows || recipe.items.some((x) => x.id === it.shows)))));
     check('the places are offered as backgrounds, and are not cards in the Modules list', Object.keys(ROOM_PLACES).every((k) => sceneChoices().some((c) => c.id === `room:${k}`) && !sceneItems().some((i) => i.id === `room:${k}`)));
     check('a dashboard can wear one', applyScene(null, 'room:streetPlace').layout.scene.preset === 'streetPlace' && presetRecipe('streetPlace').backdrop.scene === 'cyberpunk');
+    {
+      const h = box(), sc = mountRoomScene(h, presetRecipe('concertPlace'), { bus: createBus(), reducedMotion: true });
+      await until(() => h.querySelector('.rs-outside .cs'));
+      check('*** the concert stage is a place with nothing standing in it, dark behind a panel ***', !!h.querySelector('.rs-outside .ls-concert .cs-player') && sc.recipe().items.length === 0 && sc.recipe().behind === 'dark');
+      sc.destroy(); check('...and closing it leaves nothing', h.innerHTML === '');
+    }
     const host = box(); const bus = createBus(); const { make } = rowsStore(); const inst = {};
     const things = createRoomThings({ owner: 's', mount: async ({ id, key, type, thing }, el) => { const state = make(key); const i = mountModule(type, { mount: el, bus, state, personId: null, instanceId: key, thing }); i.init(); inst[id] = { i, el, thing }; return { instance: i, state }; } });
     const recipe = presetRecipe('streetPlace');
