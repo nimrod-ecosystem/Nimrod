@@ -987,6 +987,34 @@ const logText = (r) => r.q('[data-log]').textContent;
       r.panel.destroy();
     }
 
+    section('what sends Space and Enter (row 2.843)');
+    {
+      const r = rig();
+      await r.panel.refresh();
+      const on = () => r.qa('[data-key-set-id][aria-pressed="true"]').map((b) => b.dataset.keySetId).join();
+      const does = (control) => r.saved().bindings.filter((b) => b.control === control).map((b) => b.actionId).join();
+      check('a new setup says an ordinary keyboard', on() === 'keyboard', on());
+      const n = r.panel.bindings().length;
+      r.q('[data-key-set-id="space-next"]').click();
+      r.saveClock.advance(5000);
+      check('two switches, one press: Space is Next, Enter chooses, saved', does('key: ') === 'verb/next' && does('key:enter') === 'verb/select' && on() === 'space-next');
+      check('...and nothing else was taken away', r.panel.bindings().length === n);
+      const row = r.qa('[data-bid]').find((t) => t.dataset.bid === 'switch/space');
+      const pick = row.querySelector('[data-f="actionId"]');
+      pick.value = 'verb/menu'; pick.dispatchEvent(new Event('change', { bubbles: true }));
+      r.saveClock.advance(5000);
+      check('Space can be anything, and then no ready-made answer is lit', does('key: ') === 'verb/menu' && on() === '');
+      r.q('[data-key-set-id="keyboard"]').click();
+      const space = r.qa('[data-bid]').find((t) => t.dataset.bid === 'default/play-pause').querySelector('[data-f="actionId"]');
+      check('back to a keyboard: Space says both things it does', /Next while Step through is on/.test(space.selectedOptions[0].textContent));
+      space.value = 'shell/play-pause'; space.dispatchEvent(new Event('change', { bubbles: true }));
+      r.saveClock.advance(5000);
+      check('plain Pause or play is a choice, and is kept as one', r.saved().bindings.find((b) => b.control === 'key: ').own === true && on() === '');
+      r.q('[data-device-chip="pointer:mouse"]').click();
+      check('it is not asked on the mouse\'s card', r.q('[data-key-set]').hidden);
+      r.panel.destroy();
+    }
+
     // *** MIKE, 2026-09-13, minutes after the picker shipped: "selecting anything in the
     // bindings section just deleted it and now the bindings section is empty." Confirmed
     // live: nothing was deleted — picking a device with no bindings correctly narrows to an

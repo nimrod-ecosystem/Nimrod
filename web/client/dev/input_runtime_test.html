@@ -24,7 +24,7 @@ import { mountInputRuntime, normalizeRecord, INPUTS_KEY, RECORD_VERSION,
   exportBindings, parseBindingsImport, BINDINGS_EXPORT_SCHEMA } from '../input_runtime.js';
 import { createBus } from '../bus.js';
 import { verbTopic, MODULE_VERBS, verbTarget } from '../actions.js';
-import { DEFAULT_BINDINGS, KEYBOARD_DEVICE } from '../input_keyboard.js';
+import { DEFAULT_BINDINGS, KEYBOARD_DEVICE, KEY_SETS, keySetOf, withKeySet } from '../input_keyboard.js';
 import { createGamepads, padDefaults, padName, controlLabel, controllerOf, splitPair, isJoyCon } from '../input_gamepad.js';
 import { switchWalks } from '../input.js';
 import { senderOf } from '../sender.js';
@@ -523,6 +523,68 @@ section('one controller passed around, or one each');
   check('one Joy-Con has no cross pad to speak of', !padDefaults({ device: 'gamepad:057e2006', mapping: 'standard' }).some((b) => b.control === 'button:12'));
   check('both choices travel with a shared setup', back.splitPairs === true && back.devices[0].ready === false);
   check('padDefaults with nothing to go on is empty, not an error', padDefaults(null).length === 0);
+}
+
+section('Space for a switch box: Next while stepping through (row 2.843)');
+{
+  const el = document.createElement('div');
+  const field = el.appendChild(document.createElement('input'));
+  document.body.append(el);
+  const heard = [];
+  const bus = createBus();
+  let step = false, rt = null;
+  bus.subscribe('shell/play-pause', () => heard.push('pause'));
+  for (const v of ['next', 'select', 'menu']) bus.subscribe(verbTopic(v), () => heard.push(v));
+  const st = fakeState({});
+  rt = mountInputRuntime({ bus, target: el, fallback: DEFAULT_BINDINGS, modules: () => [], makeGamepads: null,
+    // The kiosk's own shape: the mode is worked out from the bindings this is asked about.
+    stepping: () => step || switchWalks(rt.input.listBindings()) });
+  await rt.load(); await rt.useState(st);
+  const press = (key, on = el) => {
+    const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    on.dispatchEvent(e); on.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+    return e;
+  };
+  const did = (key, on) => { press(key, on); return heard.splice(0).join(); };
+  const saved = (bindings) => st.serverSaid({ [INPUTS_KEY]: rec(bindings) });
+  const SP = (id, actionId, more = {}) => ({ id, device: KEYBOARD_DEVICE, control: 'key: ', actionId, ...more });
+
+  check('Point and click: Space pauses', did(' ') === 'pause');
+  step = true;
+  check('Step through: Space is Next, once, and does not pause', did(' ') === 'next');
+  check('Step through: Enter still chooses', did('Enter') === 'select');
+  check('what the screen says Space does agrees', rt.input.activeAt(KEYBOARD_DEVICE, 'key: ')[0].actionId === verbTopic('next'));
+  const typed = press(' ', field);
+  check('in a text box Space is a space', heard.splice(0).length === 0 && !typed.defaultPrevented);
+
+  saved([SP('default/play-pause', 'shell/play-pause')]);
+  check('a setup saved before this, Space untouched: Next while stepping', did(' ') === 'next');
+  saved([SP('default/play-pause', 'shell/play-pause', { own: true })]);
+  check('somebody chose Pause or play: it pauses while stepping too', did(' ') === 'pause');
+  saved([SP('default/play-pause', 'shell/play-or-next'), SP('mine', 'verb/menu')]);
+  check('somebody bound Space themselves: theirs, and only theirs', did(' ') === 'menu');
+  saved([SP('default/play-pause', 'shell/play-pause'), SP('mine', 'verb/menu')]);
+  check('...and a saved pair that does both today still does both', did(' ') === 'pause,menu');
+
+  step = false;
+  saved(withKeySet(DEFAULT_BINDINGS, 'space-next'));
+  check('two switches: Space is Next, Enter chooses', did(' ') === 'next' && did('Enter') === 'select');
+  check('...and that counts as a switch set up, so Step through starts by itself', switchWalks(rt.input.listBindings()));
+  check('an ordinary keyboard does not', !switchWalks(DEFAULT_BINDINGS));
+  saved(withKeySet(DEFAULT_BINDINGS, 'enter-next'));
+  check('the other way round', did('Enter') === 'next' && did(' ') === 'select');
+  rt.destroy(); el.remove();
+}
+{
+  for (const s of KEY_SETS) {
+    const set = withKeySet(DEFAULT_BINDINGS, s.id);
+    check(`"${s.label}" knows itself, and comes back from a shared setup`, keySetOf(set) === s.id
+      && keySetOf(parseBindingsImport(JSON.stringify(exportBindings(normalizeRecord(rec(set))))).bindings) === s.id);
+    check('...and leaves every other key as it was', set.length === DEFAULT_BINDINGS.length);
+  }
+  const photos = { id: 'p', device: KEYBOARD_DEVICE, control: 'key: ', actionId: 'verb/back', module: 'photos' };
+  check('a key set for one module is kept', withKeySet([...DEFAULT_BINDINGS, photos], 'space-next').some((b) => b.id === 'p'));
+  check('a key somebody chose is nobody\'s ready-made set', keySetOf([{ ...photos, module: '' }]) === '');
 }
 
 const s = document.getElementById('summary');
