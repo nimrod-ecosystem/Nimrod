@@ -3322,6 +3322,9 @@ if (!GROUND_THEMES.concert) {
       '--ab-sym-hot': '#e8b394', '--ab-sym-cold': '#bfd6ee', '--ab-sym-love': '#d3c4ee',
       '--ab-veil': 'rgba(11,14,24,.72)',
     },
+    // What real lights that follow this scene do (light_cues.js): the stage's own three light colors, in the order they hang
+    // (concert_stage.js LIGHTS), changing about as often as its beams take to swing across, 15 to 22 s.
+    lights: { colors: ['#8d7be0', '#e8a34c', '#5f8fe0'], everyMs: 18000 },
     halo: 'dark',
     render: ({ motion } = {}) => {
       const box = __lsh('div', { className: 'ls-concert' });
