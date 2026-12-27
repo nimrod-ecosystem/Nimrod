@@ -173,6 +173,14 @@ try {
     check('both are drawn, and hold it', await until(() => things.get('shelf')?.rec && things.get('tall')?.rec) && scene.things().get('tall').part === 'secretClock' && !!host.querySelector('[data-id="tall"] svg'));
     const of = (id) => things.get(id).rec.instance.impl.__probe(), lift = () => host.querySelector('.rs-lift');
     check('each piece knows its own puzzle', of('shelf').puzzle === 'books' && of('tall').puzzle === 'clock' && of('tall').view === 'new');
+    // Beside an ordinary shelf: what is drawn for each has to be the same.
+    scene.setRecipe({ shell: 'flat', items: [...recipe.items, { id: 'plain', kind: 'furniture', part: 'bookshelf', x: 50, y: 85 }] });
+    const shelfOf = (id) => { const w = host.querySelector(`.rs-obj-wrap[data-id="${id}"]`); return [[...w.querySelectorAll('.rs-book')].map((b) => b.textContent), w.querySelector('.rs-books')?.innerHTML, w.querySelector('.rs-obj').getAttribute('aria-label').split(':')[0]]; };
+    check('*** beside an ordinary bookshelf nobody can tell them apart: the same books, names and label ***', shelfOf('shelf')[0].length > 0 && J(shelfOf('shelf')) === J(shelfOf('plain')), J([shelfOf('shelf')[0], shelfOf('plain')[0], shelfOf('shelf')[2], shelfOf('plain')[2]]));
+    const opened = []; const offMod = bus.subscribe('system/module', (m) => opened.push((m?.payload ?? m).module));
+    host.querySelector('.rs-obj-wrap[data-id="shelf"] .rs-book').click();
+    check('...and a book on it opens its module, as on any shelf', opened.length === 1 && !lift(), J(opened)); offMod?.();
+    scene.setRecipe(recipe); await until(() => things.get('shelf')?.rec && things.get('tall')?.rec);
     scene.press('tall'); await sleep(50);
     lift().querySelector('[data-act="begin"]').click(); lift().querySelector('[data-chp-pick="calculator"]').click();
     for (let i = 0; i < 4; i++) lift().querySelector('[data-act="turn:hour"]').click();

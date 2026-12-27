@@ -295,8 +295,8 @@ FURNITURE.hillBell = { label: 'Hill bell', on: 'wall', box: [90, 110], color: '#
       + `<path d="M50 18Q72 20 74 52Q76 70 90 80H10Q24 70 26 52Q28 20 50 18Z" fill="${c}" stroke="${dark}" stroke-width="2.5" stroke-linejoin="round"/><path d="M18 74H82" stroke="${dark}" stroke-width="2.5"/>`
       + `<path d="M38 30Q33 42 33 56" fill="none" stroke="${mix(c, '#fff', 55)}" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="88" r="7" fill="${dark}"/>`; } };
 // For solving their puzzles in the escape room (row 2.838): each holds modules/puzzle_lock.js, and `puzzle` says which it is. In the
-// room they are only furniture: the shelf is the ordinary one's own drawing.
-FURNITURE.secretShelf = { ...FURNITURE.bookshelf, label: 'Bookshelf with a secret', roomLabel: 'Bookshelf', holds: 'puzzle_lock', puzzle: 'books' };
+// room they are only furniture: the shelf is the ordinary one's own drawing, and `spines` gives it the same books (room_scene.js).
+FURNITURE.secretShelf = { ...FURNITURE.bookshelf, label: 'Bookshelf with a secret', roomLabel: 'Bookshelf', holds: 'puzzle_lock', puzzle: 'books', spines: true };
 FURNITURE.secretClock = { label: 'Grandfather clock with a secret', roomLabel: 'Grandfather clock', on: 'floor', box: [84, 236], color: '#6b4427', holds: 'puzzle_lock', puzzle: 'clock',
   svg: (c) => { const dark = mix(c, '#000', 62);
     return `<path d="M8 9Q50-6 92 9V13H8Z" fill="${dark}"/><rect x="10" y="12" width="80" height="27" fill="${c}"/><ellipse cx="50" cy="25.5" rx="31" ry="11" fill="#f6efdc" stroke="#b98b45" stroke-width="1.6"/>`
