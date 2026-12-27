@@ -43,5 +43,5 @@
 .aip-text{margin:0 0 8px}
 .aip-text input{font:inherit;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);min-width:12em;max-width:100%}
 .aip-row{display:flex;gap:8px;flex-wrap:wrap}
-.aip:where([data-ask-in-place="list"]){flex:1 1 100%;grid-column:1/-1;box-sizing:border-box;text-align:left;white-space:normal}
+.aip:where([data-ask-in-place="list"]){flex:1 1 100%;grid-column:1/-1;box-sizing:border-box;text-align:left;white-space:normal;color:var(--text)}
 .aip .n-btn{overflow-wrap:anywhere}

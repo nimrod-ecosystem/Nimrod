@@ -504,6 +504,32 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
       r.impl.__end('hangup');
     }
     {
+      // WITH A SWITCH (2026-12-27): lending was a finger's only. The panel's own verbs and nothing else.
+      const calls = [];
+      const lendScreen = async (o) => { calls.push(o); return o.on ? { on: true, until: 1, length: Number.isInteger(o.length) ? 'time' : 'call', minutes: Number.isInteger(o.length) ? o.length : null } : { on: false }; };
+      const r = rig({ declineSeconds: 0 }, { lendScreen });
+      await r.impl.__incoming({ name: 'Mike', by: 'mike@x', session: 's1' });
+      await sleep(20);
+      const lit = () => r.host.querySelector('[data-lit]');
+      const next = () => r.bus.publish(CALL_NEXT_TOPIC);
+      const press = async () => { r.bus.publish(CALL_SELECT_TOPIC); await sleep(20); };
+      await press(); await press();
+      check('*** nothing lit: a stray press in a call lends nothing ***', !calls.length && !lit());
+      next();
+      check('*** a turn lights "Let Mike see this screen" ***', lit()?.dataset.lendStart === 'see', lit()?.outerHTML);
+      next(); next();
+      check('...then control, then for how long', lit()?.matches('[data-lend-length]'), lit()?.outerHTML);
+      await press();
+      check('*** a press lists the lengths, the light on the one it is now ***', lit()?.getAttribute('aria-current') === 'true' && !!lit().closest('[data-ask-in-place="list"]'), lit()?.outerHTML);
+      next(); await press();
+      check('*** a turn and a press choose the next one, and the light is back on it ***', r.host.querySelector('[data-lend-length]')?.value === '15' && lit()?.matches('[data-lend-length]') && !calls.length, lit()?.outerHTML);
+      next(); next(); await press();
+      check('*** ...and it lends control for 15 minutes ***', calls.length === 1 && calls[0].what === 'drive' && calls[0].length === 15, JSON.stringify(calls));
+      await press();
+      check('*** a second press by accident lends nothing more ***', calls.length === 1 && !lit(), JSON.stringify(calls));
+      r.impl.__end('hangup');
+    }
+    {
       const calls = [];
       const lendScreen = async (o) => { calls.push(o); return o.on ? { on: true, length: o.length === 'always' ? 'always' : 'call' } : { on: false }; };
       const r = rig({ declineSeconds: 0 }, { lendScreen, personRow: { screenPeople: [{ account: 'gran@x', name: 'Gran', guardian: true }] } });
