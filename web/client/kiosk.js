@@ -10427,6 +10427,7 @@ export async function mountKiosk(root, {
     moduleNow: () => { try { return panelSubject()?.type || ''; } catch { return ''; } },
     // Row 2.38: an unanswered `back` goes back a dashboard when there is one to go back to (`backUnhandled`).
     onUnhandled: (info) => backUnhandled(info),
+    stepping: () => chooseModeNow() === 'step',   // row 2.843: Space is Next while they step through choices
     onFocus: (m) => {
       // (2026-12-02) The notices stop wears its own ring; any other stop takes it off, and is where focus goes back to.
       try { notifyStop?.focus(m?.id); } catch (err) { console.error('kiosk: notices stop', err); }
