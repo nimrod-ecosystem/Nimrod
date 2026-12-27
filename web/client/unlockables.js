@@ -45,6 +45,8 @@ export const UNLOCKABLES = Object.freeze({
     earn: { game: 'escape_room', count: 'clockmaker.hour', need: 1, how: 'set the tall clock in the escape room "The clockmaker\'s study"' } }),
   'furniture:secretPiano': item({ label: 'Piano with a secret', line: 'escape', what: 'for a room',
     earn: { game: 'escape_room', count: 'music.piano', need: 1, how: 'play the bird\'s song on the piano in the escape room "The music room"' } }),
+  'furniture:secretBells': item({ label: 'Bells with a secret', line: 'escape', what: 'for a room',
+    earn: { game: 'escape_room', count: 'music.bells', need: 1, how: 'ring the bells in the right order in the escape room "The music room"' } }),
 });
 /** Whose line an item is in: a character who said yes to having one (proposal_characters_20261224.md), or a game of its own. */
 export const LINES = Object.freeze({ relay: 'Relay', party: 'Brick Road', adventure: 'Brick Adventure', escape: 'Escape room' });

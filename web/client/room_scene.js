@@ -499,7 +499,13 @@ export function applyRoomOptions(recipe = {}, opts = {}) {
     let it = it0;
     const part = it.kind === 'furniture' ? it.part : null;
     const held = heldBy(it, FURNITURE[part]);
-    if (held && !FURNITURE[part]?.view) return asThing(it, held, FURNITURE[part]);
+    if (held && !FURNITURE[part]?.view) {
+      const thing = asThing(it, held, FURNITURE[part]);
+      // A shelf with a secret looks and acts as the ordinary shelves here do: the same name, the same books, each opening its
+      // module, and no growing under the cursor. Only a press between the books differs.
+      if (FURNITURE[part]?.spines && held === FURNITURE[part].holds && opts.shelf === 'library') return { ...thing, spines: true, zoom: it.zoom, label: it.label || 'Books' };
+      return thing;
+    }
     if (part === 'bookshelf' && opts.shelf === 'library' && it.role !== 'library') {
       const { role, module, needs, slot, action, interactive, ...rest } = it;
       void role; void module; void needs; void slot; void action; void interactive;
@@ -576,7 +582,8 @@ export function normalizeRole(it) {
     grow: it.grow !== false && !!module && !NO_SLOT.has(role) && action !== 'module.open',
     // What petting it sounds like: the cat purrs; another animal says what it says, or nothing.
     petSound: role === 'pet' ? (typeof petRaw.sound === 'string' ? petRaw.sound || null : it.kind === 'cat' ? 'purr' : null) : null,
-    books: role === 'library' ? normalizeBooks(it.books) : null,
+    books: role === 'library' || it.spines === true ? normalizeBooks(it.books) : null,
+    spines: role === 'library' || (role === 'display' && !!it.thing && it.spines === true),      // modules' names on its books
   };
 }
 
@@ -1476,7 +1483,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
       wrap.append(btn);
       rec.button = btn;
     }
-    if (role.role === 'library') buildSpines(rec, wrap);
+    if (role.spines) buildSpines(rec, wrap);
     // A hotspot has no art to hold a module in (a flattened room's screens are its quads): no slot.
     if (!NO_SLOT.has(role.role) && it.kind !== 'hotspot') {
       const [sx, sy, sw, sh] = role.slot;
@@ -1649,7 +1656,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   /** Ask the screen which modules it has (once per build, and only for a library that needs it). */
   function askForBooks() {
     if (!o.bus || Array.isArray(o.books)) return;
-    if (!recs.some((r) => r.role?.role === 'library' && !r.role.books)) return;
+    if (!recs.some((r) => r.role?.spines && !r.role.books)) return;
     // A reply may come now or later; either way a CHANGED list redraws the shelf, an unchanged one
     // does nothing (so a rebuild asking again cannot loop).
     let sync = true, again = false;
