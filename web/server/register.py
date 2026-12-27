@@ -109,6 +109,7 @@ PARTS = [
     ('Somebody\'s avatar', 'face person portrait picture', 'avatar_display.js', 'avatarHtml createAvatarCache', 'Wherever a name is shown.'),
     ('Ready-made characters', 'people cast suspects faces', 'character_pool.js', 'drawCharacters poolSvg', 'For games and stories.'),
     ('3D furniture and things', 'asset pool props model chair table door window curtains clock lamp candle fireplace shelf chest cupboard furniture 3d', 'props3d.js', 'table armchair door windowed chest cupboard bookcase candle fireplace', 'The pool of 3D things for ANY room: look here before making one, and put a new one here. Magic things are props3d_magic.js, instruments props3d_music.js; scene3d.js draws them.'),
+    ('What a thing is made of', 'material texture surface pattern bump shine finish wood oak metal steel gravel stone carpet cloth fur matte paint seamless tile', 'materials.js', 'dress material3d material tileOf', 'One list, flat or in 3D: dress(element, \'oak\') or part(shape, await material3d(\'oak\')). Look at them on /materials.html. A theme or a person may change the color.'),
     ('Looking around a 3D room', 'turn left right step back camera view walk room 3d', 'look_around3d.js', 'createLook3d', 'Views as data; turning, stepping up to something and back. Knows no game.'),
     ('Movement of characters', 'animation motion walk wave', 'motion_kit.js', 'motionCss', 'One motion format.'),
     ('Flashing kept safe', 'flash blink strobe photosensitive', 'flash_limit.js', 'flashLimit', 'One setting, one helper.'),

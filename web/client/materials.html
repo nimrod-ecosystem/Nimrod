@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nimrod — Materials</title>
+<link rel="icon" type="image/svg+xml" href="/design-assets/nimrod-mark-favicon.svg">
+<meta name="description" content="Wood, metal, gravel, carpet, fur, and matte paint for things you build, flat or in 3D.">
+<link rel="stylesheet" href="./layers.css">
+<style>
+  /* Fallbacks only: theme.js writes the real values on <html> before anything is drawn. */
+  :root{
+    --bg:#F7F4D5; --surface:#FFFFFF; --text:#0A3323; --text-soft:#3c5346; --border:#e4e0c2; --accent:#839958;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 var(--font)}
+  main{max-width:1100px;margin:0 auto;padding:20px 18px 60px}
+  h1{font-size:1.6rem;margin:.2em 0 .3em}
+  .lead{color:var(--text-soft);max-width:62ch;margin-top:0}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+  .row b{min-width:5.5em}
+  .n-btn[aria-pressed="true"]{border-color:var(--accent);outline:3px solid var(--accent);outline-offset:-1px;font-weight:700}
+  .row label{display:inline-flex;align-items:center;gap:8px;min-height:48px}
+  .row input[type=color]{width:64px;height:48px;padding:3px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+  #all{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:16px 0}
+  #all .n-btn{padding:8px;text-align:center}
+  .swatch{display:block;height:110px;border-radius:8px;margin-bottom:6px;background-position:center}
+  #stage{position:relative;height:min(56vh,460px);border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
+  #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #said{margin:8px 0 0}
+</style>
+<!-- (row 2.164) the look this browser last settled on, painted before it is drawn (theme_boot.js) -->
+<script src="theme_boot.js" data-theme-page="stored"></script>
+</head>
+<body>
+<main>
+  <h1>Materials</h1>
+  <p class="lead">What a thing is made of, for anything you build. Pick one to see it on a ball, a box, and a vase. This is an early test page.</p>
+  <div class="row" id="levels" role="group" aria-label="How much detail"><b>Detail</b></div>
+  <div class="row">
+    <b>Look</b>
+    <button type="button" class="n-btn" id="plain" aria-pressed="false">Pattern only, no bumps or shine</button>
+    <label>Color <input type="color" id="color"></label>
+    <button type="button" class="n-btn" id="own">Its own color</button>
+  </div>
+  <div id="all"></div>
+  <div id="stage"><canvas id="three" role="img" aria-label="A ball, a box, and a vase made of the material"></canvas></div>
+  <p id="said" role="status"></p>
+</main>
+<script type="module">
+import { applyTheme, getStoredTheme, resolveThemeId } from './theme.js';
+import { BUILDING, LEVELS, DEFAULT_LEVEL, dress, levelOf, material, material3d } from './materials.js';
+import { createScene3d, node, part, ball, box, lathe, sheet } from './scene3d.js';
+applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
+
+const $ = (id) => document.getElementById(id);
+const now = { name: 'oak', level: DEFAULT_LEVEL, plain: false, color: null };
+const options = () => ({ level: now.level, color: now.color || undefined, bumps: !now.plain });
+const button = (into, words, press) => {
+  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'n-btn' });
+  b.append(words); b.addEventListener('click', press); into.append(b);
+  return b;
+};
+const levels = Object.entries(LEVELS).map(([k, label]) => [k, button($('levels'), label, () => { now.level = k; show(); })]);
+const cards = Object.entries(BUILDING).map(([k, m]) => {
+  const b = button($('all'), m.label, () => { now.name = k; show(); }), swatch = Object.assign(document.createElement('span'), { className: 'swatch' });
+  b.prepend(swatch); b.dataset.material = k;
+  return [k, b, swatch];
+});
+$('plain').addEventListener('click', () => { now.plain = !now.plain; show(); });
+$('color').addEventListener('input', () => { now.color = $('color').value; show(); });
+$('own').addEventListener('click', () => { now.color = null; show(); });
+
+// The things it is shown on, about half a metre each, on a plain table.
+const things = (m) => node('', { kids: [
+  node('', { parts: [part(sheet(6, 6), 'cream', [0, 0, 0], [-90, 0, 0]), part(sheet(6, 3), 'cream', [0, 1.5, -1.4])] }),
+  node('things', { parts: [
+    part(ball(0.34, 40), m, [-0.95, 0.34, 0]), part(box(0.6, 0.6, 0.6, 0.02), m, [0, 0.3, 0], [0, 28, 0]),
+    part(lathe([[0, 0], [0.2, 0], [0.3, 0.22], [0.28, 0.42], [0.13, 0.62], [0.17, 0.74], [0.13, 0.74]], 40), m, [0.95, 0, 0])] })] });
+const LIGHTS = { sky: [0.42, 0.44, 0.5], ground: [0.22, 0.2, 0.18], main: { at: [-1.2, 3, 1.8], look: [0, 0, 0], color: [2.6, 2.4, 2.1] } };
+let three = null, turn = 0;
+async function show() {
+  const mine = ++turn, m = material(now.name, { color: now.color || undefined });
+  for (const [k, b] of levels) b.setAttribute('aria-pressed', String(k === now.level));
+  $('plain').setAttribute('aria-pressed', String(now.plain));
+  $('color').value = m.color;
+  const drawn = cards.map(([k, b, swatch]) => { b.setAttribute('aria-pressed', String(k === now.name)); return dress(swatch, k, { ...options(), px: 128 }); });
+  const missing = now.level === 'real' && levelOf(now.name, 'real') !== 'real';
+  const root = things(await material3d(now.name, options()));
+  await Promise.all(drawn);
+  if (mine !== turn) return;                    // something else was pressed meanwhile
+  if (three) three.replace(root);
+  else {
+    three = createScene3d($('three'), { root, light: LIGHTS, onReady: () => three.render(), onLost: () => three.render() });
+    if (three) { three.camera({ eye: [0, 1.15, 2.5], look: [0, 0.32, 0], fov: 32, wide: 2.9 }); new ResizeObserver(() => three.render()).observe($('stage')); }
+  }
+  if (three) three.render();
+  $('stage').hidden = !three;
+  $('said').textContent = [`${m.label}.`, missing ? 'There is no photo for this one yet, so this is the drawn one.' : '',
+    three ? '' : 'This browser can\'t draw in 3D, so only the flat pictures show.'].filter(Boolean).join(' ');
+  document.documentElement.dataset.shown = `${now.name}/${now.level}`;
+}
+show();
+</script>
+</body>
+</html>

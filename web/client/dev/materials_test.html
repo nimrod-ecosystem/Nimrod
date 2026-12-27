@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>materials — what a thing is made of, flat and in 3D — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}.skip{color:#8a6d00}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  iframe{width:900px;height:700px;border:1px solid #ccc}
+</style>
+</head>
+<body>
+<h1>materials (row 2.834)</h1>
+<p>Every tile meets itself at its edges; a pattern works alone with a color; the three levels; the same material on an element and
+on a 3D part; and the test page, pressed.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import * as M from '../materials.js';
+import { MATERIALS, bake, box, part, node, ball, createScene3d } from '../scene3d.js';
+let passed = 0, failed = 0, skipped = 0;
+const line = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; document.getElementById('results').append(d); };
+function check(name, cond, detail = '') { cond ? passed++ : failed++; line(cond ? 'pass' : 'fail', `${cond ? 'PASS' : 'FAIL'}  ${name}${!cond && detail !== '' ? `   ${detail}` : ''}`); }
+function skip(name, why) { skipped++; line('skip', `SKIP  ${name} (${why})`); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(50); } return !!fn(); };
+const names = Object.keys(M.BUILDING);
+
+(async () => {
+  try {
+    // ---- the tiles ----
+    // How different two neighboring lines of dots are; the line across the join should be like the lines inside.
+    const apart = (t, down, a, b) => { let d = 0; for (let i = 0; i < t.n; i++) for (let k = 0; k < 3; k++) {
+      const p = down ? (a * t.n + i) * 4 : (i * t.n + a) * 4, q = down ? (b * t.n + i) * 4 : (i * t.n + b) * 4; d += Math.abs(t.data[p + k] - t.data[q + k]); } return d; };
+    for (const name of names) {
+      const t = M.drawnTile(name, 128), inside = (down) => { let most = 0; for (let i = 1; i < t.n; i++) most = Math.max(most, apart(t, down, i - 1, i)); return most; };
+      const across = apart(t, false, t.n - 1, 0), below = apart(t, true, t.n - 1, 0);
+      check(`${name}: the edges meet`, across <= inside(false) * 1.1 && below <= inside(true) * 1.1, `${across} of ${inside(false)}, ${below} of ${inside(true)}`);
+      const reds = new Set(); for (let i = 0; i < t.data.length; i += 4) reds.add(t.data[i]);
+      check(`${name}: there is a pattern in it`, reds.size > 20, reds.size);
+    }
+    check('the same tile every time', M.drawnTile('fur', 64).data.join() === M.drawnTile('fur', 64).data.join());
+
+    // ---- one list ----
+    check('*** one list: the six, and every name the 3D part already had ***', names.every((n) => M.material(n)) && Object.keys(MATERIALS).every((n) => M.materialNames().includes(n) && M.material(n)));
+    check('a name nobody has is null, also "constructor"', M.material('cheese') === null && M.material('constructor') === null);
+    const red = M.material('oak', { color: '#a83a26' });
+    check('another color brings a pattern color to go with it, or takes the one given', red.color === '#a83a26' && red.two === '#682418' && M.material('oak', { color: '#a83a26', two: '#000000' }).two === '#000000', red.two);
+    check('drawn unless somebody says; a photo that is not there is the drawn one; flat is flat',
+      M.levelOf('oak') === 'drawn' && M.levelOf('oak', 'flat') === 'flat' && M.levelOf('brass', 'real') === 'flat'
+      && names.every((n) => M.levelOf(n, 'real') === (M.BUILDING[n].photo ? 'real' : 'drawn')));
+
+    // ---- a photo's file ----
+    const strip = new Uint8ClampedArray(2 * 3 * 2 * 4); for (let i = 0; i < 12; i++) strip.fill(i * 10, i * 4, i * 4 + 4);
+    check('a photo file: pattern, height, shine side by side become one tile', [...M.tileFromStrip('x', 2, strip).data].join() === [0, 20, 40, 255, 10, 30, 50, 255, 60, 80, 100, 255, 70, 90, 110, 255].join());
+
+    // ---- flat things ----
+    const tile = M.drawnTile('gravel', 32), alone = M.tint(tile, '#ff0000', '#0000ff', false), lit = M.tint(tile, '#ff0000', '#0000ff', true);
+    check('*** a pattern alone is only the two colors mixed ***', alone.every((v, i) => (i % 4 === 1 ? v === 0 : i % 4 === 3 ? v === 255 : true)) && alone.every((v, i) => i % 4 !== 0 || Math.abs(v + alone[i + 2] - 255) <= 1));
+    check('...with bumps it is lit too', lit.join() !== alone.join());
+    const el = document.createElement('div'); el.style.cssText = 'width:200px;height:80px'; document.body.append(el);
+    await M.dress(el, 'carpet', { px: 90 });
+    check('an element wears it', /^url\("data:image/.test(el.style.backgroundImage) && el.style.backgroundSize === '90px 90px' && el.style.backgroundColor === 'rgb(127, 143, 106)', el.style.cssText.slice(0, 120));
+    await M.dress(el, 'carpet', { level: 'flat' });
+    check('...flat, it is the color alone', el.style.backgroundImage === 'none');
+    await Promise.all([M.dress(el, 'fur'), M.dress(el, 'brass')]);
+    check('...asked twice, the last one stays', el.style.backgroundImage === 'none' && el.style.backgroundColor === 'rgb(210, 162, 67)', el.style.backgroundColor);
+    el.remove();
+
+    // ---- in 3D ----
+    const oak = await M.material3d('oak'), up = await M.material3d('oak', { upright: true }), bare = await M.material3d('steel', { bumps: false });
+    check('a 3D part: its tile, its size, and the grain turned when asked', oak.tile.key === 'oak/drawn/256' && oak.size === 0.5 && up.size === -0.5);
+    check('...the pattern alone is neither metal, nor shiny, nor bumpy', bare.metal === 0 && bare.shine === 0.05 && bare.tile.data[1] === 0 && bare.tile.data[2] === 128);
+    check('...a name the 3D part had stays as it was', (await M.material3d('walnut')).pattern === 'wood');
+    const b = bake([part(box(1, 1, 1), oak), part(box(1, 1, 1), 'oak')], () => 3);
+    check('...the picture is the 4th in the stack, and a pattern by number is as before', b.data[15] === 103 && b.data[16] === 0.5 && b.data[(b.count - 1) * 19 + 15] === 1);
+
+    const canvas = Object.assign(document.createElement('canvas'), { width: 240, height: 240 }); canvas.style.cssText = 'width:240px;height:240px;display:block'; document.body.append(canvas);
+    const look = async (...ms) => node('', { parts: ms.map((m, i) => part(ball(0.4, 32), m, [i * 0.9 - (ms.length - 1) * 0.45, 0, 0])) });
+    const s = createScene3d(canvas, { root: await look(oak) });
+    if (!s) skip('the 3D pictures', 'this browser has no WebGL 2');
+    else {
+      const gl = canvas.getContext('webgl2');
+      s.camera({ eye: [0, 0, 1.6], look: [0, 0, 0], fov: 40 });
+      const dots = () => { s.render(); const k = Object.assign(document.createElement('canvas'), { width: 240, height: 240 }), g = k.getContext('2d'); g.drawImage(canvas, 0, 0, 240, 240); return g.getImageData(80, 80, 80, 80).data; };
+      const spread = (d) => { let sum = 0, sq = 0; const n = d.length / 4; for (let i = 0; i < d.length; i += 4) { sum += d[i]; sq += d[i] * d[i]; } return Math.sqrt(sq / n - (sum / n) ** 2); };
+      const withGrain = spread(dots());
+      check('nothing goes wrong in the drawing', gl.getError() === 0);
+      s.replace(await look(await M.material3d('oak', { level: 'flat' })));
+      const without = spread(dots());
+      check('*** the pattern shows on a ball, and not on a flat one ***', withGrain > without + 3, `${withGrain.toFixed(1)} and ${without.toFixed(1)}`);
+      check('...the flat one has no pictures to keep', s.tiles().length === 0 && gl.getError() === 0);
+      s.replace(await look(oak, await M.material3d('fur'), await M.material3d('oak', { color: '#a83a26' })));
+      check('three things of two patterns: each picture is kept once', s.tiles().join() === 'oak/drawn/256,fur/drawn/256' && s.render() && gl.getError() === 0, s.tiles().join());
+      const big = M.drawnTile('gravel', 512), mixed = await M.material3d('gravel'); mixed.tile = big;
+      s.replace(await look(oak, mixed));
+      check('a photo-sized tile beside a drawn one', s.render() && gl.getError() === 0);
+      s.destroy();
+    }
+    canvas.remove();
+
+    // ---- the page ----
+    const f = document.createElement('iframe'); f.src = '../materials.html'; document.body.append(f);
+    const shown = () => f.contentDocument?.documentElement?.dataset.shown;
+    check('the test page opens on oak, drawn', await until(() => shown() === 'oak/drawn'), shown());
+    const d = f.contentDocument, press = (words) => [...d.querySelectorAll('button')].find((x) => x.textContent.trim().startsWith(words)).click();
+    check('...with a card for each material, each wearing its own', d.querySelectorAll('[data-material]').length === names.length
+      && new Set([...d.querySelectorAll('.swatch')].map((x) => x.style.backgroundImage)).size === names.length);
+    press('Gravel'); press('Realistic');
+    check('...a press shows another, and says when there is no photo', await until(() => shown() === 'gravel/real') && (M.BUILDING.gravel.photo || /no photo/.test(d.getElementById('said').textContent)), d.getElementById('said').textContent);
+    press('Flat');
+    check('...flat has no pictures', await until(() => shown() === 'gravel/flat') && [...d.querySelectorAll('.swatch')].every((x) => x.style.backgroundImage === 'none'));
+    check('...and every control is a real button or box, over 44 px high', [...d.querySelectorAll('button, input')].every((x) => x.getBoundingClientRect().height >= 44));
+    f.remove();
+  } catch (err) { check('no crash', false, err.stack || String(err)); }
+  document.getElementById('summary').textContent = `${passed} passed, ${failed} failed, ${skipped} skipped`;
+})();
+</script>
+</body>
+</html>

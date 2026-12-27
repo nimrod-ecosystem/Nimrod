@@ -22,6 +22,7 @@ export const SUITES = [
   // 2026-12-24: thirteen suites that were on disk and never added here, found by suite_list_test.
   'ccda', 'data_dashboard', 'device_targets', 'fullscreen', 'lesson_tutor', 'push_notices', 'routine', 'scene_behind', 'shader',
   'status_light', 'todo', 'todo_md', 'unit_host',
+  'materials',    // row 2.834: what a thing is made of, on an element and in 3D
   'verse_more',   // row 2.714: more about the verse of the day
   'score_pass',   // row 2.727: game scores passed between two connected people
   'release',   // row 2.154 (2026-10-31): one version name, said the same everywhere
