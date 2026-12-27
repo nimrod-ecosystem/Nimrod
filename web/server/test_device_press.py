@@ -103,7 +103,7 @@ with c.websocket_connect(f"/api/drive/{robin}?t={t}&role=screen") as S:
             break
     r1 = c.post(f"/api/device/press/{robin}", json={"device": "buttons", "word": "yes"}, headers=H_("pat"))
     check("the owner's press with a screen on: one screen heard it", r1.status_code == 200 and r1.json()["screens"] == 1, r1.text)
-    check("*** a screen that never said its name is 'a screen with no name' ***", r1.json().get("to") == "a screen with no name", r1.text)
+    check("*** a screen that never said its name is 'unnamed screen' ***", r1.json().get("to") == "unnamed screen", r1.text)
     seen = None
     for _ in range(50):
         m = S.receive_json()

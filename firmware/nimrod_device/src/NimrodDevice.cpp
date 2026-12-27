@@ -205,6 +205,7 @@ static void setupPortal() {
     if (wantsOut()) { out = true; break; }
     // (2026-12-27) The saved network, tried again by itself while nobody is setting it up; joined, carry on, no restart.
     if (WiFi.softAPgetStationNum() > 0) lastBusy = millis();
+    if (tryingSince && lastBusy > tryingSince) { WiFi.disconnect(false); tryingSince = 0; lastTry = millis(); }   // somebody came
     if (ssid.length() && !tryingSince && millis() - lastTry >= RETRY_MS && millis() - lastBusy >= RETRY_MS) {
       WiFi.mode(WIFI_AP_STA);
       WiFi.begin(ssid.c_str(), pass.c_str());
@@ -224,6 +225,7 @@ static void setupPortal() {
     const int usb = usbInPortal();
     if (usb) {
       lastBusy = millis();
+      if (tryingSince) { WiFi.disconnect(false); tryingSince = 0; lastTry = millis(); }   // stop, so their scan works
       if (usb == USB_JOINED) {   // joined (saved) and the page has its claim link
         web.stop(); dns.stop(); WiFi.softAPdisconnect(true);
         waitUsbClaim();
