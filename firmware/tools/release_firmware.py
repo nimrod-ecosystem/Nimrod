@@ -60,18 +60,6 @@ TARGETS = [
     {'id': 'coreink', 'label': 'Core Ink: Did you know, Brick breaker and a Bluetooth mouse', 'chip': 'ESP32',
      'fqbn': 'm5stack:esp32:m5stack_coreink', 'options': 'PartitionScheme=huge_app', 'sketch': 'core_ink'},
 ]
-# FOR TRYING THE UPDATER ITSELF at the desk (--tries; NimrodUpdate.cpp NIMROD_TRY), on one Core2 that --try-start put the
-# first of these on over USB. Nobody else is offered them: `chip` is no chip's name, so the "Add a device" page lists none,
-# and `try_board` is no board's name, so only that Core2 is told of them. The last is a good program with a broken signature.
-TRY = {'chip': 'try', 'try_board': 'core2try', 'fqbn': 'm5stack:esp32:m5stack_core2', 'options': '', 'sketch': 'dual_buttons',
-       'updates': True}
-TRY_START = TRY | {'id': 'try_start', 'label': 'Test: the start', 'version': '0.0.1', 'try': 1}
-TRIES = [
-    TRY | {'id': 'try_good', 'label': 'Test 1: a program that works', 'version': '0.0.2', 'try': 1},
-    TRY | {'id': 'try_crash', 'label': 'Test 2: crashes as it starts', 'version': '0.0.3', 'try': 2},
-    TRY | {'id': 'try_stuck', 'label': 'Test 3: gets stuck as it starts', 'version': '0.0.4', 'try': 3},
-    TRY | {'id': 'try_later', 'label': 'Test 4: works, then keeps crashing', 'version': '0.0.5', 'try': 4},
-]
 # Not on the page: firmware/nano_link (an Arduino Nano, not an ESP; the page's installer, esptool-js, writes ESPs only).
 
 
@@ -88,7 +76,7 @@ def parse_flash_args(text):
 
 def board_of(t):
     """'m5stack:esp32:m5stack_dial' -> 'dial': the board a program was built for. Pure."""
-    return t.get('try_board') or t['fqbn'].split(':')[2].removeprefix('m5stack_')
+    return t['fqbn'].split(':')[2].removeprefix('m5stack_')
 
 
 def home_forms():
@@ -122,12 +110,12 @@ def own_name_flags(t, version):
     the program makes the text. Pure."""
     if not t.get('updates'):
         return ''
-    return f' -DNIMROD_BOARD={board_of(t)} -DNIMROD_TARGET={t["id"]} -DNIMROD_VERSION={version}' + (f' -DNIMROD_TRY={t["try"]}' if 'try' in t else '')
+    return f' -DNIMROD_BOARD={board_of(t)} -DNIMROD_TARGET={t["id"]} -DNIMROD_VERSION={version}'
 
 
 def build(cli, config, t, work, version):
     bp = os.path.join(work, t['id'])
-    flags = prefix_map_flags() + own_name_flags(t, version)
+    flags = prefix_map_flags() + own_name_flags(t, version) + t.get('flags', '')
     cmd = [cli, '--config-file', config, 'compile', '-b', t['fqbn'], '--library', LIB, '--library', UNITS, '--library', SIGN,
            '--build-path', bp,
            '--build-property', f'compiler.c.extra_flags={flags}', '--build-property', f'compiler.cpp.extra_flags={flags}']
@@ -158,8 +146,6 @@ def put(t, version, key, a):
         short = {'.bootloader.bin': 'bootloader.bin', '.partitions.bin': 'partitions.bin'}
         fname = next((v for k, v in short.items() if name.endswith(k)), None) or \
             ('boot_app0.bin' if name == 'boot_app0.bin' else 'app.bin')
-        if 'try' in t and fname != 'app.bin':
-            continue     # only ever sent over Wi-Fi, which is the program alone
         with open(os.path.join(dest, fname), 'wb') as f:
             f.write(data)
         out_parts.append({'path': f'{t["id"]}/{fname}', 'offset': offset, 'bytes': len(data),
@@ -174,12 +160,6 @@ def put(t, version, key, a):
     return entry
 
 
-def broken(entry):
-    """The same program under another name, with the first one's signature: what a controller has to refuse. Pure."""
-    return entry | {'id': 'try_forged', 'label': 'Test 5: a signature that does not match',
-                    'update': entry['update'] | {'target': 'try_forged', 'version': '0.0.6'}}
-
-
 def write_manifest(manifest):
     with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(manifest, f, indent=2)
@@ -187,42 +167,15 @@ def write_manifest(manifest):
     print('wrote', os.path.join(OUT, 'manifest.json'))
 
 
-def tries(a):
-    """The test programs (TRIES): made and put beside the release, taken out again, or the desk Core2's first one."""
-    if a.try_start:
-        print('built in', build(a.cli, a.config, TRY_START, a.work, TRY_START['version'])[0])
-        return 0
-    with open(os.path.join(OUT, 'manifest.json'), encoding='utf-8') as f:
-        manifest = json.load(f)
-    manifest['targets'] = [t for t in manifest['targets'] if t.get('chip') != TRY['chip']]
-    for t in TRIES:
-        shutil.rmtree(os.path.join(OUT, t['id']), ignore_errors=True)
-    if a.tries:
-        if not a.sign_key:
-            raise SystemExit('--tries needs --sign-key')
-        key = load_key(a.sign_key)
-        made = [put(t, t['version'], key, a) for t in TRIES]
-        manifest['targets'] += made + [broken(made[0])]
-    write_manifest(manifest)
-    return 0
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--cli', default='', help='arduino-cli.exe')
+    ap.add_argument('--cli', required=True, help='arduino-cli.exe')
     ap.add_argument('--config', default='', help='arduino-cli --config-file')
-    ap.add_argument('--tries', action='store_true', help='leave the release as it is and put the test programs beside it')
-    ap.add_argument('--end-tries', action='store_true', help='take the test programs out again; builds nothing')
-    ap.add_argument('--try-start', action='store_true', help='only build what the desk Core2 starts from, for its USB cable')
-    ap.add_argument('--version', default='', help='this release\'s version, e.g. 0.2.0 (what the device reports)')
+    ap.add_argument('--version', required=True, help='this release\'s version, e.g. 0.2.0 (what the device reports)')
     ap.add_argument('--work', default=os.path.join(os.environ.get('TEMP', '.'), 'nimrod_fw_release'))
     ap.add_argument('--sign-key', default='', help='the release key (a PEM file kept off this repository), for updates '
                     'over Wi-Fi; needed once a target has updates: True')
     a = ap.parse_args(argv)
-    if a.tries or a.end_tries or a.try_start:
-        return tries(a)
-    if not a.version:
-        ap.error('--version is needed for a release')
     key = load_key(a.sign_key) if a.sign_key else None
     if not key and any(t.get('updates') for t in TARGETS):
         raise SystemExit('a controller that updates over Wi-Fi needs --sign-key')   # before the builds, not after

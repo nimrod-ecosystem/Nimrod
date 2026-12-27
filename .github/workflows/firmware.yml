@@ -133,11 +133,15 @@ jobs:
           - {target: dial_wifi, board: dial, sketch: dial_wifi, options: ':FlashSize=8M,PartitionScheme=default_8MB'}
           - {target: atoms3r_buttons, board: atoms3r, sketch: dual_buttons, options: ':FlashSize=8M,PartitionScheme=default_8MB'}
           - {target: core2_buttons, board: core2, sketch: dual_buttons, options: ''}
-          # Two of the programs that fail on purpose (release_firmware.py TRIES), so they build when they are needed.
+          # Two of the programs that fail on purpose (firmware/tools/desk_try.py), so they build when they are needed.
           - {target: try_stuck, board: core2, sketch: dual_buttons, options: '', try: '-DNIMROD_TRY=3'}
           - {target: try_later, board: core2, sketch: dual_buttons, options: '', try: '-DNIMROD_TRY=4'}
     steps:
       - uses: actions/checkout@v4
+      # desk_try.py writes this for a real test; here it only has to compile.
+      - if: matrix.try
+        run: |
+          printf '#define TRY_SITE "https://192.0.2.1:8443"\nstatic const char TRY_CA[] = "";\n' > firmware/nimrod_device/src/nimrod_try_site.h
       - uses: arduino/compile-sketches@v1
         with:
           fqbn: m5stack:esp32:m5stack_${{ matrix.board }}${{ matrix.options }}

@@ -21,7 +21,7 @@
 //
 // NOT TRIED ON A DEVICE YET (2026-12-27).
 //
-// PROGRAMS THAT FAIL ON PURPOSE (NIMROD_TRY, release_firmware.py TRIES): 1 works, 2 crashes as it starts, 3 hangs as it
+// PROGRAMS THAT FAIL ON PURPOSE (NIMROD_TRY, firmware/tools/desk_try.py): 1 works, 2 crashes as it starts, 3 hangs as it
 // starts, 4 is kept and then crashes every TRY_CRASH_MS. For one device at the desk, with shorter waits.
 //
 // THE NUMBERS (Rule 1, argued):

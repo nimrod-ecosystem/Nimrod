@@ -24,6 +24,11 @@
 #include <Preferences.h>
 #include "NimrodVoice.h"
 #include "NimrodInside.h"
+// (2026-12-27) Only in the updater's desk tests (NIMROD_TRY, firmware/tools/desk_try.py, which writes this header outside
+// the repository): the address and the certificate of a copy of the site on the desktop.
+#if defined(NIMROD_TRY) && __has_include("nimrod_try_site.h")
+#include "nimrod_try_site.h"
+#endif
 
 // The core is built with the full default certificate bundle (CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL).
 extern const uint8_t x509_crt_bundle_start[] asm("_binary_x509_crt_bundle_start");
@@ -511,14 +516,25 @@ void begin(const Config &cfg) {
   pass = prefs.getString("pass", "");
   if (!idLock) idLock = xSemaphoreCreateMutex();
   if (!asideLock) asideLock = xSemaphoreCreateMutex();
+#ifdef TRY_SITE   // the saved Wi-Fi, but a pairing of its own, so the real one is still there afterwards
+  prefs.end();
+  prefs.begin("nimrodtry", false);
+  setId(base, TRY_SITE);
+#else
   setId(base, prefs.getString("base", cfg.defaultBase));
+#endif
   setId(key, prefs.getString("key", ""));
   setId(person, prefs.getString("person", ""));
   setId(pname, prefs.getString("pname", ""));
   resumeFlag = prefs.getBool("resume", false);
   if (resumeFlag) prefs.remove("resume");
+#ifdef TRY_SITE
+  tls.setCACert(TRY_CA);
+  tlsAside.setCACert(TRY_CA);
+#else
   tls.setCACertBundle(x509_crt_bundle_start, x509_crt_bundle_end - x509_crt_bundle_start);
   tlsAside.setCACertBundle(x509_crt_bundle_start, x509_crt_bundle_end - x509_crt_bundle_start);
+#endif
   inside::updateBegin();
 }
 

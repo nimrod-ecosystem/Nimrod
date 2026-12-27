@@ -26,6 +26,7 @@ from itsdangerous import TimestampSigner  # noqa: E402
 import app as appmod  # noqa: E402
 import device_updates as du  # noqa: E402
 import release_firmware as rf  # noqa: E402
+import desk_try as dt  # noqa: E402
 import sign_firmware as sf  # noqa: E402
 
 passed = failed = 0
@@ -84,13 +85,15 @@ check("a program that updates is told what it is, and any other is not",
       and rf.own_name_flags(next(t for t in rf.TARGETS if t["id"] == "coreink"), "0.4.0") == "")
 _real = {"chips": {t["chip"] for t in rf.TARGETS}, "boards": {rf.board_of(t) for t in rf.TARGETS}}
 check("*** the test programs carry no real chip's name (the install page) or board's (every other controller) ***",
-      all(t["chip"] not in _real["chips"] and rf.board_of(t) not in _real["boards"] for t in rf.TRIES + [rf.TRY_START]))
+      all(t["chip"] not in _real["chips"] and t["board"] not in _real["boards"] for t in dt.TRIES + [dt.START]))
 _T = {"id": "try_good", "label": "x", "chip": "try", "board": "core2try", "parts": [{"path": "try_good/app.bin", "bytes": 9, "sha256": "ab" * 32}]}
 _T["update"] = sf.sign_target(KEY, _T, "0.0.2")
-_F = rf.broken(_T)
+_F = dt.broken(_T)
 check("*** the forged test program does not check out, and the good one still does ***",
       not sf.verify_update(PUB, _F["update"]) and sf.verify_update(PUB, _T["update"]))
 _ON = {"board": "core2try", "target": "try_start", "version": "0.0.1", "slot": 6553600, "failed": ""}
+check("*** the test programs cannot be made inside a repository ***", dt.inside_repo(os.path.dirname(os.path.abspath(__file__)))
+      and not dt.inside_repo(tempfile.gettempdir()))
 check("only the desk Core2 is offered them", len(du.options({"targets": [_T, _F]}, _ON)) == 2
       and du.options({"targets": [_T, _F]}, {**_ON, "board": "core2"}) == [])
 
