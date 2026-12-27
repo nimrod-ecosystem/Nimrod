@@ -28,14 +28,13 @@ import { createBus } from '../bus.js';
 import { mountModule, getManifest } from '../module.js';
 import { CATALOG, NOT_FOR_CAREGIVERS, STAGES, stageOf } from '../modules_catalog.js';
 import { FURNITURE } from '../room_parts.js';
-import { ROOM_PRESETS } from '../room_presets.js';
 import { listScenes } from '../livescene.js';
 import { MODULE_VERBS, PANEL_LIST_TOPIC, PLACE_MODULE_TOPIC } from '../actions.js';
 import { HEALTH_EXPECT } from '../health.js';
 import { isStarter } from '../unlocks.js';
 import { allowedActions, parseReply, createActionQueue, BUILTIN_ACTIONS } from '../nimrod_ai.js';
 import {
-  LIBRARY_TYPE, CATEGORIES, CATEGORY_IDS, MODULE_CATEGORIES, categoriesFor, moduleItems, sceneItems, furnitureItems,
+  LIBRARY_TYPE, CATEGORIES, CATEGORY_IDS, MODULE_CATEGORIES, categoriesFor, moduleItems, furnitureItems,
   brickKeyItem, libraryItems, filterItems, sortItems, namedFirst, normName, resolveModuleName, resolvePanel, parsePlaceArg,
   parseSwapArg, LIBRARY_AI_ACTIONS, LIBRARY_SETTINGS, LIBRARY_DEFAULTS, CARD_SIZES, mountLibrary,
 } from '../library.js';
@@ -83,13 +82,11 @@ try {
     check('...including the library itself (it is a module like any other)', mods.includes(LIBRARY_TYPE));
     check('only REGISTERED modules: a catalog entry with no module behind it is not offered',
       !moduleItems({ manifests: [{ type: 'clock' }] }).some((i) => i.type !== 'clock'));
-    const scenes = its.filter((i) => i.kind === 'scene');
-    // Row 2.103 (2026-10-18, Mike: "Every theme doesn't need listed separately"): the live scenes are the themes', chosen
-    // in the Themes module; only the rooms are listed, each a Room panel with one choice made.
-    check('*** scenes: every room, each a module with one choice made; the live scenes are not listed one by one ***',
-      scenes.length === Object.keys(ROOM_PRESETS).length
-      && scenes.every((s) => s.type === 'room' && s.settings.preset) && !scenes.some((s) => s.type === 'scene'), String(scenes.length));
-    check('...and none without its module registered', sceneItems({ manifests: [] }).length === 0);
+    // Row 2.832 (2026-12-27, Mike: "the 6 can come off the modules page"): a room is a dashboard's background, and the Room
+    // module's "Which room" setting. The live scenes left the same way in row 2.103: they are the themes'.
+    check('*** no card per room or per live scene; the Room module keeps its own card ***',
+      !its.some((i) => i.kind === 'scene' || String(i.key).startsWith('scene:')) && mods.includes('room'),
+      J(its.filter((i) => String(i.key).startsWith('scene:')).map((i) => i.key)));
     // NOTE FD 3 (2026-11-06): "Text" is a Button with its starting settings, listed as the rooms are.
     const text = its.find((i) => i.key === 'preset:button:text');
     check('*** "Text" is listed: a Button that starts as plain words on the left, at medium size ***', !!text && text.type === 'button'
@@ -149,7 +146,7 @@ try {
       filterItems(its, { query: 'pomodoro' }).some((i) => i.type === 'sprint'));
     check('...every word must appear, any order, any case', filterItems(its, { query: 'AAC board' }).some((i) => i.type === 'board')
       && filterItems(its, { query: 'board AAC zzzz' }).length === 0);
-    check('...and a category name finds what is in it', filterItems(its, { query: 'scenes bedroom' }).some((i) => i.kind === 'scene'));
+    check('...and a category name finds what is in it', filterItems(its, { query: 'scenes room' }).some((i) => i.type === 'room'));
     check('the "asks of them" filter: Runs by itself', filterItems(its, { use: 'watch' }).every((i) => i.use === 'watch')
       && filterItems(its, { use: 'watch' }).some((i) => i.type === 'photos'));
     const three = its.filter((i) => ['clock', 'calculator', 'photos'].includes(i.type));
@@ -274,8 +271,8 @@ try {
     check('*** the second press puts it there ***', J(log.placed) === J(['module:calculator']));
     card('module:clock').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await tick();
     check('*** a double click puts it there in one go ***', J(log.placed) === J(['module:calculator', 'module:clock']));
-    card('scene:room:theRoom')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await tick();
-    check('a scene is put there like a module', log.placed.at(-1) === 'scene:room:theRoom', J(log.placed));
+    card('preset:button:text')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await tick();
+    check('a module with choices made is put there like any module', log.placed.at(-1) === 'preset:button:text', J(log.placed));
     card('page:claude').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await tick();
     check('*** a settings page is not put in a panel’s place: its details say why instead ***', log.placed.at(-1) !== 'page:claude'
       && lib.__probe().detail === 'page:claude' && !!b.querySelector('[data-lib-whynot]') && !b.querySelector('[data-lib-detail] [data-lib-act="place"]'));
@@ -468,8 +465,6 @@ try {
     check('*** every item carries a stage, and a module item carries its catalog entry’s ***',
       its.every((i) => STAGES.includes(i.stage)) && its.filter((i) => i.kind === 'module').every((i) => i.stage === stageOf(i.type)),
       J(its.filter((i) => !STAGES.includes(i.stage)).map((i) => i.key)));
-    check('a room scene goes with the Room module, a live scene with the Live scene module',
-      its.filter((i) => i.kind === 'scene').every((i) => i.stage === stageOf(i.type)));
     const b = box();
     let saved = null;
     let lib = mountLibrary(b, { items, keys: false });

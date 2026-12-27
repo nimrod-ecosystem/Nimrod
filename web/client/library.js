@@ -24,9 +24,8 @@
 //    code. Nothing here costs anything: the Nimrod Game's unlocks (unlocks.js) are points that "have no
 //    real world value", and the library only shows what the game already says, with every way round it.
 //
-// 2. WHAT IS IN IT: modules (the catalog — the same descriptions the modules page shows), SCENES (the
-//    rooms and the live scenes: each is a module with one setting chosen, so it can be put in a place
-//    like any module). FURNITURE (the room's pieces) WAS listed here too, never placeable; since 2026-11-24 it
+// 2. WHAT IS IN IT: modules (the catalog — the same descriptions the modules page shows). The rooms and
+//    the live scenes had a card each once; they are chosen as a background now (above furnitureItems). FURNITURE (the room's pieces) WAS listed here too, never placeable; since 2026-11-24 it
 //    is not (Mike: design assets are not modules; see libraryItems). `furnitureItems` stays for the asset library.
 //    3D BRICKS (bricks module, row 2.76): ONE module, Bricks (modules/bricks.js), under the 3D chip — Mike,
 //    2026-10-09: "there shouldn't be a separate module for each brick. Just a bricks module." Until then
@@ -59,7 +58,6 @@ import { inJam, jamWords } from './jam_games.js';
 // LIVE AND BETA (2026-10-14, beta.js argues it): live first, beta in its own section with a badge, and hideable.
 import { BETA_WORDS, FEEDBACK_HREF, betaShowOf, splitStages, hiddenWords } from './beta.js';
 import { FURNITURE, FURNITURE_GROUPS } from './room_parts.js';
-import { ROOM_PRESETS } from './room_presets.js';
 import { listScenes } from './livescene.js';
 import { listManifests, getManifest } from './module.js';
 import { lockWords, poolLabel, MODE_OPTIONS, POINTS_DISCLAIMER } from './unlocks.js';
@@ -175,9 +173,9 @@ export function categoriesFor(entry) {
 // `type` is the module a pick puts in the place; `settings` the one choice made on it (a scene).
 // `lockKey` is what the Nimrod Game is asked about (only modules are ever locked — unlocks.js).
 // ---------------------------------------------------------------------------------------------------
-const KIND_LABELS = Object.freeze({ module: 'Module', scene: 'Scene', furniture: 'Furniture', page: 'Settings page' });
+const KIND_LABELS = Object.freeze({ module: 'Module', furniture: 'Furniture', page: 'Settings page' });
 export const kindLabel = (k) => KIND_LABELS[k] || k;
-const FURNITURE_WHY_NOT = 'A piece of furniture goes in a room. It cannot take a panel’s place. The rooms under Scenes come '
+const FURNITURE_WHY_NOT = 'A piece of furniture goes in a room. It cannot take a panel’s place. The rooms come '
   + 'with furniture. Putting one piece into a room of your own is not built yet.';
 
 export function moduleItems({ catalog = CATALOG, manifests = listManifests() } = {}) {
@@ -202,23 +200,11 @@ export function brickKeyItem(key, items = []) {
   return it ? { ...it, settings: m.settings } : null;
 }
 
-export function sceneItems({ presets = ROOM_PRESETS, scenes = null, manifests = listManifests() } = {}) {
-  const has = (t) => (manifests || []).some((m) => m && m.type === t);
-  const out = [];
-  if (has('room')) {
-    for (const [id, p] of Object.entries(presets || {})) {
-      out.push({ key: `scene:room:${id}`, kind: 'scene', id: `room:${id}`, type: 'room', title: p.label,
-        lead: 'A room to look into, furnished, with a clock and a calendar on the wall.',
-        why: 'A Room panel showing this room. Everything about it can be changed afterwards in that panel’s settings.',
-        needs: 'Nothing.', note: '', use: 'touch', group: 'comfort', cats: ['scenes', 'visual'],
-        settings: { preset: id }, placeable: true, whyNot: '', link: '', lockKey: 'module:room', stage: stageOf('room') });
-    }
-  }
-  // EACH LIVE SCENE WAS LISTED HERE AS ITS OWN ITEM until 2026-10-18 (row 2.103, Mike: "Every theme doesn't need
-  // listed separately and the themes we have now are replacing the live wallpapers from before"). The scenes are the
-  // themes' now: the Themes module chooses one, and the Live scene module is folded into it (modules_catalog.js).
-  return out;
-}
+// THE ROOMS WERE LISTED HERE, a card each, until 2026-12-27 (row 2.832). Mike: "once the two examples work, the 6 can come off
+// the modules page". A room is a dashboard's background now (home_profile.js sceneChoices), beside the places. The Room module
+// keeps its own card, and its "Which room" setting has the same six, so a panel or a dashboard with one of them is as it was.
+// The live scenes left the same way on 2026-10-18 (row 2.103, Mike: "Every theme doesn't need listed separately and the themes
+// we have now are replacing the live wallpapers from before"): the Themes module chooses one.
 
 export function furnitureItems({ furniture = FURNITURE, groups = FURNITURE_GROUPS } = {}) {
   const groupOf = (id) => (groups.find(([, ids]) => ids.includes(id)) || ['Furniture'])[0];
@@ -281,16 +267,16 @@ export function pageItems({ pages = AI_PAGES } = {}) {
 // it gets a "Put it in a room" or it leaves too; that is his call (MIKE_CHANGE_LIST row 2.158).
 // *** DECIDED 2026-11-24 (Mike, note GO 2): "All the design assets are still listed as individual modules on the site." ***
 // The furniture LEAVES the Modules list (and its "Furniture" chip): a piece of a scene is not something to put on a screen,
-// it belongs in the asset library (row 2.180), which is where `furnitureItems` is kept for. The rooms under Scenes still
+// it belongs in the asset library (row 2.180), which is where `furnitureItems` is kept for. The rooms still
 // come furnished.
 export const openable = (it) => !!it && (it.kind !== 'page' || !!it.path);
 export function libraryItems(opts = {}) {
   // bricks module (row 2.76): no card per published part any more -- the Bricks module (a module item) is all of them.
-  return [...moduleItems(opts), ...sceneItems(opts), ...presetItems(opts), ...pageItems(opts)].filter(openable);
+  return [...moduleItems(opts), ...presetItems(opts), ...pageItems(opts)].filter(openable);
 }
 
 // *** TEXT (note FD 3, gated: a preset of Button, not a second module; Mike, row 2.218). *** A module listed again with the
-// settings it starts with, as the rooms are (sceneItems). "Text" is a Button with plain words, lined up on the left, at
+// settings it starts with. "Text" is a Button with plain words, lined up on the left, at
 // medium size: everything else about it is the Button's own settings, and a fix to one is a fix to both.
 export const TEXT_PRESET = Object.freeze({ style: 'plain', frame: 'none', image: '', wordsAlign: 'left', wordsSize: 'medium',
   label: 'Your words here' });

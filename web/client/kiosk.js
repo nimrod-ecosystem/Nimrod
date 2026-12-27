@@ -7354,7 +7354,7 @@ export async function mountKiosk(root, {
         .catch(() => fin({ ok: false, why: EDITOR_ADD_WORDS.failed }));
     });
   }
-  /** `settings` (stage 2): a scene is a module with one choice made (library.js `sceneItems`), made on the new panel's
+  /** `settings` (stage 2): some cards are a module with choices made (library.js `presetItems`), made on the new panel's
    *  row as a switch does (`doSwitch`). A pick counts toward the library's Recent and Most used, as a switch's does. */
   async function addFromEditor(type, { settings = null } = {}) {
     const r = await addFromEditorNow(type);
@@ -7470,7 +7470,7 @@ export async function mountKiosk(root, {
     try { ok = !!(await arr.switchPanel(id, type)); } catch (err) { console.error('kiosk: switch module', err); ok = false; }
     if (ok) {
       rememberSwitch(type);
-      // A scene is a module with one choice made (library.js `sceneItems`): made on the panel's new row.
+      // Some cards are a module with choices made (library.js `presetItems`): made on the panel's new row.
       if (apply && typeof apply === 'object') {
         try { menuPanelRecs().find((r) => r.id === id)?.state?.set?.(apply); } catch (err) { console.error('kiosk: a scene’s setting', err); }
       }
