@@ -33,6 +33,7 @@
 // flashes: a fire that flickers fast is a strobe, so these flames breathe instead.
 
 import { MUSIC_BOXES, MAGNETS, letterMagnet, fridgeDoorSvg, jarSvg, boxSvg, boxFrontSvg, combSvg, drumSvg, crankSvg } from './jam_objects.js';
+import { ROADSIDE_PIECES, roadsideInner, roadsideKinds } from './roadside_art.js';
 import { hourOptions } from './clock_hours.js';
 import { KIT, KIT_WORLDS, kitByWorld } from './theme_kits.js';
 
@@ -347,9 +348,12 @@ FURNITURE.popMachine = { label: 'Pop machine', on: 'floor', box: [118, 216], col
     + '<rect x="67" y="9" width="25" height="8" rx="1" fill="#0b0d18"/><rect x="69" y="11" width="16" height="4" fill="#2de2e6"/>'
     + [0, 1, 2, 3].map((r) => [0, 1, 2].map((n) => `<rect x="${67 + n * 8.8}" y="${21 + r * 7}" width="7.2" height="5.4" rx="1" fill="#f4f4f8"/>`).join('')).join('')
     + '<rect x="9" y="80" width="82" height="12" rx="2" fill="#0b0d18"/>' };
-FURNITURE.mailbox = { label: 'Mailbox', on: 'floor', box: [78, 132], color: '#4f8fb0', holds: 'page_messages',
-  svg: (c) => `<rect x="43" y="46" width="14" height="54" fill="#6b4a32"/><path d="M6 50V22Q6 4 26 4H74Q94 4 94 22V50Z" fill="${c}"/><path d="M6 50V22Q6 4 26 4T46 22V50Z" fill="${mix(c, '#000', 76)}"/>`
-    + '<rect x="15" y="25" width="22" height="3" rx="1" fill="#fff" fill-opacity=".7"/><path d="M78 26V8" stroke="#d9695a" stroke-width="4"/><rect x="78" y="7" width="13" height="9" fill="#d9695a"/>' };
+// `themed`: drawn for the theme it is seen in (roadside_art.js), so it is drawn again when that changes. `styles`: the ways it can
+// look, for the room editor; an item keeps its choice as `style`, and a place may name its own theme as the item's `theme`.
+FURNITURE.mailbox = { label: 'Mailbox', on: 'floor', box: [95, 132], color: ROADSIDE_PIECES.mailbox.props.box, holds: 'page_messages', themed: true,
+  styles: [{ value: '', label: 'Match the theme' }, { value: 'own', label: 'The original' }, ...roadsideKinds('mailbox').map((k) => ({ value: k.id, label: k.label }))],
+  svg: (c, { theme = 'default', style = '' } = {}) => drawnAs(roadsideInner('mailbox', { theme, look: style === 'own' ? 'own' : 'theme', kind: style,
+    props: c && c !== ROADSIDE_PIECES.mailbox.props.box ? { box: c } : {} }), '-14 0 108 150') };      // room on each side for the flag, so the post stands in the middle
 export const HOLDING_PIECES = Object.freeze(['musicBox', 'musicBoxTin', 'musicBoxHouse', 'soundMachine', 'fridge', 'goodJar', 'billboard', 'weatherSign', 'wallScreen', 'popMachine', 'mailbox']);
 
 // The piece list, grouped: the drawn pieces by kind (Design's room-add-ons groups), then each world's own pieces
@@ -419,7 +423,7 @@ function buildPartList(doc, parent, list) {
 }
 
 /** A furniture part drawn into a new element that fills its box (the caller sizes the box). */
-export function buildFurniture(doc, part, color) {
+export function buildFurniture(doc, part, color, opts = {}) {
   const def = Object.prototype.hasOwnProperty.call(FURNITURE, part) ? FURNITURE[part] : null;
   const el = doc.createElement('span');
   el.className = 'rm';
@@ -431,7 +435,7 @@ export function buildFurniture(doc, part, color) {
     // shading reads one); anything else is the piece's own colour.
     const c = /^#[0-9a-f]{6}$/i.test(String(color || '')) ? color : def.color;
     el.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%"'
-      + ` aria-hidden="true" focusable="false" style="position:absolute;inset:0;overflow:visible">${def.svg(c)}</svg>`;
+      + ` aria-hidden="true" focusable="false" style="position:absolute;inset:0;overflow:visible">${def.svg(c, opts)}</svg>`;
   } else if (def) buildPartList(doc, el, def.render(color || def.color));
   return el;
 }

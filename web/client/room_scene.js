@@ -61,6 +61,7 @@ import { STAGE, ROOM_SHELLS, WALL_FINISHES, FLOOR_FINISHES, FURNITURE, ROOM_LIGH
   MOUNT_KINDS, MODULE_LABELS, frameSpec, buildFurniture, buildPictureFrame, buildNameSign, buildWallClock,
   buildWallCalendar, buildCat, applyStyle } from './room_parts.js';
 import { mountScene } from './livescene.js';
+import { themeOn, THEME_PAINTED_EVENT } from './theme.js';
 import { seasonOf, seasonContext } from './seasons.js';
 import { iconSvg } from './weather_icons.js';
 import { getManifest } from './module.js';
@@ -1020,6 +1021,20 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   }
   const onVis = () => { docHidden = !!doc.hidden; syncClock(); };
   doc.addEventListener('visibilitychange', onVis);
+  // A piece drawn for the theme (FURNITURE `themed`) is drawn again when the theme round this room changes; nothing else moves.
+  const lookFor = (it) => ({ theme: it.theme || themeOn(host) || 'default', style: it.style || '' });
+  const onTheme = () => {
+    const t = themeOn(host);
+    if (destroyed || t === themeNow) return;
+    themeNow = t;
+    for (const r of recs) {
+      if (r.look !== 'drawn' || !r.art || !FURNITURE[r.it.part]?.themed) continue;
+      const art = buildFurniture(doc, r.it.part, r.it.color, lookFor(r.it));
+      r.art.replaceWith(art); r.art = art;
+    }
+  };
+  let themeNow = themeOn(host);
+  doc.addEventListener(THEME_PAINTED_EVENT, onTheme);
   const io = typeof win.IntersectionObserver === 'function'
     ? new win.IntersectionObserver((es) => { const e = es[es.length - 1]; if (!e || destroyed) return; offscreen = !e.isIntersecting; syncClock(); })
     : null;
@@ -1186,7 +1201,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
         art.replaceWith(drawn);
         if (rec.art === art) { rec.art = drawn; rec.look = 'drawn'; }
       } }) : null;
-      if (!rec.art) { rec.art = buildFurniture(doc, it.part, color); rec.look = 'drawn'; }
+      if (!rec.art) { rec.art = buildFurniture(doc, it.part, color, def.themed ? lookFor(it) : {}); rec.look = 'drawn'; }
       el.append(rec.art);
       if (def.view) rec.panes = buildPanes(it, box);
       if (def.screen) rec.screen = buildScreen(it, box, def.screen);
@@ -2518,6 +2533,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
       io?.disconnect();
       mo?.disconnect();
       doc.removeEventListener('visibilitychange', onVis);
+      doc.removeEventListener(THEME_PAINTED_EVENT, onTheme);
       for (const r of recs) { try { r.scene?.destroy(); } catch { /* gone */ } }
       try { outside?.destroy(); } catch { /* gone */ }
       recs = [];

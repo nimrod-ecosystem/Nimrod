@@ -12,7 +12,7 @@
 <script type="module">
 import { createBus } from '../bus.js';
 import { mountModule, registerModule } from '../module.js';
-import { applyTheme } from '../theme.js';
+import { applyTheme, themeOn } from '../theme.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { FURNITURE, FURNITURE_GROUPS, HOLDING_PIECES } from '../room_parts.js';
 import { presetRecipe, ROOM_PLACES } from '../room_presets.js';
@@ -117,7 +117,7 @@ try {
   section('Smudge\'s fridge, jar and music boxes');
   {
     const ids = (s) => [...s.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
-    for (const part of ['fridge', 'goodJar', 'musicBox', 'musicBoxTin', 'musicBoxHouse']) {
+    for (const part of ['mailbox', 'fridge', 'goodJar', 'musicBox', 'musicBoxTin', 'musicBoxHouse']) {
       const f = FURNITURE[part], one = f.svg(f.color), two = f.svg('#123456');
       const doc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${one}</svg>`, 'image/svg+xml');
       const [, , w, h] = /viewBox="([^"]+)"/.exec(one)[1].split(' ').map(Number);
@@ -125,6 +125,29 @@ try {
       check(`${part}: takes a color, and two of them share no id`, two.includes('#123456') && !ids(one).some((i) => ids(two).includes(i)) && [...one.matchAll(/url\(#([^)]+)\)/g)].every((m) => ids(one).includes(m[1])), J(ids(one)));
     }
     check('each music box is its own drawing', new Set(['musicBox', 'musicBoxTin', 'musicBoxHouse'].map((p) => FURNITURE[p].color)).size === 3);
+  }
+
+  section('the mailbox is the theme\'s');
+  {
+    const host = box(), panel = document.createElement('div'); host.append(panel);
+    const scene = (items) => mountRoomScene(panel, { shell: 'flat', items });
+    const at = (extra = {}) => ({ id: 'm', kind: 'furniture', part: 'mailbox', x: 50, y: 80, ...extra });
+    const art = () => panel.querySelector('[data-id="m"] [data-furniture]').innerHTML.replace(/rs\d+-/g, '');
+    applyTheme(host, 'default');
+    let s = scene([at()]); const plain = art(), piece = panel.querySelector('[data-id="m"]');
+    applyTheme(host, 'ocean');
+    check('*** a new theme draws its own mailbox, in the same piece ***', themeOn(panel)?.id === 'ocean' && art() !== plain && panel.querySelector('[data-id="m"]') === piece);
+    s.destroy(); s = scene([at({ style: 'own' })]); check('"The original" is the same in any theme', art() === plain);
+    applyTheme(host, 'medieval'); check('...and stays when the theme changes', art() === plain);
+    s.destroy(); s = scene([at({ style: 'clam' })]); const clam = art();
+    s.destroy(); s = scene([at({ theme: 'cyberpunk' })]); const street = art();
+    applyTheme(host, 'default'); check('a kind picked, and a place\'s own theme, are used', clam !== plain && street !== plain && art() === street);
+    s.destroy();
+    applyTheme(host, 'ocean'); check('a room taken down is left alone', !panel.querySelector('[data-id="m"]'));
+    const r = { shell: 'flat', items: [at()] }, a = withPieceEdit(r, 'm', { style: 'pillar' }), b = withPieceEdit(a, 'm', { style: '' });
+    check('the room editor offers the kinds, for the mailbox only', pieceFields(at()).find((f) => f.key === 'style')?.options.length === 8 && !pieceFields(at({ part: 'fridge' })).some((f) => f.key === 'style'));
+    check('picked, kept, and put back', a.items[0].style === 'pillar' && pieceValues(a.items[0]).style === 'pillar' && !('style' in b.items[0]) && !('style' in withPieceEdit(r, 'm', { style: 'nonsense' }).items[0]));
+    host.remove();
   }
 
   section('the window');

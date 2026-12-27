@@ -595,6 +595,11 @@ export const ACCENT_VARS = ['--accent', '--link', '--accent-warm-deep'];
 // id RETURNED is that painted theme's, so every caller's `THEMES[applyTheme(...)]` is still a real theme.
 // `now`/`lat`/`holidays` pass through to paintedTheme, for a suite.
 let pageThemeId = null;
+/** Sent on the document after a theme is painted, for a drawing that is made for the theme and cannot take it from CSS. */
+export const THEME_PAINTED_EVENT = 'nimrod-theme-painted';
+const paintedOn = new WeakMap();          // each element a theme was painted on -> that theme
+/** The theme `el` is showing: the nearest one painted on it or around it (a panel may wear its own), or null. */
+export function themeOn(el) { for (let n = el; n; n = n.parentElement) { const t = paintedOn.get(n); if (t) return t; } return null; }
 /** The choice the page's own <html> is wearing now (what it was asked for, e.g. "device"), or null before the first. */
 export const pageTheme = () => pageThemeId;
 export function applyTheme(rootEl, id, opts = {}) {
@@ -647,6 +652,8 @@ export function applyTheme(rootEl, id, opts = {}) {
   // choices, keyed by scene id (the kiosk's "The village looks"); omitted, each scene draws its defaults.
   syncScene(rootEl, theme, { ...(flashLimit !== undefined ? { flashLimit } : {}), ...(motion ? { motion } : {}),
     ...(sceneSettings !== undefined ? { sceneSettings } : {}) });
+  paintedOn.set(rootEl, theme);
+  try { if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent(THEME_PAINTED_EVENT)); } catch { /* nobody listening */ }
   return resolved;
 }
 
