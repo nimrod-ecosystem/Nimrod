@@ -54,7 +54,8 @@
 //    from it), then the last few modules switched to — the commonest answer is "the one I had a minute
 //    ago". Sort: by name (default: predictable for somebody looking for a thing), recently used, most used.
 
-import { CATALOG, USE, NOT_FOR_CAREGIVERS, titleFor, stageOf, pageStageOf } from './modules_catalog.js';
+import { CATALOG, USE, NOT_FOR_CAREGIVERS, titleFor, stageOf, pageStageOf, isOffered } from './modules_catalog.js';
+import { ALPHA_WORDS, stageWords, canMove, moveModule } from './alpha.js';
 import { inJam, jamWords } from './jam_games.js';
 // LIVE AND BETA (2026-10-14, beta.js argues it): live first, beta in its own section with a badge, and hideable.
 import { BETA_WORDS, FEEDBACK_HREF, betaShowOf, splitStages, hiddenWords } from './beta.js';
@@ -180,9 +181,10 @@ export const kindLabel = (k) => KIND_LABELS[k] || k;
 const FURNITURE_WHY_NOT = 'A piece of furniture goes in a room. It cannot take a panel’s place. The rooms under Scenes come '
   + 'with furniture. Putting one piece into a room of your own is not built yet.';
 
-export function moduleItems({ catalog = CATALOG, manifests = listManifests() } = {}) {
+// `keep`: types listed even when they are in alpha and this login is not shown those (what a switched panel was before).
+export function moduleItems({ catalog = CATALOG, manifests = listManifests(), keep = [] } = {}) {
   const registered = new Set((manifests || []).map((m) => m && m.type).filter(Boolean));
-  return catalog.filter((c) => registered.has(c.type) && !NOT_FOR_CAREGIVERS[c.type]).map((c) => ({
+  return catalog.filter((c) => registered.has(c.type) && !NOT_FOR_CAREGIVERS[c.type] && (isOffered(c.type, catalog) || keep.includes(c.type))).map((c) => ({
     key: `module:${c.type}`, kind: 'module', id: c.type, type: c.type, title: titleFor(c, manifests),
     lead: c.lead, why: c.why, needs: c.needs, note: c.note || '', use: c.use, group: c.group,
     cats: categoriesFor(c), settings: null, placeable: true, whyNot: '', link: '', lockKey: `module:${c.type}`,
@@ -286,7 +288,9 @@ export function pageItems({ pages = AI_PAGES } = {}) {
 export const openable = (it) => !!it && (it.kind !== 'page' || !!it.path);
 export function libraryItems(opts = {}) {
   // bricks module (row 2.76): no card per published part any more -- the Bricks module (a module item) is all of them.
-  return [...moduleItems(opts), ...sceneItems(opts), ...presetItems(opts), ...pageItems(opts)].filter(openable);
+  // In alpha, a module's scenes and presets go off the list with it.
+  const offered = [...sceneItems(opts), ...presetItems(opts)].filter((it) => !it.type || isOffered(it.type));
+  return [...moduleItems(opts), ...offered, ...pageItems(opts)].filter(openable);
 }
 
 // *** TEXT (note FD 3, gated: a preset of Button, not a second module; Mike, row 2.218). *** A module listed again with the
@@ -455,11 +459,12 @@ function placeValue(module, where, env) {
   const panel = resolvePanel(where, askPanels(env) || []);
   return panel ? { type, panel } : null;
 }
-const offeredTypes = () => CATALOG.filter((c) => !NOT_FOR_CAREGIVERS[c.type]).map((c) => c.type).join(', ');
+const offeredTypes = () => CATALOG.filter((c) => !NOT_FOR_CAREGIVERS[c.type] && isOffered(c.type)).map((c) => c.type).join(', ');
 export const LIBRARY_AI_ACTIONS = Object.freeze([
   Object.freeze({
     name: 'place', args: '<module> where <panel>',
-    help: `put a module where a panel on this screen is (the panel's own settings are kept for switching back). Modules: ${offeredTypes()}`,
+    // Read when it is asked for, so the AI is told of the modules this login is shown.
+    get help() { return `put a module where a panel on this screen is (the panel's own settings are kept for switching back). Modules: ${offeredTypes()}`; },
     check: (arg, env) => {
       const p = parsePlaceArg(arg);
       const v = p && placeValue(p.module, p.where, env);
@@ -631,7 +636,7 @@ const failedWords = (mode, t) => (mode === 'add' ? LIBRARY_ADD_WORDS.failed(t) :
 
 export function mountLibrary(root, {
   items = [], moreItems = null, host = null, gate = null, prefs = {}, onPrefs = null, say = null, keys = true,
-  chooseMode = null, isScreen = false, openMenuTab = null, betaShow = null, onBetaShow = null,
+  chooseMode = null, isScreen = false, openMenuTab = null, betaShow = null, onBetaShow = null, user = null,
   setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (t) => clearTimeout(t),
 } = {}) {
   const doc = root.ownerDocument;
@@ -762,13 +767,14 @@ export function mountLibrary(root, {
     const lock = lockOf(it);
     const badges = [];
     if (it.stage === 'beta') badges.push(BETA_WORDS.badge);
+    if (it.stage === 'alpha') badges.push(ALPHA_WORDS.badge);
     if (it.kind !== 'module') badges.push(kindLabel(it.kind));
     if (lock) badges.push('locked');
     if (!it.placeable && mode !== 'browse') badges.push('not for a panel');
     return `<button type="button" class="lib-card${!it.placeable || lock ? ' is-off' : ''}" role="option" data-lib-key="${esc(it.key)}"
-      aria-selected="${sel ? 'true' : 'false'}" data-help="${esc(it.lead)}" data-help-title="${esc(it.title)}"${it.stage === 'beta' ? ' data-lib-stage="beta"' : ''}>
+      aria-selected="${sel ? 'true' : 'false'}" data-help="${esc(it.lead)}" data-help-title="${esc(it.title)}"${it.stage === 'beta' || it.stage === 'alpha' ? ` data-lib-stage="${it.stage}"` : ''}>
       <span class="t">${esc(it.title)}</span><span class="l">${esc(it.lead)}</span>
-      ${badges.length ? `<span>${badges.map((b) => `<span class="lib-badge${b === BETA_WORDS.badge && it.stage === 'beta' ? ' is-beta' : ''}">${esc(b)}</span>`).join(' ')}</span>` : ''}</button>`;
+      ${badges.length ? `<span>${badges.map((b) => `<span class="lib-badge${(b === BETA_WORDS.badge && it.stage === 'beta') || (b === ALPHA_WORDS.badge && it.stage === 'alpha') ? ' is-beta' : ''}">${esc(b)}</span>`).join(' ')}</span>` : ''}</button>`;
   }
   // The beta section's heading: what it is, in one line, the way to say what you think (not on a screen: a link there
   // could only open over the dashboard), and Hide when the host can keep that choice.
@@ -861,9 +867,16 @@ export function mountLibrary(root, {
     acts.push('<button type="button" class="lib-btn" data-lib-act="close">Back to the list</button>');
     const why = !it.placeable ? it.whyNot
       : !canPlace() ? 'Open Modules on a dashboard (or Switch module there) to put this somewhere.' : '';
-    const betaLine = it.stage === 'beta' ? `<p class="lib-small" data-lib-beta>${esc(BETA_WORDS.detail)} ${feedbackHtml()}</p>` : '';
+    // The site's owner moves a module in and out of alpha here (alpha.js). Not on a screen: anybody walking past can press one.
+    if (it.kind === 'module' && !isScreen && canMove(it.type)) {
+      const out = it.stage === 'alpha';
+      acts.push(`<button type="button" class="lib-btn" data-lib-act="${out ? 'to-beta' : 'to-alpha'}" ${busy ? 'disabled' : ''}
+        title="${esc(out ? ALPHA_WORDS.toBetaHow : ALPHA_WORDS.toAlphaHow)}">${esc(out ? ALPHA_WORDS.toBeta : ALPHA_WORDS.toAlpha)}</button>`);
+    }
+    const sw = it.stage === 'beta' ? BETA_WORDS : it.stage === 'alpha' && it.type ? stageWords(it.type) : null;
+    const betaLine = sw ? `<p class="lib-small" data-lib-beta>${esc(sw.detail)} ${feedbackHtml()}</p>` : '';
     d.innerHTML = `<h4>${esc(it.title)} <span class="lib-badge">${esc(kindLabel(it.kind))}</span>${
-      it.stage === 'beta' ? ` <span class="lib-badge is-beta">${esc(BETA_WORDS.badge)}</span>` : ''}</h4>${betaLine}
+      sw ? ` <span class="lib-badge is-beta">${esc(sw.badge)}</span>` : ''}</h4>${betaLine}
       ${it.picture ? `<img class="lib-pic" data-lib-pic src="${esc(it.picture)}" alt="" width="96" height="96" loading="lazy" style="float:right;margin:0 0 6px 10px">` : ''}
       <p>${esc(it.lead)}</p>${u ? `<p class="lib-small">${esc(u)}</p>` : ''}
       <p>${esc(it.why)}</p><p class="lib-small">What it needs: ${esc(it.needs)}</p>
@@ -1056,6 +1069,18 @@ export function mountLibrary(root, {
     if (canPlace() && it.placeable) { await place(it); return; }
     note = `${it.title} is unlocked.`; draw();
   }
+  /** In or out of alpha (the site's owner; the server asks again). The list is read again, so the badge and the button follow. */
+  async function moveStage(it, alpha) {
+    if (!it || busy || torn) return;
+    busy = true; draw();
+    const r = await moveModule(it.type, alpha, { user });
+    if (torn) return;
+    busy = false;
+    note = r.ok ? (alpha ? ALPHA_WORDS.movedTo(it.title) : ALPHA_WORDS.movedOut(it.title)) : r.why;
+    all = [...base(), ...extra];
+    if (detail) detail = byKey(detail.key) || null;
+    draw();
+  }
   function cancel(why) {
     clearTimer(idleT); idleT = null;
     try { host?.cancel?.(why); } catch (err) { console.error('library: cancel', err); }
@@ -1088,6 +1113,7 @@ export function mountLibrary(root, {
     if (act === 'close') { closeDetail(); return; }
     if (act === 'place') { place(detail); return; }
     if (act === 'overlay') { overlay(detail); return; }
+    if (act === 'to-alpha' || act === 'to-beta') { moveStage(detail, act === 'to-alpha'); return; }
     if (act === 'buy' || act === 'free' || act === 'sandbox') { unlock(act); return; }
     if (act === 'link' || act === 'open-page' || act === 'feedback') return;
     if (act === 'beta-hide') { setBeta('hide'); return; }

@@ -98,6 +98,7 @@ import { createLocalBackend, seedStarterScreen } from './local_store.js';
 import { authHeaders, isAuthError } from './auth.js';
 import { listManifests } from './module.js';
 import { mountHome } from './home.js';
+import { loadAlpha } from './alpha.js';
 
 // Importing a module registers it, which is what puts it in the "Add module" picker.
 // This list IS the catalog a person can choose from.
@@ -344,6 +345,7 @@ applyTheme(document.documentElement, DEFAULT_THEME);
     // paired kiosk showing the same profile, converge on each other's writes within one
     // round trip instead of each polling on its own timer.
     const push = signedIn ? createPush({ user: me.user }) : null;
+    await loadAlpha({ user: signedIn ? me.user : null });     // which modules are in alpha: the lists to add from read it
     await mountHome(root, {
       email: signedIn ? (me.email || '') : '',
       signedIn,

@@ -23,6 +23,7 @@ export const SUITES = [
   'ccda', 'data_dashboard', 'device_targets', 'fullscreen', 'lesson_tutor', 'push_notices', 'routine', 'scene_behind', 'shader',
   'status_light', 'light_cues', 'todo', 'todo_md', 'unit_host',
   'verse_more',   // row 2.714: more about the verse of the day
+  'alpha',   // row 2.716: modules only some logins are shown
   'score_pass',   // row 2.727: game scores passed between two connected people
   'release',   // row 2.154 (2026-10-31): one version name, said the same everywhere
   'adulting', 'aim', 'cursor_drive', 'algebra', 'calc', 'calculator', 'calculator_link', 'link_runner', 'ports', 'bank', 'board', 'board_editor', 'camera', 'clock', 'clock_hud_contrast', 'comet', 'layers', 'packs', 'pack_reviews', 'review_points', 'ask_more', 'book_club', 'word_finder', 'whats_left', 'composer', 'connections', 'controls_view', 'demo_strip',

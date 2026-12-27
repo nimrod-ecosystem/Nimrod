@@ -29,8 +29,12 @@
 // saved layout, holding the same notices drawn the same way; it shows while one is in it and is gone when none is. It is
 // NOT A MODAL: no backdrop, no focus taken, only its own box covers the screen, and every notice in it goes by itself when
 // it is too old. An urgent kind goes to the corner whatever the choice. A choice changed elsewhere moves what is up.
+// FROM ANOTHER LOGIN (row 2.831, web/server/come_asks.py; Mike: not out loud, "maybe it could give a little ding", and "I don't
+// want to hijack his game"): shown in the corner whatever "how it shows" says, so it never covers or swaps the panel somebody
+// is playing in; and told through `quiet`, the person's own "Worth knowing" row (a sound, unless they chose otherwise), not
+// spoken. One from their parent or guardian also shows during Do not disturb, without the sound.
 import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, waiting, seenRow, noticeWords, spokenWords, heldBy, replyLetter,
-  missedWhile, missedLines, missedSpoken, heldNow, isUrgent, isQuiet, showHere, urgentRepeatSecOf } from './notify.js';
+  missedWhile, missedLines, missedSpoken, heldNow, comesThrough, isUrgent, isQuiet, showHere, urgentRepeatSecOf } from './notify.js';
 import { noticeStack, ensureNoticeStyles } from './live_notices.js';
 import { symbolSvg } from './aac_symbols.js';
 import { KIND_GLYPH, messengerSvg } from './notify_art.js';
@@ -45,13 +49,14 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  * makePersonState   (pid, key) -> a state handle or null
  * say(text)         optional: speak on this screen
  * alert(text)       optional: say an URGENT kind through the screen's urgent route (else `say`)
+ * quiet(text)       optional: tell of one from another login, the "Worth knowing" way (nothing: it is only shown)
  * chime()           optional (note KE 3 b): one soft chime. While an urgent notice is up and unanswered, it is played
  *                   every `urgentRepeatSec` of the person's (notify.js; 30 s, or never with 0). None given: no repeat.
  * dndPhase()        optional: this person's Do not disturb phase ('off' | 'warning' | 'paused' | 'on')
  * dndSince()        optional: while it is on, when it began (ms); NaN when not known (then: when this screen saw it on)
  * now, setInterval, clearInterval: seams for the suites. timeAt(ms): how a time reads in the summary.
  */
-export function createNotifyHost({ host, selfId = () => '', selfName = () => '', makePersonEvents, makePersonState, say = null, alert = null, chime = null, dndPhase = () => 'off',
+export function createNotifyHost({ host, selfId = () => '', selfName = () => '', makePersonEvents, makePersonState, say = null, alert = null, quiet = null, chime = null, dndPhase = () => 'off',
   dndSince = () => NaN, timeAt = undefined,
   // (2026-12-01) where the notices go: the screen's notice column by default; the Notifications MODULE (modules/notifications.js)
   // gives its own panel's list, so the same drawing and the same rules show in a panel.
@@ -129,7 +134,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   // `null`: nowhere here - the space's own module draws it (a notice, not the summary, and never an urgent one).
   const place = (n = null) => {
     if (typeof stack === 'function') return stack();
-    const urgent = !!(n && (isUrgent(n.kind) || isQuiet(n.kind)));      // a quiet one goes to the corner too (notify.js TURN_KIND)
+    const urgent = !!(n && (isUrgent(n.kind) || isQuiet(n.kind) || n.other));      // a quiet one goes to the corner too (notify.js TURN_KIND)
     if (n && !urgent && inSpace()) return null;
     if (popup && !urgent && (how() === 'popup' || how() === 'space')) return popList();
     return noticeStack(host);
@@ -347,15 +352,19 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
       chimer = setI(() => { if (torn) return; try { chime(); } catch (err) { console.error('notify: the chime', err); } }, every * 1000);
     } else if (chimer != null) { clearI(chimer); chimer = null; chimeEvery = 0; }
   }
+  const dndNow = () => { try { return heldBy(dndPhase() || 'off'); } catch { return false; } };
   // Said once: an urgent kind through the screen's urgent route (`alert`: the person's own "Urgent" row), else `say`.
   function sayOnce(n) {
+    // Somebody else's notice shown here while this person's Do not disturb is on: shown, with no sound and no light.
+    const hushed = !!n.other && dndNow() && !comesThrough(n.kind, seenNow(), n.reKind);
     if (typeof onShown === 'function' && !lightTold.has(n.id) && !isQuiet(n.kind)) {
       lightTold.add(n.id);
-      try { onShown({ urgent: isUrgent(n.kind) }); } catch (err) { console.error('notify: telling a new one is shown', err); }
+      if (!hushed) { try { onShown({ urgent: isUrgent(n.kind) }); } catch (err) { console.error('notify: telling a new one is shown', err); } }
     }
-    const speak = isUrgent(n.kind) && typeof alert === 'function' ? alert : say;
+    const speak = n.other ? quiet : isUrgent(n.kind) && typeof alert === 'function' ? alert : say;
     if (spoken.has(n.id) || isQuiet(n.kind) || typeof speak !== 'function') return;
     spoken.add(n.id);
+    if (hushed) return;
     try { speak(spokenWords(n)); } catch (err) { console.error('notify: saying it', err); }
   }
 

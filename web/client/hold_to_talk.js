@@ -48,7 +48,7 @@ export const HOLD_WORDS = Object.freeze({
 export function holdNote(text, h) {
   if (h?.say) return h.say;      // the host's own line, when it knows better
   if (h?.nearMiss) return HOLD_WORDS.near(h.nearMiss);
-  const did = h && (h.verb || h.route || h.open || h.playAs || h.switchTo || h.dnd || h.settings != null || h.intercom || h.conversation || h.confirm != null
+  const did = h && (h.verb || h.route || h.open || h.playAs || h.switchTo || h.dnd || h.settings != null || h.intercom || h.comeAsk || h.conversation || h.confirm != null
     || ((h.ask || h.answer) && h.sent));
   return did ? HOLD_WORDS.heard(text) : HOLD_WORDS.unknown(text);
 }

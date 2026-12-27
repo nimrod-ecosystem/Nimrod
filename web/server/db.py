@@ -42,6 +42,7 @@ import grants
 import links
 import notes as note_rules  # which rows are notes, and where their numbers start
 import provenance
+import come_asks
 import score_pass
 import handoffs
 import team_room
@@ -1195,6 +1196,20 @@ class _Store:
                     "INSERT INTO link_permissions(id, link_id, person_id, capability, subject_kind, subject_id, "
                     "expires_at, created_at) VALUES(?,?,?,?,'account',?,NULL,?)"), (_new_id(), link_id, person_id, cap, subject, _now()))
 
+    def shared_people(self, link_id: str, owner: str, other: str) -> list[str]:
+        """The owner's people the other login holds a card for through this connection."""
+        with self._tx() as cur:
+            return self._shared_sources(cur, link_id, owner, other)
+
+    def come_caps(self, link_id: str) -> list[tuple[str, str, str, str]]:
+        """Both ways at once: (the person's login, the person, which come_asks.py capability, the login holding it)."""
+        with self._tx() as cur:
+            cur.execute(self._q(
+                "SELECT p.account_id, lp.person_id, lp.capability, lp.subject_id FROM link_permissions lp "
+                "JOIN people p ON p.id = lp.person_id WHERE lp.link_id=? AND lp.subject_kind='account' "
+                "AND lp.capability IN (?,?,?)"), (link_id, *come_asks.CAPS))
+            return [tuple(r) for r in cur.fetchall()]
+
     # -- 8908b2c's claims, carried over once ------------------------------------------------------------
 
     def _migrate_old_claims(self) -> int:
@@ -1714,7 +1729,8 @@ class _Store:
                             "when you finish a round of a game whose scores you share"),
         "link_permissions": ("What each connection is allowed to do - send messages, call, "
                             "watch a screen, add photos. Each one can be switched off on its "
-                            "own, and ending the connection removes them all.", True,
+                            "own, except “come here” from a parent or guardian you said yes to, which only "
+                            "they can switch off. Ending the connection removes them all.", True,
                             "when you allow a connection to do something"),
         "claim_invites":   ("A link you made to connect with somebody, or to invite somebody to take over "
                             "one of your people. It keeps which kind it is, which person, which of your "

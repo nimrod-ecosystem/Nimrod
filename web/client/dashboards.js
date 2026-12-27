@@ -38,7 +38,7 @@ import { THEMES, DEFAULT_THEME, DEVICE_THEME, resolveThemeId } from './theme.js'
 import { roomPreset, DEFAULT_PRESET as ROOM_DEFAULT_PRESET } from './room_presets.js';
 // The 3D room's presets (data only; its renderer is loaded by the arrangement when a dashboard has one).
 import { ROOM3D_PRESETS, ROOM3D_DEFAULT_PRESET } from './room3d.js';
-import { STARTER_MODULES } from './modules_catalog.js';
+import { STARTER_MODULES, isOffered } from './modules_catalog.js';
 import { STARTER_SCHEDULE } from './local_store.js';
 import { profileSetup } from './game/game.js';
 import { PHRASES, ROUTES, spokenTable, normalize, routeAction, phraseControl, SPEECH_DEVICE } from './input_speech.js';
@@ -860,6 +860,7 @@ export function createDashboardMaker({ profiles, makeSettings, makeInstanceState
     const refs = { ...(doc[PREBUILT_REFS_KEY] || {}) };
     for (const m of rec.modules) {
       if (refs[m.ref] && ids.has(refs[m.ref])) continue;
+      if (!isOffered(m.type)) continue;            // in alpha (alpha.js): made without it, its place left empty
       const mod = await profiles.addModule(pid, m.type);
       // Its starting settings go in BEFORE anything can mount it (game/game.js's order).
       if (m.state) await withDoc(makeInstanceState(pid, mod.id), (h) => { h.set({ ...m.state }); });

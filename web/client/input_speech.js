@@ -70,6 +70,7 @@ import { createSoundChannel } from './output_channels.js';
 import { heardOverScreen } from './screen_speech.js';
 import { dndFor, DND_COMMAND_TOPIC } from './dnd.js';
 import { settingAskFor } from './settings_index.js';
+import { comeAskFor, COME_ASK_TOPIC } from './come_ask.js';
 import { intercomAskFor, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC } from './intercom_ask.js';
 
 export const SPEECH_DEVICE = 'speech';
@@ -2735,6 +2736,16 @@ export function attachSpeech(input, {
         report({ text, verb: null, woke: w.woke, intercom: { ...ic } });
         confirmed('intercom');
         publish(ic.act === 'end' ? INTERCOM_CALLER_END_TOPIC : INTERCOM_ASK_TOPIC, { ...ic, text });
+        return;
+      }
+      // "ASK ROBIN TO COME" (come_ask.js), on any dashboard: read as a sentence like the intercom's, only when said to the
+      // screen, and after a panel or an AI that answers to that name (`a`, above).
+      const ca = toScreen ? comeAskFor(rawRest(text, w)) : null;
+      if (ca) {
+        closeWindow('command');   // one wake, one command
+        report({ text, verb: null, woke: w.woke, comeAsk: { ...ca } });
+        confirmed('come-ask');
+        publish(COME_ASK_TOPIC, { ...ca, text });
         return;
       }
       // "play <game> as <person>" (row 2.80): once no command and no ask prefix matched. Exact and fully known, it is a
