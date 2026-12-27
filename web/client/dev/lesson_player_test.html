@@ -637,6 +637,27 @@ try {
     const mk = items.find((i) => i.id === 'lesson-make');
     check('the menu offers "Make a new lesson…", closing the menu (the maker opens over the lesson)', !!mk && mk.closesMenu === true && /Make a new lesson/.test(mk.label));
     check('no "Remove this lesson" for a built-in one', !items.some((i) => i.id === 'lesson-remove'));
+    // (row 2.851) By switch: the light goes round the form, and out of it.
+    {
+      const lit = () => m.q('.is-scan');
+      const go = async (v) => { m.bus.publish(`lesson/${v}`); await new Promise((r) => setTimeout(r, 5)); };
+      const reach = async (sel) => { for (let i = 0; i < 80; i++) { const w = m.q(sel), l = lit(); if (l && l === w) return true; await go(!l || l.contains(w) ? 'select' : 'next'); } return false; };
+      const was = m.probe().at;
+      mk.run();
+      await go('next');
+      check('*** the light is on the form, and the lesson under it stays where it was ***', !!lit()?.closest('[data-lp-maker]') && m.probe().at === was, lit()?.outerHTML);
+      const pic = '[data-lm-part="charts"]', on = m.q(pic).checked;
+      check('a tick box in a group is reached and pressed', await reach(pic) && (await go('select'), m.q(pic).checked === !on));
+      check('how long each class is: reached', await reach('[data-lm-field="minutes"]'));
+      await go('select');
+      check('*** ...and its choices are listed; Back puts the list away and stays in the form ***', !!lit()?.closest('[data-ask-in-place]')
+        && (await go('back'), !m.q('[data-ask-in-place]') && m.probe().maker === 'make' && lit()?.matches('[data-lm-field="minutes"]')));
+      check('*** Close is reached and pressed: the form is gone ***', await reach('[data-lp-maker] [data-lm-act="close"]') && (await go('select'), m.probe().maker === null) && !lit());
+      await go('next');
+      check('...and the moves are the lesson’s own again', !!m.q('.lp-nav [data-lit]'));
+      mk.run(); await go('back');
+      check('*** Back closes the form ***', m.probe().maker === null && m.probe().at === was);
+    }
     mk.run();
     check('*** it opens in the panel, and nothing is said or timed under it ***', m.probe().maker === 'make' && !!m.q('[data-lm-field="topic"]') && m.timers.pending() === 0);
     const topic = m.q('[data-lm-field="topic"]');
