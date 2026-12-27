@@ -391,7 +391,7 @@ try {
     check('a hidden Dial panel does not count', pop.showing);
     panel.destroy(); spot.remove();
     check('the lengths: unknown is the default, off is never', dialPopupMs('nonsense') === 6000 && dialPopupMs('off') === 0 && dialPopupMs(12) === 12000);
-    check('every choice is offered, and it says it is beta', J(DIAL_POPUP_FIELD.options.map((o) => o.value).sort()) === J([...DIAL_POPUP_CHOICES].sort()) && /Beta/.test(DIAL_POPUP_FIELD.note));
+    check('every choice is offered, and it says it is beta', J(DIAL_POPUP_FIELD.options.map((o) => o.value).sort()) === J([...DIAL_POPUP_CHOICES].sort()) && /\(beta\)$/.test(DIAL_POPUP_FIELD.label));
     pop.destroy(); host.destroy();
     check('taken down with the screen', !box() && timers.length === 0);
     stage.innerHTML = '';
