@@ -181,10 +181,25 @@ function years(s) {
   return out + s.slice(from);
 }
 
+// ROMAN NUMERALS: "Henry VIII" is said "Henry roman eight". A person's is "the eighth"; a war's, a part's, or a place's in a list
+// of classes is "two". A single I or V is a word or a letter far more often, so it counts only after a ruler's name used here.
+const NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth',
+  'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth', 'twenty-first', 'twenty-second',
+  'twenty-third'];
+const COUNTED = /^(?:War|Quadrant|Article|Title|Apple|Book|Part|Type|Act|Volume|Chapter|Phase|Vatican|Egypt|China|Americas|Mesopotamia|Valley|Verde)$/;
+const RULER = /^(?:Abbas|Alexios|Amenemhat|Amenhotep|Ardashir|Chandragupta|Charles|Darius|Edward|Elizabeth|Francis|Frederick|George|Henry|James|John|Justinian|Leopold|Louis|Mary|Michael|Napoleon|Nicholas|Peter|Philip|Ptolemy|Rajaraja|Rajendra|Ramesses|Richard|Selassie|Shapur|Suleiman|William)$/;
+const roman = (r) => [...r].map((c) => ({ I: 1, V: 5, X: 10 })[c]).reduce((sum, v, i, all) => sum + (v < (all[i + 1] || 0) ? -v : v), 0);
+const numerals = (s) => s.replace(/([A-Z][\p{L}'’-]*) (X{0,2}(?:IX|IV|V?I{0,3}))(?![\p{L}\d-])/gu, (all, name, r) => {
+  if (!r || !NTH[roman(r)]) return all;
+  if (COUNTED.test(name)) return `${name} ${roman(r)}`;
+  return r.length > 1 || (r !== 'X' && RULER.test(name)) ? `${name} the ${NTH[roman(r)]}` : all;
+});
+
 /** The words to hand to the voice for a lesson's written line. */
 export function toSay(text) {
   const t = String(text ?? '');
-  let s = t.replace(/Hawaiʻi/g, 'Hawaii').replace(/[ʼʻʾʿ]/g, "'").replace(/ḥ/g, 'h').replace(/Ḥ/g, 'H').replace(/ṭ/g, 't');
+  let s = t.replace(/Hawaiʻi/g, 'Hawaii').replace(/[ʼʻʾʿ]/g, "'").replace(/ḥ/g, 'h').replace(/Ḥ/g, 'H').replace(/ṭ/g, 't').replace(/\bnth\b/g, 'enth');
+  s = numerals(s);
   s = math(years(s.replace(/(?<=\d{4})[–-](?=\d{2,4}(?!\d))/g, ' to ')));
   return s === t ? t : s.replace(/ {2,}/g, ' ').replace(/ (?=[,.;:?!)])/g, '').trim();
 }
