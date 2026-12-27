@@ -200,7 +200,7 @@ export function mountSiteSide(el, opts = {}) {
  *   ONLY WITH TWO PEOPLE OR MORE, as the people bar (people.js: "nobody meets the concept until they need it"). With one
  *     there is nothing to choose; Switch account (a different login) stays in the foot, where it was.
  *   A BUTTON THAT OPENS A LIST OF BUTTONS (2026-12-27; it was a native list). A switch could land on the native one and
- *     not open it: a press only puts the keyboard there (control_walk.js `pressStop`). Now the button says who, a press
+ *     not open it: a press only put the keyboard there. Now the button says who, a press
  *     asks "Who is this page for?" right under it (ask_in_place.js), and each person is a press. AGAINST: the native list
  *     scrolled a long list of people in a box of its own; here the sidebar grows and scrolls.
  *   PICKING SOMEBODY saves the pick (writeLastPerson, what the people bar writes) and reloads the page as theirs, the

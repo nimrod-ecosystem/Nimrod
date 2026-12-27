@@ -97,6 +97,28 @@ const host = document.getElementById('host');
     check('*** a key press does NOT reach the binder in a panel: no capture started, no row of its own lit (found live) ***',
       !/press the control now/.test(root().textContent) && !root().querySelector('.i-highlight'), root().textContent.slice(0, 120));
 
+    // A DROP-DOWN ON THE REAL TAB, WITH THE PANEL'S OWN VERBS AND NOTHING ELSE (2026-12-27): one binding's press-or-release.
+    {
+      for (const d of root().querySelectorAll('details')) d.open = true;
+      const first = walkStops(root()).find((e) => e.matches('tr[data-bid] select[data-f="edge"]'));
+      check('PRECONDITION: a binding with a drop-down is on the tab', !!first);
+      if (first) {
+        const bid = first.closest('tr').dataset.bid, was = first.value;
+        const now = () => root().querySelector(`tr[data-bid="${CSS.escape(bid)}"] select[data-f="edge"]`);
+        const lit = () => root().querySelector('.is-scan');
+        const turnTo = (ok) => { for (let i = 0; i < 1500 && !(lit() && ok(lit())); i++) bus.publish('page_devices/next'); return !!lit() && ok(lit()); };
+        turnTo((e) => e === first);
+        bus.publish('page_devices/select');
+        check('*** a press on it lists its choices, the light on what it is now ***', lit()?.getAttribute('aria-current') === 'true'
+          && lit().closest('[data-ask-in-place="list"]')?.querySelectorAll('button').length === first.options.length + 1, lit()?.outerHTML);
+        check('...asked with the words at the top of its column', (root().querySelector('[data-ask-in-place="list"] .aip-text')?.textContent || 'Which one?') !== 'Which one?');
+        turnTo((e) => e.dataset.aipPick !== undefined && !e.hasAttribute('aria-current'));
+        bus.publish('page_devices/select');
+        check('*** a turn and a press change it, and it stays changed ***', await until(() => now() && now().value !== was) && (await sleep(200), now()?.value !== was), `${was} -> ${now()?.value}`);
+        check('...with the list gone', !root().querySelector('[data-ask-in-place="list"]'));
+      }
+    }
+
     // BINDING BY PRESSING, IN THE PANEL (2026-12-03). The screen's own bus stands beside the binder, as on Home: a key
     // bound there to Next. While the binder waits for a press, that press binds and the screen does nothing with it.
     {
