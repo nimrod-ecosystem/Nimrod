@@ -425,6 +425,40 @@ const J = JSON.stringify;
       const C = await import('../modules_catalog.js');
       check('*** the Patient brief is a module, in the library\'s catalog ***', getManifest('brief')?.title === 'Patient brief'
         && C.CATALOG.some((e) => e.type === 'brief' && e.title === 'Patient brief'));
+      // THE PANEL BY SWITCH (row 2.851), on the folder in memory: the same three moves every panel answers.
+      {
+        const { createBus } = await import('../bus.js');
+        const { mountModule } = await import('../module.js');
+        const { MODULE_VERBS } = await import('../actions.js');
+        check('*** the Brief panel answers a turn and a press ***', ['next', 'prev', 'select'].every((v) => MODULE_VERBS.brief?.[v] === `brief/${v}`));
+        recs.queryPermission = async () => 'granted';
+        const hold = document.createElement('div'); hold.style.cssText = 'width:420px;height:600px'; document.body.append(hold);
+        const bus = createBus();
+        const mod = mountModule('brief', { mount: hold, bus, personId: 'p1', instanceId: 'brief-1', state: null, settings: {}, folderStore: store, folderView: view }); await mod.init();
+        await until(() => hold.querySelector('[data-act="start"]'));
+        const lit = () => hold.querySelector('.is-scan');
+        const go = async (v) => { bus.publish(`brief/${v}`, {}); await sleep(5); };
+        const reach = async (sel) => { for (let i = 0; i < 120; i++) { const l = lit(), w = hold.querySelector(sel); if (l && l === w) return true; await go(!l || (w && l.contains(w)) ? 'select' : 'next'); } return false; };
+        await go('select');
+        check('*** a press lights "Start a brief", going past the folder choice (a window a switch cannot answer) ***', lit()?.matches('[data-act="start"]'), lit()?.outerHTML?.slice(0, 80));
+        await go('select');
+        await until(() => hold.querySelector('[data-sec="info"]')); await sleep(20);
+        check('*** pressed: the brief is there, and something is still lit ***', !!lit(), hold.textContent.slice(0, 80));
+        const seen = []; const first = lit();
+        for (let i = 0; i < 60; i++) { seen.push(lit()); await go('next'); if (lit() === first) break; }
+        check('*** once round goes section by section, and past Print and the folder choices ***', lit() === first && seen.some((e) => e.matches('[data-sec="info"]'))
+          && !seen.some((e) => e.matches('[data-act="print"], [data-act="import-pick"], [data-bf-pick-health], .bf-credit a')), seen.map((e) => e.dataset.sec || e.dataset.act || e.tagName).join(' '));
+        const second = '[data-sec="info"] .bf-item:nth-child(2) [data-act="edit"]';
+        check('the second item of a section can be reached', await reach(second));
+        await go('select');
+        check('*** Edit: the light is in the form’s first box ***', lit()?.matches('[data-edit-form="info"] [name="stem"]'), lit()?.outerHTML?.slice(0, 80));
+        await reach('[data-act="cancel"]'); await go('select');
+        check('*** Cancel: it is back on that item ***', !hold.querySelector('[data-edit-form]') && lit() === hold.querySelector(second), lit()?.outerHTML?.slice(0, 80));
+        await reach('[data-act="add"][data-key="log"]'); await go('select');
+        await reach('[data-act="cancel"]'); await go('select');
+        check('...and the same for adding one', lit()?.matches('[data-act="add"][data-key="log"]'), lit()?.outerHTML?.slice(0, 80));
+        mod.destroy(); hold.remove();
+      }
       const osrc = await (await fetch('../brief_open.js', { cache: 'no-store' })).text();
       check('...the opener sends nothing either', !/\bfetch\s*\(|localStorage|sessionStorage|WebSocket|XMLHttpRequest|sendBeacon/.test(osrc));
     }
