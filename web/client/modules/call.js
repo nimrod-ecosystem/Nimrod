@@ -564,9 +564,11 @@ registerModule(
     }
     // THE SWITCH'S STOPS, in the order drawn: each face, then the example button; while calling out, Hang up alone.
     // In a live call that may lend this screen (2026-12-27): the lending bar's buttons and "For how long", and nothing else -
-    // the rest of a call is still not a thing to browse.
+    // the rest of a call is still not a thing to browse. While Do not disturb asks about the video, its two buttons alone: it is
+    // waiting on a clock, and the lending bar will still be there after.
     function stops() {
       if (!root) return [];
+      if (phase === 'connected' && dndAsk) return [...root.querySelectorAll('[data-dnd-video]')];
       if (phase === 'connected') return canLend() ? [...root.querySelectorAll('[data-lend] button, [data-lend] select')].filter((b) => !b.disabled) : [];
       return [...root.querySelectorAll('[data-stage] [data-stop]')];
     }
@@ -600,7 +602,7 @@ registerModule(
         // LENDING IS SOMEBODY'S YES: once a button here is pressed the light goes out, so a second press by accident cannot
         // land on the other button, which has moved into its place.
         if (b.matches('[data-lend-start], [data-lend-stop]')) { lit = -1; paintLit(); }
-        pressStop(b, { light: (to) => { if (phase !== 'connected') return; const i = stops().indexOf(to); lit = i >= 0 ? i : at; paintLit(); } });
+        pressStop(b, { light: (to) => { if (phase !== 'connected' || dndAsk) return; const i = stops().indexOf(to); lit = i >= 0 ? i : at; paintLit(); } });
         return true;
       }
       b.click();
@@ -1019,10 +1021,12 @@ registerModule(
       if (!(who?.video || outgoing) || (!ctl.myVideo && !ctl.theirVideo)) return;
       const sec = [20, 60, 180].includes(Number(cfg.dndVideoAskSec)) ? Number(cfg.dndVideoAskSec) : 60;
       dndAsk = { myVideo: ctl.myVideo, until: now() + sec * 1000, timer: setTimer(() => dndChoose('end'), sec * 1000) };
+      lit = -1;                                      // a press meant for what was lit before must not answer this
       ctl = { ...ctl, myVideo: false };              // at once: a line left open is the reason (Mike)
       applyControls();
       publishControls();
       renderDndAsk();
+      paintLit();
       announce('Do not disturb has started. This camera is off. End the video, or keep it?');
     }
     /** 'end': no video either way, the call goes on with sound. 'keep': this camera as it was. null: just close it. */
@@ -1031,11 +1035,13 @@ registerModule(
       try { clearTimer(dndAsk.timer); } catch { /* gone */ }
       const prev = dndAsk.myVideo;
       dndAsk = null;
+      lit = -1;                                      // nor a second press here lend the screen
       if (phase === 'connected' && choice === 'keep') ctl = { ...ctl, myVideo: prev };
       else if (phase === 'connected' && choice === 'end') ctl = { ...ctl, myVideo: false, theirVideo: false };
       applyControls();
       publishControls();
       renderDndAsk();
+      paintLit();
     }
     function renderDndAsk() {
       const bar = root?.querySelector('[data-dnd-ask]');

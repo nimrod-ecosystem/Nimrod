@@ -215,6 +215,39 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
       r.impl.__end();
       await sleep(10);
 
+      {
+        // WITH A SWITCH (row 2.851): in a call that may also lend this screen, so both bars are up.
+        dnd = false;
+        const calls = [];
+        const s = rig({ declineSeconds: 0 }, { lendScreen: async (o) => { calls.push(o); return { on: true, length: 'call' }; }, extraCtx: { dndSoundOnly: () => dnd } });
+        await s.impl.__incoming({ name: 'Mike', by: 'mike@x', session: 's1', video: true });
+        await sleep(20);
+        const lit = () => s.host.querySelector('[data-lit]');
+        const ask = () => s.host.querySelector('[data-dnd-ask]');
+        const next = () => s.bus.publish(CALL_NEXT_TOPIC);
+        const press = async () => { s.bus.publish(CALL_SELECT_TOPIC); await sleep(20); };
+        next();
+        check('(setup) the light is on the lending bar', !!lit()?.closest('[data-lend]'), lit()?.outerHTML);
+        dnd = true; s.bus.publish('dnd/state', {});
+        check('*** the question puts the light out ***', ask().hidden === false && !lit(), lit()?.outerHTML);
+        await press();
+        check('*** ...so a press meant for the bar answers nothing and lends nothing ***', ask().hidden === false && !calls.length, JSON.stringify(calls));
+        next();
+        check('*** a turn lights "End the video" ***', lit()?.dataset.dndVideo === 'end', lit()?.outerHTML);
+        next();
+        check('*** ...then "Keep the video" ***', lit()?.dataset.dndVideo === 'keep', lit()?.outerHTML);
+        next();
+        check('...and round again: the lending bar waits', lit()?.dataset.dndVideo === 'end', lit()?.outerHTML);
+        next(); await press();
+        check('*** a press keeps the video ***', s.track.enabled === true && ask().hidden === true);
+        await press();
+        check('*** a second press by accident lends nothing ***', !calls.length && !lit(), JSON.stringify(calls));
+        next();
+        check('the lending bar can be reached again', !!lit()?.closest('[data-lend]'), lit()?.outerHTML);
+        s.impl.__end();
+        await sleep(10);
+      }
+
       dnd = false;
       const n = rig({ declineSeconds: 0 }, { extraCtx: { dndSoundOnly: () => dnd } });
       await n.impl.__incoming({ name: 'Mike', video: true });
