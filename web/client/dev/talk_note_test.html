@@ -20,6 +20,7 @@ import { mountTalkNote, whatShows, showsWords, noteText, notePlace, setNotePlace
 import { heldRecognizer, NOTE_LISTENING } from '../hold_to_talk.js';
 import { mountTeamRoom, TEAM_PATH, TEAM_WORDS, TEAM_TEXT_MAX } from '../team_room.js';
 import { mountDidYouKnow } from '../modules/didyouknow.js';
+import { paintBarGroups, barGroupOf } from '../transport_bar.js';
 import { readPack, buildIndex, RESEARCH_SCHEMA } from '../research_index.js';
 
 const out = document.getElementById('results'), stage = document.getElementById('stage');
@@ -129,6 +130,31 @@ try {
   n.destroy();
   check('gone: nothing left on the page', !document.querySelector('.talk-note'));
   window.removeEventListener(NOTE_LISTENING, onLoud);
+
+  // ---- on the transport bar ----
+  const bar = (cls) => { const b = document.createElement('div'); b.className = cls; b.innerHTML = '<div class="tb-actions"><button data-act="hush">Hush</button><button data-act="settings">x</button></div>'; stage.append(b); return b; };
+  const b1 = bar('tb-bar'); paintBarGroups(b1.firstChild);
+  const onIt = (b) => b.querySelector('[data-act="comment"]');
+  check('*** anybody else\'s bar has no Comment button at all ***', !onIt(b1));
+  const w = make();
+  check('*** the owner\'s bar has it, before the gear, and the corner one is put away ***', onIt(b1)?.nextElementSibling?.dataset.act === 'settings' && !onIt(b1).hidden && barGroupOf(onIt(b1)) === 'screen' && q(w, '.tn-open').hidden);
+  const b2 = bar('k-controls'); paintBarGroups(b2.firstChild); paintBarGroups(b2.firstChild);
+  check('a bar drawn later gets one too, and only one', b2.querySelectorAll('[data-act="comment"]').length === 1);
+  onIt(b2).click();
+  check('a press on the bar opens the window', !q(w, '.tn-box').hidden && q(w, 'move').hidden);
+  q(w, 'cancel').click();
+  b1.firstChild.style.display = 'none'; b2.remove();
+  await new Promise((done) => setTimeout(done, 150));
+  check('folded into a game\'s More, the bar still counts: nothing covers the game', q(w, '.tn-open').hidden);
+  b1.style.display = 'none';
+  check('no bar on show: the corner button is back', await until(() => !q(w, '.tn-open').hidden));
+  b1.style.display = ''; b1.firstChild.style.display = '';
+  await until(() => q(w, '.tn-open').hidden);
+  setNotePlace('off');
+  check('off on this device: off the bar too', onIt(b1).hidden && q(w, '.tn-open').hidden);
+  setNotePlace('left'); w.destroy();
+  check('gone from the bar with the page\'s window', onIt(b1).hidden);
+  b1.remove();
 
   // ---- a browser with no voice typing ----
   const t = make({ canSpeak: false }); q(t, '.tn-open').click();

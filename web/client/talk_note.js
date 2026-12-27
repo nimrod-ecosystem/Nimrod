@@ -15,6 +15,10 @@
 // module has marked it `data-note-item` (a fact card). Never the rest of a panel's words: a panel can hold somebody's health or
 // messages, and nobody pressing Comment has thought about that.
 //
+// WHERE THE BUTTON IS: on the transport bar wherever a page has one (transport_bar.js drawCommentButton), at every size of screen
+// and in games (Mike, 2026-12-27: "It should be anywhere, maybe somewhere on the transport bar"). A page with no bar has a round
+// one in a corner instead, never both: over a game it would cover the game.
+//
 // IT IS A MAILBOX. Nothing here wakes an AI, and the thank-you says so.
 
 import { zVar } from './layers.js';
@@ -22,10 +26,12 @@ import { browserHasVoiceTyping, browserVoiceMaker } from './nimrod_helper.js';
 import { heldRecognizer, HOLD_WORDS, NOTE_LISTENING } from './hold_to_talk.js';
 import { sendToSite } from './site_feed.js';
 import { TEAM_PATH, TEAM_TEXT_MAX } from './team_room.js';
+import { drawCommentButton, COMMENT_ACT, COMMENT_FLAG, COMMENT_OPEN, COMMENT_DRAWN } from './transport_bar.js';
 import { CATALOG } from './modules_catalog.js';
 
-// This browser's own choice: 'left' (the default: hold-to-talk's is on the right), 'right' or 'off'. ON by default, argued: AGAINST,
-// it covers a corner of a game; FOR, and it wins: it is there for one person, who asked for it, and Hide is in its own window.
+// This browser's own choice: 'left' (the default: hold-to-talk's is on the right), 'right' (the corner one's side) or 'off' (neither
+// one). ON by default, argued: AGAINST, one more button; FOR, and it wins: it is there for one person, who asked for it, and Hide is
+// in its own window.
 export const NOTE_KEY = 'nimrod.commentButton';
 export const NOTE_PLACES = Object.freeze(['left', 'right', 'off']);
 const TOLD_KEY = 'nimrod.commentButtonTold';
@@ -139,7 +145,24 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
 
   // A page in full screen draws only what is inside the thing that fills it, so this goes there and back.
   const house = () => { const to = doc.fullscreenElement || doc.webkitFullscreenElement || doc.body; if (el.parentNode !== to) to.append(el); };
-  const place = () => { const p = notePlace(); el.dataset.side = p === 'right' ? 'right' : 'left'; btn.hidden = p === 'off' || !box.hidden; el.toggleAttribute('data-open', !box.hidden); };
+  // A bar tucked away still counts (it comes back with a touch, as everything on it does); one that takes no room at all does not.
+  let sizes = null, drawing = false;
+  const bars = () => [...doc.querySelectorAll(`[data-act="${COMMENT_ACT}"]`)].map((b) => b.closest('.k-controls,.tb-bar') || b.parentElement);
+  const onBar = () => bars().some((b) => b.getClientRects().length > 0);
+  const place = () => {
+    const p = notePlace(), bar = onBar();
+    el.dataset.side = p === 'right' ? 'right' : 'left';
+    btn.hidden = p === 'off' || !box.hidden || bar;
+    $('move').hidden = bar;                 // the bar's does not move
+    el.toggleAttribute('data-open', !box.hidden);
+  };
+  function seeBars() {
+    doc.documentElement.dataset[COMMENT_FLAG] = notePlace() === 'off' ? 'off' : 'on';
+    for (const a of doc.querySelectorAll('[data-arrange]')) drawCommentButton(a);
+    sizes?.disconnect();
+    if (view.ResizeObserver) { sizes = new view.ResizeObserver(place); for (const b of bars()) sizes.observe(b); }
+    place();
+  }
   const line = (t) => { $('line').textContent = t; };
   const say = (t) => { clearTimer(sentTimer); toast.textContent = t; if (t) sentTimer = setTimer(() => { toast.textContent = ''; }, SENT_MS); };
   const tellPage = (on) => { try { view.dispatchEvent(new CustomEvent(NOTE_LISTENING, { detail: { on } })); } catch (err) { console.error('comment', err); } };
@@ -214,7 +237,12 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
   el.addEventListener('keyup', (e) => { if (!box.hidden) e.stopPropagation(); }, o);
   for (const t of ['fullscreenchange', 'webkitfullscreenchange']) doc.addEventListener(t, house, o);
   doc.addEventListener('visibilitychange', () => { if (doc.hidden && rec) rec.stop(); }, o);
-  view.addEventListener(NOTE_CHANGED, place, o);
-  house(); place();
-  return { el, open, close, destroy() { dead = true; hush(); clearTimer(sentTimer); ac.abort(); el.remove(); } };
+  for (const t of [NOTE_CHANGED, COMMENT_DRAWN]) view.addEventListener(t, () => { if (!drawing) { drawing = true; try { seeBars(); } finally { drawing = false; } } }, o);
+  view.addEventListener(COMMENT_OPEN, open, o);
+  house(); drawing = true; seeBars(); drawing = false;
+  return { el, open, close, destroy() {
+    dead = true; hush(); clearTimer(sentTimer); ac.abort(); sizes?.disconnect(); el.remove();
+    delete doc.documentElement.dataset[COMMENT_FLAG];
+    for (const a of doc.querySelectorAll('[data-arrange]')) drawCommentButton(a);
+  } };
 }
