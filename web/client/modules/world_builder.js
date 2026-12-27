@@ -182,7 +182,8 @@ registerModule(
         const { dx, dz } = WALL[wall];
         list.push({ act: `wall:${wall}`, words: SIDE[wall], kind: 'wall', on: mark.wall === wall, x: dx > 0 ? m.x + m.w : dx < 0 ? m.x - 1 : m.x, z: dz > 0 ? m.z + m.d : dz < 0 ? m.z - 1 : m.z, w: dx ? 1 : m.w, d: dz ? 1 : m.d });
       }
-      for (const d of plan.doors) list.push({ act: `gate:${doorKey(d)}`, words: gateWord(plan, d), kind: 'door', on: mark?.door === doorKey(d), x: d.x, z: d.z, w: d.along === 'x' ? d.n : 1, d: d.along === 'x' ? 1 : d.n });
+      // The door under a finger keeps its button, whatever place it has come to: taken out of the page, it would let go of the finger.
+      for (const d of plan.doors) list.push({ act: `gate:${drag?.door && mark?.door === doorKey(d) ? drag.arg : doorKey(d)}`, words: gateWord(plan, d), kind: 'door', on: mark?.door === doorKey(d), x: d.x, z: d.z, w: d.along === 'x' ? d.n : 1, d: d.along === 'x' ? 1 : d.n });
       const old = new Map([...box.children].map((b) => [b.dataset.act, b])), pc = (v, all2) => `${r1((v / all2) * 100)}%`;
       box.toggleAttribute('data-walk-skip', !!(mark || panel));
       list.forEach((t, i) => {
