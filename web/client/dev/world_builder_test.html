@@ -28,7 +28,7 @@ import { modelById, BUILD_PREFIX } from '../brick_models.js';
 import { MATERIALS, fovFor, node, part, box, bake } from '../scene3d.js';
 import { sofa, fridge, sink, floorLamp, door as door3d, windowed, DOOR_SHAPES, WINDOW_SHAPES } from '../props3d.js';
 import { material } from '../materials.js';
-import { drawOutside, skyOf, WINDOW_VIEWS } from '../window_view.js';
+import { drawOutside, scatter, skyOf, WINDOW_VIEWS } from '../window_view.js';
 import { WALL, WALLS, SIZES, THINGS_MAX, starterHouse, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
 import { planOf, doorKey, joins, moveWall, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, ROOM_NAMES } from '../world_plan.js';
 import { THINGS, shelf, labelOf, canWear, forWall, brickNode, boundsOf, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS, CLOTH_LOOKS, DOOR_LOOKS, WINDOW_LOOKS } from '../world_things.js';
@@ -253,6 +253,8 @@ try {
     const day = paint({ time: 'day' }), night = paint({ time: 'night' }), rain = paint({ time: 'day', weather: 'rain' }), snow = paint({ time: 'day', weather: 'snow', ground: 'snow' });
     check('*** outside, night is darker than day, rain is grayer than sun, and snow is white on the ground ***', light(night) < light(day) / 2 && blue(rain) < blue(day) && light(snow, 45) > light(day, 45) + 80, J([light(day), light(night), blue(day), blue(rain), light(snow, 45), light(day, 45)]));
     check('... and a rainy sky and its hills are darker than a gray day, so the rain shows', [[0, 20], [45, 60]].every(([a, b]) => light(rain, a, b) < light(paint({ time: 'day', weather: 'cloudy' }), a, b) - 5), J([[0, 20], [45, 60]].map(([a, b]) => [light(rain, a, b), light(paint({ time: 'day', weather: 'cloudy' }), a, b)])));
+    const in5 = (n, k) => new Set(scatter(n).map(([x, y]) => `${Math.floor(x * k)}_${Math.floor(y * k)}`)).size;
+    check('*** the rain, the snow and the stars are all over, not in a band ***', in5(90, 5) === 25 && in5(40, 4) === 16, J([in5(90, 5), in5(40, 4)]));
     const views = []; for (const time of ['dawn', 'day', 'dusk', 'night']) for (const weather of [null, 'clear', 'cloudy', 'rain', 'snow', 'fog', 'storm']) views.push(J([...paint({ time, weather })]));
     check('every time and weather is a picture of its own, fully painted', new Set(views).size === 24 && [day, night, rain, snow].every((d) => d.every((v, i) => i % 4 !== 3 || v === 255)), new Set(views).size);
     check('a view that was picked stays, and the real one is the real one', skyOf('stars', { time: 'day' }).time === 'night' && skyOf('', { time: 'dusk' }).time === 'dusk' && skyOf('', null).time === 'day' && skyOf('nope', null).time === 'day' && WINDOW_VIEWS[0].id === '');
