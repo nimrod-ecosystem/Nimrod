@@ -25,6 +25,7 @@
 // The catalog machinery stays because a verb IS an action ("Primary select" published
 // on `verb/select`); the verb layer just means the list a person reads is nine items
 // long instead of one entry per module feature.
+import { SHELL_SHUFFLE } from './shell_verbs.js';
 
 const ID_RE = /^[a-z0-9][a-z0-9._/-]{0,63}$/;
 
@@ -409,7 +410,6 @@ export const CURSOR_ACTIONS = [
 export const MENU_TAB_TOPIC = 'menu/tab';
 export const SWITCH_MODULE_TOPIC = 'shell/switch-module';
 // (row 2.109, 2026-10-18) the selected panel (or `id`) between its own module and its quick-swap partner (kiosk.js).
-import { SHELL_SHUFFLE } from './shell_verbs.js';
 export const QUICK_SWAP_TOPIC = 'shell/quick-swap';
 // (HK 2 c, 2026-12-01; Mike, row 2.387: "select the module you want notifications to switch out with and then click the
 // set notifications button") the selected panel (or `id`) becomes this dashboard's notifications space, or stops being it.
