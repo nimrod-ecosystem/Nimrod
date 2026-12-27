@@ -339,8 +339,35 @@ try {
     lib.verb('back');
     check('back comes out of the row', lib.__probe().cursor.inRow === -1);
     const rowsNow = lib.__probe().rows;
-    for (let i = 0; i < 40 && lib.__probe().cursor.row < 3; i++) lib.verb('next');
-    check('*** the grid is rows of cards: a lap is rows + one row, not every card ***', rowsNow >= 4 && lib.__probe().cursor.row === 3, String(rowsNow));
+    for (let i = 0; i < 40 && lib.__probe().cursor.row < 4; i++) lib.verb('next');
+    check('*** the grid is rows of cards: a lap is rows + one row, not every card ***', rowsNow >= 5 && lib.__probe().cursor.row === 4, String(rowsNow));
+
+    section('*** Order and the filters, by switch (row 2.851) ***');
+    const on = () => b.querySelector('.is-scan');
+    const words = () => on()?.textContent.trim();
+    lib.verb('prev');
+    check('the row before the cards is Order and "Filters…"', lib.__probe().cursor.row === 3 && b.querySelectorAll('.is-row').length === 2);
+    lib.verb('select'); lib.verb('next'); lib.verb('select');
+    check('*** a press on "Filters…" opens them, and the light stays on it ***', !b.querySelector('[data-lib-more]').hidden && on()?.dataset.libAct === 'more');
+    lib.verb('next');
+    check('*** the next stop is "Asks of them" ***', on()?.matches('[data-lib-use]'), on()?.outerHTML?.slice(0, 80));
+    const shownBefore = lib.__probe().shown.length;
+    lib.verb('select');
+    check('*** a press lists its choices, the light on the one it is now ***', on()?.matches('.aip [aria-current]'), on()?.outerHTML?.slice(0, 80));
+    const first = on(); let turns = 0;
+    do { lib.verb('next'); turns += 1; } while (on() !== first && turns < 40);
+    check('while it is open, only it is walked', turns === b.querySelectorAll('.aip button').length, String(turns));
+    lib.verb('back'); await tick(); await tick();
+    check('*** back closes the list and changes nothing ***', !b.querySelector('.aip') && on()?.matches('[data-lib-use]') && lib.__probe().prefs.use === 'any');
+    lib.verb('select'); lib.verb('next');
+    const said = words(); lib.verb('select'); await tick(); await tick();
+    const useSel = b.querySelector('[data-lib-use]');
+    check('*** a choice is made with a switch: the list is narrowed, and the light is back on the drop-down ***', useSel.selectedOptions[0].textContent.trim() === said
+      && lib.__probe().prefs.use === useSel.value && useSel.value !== 'any' && lib.__probe().shown.length <= shownBefore && on() === useSel, `${said} / ${useSel.value}`);
+    lib.setPrefs({ use: 'any' });
+    lib.verb('back');
+    b.querySelector('[data-lib-act="more"]').click();
+    check('closed again, the row is Order and "Filters…"', b.querySelector('[data-lib-more]').hidden && lib.__probe().rows === rowsNow);
     check('"Never" waits: no timer at all', !lib.__probe().idle);
     lib.destroy(); b.remove();
   }

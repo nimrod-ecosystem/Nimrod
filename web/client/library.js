@@ -43,6 +43,10 @@
 //    same stops ONE AT A TIME by default (it is never stranded), and "rows, then items" scanning is an
 //    OPTION (`scan: 'rows'`), not the default — Mike: click-through "could be an option for switch users,
 //    but would be very frustrating for most people". The search box is for a keyboard and is never a stop.
+//    ORDER AND "FILTERS…" ARE STOPS (row 2.851, 2026-12-27; a switch used to go past them), and the filters once open. They come
+//    after the categories, with what else narrows the list. FOR: "Recent", the commonest answer, is as near as it was. AGAINST:
+//    they are drawn above it, so the light goes up and down again. A press on a drop-down lists its choices as buttons
+//    (ask_in_place.js), and while that list is open it is all there is to walk.
 //
 // 5. WHAT IF NOBODY ANSWERS? In another panel's place, the library puts that panel back by itself after
 //    `idleMs` with nobody touching it (default two minutes, the room's close-up wait; "Never" is a
@@ -70,6 +74,7 @@ import { migrateBrickRef } from './brick_parts.js';
 // (themes, 2026-10-06) The search, the order and the filters are the shared ones now (sort_filter.js): Mike, "use
 // the setup that the modules module has as the global for things we want to sort and filter". Same rules, same
 // markup, same look; the library keeps its own data attributes, its own switch scan and its own saved choices.
+import { pressStop } from './control_walk.js';
 import { filterWith, sortWith, byText, searchBoxHTML, selectHTML, chipsHTML, ensureSortFilterCss } from './sort_filter.js';
 
 export const LIBRARY_TYPE = 'library';
@@ -581,6 +586,7 @@ const CSS = `
   -webkit-box-orient:vertical;overflow:hidden}
 .lib-badge{font-size:.75rem;border:1px solid var(--border);border-radius:999px;padding:0 7px;color:var(--text-soft,var(--text-muted))}
 .lib-card.is-off .t{color:var(--text-muted)}
+.lib .aip{flex:1 0 100%}
 .lib .is-scan{outline:3px solid var(--scan-ring, var(--highlight));outline-offset:2px}
 .lib .is-row{outline:2px dashed var(--scan-ring, var(--highlight));outline-offset:2px;border-radius:12px}
 .lib-detail{position:absolute;left:8px;right:8px;bottom:8px;max-height:72%;overflow:auto;background:var(--surface);
@@ -877,13 +883,17 @@ export function mountLibrary(root, {
 
   // ---- the stops a switch / keyboard walks ----
   const q = (s) => [...el.querySelectorAll(s)];
+  /** A drop-down's choices, open as buttons, or null. */
+  const openList = () => q('.lib-tools .aip, .lib-more:not([hidden]) .aip').pop() || null;
   function headStops() { return q('[data-lib-head] button'); }
   function rows() {
     if (detail) return [q('[data-lib-detail] .lib-acts > *')];
+    const list = openList(); if (list) return [[...list.querySelectorAll('button')]];
     const out = [];
     const head = headStops(); if (head.length) out.push(head);
     const rec = q('[data-lib-recent] .lib-chip'); if (rec.length) out.push(rec);
     out.push(q('[data-lib-cats] .lib-chip'));
+    out.push(q('.lib-tools select, .lib-tools button, .lib-more:not([hidden]) select').filter((n) => !n.disabled));
     const cards = q('[data-lib-grid] .lib-card');
     const empty = q('[data-lib-grid] .lib-empty button');
     if (!cards.length) { if (empty.length) out.push(empty); return out.filter((r) => r.length); }
@@ -969,6 +979,7 @@ export function mountLibrary(root, {
   function backVerb() {
     poke();
     if (detail) { closeDetail(); return; }
+    const list = openList(); if (list) { press(list.querySelector('[data-aip-cancel]')); return; }
     if (scanMode() === 'rows' && inRow >= 0) { inRow = -1; paintCursor(); return; }
     if (standIn) cancel('back');
   }
@@ -977,6 +988,7 @@ export function mountLibrary(root, {
   let pressing = false;
   function press(n) {
     if (!n || n.disabled) return;
+    if (n.tagName === 'SELECT') { pressStop(n, { light: cursorOn }); return; }
     pressing = true;
     try { n.click(); } finally { pressing = false; }
   }
@@ -995,6 +1007,15 @@ export function mountLibrary(root, {
     detail = null; armed = null;
     draw();
     cursorTo(k);   // back on the card it was about
+  }
+  /** The light on this stop, and the keyboard with it when it was in here (a button it was on may just have gone). */
+  function cursorOn(n) {
+    if (torn) return;
+    const keyed = el.contains(doc.activeElement);
+    cur = flat().indexOf(n);
+    const rs = rows(); row = rs.findIndex((r) => r.includes(n)); inRow = row >= 0 ? rs[row].indexOf(n) : -1;
+    poke(); paintCursor();
+    if (keyed) { try { n.focus({ preventScroll: true }); } catch { /* not focusable */ } }
   }
   function cursorTo(k) {
     const f = flat();
@@ -1146,6 +1167,7 @@ export function mountLibrary(root, {
     else if (k === 'ArrowDown') { if (typing) { cur = -1; step(1); flat()[cur]?.focus?.(); } else vertical(1); }
     else if (k === 'ArrowUp') vertical(-1);
     else if (k === 'Escape') backVerb();
+    else if (k === 'Enter' && e.target.tagName === 'SELECT') press(e.target);     // it did nothing there before; Space still opens the browser's own
     else did = false;
     if (did) { e.preventDefault(); const n = litEl(); if (n && !typing) n.focus?.(); }
   };
