@@ -225,7 +225,9 @@ static void setupPortal() {
     const int usb = usbInPortal();
     if (usb) {
       lastBusy = millis();
-      if (tryingSince) { WiFi.disconnect(false); tryingSince = 0; lastTry = millis(); }   // stop, so their scan works
+      // Stop a retry of the old network, so their scan works; but NOT when this request just joined the network they
+      // sent (USB_JOINED): it is connected on the new one now, and a disconnect here would drop it.
+      if (tryingSince) { if (usb != USB_JOINED) WiFi.disconnect(false); tryingSince = 0; lastTry = millis(); }
       if (usb == USB_JOINED) {   // joined (saved) and the page has its claim link
         web.stop(); dns.stop(); WiFi.softAPdisconnect(true);
         waitUsbClaim();
