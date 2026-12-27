@@ -2047,3 +2047,27 @@ html[data-live-scene] body{background:transparent}
    for a heading. At least semi-bold: a thin letter all but disappears inside its edge. */
 .words-over{color:var(--words-fill,var(--text));font-weight:600;text-shadow:var(--words-edge,var(--panel-halo))}
 .words-over-big{color:var(--words-fill,var(--text));font-weight:800;text-shadow:var(--words-edge-big,var(--panel-halo))}
+
+/* THE SMALL WORDS ON A CLEAR PANEL (Mike, 2026-12-27, a photo of a small screen: "From ..." under a fact, and the weather's place and
+   temperature, lost where they cross the snow). The panel's soft halo is enough for its large words. Small ones were also faded or in
+   the theme's quiet color, which is chosen to read on a solid panel. So on a clear panel they are the theme's own words at full
+   strength, with an edge (words_over.js ownWordStyle). Solid and see-through panels are as they were.
+   AGAINST, said: they stand out more beside the large words than a quiet line should. Their size still says which is which.
+   A NEW MODULE'S small quiet words go in this list, unless they are on a button or a card with a background, where they already read.
+   Left out for that reason: the call screen, Hello window, the score board, play objects, notes. A word that is a color for a reason
+   (late, missed, failed) keeps it, and gets the edge. */
+:is(.k-stage .k-mod[data-panel-surface="clear"],
+  .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(
+  .clock .when,.clock .date,/* facts, quotes, words, verses, history */ .dyk-head,.dyk-pos,.dyk-who,.dyk-example,.dyk-source,.dyk-asof,.dyk-when,.dyk-empty,.vm-small,
+  /* trivia */ .tv-count,.tv-credit,.tv-src,.tv-explain,.tv-answer-src,.tv-contested,.tv-review,.tv-empty,.tv-fmt,
+  /* quests, charts, timeline */ .q-sub,.q-hours-row,.q-subjects,.q-src,.q-empty,.q-curs,.q-ex-head,.q-ex-why,.q-inflation,.pc-note,.pc-empty,.pc-said,.tl-data-note,.tl-empty,
+  /* people, profile, devices, your data, settings, Nimrod */ .pp-sub,.pp-note,.pf-kind,.pf-note,.pf-status,.dv-lead,.dv-lede,.dv-state,.dv-note,.dv-empty,.di-hint,.dm-hint,.spg-note,.ng-where,.ng-status,
+  /* weather, clock */ .wx-place,.wx-temp,.wx-detail,.wx-msg-body,.wx-credit,.cd-label,.w-more,.w-none,.clock-note,
+  /* progress, to-do, music, solitaire */ .g-flabel,.g-k,.g-h,.g-note,.g-flat,.g-src,.g-empty,.td-say,.td-meta,.td-slots,.mu-hint,.mu-empty,.sol-stats,
+  /* words and puzzles */ .wf-top,.wf-credit,.wf-muted,.wf-kind,.s-foot,.al-top,.wg-soft,.wg-foot,.wg-count,.wb-meaning,.wb-bonus,.wh-span,.cw-name,.cw-credit,
+  /* the rest */ .kk-note,.kk-empty,.lc-sub,.lc-hint,.ia-sub,.ia-hint,.ia-empty,.wn-day,.wn-where,.slp-date,.slp-note,.wl-hint,.bc-muted,.rl-meta,.rl-note,.rl-empty,.hc-state,.hc-note,.nf-empty,.rb-soft,.gm-soft,.wtw-note,.wtw-why){
+  color:var(--text);opacity:1;font-weight:600;text-shadow:var(--words-edge-own,var(--panel-halo))}
+:is(.k-stage .k-mod[data-panel-surface="clear"],
+  .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(.dyk-head,.wx-temp){font-weight:800}
+:is(.k-stage .k-mod[data-panel-surface="clear"],
+  .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) .wx-temp{text-shadow:var(--words-edge-number,var(--panel-halo))}
