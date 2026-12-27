@@ -92,11 +92,12 @@ jobs:
             - name: FastLED
               version: 3.10.3
             - source-path: ./firmware/nimrod_units
+            - source-path: ./firmware/nimrod_sign
           enable-deltas-report: false
 
   dial_wifi:
     # (2026-12-21) The Dial on Wi-Fi (firmware/dial_wifi): its knob and the units plugged into it, sent to a person's
-    # screens. The two shared libraries come from this repo. 8 MB layout: the default 4 MB is too small for HTTPS.
+    # screens, and the Puzzle sign on its Port B (2026-12-26). The three shared libraries come from this repo. 8 MB layout: the default 4 MB is too small for HTTPS.
     name: Dial on Wi-Fi
     runs-on: ubuntu-latest
     steps:
@@ -113,8 +114,11 @@ jobs:
             - name: M5Dial
             - name: M5Unified
             - name: M5GFX
+            - name: FastLED
+              version: 3.10.3
             - source-path: ./firmware/nimrod_device
             - source-path: ./firmware/nimrod_units
+            - source-path: ./firmware/nimrod_sign
           enable-deltas-report: false
 
   protocol:

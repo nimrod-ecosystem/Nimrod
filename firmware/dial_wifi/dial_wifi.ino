@@ -5,7 +5,7 @@
 // M5Dial 1.0.3). First compiled 2026-12-04. The
 // default 4 MB layout is too small for HTTPS, and the Dial's StampS3 has 8 MB (from memory of M5Stack's spec), so the
 // 8 MB layout. From the public repo's root:
-//   arduino-cli compile -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB --library firmware/nimrod_device --library firmware/nimrod_units firmware/dial_wifi
+//   arduino-cli compile -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB --library firmware/nimrod_device --library firmware/nimrod_units --library firmware/nimrod_sign firmware/dial_wifi
 //   arduino-cli upload  -p COMn -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB firmware/dial_wifi
 // (Over the keyboard firmware's own port the first upload may need UploadMode=cdc, as dial_keyboard's notes say.)
 //
@@ -18,7 +18,7 @@
 //      brain (web/client/dial_host.js) does the rest: Scenes, the module rings, Back and Home. The round screen says
 //      what was sent and whether a screen heard it.
 //   Hold the knob in for FORGET_MS: it forgets the key and whose screens (pairs again). Hold it in while it starts up:
-//   it forgets the Wi-Fi too.
+//   it forgets the Wi-Fi too. Hold it SIGN_HOLD_MS and let go: the sign's settings (below).
 //
 //   5. THE MULTI-CONTROLLER (2026-12-21; Mike: "the dial can keep it's original functions and act as a multicontroller.
 //      Switch whatever it's connected to in Nimrod and you have a keyboard, joystick, and byte button." and "I'd prefer the
@@ -33,8 +33,13 @@
 //                     Other and Problem, as the Nimrod buttons.
 //      Unplugged and plugged in again: found within a few seconds. The face only speaks up when a press did not arrive.
 //
+//   6. THE SIGN (2026-12-26; Mike: "I'd like the sign, you know, the puzzle pieces to work as a scrolling sign"). A row
+//      of four Puzzle units on Port B scrolls a message and shows the time, while everything above goes on: sign_view.h,
+//      drawn with firmware/nimrod_sign (the Puzzle board's own sign, moved there so the two cannot drift apart).
+//
 // NOT YET: the site's own faces on this screen (dial_screens.js draws them; sending them here is the next step); the
-// Puzzle board (firmware/puzzle_board) as a mode of this firmware.
+// a call and an emergency on the sign (the site keeps them on the screen; Do not disturb is there since 2026-12-27);
+// the Puzzle board's games as modes of this firmware.
 //
 // THE NUMBERS HERE (Rule 1, argued; each belongs in a setting once the Dial reads its settings from the site):
 //   HOLD_MS 600     a press that long is Back, as dial_keyboard's HOLD_MS (its argument stands).
@@ -51,6 +56,7 @@
 #include <M5Dial.h>
 #include <NimrodDevice.h>
 #include <NimrodUnits.h>
+#include "sign_view.h"   // the Puzzle sign on Port B (firmware/nimrod_sign)
 
 const uint32_t HOLD_MS = 600;
 const uint32_t FORGET_MS = 8000;
@@ -60,6 +66,7 @@ const int8_t TURN = 1;                 // -1 if clockwise sends prev
 int32_t lastCount = 0;
 uint32_t downAt = 0;
 bool held = false;
+bool signHint = false;   // the face has said "let go now" for the sign's settings
 
 // Whose screens: turn to a name, press.
 int chooseByKnob(const String *names, int n) {
@@ -94,7 +101,7 @@ String pluggedIn() {
 
 void ready() {
   nimrod::face(nimrod::personName().length() ? nimrod::personName() : String("Ready"), "Turn or press", pluggedIn(),
-               "Hold 8 s to pair again");
+               "Hold 3 s: the sign. 8 s: pair");
   lastJoy = units::now.joy; lastKb = units::now.kb; lastBb = units::now.bb;
 }
 
@@ -165,8 +172,12 @@ void setup() {
   auto cfg = M5.config();
   M5Dial.begin(cfg, true, false);
   M5Dial.update();
-  nimrod::begin({ "Nimrod Dial", "Nimrod Dial setup", "https://nimrodecosystem.com", M5Dial.BtnA.isPressed() });
+  signview::begin();   // first, so the sign is lit through the Wi-Fi and pairing steps too
+  nimrod::Config dev{ "Nimrod Dial", "Nimrod Dial setup", "https://nimrodecosystem.com", M5Dial.BtnA.isPressed() };
+  dev.stillHeld = []() { M5Dial.update(); return M5Dial.BtnA.isPressed(); };   // the start-up hold counts down first
+  nimrod::begin(dev);
   nimrod::ensureReady(chooseByKnob);
+  signview::startClock();
   // Port A (M5Unified's "external" I2C). Left alone if this board has none.
   const int sda = M5.getPin(m5::pin_name_t::ex_i2c_sda), scl = M5.getPin(m5::pin_name_t::ex_i2c_scl);
   unitsHere = sda >= 0 && scl >= 0 && M5.Ex_I2C.begin();
@@ -192,8 +203,19 @@ void loop() {
     int32_t dir = clicks * TURN;
     for (int32_t k = 0; k < abs(dir); k++) send(dir > 0 ? "next" : "prev");
   }
-  if (M5Dial.BtnA.wasPressed()) { downAt = millis(); held = false; }
-  if (M5Dial.BtnA.isPressed() && !held && millis() - downAt >= FORGET_MS) { held = true; nimrod::forgetPairing(); }
-  if (M5Dial.BtnA.wasReleased() && !held) send(millis() - downAt >= HOLD_MS ? "back" : "select");
+  if (M5Dial.BtnA.wasPressed()) { downAt = millis(); held = false; signHint = false; }
+  if (M5Dial.BtnA.isPressed() && !held) {
+    const uint32_t d = millis() - downAt;
+    if (d >= FORGET_MS) { held = true; nimrod::forgetPairing(); }
+    else if (d >= signview::SIGN_HOLD_MS && !signHint) {
+      signHint = true;
+      nimrod::face("Let go now", "for the sign's settings", "", "Keep holding: pair again");
+    }
+  }
+  if (M5Dial.BtnA.wasReleased() && !held) {
+    const uint32_t d = millis() - downAt;
+    if (d >= signview::SIGN_HOLD_MS) { signview::settings(lastCount, STEPS_PER_CLICK); ready(); }
+    else send(d >= HOLD_MS ? "back" : "select");
+  }
   delay(5);
 }
