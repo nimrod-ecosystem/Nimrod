@@ -27,6 +27,7 @@ import { heldRecognizer, HOLD_WORDS, NOTE_LISTENING } from './hold_to_talk.js';
 import { sendToSite } from './site_feed.js';
 import { TEAM_PATH, TEAM_TEXT_MAX } from './team_room.js';
 import { drawCommentButton, COMMENT_ACT, COMMENT_FLAG, COMMENT_OPEN, COMMENT_DRAWN } from './transport_bar.js';
+import { getManifest } from './module.js';
 import { CATALOG } from './modules_catalog.js';
 
 // This browser's own choice: 'left' (the default: hold-to-talk's is on the right), 'right' (the corner one's side) or 'off' (neither
@@ -73,7 +74,7 @@ const seen = (el, view) => {
 /** What is on show: { page, modules: [names], items: [{ kind, text }] }. The address's own `?` part is left out: it can hold an id. */
 export function whatShows(doc = document, view = window, path = view.location?.pathname || '/') {
   const shown = (sel) => [...doc.querySelectorAll(sel)].filter((el) => seen(el, view));
-  const name = (type) => CATALOG.find((c) => c.type === type)?.name || type;
+  const name = (type) => getManifest(type)?.title || CATALOG.find((c) => c.type === type)?.title || type;
   return {
     page: path,
     modules: [...new Set(shown('[data-note-module]').map((el) => name(el.dataset.noteModule)))],
