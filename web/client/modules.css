@@ -1479,7 +1479,10 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
    deliberately not louder: it is a fact about the round, not a verdict about the person, and
    the moment it is the brightest thing on the panel it starts reading as one. */
 .tv-score { font-weight: 700; color: var(--accent, #839958); }
-.tv-q { margin: 0 0 14px; font-size: 1.35rem; line-height: 1.25; }
+.tv-q { margin: 0 0 14px; font-size: 1.35rem; line-height: 1.25; overflow-wrap: anywhere; }   /* a 45-letter word breaks, not the panel */
+/* A LONG QUESTION IN A SHORT PANEL (2026-12-27): the longest took up to 35px more than a 420x300 panel has, above its one row of
+   answers. Smaller words for those only (trivia.js LONG_QUESTION): a short question stays large, for somebody who needs it large. */
+@container cell (max-height: 300px){ .tv-q[data-long] { margin-bottom: 8px; font-size: 1.1rem; } }
 /* A QUESTION'S PICTURE (row 2.175, modules/trivia.js pictureHtml): as large as fits with the question and answers still
    on the panel, never cropped (contain). 45% of the panel's height at most: the question and four answers need the rest
    at the panel sizes the suites measure; a setting if a screen needs more. Its credit small, under it. */
