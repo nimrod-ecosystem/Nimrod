@@ -26,6 +26,7 @@ lands. Run the server first:
 import { createProfilesClient } from '../profile.js';
 import { listManifests } from '../module.js';
 import { mountHome, mountScreens, moduleCatalog, kioskURL } from '../home.js';
+import { createState } from '../state.js';
 import '../modules/clock.js';
 import '../modules/photos.js';
 import '../modules/sprint.js';
@@ -44,6 +45,7 @@ function check(name, cond, detail = '') {
 }
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const waitFor = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(50); } return false; };
 
 (async () => {
   try {
@@ -106,6 +108,29 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const cards = () => [...host.querySelectorAll('.h-card')];
 
     check('a fresh account sees an empty state, not a blank page', !!q('.h-empty'), txt('.h-list'));
+
+    // THE READY-MADE ONES, AND WHICH IS HOME (2026-12-27): both on this page. A press opens the dashboard itself, not Home.
+    {
+      const box = document.createElement('div'); document.body.append(box);
+      const me = (await profiles.people())[0];
+      const st = (url) => createState({ url, user: USER });
+      const went = [];
+      const pg = await mountScreens(box, { profiles, manifests: listManifests(), onOpen: (id) => went.push(id), homes: true, personId: me.id, personName: me.name,
+        makeSettings: (pid) => st(profiles.stateURL(pid, 'settings')), makeState: (key, o, pid) => st(profiles.stateURL(pid, key)),
+        makePersonState: (pid, key) => st(profiles.personStateURL(pid, key)) });
+      const press = () => box.querySelector('[data-ready-key="basic"]').click();
+      press();
+      check('*** a ready-made one opens as itself: made once, and handed to Open ***', await waitFor(() => went.length === 1) && (await profiles.list()).some((p) => p.id === went[0]), went.join());
+      press();
+      check('...a second press opens the same one, no copy', await waitFor(() => went.length === 2) && went[1] === went[0] && (await profiles.list()).length === 1);
+      await pg.refresh();
+      box.querySelector(`[data-make-home="${went[0]}"]`)?.click();
+      check('*** "Make this my Home" is on its card, and the card then says so ***', await waitFor(() => !!box.querySelector('[data-is-home]')) && !box.querySelector('[data-make-home]'));
+      const h = st(profiles.personStateURL(me.id, 'home')); await h.load();
+      check('...saved where Home reads it', h.get().homeId === went[0], JSON.stringify(h.get())); h.destroy();
+      await profiles.remove(went[0]);
+      box.remove();
+    }
 
     // create
     // Two screens are made below, and they must have DIFFERENT names — the isolation check

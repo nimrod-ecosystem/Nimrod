@@ -27,7 +27,7 @@ parts page it was. Needs the server (<code>SUITE_BASE</code>).</p>
 import { createProfilesClient, ensureProfile } from '../profile.js';
 import { createState } from '../state.js';
 import { authHeaders } from '../auth.js';
-import { EXAMPLE_ORDER, PREBUILT_KEY, inKindOrder } from '../dashboards.js';
+import { PREBUILT_KEY, inKindOrder } from '../dashboards.js';
 import { sceneChoices } from '../home_profile.js';
 import { EDIT_PANEL_TOPIC } from '../edit_mode.js';
 import { createGame } from '../game/game.js';
@@ -140,8 +140,8 @@ const dlgBtn = (act) => $(`#home-dlg [data-home-dlg="${act}"]`);
 const menuShown = () => !!$('#stage [data-settings] .st-scrim:not([hidden])');
 const menuRow = (label) => $$('#stage .st-item').find((b) => b.textContent.includes(label));
 const kiosks = () => doc.querySelectorAll('.kiosk').length;
-const ex = () => $('#examples');
-const card = (k) => $(`#ex-cards [data-example="${k}"]`);
+// The ready-made dashboards are on the Dashboards page (2026-12-27): none of them may be offered on this one.
+const noCards = () => !$('#examples') && !$('[data-example]') && !$$('button').some((b) => /^Make this my Home$/.test(b.textContent.trim()));
 const eb = (act) => $(`#home-edit [data-edit="${act}"]`);
 const tray = () => $('#home-tray');
 const edNote = () => $('#home-edit .ed-note')?.textContent || '';
@@ -203,8 +203,8 @@ try {
     const gone = (sel) => { const el = $(sel); return !el || win.getComputedStyle(el).display === 'none'; };
     // (settings sidebar, 2026-10-08: the site's sidebar, `[data-site-side]`, is page chrome too -- gone here.)
     check('*** no page chrome: no site header, no sidebar, no "Start here" heading, no edit bar, no caption, no starting points ***',
-      ['.top', '[data-site-side]', '#detail > h2', '#detail .lead', '#home-edit', '#stagenote', '#examples', '.pick', '#stage-bar', 'footer'].every(gone),
-      ['.top', '[data-site-side]', '#detail > h2', '#detail .lead', '#home-edit', '#stagenote', '#examples', '.pick', '#stage-bar', 'footer'].filter((s) => !gone(s)).join(', '));
+      ['.top', '[data-site-side]', '#detail > h2', '#detail .lead', '#home-edit', '#stagenote', '.pick', '#stage-bar', 'footer'].every(gone),
+      ['.top', '[data-site-side]', '#detail > h2', '#detail .lead', '#home-edit', '#stagenote', '.pick', '#stage-bar', 'footer'].filter((s) => !gone(s)).join(', '));
     check('*** no page scroll ***', doc.documentElement.scrollHeight <= vhL + 0.5 && win.getComputedStyle(doc.body).overflowY === 'hidden',
       `${doc.documentElement.scrollHeight} > ${vhL}`);
     check('*** the bar: Edit first, then My Home and Save (the editing tools are one press away, not here) ***',
@@ -326,7 +326,7 @@ try {
   }
 
   // ============================================================================================
-  section('*** first sign-in: Home, with the starting points UP FRONT, and nothing made by looking ***');
+  section('*** first sign-in: Home, with no ready-made dashboards pushed on it, and nothing made by looking ***');
   await open(`user=${encodeURIComponent(USER)}`);
   // A brand-new account's first Home makes its default screen and boots a whole kiosk: on a loaded machine
   // that took longer than 10 s (2026-10-02), so the first wait is generous. If Home did not start at all,
@@ -341,18 +341,7 @@ try {
   check('the parts-page header and legend are out of the way', win.getComputedStyle($('.legend')).display === 'none');
   // 2026-10-02 (Mike: "that should be what you land on"): the LANDING dashboard, by its name.
   check('*** it opens on the landing dashboard, "Start here" ***', await until(() => pickName() === 'Start here'), pickName());
-  check('*** the starting points are UP FRONT, on the page (not hidden in the bar), and say it is optional ***',
-    await until(() => !ex().hidden) && /optional/i.test(ex().textContent));
-  const cards = $$('#ex-cards [data-example]');
-  check('*** one card per starting point, in Mike’s order: still 2D, a moving scene, Design’s rooms ***',
-    J(cards.map((c) => c.dataset.example)) === J(EXAMPLE_ORDER), J(cards.map((c) => c.dataset.example)));
-  check('each card says what KIND it is in words, and has Try it here and Make this my Home',
-    cards.every((c) => c.querySelector('.ex-kind')?.textContent.trim() && c.querySelector('[data-ex-try]') && c.querySelector('[data-ex-make]')));
-  check('their kinds read: Flat and still, Flat with a moving scene, A room ×3',
-    /still/i.test(card('basic').textContent) && /moving/i.test(card('classic').textContent) && /room/i.test(card('fireside').querySelector('.ex-kind').textContent));
-  check('Skip for now is the first button (optional, so the way past it comes first)', $('#examples button')?.textContent.trim() === 'Skip for now');
-  check('*** the examples sit ABOVE the stage, never over it (nothing is blocked) ***',
-    ex().getBoundingClientRect().bottom <= $('#stage').getBoundingClientRect().top + 1);
+  check('*** no ready-made dashboards on Home, though they have no Home of their own yet (Mike, 2026-12-27) ***', noCards());
   check('the picker’s first two rows are Start here and Your Home (marked Optional)',
     /Start here/.test($$('#list .pickrow')[0]?.textContent) && /Your Home/.test($$('#list .pickrow')[1]?.textContent)
     && /Optional/.test($$('#list .pickrow')[1]?.textContent), $$('#list .pickrow').slice(0, 2).map((r) => r.textContent.trim()).join(' | '));
@@ -365,8 +354,8 @@ try {
       && [...bg.querySelectorAll('.pickrow')].every((r) => !!r.querySelector('[data-beta]'))
       && !groups.slice(0, -1).some((g) => g.querySelector('[data-beta]')), groups.map((g) => g.querySelector('h3')?.textContent).join(' | '));
   }
-  check('*** the first example is on the stage, being TRIED (the card says so) ***',
-    await until(() => card(EXAMPLE_ORDER[0]).getAttribute('aria-current') === 'true' && kiosks() === 1 && /Trying/.test($('#stagenote').textContent)));
+  check('*** the landing is on the stage, being TRIED (the note says so) ***',
+    await until(() => kiosks() === 1 && /Trying/.test($('#stagenote').textContent)));
   check('status says nothing is made yet', /not made yet/i.test(status()), status());
   const list0 = await profiles.list();
   const screens0 = list0.length;
@@ -380,25 +369,20 @@ try {
     $$('#home-edit button').map((b) => b.dataset.edit).join() === 'closebar,scene,add,change,transform,undo,redo'
     && $$('#home-edit button').filter((b) => b.dataset.edit !== 'closebar').every((b) => b.disabled) && !eb('closebar').disabled,
     $$('#home-edit button').map((b) => b.dataset.edit).join());
-  check('...and it says why, in words', /Make this my Home/.test(edNote()), edNote());
+  check('...and it says why, in words', /Make a Home first/.test(edNote()), edNote());
 
-  card('fireside').querySelector('[data-ex-try]').click();
-  check('*** Try it here puts that one on the stage instead (a room) ***',
-    await until(() => card('fireside').getAttribute('aria-current') === 'true' && /Fireside/.test($('#stagenote').textContent)
-      && !!$('#stage [data-slot], #stage .rs-room, #stage [class*="rs-"]'), 15000), $('#stagenote').textContent);
+  await open(`user=${encodeURIComponent(USER)}&example=fireside`);
+  check('*** an old ?example= link puts that one on the stage (a room), with no cards ***',
+    await until(() => /Fireside/.test($('#stagenote')?.textContent || '')
+      && !!$('#stage [data-slot], #stage .rs-room, #stage [class*="rs-"]'), 45000) && noCards(), $('#stagenote')?.textContent);
   check('...still nothing made', (await profiles.list()).length === screens0);
 
-  $('#examples [data-home="skip"]').click();
-  check('Skip for now opens the module picker and puts the examples away', await until(() => doc.body.classList.contains('pick-open') && ex().hidden));
-  hb('picker').click();
-  check('the Modules button closes it again', await until(() => !doc.body.classList.contains('pick-open')));
-  await ensureMenu('examples');
-  hrow('examples')?.click();
-  check('*** "Start from an example…" (a ⚙ menu row, so a switch reaches it) brings them back ***', await until(() => !ex().hidden));
-
   // ============================================================================================
-  section('*** Make this my Home: made once, and it IS your Home ***');
-  card('fireside').querySelector('[data-ex-make]').click();
+  section('*** Save on one being tried: made once, and it IS your Home ***');
+  await until(() => hb('save') && !hb('save').disabled, 8000);
+  hb('save').click();
+  await until(() => dlgOpen(), 4000);
+  dlgBtn('dosaveas')?.click();
   check('*** the Fireside attic is made, and it is your Home (homeId on the person) ***', await until(async () => !!(await homeId()), 20000));
   const HID = await homeId();
   const hscreen = await profiles.get(HID);
@@ -409,8 +393,8 @@ try {
     && (await layoutOf(HID)).placed.length === 2);
   check('*** the history has one version, named after it ***', (await row(HID, 'history')).versions?.length === 1
     && (await row(HID, 'history')).current === 'Fireside attic');
-  check('*** the stage is now your LIVE Home, in edit view, and the examples are put away ***',
-    await until(() => /Your Home, live/.test($('#stagenote').textContent) && ex().hidden && menuShown(), 15000), $('#stagenote').textContent);
+  check('*** the stage is now your LIVE Home, in edit view ***',
+    await until(() => /Your Home, live/.test($('#stagenote').textContent) && noCards() && menuShown(), 15000), $('#stagenote').textContent);
   check('the edit bar is LIVE now (Scene and Add can act)', await until(() => editIdle() && !eb('add').disabled));
   check('the page tells Nimrod the Home exists', doc.body.dataset.homeProfile === 'made');
   check('*** Switch module on the bar can act now ***', await until(() => hb('switch') && !hb('switch').disabled));
@@ -980,7 +964,7 @@ try {
   check('*** Save added Trivia to your screen, once ***', await until(async () => (await countTrivia()) === 1, 10000));
 
   // ============================================================================================
-  section('the page’s own settings persist; the examples can stop opening by themselves');
+  section('the page’s own settings persist');
   check('the gear opens the menu, with This page’s section in it', await ensureMenu('set:keepVersions'));
   hrow('set:keepVersions').click();
   check('"Keep the last" cycles and is saved on the person', await until(async () => (await personRow('home')).keepVersions === 50, 6000));
@@ -990,7 +974,7 @@ try {
   check('*** next visit, WITH a Home: the LANDING dashboard ("Start here", tried), not the Home they picked; no examples ***',
     await (async () => { await open(`user=${encodeURIComponent(USER)}`); return until(() => pickName() === 'Start here' && kiosks() === 1
       && /Trying “Start here”: this is where you land/.test($('#stagenote').textContent) && !!$('#stage [data-nimrod-guide]'), 20000); })()
-    && ex().hidden, `${pickName()} / ${$('#stagenote')?.textContent}`);
+    && noCards(), `${pickName()} / ${$('#stagenote')?.textContent}`);
   check('...it says the Home is one press away, and the bar’s button says My Home', /My Home, on the bar/.test($('#stagenote').textContent)
     && hb('myhome')?.textContent === 'My Home' && !hb('myhome').disabled);
   hb('myhome').click();
@@ -1006,20 +990,12 @@ try {
   check('...pressed, it says My Home, saved on the person', await until(async () => (await personRow('home')).openOn === 'home', 6000));
   check('*** next visit with "Open on: My Home": straight to your Home (the real one, not a preview), no examples ***',
     await (async () => { await open(`user=${encodeURIComponent(USER)}`); return until(() => pickName() === 'Your Home' && kiosks() === 1 && /Your Home, live/.test($('#stagenote').textContent), 20000); })()
-    && ex().hidden, $('#stagenote')?.textContent);
+    && noCards(), $('#stagenote')?.textContent);
 
   // ============================================================================================
-  section('with a Home: the examples again, trying one, and back');
+  section('the way to the ready-made ones, by a switch');
   await ensureMenu('examples');
-  hrow('examples').click();
-  check('"Start from an example…" opens them over your Home, with Close FIRST (there is a Home to go back to)',
-    await until(() => !ex().hidden && $('#examples button')?.textContent.trim() === 'Close'));
-  card('basic').querySelector('[data-ex-try]').click();
-  check('trying one shows it on the stage (your Home is untouched)', await until(() => /Trying “Plain Nimrod”/.test($('#stagenote').textContent), 15000));
-  $('#examples [data-home="close-examples"]').click();
-  check('*** Close goes back to your own Home ***', await until(() => ex().hidden && /Your Home, live/.test($('#stagenote').textContent), 15000),
-    `${$('#stagenote').textContent} | examples hidden=${ex().hidden} dialog=${dlgOpen() ? $('#home-dlg').textContent.slice(0, 80) : 'shut'} status=${status()} pending=${J(win.__home?.pending?.())}`);
-  check('...which is still your Home (nothing was made by trying)', (await homeId()) === HID && (await profiles.list()).length === 2, J((await profiles.list()).map((s) => s.name)));
+  check('*** "Dashboards…" is a row in the ⚙ menu ***', /Dashboards/.test(hrow('examples')?.textContent || ''));
 
   // ============================================================================================
   section('*** Nimrod the cat walks the new flow, started from the ⚙ menu ***');
@@ -1051,13 +1027,13 @@ try {
     await open(`user=${encodeURIComponent(OLD)}`);
     // 2026-10-02: it lands on the landing dashboard like everybody; My Home is that old profile.
     check('an account with an old profile lands on the landing dashboard too, no examples (it has a Home)',
-      await until(() => pickName() === 'Start here', 20000) && ex().hidden, pickName());
+      await until(() => pickName() === 'Start here', 20000) && noCards(), pickName());
     await until(() => !!hb('myhome'), 15000);
     hb('myhome').click();
     check('*** ...and My Home IS that old profile, live ***',
       await until(() => pickName() === 'Your Home' && /Your Home, live/.test($('#stagenote')?.textContent || ''), 15000), $('#stagenote')?.textContent);
     check('...its two panels are on the stage', await until(() => doc.querySelectorAll('#stage [data-nbtn]').length >= 2, 8000));
-    check('...no examples pushed at somebody who has a Home', ex().hidden);
+    check('...no examples pushed at somebody who has a Home', noCards());
     check('...and nothing was changed or made', (await op.list()).length === 2 && (await op.get(profileId)).modules.length === 2);
   }
 
@@ -1068,7 +1044,7 @@ try {
     const np = createProfilesClient({ user: NU });
     await open(`user=${encodeURIComponent(NU)}`);
     check('*** a new person lands on the landing Home, TRIED on the stage (the first example) ***',
-      await until(() => card('start')?.getAttribute('aria-current') === 'true' && /Trying “Start here”/.test($('#stagenote')?.textContent || ''), 45000),
+      await until(() => /Trying “Start here”/.test($('#stagenote')?.textContent || ''), 45000),
       $('#stagenote')?.textContent);
     check('*** four up: the PROFILE (2026-10-02 evening), the settings panel, Nimrod and the devices ***',
       await until(() => !!$('#stage [data-nimrod-guide]') && !!$('#stage .dv-root') && !!$('#stage [data-settings-root]')
@@ -1185,12 +1161,17 @@ try {
   // ============================================================================================
   section('a link to one module, a link to an example, and signed out');
   await open(`user=${encodeURIComponent(USER)}&m=photos`);
-  check('?m=photos opens Photos, live view, no examples', await until(() => pickName() === 'Photos' && kiosks() === 1) && ex().hidden && !menuShown());
+  check('?m=photos opens Photos, live view, no examples', await until(() => pickName() === 'Photos' && kiosks() === 1) && noCards() && !menuShown());
   await sleep(2500);
   check('*** a module setting itself up is not "Unsaved changes" ***', !/unsaved/i.test(status()), status());
   await open(`user=${encodeURIComponent(USER)}-ex&example=study`);
-  check('*** ?example=study opens the examples with the Study on the stage ***',
-    await until(() => !ex().hidden && card('study')?.getAttribute('aria-current') === 'true' && /Study/.test($('#stagenote').textContent), 15000));
+  check('*** ?example=study puts the Study on the stage, and no cards ***',
+    await until(() => /Study/.test($('#stagenote')?.textContent || ''), 30000) && noCards());
+  // My Home, with none picked: the Dashboards page, which says what to press.
+  await until(() => hb('myhome') && !hb('myhome').disabled, 8000);
+  hb('myhome').click();
+  check('*** My Home, with none made, goes to the Dashboards page and says how to pick one ***',
+    await until(() => { try { return ifr.contentWindow.location.pathname === '/home.html' && /Make this my Home/.test(ifr.contentDocument.querySelector('[data-msg]')?.textContent || ''); } catch { return false; } }, 30000));
   const r = await fetch(`/?user=${encodeURIComponent(USER)}`, { headers: authHeaders(USER) });
   // 2026-10-07: Home's plain address is /home (the same page, served from modules.html).
   check('*** / sends a signed-in visitor to Home, at /home ***', new URL(r.url).pathname === '/home', r.url);

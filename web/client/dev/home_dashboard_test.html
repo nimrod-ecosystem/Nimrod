@@ -372,8 +372,7 @@ try {
     check('*** ...and every page setting, as a row that cycles (was a separate page dialog) ***',
       HOME_SETTINGS.every((r) => ids.includes(`set:${r.key}`)), ids.join());
     check('...showing its current value', m.find((i) => i.act === 'set:keepVersions').hint === '50 saved versions');
-    check('...then Show the welcome again, and Nimrod’s walk (Show me how) — reachable by a switch, being menu rows',
-      ids.includes('rewelcome') && ids.at(-1) === 'cat');
+    check('...then Nimrod’s walk (Show me how) — reachable by a switch, being a menu row', !ids.includes('rewelcome') && ids.at(-1) === 'cat');
     check('*** "Edit bar…" is a menu row: how a switch walking the menu gets to the edit bar (it then takes the scan) ***',
       ids.includes('editbar') && ids.indexOf('editbar') === ids.indexOf('switch') + 1
       && m.find((i) => i.act === 'editbar').disabled === true
@@ -385,7 +384,7 @@ try {
       && m.find((i) => i.act === 'editpanel').disabled === true
       && homeMenuModel({ target: { live: true, kind: 'home' }, canEditPanel: true }).find((i) => i.act === 'editpanel').disabled === false,
       ids.join());
-    check('*** "Start from an example…" is a menu row too (the examples are up front on the page; this is how a switch gets back to them) ***',
+    check('*** "Dashboards…" is a menu row: how a switch gets to the ready-made ones, which are on that page ***',
       ids.includes('examples') && ids.indexOf('examples') > ids.indexOf('history'));
     check('an example not made yet says Save makes it', homeStatusText({ target: { live: false, kind: 'example' } }) === 'Not made yet — Save makes it');
     check('every row has a stable id the cat and the suites can name', m.filter((i) => i.kind === 'item').every((i) => i.id === `home:${i.act}`));

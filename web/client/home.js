@@ -33,7 +33,8 @@ import { confirmInPlace, promptInPlace } from './ask_in_place.js';
 // "Try it as someone new" (2026-10-04): a test person, and the strip that says so (try_new.js argues it).
 import { readTrialRecord, startTrial, startOver, backToMe, removeTrial, syncTrial, mountTrialBar } from './try_new.js';
 import { localScopeRows, clearLocalScope } from './local_store.js';
-import { exampleCards } from './dashboards.js';
+import { exampleCards, createDashboardMaker } from './dashboards.js';
+import { HOME_STATE_KEY, readHomeSettings } from './home_dashboard.js';
 import { isOffered } from './modules_catalog.js';
 
 const esc = (s) => String(s == null ? '' : s)
@@ -732,18 +733,23 @@ export async function mountHomeTab(id, host, {
     await r.refresh();
     return r;
   }
-  return mountScreens(host, { profiles, manifests, onOpen, makeSettings, personId, makePersonState });
+  return mountScreens(host, { profiles, manifests, onOpen, makeSettings, makeState, personId, personName, makePersonState, homes: isSignedIn });
 }
 
 // THE READY-MADE DASHBOARDS, ON THE DASHBOARDS PAGE TOO (2026-12-15). Mike looked for "Your data" here ("I would expect it
 // to be on the dashboards page") and it was only among the Modules page's starting points. Each is a link to that page's
-// own "try it, then keep it" (`?example=<key>`), so there is one way a ready-made is made, not two. The landing one
-// ('start') is left out: it is what Home already is.
+// own "try it, then keep it", so there is one way a ready-made is made, not two. The landing one ('start') is left out: it
+// is what Home already is.
+// *** THEY STAY HERE NOW (Mike, 2026-12-27: "those take you back to the home page now"). *** A press OPENS the dashboard itself,
+// as a screen's own list has done since row 2.34: found if it is already made, else made once (dashboards.js `ensure`).
+//   FOR opening it: it is the real thing at its real size, the bar's own buttons lead back, and pressing twice makes no second one.
+//   AGAINST: looking makes a dashboard, where Home's preview made nothing. So the line says so before the press, and Delete on
+//   its card takes it off. A small preview in this page was the other way: a room squeezed into a box is not what it looks like.
 export function readyMadeHTML(cards = exampleCards()) {
   const list = cards.filter((c) => c.key !== 'start');
   if (!list.length) return '';
-  return `<div class="h-ready" data-ready data-walk-section><span>Or start from a ready-made one:</span> ${list.map((c) =>
-    `<a class="h-btn h-quiet" data-ready-key="${esc(c.key)}" href="/home?example=${encodeURIComponent(c.key)}" title="${esc(c.blurb || '')}">${esc(c.title)}</a>`).join(' ')}</div>`;
+  return `<div class="h-ready" data-ready data-walk-section><span>Or open a ready-made one. It is added to your list below, and Delete takes it off:</span> ${list.map((c) =>
+    `<button type="button" class="h-btn h-quiet" data-ready-key="${esc(c.key)}" title="${esc(c.blurb || '')}">${esc(c.title)}</button>`).join(' ')}</div>`;
 }
 
 // The SCREENS tab: create a screen, fill it with modules, open it.
@@ -751,7 +757,8 @@ export function readyMadeHTML(cards = exampleCards()) {
 // test — and, later, a moderator view showing two people side by side — can mount two of
 // these at once without them fighting over a shared "current".
 export async function mountScreens(root, {
-  profiles, manifests = [], onOpen = null, makeSettings = null, personId = '', makePersonState = null,
+  profiles, manifests = [], onOpen = null, makeSettings = null, makeState = null, personId = '', personName = '', makePersonState = null,
+  homes = false,      // signed in: Home (/home) can show a dashboard of theirs, so a card can say which
 } = {}) {
   const catalog = moduleCatalog(manifests);
   const offers = catalog.filter((m) => isOffered(m.type));     // to add; `catalog` also names what is already there (alpha.js)
@@ -769,6 +776,17 @@ export async function mountScreens(root, {
   const open = onOpen || ((id) => { location.href = kioskURL(id); });
   let list = [];
   let busy = false;
+  const maker = makeSettings && makeState ? createDashboardMaker({ profiles, makeSettings, makeInstanceState: (pid, id) => makeState(id, {}, pid),
+    personId: () => personId, personName: () => personName, dashboardsBy: () => scope.get() }) : null;
+  // WHICH ONE IS THEIR HOME: the row Home itself reads (home_dashboard.js `homeId`). One made for somebody else on the login is
+  // not offered: Home would not show it (modules.html `resolveHome`).
+  const canHome = homes && typeof makePersonState === 'function' && !!personId;
+  let homeId = null;
+  const homeRow = async (fn) => {
+    const h = makePersonState(personId, HOME_STATE_KEY);
+    try { await h.load(); return await fn(h); } finally { h.destroy?.(); }
+  };
+  const mayBeHome = (p) => canHome && !p.theirs && (!p.person_id || p.person_id === personId);
 
   root.innerHTML = `
     <div class="home">
@@ -796,7 +814,7 @@ export async function mountScreens(root, {
         aria-label="new dashboard name" required>
         <button type="submit" class="h-btn h-primary">Create</button>
       </form>
-      ${readyMadeHTML()}
+      ${maker ? readyMadeHTML() : ''}
 
       <div class="h-msg" data-msg></div>
       <div class="h-list" data-list><p class="h-loading">Loading…</p></div>
@@ -824,8 +842,10 @@ export async function mountScreens(root, {
           <h2 data-title>${esc(p.name)}</h2>
           ${p.person_id && p.person_id !== personId && nameOf(p.person_id) ? `<span class="h-hint" data-for="${esc(p.person_id)}">made for ${esc(nameOf(p.person_id))}</span>` : ''}
           ${p.before ? '<span class="h-hint" data-before>yours, from before they shared theirs</span>' : ''}
+          ${p.id === homeId ? '<span class="h-hint" data-is-home>your Home</span>' : ''}
           ${p.theirs ? '<span class="h-hint" data-theirs>on their own login, shared with you (beta)</span>' : ''}
           <div class="h-actions">
+            ${mayBeHome(p) && p.id !== homeId && mods.length ? `<button class="h-btn h-quiet" data-make-home="${esc(p.id)}">Make this my Home</button>` : ''}
             <button class="h-btn h-quiet" data-rename="${esc(p.id)}">Rename</button>
             ${p.theirs ? '' : `<button class="h-btn h-quiet h-danger" data-delete="${esc(p.id)}">Delete</button>`}
             <button class="h-btn h-primary" data-open="${esc(p.id)}" ${mods.length ? '' : 'disabled'}>Open</button>
@@ -940,7 +960,7 @@ export async function mountScreens(root, {
     if (tryHost) return tryHost;
     if (!tryHostP) {
       tryHostP = import('./module_try.js')
-        .then((m) => m.createTryHost())
+        .then((m) => m.createTryHost({ profileSeed: false }))   // no "My screen" left in the browser by looking (bring_setup.js)
         .then((h) => { tryHost = h; return h; });
     }
     return tryHostP;
@@ -1052,6 +1072,14 @@ export async function mountScreens(root, {
     for (const b of root.querySelectorAll('[data-open]')) {
       b.addEventListener('click', () => open(b.dataset.open));
     }
+    for (const b of root.querySelectorAll('[data-make-home]')) {
+      b.addEventListener('click', () => guard(async () => {
+        const id = b.dataset.makeHome;
+        await homeRow(async (h) => { h.set({ homeId: id }); await h.flush?.(); });
+        await refresh();
+        say(`“${(list.find((x) => x.id === id) || {}).name || 'That one'}” is your Home now. The My Home button on Home opens it.`);
+      }));
+    }
     for (const b of root.querySelectorAll('[data-add]')) {
       b.addEventListener('click', () => guard(async () => {
         const pid = b.dataset.add;
@@ -1138,6 +1166,7 @@ export async function mountScreens(root, {
     // The list endpoint returns profiles without their modules; fetch each so the cards
     // can show what's actually in them.
     // `before`: one kept here from before they shared their own (seats.py), so the two are told apart.
+    if (canHome) { try { homeId = await homeRow((h) => readHomeSettings(h.get?.() || {}).homeId); } catch { homeId = null; } }
     list = await Promise.all(raw.map((p) => profiles.get(p.id).then((d) => ({ ...d, before: !!p.before })).catch(() => ({ ...p, modules: [] }))));
     render();
   }
@@ -1155,6 +1184,19 @@ export async function mountScreens(root, {
     });
   });
 
+  for (const b of root.querySelectorAll('[data-ready-key]')) {
+    b.addEventListener('click', () => guard(async () => {
+      say(`Opening “${b.textContent}”…`);
+      const r = await maker.ensure(b.dataset.readyKey);
+      say('');
+      open(r.id);
+    }));
+  }
+
   await refresh();
+  // Sent here by "My Home" on Home, by somebody who has not picked one (modules.html `toDashboards`).
+  if (canHome && !homeId && new URLSearchParams(location.search).get('why') === 'nohome') {
+    say('You have not picked a Home of your own yet. Press “Make this my Home” on one of your dashboards, or open a ready-made one first.');
+  }
   return { refresh, profiles: () => list, catalog: () => catalog };
 }
