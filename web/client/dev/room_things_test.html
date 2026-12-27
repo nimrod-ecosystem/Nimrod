@@ -114,6 +114,19 @@ try {
     check('put in, taken out, and back to what the piece came with', a.items[0].holds === 'weather' && !('holds' in b.items[0]) && c.items[1].holds === '' && !('holds' in d.items[1]));
   }
 
+  section('Smudge\'s fridge, jar and music boxes');
+  {
+    const ids = (s) => [...s.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    for (const part of ['fridge', 'goodJar', 'musicBox', 'musicBoxTin', 'musicBoxHouse']) {
+      const f = FURNITURE[part], one = f.svg(f.color), two = f.svg('#123456');
+      const doc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${one}</svg>`, 'image/svg+xml');
+      const [, , w, h] = /viewBox="([^"]+)"/.exec(one)[1].split(' ').map(Number);
+      check(`${part}: a whole drawing, not stretched`, !doc.querySelector('parsererror') && Math.abs(w / h - f.box[0] / f.box[1]) < 0.01, `${w / h} ${f.box[0] / f.box[1]}`);
+      check(`${part}: takes a color, and two of them share no id`, two.includes('#123456') && !ids(one).some((i) => ids(two).includes(i)) && [...one.matchAll(/url\(#([^)]+)\)/g)].every((m) => ids(one).includes(m[1])), J(ids(one)));
+    }
+    check('each music box is its own drawing', new Set(['musicBox', 'musicBoxTin', 'musicBoxHouse'].map((p) => FURNITURE[p].color)).size === 3);
+  }
+
   section('the window');
   {
     const w = (opts, it = {}) => applyRoomOptions({ items: [{ id: 'w', kind: 'furniture', part: 'window', x: 50, y: 30, ...it }] }, opts).items[0];
