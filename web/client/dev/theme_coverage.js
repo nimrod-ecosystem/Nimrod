@@ -25,8 +25,9 @@ import { CAT_PICK } from '../cat_kit.js';
 import { THEME_SET_IDS } from '../aac_themed.js';
 import { THEME_SETS } from '../aac_sets.js';
 import { DND_THEMES, dndArtTheme } from '../dnd_art.js';
-import { BRICK_MATERIALS } from '../sheet_colours.js';
+import { materialsFor } from '../sheet_colours.js';
 import { STAGE_SKINS } from '../rhythm_stage.js';
+import { THEME_ROADSIDE } from '../roadside.js';
 import { HOLIDAY_IDS, HOLIDAYS } from '../seasons.js';
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -77,7 +78,7 @@ export const CHECKS = {
     return worstContrast(v['--good'], v) >= 3 && worstContrast(v['--bad'], v) >= 3 ? true : '--good / --bad under 3:1';
   },
   // Brick materials (wall, wood, soft, accent): sheet_colours.js.
-  materials: (id) => (own(BRICK_MATERIALS, id) ? true : 'no brick materials'),
+  materials: (id) => (materialsFor(id, THEMES[id].vars) ? true : 'no brick materials'),
   // Design's character kit (2026-10-12): the theme has outfits of its own in the wardrobe AND its court wears them
   // (COURT_PICK). A theme without is dressed in the Royal robe in its deck's colours: Design's fallback, named below.
   outfits: (id) => {
@@ -108,6 +109,8 @@ export const LATER = [
     check: (id) => (own(STAGE_SKINS, id) ? true : { borrows: 'the plain stage' }) },
   { id: 'catOutfit', label: 'Outfit for Nimrod the cat', where: 'cat_kit.js CAT_OUTFITS',     // Mike, 2026-11-03: "outfits for each theme"
     check: (id) => (CAT_PICK[design(id)] ? true : 'wears nothing of this theme') },
+  { id: 'roadside', label: 'Road, trees, lamps, fence and signs', where: 'roadside.js THEME_ROADSIDE',
+    check: (id) => (own(THEME_ROADSIDE, id) ? true : 'no roadside set of its own') },
   { id: 'town', label: 'Town and homes', where: 'town.js TOWN_DRESS',
     check: (id) => (own(TOWN_DRESS, design(id)) ? true : { borrows: "Nimrod's town" }) },
   { id: 'kit', label: 'World furniture', where: 'theme_kits.js KIT',
