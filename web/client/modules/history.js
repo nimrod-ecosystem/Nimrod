@@ -21,12 +21,8 @@
 
 import { registerModule } from '../module.js';
 import { esc } from '../esc.js';
-<<<<<<< HEAD
 import { historyHub, shownLog, AREAS, TRADITIONS, areasOf, traditionOf, alsoThen, cleanChoice, shuffleOn, tellShuffle, SAME } from '../history_hub.js';
 import { SHELL_SHUFFLE_CHANGED } from '../shell_verbs.js';
-=======
-import { historyHub, shownLog, AREAS, TRADITIONS, areasOf, traditionOf, alsoThen, cleanChoice } from '../history_hub.js';
->>>>>>> origin/main
 import { sharedResearch } from '../research_load.js';
 import { itemLine, whenKnownWords, placeWords } from '../research_index.js';
 import { createWordLevel } from '../word_filter.js';
