@@ -187,6 +187,32 @@ function fakeState() {
       check('from nobody in particular: OK only (nowhere to send an answer)', J([...host.querySelectorAll('.notify-live button')].map((x) => x.textContent)) === J(['OK']));
       HA.destroy();
     }
+    // ---- from somebody with their own login (row 2.831) ----------------------------------------------------------------
+    {
+      const other = (id, more = {}, m = 0) => ({ id, kind: 'come-here', data: { from: 'c', fromName: 'Alex', login: 'other', ...more }, created_at: iso(T - m * MIN) });
+      const bx = fakeEvents(), sn = fakeState();
+      sn.put({ show: 'popup' });
+      const aloud = [], soft = [];
+      let ph = 'off';
+      const HO = createNotifyHost({ host, selfId: () => 'b', makePersonEvents: () => bx, makePersonState: () => sn, popup: true, space: () => true,
+        say: (t) => aloud.push(t), quiet: (t) => soft.push(t), dndPhase: () => ph, now: () => T, setInterval: () => 1, clearInterval: () => {} });
+      await HO.ready;
+      const live = (id) => host.querySelector(`[data-notify-id="${id}"]`);
+      bx.push(other(30));
+      check('*** in the corner, not the pop-up, though the pop-up is their choice ***', !!live(30)?.closest('.live-notices') && !HO.popup()?.shown, live(30)?.outerHTML);
+      check('*** told the quiet way, never said out loud ***', aloud.length === 0 && soft.length === 1, J([aloud, soft]));
+      sn.put({ show: 'space' });
+      bx.push(other(31));
+      check('...nor does it take the panel picked for notifications', !!live(31)?.closest('.live-notices'));
+      check('it has the same answers', live(31).querySelectorAll('[data-notify-answer]').length === 3);
+      ph = 'on';
+      bx.push(other(32)); bx.push(other(33, { always: true }));
+      check('*** Do not disturb: an ordinary one waits; one from a parent or guardian shows, without a sound ***', !live(32) && !!live(33) && soft.length === 2, J(soft));
+      check('*** a very short wait does not hide that one either ***', waiting([other(34, { always: true }, 20)], { keepMin: 1 }, T).length === 1
+        && waiting([other(35, {}, 20)], { keepMin: 1 }, T).length === 0 && waiting([other(36, { always: true }, 40)], { keepMin: 1 }, T).length === 0);
+      check('"always" means nothing without the server’s word that it came from another login', !waiting([other(37, { login: '', always: true })], {}, T)[0].always);
+      HO.destroy();
+    }
     // ---- while Do not disturb was on (step 4) -------------------------------------------------------------------------
     {
       const at = (t) => `t${Math.round((t - T) / MIN)}`;
@@ -483,7 +509,25 @@ function fakeState() {
       const W = mountComeHere(panelEl, { people: async () => [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Robin' }, { id: 'c', name: 'Lee' }, { id: 'x', name: 'Pat', home: false }],
         self: () => ({ id: 'a', name: 'Sam' }), send: async () => {}, screens: async () => new Map([['b', 2]]), groups: () => null });
       await W.ready;
-      check('*** who is not offered, and why, in plain words ***', /Not offered: Pat\. Their profile is on their own login/.test(panelEl.querySelector('[data-ch-why="away"]')?.textContent || ''));
+      check('*** who is not offered, and why, in plain words ***', /Not offered: Pat\. They have their own login, and have not said this one may ask/.test(panelEl.querySelector('[data-ch-why="away"]')?.textContent || ''));
+      {
+        const elO = document.createElement('div'); document.body.append(elO);
+        const sentO = [];
+        const listO = async () => [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Robin' }, { id: 'c', name: 'Lee' }, { id: 'x', name: 'Pat', home: false, can_ask: true }];
+        const opts = { people: listO, self: () => ({ id: 'a', name: 'Sam' }), send: async (to) => { sentO.push(to); }, screens: async () => new Map([['b', 1]]), groups: () => null };
+        const O = mountComeHere(elO, opts);
+        await O.ready;
+        check('*** somebody with their own login who said yes has a button ***', !!elO.querySelector('[data-ch-to="x"]') && !elO.querySelector('[data-ch-why="away"]'));
+        elO.querySelector('[data-ch-to="x"]').click();
+        await until(() => /Sent to Pat/.test(elO.textContent));
+        check('...pressed: sent, with nothing said about screens this login cannot see', elO.querySelector('[data-ch-said]').textContent === 'Sent to Pat.' && J(sentO) === J(['x']));
+        check('*** Everybody is still this login’s own people ***', elO.querySelector(`[data-ch-group="${EVERYBODY_ID}"]`)?.title === 'Robin and Lee');
+        O.destroy();
+        const E = mountComeHere(elO, { ...opts, kind: () => 'emergency' });
+        await E.ready;
+        check('*** any other kind stays on this login ***', !elO.querySelector('[data-ch-to="x"]') && /Not offered: Pat/.test(elO.textContent));
+        E.destroy(); elO.remove();
+      }
       panelEl.querySelector('[data-ch-to="c"]').click();
       await until(() => /Sent to Lee/.test(panelEl.textContent));
       check('*** sent to somebody with no screen: said, with what to do ***', /Sent to Lee\. Lee has no screen yet, so it shows nowhere for Lee: make them a dashboard on My dashboards/.test(panelEl.querySelector('[data-ch-said]').textContent),

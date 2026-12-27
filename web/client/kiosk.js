@@ -10184,6 +10184,9 @@ export async function mountKiosk(root, {
                 say: (text) => output?.say?.(text, { source: 'notify' }),
                 // (step 5) an urgent kind (emergency): the person's own "Urgent" route, not the ordinary one
                 alert: (text) => output?.alert?.(text, { source: 'notify' }),
+                // (row 2.831) one from another login: the person's own "Worth knowing" choice (a sound, unless they changed
+                // it). Not its "On screen" part: the notice is already there.
+                quiet: (text) => output?.notify?.(text, { source: 'notify', exclude: ['screen'] }),
                 // (note KE 3 b) an emergency's repeat: the soft chime, at the screen's master volume (the room panel's way).
                 // Hush silences it like every other sound here; the notice itself stays, and their phone still gets it.
                 chime: () => { if (audio?.isHushed?.()) return; const l = Number(audio?.master?.()); playSound('chime-soft', { level: Number.isFinite(l) ? l : 1 }); },

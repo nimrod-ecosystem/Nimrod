@@ -1088,7 +1088,7 @@ export const CATALOG = [
     group: 'practice',
     use: 'touch',
     lead: 'Press a name, and their screen asks them to come to you.',
-    needs: 'Somebody else on your account, with a screen of their own.',
+    needs: 'Somebody else on your account, with a screen of their own. Or somebody with their own login, once they turn it on.',
     why: 'Instead of shouting up the stairs. Their screen shows and says “come here when you have a minute”, and their '
       + 'answer (“On my way”) comes back to yours. It waits while their Do not disturb is on. It is a message around the '
       + 'house, not a way to call for help.',

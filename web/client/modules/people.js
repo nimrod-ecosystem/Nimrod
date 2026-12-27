@@ -104,6 +104,7 @@ import {
 // Connect with someone / Invite them to use this / I call them / Stop sharing (claim.js; the rules are claims.py).
 import { createClaimsClient, mountInviteSheet, mountCallName, mountHolders, removeWhy, twoPress, kindSub, CLAIM_WORDS, STOP_CONFIRM_MS } from '../claim.js';
 import { mountAiShare, AI_SHARE_WORDS } from '../ai_share.js';
+import { mountComeCard, COME_CARD_WORDS } from '../come_ask_card.js';     // "come here", with somebody on their own login (row 2.831)
 import { mountSetUp, SET_UP_WORDS } from '../set_up.js';     // one person, seen from two logins (row 2.747)
 import { mountScoreShare, SCORE_SHARE_WORDS } from '../score_share.js';
 import { mountChat, tellChatShown } from '../chat.js';
@@ -365,7 +366,7 @@ registerModule(
         const r = p.via === 'account' ? rows.get(p.id) : null;
         if (!r) return { ...p, reach: p.id };
         return { ...p, reach: r.reach || p.id, kind: r.kind || 'mine', home: r.home !== false, from: r.from || '',
-          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, gamesFromThem: r.games_from_them !== false, aiShared: !!r.ai_shared, setUpMine: !!r.set_up_mine, setUpTheirs: !!r.set_up_theirs, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
+          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, gamesFromThem: r.games_from_them !== false, aiShared: !!r.ai_shared, comeMine: r.come_mine || {}, comeTheirs: r.come_theirs || {}, setUpMine: !!r.set_up_mine, setUpTheirs: !!r.set_up_theirs, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
           viewerCallName: r.viewer_call_name || '',
           visit: typeof r.page === 'string' ? r.page : null,
           holders: Number.isFinite(r.holders) ? r.holders : null, remove: typeof r.remove === 'string' ? r.remove : null };
@@ -688,6 +689,7 @@ registerModule(
           const again = stopLabel(`${key}|stop-share`);
           btns.push(button({ act: 'claim-msg', label: p.messagesFromThem ? CLAIM_WORDS.msgOn : CLAIM_WORDS.msgOff, short: CLAIM_WORDS.msgShort, enabled: true }, key),
             button({ act: 'claim-games', label: p.gamesFromThem ? CLAIM_WORDS.gamesOn : CLAIM_WORDS.gamesOff, short: CLAIM_WORDS.msgShort, enabled: true }, key),
+            button({ act: 'come-ask', label: COME_CARD_WORDS.button(p.comeMine), short: COME_CARD_WORDS.short, enabled: true }, key),
             button({ act: 'ai-share', label: AI_SHARE_WORDS.button(p.aiShared), short: AI_SHARE_WORDS.short, enabled: true }, key),
             button({ act: 'set-up', label: SET_UP_WORDS.button(p.setUpMine), short: SET_UP_WORDS.short, enabled: true }, key),
             button({ act: 'score-share', label: SCORE_SHARE_WORDS.button(p.scoresShared), short: SCORE_SHARE_WORDS.short, enabled: true }, key),
@@ -1448,6 +1450,7 @@ registerModule(
         case 'claim-games': { const p = people().find((x) => x.id === pid); if (p?.linked) setClaimGames(pid, !p.gamesFromThem); return; }
         case 'ai-share': openAiShare(pid); return;
         case 'set-up': openSetUp(pid); return;
+        case 'come-ask': openComeAsk(pid); return;
         case 'score-share': openScoreShare(pid); return;
         case 'holders': openHolders(key === 'self' ? selfId() : pid); return;
         case 'remove-card': removeCard(pid, `${key}|remove-card`); return;
@@ -1769,6 +1772,19 @@ registerModule(
         sheet.personId = p.id;
         Promise.resolve(sheet.child.ready).then(() => paintCursor());
       } catch (err) { console.error('people: ai share', err); host.textContent = CLAIM_WORDS.failed; }
+    }
+    // "Come here" (beta, come_ask_card.js): may they ask me, may I ask them, and a parent or guardian looking after it.
+    function openComeAsk(pid) {
+      const p = people().find((x) => x.id === pid);
+      if (!p || !p.linked) return;
+      const host = openSheet('comeask', COME_CARD_WORDS.title(p.name));
+      host.style.padding = '12px';
+      try {
+        sheet.child = mountComeCard(host, { person: p, client: claimsClient(),
+          reload: async () => { await afterClaimChange(); return people().find((x) => x.id === pid) || null; } });
+        sheet.personId = p.id;
+        paintCursor();
+      } catch (err) { console.error('people: come here', err); host.textContent = CLAIM_WORDS.failed; }
     }
     // "Set things up for me" (beta, set_up.js): my levels and look, seen and changed from their login too.
     function openSetUp(pid) {

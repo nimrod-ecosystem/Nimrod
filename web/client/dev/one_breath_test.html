@@ -136,11 +136,19 @@ function rig() {
     await ask('the nurse');
     check('*** a name nobody here has: nobody is asked, and it says so ***', sent.length === 1 && /nobody was asked/.test(said[1]), said[1]);
     await ask('pat');
-    check('...nor somebody whose profile is on another login', sent.length === 1 && /nobody was asked/.test(said[2]), said[2]);
+    check('*** nor somebody with their own login who has not said yes, and it says that is why ***', sent.length === 1
+      && said[2] === 'Pat has their own login, and has not said you may ask them to come, so nobody was asked.', said[2]);
     broken = 'b';
     await ask('everybody');
     check('*** everybody: each of the others, with who was not reached and who has no screen ***', J(sent.slice(1)) === J([['c', 'come-here', 'Sam']])
       && /^Asked Lee to come/.test(said[3]) && /Lee has no screen yet/.test(said[3]) && /did not reach Robin Smith/.test(said[3]), said[3]);
+    folk[3].come_theirs = { on: true };
+    await ask('pat');
+    check('*** once they said yes: asked by name, and nothing said about a screen this login cannot see ***', sent.at(-1)[0] === 'x'
+      && said[4] === 'Asked Pat to come here when they have a minute.', said[4]);
+    broken = '';
+    await ask('everybody');
+    check('...but "everybody" is this login’s own people', J(sent.slice(-2).map((x) => x[0])) === J(['b', 'c']), J(sent));
   }
 
   section('Ask someone to come: one breath (the real panel, wired the way its module wires it)');

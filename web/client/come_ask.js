@@ -13,7 +13,7 @@
 // ONLY THE ORDINARY KIND: "come here when you have a minute". Never the emergency one, which is chosen on the panel, beside
 // the words saying it does not summon help. A NAME IT DOES NOT KNOW IS SAID BACK AS NOBODY ASKED ("ask the nurse to come"):
 // silence, or "OK", could be taken for help on its way.
-import { notifyLetter, reachable } from './notify.js';
+import { notifyLetter, reachable, comeReachable, canAsk } from './notify.js';
 import { personByName } from './intercom_ask.js';
 
 export const COME_ASK_TOPIC = 'come/ask';   // speech heard "ask <name> to come": { name, text }
@@ -42,14 +42,20 @@ export function createComeAsk({ people, self = () => ({ id: '', name: '' }), sen
   return async function ask(name) {
     const done = (reached, said) => { say(said); return { reached: reached.map((p) => p.id), said }; };
     const me = self() || {};
-    let others;
-    try { others = reachable((await people()) || []).filter((p) => p.id !== me.id); } catch (err) {
+    let others, everyone;
+    try {
+      everyone = ((await people()) || []).filter((p) => p?.id && p.id !== me.id);
+      others = comeReachable(everyone);
+    } catch (err) {
       console.error('come ask: the people', err);
       return done([], 'I could not read who is on this account just now, so nobody was asked.');
     }
     const all = EVERYBODY.includes(clean(name));
     const one = all ? null : personByName(name, others);
-    const targets = all ? others : one ? [one] : [];
+    // "Everybody" is this login's own people: somebody in another house said they may be asked, not that they are "everybody".
+    const targets = all ? reachable(others) : one ? [one] : [];
+    const shut = !all && !one ? personByName(name, everyone) : null;
+    if (shut) return done([], `${shut.name} has their own login, and has not said you may ask them to come, so nobody was asked.`);
     if (!targets.length) return done([], all ? 'There is nobody else on this account to ask.' : `I do not know who ${name || 'that'} is, so nobody was asked.`);
     const reached = [], lost = [];
     await Promise.all(targets.map(async (p) => {
@@ -61,7 +67,7 @@ export function createComeAsk({ people, self = () => ({ id: '', name: '' }), sen
     const list = (ps) => { const n = targets.filter((p) => ps.includes(p)).map((p) => p.name || 'somebody'); return n.length < 3 ? n.join(' and ') : `${n.slice(0, -1).join(', ')}, and ${n[n.length - 1]}`; };
     let count = null;
     try { count = reached.length ? await screens() : null; } catch { count = null; }
-    const dark = count ? reached.filter((p) => !count.get(p.id)) : [];
+    const dark = count ? reached.filter((p) => !canAsk(p) && !count.get(p.id)) : [];
     return done(reached, [
       reached.length ? `Asked ${list(reached)} to come here when they have a minute.` : '',
       dark.length ? `${list(dark)} ${dark.length > 1 ? 'have' : 'has'} no screen yet, so it may not be seen.` : '',

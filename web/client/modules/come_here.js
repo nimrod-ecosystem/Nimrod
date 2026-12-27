@@ -16,8 +16,8 @@
 // that person's own button twice).
 // SOME REACHED, SOME NOT: said by name ("Sent to Robin. Sam was not reached: press Upstairs again to try Sam."), and the
 // next press of that group tries only the ones missed, so nobody gets the same question twice.
-// WHO IS ON THE LIST: only people this account looks after (notify.js `reachable`): a card for somebody whose profile
-// lives on another login is read by their own login's screens, not this card's, so a letter there would reach nobody.
+// WHO IS ON THE LIST: the people this account looks after (notify.js `reachable`), and, for the usual kind only, anybody with
+// their own login who said this one may ask them (`comeReachable`; web/server/come_asks.py passes it to their own mailbox).
 // FROM WHOM: the screen's person, by name, so the notice reads "Sam: come here when you have a minute". A screen with no
 // person yet sends as "Somebody" rather than refusing: the message still gets the person where they are needed.
 // SIGNED IN, ON A PAGE THAT ONLY TRIES IT (2026-12-26). Mike, signed in, opened this on the Modules page and read "This
@@ -44,7 +44,7 @@
 
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
-import { NOTIFY_STREAM, NOTIFY_KINDS, notifyLetter, kindOf, reachable, groupsOf, EMERGENCY_BOUNDARY } from '../notify.js';
+import { NOTIFY_STREAM, NOTIFY_KINDS, notifyLetter, kindOf, reachable, comeReachable, canAsk, groupsOf, EMERGENCY_BOUNDARY } from '../notify.js';
 import { panelAccount, signInHref } from '../panel_account.js';
 import { SPEECH_ASK_TARGET_TOPIC, SPEECH_ASK_TOPIC, askName, normalize } from '../input_speech.js';
 
@@ -155,7 +155,8 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
     sets = gs.map((g) => ({ ...g, members: g.members.filter((m) => m.id !== me.id) })).filter((g) => g.members.length);
     let every = true;
     try { every = everybody() !== false; } catch { every = true; }
-    if (every && others.length >= 2) sets.push({ id: EVERYBODY_ID, name: 'Everybody', members: others.map((p) => ({ id: p.id, name: p.name })) });
+    const here = reachable(others);          // this login's own people: not somebody in another house who said yes to being asked
+    if (every && here.length >= 2) sets.push({ id: EVERYBODY_ID, name: 'Everybody', members: here.map((p) => ({ id: p.id, name: p.name })) });
     glist.innerHTML = sets.map((g) => `<button type="button" class="ch-btn ch-group" data-ch-group="${esc(g.id)}"`
       + ` title="${esc(names(g.members))}">${esc(g.name)}</button>`).join('');
     tellNames();
@@ -182,7 +183,7 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
   }
 
   let counts = null;   // Map(person id -> screens) when known
-  const noScreen = (ps) => (counts ? ps.filter((p) => (counts.get(p.id) || 0) === 0) : []);
+  const noScreen = (ps) => (counts ? ps.filter((p) => !canAsk(p) && (counts.get(p.id) || 0) === 0) : []);
   /** " Lee has no screen yet, so it shows nowhere for them." for the reached ones with none; '' otherwise. */
   const noScreenWords = (ps) => {
     const none = noScreen(ps);
@@ -210,11 +211,12 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
     if (torn) return;
     const me = self() || {};
     all = reachable(got);
-    others = all.filter((p) => p.id !== me.id);
+    const usual = KIND() === COME_HERE_DEFAULT_KIND;
+    others = (usual ? comeReachable(got) : all).filter((p) => p.id !== me.id);
     drawLead(others.length > 0);
     // Who is not offered, and why, in plain words (a card whose profile is on another login is read there, not here).
-    const away = (got || []).filter((p) => p && p.id && p.home === false && p.id !== me.id);
-    const awayNote = away.length ? `<p class="ch-lead" data-ch-why="away">Not offered: ${esc(names(away))}. ${away.length > 1 ? 'Their profiles are' : 'Their profile is'} on their own login, and a message from here does not reach it.</p>` : '';
+    const away = (got || []).filter((p) => p && p.id && p.home === false && p.id !== me.id && !(usual && canAsk(p)));
+    const awayNote = away.length ? `<p class="ch-lead" data-ch-why="away">Not offered: ${esc(names(away))}. ${away.length > 1 ? 'They have their own logins' : 'They have their own login'}, and ${usual ? 'have not said this one may ask. They turn on “Come here” there, on your card.' : 'this message does not reach it.'}</p>` : '';
     list.innerHTML = others.length
       ? others.map((p) => `<button type="button" class="ch-btn" data-ch-to="${esc(p.id)}">${esc(p.name || 'Somebody')}</button>`).join('') + awayNote
       : `<p data-ch-why="nobody">Nobody to ask yet${me.name ? `: ${esc(me.name)} is the only person on this account this screen can reach` : ''}. Add a person on ${link(DASHBOARDS_HREF, 'My dashboards')}, and a button for them shows here.</p>${awayNote}`;
@@ -320,7 +322,7 @@ registerModule(
           people: async () => {
             try { await ctx.personKnown?.whenSettled?.(); } catch { /* drawn without */ }
             try { await groupsRow?.load?.(); } catch { /* drawn without groups; they come with the next push */ }
-            return ((await account.people()) || []).map((p) => ({ id: p.id, name: p.name, home: p.home }));
+            return ((await account.people()) || []).map((p) => ({ id: p.id, name: p.name, home: p.home, can_ask: canAsk(p) }));
           },
           self: () => ({ id: personId(), name: personName() }),
           trying: () => account.trying,
