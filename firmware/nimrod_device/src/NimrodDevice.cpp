@@ -538,6 +538,7 @@ void forgetPairing() {
 }
 
 const String &personName() { return pname; }
+const String &personId() { return person; }
 
 // (2026-12-09) Any other question for the site, with the device's key: the Core Ink asks what it should show.
 int call(const char *method, const String &path, const String &json, String &answer, uint32_t waitMs) {

@@ -38,7 +38,7 @@
 //      drawn with firmware/nimrod_sign (the Puzzle board's own sign, moved there so the two cannot drift apart).
 //
 // NOT YET: the site's own faces on this screen (dial_screens.js draws them; sending them here is the next step); the
-// site's statuses on the sign (Do not disturb, a call: the site keeps them on the screen, not where a device can ask);
+// a call and an emergency on the sign (the site keeps them on the screen; Do not disturb is there since 2026-12-27);
 // the Puzzle board's games as modes of this firmware.
 //
 // THE NUMBERS HERE (Rule 1, argued; each belongs in a setting once the Dial reads its settings from the site):
@@ -190,6 +190,7 @@ void loop() {
   // only the phone setup network could set it up).
   if (nimrod::serveUsb(chooseByKnob, nullptr)) { ready(); return; }
   if (!nimrod::online()) { nimrod::rejoin(); ready(); }
+  signview::askSite();   // the person's status for the sign (Do not disturb), every few seconds
   units::poll();
   if (units::now.joy != lastJoy || units::now.kb != lastKb || units::now.bb != lastBb) ready();   // plugged in or out
   keyboard();

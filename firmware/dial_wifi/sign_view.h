@@ -20,6 +20,12 @@
 // turn to change it and press to keep it. "Done", or SETTINGS_IDLE_MS untouched, goes back.
 //   Sign         on or off. On by default: with nothing on Port B the data wire goes nowhere, and somebody who plugs a
 //                sign in should not have to find a menu first.
+//   Site status  shown or not (default shown). Mike, 2026-12-26: "if there's a notification, like you can go to Do Not
+//                Disturb or whatever and scroll that instead." The Dial asks the site (GET /api/device/sign/<person>,
+//                web/server/sign_status.py) every SIGN_POLL_MS; while the person's Do not disturb is on, the sign
+//                scrolls DO NOT DISTURB in one steady colour instead of the message, which comes back when it ends.
+//                Only the kind of thing, never a name: anybody in the room can read a sign. A call and an emergency are
+//                not on the site yet, so not here yet. The sign is an extra place a status shows, never the only one.
 //   Cable side   the plain choice for a row of units on their sides: the cable going in at the left (the default,
 //                Mike's row) or at the right. It sets Turn and Order together (nsign::setCableSide).
 //   Turn, Order, Zigzag   the layout for any other build, by eye: the sign shows 1 2 3 4 while any of these four is
@@ -43,6 +49,10 @@
 //   SCROLL_SPEED 10 LEDs a second, CLOCK_SHOW_MS 5000: the Puzzle board's own, already watched on the units.
 //   FRAME_MS 25         40 frames a second: smooth at that speed, and most of core 1 left to the loop.
 //   SIGN_PRIORITY 2     one above the loop's (1), so a frame is drawn on time; it sleeps between frames.
+//   SIGN_POLL_MS 5000   how often the site is asked: a status shows within about five seconds of being turned on, and
+//                       twelve small requests a minute is well inside what one device may send.
+//   SIGN_STALE_MS 30000 with no answer for this long (the Wi-Fi gone, the site down), a status is dropped rather than
+//                       left showing: an old DO NOT DISTURB is worse than none.
 #pragma once
 #include <FastLED.h>
 #include <NimrodSign.h>
@@ -57,6 +67,9 @@ const float SCROLL_SPEED = 10;
 const uint32_t CLOCK_SHOW_MS = 5000;
 const uint32_t FRAME_MS = 25;
 const UBaseType_t SIGN_PRIORITY = 2;
+const uint32_t SIGN_POLL_MS = 5000;
+const uint32_t SIGN_STALE_MS = 30000;
+const char *const DND_WORDS = "DO NOT DISTURB";
 const int MESSAGE_MAX = 60;
 
 struct Zone { const char *name, *posix; };
@@ -72,8 +85,9 @@ const char *const CLOCK_NAMES[] = {"Off", "12-hour", "24-hour"};
 
 Preferences prefs;
 // What the sign shows. Set by the loop, read by the drawing task: single bytes, so no lock is needed for them.
-volatile uint8_t on = 1, brightIdx = 1, clockStyle = 0, zoneIdx = 0, wireSet = 0;
+volatile uint8_t on = 1, notices = 1, brightIdx = 1, clockStyle = 0, zoneIdx = 0, wireSet = 0;
 volatile bool test = false;          // the layout test (1 2 3 4) instead of the message
+volatile uint8_t status = 0;         // the site's word for the person: 0 none, 1 Do not disturb
 volatile bool typingNow = false;     // the message being typed: its last few letters, still
 SemaphoreHandle_t textLock;
 String message = nsign::DEFAULT_MESSAGE, typed;
@@ -84,7 +98,7 @@ bool timeStarted = false;
 void keep(const char *key, uint8_t v, uint8_t dflt) { if (prefs.getUChar(key, dflt) != v) prefs.putUChar(key, v); }
 void saveAll() {
   nsign::saveLayout(prefs);
-  keep("signon", on, 1); keep("bright", brightIdx, 1); keep("signclock", clockStyle, 0); keep("tz", zoneIdx, 0);
+  keep("signon", on, 1); keep("signnote", notices, 1); keep("bright", brightIdx, 1); keep("signclock", clockStyle, 0); keep("tz", zoneIdx, 0);
 }
 
 bool clockReady(struct tm &t) { return clockStyle != 0 && getLocalTime(&t, 0) && t.tm_year + 1900 >= 2025; }
@@ -100,7 +114,7 @@ String clockText(const struct tm &t) {
 void drawTask(void *) {
   bool showingClock = false, wasOff = false;
   uint32_t clockUntil = 0, last = millis();
-  uint8_t hue = 0, brightShown = 255;
+  uint8_t hue = 0, brightShown = 255, statusShown = 0;
   String msg, tail;
   for (;;) {
     uint32_t now = millis();
@@ -128,11 +142,18 @@ void drawTask(void *) {
       nsign::drawText(0, 0, false, CRGB(255, 200, 80));
       if ((now / 400) % 2) for (int y = 0; y < nsign::SH; y++) nsign::spx(min(nsign::textW + 1, nsign::SW - 1), y, CRGB(80, 80, 80));
       nsign::scrollPos = nsign::SW;
+    } else if (status && notices) {
+      // A status from the site, in place of the message: one steady colour (no rainbow, no blinking), from the right.
+      if (statusShown != status) { statusShown = status; nsign::scrollPos = nsign::SW; showingClock = false; }
+      nsign::setText(DND_WORDS);
+      nsign::scrollStep(dt, SCROLL_SPEED);
+      nsign::drawText(lroundf(nsign::scrollPos), 0, false, CRGB(255, 140, 0));
     } else if (showingClock && clockReady(t)) {
       nsign::setText(clockText(t));
       nsign::drawText((nsign::SW - nsign::textW) / 2, 0, false, CRGB::White);
       if (now >= clockUntil) { showingClock = false; nsign::scrollPos = nsign::SW; }
     } else {
+      if (statusShown) { statusShown = 0; nsign::scrollPos = nsign::SW; }   // the message comes back from the right
       showingClock = false;
       nsign::setText(msg);
       bool done = nsign::scrollStep(dt, SCROLL_SPEED);
@@ -151,10 +172,26 @@ void startClock() {
   timeStarted = true;
 }
 
+// The site's word for the person, asked from the sketch's loop (the one HTTPS client is the loop's). Call it often; it
+// asks at most every SIGN_POLL_MS, and only with the sign and its statuses on and somebody's screens chosen.
+uint32_t askedAt = 0, answeredAt = 0;
+void askSite() {
+  const uint32_t now = millis();
+  if (status && now - answeredAt > SIGN_STALE_MS) status = 0;
+  if (!on || !notices || !nimrod::online() || !nimrod::personId().length()) return;
+  if (askedAt && now - askedAt < SIGN_POLL_MS) return;
+  askedAt = now;
+  String ans;
+  const int code = nimrod::call("GET", "/api/device/sign/" + nimrod::personId(), "", ans, 3000);
+  if (code == 200) { status = ans.indexOf("\"dnd\"") >= 0 ? 1 : 0; answeredAt = millis(); }
+  else if (code == 403 || code == 404) { status = 0; answeredAt = millis(); }   // not this device's to ask, or no such address yet
+}
+
 void begin() {
   prefs.begin("puzzleboard", false);   // the Puzzle board's names (firmware/puzzle_board), so the layout carries over
   nsign::loadLayout(prefs);
   on = prefs.getUChar("signon", 1) % 2;
+  notices = prefs.getUChar("signnote", 1) % 2;
   brightIdx = prefs.getUChar("bright", 1) % 4;
   clockStyle = prefs.getUChar("signclock", 0) % 3;
   zoneIdx = prefs.getUChar("tz", 0) % ZONE_COUNT;
@@ -166,13 +203,14 @@ void begin() {
 }
 
 // ---- the settings, on the Dial's own screen (core 1, the sketch's loop waits here) ----
-enum Item { I_ON, I_CABLE, I_TURN, I_ORDER, I_ZIGZAG, I_BRIGHT, I_CLOCK, I_ZONE, I_MESSAGE, I_WIRE, I_DONE, ITEM_COUNT };
-const char *const ITEM_NAMES[] = {"Sign", "Cable side", "Turn", "Order", "Zigzag", "Brightness", "Clock", "Time zone", "Message",
+enum Item { I_ON, I_NOTICES, I_CABLE, I_TURN, I_ORDER, I_ZIGZAG, I_BRIGHT, I_CLOCK, I_ZONE, I_MESSAGE, I_WIRE, I_DONE, ITEM_COUNT };
+const char *const ITEM_NAMES[] = {"Sign", "Site status", "Cable side", "Turn", "Order", "Zigzag", "Brightness", "Clock", "Time zone", "Message",
                                   "LED wire", "Done"};
 
 String valueOf(int it, uint8_t wirePick) {
   switch (it) {
     case I_ON: return on ? "On" : "Off";
+    case I_NOTICES: return notices ? "Shown" : "Not shown";
     case I_CABLE: return nsign::CABLE_NAMES[nsign::cableSide()];
     case I_TURN: return String(nsign::turnSet + 1) + " of 8";
     case I_ORDER: return nsign::orderSet ? "Reversed" : "Normal";
@@ -190,6 +228,7 @@ void change(int it, int d, uint8_t &wirePick) {
   auto step = [d](int v, int n) { return (uint8_t)(((v + d) % n + n) % n); };
   switch (it) {
     case I_ON: on ^= 1; break;
+    case I_NOTICES: notices ^= 1; break;
     case I_CABLE: nsign::setCableSide(nsign::cableSide() == 0 ? 1 : 0); break;
     case I_TURN: nsign::turnSet = step(nsign::turnSet, 8); break;
     case I_ORDER: nsign::orderSet ^= 1; break;
