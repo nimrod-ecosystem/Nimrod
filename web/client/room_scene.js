@@ -1101,6 +1101,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     const camT = cam ? ` translate(${W / 2}px, ${H / 2}px) scale(${cam.z}) translate(${-cam.cx}px, ${-cam.cy}px)` : '';
     stage.style.transform = `translate(${wide ? 0 : (r.width - W * k) / 2}px, ${(r.height - H * k) / 2}px) scale(${k})${camT}`;
     pan.scrollLeft = wide ? middle * W * k - r.width / 2 : 0;
+    spreadChips();
     return scale;
   }
   pan.addEventListener('scroll', () => {
@@ -1582,6 +1583,20 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     if (pickedId === rec.it.id && !rec.role) pickedId = null;
     built();
   }
+  /** Two names that would cover each other: the higher one moves up until both can be read ("Good things jar: 14 notes" hid its neighbor's). */
+  function spreadChips() {
+    const at = recs.filter((r) => r.chip).map(({ chip }) => { chip.style.marginTop = '';
+      return { chip, x: chip.offsetLeft - chip.offsetWidth / 2, w: chip.offsetWidth, h: chip.offsetHeight, top: chip.offsetTop - chip.offsetHeight }; });
+    const done = [];
+    for (const c of at.filter((a) => a.w).sort((a, b) => b.top - a.top)) {
+      const from = c.top;
+      // From the lowest up, and each move is upward, so one pass over those already placed (lowest first) is enough.
+      for (const d of done.sort((a, b) => b.top - a.top)) if (c.x < d.x + d.w && d.x < c.x + c.w && c.top < d.top + d.h && d.top < c.top + c.h) c.top = d.top - c.h - 2;
+      if (c.top < 0) c.top = from;           // off the top of the picture is worse than touching
+      if (c.top !== from) c.chip.style.marginTop = `${c.top - from}px`;
+      done.push(c);
+    }
+  }
   /** Tell the host the pieces are drawn, so it can put the things' modules in theirs (room_things.js `sync`). */
   function built() { try { o.onBuilt?.(api); } catch (err) { console.error('room: onBuilt', err); } }
   /**
@@ -1595,7 +1610,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     const words = String(note || '').trim().slice(0, 40);
     shown.set(id, { note: words, picture });
     paintScreens();
-    if (rec.chip) rec.chip.textContent = words ? `${rec.role.label}: ${words}` : rec.role.label;
+    if (rec.chip) { rec.chip.textContent = words ? `${rec.role.label}: ${words}` : rec.role.label; spreadChips(); }
     rec.button?.setAttribute('aria-label', words ? `${rec.role.label}. ${words}` : rec.role.label);
     rec.el.querySelector('.rs-slips')?.remove();
     const places = FURNITURE[rec.it.part]?.slips || [];
