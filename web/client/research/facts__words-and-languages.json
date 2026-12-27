@@ -93,6 +93,11 @@
      "url": "https://graphsearch.epfl.ch/concept/11920918",
      "title": "Languages of Papua New Guinea",
      "publisher": "EPFL GraphSearch (Wikipedia-derived text)"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Papua_New_Guinean_Sign_Language",
+     "title": "Papua New Guinean Sign Language",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -118,7 +123,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2015",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Papua_New_Guinean_Sign_Language"
+   }
   },
   {
    "kind": "fact",
@@ -251,6 +260,11 @@
      "url": "https://www.smithsonianmag.com/smart-news/scientists-translate-the-oldest-sentence-written-in-the-first-alphabet-180981101/",
      "title": "Scientists Translate the Oldest Sentence Written in the First Alphabet",
      "publisher": "Smithsonian Magazine"
+    },
+    {
+     "url": "https://www.eurekalert.org/news-releases/970428",
+     "title": "First sentence ever written in Canaanite language discovered: Plea to eradicate beard lice",
+     "publisher": "The Hebrew University of Jerusalem, via EurekAlert!"
     }
    ],
    "status": "verified",
@@ -276,7 +290,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "-1700",
+    "precision": "year",
+    "about": true,
+    "source": "https://www.eurekalert.org/news-releases/970428"
+   }
   },
   {
    "kind": "fact",
@@ -318,7 +337,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "-1700",
+    "precision": "year",
+    "about": true,
+    "source": "https://www.eurekalert.org/news-releases/970428"
+   }
   },
   {
    "kind": "fact",
@@ -360,7 +384,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1934",
+    "precision": "year",
+    "source": "https://simple.wikipedia.org/wiki/Dord"
+   }
   },
   {
    "kind": "fact",
@@ -397,7 +425,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1939-02-28",
+    "precision": "day",
+    "source": "https://www.euronews.com/2023/02/28/culture-re-view-the-discovery-of-the-mystery-word-dord"
+   }
   },
   {
    "kind": "fact",
@@ -439,7 +471,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2009",
+    "precision": "year",
+    "source": "https://www.nbcnews.com/health/health-news/newborn-babies-cry-their-native-tongue-flna1c9450227"
+   }
   },
   {
    "kind": "fact",
@@ -555,7 +591,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1980",
+    "precision": "decade",
+    "source": "https://www.pbs.org/wgbh/evolution/library/07/2/l_072_04.html"
+   }
   },
   {
    "kind": "fact",
@@ -567,6 +607,11 @@
      "url": "https://en.wikipedia.org/wiki/Nicaraguan_Sign_Language",
      "title": "Nicaraguan Sign Language",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.pbs.org/wgbh/evolution/library/07/2/l_072_04.html",
+     "title": "Evolution: Library: Birth of a Language",
+     "publisher": "PBS"
     }
    ],
    "status": "verified",
@@ -592,7 +637,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1980",
+    "precision": "decade",
+    "source": "https://www.pbs.org/wgbh/evolution/library/07/2/l_072_04.html"
+   }
   },
   {
    "kind": "fact",
@@ -629,7 +678,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1920",
+    "precision": "year",
+    "source": "https://www.sciencefriday.com/segments/the-origin-of-the-word-robot/"
+   }
   },
   {
    "kind": "fact",
@@ -887,6 +940,11 @@
      "url": "https://www.merriam-webster.com/dictionary/shampoo",
      "title": "Shampoo",
      "publisher": "Merriam-Webster"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Shampoo",
+     "title": "Shampoo",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -911,7 +969,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1762",
+    "precision": "year",
+    "note": "when the word is first recorded in English",
+    "source": "https://en.wikipedia.org/wiki/Shampoo"
+   }
   },
   {
    "kind": "fact",
@@ -1801,7 +1864,7 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "when": {
-    "from": "1600",
+    "from": "1601",
     "precision": "century"
    },
    "place": {

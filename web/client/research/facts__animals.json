@@ -266,7 +266,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2007",
+    "precision": "year",
+    "source": "https://www.space.com/the-universe/new-tardigrade-species-reveals-clues-to-surviving-lethal-space-radiation"
+   }
   },
   {
    "kind": "fact",
@@ -283,6 +287,11 @@
      "url": "https://scientificamerican.com/article/first-animal-that-can-survive-in-space",
      "title": "Space Suits Them: First Animal That Can Survive in Orbit",
      "publisher": "Scientific American"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Tardigrade",
+     "title": "Tardigrade",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -308,7 +317,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2007",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Tardigrade"
+   }
   },
   {
    "kind": "fact",

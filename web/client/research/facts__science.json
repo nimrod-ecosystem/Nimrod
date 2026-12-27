@@ -238,7 +238,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "-450000000",
+    "precision": "year",
+    "about": true,
+    "source": "https://www.nhm.ac.uk/discover/shark-evolution-a-450-million-year-timeline.html"
+   }
   },
   {
    "kind": "fact",
@@ -281,7 +286,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2007",
+    "precision": "year",
+    "source": "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/Research/Tiny_animals_survive_exposure_to_space"
+   }
   },
   {
    "kind": "fact",

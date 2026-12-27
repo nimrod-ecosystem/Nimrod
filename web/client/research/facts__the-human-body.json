@@ -628,7 +628,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2016",
+    "precision": "year",
+    "source": "https://www.weizmann-usa.org/news-media/news-releases/germs-humans-and-numbers/"
+   }
   },
   {
    "kind": "fact",

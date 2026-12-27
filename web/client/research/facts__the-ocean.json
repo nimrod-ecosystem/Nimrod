@@ -1170,7 +1170,13 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "-5960000",
+    "to": "-5330000",
+    "precision": "year",
+    "about": true,
+    "source": "https://en.wikipedia.org/wiki/Messinian_salinity_crisis"
+   }
   },
   {
    "kind": "fact",
@@ -2088,7 +2094,7 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "when": {
-    "from": "1300",
+    "from": "1301",
     "precision": "century"
    }
   },
