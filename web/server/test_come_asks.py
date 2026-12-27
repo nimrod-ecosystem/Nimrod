@@ -146,6 +146,11 @@ appmod._come_limit._hits.clear()
 keep(ALEX, sky_card, ask=True), keep(SKY, alex_card, answer=True)
 req("DELETE", SKY, f"/api/people/{alex_card}/link")
 check("*** Stop sharing ends it all, from either side ***", ask().status_code == 404 and card(ALEX, "Sky") is None)
+told = box(ALEX)[-1]
+check("*** ...and Alex is told, once, by the name on Alex's own card, with nothing to answer ***", told["kind"] == C.ENDED and told["data"]["fromName"] == "Sky"
+      and told["data"]["words"] == C.ENDED_WORDS and told["data"]["from"] == "" and [e["kind"] for e in box(ALEX)].count(C.ENDED) == 1
+      and not any(e["kind"] == C.ENDED for e in box(SKY)) and SKY not in json.dumps(told), str(told))
+check("the page knows that kind, and shows words that long", f"id: '{C.ENDED}'" in JS and len(C.ENDED_WORDS) <= 200)
 check("the same people on one login are asked as before", ask(to=robin).status_code == 200 and box(ALEX, robin)[-1]["data"]["words"] == "words of my own")
 
 print(f"\n{passed} passed, {failed} failed")

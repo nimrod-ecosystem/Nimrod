@@ -4585,12 +4585,26 @@ def _linked_row(user: str, person_id: str) -> tuple[dict, str, dict]:
 
 
 @app.delete("/api/people/{person_id}/link")
-def stop_sharing(person_id: str, user: str = Depends(current_user)):
+def stop_sharing(person_id: str, background: BackgroundTasks, user: str = Depends(current_user)):
     """"Stop sharing" on the card of somebody a connection put on your page - either side. It ends the
     connection with that login: what it made goes, on both pages; a person somebody had taken over goes back
-    to being the inviter's own (db.unlink)."""
+    to being the inviter's own (db.unlink).
+
+    THE OTHER SIDE IS TOLD, once, in their own mailbox (come_asks.ENDED): "come here" and the rest stop working, and somebody
+    who counted on them should not find that out by asking and getting nothing. A notice that fails does not undo the stop."""
     _row, other, _link = _linked_row(user, person_id)
+    them, me = store.first_person_id(other), store.first_person_id(user)
+    # Named as THEIR card names me, read before that card goes.
+    name = ((_partners(other, them).get(me) or {}).get("name") if them else "") or _inviter_name(user) or notes.SOMEONE
     store.unlink(user, other, broken_by=user)
+    try:
+        if them:
+            data = come_asks.ended_letter(from_name=name, to=them)
+            store.append_event(other, person_scope(them), "notify", come_asks.ENDED, data)
+            _push.publish(other, f"/api/people/{them}/events/notify")
+            background.add_task(_webpush_letter, other, them, come_asks.ENDED, data)
+    except Exception:                                   # noqa: BLE001
+        log.exception("stop sharing: telling the other side failed")
     return {"ok": True}
 
 

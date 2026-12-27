@@ -15,8 +15,9 @@ is three more capabilities there, not a new table. notify.js already has the kin
           asking him to come, then it's important."
   WHY A YES IS NEEDED ONCE: a connection is between any two logins. If either could name itself the other's guardian, anybody
   connected could make their notices impossible to refuse. With the yes, nobody is bound without being told in words first.
-  STOP SHARING STILL ENDS IT, from either side, as it ends everything on a connection. That is on purpose: nobody is held in a
-  connection. The other side sees at once that the card is gone.
+  STOP SHARING STILL ENDS IT, from either side, as it ends everything on a connection. Mike, 2026-12-27, after first asking for
+  a lock: "they would have the right to sort of emancipate themselves. How do you know they're still a child?" So nobody is held
+  in a connection. Whoever stops is told first what stops working, and the other side gets a notice that it ended (ENDED).
 
 *** NOT THE GUARDIAN SET (screen_access.py). *** That set also lets somebody see the screen without asking and drop in on a call.
 Saying yes to "you can always ask me to come" must not hand those over, so this stands by itself.
@@ -41,6 +42,10 @@ ANSWERS = ("On my way", "In a few minutes", "Not right now")
 LIMIT = 10
 WINDOW_S = 600.0
 
+# Written when somebody presses Stop sharing (app.py stop_sharing): not a kind anybody picks. notify.js ENDED_KIND shows it.
+ENDED = "sharing-ended"
+ENDED_WORDS = "stopped sharing with you. You cannot ask each other to come now, and notices between you have stopped"
+
 OFF = "They have not said you may ask them to come. They can turn it on from your card, on their own login."
 GONE = "This card does not reach them now."
 TOO_MANY = "That is a lot of asking. Try again in a few minutes."
@@ -60,6 +65,11 @@ def letter(*, from_card: str, from_name: str, to: str, always: bool) -> dict:
     """What lands in the person's mailbox. `login`: 'other' marks one that came from another login (notify.js reads it). PURE."""
     return {"from": from_card, "fromName": from_name, "to": to, "toName": "", "words": WORDS, "login": "other",
             **({"always": True} if always else {})}
+
+
+def ended_letter(*, from_name: str, to: str) -> dict:
+    """The last notice from a connection. No card to answer to: it has gone. PURE."""
+    return {"from": "", "fromName": from_name, "to": to, "toName": "", "words": ENDED_WORDS}
 
 
 def answer_letter(*, answer: str, from_card: str, from_name: str, to: str) -> dict:

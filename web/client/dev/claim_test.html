@@ -449,6 +449,8 @@ try {
   stop().click();
   check('*** Stop sharing, first press: "Press again to stop sharing" - nothing stopped yet ***',
     await until(() => stop()?.textContent.includes(CLAIM_WORDS.stopAgain), 3000) && (await call('GET', '/api/people', M)).people.length === 3);
+  check('*** ...and the card says what will stop working, and that Pat will be told ***', card3('Pat').textContent.includes(CLAIM_WORDS.stopWhat('Pat'))
+    && /cannot ask each other to come/.test(card3('Pat').textContent) && /Pat will be told/.test(card3('Pat').textContent), card3('Pat').textContent);
   stop().click();
   check('*** second press: stopped; Pat and Robin go from her page; it says so on her own card ***',
     await until(() => !card3('Pat') && !card3('Robin'), 8000) && (await call('GET', '/api/people', M)).people.length === 1
