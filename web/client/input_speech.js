@@ -1300,7 +1300,7 @@ function detailFromBrowser(r) {
  *
  * `mic()` -> the audio track to hear with, or null for the browser's own choice (2026-12-27: the microphone chosen for this
  * device). Desktop Chrome and Edge take one; a browser that does not ignores it and uses its default.
- * `status()` / `onStatus(fn)` -> { state: 'listening' | 'no-mic' | 'no-net' | 'stopped', micError? }, the names
+ * `status()` / `onStatus(fn)` -> { state: 'starting' | 'listening' | 'no-mic' | 'no-net' | 'stopped', micError? }, the names
  * speech_engines.js uses. Before this a blocked microphone restarted for ever while the screen said "Listening".
  */
 export const BROWSER_RETRY_MS = 5000;     // after an error, not at once: a site that is offline or has no microphone would spin
@@ -1330,6 +1330,7 @@ export function browserRecognizer({ view = typeof window !== 'undefined' ? windo
     if (!want) return;
     running = true;                                  // or about to be: `onend` is what says it is over
     try { if (track && track.readyState !== 'ended') rec.start(track); else rec.start(); } catch { /* already started */ }
+    if (state === 'starting') say('listening');
   };
   async function begin() {
     const mine = ++going;
@@ -1365,7 +1366,7 @@ export function browserRecognizer({ view = typeof window !== 'undefined' ? windo
     if (failed) { clearTimer(timer); timer = setTimer(go, BROWSER_RETRY_MS); } else go();
   };
   return {
-    start(cb) { onText = cb; want = true; failed = null; say('listening'); begin(); },
+    start(cb) { onText = cb; want = true; failed = null; say('starting'); begin(); },
     stop() { want = false; onText = null; going += 1; clearTimer(timer); track = null; say('stopped'); try { rec.stop(); } catch { /* already stopped */ } },
     status,
     onStatus(fn) { fns.add(fn); return () => fns.delete(fn); },

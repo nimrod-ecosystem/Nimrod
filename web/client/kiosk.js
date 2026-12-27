@@ -1747,6 +1747,7 @@ export async function mountKiosk(root, {
     const fromRec = (st) => {
       const s = st && st.state;
       if (s === 'waiting' || (s === 'stopped' && sw.engine !== 'browser')) return 'no-local';   // the browser's own is only resting
+      if (s === 'starting') return 'off';                // its microphone is still being chosen (input_speech.js browserRecognizer)
       if (s === 'no-mic') return 'no-mic';
       if (s === 'no-net') return 'no-net';
       if (s === 'blocked') return 'blocked';

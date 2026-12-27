@@ -1275,6 +1275,7 @@ function section(t) { const h = document.createElement('h2'); h.textContent = t;
     const said = [];
     br.onStatus((s) => said.push(s));
     br.start(() => {});
+    check('it says it is listening only once it is', br.status().state === 'starting' && starts.length === 0);
     await new Promise((r) => setTimeout(r, 0));
     check('nothing chosen: the browser opens its own microphone', starts.length === 1 && starts[0] === null && br.status().state === 'listening');
     inst.onend();
