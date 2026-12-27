@@ -4654,8 +4654,10 @@ def _pass_come_ask(user: str, person_id: str, kind: str, data, background: Backg
         raise HTTPException(status_code=429, detail=come_asks.TOO_MANY)
     # Who it is from, as THEY know them: their own card and name for the person asking; for somebody they have no card for,
     # the login's own person, whose card the connection made. The answer goes back through that card.
+    # ONLY SOMEBODY THIS LOGIN LOOKS AFTER may be named (`_two_people_me`'s rule): `sender` is the page's word, and an id from
+    # another login, or this login's own card for somebody on one, would put a third person's name on the ask.
     cards_there = _partners(account, person)
-    me = (mine or {}).get("home_id") or sender
+    me = mine["id"] if mine and not mine.get("home_id") else ""
     known = cards_there.get(me) or cards_there.get(store.first_person_id(user) or "") or {}
     who = {"from_card": known.get("card") or "", "from_name": known.get("name") or _inviter_name(user) or notes.SOMEONE, "to": person}
     try:
