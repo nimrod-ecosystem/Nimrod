@@ -122,8 +122,8 @@ try {
       && R.spell([...'Quit']) === 'quit' && R.spell([...'quit']) === 'quit');
     check('*** the points read and write both Qs, and older text with one Q means that one ***', J(R.parsePoints(R.pointsText(usual))) === J(usual) && R.parsePoints('Q9').q === 9 && R.parsePoints('Q(u) 5, Q 11').q === 5 && R.parsePoints('Q(u) 5, Q 11').Q === 11);
     check('a voice says it in words', R.spoken('Throw away Q(u)') === 'Throw away Q with an optional U');
-    const hand = R.bestWords([...'Quitx'], common, PTS, { leave: 1 });
-    check('*** a plain Q beside a U is seen by the computer and the hints ***', hand?.words.join() === 'quit' && hand.cards[0].join('') === 'Quit' && hand.left.join() === 'x', J(hand));
+    const hand = R.bestWords([...'Queenx'], common, PTS, { leave: 1 });
+    check('*** a plain Q beside a U is seen by the computer and the hints ***', hand?.words.join() === 'queen' && hand.cards[0].join('') === 'Queen' && hand.left.join() === 'x', J(hand));
     const old = R.newGame({}); delete old.twoQ; R.nextRound(old);
     check('*** a game begun before is dealt the cards it began with ***', old.deck.length + old.pile.length + old.players[0].hand.length === 104 && ![...old.deck, ...old.pile, ...old.players[0].hand].some((c) => c.f === 'Q'));
   }
@@ -255,7 +255,7 @@ try {
           // The person here only ever throws the newest card, so the computers decide when a round ends.
           R.throwAway(g, R.me(g).hand.at(-1).id, e);
           const cards = [...g.deck, ...g.pile, ...g.players.flatMap((p) => p.hand)].map((c) => c.id);
-          if (cards.length !== 104 || new Set(cards).size !== 104) { bad.push(`cards ${cards.length}`); break; }
+          if (cards.length !== 106 || new Set(cards).size !== 106) { bad.push(`cards ${cards.length}`); break; }
         }
         if (g.phase !== 'over') bad.push(`${level} ${s} did not end: round ${g.round}`);
         total[level] += g.players[1].total + g.players[2].total;
