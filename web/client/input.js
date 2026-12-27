@@ -381,6 +381,13 @@ export function createInputBus({
     try { return String(moduleNow() || ''); } catch { return ''; }
   }
   const hasBinding = (device, control) => activeFor(device, control).length > 0;
+  // IS THIS KEY A SWITCH'S RIGHT NOW (input_keyboard.js "A TEXT BOX IS NOT A TRAP")? One somebody said a switch box types; one
+  // somebody set to move, choose or go back; or, while the person steps through choices, a shipped key that does.
+  function switchKey(device, control) {
+    return activeFor(device, control).some((b) => b.fromSwitch === true
+      || ((b.own === true || !String(b.id).startsWith('default/') || steps())
+        && (SWITCH_WALK_ACTIONS.includes(meaningOf(b)) || meaningOf(b) === verbTopic('back'))));
+  }
 
   // ---- the role gate -----------------------------------------------------------
 
@@ -724,7 +731,7 @@ export function createInputBus({
   }
 
   return {
-    addBinding, removeBinding, setBindings, listBindings, hasBinding,
+    addBinding, removeBinding, setBindings, listBindings, hasBinding, switchKey,
     // What is already on this control, so the binder can say "that is Next photo -
     // replace it?" rather than silently stacking a second action onto one switch.
     bindingsAt: (device, control) => bindingsFor(device, control).map(shown),

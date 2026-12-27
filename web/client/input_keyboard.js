@@ -25,6 +25,17 @@
 //
 // TYPING IS NOT INPUT. Keystrokes inside a text field belong to the field. The adapter
 // stands down whenever the focus is somewhere a person is writing.
+//
+// *** A TEXT BOX IS NOT A TRAP (2026-12-27). *** A switch that types a key could press a text box, which puts the keyboard in
+// it, and from then on its own keys were typing: Space wrote a space, and nothing the person had could leave. So a key that is
+// a switch's (input.js `switchKey`) still acts in a text box when the last thing pressed was a switch's key too. Anything else,
+// a click, a touch or an ordinary key, means somebody is writing: from then on every key types, Space and Enter included.
+//   FOR asking what was pressed last, over a rule about the box: the box is the same one whoever opened it, and a helper with
+//     the real keyboard starts typing in it at once, with nothing to turn off.
+//   AGAINST: somebody typing by keyboard while Step through is on, who opened the box with Enter, has a first Space or arrow
+//     read as a switch's. One letter first ends that.
+//   NOT COVERED: a helper types in the box and leaves the keyboard there. The switch's keys type again until somebody presses
+//     elsewhere.
 
 import { ROLE_CYCLE_ACTION, PLAY_PAUSE_TOPIC, PLAY_OR_NEXT_ACTION, verbTopic } from './actions.js';
 
@@ -163,6 +174,26 @@ export function attachKeyboard(input, { target = window, device = KEYBOARD_DEVIC
   const me = { input, device };
   attached.add(me);
 
+  // On the way DOWN to the box, before its own keys see the press: some boxes keep every key to themselves (chat.js).
+  let bySwitch = false;                 // was the last thing pressed a switch's key?
+  const onFirst = (e) => {
+    const control = keyControl(e);
+    if (!control || input.isCapturing()) return;
+    const mine = !!input.switchKey?.(device, control);
+    const inBox = isTyping(e.target);
+    if (e.repeat) {                     // a switch held down does not fill the box with spaces
+      if (inBox && bySwitch && mine) { e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
+    const act = inBox && bySwitch && mine;
+    bySwitch = mine && (act || !inBox);
+    if (!act) return;
+    e.preventDefault();
+    e.stopPropagation();                // one press, one meaning: the box does not also send or save on it
+    input.down(device, control);
+  };
+  const onPoint = () => { bySwitch = false; };
+
   const onDown = (e) => {
     if (e.repeat || isTyping(e.target)) return;
     const control = keyControl(e);
@@ -198,12 +229,16 @@ export function attachKeyboard(input, { target = window, device = KEYBOARD_DEVIC
     }
   };
 
+  target.addEventListener('keydown', onFirst, true);
+  target.addEventListener('pointerdown', onPoint, true);
   target.addEventListener('keydown', onDown);
   target.addEventListener('keyup', onUp);
   target.addEventListener('blur', onBlur);
 
   return () => {
     attached.delete(me);
+    target.removeEventListener('keydown', onFirst, true);
+    target.removeEventListener('pointerdown', onPoint, true);
     target.removeEventListener('keydown', onDown);
     target.removeEventListener('keyup', onUp);
     target.removeEventListener('blur', onBlur);

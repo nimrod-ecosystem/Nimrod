@@ -554,8 +554,11 @@ section('Space for a switch box: Next while stepping through (row 2.843)');
   check('Step through: Space is Next, once, and does not pause', did(' ') === 'next');
   check('Step through: Enter still chooses', did('Enter') === 'select');
   check('what the screen says Space does agrees', rt.input.activeAt(KEYBOARD_DEVICE, 'key: ')[0].actionId === verbTopic('next'));
+  const click = () => field.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  click();
   const typed = press(' ', field);
-  check('in a text box Space is a space', heard.splice(0).length === 0 && !typed.defaultPrevented);
+  // Changed on purpose with "a text box is not a trap": the keys above were a switch's, so somebody clicks in the box first.
+  check('in a text box somebody clicked, Space is a space', heard.splice(0).length === 0 && !typed.defaultPrevented);
 
   saved([SP('default/play-pause', 'shell/play-pause')]);
   check('a setup saved before this, Space untouched: Next while stepping', did(' ') === 'next');
@@ -573,6 +576,31 @@ section('Space for a switch box: Next while stepping through (row 2.843)');
   check('an ordinary keyboard does not', !switchWalks(DEFAULT_BINDINGS));
   saved(withKeySet(DEFAULT_BINDINGS, 'enter-next'));
   check('the other way round', did('Enter') === 'next' && did(' ') === 'select');
+
+  // *** A TEXT BOX IS NOT A TRAP ***
+  let boxHeard = 0;
+  field.addEventListener('keydown', (e) => { boxHeard++; e.stopPropagation(); });     // a box that keeps its keys, as the chat's does
+  saved(withKeySet(DEFAULT_BINDINGS, 'space-next'));
+  did('Enter');                                                       // the switch pressed the box...
+  const out1 = press(' ', field);
+  check('a switch that opened a text box moves on from it, and types nothing', heard.splice(0).join() === 'next' && out1.defaultPrevented && boxHeard === 0);
+  check('...and goes on moving while the keyboard is still there', did(' ', field) === 'next' && did('Enter', field) === 'select');
+  const again = new KeyboardEvent('keydown', { key: ' ', repeat: true, bubbles: true, cancelable: true });
+  field.dispatchEvent(again);
+  check('a held switch does not fill the box with spaces', again.defaultPrevented && heard.length === 0);
+  const h = press('h', field);
+  const sp = press(' ', field);
+  check('a helper types a letter: it and the Space after it are typed', !h.defaultPrevented && !sp.defaultPrevented && heard.length === 0);
+  check('...and so is Enter', !press('Enter', field).defaultPrevented && heard.length === 0);
+  did(' '); click();
+  check('a click in the box is somebody about to write', !press(' ', field).defaultPrevented && heard.length === 0);
+  saved(DEFAULT_BINDINGS);
+  did('Enter');
+  check('an ordinary keyboard, Point and click: Enter opens a box and Space types in it', !press(' ', field).defaultPrevented && heard.length === 0);
+  step = true;
+  did('Enter');
+  check('the same keys while stepping are a switch\'s', did(' ', field) === 'next');
+  check('...but M, which opens the menu, is typed', !press('m', field).defaultPrevented && heard.length === 0);
   rt.destroy(); el.remove();
 }
 {
