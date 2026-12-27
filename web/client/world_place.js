@@ -9,20 +9,24 @@
 // uses the same helpers (brick_board.js). Its rooms have no names and its walls no wallpaper. room_*.js are a dashboard's flat rooms.
 // escape_design.js is one room with puzzles in it. None of them joins two rooms.
 //
-//   A PLACE: { format, id, kind: 'house', name, cell, high, map, rooms, inside }
+//   A PLACE: { format, id, kind: 'house', name, cell, high, map, rooms, doors, inside }
 //     map     rows of letters, one a cell:  # wall   a to z the floor of that room   D a door between two rooms   > a door to outside   . outside
 //     cell    how many metres one cell is at full size: THE SCALE OF THIS LEVEL. In the model a cell is one 40 mm brick.
 //     inside  the id of the place this one stands in, or null. Not used yet: it is what "up a level" will follow.
 //     rooms   { a: { name, walls, floor, things: [...] } }
+//     doors   { '<x>_<z>': { shape, mat, frame } } by the first cell of a door that is not as it came. It is one door, from both its sides
 //   A THING: { id, of, x, z, y, turn, size, mat, look }  on the floor: metres from the room's middle, y how high, turn in degrees
 //        or: { id, of, wall, along, y, size, mat, look }  on a wall: metres to the right of its middle (seen from inside)
+//        a window also has { shape, view, cloth }: props3d.js WINDOW_SHAPES, window_view.js WINDOW_VIEWS, and its curtains: '', 'none', or a cloth
 //     of      a world_things.js name, or 'brick:<model id>'.   mat  a material's name, or '' for its own.   look  '' or 'smooth'
 //
 // A ROOM IS A RECTANGLE, for now. FOR any shape: a map can draw one. AGAINST: standing in an L-shaped room and looking at a wall needs
 // more places to stand. world_plan.js moves the walls, and keeps every room a rectangle.
 import { GRID, MAX_PARTS, newId, normalizeBuild } from './brick_builder.js';
 import { mapRows, cutRuns, basePlates, settleOrder } from './brick_board.js';
-import { MATERIALS } from './scene3d.js';
+import { material as onTheList } from './materials.js';
+import { DOOR_SHAPES, WINDOW_SHAPES } from './props3d.js';
+import { WINDOW_VIEWS } from './window_view.js';
 
 export const FORMAT = 'nimrod.place.v1';
 /** The most things in one room. A guess: nobody has measured it on a small computer. Raising it needs no other change. */
@@ -48,6 +52,7 @@ export function starterHouse() {
   return {
     format: FORMAT, id: 'home', kind: 'house', name: 'Starter house', cell: 0.5, high: 2.5, inside: null,
     map: [side, row('#'), row('#'), row('#'), row('D'), row('D'), row('#'), row('#'), row('#'), `####>>${'#'.repeat(15)}`].join('\n'),
+    doors: {},
     rooms: {
       a: { name: 'Living room', walls: 'greenwall', floor: 'floorboards', things: [
         thing('t1', 'rug', 0, 0), thing('t2', 'sofa', 0, -1.45), thing('t3', 'fireplace', -2.05, 0, 90), thing('t4', 'tallclock', 2.1, -1.7),
@@ -72,7 +77,7 @@ export function cellsOf(map, letter) {
 export function sizeOf(place, id) { const c = cellsOf(mapRows(place.map), id); return [c.w * place.cell, place.high, c.d * place.cell]; }
 /**
  * Every door seen from room `id`: [{ id, wall, along, wide, to }]. `along` metres to the right of the wall's middle, seen from inside;
- * `to` the room it leads to, or null for outside. A door has the same id from both its sides.
+ * `to` the room it leads to, or null for outside; `shape`, `mat` and `frame` how it looks. A door has the same id from both its sides.
  */
 export function doorsOf(place, id) {
   const map = mapRows(place.map), c = cellsOf(map, id), out = [];
@@ -86,7 +91,7 @@ export function doorsOf(place, id) {
       let n = 1; while (i + n < long && map.is(...at(i + n)) === letter) n += 1;
       const [x, z] = at(i), far = map.is(x + dx, z + dz), mid = (i + n / 2 - long / 2) * place.cell;
       // Right is toward +x on the north wall and +z on the east one, and the other way on the two across from them.
-      out.push({ id: `door_${x}_${z}`, wall, along: tidy(wall === 'north' || wall === 'east' ? mid : -mid), wide: tidy(n * place.cell), to: letter === 'D' && isRoom(far) ? far : null });
+      out.push({ id: `door_${x}_${z}`, wall, along: tidy(wall === 'north' || wall === 'east' ? mid : -mid), wide: tidy(n * place.cell), to: letter === 'D' && isRoom(far) ? far : null, ...cleanDoor(own(place.doors || {}, `${x}_${z}`) ? place.doors[`${x}_${z}`] : null) });
       i += n - 1;
     }
   }
@@ -95,13 +100,16 @@ export function doorsOf(place, id) {
 
 // ---- a place from anywhere ------------------------------------------------------------------------------------------------------
 const word = (v, or, most = 40) => (typeof v === 'string' && v.trim() ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, most) : or);
-const material = (v, or) => (typeof v === 'string' && own(MATERIALS, v) ? v : or);
+const material = (v, or) => (typeof v === 'string' && onTheList(v) ? v : or);
+/** A door's own look, made safe: { shape, mat, frame }. Pure. */
+export const cleanDoor = (d) => ({ shape: DOOR_SHAPES.includes(d?.shape) ? d.shape : DOOR_SHAPES[0], mat: material(d?.mat, ''), frame: material(d?.frame, '') });
+const cleanWindow = (t) => ({ shape: typeof t.shape === 'string' && own(WINDOW_SHAPES, t.shape) ? t.shape : 'square', view: WINDOW_VIEWS.some((v) => v.id === t.view) ? t.view : '', cloth: t.cloth === 'none' ? 'none' : material(t.cloth, '') });
 function cleanThing(t, i, taken) {
   if (!t || typeof t !== 'object' || typeof t.of !== 'string' || !/^[\w:-]{1,60}$/.test(t.of)) return null;
   let id = typeof t.id === 'string' && /^t\d{1,6}$/.test(t.id) ? t.id : `t${i + 1}`;
   for (let n = 1; taken.has(id); n++) id = `t${n}`;
   taken.add(id);
-  const both = { id, of: t.of, y: tidy(num(t.y, 0, 20, 0)), size: SIZES.includes(t.size) ? t.size : 1, mat: material(t.mat, ''), look: t.look === 'smooth' ? 'smooth' : '' };
+  const both = { id, of: t.of, y: tidy(num(t.y, 0, 20, 0)), size: SIZES.includes(t.size) ? t.size : 1, mat: material(t.mat, ''), look: t.look === 'smooth' ? 'smooth' : '', ...(t.of === 'window' ? cleanWindow(t) : {}) };
   if (typeof t.wall === 'string' && own(WALL, t.wall)) return { ...both, wall: t.wall, along: tidy(num(t.along, -50, 50, 0)) };
   return { ...both, x: tidy(num(t.x, -50, 50, 0)), z: tidy(num(t.z, -50, 50, 0)), turn: ((Math.round(num(t.turn, -3600, 3600, 0) / TURN_STEP) * TURN_STEP) % 360 + 360) % 360 };
 }
@@ -117,20 +125,27 @@ export function readPlace(p) {
       things: (Array.isArray(r.things) ? r.things : []).slice(0, THINGS_MAX).map((t, i) => cleanThing(t, i, taken)).filter(Boolean) };
   }
   if (!Object.keys(rooms).length) return null;
+  const doors = {}, kept = { map: p.map, cell: 1, doors: p.doors && typeof p.doors === 'object' ? p.doors : {} };
+  for (const id of Object.keys(rooms)) for (const d of doorsOf(kept, id)) if (d.shape !== DOOR_SHAPES[0] || d.mat || d.frame) doors[d.id.slice(5)] = { shape: d.shape, mat: d.mat, frame: d.frame };      // of doors that are there, and not as they came
   return { format: FORMAT, id: typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) ? p.id : 'home', kind: 'house', name: word(p.name, 'My house', 60),
-    cell: num(p.cell, 0.1, 5, 0.5), high: num(p.high, 1.5, 10, 2.5), inside: typeof p.inside === 'string' ? p.inside.slice(0, 40) : null, map: map.rows.join('\n'), rooms };
+    cell: num(p.cell, 0.1, 5, 0.5), high: num(p.high, 1.5, 10, 2.5), inside: typeof p.inside === 'string' ? p.inside.slice(0, 40) : null, map: map.rows.join('\n'), rooms, doors };
 }
 
 // ---- changing it: each gives a new place, and the old one is still good for Undo -----------------------------------------------------
 export const thingIn = (place, room, id) => place.rooms[room]?.things.find((t) => t.id === id) || null;
 const withRoom = (place, room, change) => ({ ...place, rooms: { ...place.rooms, [room]: { ...place.rooms[room], ...change } } });
-export const paintRoom = (place, room, part, name) => (['walls', 'floor'].includes(part) && own(MATERIALS, name) ? withRoom(place, room, { [part]: name }) : place);
+export const paintRoom = (place, room, part, name) => (['walls', 'floor'].includes(part) && onTheList(name) ? withRoom(place, room, { [part]: name }) : place);
 /** One more thing, in the room's middle or in the middle of `wall`: { place, id }, or null when the room has as many as it takes. */
 export function addThing(place, room, of, { wall = null, y = 0, turn = 0 } = {}) {
   const { things } = place.rooms[room];
   if (things.length >= THINGS_MAX) return null;
   const id = `t${Math.max(0, ...things.map((t) => Number(t.id.slice(1)))) + 1}`;
   return { id, place: withRoom(place, room, { things: [...things, wall ? hung(id, of, wall, 0, y) : thing(id, of, 0, 0, turn)] }) };
+}
+/** A door's look changed, by its id (doorsOf): { shape, mat, frame }, or some of them. */
+export function changeDoor(place, id, change) {
+  const key = id.slice(5), was = own(place.doors || {}, key) ? place.doors[key] : {};
+  return { ...place, doors: { ...place.doors, [key]: cleanDoor({ ...was, ...change }) } };
 }
 export const removeThing = (place, room, id) => withRoom(place, room, { things: place.rooms[room].things.filter((t) => t.id !== id) });
 export const changeThing = (place, room, id, change) => withRoom(place, room, { things: place.rooms[room].things.map((t) => (t.id === id ? { ...t, ...change } : t)) });
@@ -193,7 +208,7 @@ function modelParts(place, { cut = true, base = true } = {}) {
   const map = mapRows(place.map), { w, d, is } = map, parts = [];
   const add = (part, x, z, cw, cl, h, colour) => parts.push({ id: `p${parts.length + 1}`, part, w: cw * GRID, l: cl * GRID, h, x: x * GRID, z: z * GRID, y: 0, rot: 0, colour });
   if (base) basePlates(w, d, (x, z, cw, cl) => add('baseplate', x, z, cw, cl, 5, GROUND));
-  for (const [id, r] of Object.entries(place.rooms)) for (const q of cutRuns(map, id)) add('flat', q.x, q.z, q.w, q.d, 10, MATERIALS[r.floor].color);
+  for (const [id, r] of Object.entries(place.rooms)) for (const q of cutRuns(map, id)) add('flat', q.x, q.z, q.w, q.d, 10, onTheList(r.floor).color);
   const rows = Math.max(2, Math.round(place.high / place.cell)), low = (x, z) => cut && x > 0 && z > 0;
   const lay = (test, h) => { for (const q of cutRuns({ w, d, is: (x, z) => (test(is(x, z), x, z) ? '#' : '.') }, '#')) add('brick', q.x, q.z, q.w, q.d, h, WALL_COLOR); };
   lay((c, x, z) => c === '#' && low(x, z), GRID);

@@ -26,10 +26,12 @@ import { createBus } from '../bus.js';
 import { GRID, normalizeBuild, MAX_PARTS } from '../brick_builder.js';
 import { modelById, BUILD_PREFIX } from '../brick_models.js';
 import { MATERIALS, fovFor, node, part, box, bake } from '../scene3d.js';
-import { sofa, fridge, sink, floorLamp } from '../props3d.js';
-import { WALL, WALLS, SIZES, THINGS_MAX, starterHouse, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, keepIn, openSpot, modelOf } from '../world_place.js';
+import { sofa, fridge, sink, floorLamp, door as door3d, windowed, DOOR_SHAPES, WINDOW_SHAPES } from '../props3d.js';
+import { material } from '../materials.js';
+import { drawOutside, skyOf, WINDOW_VIEWS } from '../window_view.js';
+import { WALL, WALLS, SIZES, THINGS_MAX, starterHouse, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
 import { planOf, doorKey, joins, moveWall, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, ROOM_NAMES } from '../world_plan.js';
-import { THINGS, shelf, labelOf, canWear, forWall, brickNode, boundsOf, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS } from '../world_things.js';
+import { THINGS, shelf, labelOf, canWear, forWall, brickNode, boundsOf, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS, CLOTH_LOOKS, DOOR_LOOKS, WINDOW_LOOKS } from '../world_things.js';
 import { roomScene, poseOf, viewsOf, waysIn, pointAt, wallFrame } from '../world_room3d.js';
 import { TYPE, SURE_MS, STEP } from '../modules/world_builder.js';
 
@@ -196,7 +198,7 @@ try {
     check('*** a rug is a little above the floor, so the two do not flicker ***', boundsOf(maker.get({ of: 'rug', mat: '', look: '' }).node('r')).lo[1] > 0.004);
     check('there is a sofa, a fridge and a sink to choose now', [sofa, fridge, sink, floorLamp].every((f) => boundsOf(f({ name: 'x' })).hi[1] > 0.5));
     check('a lamp gives light', !!maker.get({ of: 'floorlamp', mat: '', look: '' }).light && !maker.get({ of: 'sofa', mat: '', look: '' }).light);
-    check('every look is a material there is, with a name', [...WALL_LOOKS, ...FLOOR_LOOKS, ...THING_LOOKS].every((l) => MATERIALS[l.id] && l.label));
+    check('every look is a material there is, with a name', [...WALL_LOOKS, ...FLOOR_LOOKS, ...THING_LOOKS, ...CLOTH_LOOKS].every((l) => material(l.id) && /^#[0-9a-f]{6}$/i.test(l.color) && l.label));
     check('what hangs on a wall knows how high', forWall('window').up > 1 && forWall('sofa') === null && forWall('brick:base-bed') === null && forWall('constructor') === null);
     const groups = shelf();
     check('the shelf has our things and the brick models', groups.flatMap((g) => g.items).some((i) => i.of === 'tallclock' && i.label === 'Grandfather clock') && groups.find((g) => g.group === 'Brick models').items.length >= 12, J(groups.map((g) => [g.group, g.items.length])));
@@ -206,6 +208,75 @@ try {
     check('a model that was deleted is a plain box, and says so', maker.get({ of: 'brick:gone', mat: '', look: '' }).size[0] > 0 && labelOf('brick:gone') === 'Something that is gone' && canWear({ of: 'brick:gone' }));
     const turned = boundsOf(node('', { turn: [0, 90, 0], scale: 2, parts: [part(box(1, 1, 3, 0), 'oak')] }));
     check('a box is measured as it is turned and sized', near(turned.hi, [3, 1, 1]), J(turned));
+  }
+
+  section('doors and windows');
+  {
+    const tris = (n) => { let t = 0; walk(n, (q) => { t += q.parts.reduce((s, x) => s + x.shape.p.length / 9, 0); }); return t; }, all = (n) => { const l = []; walk(n, (q) => l.push(...q.parts)); return l; };
+    const made = DOOR_SHAPES.map((shape) => door3d({ name: 'd', shape, w: 0.95, h: 2.05 })), box3 = made.map(boundsOf), off = [];
+    DOOR_SHAPES.forEach((s, i) => { const b = box3[i]; if (!(Math.abs(b.lo[1]) < 0.01 && b.hi[1] > 1.5 && b.hi[1] < 2.25 && Math.abs(b.lo[0] + b.hi[0]) < 0.01 && b.hi[0] - b.lo[0] < 1.3 && tris(made[i]) > 100)) off.push([s, b]); bake(all(made[i])); });
+    check('*** every door shape stands on the floor in its frame, no wider than the paneled one ***', !off.length && box3.every((b) => b.hi[0] <= box3[0].hi[0] + 0.01), J([off, box3]));
+    check('... each with a leaf that swings and a light behind it', made.every((n) => ['d.leaf', 'd.beyond'].every((k) => n.kids.some((q) => q.name === k)) && n.kids.find((q) => q.name === 'd.leaf').at[0] === -0.475));
+    // A leaf reaches from its hinge to the other side of its frame, whatever the shape, and none of it is outside.
+    const leaf = made.map((n) => { const b = bake(n.kids.find((q) => q.name === 'd.leaf').parts); return [b.lo[0], b.hi[0], b.hi[1]]; });
+    check('... that fills its frame', leaf.every(([a, b]) => Math.abs(a) < 0.001 && Math.abs(b - 0.95) < 0.001) && leaf.slice(0, 3).every((l) => Math.abs(l[2] - 2.05) < 0.001) && leaf[3][2] < 1.7, J(leaf));
+    const area = (parts, z) => parts.reduce((t, x) => { const p = x.shape.p; let a = 0; for (let i = 0; i < p.length; i += 9) if ([2, 5, 8].every((k) => Math.abs(p[i + k] - z) < 1e-6)) a += ((p[i + 3] - p[i]) * (p[i + 7] - p[i + 1]) - (p[i + 6] - p[i]) * (p[i + 4] - p[i + 1])) / 2; return t + a; }, 0);
+    // The frame's front, measured: the outside less the inside. A cut that went wrong would have a piece too many or too few.
+    const front = area(made[1].parts, 0.08), half = (r) => (Math.PI * r * r) / 2, want = (half(0.595) - half(0.475)) + 2 * 0.12 * (2.05 - 0.475);
+    check('*** the arched frame is all there, and nothing is across the opening ***', Math.abs(front - want) < 0.01, `${front} ${want}`);
+    const old = door3d({ name: 'x' }), same = door3d({ name: 'x', shape: 'panel' }), odd = door3d({ name: 'x', shape: 'constructor' });
+    check('a door with no shape is the one the escape rooms have', J(boundsOf(old)) === J(boundsOf(same)) && tris(old) === tris(odd) && all(old).some((q) => q.material === 'walnut') && all(old).filter((q) => q.material === 'oak').length === 5);
+    check('in a material of its own, its panels are that too', !all(door3d({ name: 'x', material: 'red', panels: 'red', frame: 'white' })).some((q) => ['oak', 'walnut'].includes(q.material)));
+  }
+  {
+    const off = [], size = {};
+    for (const shape of Object.keys(WINDOW_SHAPES)) {
+      const n = windowed({ name: 'w', shape }), b = boundsOf(n), r = WINDOW_SHAPES[shape]; size[shape] = b.hi.map((v, i) => v - b.lo[i]); bake(n.parts);
+      if (!(Math.abs(b.lo[0] + b.hi[0]) < 0.01 && b.hi[1] <= r.h / 2 + 0.05 && b.lo[1] >= -r.h / 2 - 0.1)) off.push([shape, b]);
+      // No bar sticks out of a curve: every corner of every one is inside the frame's outer edge.
+      if (shape === 'round') for (const q of n.parts) { const p = q.shape.p; for (let i = 0; i < p.length; i += 3) if (Math.hypot(p[i] + q.at[0], p[i + 1] + q.at[1]) > r.w / 2 + 0.041) { off.push(['round', q.at]); break; } }
+      const c = Object.assign(document.createElement('canvas'), { width: 120, height: Math.round((120 * r.h) / r.w) }), g = c.getContext('2d', { willReadFrequently: true });
+      n.pictures[0].draw(g, c.width, c.height);
+      const seen = (x, y) => g.getImageData(Math.round(x * (c.width - 1)), Math.round(y * (c.height - 1)), 1, 1).data[3];
+      windowed({ name: 'w', shape, draw: (k, w, h) => { k.fillStyle = '#123456'; k.fillRect(0, 0, w, h); } }).pictures[0].draw(g, c.width, c.height);
+      const corner = seen(0, 0), foot = seen(0, 1), mid = seen(0.5, 0.5);
+      if (mid !== 255 || (corner > 200) !== ['square', 'tall'].includes(shape) || (foot > 200) !== (shape !== 'round')) off.push([shape, 'painted', corner, foot, mid]);
+    }
+    check('*** every window shape hangs by its middle, its bars stop at the frame, and what is outside is seen inside the curve only ***', !off.length, J(off));
+    check('... and each is its own size', size.tall[0] < size.square[0] && size.tall[1] > size.square[1] && new Set(Object.values(size).map(J)).size === 4, J(size));
+    check('one with no shape is the window the escape rooms have', windowed({ name: 'w' }).parts.length === 7 && J(boundsOf(windowed({ name: 'w' }))) === J(boundsOf(windowed({ name: 'w', shape: 'square' }))));
+    check('every shape there is can be chosen, by a name', sorted(DOOR_LOOKS.map((l) => l.id)) === sorted([...DOOR_SHAPES]) && J(WINDOW_LOOKS.map((l) => l.id)) === J(Object.keys(WINDOW_SHAPES)));
+  }
+  {
+    const paint = (sky) => { const c = Object.assign(document.createElement('canvas'), { width: 60, height: 60 }), g = c.getContext('2d', { willReadFrequently: true }); drawOutside(g, 60, 60, sky); return g.getImageData(0, 0, 60, 60).data; };
+    const light = (d, from = 0, to = 60) => { let t = 0; for (let i = from * 240; i < to * 240; i += 4) t += d[i] + d[i + 1] + d[i + 2]; return t / ((to - from) * 60 * 3); }, blue = (d) => d[4 * (60 * 25 + 2) + 2] - d[4 * (60 * 25 + 2)];
+    const day = paint({ time: 'day' }), night = paint({ time: 'night' }), rain = paint({ time: 'day', weather: 'rain' }), snow = paint({ time: 'day', weather: 'snow', ground: 'snow' });
+    check('*** outside, night is darker than day, rain is grayer than sun, and snow is white on the ground ***', light(night) < light(day) / 2 && blue(rain) < blue(day) && light(snow, 45) > light(day, 45) + 80, J([light(day), light(night), blue(day), blue(rain), light(snow, 45), light(day, 45)]));
+    const views = []; for (const time of ['dawn', 'day', 'dusk', 'night']) for (const weather of [null, 'clear', 'cloudy', 'rain', 'snow', 'fog', 'storm']) views.push(J([...paint({ time, weather })]));
+    check('every time and weather is a picture of its own, fully painted', new Set(views).size === 24 && [day, night, rain, snow].every((d) => d.every((v, i) => i % 4 !== 3 || v === 255)), new Set(views).size);
+    check('a view that was picked stays, and the real one is the real one', skyOf('stars', { time: 'day' }).time === 'night' && skyOf('', { time: 'dusk' }).time === 'dusk' && skyOf('', null).time === 'day' && skyOf('nope', null).time === 'day' && WINDOW_VIEWS[0].id === '');
+  }
+  {
+    const id = doorsOf(house, 'b')[0].id, blue = changeDoor(house, id, { shape: 'arch', mat: 'cardboard' }), box = (t) => maker.get(t).size;
+    check('*** a door is one door: changed from one room, it is changed from the other ***', ['a', 'b'].every((r) => (({ shape, mat, frame }) => shape === 'arch' && mat === 'cardboard' && frame === '')(doorsOf(blue, r).find((d) => d.id === id))) && doorsOf(blue, 'a').find((d) => d.to === null).shape === 'panel' && J(house) === J(starterHouse()));
+    check('... it is read back so', J(readPlace(copy(blue)).doors) === J(blue.doors) && J(readPlace(house).doors) === '{}');
+    const west = withPlan(blue, moveWall(blue, planOf(blue), 'a', 'west', 2), box).place, both = withPlan(west, moveWall(west, planOf(west), 'a', 'east', 1), box).place, look = doorsOf(both, 'b')[0];
+    check('*** its walls moved, it is still that door ***', look.shape === 'arch' && look.mat === 'cardboard' && Object.keys(both.doors).length === 1 && look.id !== id, J(both.doors));
+    const slide = withPlan(both, slideDoor(planOf(both), Object.keys(both.doors)[0], 1, { press: true }).plan, box).place;
+    check('... slid along too, and taken away it leaves nothing', doorsOf(slide, 'b')[0].shape === 'arch' && J(withPlan(slide, dropDoor(planOf(slide), Object.keys(slide.doors)[0]), box).place.doors) === '{}', J(slide.doors));
+    const odd = copy(house); odd.doors = { [id.slice(5)]: { shape: 'constructor', mat: 'toString', frame: 5 }, '99_99': { shape: 'arch' }, constructor: 1 }; odd.rooms.b.things = [{ id: 't1', of: 'window', wall: 'east', shape: 'toString', view: 7, cloth: 'nope' }];
+    const r = readPlace(odd), w = r.rooms.b.things[0];
+    check('anything odd about a door or a window is made safe', J(r.doors) === '{}' && w.shape === 'square' && w.view === '' && w.cloth === '', J([r.doors, w]));
+    check('a house kept before doors had looks still opens', (() => { const was = copy(house); delete was.doors; const got = readPlace(was); return got && J(got.doors) === '{}' && doorsOf(was, 'a').length === 2 && !!withPlan(was, planOf(was), box); })());
+  }
+  {
+    // A material from the shared list is a picture that takes a moment: a plain color first, and then the room is asked for again.
+    let asked = 0; const m2 = createMaker({ later: () => { asked++; } }), first = m2.wear('cardboard');
+    check('a material on the shared list is its plain color at once', first.color === material('cardboard').color && !first.tile && m2.wear('') === undefined && m2.wear('oak') === 'oak' && m2.wear('paper') !== 'paper');
+    for (let i = 0; i < 100 && asked < 2; i++) await new Promise((r) => setTimeout(r, 20));
+    check('*** ... and then its pattern, and the room is made again ***', asked === 2 && !!m2.wear('cardboard').tile && !!m2.wear('paper').tile, asked);
+    const n = roomScene(paintRoom(changeDoor(house, doorsOf(house, 'b')[0].id, { mat: 'cardboard' }), 'a', 'floor', 'cardboard'), 'a', m2); let worn = 0; walk(n.root, (q) => { for (const p of q.parts) if (p.material?.tile) worn++; if (q.parts.length) bake(q.parts); });
+    check('... on the floor and on the door', worn > 3, worn);
   }
 
   section('a room at full size');
@@ -287,6 +358,17 @@ try {
     press('panel:add'); press('add:window'); const w = p().sel;
     check('a window goes on the wall you look at', thingIn(saved(), 'a', w).wall === 'north' && !!has('nextwall') && !has('spin'));
     press('nextwall'); check('and to the next, and you look there', thingIn(saved(), 'a', w).wall === 'east' && p().at === 'east'); press('take');
+    {
+      press('panel:add'); press('add:window'); const id = p().sel, w0 = maker.get(thingIn(saved(), 'a', id)).size;
+      press('panel:shape'); press('shape:tall'); press('close'); press('panel:mat'); press('mat:steel'); press('close'); press('panel:cloth'); press('cloth:none'); press('close'); press('panel:view'); press('view:stars'); press('close');
+      const w = thingIn(saved(), 'a', id); check('*** a window has a shape, a frame, a view, and curtains to choose ***', w.shape === 'tall' && w.mat === 'steel' && w.cloth === 'none' && w.view === 'stars' && maker.get(w).size[1] > w0[1], J(w));
+      press('panel:view'); const steps = p().undo; press('view:stars'); check('... the one it has already changes nothing', p().undo === steps && has('view:stars').getAttribute('aria-pressed') === 'true'); press('close'); press('take');
+      const d = doorsOf(p().place, 'a').find((x) => x.to === 'b'); press('panel:list'); press(`dress:${d.id}`);
+      check('a door is chosen from the list, and you look at it', p().sel === d.id && p().at === d.wall && !!has('panel:frame') && !has('take') && /Door to: Bedroom/.test(q('.wb-bar').textContent));
+      press('panel:shape'); press('shape:round'); press('close'); press('panel:mat'); press('mat:green'); press('close'); press('panel:frame'); press('frame:white'); press('close');
+      const is = () => doorsOf(saved(), 'b').find((x) => x.id === d.id); check('*** a green round door with a white frame, from the other room too ***', J([is().shape, is().mat, is().frame]) === '["round","green","white"]', J(saved().doors));
+      press('undo'); check('... one step at a time to undo', is().frame === '' && is().mat === 'green' && p().sel === d.id); press('done'); check('... and let go', !p().sel && !!has('panel:walls'));
+    }
     press('above'); check('from above the ceiling is off', p().at === 'above' && p().scene.node('ceiling').show === false);
     press('panel:add'); press('add:brick:base-chair'); const c = p().sel; press('smooth');
     check('*** a chair made of bricks goes in, and can be smooth ***', thingIn(saved(), 'a', c).look === 'smooth' && !!has('smooth')); press('done');
@@ -348,11 +430,28 @@ try {
     check('... and slides', p().mark.door === `${z.x + 1}_${z.z}`, J([p().mark, z]));
     drag(`gate:${p().mark.door}`, -2 * (spot('room:c').getBoundingClientRect().width / planOf(saved()).rooms.c.w), 0);
     check('*** ... and is dragged along its wall ***', p().mark.door === `${z.x - 1}_${z.z}`, J([p().mark, z]));
+    { const key = p().mark.door; press('doorlook'); check('from the plan you go in to change its look, in front of it', p().page === 'in' && p().room === 'c' && p().sel === `door_${key}` && p().at === 'north' && !!has('panel:shape')); press('panel:shape'); press('shape:glass'); press('close'); press('done'); press('model'); press('plan'); press(`gate:${key}`); check('... and it is the same door on the plan', p().mark.door === key && doorsOf(saved(), 'c').find((d) => d.id === `door_${key}`).shape === 'glass'); }
     press('nodoor'); check('taken away', !p().mark && !planOf(saved()).doors.some((d) => d.z === z.z && d.along === 'x'));
     press('room:c'); press('enter:c'); check('*** and you can go into the new room ***', p().page === 'in' && p().room === 'c' && /Library/.test(q('.wb-where').textContent));
     press('model'); press('plan'); press('room:c'); press('noroom'); check('a room is taken away, and Undo brings it back', !saved().rooms.c && (press('undo'), !!saved().rooms.c));
     bus.publish(`${TYPE}/back`); check('Back goes to the model', p().page === 'model');
     m.destroy();
+  }
+
+  section('the real sky');
+  {
+    const noon = new Date(2026, 5, 1, 12).getTime(), tick = t; rows = { world_builder: kept(), brick_builder: kept() }; t = noon;
+    const say = (more) => bus.publish('weather/now', { code: 0, isDay: true, at: t, ...more });
+    start();
+    check('nothing is watched from the model', !timers.length);
+    press('enter:a'); check('*** with no weather here, a window follows the time of day ***', p().sky?.time === 'day' && p().sky.weather === null, J(p().sky));
+    const puts = () => p().scene.count().puts, was = puts();
+    say({ code: 61 }); check('*** it rains outside, so it rains in the window ***', p().sky.weather === 'rain' && puts() === was + 1, J(p().sky));
+    say({ code: 63 }); wait(180000); check('... and the picture is made again only when the sky changes', puts() === was + 1);
+    say({ isDay: false, code: 71 }); check('snow, at night', p().sky.weather === 'snow' && p().sky.time === 'night' && p().sky.ground === 'snow' && puts() === was + 2, J(p().sky));
+    wait(4 * 3600000); check('an old reading is let go', p().sky.weather === null, J(p().sky));
+    press('model'); check('back at the model nothing is watched', !timers.length);
+    press('enter:a'); m.destroy(); check('... nor after it is closed', !timers.length); t = tick;
   }
 
   section('one switch, and no 3D');
