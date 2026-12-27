@@ -31,6 +31,7 @@ struct Config {
 struct Sent {
   int http;      // the status code, or a negative number when nothing reached the site
   int screens;   // how many screens heard it (200 only)
+  String to;     // (2026-12-27) which: the one screen's name, "a screen with no name", or "2 screens" (200 only)
 };
 
 // True when the person wants out of a setup step (the sketch's own "back": a button held, say).

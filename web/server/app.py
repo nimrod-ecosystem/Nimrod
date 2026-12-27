@@ -2034,7 +2034,11 @@ async def device_press(person_id: str, body: DevicePress, user: str = Depends(cu
     AGAINST, and it wins for now: a press here opens no socket, so the screen never shows "someone is helping"; a
     grantee pressing through the drive socket is shown. A grantee's device can come with a way to show it.
     The SAME 403 for "no such person" and "not yours", so this is no way to learn which ids are real.
-    Answers how many of the person's screens heard it: 0 means none is on, which the device can say."""
+    Answers how many of the person's screens heard it: 0 means none is on, which the device can say.
+    (2026-12-27) And `to`, WHICH: the one screen's name ("Desktop Monitor 1"), "a screen with no name", or "2 screens".
+    A Dial said "next: sent" while the screen beside it did not move, because the press went to another of the
+    account's screens, and nothing said which. Only the owner can press, and the owner already sees these names
+    (/api/drive/screens), so this tells the device nothing new about anybody."""
     _check(person_id, ID_RE, "person id")
     owner = _person_owner(person_id)
     if not owner or owner != user or not _may_drive(user, person_id):
@@ -2054,7 +2058,19 @@ async def device_press(person_id: str, body: DevicePress, user: str = Depends(cu
     screens = _screen_targets.for_device(room.screens if room else [], target)
     if screens:
         await _tell(screens, msg)
-    return {"ok": True, "screens": len(screens)}
+    return {"ok": True, "screens": len(screens), "to": _press_to(screens)}
+
+
+def _press_to(screens) -> str:
+    """Which screens a press reached, said short enough for a small round screen. Two tabs of one device are one."""
+    if not screens:
+        return ""
+    named = _screen_targets.listing(screens)          # the screens that said which device they are, one per device
+    unnamed = sum(1 for c in screens if not _screen_targets.who(c))
+    count = len(named) + unnamed
+    if count == 1:
+        return named[0]["name"] if named and named[0]["name"] != "A screen" else "a screen with no name"
+    return f"{count} screens"
 
 
 @app.get("/api/device/sign/{person_id}")

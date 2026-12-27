@@ -265,18 +265,29 @@ static bool pickPerson(Chooser choose) {
   int c = request("GET", "/api/people", "", ans, true);
   if (c != 200) { face("People", "Could not list them", String("(") + c + ")"); delay(4000); return false; }
   String ids[MAX_PEOPLE], names[MAX_PEOPLE];
+  bool away[MAX_PEOPLE] = {};
   int n = 0, at = 0;
   while (n < MAX_PEOPLE) {
     int k = ans.indexOf("\"id\"", at);
     if (k < 0) break;
     ids[n] = jsonStr(ans, "id", k);
     names[n] = jsonStr(ans, "name", k);
+    // (2026-12-27) "home": false is a card whose profile lives on another login (joined, connected, shared;
+    // /api/people). A press goes to THIS account's screens for them, never that login's own screens, so the list says
+    // so: a Dial set to such a card said "sent" while the screen signed in as that person did not move.
+    int hk = ans.indexOf("\"home\"", k), nk = ans.indexOf("\"id\"", k + 4);
+    if (hk >= 0 && (nk < 0 || hk < nk)) away[n] = ans.substring(ans.indexOf(':', hk) + 1).startsWith("false");
+    if (away[n]) names[n] += " (own login)";
     at = k + 4;
     if (ids[n].length()) n++;
   }
   if (n == 0) { face("People", "Nobody on this", "account yet"); delay(4000); return false; }
   int i = n > 1 && choose ? choose(names, n) : 0;
   if (i < 0 || i >= n) i = 0;
+  if (away[i]) {
+    face(names[i], "Their own login's", "screens won't hear", "this Dial");
+    delay(4000);
+  }
   setId(person, ids[i]);
   setId(pname, names[i]);
   prefs.putString("person", person);
@@ -549,6 +560,7 @@ Sent press(const char *device, const char *word, uint32_t waitMs) {
   if (s.http == 200) {
     int at = ans.indexOf("\"screens\"");
     s.screens = at >= 0 ? ans.substring(ans.indexOf(':', at) + 1).toInt() : 0;
+    s.to = jsonStr(ans, "to");
   }
   return s;
 }
@@ -579,7 +591,10 @@ bool hasKey() { return key.length() > 0; }
 
 void showSent(const String &said, const Sent &s) {
   String line;
-  if (s.http == 200) line = s.screens > 0 ? said + ": sent" : said + ": no screen is on";
+  // (2026-12-27) "next: to Desktop Monitor 1": which screen took it, so a press that went to another of the account's
+  // screens says so. A site without `to` yet (an older deploy) still gets "sent". Cut to fit the round screen.
+  String to = s.to.length() > 18 ? s.to.substring(0, 17) + "." : s.to;
+  if (s.http == 200) line = s.screens > 0 ? (to.length() ? said + ": to " + to : said + ": sent") : said + ": no screen is on";
   else if (s.http == 403) line = "Not allowed: pair again";
   else if (s.http == 429) line = "Slower, please";
   else line = said + ": not sent (" + s.http + ")";

@@ -92,7 +92,7 @@ robin = c.post("/api/people", json={"name": "Robin"}, headers=H_("pat")).json()[
 c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": "mike"}, headers=H_("pat"))
 
 r0 = c.post(f"/api/device/press/{robin}", json={"device": "dial", "word": "next"}, headers=H_("pat"))
-check("*** the owner's press with no screen on: OK, and it says none heard it ***", r0.status_code == 200 and r0.json() == {"ok": True, "screens": 0}, r0.text)
+check("*** the owner's press with no screen on: OK, and it says none heard it ***", r0.status_code == 200 and r0.json() == {"ok": True, "screens": 0, "to": ""}, r0.text)
 
 t = c.post(f"/api/drive/ticket/{robin}", headers=H_("pat")).json()["ticket"]
 with c.websocket_connect(f"/api/drive/{robin}?t={t}&role=screen") as S:
@@ -103,6 +103,7 @@ with c.websocket_connect(f"/api/drive/{robin}?t={t}&role=screen") as S:
             break
     r1 = c.post(f"/api/device/press/{robin}", json={"device": "buttons", "word": "yes"}, headers=H_("pat"))
     check("the owner's press with a screen on: one screen heard it", r1.status_code == 200 and r1.json()["screens"] == 1, r1.text)
+    check("*** a screen that never said its name is 'a screen with no name' ***", r1.json().get("to") == "a screen with no name", r1.text)
     seen = None
     for _ in range(50):
         m = S.receive_json()
@@ -139,6 +140,23 @@ with c.websocket_connect(f"/api/drive/{robin}?t={t}&role=screen") as S:
     r5 = c.post("/api/device/press/nosuchperson0", json={"device": "dial", "word": "next"}, headers=H_("eve"))
     check("a stranger, and a person that does not exist: the same 403", r4.status_code == 403 and r5.status_code == 403
           and r4.json() == r5.json(), f"{r4.text} {r5.text}")
+
+t2 = c.post(f"/api/drive/ticket/{robin}", headers=H_("pat")).json()["ticket"]
+with c.websocket_connect(f"/api/drive/{robin}?t={t2}&role=screen&screenId=den-tv-1&screenName=Den%20TV") as S2:
+    S2.send_text(json.dumps({"type": "ping", "n": 1}))
+    for _ in range(50):
+        if S2.receive_json().get("type") == "pong":
+            break
+    rn = c.post(f"/api/device/press/{robin}", json={"device": "buttons", "word": "yes"}, headers=H_("pat"))
+    check("*** a press says WHICH screen took it, by the screen's name ***", rn.status_code == 200 and rn.json().get("to") == "Den TV", rn.text)
+    t3 = c.post(f"/api/drive/ticket/{robin}", headers=H_("pat")).json()["ticket"]
+    with c.websocket_connect(f"/api/drive/{robin}?t={t3}&role=screen&screenId=hall-2&screenName=Hall") as S3:
+        S3.send_text(json.dumps({"type": "ping", "n": 1}))
+        for _ in range(50):
+            if S3.receive_json().get("type") == "pong":
+                break
+        rm = c.post(f"/api/device/press/{robin}", json={"device": "buttons", "word": "yes"}, headers=H_("pat"))
+        check("two screens: 'to 2 screens'", rm.status_code == 200 and rm.json().get("to") == "2 screens", rm.text)
 
 print(f"\n{passed} passed, {failed} failed")
 raise SystemExit(1 if failed else 0)
