@@ -320,7 +320,30 @@ FURNITURE.goodJar = { label: 'Good things jar', on: 'floor', box: [62, 80], colo
   slips: [[22, 78, 24, 11, -12], [48, 79, 24, 11, 9], [34, 68, 24, 11, 16], [20, 60, 24, 11, 8], [52, 62, 24, 11, -14], [36, 50, 24, 11, -6], [22, 42, 24, 11, 14], [50, 43, 24, 11, 5]],
   svg: (c) => '<path d="M24 14H76V22Q92 26 92 40V88Q92 98 80 98H20Q8 98 8 88V40Q8 26 24 22Z" fill="#cfe4e8" fill-opacity=".55" stroke="#8fb3ba" stroke-width="2"/>'
     + `<rect x="20" y="3" width="60" height="13" rx="3" fill="${c}"/><path d="M16 42V74" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>` };
-export const HOLDING_PIECES = Object.freeze(['musicBox', 'soundMachine', 'fridge', 'goodJar']);
+// PIECES WITH A SCREEN (a place that works, room_presets.js ROOM_PLACES): `screen` is where on the piece it is, [left, top, width,
+// height] in shares of its box. It shows what the module it holds is showing - its words, or its picture - or, with `shows` on
+// the recipe's item, what another piece's is (the calculator's answer, up on the billboard).
+FURNITURE.billboard = { label: 'Billboard', on: 'wall', box: [280, 130], color: '#2de2e6', holds: 'clock', screen: [0.05, 0.08, 0.9, 0.7],
+  svg: (c) => `<rect x="1" y="2" width="98" height="82" rx="2" fill="#0b0d18" stroke="${c}" stroke-width="1.6"/>`
+    + [22, 50, 78].map((x) => `<rect x="${x - 1}" y="84" width="2" height="16" fill="#2a3040"/>`).join('')
+    + [12, 31, 50, 69, 88].map((x) => `<rect x="${x - 3}" y="86" width="6" height="4" rx="1" fill="${mix(c, '#fff', 70)}"/>`).join('') };
+FURNITURE.weatherSign = { label: 'Weather sign', on: 'wall', box: [180, 64], color: '#ff8ab0', holds: 'weather', screen: [0.05, 0.14, 0.9, 0.72],
+  svg: (c) => `<rect x="1" y="3" width="98" height="94" rx="6" fill="#14121f" stroke="${c}" stroke-width="2"/>` };
+FURNITURE.wallScreen = { label: 'Screen', on: 'wall', box: [200, 120], color: '#1b2028', holds: 'photos', screen: [0.03, 0.05, 0.94, 0.86],
+  svg: (c) => `<rect width="100" height="100" rx="3" fill="${c}"/><rect x="3" y="5" width="94" height="86" fill="#31506b"/><circle cx="74" cy="28" r="8" fill="#e8dca8"/>`
+    + '<path d="M3 91V66L26 44 46 66 60 52 97 80V91Z" fill="#4f7a62"/><rect x="47" y="94" width="6" height="2.5" rx="1" fill="#7fe0a0"/>' };
+FURNITURE.popMachine = { label: 'Pop machine', on: 'floor', box: [118, 216], color: '#c2314f', holds: 'calculator',
+  svg: (c) => `<rect x="2" y="0" width="96" height="97" rx="4" fill="${c}"/><rect x="8" y="97" width="14" height="3" fill="#14121f"/><rect x="78" y="97" width="14" height="3" fill="#14121f"/>`
+    + `<rect x="9" y="5" width="52" height="70" rx="2" fill="#101520"/>`
+    + ['#2de2e6', '#e0d39a', '#7fe0a0', '#ff8ab0'].map((d, r) => [0, 1, 2, 3].map((n) => `<rect x="${13 + n * 12}" y="${9 + r * 16.5}" width="8" height="12" rx="2" fill="${d}"/>`).join('')
+      + `<rect x="10" y="${21.5 + r * 16.5}" width="50" height="1.4" fill="#4a5266"/>`).join('')
+    + '<rect x="67" y="9" width="25" height="8" rx="1" fill="#0b0d18"/><rect x="69" y="11" width="16" height="4" fill="#2de2e6"/>'
+    + [0, 1, 2, 3].map((r) => [0, 1, 2].map((n) => `<rect x="${67 + n * 8.8}" y="${21 + r * 7}" width="7.2" height="5.4" rx="1" fill="#f4f4f8"/>`).join('')).join('')
+    + '<rect x="9" y="80" width="82" height="12" rx="2" fill="#0b0d18"/>' };
+FURNITURE.mailbox = { label: 'Mailbox', on: 'floor', box: [78, 132], color: '#4f8fb0', holds: 'page_messages',
+  svg: (c) => `<rect x="43" y="46" width="14" height="54" fill="#6b4a32"/><path d="M6 50V22Q6 4 26 4H74Q94 4 94 22V50Z" fill="${c}"/><path d="M6 50V22Q6 4 26 4T46 22V50Z" fill="${mix(c, '#000', 76)}"/>`
+    + '<rect x="15" y="25" width="22" height="3" rx="1" fill="#fff" fill-opacity=".7"/><path d="M78 26V8" stroke="#d9695a" stroke-width="4"/><rect x="78" y="7" width="13" height="9" fill="#d9695a"/>' };
+export const HOLDING_PIECES = Object.freeze(['musicBox', 'soundMachine', 'fridge', 'goodJar', 'billboard', 'weatherSign', 'wallScreen', 'popMachine', 'mailbox']);
 
 // The piece list, grouped: the drawn pieces by kind (Design's room-add-ons groups), then each world's own pieces
 // in Design's order (KIT_WORLDS: every world, then Nimrod, Fall, Winter, Halloween, Christmas, Steampunk).

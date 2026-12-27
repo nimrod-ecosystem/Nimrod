@@ -167,6 +167,16 @@ try {
     const r2 = resolveLayout({ preset: 'side', slots: ['GONE', 'p1'], placed: [{ id: 't1', place: 'screen' }] }, [M.p1, M.t1, M.w1]);
     check('the orphan repair never takes a PLACED module as the spare',
       r2?.slots.join() === 'w1,p1' && r2.placed?.[0].id === 't1', J(r2));
+    const room = { preset: 'full', slots: [null], scene: { kind: 'room', preset: 'living' } };
+    const drawn = (l, mods, o) => resolveLayout(l, mods, o)?.scene?.preset || null;
+    check('*** a room with no panels is a layout, so the room is drawn (row 2.824) ***', drawn(room, []) === 'living'
+      && resolveLayout({ ...room, scene: { kind: 'room3d', preset: 'box' } }, [])?.scene?.kind === 'room3d');
+    check('...also when its last panel was removed, or it was saved with no slots at all', drawn({ ...room, slots: ['GONE'] }, []) === 'living' && drawn({ scene: room.scene }, []) === 'living');
+    check('...the corner clock and camera do not stop it', drawn(room, [{ id: 'k', type: 'clock' }, { id: 'm', type: 'camera' }]) === 'living');
+    check('*** a panel waiting for a place is never hidden by the room: the stage, as before ***', drawn(room, [M.p1]) === null
+      && drawn(room, [M.p1], { spareOk: () => false }) === 'living');
+    check('a plain or theme backdrop with no panels is still no layout', resolveLayout({ ...room, scene: { kind: 'plain' } }, []) === null
+      && resolveLayout({ ...room, scene: { kind: 'ground', theme: 'fall' } }, []) === null);
     const pl = placement({ preset: 'full', slots: ['p1'], placed: [{ id: 't1' }] }, [M.p1, M.t1, M.w1]);
     check('placement(): a placed module is not "unplaced"', pl.unplaced.map((m) => m.id).join() === 'w1');
     const g = placedGeometry({ id: 'x', place: 'screen' });

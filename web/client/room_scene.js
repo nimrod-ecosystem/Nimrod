@@ -61,6 +61,7 @@ import { STAGE, ROOM_SHELLS, WALL_FINISHES, FLOOR_FINISHES, FURNITURE, ROOM_LIGH
   MOUNT_KINDS, MODULE_LABELS, frameSpec, buildFurniture, buildPictureFrame, buildNameSign, buildWallClock,
   buildWallCalendar, buildCat, applyStyle } from './room_parts.js';
 import { mountScene } from './livescene.js';
+import { seasonOf, seasonContext } from './seasons.js';
 import { iconSvg } from './weather_icons.js';
 import { getManifest } from './module.js';
 import { renderAvatar, normalizeRecord } from './avatar.js';
@@ -197,7 +198,9 @@ export function wallAt(shell, x) {
 }
 
 /** What the window looks out on: a live scene key, or `auto` following the light (Design). */
-export function viewFor(view, light) {
+export function viewFor(view, light, date = new Date()) {
+  // 'outdoors' (room_presets.js livingPlace): the season's own outdoors by day and in the evening, and the night sky at night.
+  if (view === 'outdoors') return light === 'night' ? 'night' : seasonOf(date, Number(seasonContext().lat) < 0 ? 'south' : 'north');
   if (view && view !== 'auto') return view;
   return light === 'night' ? 'night' : light === 'evening' ? 'fall' : 'cozy';
 }
@@ -661,6 +664,8 @@ export function normalizeRecipe(recipe = {}) {
     view: typeof r.view === 'string' && r.view ? r.view : 'auto',
     notify: Array.isArray(r.notify) ? r.notify : undefined,
     items,
+    // What is behind a panel here, light or dark, when the place says (room_presets.js ROOM_PLACES; kiosk.css reads it).
+    ...(r.behind === 'light' || r.behind === 'dark' ? { behind: r.behind } : {}),
     // A flattened 3D room's picture and its record of where it came from (room_flat.js); absent otherwise.
     ...(normalizeBackdrop(r.backdrop) ? { backdrop: normalizeBackdrop(r.backdrop) } : {}),
     ...(r.flat && typeof r.flat === 'object' ? { flat: r.flat } : {}),
@@ -988,7 +993,11 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   stage.append(roomL, veilL, glowL, contentL, overL);
   const liftL = doc.createElement('div');
   liftL.className = 'rs-liftlayer';
-  root.append(stage, liftL);
+  // The stage is in a box that can be moved sideways, for a screen held upright (fit()); what is lifted stays outside it.
+  const pan = doc.createElement('div');
+  pan.className = 'rs-pan';
+  pan.append(stage);
+  root.append(pan, liftL);
   host.append(root);
 
   // ------------------------------------------------------------------ the motion clock
@@ -1040,25 +1049,56 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   const busOffs = [];
   // Row 2.62 step 4: object id -> the driven numbers on it now (only the keys a rule drives). Memory only.
   const drives = new Map();
+  // What each thing says it is showing now (setThing): piece id -> { note, picture }. Kept through a rebuild.
+  const shown = new Map();
+  let outside = null;        // the moving scene drawn in place of the walls (a `scene` backdrop)
 
   // ------------------------------------------------------------------ fitting the stage
+  // ON A SCREEN HELD UPRIGHT (row 2.832) the whole room across is a thin band with words too small to read. There it is drawn at
+  // its own size (1: its labels are then the 12px they were drawn for), or as big as the height takes, and moves sideways: with
+  // a finger, or by itself to what the switch is on. A close-up is a view of its own, so it fits as it does anywhere.
   let scale = 1;
+  let middle = 0.5;          // which part of the room is in the middle of an upright screen, 0 to 1 across
   function fit() {
     const r = root.getBoundingClientRect();
-    const k = Math.min(r.width / W, r.height / H);
-    if (!(k > 0)) return scale;
+    const whole = Math.min(r.width / W, r.height / H);
+    if (!(whole > 0)) return scale;
+    const upright = r.height > r.width && !cam;
+    const k = upright ? Math.max(whole, Math.min(1, r.height / H)) : whole;
+    const wide = W * k > r.width + 1;
     scale = k;
+    pan.toggleAttribute('data-wide', wide);
     // A close-up is one more transform after the fit: the area's centre to the stage's centre, grown.
     const camT = cam ? ` translate(${W / 2}px, ${H / 2}px) scale(${cam.z}) translate(${-cam.cx}px, ${-cam.cy}px)` : '';
-    stage.style.transform = `translate(${(r.width - W * k) / 2}px, ${(r.height - H * k) / 2}px) scale(${k})${camT}`;
+    stage.style.transform = `translate(${wide ? 0 : (r.width - W * k) / 2}px, ${(r.height - H * k) / 2}px) scale(${k})${camT}`;
+    pan.scrollLeft = wide ? middle * W * k - r.width / 2 : 0;
     return scale;
+  }
+  pan.addEventListener('scroll', () => {
+    if (pan.hasAttribute('data-wide') && pan.clientWidth) middle = (pan.scrollLeft + pan.clientWidth / 2) / (W * scale);
+  }, { passive: true });
+  /** On an upright screen, bring piece `rec` to the middle. */
+  function bringIn(rec) {
+    if (!rec?.box || !pan.hasAttribute('data-wide')) return;
+    const v = rec.box.visible;
+    pan.scrollTo({ left: (v.left + v.w / 2) * scale - pan.clientWidth / 2, behavior: animated() ? 'smooth' : 'auto' });
   }
   const ro = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(() => { if (!destroyed) fit(); }) : null;
   ro?.observe(root);
 
   // ------------------------------------------------------------------ the room shell
   function drawShell() {
+    try { outside?.destroy(); } catch { /* gone */ }
+    outside = null;
     roomL.replaceChildren();
+    if (recipe.backdrop?.kind === 'scene') {
+      const el = doc.createElement('div');
+      el.className = 'rs-view rs-outside';          // `rs-view`: on the room's own motion clock, as the window's view is
+      el.dataset.bg = '1';
+      roomL.append(el);
+      try { outside = mountScene(el, { scene: recipe.backdrop.scene, motion: motion(), flashLimit: o.flashLimit }); return; }
+      catch (err) { console.error('room: the scene outside', err); el.remove(); }
+    }
     // A backdrop (a flattened 3D room) IS the walls and the floor: drawn instead of the shell.
     const bk = recipe.backdrop ? renderBackdrop(doc, recipe.backdrop) : null;
     if (bk) { bk.dataset.bg = '1'; roomL.append(bk); return; }
@@ -1126,7 +1166,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
         pane.append(vh);
         el.append(pane);
         rec.viewHost = vh;
-        try { rec.scene = mountScene(vh, { scene: viewFor(recipe.view, light), motion: motion(), flashLimit: o.flashLimit }); } catch (err) { console.error('room: window view', err); }
+        try { rec.scene = mountScene(vh, { scene: viewFor(recipe.view, light, now()), motion: motion(), flashLimit: o.flashLimit }); } catch (err) { console.error('room: window view', err); }
       }
       // A piece built from Nimrod bricks (brick_builds.js) is drawn as its build's baked picture, tinted with
       // the piece's own colour -- unless its look is 'drawn', or the picture will not load (then Design's
@@ -1141,6 +1181,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
       if (!rec.art) { rec.art = buildFurniture(doc, it.part, color); rec.look = 'drawn'; }
       el.append(rec.art);
       if (def.view) rec.panes = buildPanes(it, box);
+      if (def.screen) rec.screen = buildScreen(it, box, def.screen);
     } else if (it.kind === 'build') {
       // brick builder (2026-10-09): the model drawn from its own parts, in the theme's brick colours.
       applyStyle(el, { width: box.w, height: box.h });
@@ -1181,6 +1222,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     if (rec.wrap) placeEl(rec.wrap, box);
     if (rec.chip) applyStyle(rec.chip, { left: box.visible.left + box.visible.w / 2, top: box.visible.top - 8 });
     if (rec.panes) { placeEl(rec.panes.host, box); rec.panes.host.style.filter = hue; }
+    if (rec.screen) { placeEl(rec.screen.host, box); rec.screen.host.style.filter = hue; }
     const g = glowL.querySelector(`.rm-glow[data-glow-for="${CSS.escape(rec.it.id)}"]`);
     if (g) placeGlow(g, rec);
   }
@@ -1208,6 +1250,50 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     });
     contentL.append(host);
     return { host, panes };
+  }
+  // A PIECE'S SCREEN (room_parts.js `screen`): in the content layer, as the window's panes are, so it reads at night too.
+  function buildScreen(it, box, [x, y, w, h]) {
+    const host = doc.createElement('span');
+    host.className = 'rs-screens';
+    host.dataset.screenFor = it.id;
+    host.setAttribute('aria-hidden', 'true');        // the piece's own button says it in words
+    placeEl(host, box);
+    applyStyle(host, { width: box.w, height: box.h });
+    const el = doc.createElement('span');
+    el.className = 'rs-screen';
+    applyStyle(el, { left: x * 100 + '%', top: y * 100 + '%', width: w * 100 + '%', height: h * 100 + '%' });
+    host.append(el);
+    contentL.append(host);
+    return { host, el, w: box.w * w, h: box.h * h };
+  }
+  const goodPicture = (u) => (typeof u === 'string' && /^(https?:|blob:|data:image\/|\/|\.)/i.test(u) ? u : '');
+  function putPicture(el, src) {
+    let img = el.querySelector(':scope > .rs-now');
+    if (!src) { img?.remove(); return; }
+    if (!img) { img = doc.createElement('img'); img.className = 'rs-now'; img.alt = ''; el.append(img); }
+    if (img.getAttribute('src') !== src) img.src = src;
+  }
+  /** What each piece with a screen or a frame shows now: another piece's (`shows`) while it has something, else its own. */
+  function paintScreens(d = now()) {
+    for (const r of recs) {
+      if (!r?.role?.thing) { r?.screen?.el.replaceChildren(); continue; }
+      if (r.window) { putPicture(r.window, goodPicture(shown.get(r.it.id)?.picture)); continue; }
+      if (!r.screen) continue;
+      const theirs = typeof r.it.shows === 'string' ? shown.get(r.it.shows) : null;
+      const own = theirs?.note || theirs?.picture ? theirs : shown.get(r.it.id);
+      const src = goodPicture(own?.picture);
+      const words = src ? '' : own?.note || (r.role.thing === 'clock' ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
+      const { el, w, h } = r.screen;
+      let t = el.querySelector(':scope > b');
+      if (!words) t?.remove();
+      else {
+        if (!t) { t = doc.createElement('b'); el.append(t); }
+        if (t.textContent !== words) t.textContent = words;
+        // As big as its screen takes on one line: a bold letter is a little over half as wide as it is tall.
+        t.style.fontSize = `${Math.floor(Math.min(h * 0.72, w / (words.length * 0.62)))}px`;
+      }
+      putPicture(el, src);
+    }
   }
   /** Where the visit goes: the first pane marked 'visit', else the first pane with nothing in it. */
   function visitPane(it) {
@@ -1405,8 +1491,9 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     // which); an instant step under reduced motion, 150 ms otherwise (the stylesheet's transition).
     const zoom = role.zoom || (Number(o.zoom) > 1 ? clamp(Number(o.zoom), ZOOM_RANGE[0], ZOOM_RANGE[1]) : null);
     if (zoom) {
-      const on = () => { for (const e of [rec.el, wrap]) { e.style.setProperty('--rs-zoom', String(zoom)); e.classList.add('is-zoomed'); } };
-      const off = () => { if (wrap.classList.contains('is-scan')) return; for (const e of [rec.el, wrap]) e.classList.remove('is-zoomed'); };
+      const zoomed = () => [rec.el, wrap, rec.panes?.host, rec.screen?.host].filter(Boolean);
+      const on = () => { for (const e of zoomed()) { e.style.setProperty('--rs-zoom', String(zoom)); e.classList.add('is-zoomed'); } };
+      const off = () => { if (wrap.classList.contains('is-scan')) return; for (const e of zoomed()) e.classList.remove('is-zoomed'); };
       wrap.addEventListener('pointerenter', on); wrap.addEventListener('pointerleave', off);
       wrap.addEventListener('focusin', on); wrap.addEventListener('focusout', off);
       rec.zoomOn = on; rec.zoomOff = off;
@@ -1467,11 +1554,13 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
    * What a thing is doing (room_things.js `ctx.thing.now`): `on` lights it, `note` goes after its name, `count` and `slips`
    * put that many small notes on or in its picture (as many as the piece has places for: FURNITURE `slips`).
    */
-  function setThing(id, { on = false, note = '', count = 0 } = {}) {
+  function setThing(id, { on = false, note = '', count = 0, picture = '' } = {}) {
     const rec = recOf(id);
     if (!rec?.role?.thing || destroyed) return false;
     rec.el.toggleAttribute('data-thing-on', !!on);
     const words = String(note || '').trim().slice(0, 40);
+    shown.set(id, { note: words, picture });
+    paintScreens();
     if (rec.chip) rec.chip.textContent = words ? `${rec.role.label}: ${words}` : rec.role.label;
     rec.button?.setAttribute('aria-label', words ? `${rec.role.label}. ${words}` : rec.role.label);
     rec.el.querySelector('.rs-slips')?.remove();
@@ -1627,6 +1716,8 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     // The overlay needs the art's measured size (a sign's), so it is built after the art is in.
     for (const r of recs) buildOverlay(r);
     paintPanes();
+    for (const id of [...shown.keys()]) if (!recs.some((r) => r.it.id === id && r.role?.thing)) shown.delete(id);
+    paintScreens();
     focusIdx = -1;
     fit();
     askForBooks();
@@ -1669,7 +1760,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
         glowL.prepend(s);
       }
     }
-    const view = viewFor(recipe.view, light);
+    const view = viewFor(recipe.view, light, now());
     if (views) for (const r of recs) if (r.scene) { try { r.scene.set({ scene: view, motion: motion() }); } catch { /* keep the old view */ } }
     // A visit is not shown at night unless 'anytime' was chosen: the light changing can hide or show it.
     if (views) paintPanes();
@@ -1677,6 +1768,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
 
   function applyMotion() {
     root.dataset.motion = motion();
+    if (outside) { try { outside.set({ motion: motion() }); } catch { /* keep */ } }
     for (const r of recs) {
       if (r.scene) { try { r.scene.set({ motion: motion() }); } catch { /* keep */ } }
       r.cat?.refresh();
@@ -1699,6 +1791,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     if (destroyed) return;
     const d = now();
     for (const r of recs) { r.clock?.update(d); r.cal?.update(d); }
+    paintScreens(d);
     applyLight();
     scheduleTick();
   }
@@ -2059,6 +2152,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     if (wrap) {
       const rec = recOf(wrap.dataset.id);
       rec?.zoomOn?.();
+      bringIn(rec);
       // The scan landing on a thing picks it for Nimrod; landing on an animal does not (he is how
       // you ASK about what is picked, so scanning past him must not forget it).
       if (rec && rec.role?.role !== 'pet') pickedId = rec.it.id;
@@ -2273,7 +2367,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     recipe: () => recipe,
     slots,
     /** The pieces that hold a module (room_things.js): piece id -> { type, el }. */
-    things: () => new Map(recs.filter((r) => r.role?.thing && r.slotEl).map((r) => [r.it.id, { type: r.role.thing, el: r.slotEl }])),
+    things: () => new Map(recs.filter((r) => r.role?.thing && r.slotEl).map((r) => [r.it.id, { type: r.role.thing, el: r.slotEl, awake: r.it.awake === true }])),
     setThing,
     press, pet, lift, putBack,
     lifted: () => (lifted ? lifted.id : null),
@@ -2412,6 +2506,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
       mo?.disconnect();
       doc.removeEventListener('visibilitychange', onVis);
       for (const r of recs) { try { r.scene?.destroy(); } catch { /* gone */ } }
+      try { outside?.destroy(); } catch { /* gone */ }
       recs = [];
       root.remove();
     },

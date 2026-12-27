@@ -683,6 +683,7 @@ registerModule(
       lastGoodAt = Date.now();
       dropHeld();
       rememberSeen(item);
+      ctx.thing?.now({ picture: item.url });   // in a room: the frame shows it too (room_things.js)
     }
     function pictureFailed(el, item) {
       if (el !== currentEl) return;
@@ -1070,6 +1071,7 @@ registerModule(
       const st = stage();
       if (st) { st.innerHTML = ''; st.dataset.showing = ''; }
       currentEl = null; currentId = null;
+      ctx.thing?.now({});
       sayPhoto();   // photos in step: nothing to follow now
     }
     function setLabel(text) {

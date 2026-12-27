@@ -35,7 +35,7 @@ import { normalizeLayout, PLACED_DEFAULTS, HELPER_SPOT } from './layout.js';
 // room_presets.js, imported below, imports it -- so no page fetches one more file for it.
 import { NIMROD_DEFAULTS, defaultFor } from './nimrod_defaults.js';
 import { THEMES, DEFAULT_THEME, DEVICE_THEME, resolveThemeId } from './theme.js';
-import { ROOM_PRESETS, DEFAULT_PRESET as ROOM_DEFAULT_PRESET } from './room_presets.js';
+import { roomPreset, DEFAULT_PRESET as ROOM_DEFAULT_PRESET } from './room_presets.js';
 // The 3D room's presets (data only; its renderer is loaded by the arrangement when a dashboard has one).
 import { ROOM3D_PRESETS, ROOM3D_DEFAULT_PRESET } from './room3d.js';
 import { STARTER_MODULES } from './modules_catalog.js';
@@ -752,10 +752,10 @@ export function recordProblems(rec, { knownTypes = null } = {}) {
     }
   } else if (L.scene) {
     if (L.scene.kind !== 'room') out.push(`scene ${L.scene.kind} is not a room`);
-    else if (!ROOM_PRESETS[L.scene.preset]) out.push(`room ${L.scene.preset} does not exist`);
+    else if (!roomPreset(L.scene.preset)) out.push(`room ${L.scene.preset} does not exist`);
     if (!lay.scene) out.push('the scene does not survive normalizeLayout');
     // A module placed IN one of the room's slots: that slot has to be an item of that room.
-    const items = ROOM_PRESETS[L.scene.preset]?.recipe?.items || [];
+    const items = roomPreset(L.scene.preset)?.recipe?.items || [];
     for (const p of L.placed || []) {
       if (p.slot && !items.some((it) => it.id === p.slot)) out.push(`the room has no slot called ${p.slot}`);
     }
