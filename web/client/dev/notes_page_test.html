@@ -25,6 +25,8 @@ then the real page against the server's person record. Needs the server.</p>
 import { mergeNotesDoc, editNote, makeNote, cleanNotes, NOTES_MAX } from '../nimrod_notes.js';
 import { openAIStore, AI_STATE_KEY } from '../nimrod_ai.js';
 import { mountNotesPage, NOTES_PAGE, PERSON_KEY } from '../notes_page.js';
+import { mountPageSwitch } from '../page_switch.js';
+import { twoKeys } from './two_keys.js';
 import { PAGE_STAGES } from '../modules_catalog.js';
 
 const out = document.getElementById('results');
@@ -193,6 +195,47 @@ try {
   click('[data-save]');
   check('a note is shown as words, never as markup', await until(() => root.querySelectorAll('[data-note]').length === 2)
     && !root.querySelector('[data-list] img') && !window.__bad);
+
+  section('*** the same page with the two keys a switch box sends (page_switch.js, row 2.852) ***');
+  {
+    const sw = mountPageSwitch({ root, makeGamepads: null, view: () => root.dataset.view || '' });
+    const { key, lit, reach } = twoKeys();
+    const item = (id) => root.querySelector(`[data-note="${id}"]`);
+    const older = first.id;
+    check('a note is one stop until it is gone into', await reach(() => item(older)) && lit() === item(older), lit()?.outerHTML?.slice(0, 80));
+    check('its Remove can be reached', await reach(() => item(older).querySelector('[data-remove]')));
+    await key('Enter');
+    check('*** Remove asks, and the light is on Keep: a press too many keeps the note ***', !!item(older).querySelector('[data-asking]') && lit()?.matches('[data-remove-no]'), lit()?.outerHTML?.slice(0, 80));
+    // Another place writes a note while this one is asking.
+    const cur = await read();
+    const late = makeNote('Written somewhere else meanwhile', { at: Date.now() + 5000 });
+    const sent = await fetch(`/api/people/${pid}/state/${AI_STATE_KEY}`, { method: 'PUT', headers: H,
+      body: J({ data: { ...(cur.data || {}), notes: [...cleanNotes(cur.data?.notes), late] }, base_version: cur.version }) });
+    check('(setup) it landed', sent.ok, String(sent.status));
+    await page.handle().load();
+    document.dispatchEvent(new Event('visibilitychange'));
+    check('(setup) and is listed', await until(() => !!item(late.id)));
+    await sleep(20);
+    check('*** a note arrives at the top: the light stays on this note’s Keep ***', lit() === item(older).querySelector('[data-remove-no]'), lit()?.closest('[data-note]')?.outerHTML?.slice(0, 120));
+    await key('Enter');
+    check('Keep: it is still there, and nothing asks', !!item(older) && !root.querySelector('[data-asking]'));
+
+    check('Change can be reached', await reach(() => item(older).querySelector('[data-edit]')));
+    await key('Enter');
+    const box = item(older).querySelector('[data-edit-box]');
+    check('*** Change: the keyboard and the light are in the box ***', document.activeElement === box && lit() === box, lit()?.outerHTML?.slice(0, 80));
+    await key(' ');
+    check('*** the switch gets out of the box, to Save, and typed nothing ***', lit()?.matches('[data-edit-save]') && box.value === 'Bigger buttons on the clock, and brighter' && document.activeElement !== box, lit()?.outerHTML?.slice(0, 80));
+    await reach(() => item(older).querySelector('[data-edit-cancel]')); await key('Enter');
+    check('Cancel leaves it as it was', !root.querySelector('[data-edit-box]'));
+
+    check('Remove, then on to the red Remove', await reach(() => item(older).querySelector('[data-remove]')));
+    await key('Enter');
+    await reach(() => item(older).querySelector('[data-remove-yes]')); await key('Enter');
+    check('*** two switches remove a note ***', await until(async () => !ids((await read()).data || {}).includes(older)));
+    check('*** and the light is still on the page ***', await until(() => !!lit()));
+    sw.destroy();
+  }
   page.destroy();
 } catch (err) {
   check('the suite ran to the end', false, String(err && err.stack || err));

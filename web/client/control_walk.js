@@ -113,6 +113,8 @@ export function walkStops(root, { selector = WALK_SELECTOR } = {}) {
  *   `sections`  what counts as a section (WALK_SECTIONS); absent, every stop one at a time
  *   `leave`     stops whose press also leaves their section: a tab, whose page is what the person wants next
  *   `within`    () => a window open over the page, whose stops are then the only ones; null when there is none
+ *   A LIST THAT CAN GROW marks each thing in it `data-walk-key="<its id>"`: drawn again, the light stays on that thing rather than
+ *   in that place. Without it, a note arriving at the top put the light on the note above, and the next press would change that one.
  *   `onPress`   (el) => true to say "handled": a page with its own idea of what a stop's press does
  * Returns { next, prev, select, current, stops, light, clear, destroy }.
  */
@@ -121,16 +123,20 @@ export function createControlWalk(root, { selector = WALK_SELECTOR, lit = WALK_L
   let cur = null;          // the lit element: a stop, or a section
   let curAt = -1;          // where it was, for a redraw that took it away
   let curIn = false;       // it is a section
+  let curKey = null;       // the thing in a list it is in (`data-walk-key`), and which of that thing's stops it is
+  let curNth = 0;
   let gone = false;
   const stops = () => walkStops(within?.() || root, { selector });
   function paint(el) {
     for (const o of root?.querySelectorAll?.(`.${lit}`) || []) if (o !== el) o.classList.remove(lit, WALK_IN);
     cur = el || null;
-    curIn = false;
+    curIn = false; curKey = null;
     if (!cur) { curAt = -1; return null; }
     const list = stops();
     curAt = list.indexOf(cur);
     if (curAt < 0 && sections && cur.matches(sections)) { curIn = true; curAt = list.findIndex((s) => cur.contains(s)); }
+    const thing = cur.closest('[data-walk-key]');
+    if (thing) { curKey = thing.dataset.walkKey; curNth = curIn ? 0 : list.filter((s) => thing.contains(s)).indexOf(cur); }
     cur.classList.add(lit);
     cur.classList.toggle(WALK_IN, curIn);
     // A section taller than most of the window is shown from its top (0.7: buttons.css keeps 15% clear above and below).
@@ -163,7 +169,8 @@ export function createControlWalk(root, { selector = WALK_SELECTOR, lit = WALK_L
     /** What is lit when what was lit has been drawn away: what is in its place, a section for a section. */
     const place = () => {
       if (curAt < 0) return null;
-      const s = list[Math.min(curAt, list.length - 1)];
+      const same = curKey === null ? [] : list.filter((x) => x.closest('[data-walk-key]')?.dataset.walkKey === curKey);
+      const s = same.length ? same[Math.min(curNth, same.length - 1)] : list[Math.min(curAt, list.length - 1)];
       return curIn && up(s) !== root ? up(s) : s;
     };
     return { list, up, inside, place, has: (el) => !!el && (list.includes(el) || real.has(el)), isSection: (el) => real.has(el) };
