@@ -192,6 +192,9 @@ export function normalizeBoard(raw) {
       // (row 2.290, 2026-11-27) A CARD WITH A JOB: `act: 'signal'` tells the room "I have something to say" instead of
       // speaking (wants_to_say.js). Only on a card that has one, so every other board comes out of here as before.
       ...(c.act === 'signal' ? { act: 'signal' } : {}),
+      // (row 2.831, 2026-12-27, beta) or `act: 'come'`: it asks ONE person on the account to come, held by id (come_ask.js
+      // boardComeAsk). With nobody chosen it is an ordinary card, which speaks, never one that does nothing.
+      ...(c.act === 'come' && c.come?.id ? { act: 'come', come: { id: String(c.come.id).slice(0, 80), name: String(c.come.name || '').slice(0, 80) } } : {}),
       // (row 2.290 step 3) HOW IT COMES OUT: spoken (absent, as every card until now) or `out: 'shown'`, written on the
       // screen and not spoken (a quiet "mm-hmm" while somebody else talks).
       // (2026-12-02) or `out: 'aside'`, spoken quieter and quicker (tone.js ASIDE): a "mm-hmm" that keeps a conversation
