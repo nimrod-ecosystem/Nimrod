@@ -7,8 +7,8 @@
 // SAVED ON THE PRESS, as "Set things up for me" is: each is one choice, and pressing the other one undoes it.
 
 import { INVITE_STYLE } from './claim.js';
+import { esc } from './esc.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const They = (n) => n || 'They';
 const them = (n) => n || 'them';
 const has = (n) => (n ? 'has' : 'have');
