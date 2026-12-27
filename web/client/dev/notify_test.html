@@ -212,10 +212,21 @@ function fakeState() {
         && waiting([other(35, {}, 20)], { keepMin: 1 }, T).length === 0 && waiting([other(36, { always: true }, 40)], { keepMin: 1 }, T).length === 0);
       check('"always" means nothing without the server’s word that it came from another login', !waiting([other(37, { login: '', always: true })], {}, T)[0].always);
       ph = 'off';
-      bx.push({ id: 38, kind: 'sharing-ended', data: { from: '', fromName: 'Alex', words: 'stopped sharing with you. You cannot ask each other to come now' }, created_at: iso(T - 24 * 60 * MIN) });
+      const ENDED_SAID = 'stopped sharing with you. You cannot ask each other to come now.';   // web/server/come_asks.py ENDED_WORDS
+      bx.push({ id: 38, kind: 'sharing-ended', data: { from: '', fromName: 'Alex', words: ENDED_SAID }, created_at: iso(T - 24 * 60 * MIN) });
       check('*** a connection ended yesterday: still said, in the corner, quietly, with only OK ***', !!live(38)?.closest('.live-notices')
-        && /^Alex: stopped sharing with you\. You cannot ask each other to come now/.test(live(38).querySelector('.ml-word').textContent)
+        && live(38).querySelector('.ml-word').textContent.trim() === `Alex ${ENDED_SAID}`
         && J([...live(38).querySelectorAll('button')].map((x) => x.textContent)) === J(['OK']) && aloud.length === 0, live(38)?.outerHTML);
+      const LONG = 'Alexandria Montgomery-Featherstonehaugh the Third';
+      bx.push({ id: 39, kind: 'sharing-ended', data: { from: '', fromName: LONG, words: ENDED_SAID }, created_at: iso(T - MIN) });
+      const lw = live(39)?.querySelector('.ml-word');
+      const fits = (word, box) => {
+        const r = document.createRange(); r.selectNodeContents(word);
+        const w = r.getBoundingClientRect(), b = box.getBoundingClientRect();
+        return w.width > 0 && w.left >= b.left - 1 && w.right <= b.right + 1 && w.top >= b.top - 1 && w.bottom <= b.bottom + 1;
+      };
+      check('*** with a long name, every word of it shows: nothing cut from the text, or hidden by its box ***', lw?.textContent.trim() === `${LONG} ${ENDED_SAID}`
+        && fits(lw, live(39)), lw && J([lw.textContent, live(39).scrollWidth, live(39).clientWidth, live(39).scrollHeight, live(39).clientHeight]));
       check('...and nobody can send that kind from a page', notifyLetter('sharing-ended', { toId: 'b' }) === null);
       HO.destroy();
     }

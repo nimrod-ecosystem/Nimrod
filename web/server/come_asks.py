@@ -44,7 +44,8 @@ WINDOW_S = 600.0
 
 # Written when somebody presses Stop sharing (app.py stop_sharing): not a kind anybody picks. notify.js ENDED_KIND shows it.
 ENDED = "sharing-ended"
-ENDED_WORDS = "stopped sharing with you. You cannot ask each other to come now, and notices between you have stopped"
+# The words carry on from the name ("Sky stopped sharing with you."). At most notify.js ANSWER_MAX letters, or the page cuts them.
+ENDED_WORDS = "stopped sharing with you. You cannot ask each other to come now."
 
 OFF = "They have not said you may ask them to come. They can turn it on from your card, on their own login."
 GONE = "This card does not reach them now."
