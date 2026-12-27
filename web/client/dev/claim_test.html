@@ -439,7 +439,8 @@ try {
     check('*** a parent or guardian asks: she is told plainly what a yes means before she gives it ***', await until(() => act('yes') && act('no'), 8000)
       && /you cannot turn it off/.test(sheetText()) && /does not let Pat see your screen/.test(sheetText()), sheetText());
     act('yes').click();
-    check('*** yes: always on, with no switch to press, and it says who can end it ***', await until(() => card().textContent.includes(COME_CARD_WORDS.button({ kept: true })), 8000)
+    check('*** yes: always on, with no switch to press, and it says who can end it ***', await until(() => card().textContent.includes(COME_CARD_WORDS.button({ kept: true }))
+      && sheetText().includes(COME_CARD_WORDS.kept('Pat')), 8000)      // (the card changes first, the window a moment after)
       && !act('off') && !act('on') && sheetText().includes(COME_CARD_WORDS.kept('Pat')) && (await momAsks()).kept === true, sheetText());
     await call('PUT', `/api/people/${mom.id}/come-keep`, A, { ask: false });
     check('*** Pat ends it: hers to turn off again ***', J(await momAsks()) === J({ on: true, asked: false, kept: false }));

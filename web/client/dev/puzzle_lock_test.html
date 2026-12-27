@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hidden behind a puzzle</title>
+<link rel="stylesheet" href="../modules.css">
+<style>body{font:14px/1.5 system-ui;margin:1rem}.pass{color:#1a7f37}.fail{color:#b42318;font-weight:700}h2{font-size:1rem;margin:1rem 0 .3rem}
+.box{position:relative;width:960px;height:540px;margin:.5rem 0;overflow:hidden}.phone{width:360px;height:640px}</style>
+</head>
+<body>
+<h1>Hidden behind a puzzle</h1><p id="summary">running</p><div id="results"></div><div id="host"></div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { mountModule, registerModule, getManifest } from '../module.js';
+import { applyTheme } from '../theme.js';
+import { auditFields } from '../settings_audit.js';
+import { fieldsFor } from '../settings_fields.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { FURNITURE, EARNED_PIECES } from '../room_parts.js';
+import { THINGS, asThing, holdsField, thingKey } from '../room_things.js';
+import { UNLOCKABLES, EARNED_KEY, withPlayed } from '../unlockables.js';
+import { FULL_ROOMS } from '../escape_rooms.js';
+import { startQuest } from '../escape_quest.js';
+import { GAME_ON_KEY } from '../unlocks.js';
+import { PROFILE_SETTINGS_KEY } from '../lessons.js';
+import { KEPT, HINT_AFTER, goodAnswer, createGo } from '../kept_puzzles.js';
+import { TYPE, DEFAULTS, canHide, hideable, drawing } from '../modules/puzzle_lock.js';
+import '../modules/room.js';
+import '../modules/calculator.js';
+import '../modules/escape_room.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const part = async (t, f) => { section(t); try { await f(); } catch (err) { check(`"${t}" ran to its end`, false, String(err?.stack || err)); } };
+window.addEventListener('error', (e) => check('nothing uncaught', false, e.error?.stack || e.message));
+window.addEventListener('unhandledrejection', (e) => check('nothing uncaught', false, e.reason?.stack || String(e.reason)));
+const J = JSON.stringify;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(f, ms = 6000) { const end = performance.now() + ms; while (performance.now() < end) { if (f()) return true; await sleep(20); } return false; }
+function rowsStore() {
+  const rows = {};
+  const make = (key) => {
+    rows[key] ??= { data: {}, subs: new Set() };
+    const r = rows[key];
+    return { load: async () => r.data, get: () => structuredClone(r.data), set(p) { r.data = { ...r.data, ...p }; for (const f of [...r.subs]) f(structuredClone(r.data)); },
+      subscribe(f) { r.subs.add(f); f(structuredClone(r.data)); return () => r.subs.delete(f); }, answered: async () => true, flush: async () => {}, startPolling() {}, destroy() {} };
+  };
+  const makeEvents = () => ({ load: async () => [], append: async () => null, list: () => [], events: () => [], get: () => ({ events: [] }), subscribe: () => () => {}, startPolling() {}, flush: async () => {}, destroy() {} });
+  return { rows, make, makeEvents };
+}
+const box = (cls = '') => { const b = document.createElement('div'); b.className = `box ${cls}`; document.getElementById('host').append(b); applyTheme(b, 'default'); return b; };
+
+try {
+  section('the puzzles (kept_puzzles.js)');
+  check('each has a piece for a room that holds it, and a line on the list of what is earned', Object.entries(KEPT).every(([id, k]) =>
+    FURNITURE[k.piece]?.holds === TYPE && FURNITURE[k.piece].puzzle === id && UNLOCKABLES[`furniture:${k.piece}`] && EARNED_PIECES.includes(k.piece)));
+  const roomsById = Object.fromEntries(await Promise.all(FULL_ROOMS.map(async (r) => [r.id, (await r.load()).default.room]))), clockmaker = roomsById.clockmaker;
+  check('*** each is earned by a puzzle that is really in that escape room ***', Object.values(KEPT).every((k) => {
+    const [room, p] = UNLOCKABLES[`furniture:${k.piece}`].earn.count.split('.'); return roomsById[room]?.puzzles[p]?.kind === k.puzzle.kind && k.room === roomsById[room].title; }));
+  check('the piano has the music room\'s own keys', J(KEPT.piano.keys) === J(roomsById.music.puzzles.piano.inputs.map((i) => i.word)));
+  let g = createGo('books', [3, 0, 5, 1]);
+  for (const b of ['yellow', 'red', 'white']) g.press(b);
+  check('books: three right are out, and it is not open yet', J(g.state()) === J([3, 0, 5]) && !g.solved());
+  g.press('blue'); check('*** the fourth opens it ***', g.solved());
+  g = createGo('books', [3, 0, 5, 1]);
+  check('a wrong first book does not say it stays out', /slide back/.test(g.press('blue').say) && g.state().length === 0);
+  g.press('yellow'); g.press('green'); check('a wrong book puts them all back', g.state().length === 0 && !g.stuck());
+  g.press('green'); check(`after ${HINT_AFTER.books} wrong goes there is help: a little, then all of it`, g.stuck() && g.hint() === 'The yellow book comes first.' && g.hint() === 'The answer is: yellow, red, white, blue.');
+  g = createGo('clock', [3, 2]);
+  for (let i = 0; i < 3; i++) g.press('hour'); g.press('minute'); check('the clock at quarter past three is not half past', !g.solved()); g.press('minute');
+  check('*** half past three opens it ***', g.solved() && KEPT.clock.words([3, 2]) === 'half past 3' && KEPT.clock.words([11, 3]) === 'quarter to 12');
+  g = createGo('piano', [0, 4, 2, 7]);
+  for (const n of [0, 4, 2]) g.press(`k${n}`);
+  check('piano: three right notes stay down', J(g.state()) === J([0, 4, 2]) && !g.solved()); g.press('k7');
+  check('*** the fourth opens it ***', g.solved() && KEPT.piano.words([0, 4, 2, 7]) === 'C, G, E, high C');
+  check('every note has a sound of its own, going up', KEPT.piano.keys.every((_, i) => KEPT.piano.tone(i) > (i ? KEPT.piano.tone(i - 1) : 0)));
+  check('an answer that is not one is refused', !goodAnswer('books', [1, 1, 2, 3]) && !goodAnswer('books', [1, 2, 3]) && !goodAnswer('books', [1, 2, 3, 9]) && !goodAnswer('clock', [0, 0]) && !goodAnswer('clock', [12, 0])
+    && !goodAnswer('books', null) && !goodAnswer('nothing', [1]) && goodAnswer('clock', [0, 1]));
+  check('the clock is drawn with its words', /quarter past 12/.test(drawing('clock', [0, 1])));
+
+  section('what may be hidden');
+  check('*** not a room, a dashboard, the settings, or another of itself ***', ['room', 'view', 'director', 'settings', 'library', TYPE].every((t) => !canHide(t)));
+  check('the list has what this page has, by name', hideable().some((o) => o.value === 'calculator') && hideable().every((o) => o.label && canHide(o.value)) && !hideable((t) => t === 'calculator').some((o) => o.value === 'calculator'));
+  const man = getManifest(TYPE), bad = auditFields(fieldsFor(man), { type: TYPE, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
+  check('every setting is audited, and is on by its default', bad.length === 0 && fieldsFor(getManifest(TYPE)).every((f) => f.default === DEFAULTS[f.key]), J(bad));
+
+  const seen = { made: 0, gone: 0 };
+  registerModule({ type: 'good_jar', title: 'Good things jar', core: 'new', settings: [] }, (ctx) => ({ init() { seen.made++; seen.ctx = ctx; ctx.mount.innerHTML = '<button data-in>Inside</button>'; ctx.mount.addEventListener('click', () => { seen.pressed = true; }); }, destroy() { seen.gone++; } }));
+  await part('in a panel of its own, set up and used with one switch', async () => {
+    const host = box('phone'), bus = createBus(), { make, makeEvents, rows } = rowsStore();
+    const mount = () => { const m = mountModule(TYPE, { mount: host, bus, state: make('pl'), makeState: make, makeEvents, personId: null, instanceId: 'pl' }); m.init(); return m; };
+    let m = mount();
+    const q = (s) => host.querySelector(s), p = () => m.impl.__probe(), lit = () => q('.is-scan');
+    // One switch: step until the wanted button is lit, then press it.
+    const press = (s) => { for (let i = 0; i < 400; i++) { if (lit()?.matches(s)) { bus.publish(`${TYPE}/select`, {}); return true; } bus.publish(`${TYPE}/next`, {}); } return false; };
+    check('it asks which puzzle, and says it is not security', p().view === 'pick' && /for fun, not security/.test(host.textContent));
+    check('*** a switch chooses the puzzle ***', press('[data-act="puzzle:books"]') && p().view === 'what', p().view);
+    check('...and what to hide', press('[data-chp-pick="good_jar"]') && p().view === 'answer', p().view);
+    check('it cannot be used before there is an answer', q('[data-act="use"]').disabled);
+    for (const c of ['white', 'red', 'green']) press(`[data-act="turn:${c}"]`);
+    press('[data-act="turn:green"]'); press('[data-act="turn:blue"]'); press('[data-act="turn:yellow"]');
+    check('...and the answer, by doing it; a book pressed again goes back', J(p().made) === J([5, 0, 1, 3]) && /white, red, blue, yellow/.test(host.textContent), J(p().made));
+    press('[data-act="use"]');
+    check('*** then it is a shelf of books that says nothing of what is in it ***', p().view === 'shut' && !/jar/i.test(host.innerHTML) && rows.pl.data.what === 'good_jar' && seen.made === 0);
+    const books = [...host.querySelectorAll('.pl-book')].map((b) => b.getBoundingClientRect()), panel = host.getBoundingClientRect();
+    check('on a phone every book is wide enough for a finger, and inside', books.length === 6 && books.every((r) => r.width >= 44 && r.height >= 44 && r.left >= panel.left && r.right <= panel.right + 1), J(books.map((r) => Math.round(r.width))));
+    for (const c of ['white', 'red', 'blue', 'yellow']) press(`[data-act="turn:${c}"]`);
+    check('*** the right books open it ***', await until(() => seen.made === 1 && p().view === 'open' && p().inside));
+    check('what is inside has a row of its own, and the switch reaches its buttons', seen.ctx.instanceId === thingKey('pl-in', 'books', 'good_jar') && press('[data-in]') && seen.pressed);
+    press('[data-act="hide"]'); check('hidden again, it is taken down', seen.gone === 1 && p().view === 'shut' && !q('[data-in]'));
+    for (let i = 0; i < HINT_AFTER.books; i++) press('[data-act="turn:purple"]');
+    check('*** a forgotten answer: help comes after a few wrong tries ***', press('[data-act="hint"]') && /white book comes first/.test(host.textContent) && press('[data-act="hint"]') && /white, red, blue, yellow/.test(host.textContent), host.textContent);
+    make('pl').set({ hints: false }); check('...unless it is turned off', !q('[data-act="hint"]'));
+    make('pl').set({ skip: true });
+    check('*** the puzzle turned off in settings: one press opens it ***', press('[data-act="open"]') && await until(() => seen.made === 2 && p().inside));
+    check('...and it can be changed from there', press('[data-act="change"]') && p().view === 'pick' && seen.gone === 2 && press('[data-act="cancel"]') && p().view === 'shut');
+    m.destroy(); check('closing it leaves nothing', host.innerHTML === '');
+    make('pl').set({ skip: false }); m = mount(); check('after a reload it is shut, and still set', p().view === 'shut' && !q('[data-act="open"]'));
+    m.destroy();
+    rows.pl.data = { ...rows.pl.data, what: 'room' }; m = mount(); check('a saved row that would hide a room is not used, and it asks again', p().view === 'new'); m.destroy();
+  });
+
+  await part('the piano, seen and heard', async () => {
+    const host = box('phone'), bus = createBus(), { make, makeEvents } = rowsStore(); let made = 0;
+    make('pn').set({ puzzle: 'piano', what: 'good_jar', answer: [0, 4, 2, 7], answerFor: 'piano' });
+    const m = mountModule(TYPE, { mount: host, bus, state: make('pn'), makeState: make, makeEvents, personId: null, instanceId: 'pn', makeAudioContext: () => { made++; return createFakeAudioContext(); } }); m.init();
+    const q = (s) => host.querySelector(s), p = () => m.impl.__probe(), key = (i) => q(`[data-act="turn:k${i}"]`), say = () => q('.pl-say').textContent;
+    const keys = [...host.querySelectorAll('.pl-key')], rects = keys.map((b) => b.getBoundingClientRect()), panel = host.getBoundingClientRect();
+    check('on a phone every key is wide enough for a finger, and inside', keys.length === 8 && rects.every((r) => r.width >= 44 && r.height >= 44 && r.left >= panel.left - 0.5 && r.right <= panel.right + 0.5), J(rects.map((r) => Math.round(r.width * 10) / 10)));
+    check('*** every key has a letter of its own on it, and in its name ***', new Set(keys.map((b) => b.textContent)).size === 8 && new Set(keys.map((b) => b.getAttribute('aria-label'))).size === 8);
+    check('it makes no sound by itself', made === 0);
+    key(0).click();
+    check('*** a note is heard, its key stays down, and its letter is said ***', made === 1 && key(0).getAttribute('aria-pressed') === 'true' && /^C\. The note rings/.test(say()), say());
+    key(5).click(); check('a wrong note says which it was, and the keys come up', /^A\. That was not the next note/.test(say()) && !q('[aria-pressed="true"]'), say());
+    make('pn').set({ sounds: false }); m.destroy();
+    let loud = 0; const m2 = mountModule(TYPE, { mount: host, bus, state: make('pn'), makeState: make, makeEvents, personId: null, instanceId: 'pn', makeAudioContext: () => { loud++; return createFakeAudioContext(); } }); m2.init();
+    for (const c of [0, 4, 2]) key(c).click();
+    check('silent: the letters and the keys are enough', loud === 0 && host.querySelectorAll('.pl-key[aria-pressed="true"]').length === 3 && /^E\./.test(say()), say());
+    key(7).click(); check('*** and it opens ***', await until(() => m2.impl.__probe().inside)); m2.destroy();
+  });
+
+  await part('locked in the Nimrod Game until it is earned', async () => {
+    const host = box(), bus = createBus(), { make, makeEvents, rows } = rowsStore();
+    make(PROFILE_SETTINGS_KEY).set({ [GAME_ON_KEY]: true });
+    const m = mountModule(TYPE, { mount: host, bus, state: make('pl'), makeState: make, makeEvents, personId: null, instanceId: 'pl' }); m.init();
+    const p = () => m.impl.__probe();
+    if (await until(() => p().gate?.flags?.().game, 1500)) {
+      await until(() => !host.querySelector('[data-act="puzzle:books"]'));
+      check('it says which escape room to solve it in, and offers the free way', /clockmaker/.test(host.textContent) && !host.querySelector('[data-act="puzzle:books"]') && !!host.querySelector('[data-act="free:books"]'));
+      host.querySelector('[data-act="free:books"]').click();
+      check('unlocked free, it can be used', await until(() => host.querySelector('[data-act="puzzle:books"]')) && !!rows[EARNED_KEY].data.earned['furniture:secretShelf']);
+    } else check('(setup) the game could be turned on here', false, J(Object.keys(rows)));
+    m.destroy();
+  });
+
+  await part('in a room, as furniture', async () => {
+    check('*** its name in the room is only what it looks like ***', asThing({ id: 's', kind: 'furniture', part: 'secretShelf' }, TYPE, FURNITURE.secretShelf).label === 'Bookshelf' && asThing({ id: 'c', kind: 'furniture', part: 'secretClock' }, TYPE, FURNITURE.secretClock).label === 'Grandfather clock'
+      && asThing({ id: 'p', kind: 'furniture', part: 'secretPiano' }, TYPE, FURNITURE.secretPiano).label === 'Piano');
+    check('a name somebody typed still wins', asThing({ id: 's', label: 'Books' }, TYPE, FURNITURE.secretShelf).label === 'Books');
+    check('other pieces are not offered it; these are', THINGS[TYPE].offered === false && !holdsField('').options.some((o) => o.value === TYPE) && holdsField(TYPE).options.some((o) => o.value === TYPE));
+    const host = box(), bus = createBus(), { make, makeEvents, rows } = rowsStore();
+    make('rm').set({ preset: 'theRoom', motion: 'still', recipe: null });
+    const inst = mountModule('room', { mount: host, bus, state: make('rm'), makeState: make, makeEvents, personId: null, instanceId: 'rm', makeAudioContext: createFakeAudioContext });
+    inst.init(); const scene = inst.impl.__scene(), things = inst.impl.__things();
+    const recipe = { shell: 'flat', items: [{ id: 'shelf', kind: 'furniture', part: 'secretShelf', x: 30, y: 85 }, { id: 'tall', kind: 'furniture', part: 'secretClock', x: 70, y: 85 }] };
+    scene.setRecipe(recipe);
+    check('both are drawn, and hold it', await until(() => things.get('shelf')?.rec && things.get('tall')?.rec) && scene.things().get('tall').part === 'secretClock' && !!host.querySelector('[data-id="tall"] svg'));
+    const of = (id) => things.get(id).rec.instance.impl.__probe(), lift = () => host.querySelector('.rs-lift');
+    check('each piece knows its own puzzle', of('shelf').puzzle === 'books' && of('tall').puzzle === 'clock' && of('tall').view === 'new');
+    scene.press('tall'); await sleep(50);
+    lift().querySelector('[data-act="begin"]').click(); lift().querySelector('[data-chp-pick="calculator"]').click();
+    for (let i = 0; i < 4; i++) lift().querySelector('[data-act="turn:hour"]').click();
+    lift().querySelector('[data-act="use"]').click(); scene.back();
+    const words = () => `${host.querySelector('[data-id="tall"]').textContent} ${host.querySelector('[data-chip-for="tall"]')?.textContent || ''} ${host.querySelector('[data-id="tall"]').innerHTML.replace(/<div class="rs-thing">[\s\S]*/, '')}`;
+    check('*** set up and put back, the room says nothing of what is in it ***', of('tall').view === 'shut' && !/calculator|hidden|secret|puzzle/i.test(host.querySelector('[data-chip-for="tall"]')?.textContent || '') && !/calculator/i.test(words()));
+    scene.press('tall'); await sleep(50);
+    check('one switch walks it: "Put it back" first, then the knobs', scene.scanTargets()[0].textContent === 'Put it back' && scene.scanTargets().some((b) => b.dataset.act === 'turn:hour'));
+    for (let i = 0; i < 4; i++) lift().querySelector('[data-act="turn:hour"]').click();
+    check('*** four o\'clock: the calculator opens, in the clock ***', await until(() => lift().querySelector('[data-key="7"]')));
+    lift().querySelector('[data-key="7"]').click();
+    check('what is inside does not put its words in the room', !/7/.test(host.querySelector('[data-chip-for="tall"]')?.textContent || ''));
+    scene.back();
+    check('*** put back, it is hidden again, and taken down ***', of('tall').view === 'shut' && !of('tall').inside && !host.querySelector('[data-key="7"]'));
+    check('its settings are with the piece, so the puzzle can be turned off there', things.rows('tall').fields.some((f) => f.key === 'thing.skip'));
+    check('the room\'s own row has nothing of it', !/calculator|answer/.test(J(rows.rm.data)) && rows[thingKey('rm', 'tall', TYPE)].data.what === 'calculator');
+    scene.setRecipe({ ...recipe, items: [{ ...recipe.items[1], part: 'secretShelf' }] });
+    check('a piece changed for another starts again as that one', await until(() => things.get('tall')?.rec) && of('tall').puzzle === 'books');
+    inst.destroy();
+  });
+
+  await part('solving it in the escape room', async () => {
+    check('one solve earns it, and only it', withPlayed({}, 'escape_room', { 'clockmaker.books': 1 }).earned.join() === 'furniture:secretShelf' && withPlayed({}, 'escape_room', { 'clockmaker.mirrors': 1 }).earned.length === 0);
+    const host = box(), bus = createBus(), { make, makeEvents, rows } = rowsStore();
+    // A place kept from before this was built, with the clock solved and the books one press short.
+    const go = startQuest(clockmaker, () => 0.3), last = clockmaker.puzzles.books.inputs[go.deal.books.answer[3]].id;
+    Object.assign(go, { view: 'shelf', solved: ['hour'] }); go.state.books = go.deal.books.answer.slice(0, 3);
+    make('er').set({ room: 'clockmaker', kept: { clockmaker: go } });
+    const inst = mountModule('escape_room', { mount: host, bus, state: make('er'), makeState: make, makeEvents, personId: null, instanceId: 'er', reducedMotion: true, makeAudioContext: createFakeAudioContext });
+    inst.init();
+    const earned = () => Object.keys(rows[EARNED_KEY]?.data?.earned || {});
+    check('*** a puzzle solved before this was built counts ***', await until(() => earned().includes('furniture:secretClock'), 30000), J(earned()));
+    host.querySelector('[data-start]')?.click();
+    await until(() => host.querySelector(`[data-q="thing:book_${last}"]`), 30000);
+    host.querySelector(`[data-q="thing:book_${last}"]`)?.click();
+    check('*** solving one now unlocks it, and it says so ***', await until(() => earned().includes('furniture:secretShelf')) && await until(() => /You unlocked: Bookshelf with a secret/.test(host.querySelector('.er-say').textContent)), host.querySelector('.er-say')?.textContent);
+    check('each is counted once', J(rows[EARNED_KEY].data.counts.escape_room) === J({ 'clockmaker.hour': 1, 'clockmaker.books': 1 }), J(rows[EARNED_KEY].data.counts));
+    inst.destroy();
+    const again = mountModule('escape_room', { mount: host, bus, state: make('er'), makeState: make, makeEvents, personId: null, instanceId: 'er', reducedMotion: true, makeAudioContext: createFakeAudioContext });
+    again.init(); await until(() => again.impl.__probe().three, 30000); await sleep(100);
+    check('...also after a reload', rows[EARNED_KEY].data.counts.escape_room['clockmaker.books'] === 1);
+    again.destroy();
+    // Solved in the music room before the piano could be earned: counted, and nothing given for it yet.
+    make(EARNED_KEY).set({ counts: { escape_room: { 'clockmaker.hour': 1, 'clockmaker.books': 1, 'music.piano': 1 } } });
+    const later = mountModule('escape_room', { mount: host, bus, state: make('er'), makeState: make, makeEvents, personId: null, instanceId: 'er', reducedMotion: true, makeAudioContext: createFakeAudioContext });
+    later.init();
+    check('*** a puzzle solved before its piece was made is given when an escape room is next opened ***', await until(() => earned().includes('furniture:secretPiano'), 30000), J(earned()));
+    later.destroy();
+  });
+} catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+</script>
+</body>
+</html>

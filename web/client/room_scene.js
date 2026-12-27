@@ -666,6 +666,8 @@ export function normalizeRecipe(recipe = {}) {
     items,
     // What is behind a panel here, light or dark, when the place says (room_presets.js ROOM_PLACES; kiosk.css reads it).
     ...(r.behind === 'light' || r.behind === 'dark' ? { behind: r.behind } : {}),
+    // Where an upright screen starts, 0 to 1 across, when the place says (fit()).
+    ...(Number.isFinite(r.startAt) ? { startAt: Math.min(1, Math.max(0, r.startAt)) } : {}),
     // A flattened 3D room's picture and its record of where it came from (room_flat.js); absent otherwise.
     ...(normalizeBackdrop(r.backdrop) ? { backdrop: normalizeBackdrop(r.backdrop) } : {}),
     ...(r.flat && typeof r.flat === 'object' ? { flat: r.flat } : {}),
@@ -1060,7 +1062,9 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   // best guess: about the width of its largest pieces), but not below its own size, 1, where its labels are the 12px they were drawn for.
   const IN_VIEW = 1 / 4;
   let scale = 1;
-  let middle = 0.5;          // which part of the room is in the middle of an upright screen, 0 to 1 across
+  // Which part of the room is in the middle of an upright screen, 0 to 1 across. A place whose own middle is left empty says where to
+  // start (`startAt`).
+  let middle = recipe.startAt ?? 0.5;
   let bringing = false;      // it is on its way to what the switch is on: `middle` is where it is going, not where it is
   function fit() {
     const r = root.getBoundingClientRect();
@@ -2380,7 +2384,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     recipe: () => recipe,
     slots,
     /** The pieces that hold a module (room_things.js): piece id -> { type, el }. */
-    things: () => new Map(recs.filter((r) => r.role?.thing && r.slotEl).map((r) => [r.it.id, { type: r.role.thing, el: r.slotEl, awake: r.it.awake === true }])),
+    things: () => new Map(recs.filter((r) => r.role?.thing && r.slotEl).map((r) => [r.it.id, { type: r.role.thing, el: r.slotEl, awake: r.it.awake === true, part: r.it.part || '' }])),
     setThing,
     press, pet, lift, putBack,
     lifted: () => (lifted ? lifted.id : null),

@@ -314,7 +314,7 @@ export const THEMES = {
 
 // bricks module (row 2.76): every theme carries its five brick colours (brick_colours.js argues them; a theme with no
 // set of its own gets the default theme's), so "every theme defines every key" still holds and switching overwrites.
-for (const [id, t] of Object.entries(THEMES)) Object.assign(t.vars, brickVars(id), sheetVars(id));
+for (const [id, t] of Object.entries(THEMES)) Object.assign(t.vars, brickVars(id));
 
 export const DEFAULT_THEME = 'default';
 
@@ -450,6 +450,10 @@ export const FOCUS_MIN = 3;
 
 // The surfaces a ring or a muted line can sit on. The worst of the three is what counts.
 const SURFACE_VARS = ['--bg', '--surface', '--surface-alt'];
+
+// Right and wrong marks and the rhythm game's floor tiles (sheet_colours.js): a theme's own, else worked out from its colors. Here and
+// not beside the bricks above because the working out measures with `contrast`, which reads the table over it.
+for (const [id, t] of Object.entries(THEMES)) Object.assign(t.vars, sheetVars(id, t.vars, contrast));
 
 /**
  * The WORST contrast `fg` makes against a theme's surfaces, with normal vision AND simulated

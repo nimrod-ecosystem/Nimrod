@@ -90,7 +90,7 @@ export async function mountNotesPage(root, {
     const where = n.where ? `at "${n.where}"` : '';
     const meta = [where, c].filter(Boolean).join(' · ');
     if (editing === n.id) {
-      return `<article class="nt-item" data-note="${esc(n.id)}" data-editing>
+      return `<article class="nt-item" data-walk-section data-walk-key="${esc(n.id)}" data-note="${esc(n.id)}" data-editing>
         <p class="nt-when">${esc(stamp(n.at))}</p>
         <label class="nt-label"><span class="nt-sr">Change this note</span>
           <textarea class="nt-box" data-edit-box maxlength="${NOTE_MAX_CHARS}" rows="5">${esc(n.text)}</textarea></label>
@@ -98,7 +98,7 @@ export async function mountNotesPage(root, {
           <button type="button" class="n-btn is-page nt-btn" data-edit-cancel>Cancel</button></div>
       </article>`;
     }
-    return `<article class="nt-item" data-note="${esc(n.id)}">
+    return `<article class="nt-item" data-walk-section data-walk-key="${esc(n.id)}" data-note="${esc(n.id)}">
       <p class="nt-when">${esc(stamp(n.at))}${meta ? ` <span class="nt-where">${esc(meta)}</span>` : ''}</p>
       <p class="nt-text">${esc(n.text)}</p>
       ${asking === n.id

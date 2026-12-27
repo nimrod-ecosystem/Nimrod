@@ -901,6 +901,7 @@ export const MODULE_VERBS = {
   brick_adventure: { select: 'brick_adventure/select', launch: 'brick_adventure/select', next: 'brick_adventure/next', prev: 'brick_adventure/prev',
                      back: 'brick_adventure/back' },
   // Escape room maker (row 2.786): the control walk goes from button to button; words and long lists need a hand.
+  puzzle_lock:   { next: 'puzzle_lock/next', prev: 'puzzle_lock/prev', select: 'puzzle_lock/select' },   // row 2.838
   escape_maker:  { next: 'escape_maker/next', prev: 'escape_maker/prev', select: 'escape_maker/select' },
   // Game Maker (row 2.825): the shared light goes from button to button, and through a game's own buttons while one is played.
   game_maker:    { next: 'game_maker/next', prev: 'game_maker/prev', select: 'game_maker/select', back: 'game_maker/back',

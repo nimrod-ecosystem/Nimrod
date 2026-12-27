@@ -394,6 +394,7 @@ import './modules/switchboard.js';     // registers 'switchboard' (game jam: Swi
 import './modules/escape_room.js';     // registers 'escape_room' (row 2.786: Escape room)
 import './modules/brick_adventure.js'; // registers 'brick_adventure' (row 2.803: Brick Adventure)
 import './modules/escape_maker.js';    // registers 'escape_maker' (row 2.786: Escape room maker)
+import './modules/puzzle_lock.js';   // row 2.838: Hidden behind a puzzle
 import './modules/game_maker.js';      // registers 'game_maker' (row 2.825: Game Maker)
 import './modules/world_builder.js';   // registers 'world_builder' (row 2.837: World Builder)
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
