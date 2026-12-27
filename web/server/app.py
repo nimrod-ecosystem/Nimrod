@@ -52,6 +52,7 @@ import call_relay  # group calls (2026-10-09): the relay-for-bigger-calls settin
 import claims
 import claude_ai
 import ai_sharing
+import alpha_stage
 import handover
 import seats
 import sign_status   # (2026-12-27) what a sign beside a person's screens says: GET /api/device/sign
@@ -60,6 +61,7 @@ import links
 import notes
 import notify_groups  # notifications step 3 (2026-11-30): named lists of the account's own people
 import webpush  # push step 2 (2026-12-11): notices to a phone or tablet while Nimrod is not open
+import come_asks   # "come here when you have a minute", to somebody with their own login (row 2.831)
 import turn_games  # a game that waits between two people, and
 import chats       # a conversation between them (row 2.717)
 import cards       # ...and a card in it (row 2.809)
@@ -657,12 +659,14 @@ def delete_profile(pid: str, user: str = Depends(current_user)):
 
 
 @app.post("/api/profiles/{pid}/modules")
-def add_module(pid: str, body: ModuleAdd, user: str = Depends(current_user)):
+def add_module(pid: str, body: ModuleAdd, request: Request, user: str = Depends(current_user)):
     _check(pid, ID_RE, "profile id")
     _check(body.type, ID_RE, "module type")
     sc = _screen(user, pid)
     if body.type in handover.LEFT_OUT or body.type == seats.PRIVATE_PANEL:
         _only_theirs(sc, "add that panel here")
+    if not _alpha.may_add(request, user, sc.account, body.type):
+        raise HTTPException(status_code=403, detail=alpha_stage.SAY_NOT_YET)
     adding = quota.row_size(body.type, pid, _now_iso()) + 40                    # + its id and position
     _room_for(sc.account, adding, "module")
     made = store.add_module(pid, body.type)
@@ -675,8 +679,10 @@ def remove_module(pid: str, mid: str, user: str = Depends(current_user)):
     _check(pid, ID_RE, "profile id")
     _check(mid, ID_RE, "module id")
     sc = _screen(user, pid)
-    if any(m["id"] == mid and m["type"] == seats.PRIVATE_PANEL for m in sc.view()["modules"]):
+    type_ = next((m["type"] for m in sc.view()["modules"] if m["id"] == mid), "")
+    if type_ == seats.PRIVATE_PANEL:
         _only_theirs(sc, "remove that panel")
+    _alpha.note_removed(sc.account, type_)
     store.remove_module(sc.account, pid, mid)
     _usage.forget(sc.account)
     return {"ok": True}
@@ -1260,8 +1266,11 @@ def _people_view(user: str, viewer: str | None = None) -> list[dict]:
                           "scores_shared": store.score_games(link["id"], user, other),       # score_pass.py: the games
                           "set_up_mine": _seats.on(link, first, other),                      # seats.py: they may set things up for me
                           "set_up_theirs": bool(r["home_id"]) and _seats.on(link, r["home_id"], user),
+                          **_come_ask_view(user, other, link, source),
                           # "Let them use my AI" (ai_sharing.py): on when either switch is.
                           "ai_shared": bool(_shares.live(user, other, "asks") or _shares.live(user, other, "chat"))})
+                if user in site_owner.owners():
+                    v["alpha"] = _alpha.given(user, other)                                # alpha_stage.py: the site's owner only
         if r["home_id"]:
             # "See their page": '' when it opens for you, else why not (page_visits.REFUSAL_TEXT's codes).
             v["page"] = _visit_check(user, r)[0]
@@ -1541,6 +1550,10 @@ def append_person_event(person_id: str, stream: str, body: EventPost, request: R
     _check(stream, ID_RE, "event stream")
     _check(body.kind, ID_RE, "event kind")
     owned_person(user, person_id)
+    if stream == "notify":                      # "come here" to somebody with their own login, or their answer (come_asks.py)
+        passed = _pass_come_ask(user, person_id, body.kind, body.data, background)
+        if passed is not None:
+            return passed
     _storage_line_event(stream, body.kind, body.data)
     adding = _event_size(user, person_scope(person_id), stream, body.kind, body.data)
     _room_for(user, adding, f"event stream={stream}")
@@ -4691,6 +4704,115 @@ def link_games(person_id: str, body: MessagesPut, user: str = Depends(current_us
     return {"ok": True, "games": store.link_games(link["id"], user, other)}
 
 
+# ---- "COME HERE", TO SOMEBODY WITH THEIR OWN LOGIN (come_asks.py, row 2.831, beta) ----------------------------------
+_come_limit = notes.RateLimit(limit=come_asks.LIMIT, window=come_asks.WINDOW_S)
+
+
+class ComeKeepPut(BaseModel):
+    ask: bool | None = None         # I am their parent or guardian: ask to look after it (True), or end that (False)
+    answer: bool | None = None      # ...and their answer, from their own login
+
+
+def _come_ask_view(user: str, other: str, link: dict, source: dict) -> dict:
+    """Both ways, for the card: may they ask me, and may I ask THEM (the one person this card is)."""
+    caps = store.come_caps(link["id"])
+    theirs = come_asks.state(caps, owner=other, other=user, person=source["id"])
+    if source.get("home_id"):                   # they use another login now: this card reaches nobody (_other_side)
+        theirs = {"on": False, "asked": False, "kept": False}
+    return {"come_mine": come_asks.state(caps, owner=user, other=other), "come_theirs": theirs}
+
+
+def _pass_come_ask(user: str, person_id: str, kind: str, data, background: BackgroundTasks) -> dict | None:
+    """An ask put on the card of somebody whose profile is on another login, or their answer to one: into the mailbox their
+    own screens read. None for every other letter, which is kept as before. What travels is written by come_asks.py."""
+    row = store.person_row(person_id)
+    if not row or not row.get("source_id") or not row.get("home_id") or not isinstance(data, dict):
+        return None
+    sender = data.get("from") if isinstance(data.get("from"), str) else ""
+    mine = store.person_row(sender) if ID_RE.match(sender) else None
+    if not mine or mine["account_id"] != user:
+        mine = None
+    answering = kind == come_asks.REPLY and mine is not None and come_asks.answers_one(
+        store.list_events(user, person_scope(sender), "notify", 50)["events"], data.get("re"), person_id)
+    if not answering and kind != come_asks.KIND:
+        return None
+    side = _other_side(user, row)
+    if not side or side[2] is None:
+        raise HTTPException(status_code=409, detail=come_asks.GONE)
+    account, person, link = side
+    says = come_asks.state(store.come_caps(link["id"]), owner=account, other=user, person=person)
+    if not answering and not says["on"]:
+        raise HTTPException(status_code=403, detail=come_asks.OFF)
+    if not _come_limit.hit(f"{user}|{person_id}"):
+        raise HTTPException(status_code=429, detail=come_asks.TOO_MANY)
+    # Who it is from, as THEY know them: their own card and name for the person asking; for somebody they have no card for,
+    # the login's own person, whose card the connection made. The answer goes back through that card.
+    cards_there = _partners(account, person)
+    me = (mine or {}).get("home_id") or sender
+    known = cards_there.get(me) or cards_there.get(store.first_person_id(user) or "") or {}
+    who = {"from_card": known.get("card") or "", "from_name": known.get("name") or _inviter_name(user) or notes.SOMEONE, "to": person}
+    try:
+        out = (come_asks.answer_letter(answer=data.get("answer"), **who) if answering
+               else come_asks.letter(always=says["kept"], **who))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    adding = _event_size(account, person_scope(person), "notify", kind, out)
+    _room_for(user, adding, "come ask")          # quota.py rule 2: it counts against whoever sent it
+    got = store.append_event(account, person_scope(person), "notify", kind, out)
+    _usage.added(user, adding)
+    _push.publish(account, f"/api/people/{person}/events/notify")
+    background.add_task(_webpush_letter, account, person, kind, out)
+    return {"id": got["id"], "kind": kind, "created_at": got["created_at"], "data": {"to": person_id}}
+
+
+def _come_ask_changed(link: dict, user: str, other: str) -> dict:
+    caps = store.come_caps(link["id"])
+    return {"ok": True, "mine": come_asks.state(caps, owner=user, other=other)}
+
+
+@app.put("/api/people/{person_id}/come-asks")
+def put_come_asks(person_id: str, body: MessagesPut, request: Request, user: str = Depends(current_user)):
+    """The switch "Come here" from them, on or off. Mine to switch, except while a parent or guardian I said yes to looks after it."""
+    if via_device_key(request):
+        return _refused("screen", 403)
+    _row, other, link = _linked_row(user, person_id)
+    if not body.on and come_asks.state(store.come_caps(link["id"]), owner=user, other=other)["kept"]:
+        raise HTTPException(status_code=409, detail=come_asks.KEPT_SAYS)
+    for p in store.shared_people(link["id"], user, other):
+        store.set_link_switch(link["id"], p, come_asks.CAP, other, bool(body.on))
+    return _come_ask_changed(link, user, other)
+
+
+@app.put("/api/people/{person_id}/come-keep")
+def put_come_keep(person_id: str, body: ComeKeepPut, request: Request, user: str = Depends(current_user)):
+    """A parent or guardian asks to look after somebody's "come here" switch, or ends it (`ask`); the person says yes or no
+    from their own login (`answer`). Neither from a screen in a room."""
+    if via_device_key(request):
+        return _refused("screen", 403)
+    row, other, link = _linked_row(user, person_id)
+    lid = link["id"]
+    if body.ask is not None:
+        side = _other_side(user, row)
+        if not side or side[2] is None:
+            raise HTTPException(status_code=409, detail=come_asks.GONE)
+        person = side[1]
+        kept = come_asks.state(store.come_caps(lid), owner=other, other=user, person=person)["kept"]
+        if not (body.ask and kept):
+            store.set_link_switch(lid, person, come_asks.WANTED, user, bool(body.ask))
+        if not body.ask:                        # the switch itself is theirs again, and stays as it was: on
+            store.set_link_switch(lid, person, come_asks.KEPT, user, False)
+    elif body.answer is not None:
+        asked = [p for acct, p, cap, who in store.come_caps(lid) if acct == user and who == other and cap == come_asks.WANTED]
+        if not asked:
+            raise HTTPException(status_code=409, detail=come_asks.NOT_ASKED)
+        for p in asked:
+            if body.answer:
+                store.set_link_switch(lid, p, come_asks.KEPT, other, True)
+                store.set_link_switch(lid, p, come_asks.CAP, other, True)
+            store.set_link_switch(lid, p, come_asks.WANTED, other, False)
+    return _come_ask_changed(link, user, other)
+
+
 # ---- THE GAME JAM'S VOTES, ADDED UP (game_jam.py, row 2.767, beta). Voting itself is a write to the person's own row.
 @app.get("/api/jam/votes")
 def jam_votes(user: str = Depends(current_user)):
@@ -4850,6 +4972,58 @@ def set_ai_share(person_id: str, body: AiSharePut, request: Request, user: str =
     return _ai_share_view(user, other)
 
 
+# ---- ALPHA (alpha_stage.py, row 2.716): modules only some logins are shown ----------------------------------------
+class AlphaMove(BaseModel):
+    alpha: bool
+
+
+class AlphaGive(BaseModel):
+    on: bool
+
+
+def _alpha_view(request: Request, user: str | None) -> dict:
+    manage = bool(user) and site_owner.is_site_owner(request, user)
+    return {"stages": _alpha.moved(), "access": _alpha.sees(request, user), "manage": manage,
+            **({"fixed": sorted(_alpha.fixed)} if manage else {})}
+
+
+def _alpha_owner(request: Request, user: str) -> str:
+    """The site's owner asking, as a person (not by a screen's key alone), or 403."""
+    who = site_owner.owner_status(request, user)[0]
+    if not who:
+        raise HTTPException(status_code=403, detail=alpha_stage.SAY_NOT_OWNER)
+    return who
+
+
+@app.get("/api/alpha")
+def get_alpha(request: Request):
+    """Which modules an owner moved in or out of alpha, and whether whoever asks sees them. Answers a visitor too."""
+    return _alpha_view(request, optional_user(request))
+
+
+@app.put("/api/alpha/modules/{type_}")
+def move_alpha(type_: str, body: AlphaMove, request: Request, user: str = Depends(current_user)):
+    who = _alpha_owner(request, user)
+    try:
+        _alpha.move(who, type_, body.alpha)
+    except alpha_stage.Bad as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return _alpha_view(request, user)
+
+
+@app.put("/api/people/{person_id}/alpha")
+def give_alpha(person_id: str, body: AlphaGive, request: Request, user: str = Depends(current_user)):
+    """Alpha access for the login behind this card. The card has to be the owner's own."""
+    if _alpha_owner(request, user) != user:
+        raise HTTPException(status_code=403, detail=alpha_stage.SAY_NOT_OWNER)
+    _row, other, _link = _linked_row(user, person_id)
+    try:
+        _alpha.give(user, other, body.on)
+    except alpha_stage.Bad as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"alpha": _alpha.given(user, other)}
+
+
 # ---- ONE CARD AT A TIME (claims.py, the section of that name) ---------------------------------------------------
 # "Shared with" (first built as "Who has this card") and "Stop sharing with Jamie" for the account that looks after a profile; "Remove just this
 # card" for an account holding one. Each refuses a screen in a room (they are a phone's or computer's), and each
@@ -4944,6 +5118,7 @@ def remove_card(person_id: str, request: Request, user: str = Depends(current_us
 # has its own (empty) rows and can never name this one's: nothing here takes an account id from a URL
 # or a body, so there is no id to guess.
 _claude = claude_ai.ClaudeAccounts(store, keybox=claude_ai.KeyBox.from_env())
+_alpha = alpha_stage.Alpha(store)         # which modules are in alpha, and which logins see them
 _shares = ai_sharing.AiShares(store)      # "Let them use my AI": one login's Claude, lent to a connected one
 # A STUCK LOOP MUST NOT SPEND THE DAY IN A MINUTE. Twenty messages a minute per account: a person
 # talking manages perhaps six; a retry loop or a screen answering itself would do hundreds. The daily

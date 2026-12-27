@@ -28,6 +28,7 @@ import {
   sharesFrom, twoPress, STOP_CONFIRM_MS, createClaimsClient, mountInviteSheet, mountCallName, removeWhy, holderName,
   callLevels,
 } from '../claim.js';
+import { COME_CARD_WORDS } from '../come_ask_card.js';
 import { SET_UP_WORDS } from '../set_up.js';
 import { mountJoinPage, JOIN_WORDS, backHere, AFTER_JOIN } from '../join_page.js';
 import { PEOPLE_TYPE } from '../people_page.js';
@@ -418,6 +419,32 @@ try {
     && act3('Pat', 'claim-msg').textContent.includes(CLAIM_WORDS.msgOff));
   act3('Pat', 'claim-msg').click();
   await until(() => act3('Pat', 'claim-msg').textContent.includes(CLAIM_WORDS.msgOn), 8000);
+  // "Come here", between two logins (row 2.831): the window, both ways, against the real site.
+  {
+    const card = () => act3('Pat', 'come-ask');
+    const act = (a) => q3(`[data-pp-sheet="comeask"] [data-cc-act="${a}"]`);
+    const sheetText = () => q3('[data-pp-sheet="comeask"]')?.textContent || '';
+    const patsMom = (await call('GET', '/api/people', A)).people.find((p) => p.id === mom.id);
+    const momAsks = async () => (await call('GET', '/api/people', M)).people.find((p) => p.come_mine && p.name === 'Pat').come_mine;
+    check('*** it starts off, both ways ***', !!card() && card().textContent.includes(COME_CARD_WORDS.button({ on: false })) && patsMom.come_theirs.on === false);
+    card().click();
+    check('the window says what it is, and where the sound is chosen', await until(() => act('on'), 6000) && sheetText().includes(COME_CARD_WORDS.what) && /Worth knowing/.test(sheetText()));
+    act('on').click();
+    check('*** on: the card says so, and Pat may ask ***', await until(() => act('off'), 8000) && card().textContent.includes(COME_CARD_WORDS.button({ on: true }))
+      && (await call('GET', '/api/people', A)).people.find((p) => p.id === mom.id).come_theirs.on === true);
+    await call('PUT', `/api/people/${mom.id}/come-keep`, A, { ask: true });     // Pat asks; the window reads it after her press
+    act('off').click();
+    await until(() => act('on') && act('yes'), 8000);
+    check('off again, and the card says Pat asks something', card().textContent.includes(COME_CARD_WORDS.button({ asked: true })));
+    check('*** a parent or guardian asks: she is told plainly what a yes means before she gives it ***', await until(() => act('yes') && act('no'), 8000)
+      && /you cannot turn it off/.test(sheetText()) && /does not let Pat see your screen/.test(sheetText()), sheetText());
+    act('yes').click();
+    check('*** yes: always on, with no switch to press, and it says who can end it ***', await until(() => card().textContent.includes(COME_CARD_WORDS.button({ kept: true })), 8000)
+      && !act('off') && !act('on') && sheetText().includes(COME_CARD_WORDS.kept('Pat')) && (await momAsks()).kept === true, sheetText());
+    await call('PUT', `/api/people/${mom.id}/come-keep`, A, { ask: false });
+    check('*** Pat ends it: hers to turn off again ***', J(await momAsks()) === J({ on: true, asked: false, kept: false }));
+    q3('[data-pp-close]').click();
+  }
   const stop = () => card3('Pat')?.querySelector('[data-pp-act="stop-share"]');
   stop().click();
   check('*** Stop sharing, first press: "Press again to stop sharing" - nothing stopped yet ***',
@@ -640,6 +667,41 @@ try {
     check('none of theirs: it says how to make one theirs', /No dashboard here is Alex’s/.test(nb.textContent), nb.textContent);
     sn.destroy(); nb.remove();
     for (const p of [kid.id, none.id]) await call('DELETE', `/api/people/${p}`, A).catch(() => {});
+  }
+
+  // ============================================================================================
+  section('*** ALPHA ACCESS (row 2.716): on a connected login’s card, for the site’s owner only ***');
+  {
+    // Nobody here is the site's owner, so the server says nothing about it. The owner's answers are a stand-in's, on top
+    // of the real ones (web/server/test_alpha_stage.py has the rules).
+    const real = window.fetch;
+    const bN = pageBox(1500);
+    const iN = await mountPeople(A, pat.id, bN);
+    await until(() => cardIn(bN)('Jamie')?.querySelector('[data-pp-act="ai-share"]'), 10000);
+    check('*** nobody else is shown the switch ***', !!cardIn(bN)('Jamie') && !bN.querySelector('[data-pp-act="alpha"]'));
+    iN.destroy(); bN.remove();
+    let on = false; const puts = [];
+    window.fetch = async (url, opts = {}) => {
+      if (/\/api\/people\/[^/]+\/alpha$/.test(String(url))) { on = JSON.parse(opts.body).on; puts.push(on); return new Response(J({ alpha: on })); }
+      const r = await real(url, opts);
+      if (!/\/api\/people(\?|$)/.test(String(url)) || (opts.method && opts.method !== 'GET') || !r.ok) return r;
+      const d = await r.json();
+      for (const p of d.people) if (p.linked) p.alpha = on;
+      return new Response(J(d), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    };
+    try {
+      const bO = pageBox(1500);
+      const iO = await mountPeople(A, pat.id, bO);
+      const sw = () => cardIn(bO)('Jamie')?.querySelector('[data-pp-act="alpha"]');
+      check('the owner is: off to start with', await until(() => /Alpha modules: off/.test(sw()?.textContent || ''), 10000), sw()?.textContent);
+      check('nobody without their own login has it', !cardIn(bO)('Robin')?.querySelector('[data-pp-act="alpha"]'));
+      sw().click();
+      check('*** one press gives it, and the card says it gives nothing else ***', await until(() => /Alpha modules: on/.test(sw()?.textContent || ''), 8000)
+        && J(puts) === '[true]' && /nothing else/.test(cardIn(bO)('Jamie').textContent), cardIn(bO)('Jamie')?.textContent);
+      sw().click();
+      check('...and one takes it back', await until(() => /Alpha modules: off/.test(sw()?.textContent || ''), 8000) && J(puts) === '[true,false]');
+      iO.destroy(); bO.remove();
+    } finally { window.fetch = real; }
   }
 
   // ============================================================================================

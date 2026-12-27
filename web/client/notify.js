@@ -144,6 +144,8 @@ export function replyLetter(n, answer, { fromId = '', fromName = '' } = {}) {
     from: String(fromId || ''), fromName: String(fromName || '').slice(0, 80), to: n.from } };
 }
 
+const alwaysShown = (e) => e?.data?.login === 'other' && e.data.always === true;
+
 const when = (e) => { const t = Date.parse(e?.created_at || ''); return Number.isFinite(t) ? t : NaN; };
 
 /**
@@ -157,7 +159,7 @@ export function waiting(events, seen, now) {
   for (const e of Array.isArray(events) ? events : []) {
     const k = kindOf(e?.kind);
     if (!k) continue;
-    const keep = keepMsOf(k, seen);
+    const keep = alwaysShown(e) ? Math.max(keepMsOf(k, seen), NOTIFY_DEFAULTS.keepMin * 60 * 1000) : keepMsOf(k, seen);
     const id = Number(e.id);
     if (!Number.isFinite(id) || id <= upTo || done.has(id)) continue;
     const t = when(e);
@@ -165,7 +167,10 @@ export function waiting(events, seen, now) {
     const isReply = k === REPLY_KIND;
     const words = wordsOf(k, e.data);
     if (!words) continue;
-    out.push({ id, kind: k.id, from: String(e.data?.from || ''), fromName: String(e.data?.fromName || ''), sentAt: t,
+    // `other`: it came from another login (web/server/come_asks.py). `always`: from a parent or guardian this person's login
+    // said yes to, so neither Do not disturb nor a very short wait hides it.
+    const other = !isReply && e.data?.login === 'other';   // (an answer that comes back is told as any answer is)
+    out.push({ ...(other ? { other } : {}), ...(other && e.data?.always === true ? { always: true } : {}), id, kind: k.id, from: String(e.data?.from || ''), fromName: String(e.data?.fromName || ''), sentAt: t,
       words, answers: [...k.answers], ...(k === TURN_KIND ? { gid: String(e.data?.gid || '') } : {}), ...(isReply ? { re: Number(e.data?.re) || 0, reKind: String(e.data?.reKind || '') } : {}) });
   }
   const newest = new Map(out.filter((n) => n.gid).sort((a, b) => a.id - b.id).map((n) => [n.gid, n.id]));
@@ -230,7 +235,7 @@ export function comesThrough(id, seen, reKind = '') {
   return typeof own === 'boolean' ? own : !!k.through;
 }
 /** Is notification `n` (from `waiting`) held now? PURE. */
-export const heldNow = (n, dndPhase, seen) => heldBy(dndPhase) && !comesThrough(n?.kind, seen, n?.reKind);
+export const heldNow = (n, dndPhase, seen) => heldBy(dndPhase) && !n?.always && !comesThrough(n?.kind, seen, n?.reKind);
 /** The row after choosing whether kind `id` comes through (`on`). PURE. */
 export const throughRow = (seen, id, on) => ({ ...(seen || {}), through: { ...(seen?.through || {}), [id]: !!on } });
 /** Is kind `id` urgent (said through the urgent route, shown with weight)? An answer to one is not. PURE. */
@@ -286,6 +291,13 @@ export const GROUP_NAME_MAX = 40;
 
 /** People a letter can reach from this account: the ones it looks after (`home` not false), with an id. PURE. */
 export const reachable = (people) => (Array.isArray(people) ? people : []).filter((p) => p && p.id && p.home !== false);
+
+/**
+ * Who "come here" can go to: them, and anybody with their own login who said this one may ask (`can_ask`, the server's word:
+ * web/server/come_asks.py). THAT KIND ONLY, so `reachable` stays what every other letter, and every group, uses. PURE.
+ */
+export const canAsk = (p) => p?.home === false && (p.can_ask === true || p.come_theirs?.on === true);
+export const comeReachable = (people) => (Array.isArray(people) ? people : []).filter((p) => p && p.id && (p.home !== false || canAsk(p)));
 
 /** A group's name as the server keeps it: trimmed, inner spaces made one, at most GROUP_NAME_MAX; '' when empty. PURE. */
 export const groupName = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').split(/\s+/).filter(Boolean).join(' ').slice(0, GROUP_NAME_MAX);
