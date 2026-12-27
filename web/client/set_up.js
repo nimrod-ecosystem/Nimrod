@@ -4,6 +4,7 @@
 //
 // SAVED ON THE PRESS, unlike "Let them use my AI": one switch, no numbers to read together, and off undoes it.
 
+import { dateLocale } from './date_words.js';
 import { hourOptions } from './clock_hours.js';
 import { INVITE_STYLE } from './claim.js';
 
@@ -60,7 +61,7 @@ export function mountSetUp(host, { person, client, onChange = null } = {}) {
   box.className = 'cl-box';
   box.setAttribute('data-set-up', person?.id || '');
   host.append(style, box);
-  const when = (at) => { const t = new Date(at); return Number.isNaN(t.getTime()) ? '' : t.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', ...hourOptions() }); };
+  const when = (at) => { const t = new Date(at); return Number.isNaN(t.getTime()) ? '' : t.toLocaleString(dateLocale(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', ...hourOptions() }); };
 
   function render() {
     if (torn) return;

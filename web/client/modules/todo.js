@@ -17,6 +17,7 @@
 // NOTHING HERE WAITS ON ANYBODY: no folder, a folder the browser wants allowed again, or a file it cannot read is a line
 // on the panel saying so (and a button where a press fixes it); the rest of the screen carries on.
 
+import { dateLocale } from '../date_words.js';
 import { shownTime } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
@@ -250,7 +251,7 @@ const SETTINGS = [
     min: 1, max: 720, step: 1, unit: 'min', level: 'advanced' },
 ];
 const clampNum = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
-const shortDay = (day) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+const shortDay = (day) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' }); };
 const SLOT_WORD = { done: 'done', partial: 'started, not finished', missed: 'missed', due: 'due', later: 'later' };
 
 const PRIORITY_WORD = { highest: 'Highest', high: 'High', medium: 'Medium', low: 'Low', lowest: 'Lowest' };

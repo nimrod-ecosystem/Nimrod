@@ -48,6 +48,7 @@
 //   60 characters           the longest name, the server's SCREEN_NAME_MAX (app.py), mirrored on the input so a
 //                           long name is stopped while typing instead of refused after.
 
+import { dateLocale } from './date_words.js';
 import { authHeaders, setDeviceKey } from './auth.js';
 import { CATALOG } from './modules_catalog.js';   // a sent module's name (showsWords)
 
@@ -97,12 +98,12 @@ export function seenWords(lastSeen, createdAt, now = Date.now(), { quietAfterMs 
   return { text: `Last seen ${agoWords(gap)}`, quiet: gap > quietAfterMs };
 }
 
-/** "Added 3 Oct 2026" in the reader's own date order. */
+/** "Added Oct 3, 2026" (date_words.js). */
 export function addedWords(createdAt, locale = undefined) {
   const t = parseWhen(createdAt);
   if (Number.isNaN(t)) return '';
   try {
-    return `Added ${new Date(t).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+    return `Added ${new Date(t).toLocaleDateString(dateLocale(locale), { day: 'numeric', month: 'short', year: 'numeric' })}`;
   } catch { return `Added ${new Date(t).toISOString().slice(0, 10)}`; }
 }
 

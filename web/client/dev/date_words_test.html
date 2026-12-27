@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>date_words: dates shown month, day, year - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>Dates are shown month, day, year (row 2.857)</h1>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { dateLocale, dayMonth, isoWords, datesInText, DAY_FIRST } from '../date_words.js';
+import { whenWords, itemLine } from '../research_index.js';
+import { asOfWords } from '../modules/didyouknow.js';
+import { packToTriviaBank, makeQuestion, triviaId } from '../modules/trivia.js';
+import { triviaClues } from '../clues.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const J = JSON.stringify;
+const all = (f, pairs) => pairs.filter(([a, b]) => f(a) !== b).map(([a, b]) => `${a} -> ${f(a)}, not ${b}`);
+const same = (f, list) => all(f, list.map((x) => [x, x]));
+
+try {
+  // ---- the browser's own words
+  check('*** English of any country gets month first ***', ['en', 'en-US', 'en-GB', 'en-AU'].every((l) => dateLocale(l) === 'en-US'), J(['en', 'en-GB'].map((l) => dateLocale(l))));
+  const d = new Date(1820, 2, 15);
+  check('...so a phone set to British English reads "March 15, 1820"', d.toLocaleDateString(dateLocale('en-GB'), { day: 'numeric', month: 'long', year: 'numeric' }) === 'March 15, 1820');
+  check('another language keeps its own words and order', dateLocale('fr-FR') === 'fr-FR');
+  check('day first can be a choice later', dateLocale('en-US', { order: DAY_FIRST }) === 'en-GB' && dayMonth(15, 'March', 1820, { order: DAY_FIRST }) === '15 March 1820'
+    && isoWords('1820-03-15', { order: DAY_FIRST }) === '15 March 1820' && datesInText('on 15 March 1820 it', { order: DAY_FIRST }) === 'on 15 March 1820 it');
+
+  // ---- a stored date
+  let bad = all(isoWords, [['1820-03-15', 'March 15, 1820'], ['2026-12-27T20:09:02Z', 'December 27, 2026'], ['2026-12-27 20:09:02', 'December 27, 2026'], ['2024-03', 'March 2024'], ['2024', '2024'], ['', ''],
+    ['2024-13-01', '2024-13-01'], ['about 1900', 'about 1900'], ['1914-1918', '1914-1918']]);
+  check('*** a stored date in words, and anything else as it was ***', !bad.length && isoWords(null) === '', bad.join(' | '));
+  check('a fact\'s "as of"', asOfWords('2024-03-09') === 'March 9, 2024' && asOfWords('2024-03') === 'March 2024' && asOfWords('2023') === '2023' && asOfWords(undefined) === '');
+
+  // ---- history
+  check('*** a history entry: "March 15, 1820" ***', whenWords({ from: '1820-03-15', precision: 'day' }) === 'March 15, 1820', whenWords({ from: '1820-03-15', precision: 'day' }));
+  check('...and before year one', whenWords({ from: '-0044-03-15', precision: 'day' }) === 'March 15, 44 BC', whenWords({ from: '-0044-03-15', precision: 'day' }));
+
+  // ---- a written sentence
+  bad = all(datesInText, [
+    ['It fell on 9 November 1989 that year.', 'It fell on November 9, 1989, that year.'],
+    ['It fell on 9 November 1989.', 'It fell on November 9, 1989.'],
+    ['On 28 October 1962, he spoke.', 'On October 28, 1962, he spoke.'],
+    ['from 15 May to 16 July 1941, still', 'from May 15 to July 16, 1941, still'],
+    ['on 23, 26, and 27 November 1936 at the hotel', 'on November 23, 26, and 27, 1936, at the hotel'],
+    ['most likely 11 August 3114 BCE, was', 'most likely August 11, 3114 BCE, was'],
+    ['at Tours on 10 October 732.', 'at Tours on October 10, 732.'],
+    ['(27 July 1794)', '(July 27, 1794)'], ['Monday, 20 December', 'Monday, December 20'], ['1 March', 'March 1'],
+    ['between 1,200 and 4 May', 'between 1,200 and May 4'],
+  ]);
+  check('*** dates in a written sentence are turned round, with the comma American English wants ***', !bad.length, bad.join(' | '));
+  bad = same(datesInText, ['On November 9, 1989, it fell.', 'In May 1954 he ran.', 'the 20th of May Stadium', 'She wrote “on 9 November 1989” herself.', 'He said "4 May" twice.', '45 May', 'It may rain.', '',
+    'The Burning of the Houses of Lords and Commons, 16 October 1834, painted by']);
+  check('*** quotations, titles, names and dates already right are left alone ***', !bad.length, bad.join(' | '));
+  check('doing it twice changes nothing more', datesInText(datesInText('on 9 November 1989 that')) === 'on November 9, 1989, that');
+  check('no words is no words', datesInText(null) === '' && datesInText(undefined) === '');
+  check('a fact shown in a line is turned; a quote is not', itemLine({ kind: 'fact', text: 'Due on 1 September 1939.' }) === 'Due on September 1, 1939.'
+    && itemLine({ kind: 'quote', text: 'On 1 May 1900 I left.', speaker: 'A', work: 'Letter, 11 March 1952' }) === '“On 1 May 1900 I left.” (A, Letter, 11 March 1952)');
+
+  // ---- a question keeps its name
+  const item = { question: 'What opened on 10 January 1863?', answers: ['A tunnel', 'A park', 'A zoo', 'A pier'], correct: 'A tunnel', explain: 'It opened on 10 January 1863 in London.', difficulty: 'easy' };
+  const row = packToTriviaBank({ items: [item] })[0], q = makeQuestion(row, [row], { choices: 4 });
+  check('*** a question\'s stored words are not changed, so its ratings and "this is wrong" notes still find it ***', row.question === item.question && q.question === item.question && triviaId(row) === triviaId({ question: item.question, answer: 'A tunnel' }));
+  check('...while its explanation is shown the new way', q.explain === 'It opened on January 10, 1863, in London.', q.explain);
+  const clue = triviaClues([{ question: 'It opened on 10 January 1863', correct: 'tunnel', difficulty: 'easy' }])[0];
+  check('...and so is a crossword clue', clue?.clue === 'It opened on January 10, 1863', J(clue));
+
+  // ---- every question pack, as it is shown
+  const M = 'January|February|March|April|May|June|July|August|September|October|November|December';
+  const left = [];
+  for (const id of ['general_hard', 'history_hard', 'music_hard', 'sports_medium', 'history_medium', 'geography_medium']) {
+    const pack = await (await fetch(`../packs/trivia_${id}.json`)).json();
+    for (const it of pack.items) for (const t of [it.question, it.explain, ...(it.answers || [])]) {
+      const s = datesInText(t).replace(/“[^”]*”|"[^"]*"/g, '');
+      if (new RegExp(`\\b\\d{1,2} (${M})\\b`).test(s)) left.push(s.slice(0, 90));
+    }
+  }
+  check('the packs with the most dates have none left day first', !left.length, left.join(' | '));
+
+  // ---- nobody goes back to asking the browser
+  const asks = [];
+  for (const f of ['account_screens.js', 'board_print.js', 'chat.js', 'claim.js', 'good_jar.js', 'handoffs.js', 'music_spotify.js', 'night_sky.js', 'records.js', 'seasons.js', 'set_up.js', 'sky.js', 'voice_review.js',
+    'site_accounts.html', 'modules.html', 'modules/clock.js', 'modules/dial.js', 'modules/note.js', 'modules/photos.js', 'modules/sleeps.js', 'modules/todo.js', 'modules/whats_new.js']) {
+    const src = await (await fetch(`../${f}`)).text();
+    for (const line of src.split('\n')) if (/toLocale(Date)?String\((undefined|\[\]|locale|lang|\)).*day: 'numeric'/.test(line)) asks.push(`${f}: ${line.trim().slice(0, 80)}`);
+  }
+  check('the places that show a day use dateLocale()', !asks.length, asks.join(' | '));
+} catch (err) {
+  check('the suite ran to the end without throwing', false, String(err && err.stack || err));
+}
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body>
+</html>

@@ -41,6 +41,7 @@
 // never revoked is how every access-control system decays into everyone-can-do-everything.
 // "Forever" is a real case — family — so it is a choice, not a default.
 
+import { isoWords } from './date_words.js';
 import { connectDrive, DRIVE_VERBS } from './drive.js';
 import { VERBS, FOCUS_VERBS, verbTopic } from './actions.js';
 import { mountIntercomApprovals } from './intercom_approvals.js';
@@ -216,7 +217,7 @@ export function mountRemote(root, {
         <li>
           <b>${esc(g.subject_id)}</b>
           ${g.label ? `<span class="h-hint"> — ${esc(g.label)}</span>` : ''}
-          <span class="h-hint"> ${g.expires_at ? `until ${esc(String(g.expires_at).slice(0, 10))}` : 'until you take it back'}</span>
+          <span class="h-hint"> ${g.expires_at ? `until ${esc(isoWords(g.expires_at))}` : 'until you take it back'}</span>
           ${String(g.role || '') === 'caller' ? '<span class="h-hint"> — may call only, not control</span>' : ''}
           <button class="h-btn h-danger p-small" data-revoke="${esc(g.id)}">Take it back</button>
         </li>`).join('')}</ul>`

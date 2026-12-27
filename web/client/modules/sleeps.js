@@ -19,6 +19,7 @@
 // A SLEEP is a midnight between today and the day: tomorrow is 1 sleep. Days are counted on the screen's own calendar, so a clock
 // change in spring or autumn never makes a day of 23 or 25 hours count wrong.
 
+import { dateLocale } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { HOLIDAY_DAY_IDS, holidayLabel, nextHoliday, holidayNamed } from '../holiday_days.js';
@@ -199,7 +200,7 @@ export function askDay(text, cfg, now = new Date()) {
   if (!d) return { problem: `I could not find “${said.slice(0, 40)}”. Try a holiday, a weekday, or a date like March 6.` };
   const date = nextOf(d, now);
   if (!date) return { problem: 'That day has already been.' };
-  return { name: date.toLocaleDateString(undefined, { month: 'long', day: 'numeric', ...(d.year != null ? { year: 'numeric' } : {}) }), date };
+  return { name: date.toLocaleDateString(dateLocale(), { month: 'long', day: 'numeric', ...(d.year != null ? { year: 'numeric' } : {}) }), date };
 }
 const pad = (n) => String(n).padStart(2, '0');
 const isoOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -219,7 +220,7 @@ export function monthWeeks(y, m) {
 }
 
 const DATE_FMT = { weekday: 'long', day: 'numeric', month: 'long' };
-const dateWords = (d, now) => d.toLocaleDateString(undefined, d.getFullYear() === now.getFullYear() ? DATE_FMT : { ...DATE_FMT, year: 'numeric' });
+const dateWords = (d, now) => d.toLocaleDateString(dateLocale(), d.getFullYear() === now.getFullYear() ? DATE_FMT : { ...DATE_FMT, year: 'numeric' });
 
 /** The count in words: "3 sleeps to go", "1 day to go", "It's today!". PURE. */
 export function countWords(n, countIn = 'sleeps') {
@@ -358,7 +359,7 @@ export function mountSleeps(mount, { state, say = () => {}, now = () => new Date
     const have = upcomingDays(cfg(), now()).filter((x) => isoOf(x.date) === isoOf(date));
     const same = have.find((x) => x.name === name) || (name === '' ? have[0] : null);
     if (same) return pick(same);
-    const words = name || date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+    const words = name || date.toLocaleDateString(dateLocale(), { month: 'long', day: 'numeric' });
     state?.set?.({ asked: { name: words, date: isoOf(date) } });
     return pick(list().find((x) => x.key === ASKED_KEY));
   }

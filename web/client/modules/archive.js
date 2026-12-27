@@ -43,6 +43,7 @@
 // NOT BUILT, said rather than implied: searching the Archive from the panel (their search API exists: "everything from
 // 1962" - a later step); choosing one file of an item as its own entry; the Archive's arcade checked on the bench Pi.
 
+import { isoWords } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { MUSIC_GROUP, VIDEO_PRIORITY } from '../audio_bus.js';
 import { autostartFields, shouldAutostart, startOrWait, panelAlone, createPlayReporter } from '../game_start.js';
@@ -606,7 +607,7 @@ registerModule(
       const sub = [];
       if (files || view) sub.push(whatItHolds(item, files));
       if (item.creator) sub.push(item.creator);
-      if (item.date) sub.push(item.date.slice(0, 10));
+      if (item.date) sub.push(isoWords(item.date));
       return `<span class="ia-title" data-ia-title>${esc(item.title)}</span>
         <span class="ia-sub" data-ia-holds>${esc(sub.join(' · '))}</span>
         <span class="ia-sub" data-ia-credit> · From the Internet Archive: ${esc(itemAddress(item.id))}</span>`;

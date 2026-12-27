@@ -22,6 +22,7 @@
 // may be shown) is the route for a Spotify chart; it is not built (it needs the history permission at Connect,
 // modules/music.js `historyWanted`). [Reading of the terms carried from plays.js, not re-checked this session.]
 
+import { dayMonth } from './date_words.js';
 import { playsOf, tally, PLAY_KIND, PLAY_LABELS_TOPIC } from './plays.js';
 import { weekStart } from './points.js';
 import { contrast } from './theme.js';
@@ -203,7 +204,7 @@ export function playsOverTime(events, { win = 'week', what = 'all', screen = nul
     for (let guard = 0; guard < 32; guard += 1) {
       const k = dayKey(d);
       buckets.push({ key: k, label: w === 'week' ? DAYS[d.getDay()] : String(d.getDate()),
-        long: `${LONG_DAYS[d.getDay()]} ${LONG_MONTHS[d.getMonth()]} ${d.getDate()}`, value: counts.get(k) || 0 });
+        long: `${LONG_DAYS[d.getDay()]} ${dayMonth(d.getDate(), LONG_MONTHS[d.getMonth()])}`, value: counts.get(k) || 0 });
       if (k === last) break;
       d.setDate(d.getDate() + 1);
     }

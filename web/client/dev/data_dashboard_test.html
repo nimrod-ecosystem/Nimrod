@@ -462,7 +462,7 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     check('*** rebuilt since (another hash): changed, so not checked ***', H.importCheck('results.csv', IMP + '2026-03-02,Steps,1,,,,,me\n', 'x', good).state === 'changed');
     check('a failed check says so', H.importCheck('results.csv', IMP, impHash, { ...good, ok: false }).state === 'failed');
     check('a table somebody keeps themselves needs no check', H.importCheck('results.csv', RESULTS, 'y', good) === null && H.importCheck('labs.csv', IMP, impHash, good) === null);
-    check('the words', /^checked against the download on 2026-12-16$/.test(H.checkWords({ state: 'ok', on: '2026-12-16' })) && /not checked yet/.test(H.checkWords({ state: 'none' }))
+    check('the words', /^checked against the download on December 16, 2026$/.test(H.checkWords({ state: 'ok', on: '2026-12-16' })) && /not checked yet/.test(H.checkWords({ state: 'none' }))
       && H.checkWords(null) === '');
     const chkRoot = memDir('Health', { 'results.csv': IMP, 'timeline.csv': 'date,kind,title,detail,source\n2026-03-01,visit,Office Visit,Clinic A,portal download\n',
       'import_check.json': J(good), 'labs.csv': RESULTS });

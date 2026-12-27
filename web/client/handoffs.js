@@ -8,6 +8,7 @@
 //
 // WHAT IS BEING TYPED IS NOT DRAWN OVER: the two forms are drawn once, and the keys wait while a bell is being set.
 
+import { dateLocale } from './date_words.js';
 import { createSiteFeed, sendToSite } from './site_feed.js';
 import { copyText } from './spotify_connect.js';
 
@@ -58,7 +59,7 @@ export const HANDOFFS_WORDS = Object.freeze({
 const W = HANDOFFS_WORDS;
 
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const day = (iso) => { const d = new Date(iso || ''); return Number.isNaN(+d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+const day = (iso) => { const d = new Date(iso || ''); return Number.isNaN(+d) ? '' : d.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' }); };
 const field = (name, label, more = '') => `<label>${esc(label)}<input name="${name}" autocomplete="off" ${more}></label>`;
 
 /** Draw the page into `host`. `offer`: names to put on a key with one press, beside the ones already on the list's items. */

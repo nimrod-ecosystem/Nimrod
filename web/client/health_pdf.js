@@ -18,6 +18,7 @@
 // Every page carries "As of <date>" and its page number at the foot: it is a copy, and it goes out of date.
 // Pure: text in, text out.
 
+import { isoWords } from './date_words.js';
 import { SECTIONS, itemsOf, itemView, sortItems, goDocRows, BRIEF_CREDIT } from './health_brief.js';
 import { byTest, latestResults, rangeWord, resultWords } from './health_results.js';
 
@@ -272,7 +273,7 @@ function assemble(pages, page, { title, made }) {
  */
 export function phoneFilePDF(doc, results = [], { now = new Date(), withIds = false, title = 'Patient brief', page = 'phone' } = {}) {
   const made = now instanceof Date ? now : new Date(now);
-  const asof = made.toISOString().slice(0, 10);
+  const asof = isoWords(made.toISOString());
   const size = PDF_PAGES[page] || PDF_PAGES.phone;
   const L = createLayout(size);
   let lost = 0;

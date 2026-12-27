@@ -6,6 +6,7 @@
 // look, and what is made lands in the list right below.
 // COLOURS: the theme's, through review_page.js's own classes.
 
+import { isoWords } from './date_words.js';
 import { authHeaders } from './auth.js';
 import { ASKS_URL } from './ask_more.js';
 import { draftLessonPrompt } from './lesson_prompt.js';
@@ -92,7 +93,7 @@ export function mountAskQueue(el, { user, fetchImpl = (...a) => fetch(...a), cop
     const no = can && ['waiting', 'approved', 'byhand', 'failed'].includes(a.status);
     return `<div class="rv-flag" data-aq="${esc(a.id)}" data-aq-status="${esc(a.status)}">
       <p class="rv-q">${esc(KIND[a.kind] || 'Topic')}: ${esc(a.text)}${a.author ? ` by ${esc(a.author)}` : ''}</p>
-      <p class="rv-muted">Asked by ${esc(a.by || 'somebody')}${a.guest ? `, through your AI (${esc(a.guest_name || 'somebody you are connected with')})` : ''} on ${esc(String(a.at || '').slice(0, 10))}</p>
+      <p class="rv-muted">Asked by ${esc(a.by || 'somebody')}${a.guest ? `, through your AI (${esc(a.guest_name || 'somebody you are connected with')})` : ''} on ${esc(isoWords(a.at))}</p>
       <p>${esc(askState(a, d.settings.making))}</p>
       ${yes ? `<button type="button" class="n-btn rv-btn" data-aq-do="yes">${a.status === 'waiting' ? 'Yes, make it' : 'Yes after all'}</button>` : ''}
       ${a.status === 'byhand' ? '<button type="button" class="n-btn rv-btn" data-aq-copy>Copy the lesson prompt</button>' : ''}${can && a.status === 'byhand' ? '<button type="button" class="n-btn rv-btn" data-aq-do="done">It is made</button>' : ''}

@@ -41,11 +41,12 @@
 <script type="module">
   import { authHeaders } from './auth.js';
   import { applyTheme, DEFAULT_THEME } from './theme.js';
+  import { dateLocale } from './date_words.js';
   applyTheme(document.documentElement, DEFAULT_THEME);
   const say = document.querySelector('[data-say]');
   const list = document.querySelector('[data-list]');
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const day = (iso) => { if (!iso) return ''; const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); };
+  const day = (iso) => { if (!iso) return ''; const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleDateString(dateLocale(), { year: 'numeric', month: 'short', day: 'numeric' }); };
   const HOW = { google: 'Google', dev: 'A test sign-in', device: 'A screen key' };
   (async () => {
     let r;

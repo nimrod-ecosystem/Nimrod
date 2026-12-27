@@ -12,6 +12,7 @@
 // reads this file to keep it that way. The page's own address carries nothing about the person.
 // NOT A GATE: nothing waits on an answer. A save that clashes with another writer says so in a line on the page (never a box).
 
+import { isoWords } from './date_words.js';
 import { SECTIONS, parseBrief, serializeBrief, itemsOf, itemView, sortItems, shortView, setItem, addItem, goDocRows,
   otherSections, IMPORTANCE, STATUS, SHORT_DEFAULT, BRIEF_CREDIT } from './health_brief.js';
 import { readBriefFile, saveBriefFile, startBriefFile, readResultsFile, startResultsFile, savePhoneFile, savePhonePDF } from './health_brief_file.js';
@@ -171,7 +172,7 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
     return `<section class="bf-godoc" aria-label="The Go doc, as it prints">
       <h1>Patient information</h1>
       <table>${rows.map((r) => `<tr><th>${esc(r.stem)}</th><td>${esc(r.text) || '&nbsp;'}</td></tr>`).join('')}</table>
-      <p class="bf-asof">As of ${esc(now().toISOString().slice(0, 10))}</p></section>`;
+      <p class="bf-asof">As of ${esc(isoWords(now().toISOString()))}</p></section>`;
   }
 
   function paint() {

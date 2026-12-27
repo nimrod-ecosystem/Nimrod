@@ -639,7 +639,7 @@ section('grants — who may drive, and whose screens I may drive');
   await sleep(0);
 
   check('the owner sees who may drive', /ot@x\.com/.test(el.textContent), el.textContent.slice(0, 200));
-  check('an expiry is shown, not hidden', /until 2026-09-25/.test(el.textContent));
+  check('an expiry is shown, not hidden', /until September 25, 2026/.test(el.textContent));
   check('the default offered is bounded, not forever',
     el.querySelector('[data-days]').value === '30', el.querySelector('[data-days]').value);
   check('"until I revoke it" is available as a deliberate choice',

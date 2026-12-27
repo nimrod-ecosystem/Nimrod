@@ -19,6 +19,7 @@
 //
 // NOTHING IS MADE WITHOUT A PRESS. Opening the window reads whether a link is waiting; "Make the link" makes one.
 
+import { dateLocale } from './date_words.js';
 import { authHeaders } from './auth.js';
 import { qrSVG } from './qr.js';
 import { SCORE_GAMES } from './score_pass.js';
@@ -203,11 +204,11 @@ export function inviteFromQuery(search) {
 export function joinPath(token) { return `${JOIN_PAGE}?${INVITE_PARAM}=${encodeURIComponent(token || '')}`; }
 export function joinURL(token, loc = (typeof location !== 'undefined' ? location : null)) { return pageURL(joinPath(token), loc); }
 
-/** "18 October": a date somebody reads, from an ISO time. PURE (the locale is the browser's). */
+/** "October 18": a date somebody reads, from an ISO time. PURE (date_words.js picks the order). */
 export function whenText(iso) {
   const t = Date.parse(iso || '');
   if (!Number.isFinite(t)) return 'it runs out';
-  try { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }); } catch { return new Date(t).toDateString(); }
+  try { return new Date(t).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long' }); } catch { return new Date(t).toDateString(); }
 }
 
 /** The line under a name on a card, from what the row is to you (GET /api/people `kind`). PURE. */

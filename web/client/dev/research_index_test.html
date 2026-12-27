@@ -145,7 +145,7 @@ try {
     && !('when' in col({ when: '1896' })) && col({ when: { from: '1900', precision: 'eon' } }).when.precision === 'year');
   check('*** when in words, at its own precision ***', [
     [{ from: '1896' }, '1896'], [{ from: '1500', about: true }, 'about 1500'], [{ from: '-0753' }, '753 BC'],
-    [{ from: '1543-05-24', precision: 'day' }, '24 May 1543'], [{ from: '1969-07', precision: 'month' }, 'July 1969'],
+    [{ from: '1543-05-24', precision: 'day' }, 'May 24, 1543'], [{ from: '1969-07', precision: 'month' }, 'July 1969'],
     [{ from: '1960', to: '1969', precision: 'decade' }, 'the 1960s'], [{ from: '1501', to: '1600', precision: 'century' }, 'the 16th century'],
     [{ from: '-0500', to: '-0401', precision: 'century' }, 'the 5th century BC'], [{ from: '1543', to: '1550' }, '1543 to 1550'],
     [{ from: '1001', to: '2000', precision: 'millennium' }, 'the 2nd millennium'], [{ from: '2021', precision: 'century' }, 'the 21st century'],

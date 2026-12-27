@@ -11,6 +11,7 @@
 //
 // PURE but for `loadTrivia`, which fetches packs.
 
+import { datesInText } from './date_words.js';
 import { loadPack, difficultyLevel, itemSources } from './packs.js';
 import { packsFor } from './pack_library.js';
 
@@ -73,7 +74,7 @@ export function triviaClues(items) {
     if (!plain(word) || word.length < WORD_MIN || !clue || clue.length > CLUE_MAX) continue;
     if (it.picture || it.needsPicture || it.spell || NEEDS_MORE.test(clue) || givesAway(clue, word)) continue;
     const from = itemSources(it.source)[0];
-    out.push({ word, clue, level: difficultyLevel(it.difficulty) || 1, kind: 'trivia', ...(from?.title ? { from: from.title } : {}) });
+    out.push({ word, clue: datesInText(clue), level: difficultyLevel(it.difficulty) || 1, kind: 'trivia', ...(from?.title ? { from: from.title } : {}) });
   }
   return out;
 }

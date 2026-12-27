@@ -9,6 +9,7 @@
 // changes for somebody who looks in once a week, short enough that the list is still "what is new" rather
 // than the whole history. All of it is one choice away.
 
+import { dateLocale } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { normalizeField, fieldValue } from '../settings_fields.js';
 import { recentEntries } from '../whats_new_data.js';
@@ -23,11 +24,11 @@ export const WHATS_NEW_SETTINGS = Object.freeze([
 const FIELDS = WHATS_NEW_SETTINGS.map((f) => normalizeField(f)).filter(Boolean);
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-/** "2026-10-02" -> "Friday 2 October" (the reader's own language for the words). */
+/** "2026-10-02" -> "Friday, October 2" (date_words.js). */
 export function dayLabel(iso, locale = undefined) {
   const t = Date.parse(`${iso}T12:00:00Z`);
   if (Number.isNaN(t)) return iso;
-  try { return new Date(t).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); }
+  try { return new Date(t).toLocaleDateString(dateLocale(locale), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); }
   catch { return iso; }
 }
 

@@ -14,6 +14,7 @@
 // PURE: rounds and a view in, words and markup out. A view is { page, span, back }: `back` is how many games, months or years
 // before the newest one.
 
+import { MONTH_NAMES as MONTHS, dayMonth } from './date_words.js';
 import { barSvg, lineSvg } from './modules/charts.js';
 import { parsePoints, faceLabel, FIRST_POINTS_TEXT } from './word_hands.js';
 import { heldBack } from './word_filter.js';
@@ -47,13 +48,12 @@ const zoomGames = (zoom) => (zoom < 0 ? CLOSE : FITS * WIDER ** zoom);
 const WAYS = { solo: 'on your own', computer: 'against the computer', friend: 'with somebody' };
 // Two letters, one sound: the pairs he named, and the others English has.
 export const SOUND_PAIRS = Object.freeze(['th', 'sh', 'ch', 'wh', 'ph', 'ck', 'ng']);
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const many = (n, one, more = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : more}`;
 const pad = (n) => String(n).padStart(2, '0');
 const monthKey = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
 const yearKey = (ms) => String(new Date(ms).getFullYear());
-const dayWords = (ms, year = false) => { const d = new Date(ms); return `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}${year ? `, ${d.getFullYear()}` : ''}`; };
+const dayWords = (ms, year = false) => { const d = new Date(ms); return dayMonth(d.getDate(), MONTHS[d.getMonth()].slice(0, 3), year ? d.getFullYear() : ''); };
 const gameKey = (r) => r.gid || `at${r.at}`;
 const KEY = { game: gameKey, onemonth: (r) => monthKey(r.at), oneyear: (r) => yearKey(r.at) };
 

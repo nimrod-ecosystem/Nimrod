@@ -38,6 +38,7 @@
 //   areas, tradition, later   (2026-12-26, row 2.714) the parts of history it belongs to, whose it is (a Bible verse says neither), and
 //               later moments that took it up again: [{ when, text, source, status }].
 //   timelines   ids of the sub-timelines the item belongs to ("renaissance"): a filter for the history timeline.
+import { MONTH_NAMES, dayMonth, datesInText } from './date_words.js';
 import { mulberry32, shuffle } from './rng.js';
 import { KINDS as CONTENT_KINDS, contentHeld } from './word_filter.js';
 
@@ -237,11 +238,9 @@ export const placeWords = (p) => { const c = cleanPlace(p); return c ? c.name + 
 export const placesOf = (index, q = {}) => find(index, q).filter((it) => it.place)
   .map((it) => ({ id: it.id, name: it.place.name, lat: it.place.lat, lon: it.place.lon, item: it }));
 
-const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
-  'November', 'December'];
 const ordinal = (n) => { const t = n % 100; const s = (t >= 11 && t <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'); return `${n}${s}`; };
 
-/** One end of a `when` in words, at its precision: "24 May 1543", "May 1543", "1543", "753 BC", "the 1960s", "the 16th century". */
+/** One end of a `when` in words, at its precision: "May 24, 1543", "May 1543", "1543", "753 BC", "the 1960s", "the 16th century". */
 const commas = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const upTo2 = (n) => String(Number(n.toFixed(2)));
 function endWords(d, precision) {
@@ -258,7 +257,7 @@ function endWords(d, precision) {
   if (precision === 'millennium') { const m = bc ? Math.ceil(ay / 1000) : Math.floor((ay - 1) / 1000) + 1; return `the ${ordinal(m)} millennium${era}`; }
   if (precision === 'decade') return `the ${Math.floor(ay / 10) * 10}s${era}`;
   const [, mo, da] = String(d).replace(/^-/, '').split('-');
-  if (precision === 'day' && mo && da) return `${Number(da)} ${MONTH_NAMES[Number(mo) - 1]} ${ay}${era}`;
+  if (precision === 'day' && mo && da) return `${dayMonth(Number(da), MONTH_NAMES[Number(mo) - 1], ay)}${era}`;
   if ((precision === 'day' || precision === 'month') && mo) return `${MONTH_NAMES[Number(mo) - 1]} ${ay}${era}`;
   return `${ay}${era}`;
 }
@@ -398,7 +397,7 @@ export function itemLine(item) {
   if (item.kind === 'verse') return `“${item.text}” (${item.reference}, ${item.translation})`;
   if (item.kind === 'book') return `${item.title}${item.author ? ` by ${item.author}` : ''}`;
   if (item.kind === 'word') return item.definition ? `${item.word}: ${item.definition}` : item.word;
-  return item.text;
+  return datesInText(item.text);
 }
 
 /** The topics and tags present, for a "Which topics" choice: `[{ tag, count }]`, most first. PURE. */

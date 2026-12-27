@@ -14,6 +14,7 @@
 // EACH DEVICE KEEPS ITS OWN COPY, and a person's rounds are the ones this device can read (history_place.js). AGAINST: a phone
 // and a tablet can hold different friends' scores until the friend plays again. The other way is a copy kept on the site.
 
+import { dayMonth } from './date_words.js';
 import { authHeaders } from './auth.js';
 
 // = score_pass.py GAMES (test_score_pass.py compares them).
@@ -110,7 +111,7 @@ export async function passScores({ personId, game, rows, user = null, base = '',
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const shortDay = (day) => { const [, m, d] = day.split('-').map(Number); return `${MONTHS[m - 1]} ${d}`; };
+const shortDay = (day) => { const [, m, d] = day.split('-').map(Number); return dayMonth(d, MONTHS[m - 1]); };
 /** Which days a friend's numbers are about: "last 7 days", or "most recent week, to Dec 3" once that week is over. PURE. */
 export function whenWords(day, span, now) {
   if (span === 'all') return 'every game';

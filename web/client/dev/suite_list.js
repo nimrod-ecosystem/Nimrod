@@ -373,6 +373,8 @@ export const SUITES = [
   'beatmap',
   // row 2.223 (2026-11-06): facts, quotes and words read into one index; flagged never shown, facts and quotes verified only.
   'research_index',
+  // row 2.857 (2026-12-27): dates shown month, day, year (date_words.js).
+  'date_words',
   // row 2.223 (2026-11-06): Did you know, the cards over that index; Facts, Quotes and Words are it with one row set.
   'didyouknow',
   'night_sky',
