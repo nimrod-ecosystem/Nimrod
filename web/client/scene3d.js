@@ -527,7 +527,9 @@ export function createScene3d(canvas, { root, light = {}, room = null, dots = 2,
     if (pts.length) { gl.uniform4fv(u.uLP, pts.flatMap((p) => [...p.at, p.reach || 4])); gl.uniform3fv(u.uLC, pts.flatMap((p) => p.color)); }
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, stack); gl.uniform1i(u.uTiles, 2);     // its own place even when empty: two kinds may not share one
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, map); gl.uniform1i(u.uShade, 1);
-    gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uTex, 0);
+    // Nothing in the pictures' place to begin with. In a scene with no picture the shadow's own was still there from when it was made,
+    // which is the wrong kind for it, and the browser then refused to draw anything at all.
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null); gl.uniform1i(u.uTex, 0);
     const pass = (late) => {
       gl.uniform1f(u.uBlend, late ? 1 : 0);
       for (const it of list) {

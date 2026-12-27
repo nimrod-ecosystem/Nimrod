@@ -113,6 +113,8 @@ const names = Object.keys(M.BUILDING);
     press('Flat');
     check('...flat has no pictures', await until(() => shown() === 'gravel/flat') && [...d.querySelectorAll('.swatch')].every((x) => x.style.backgroundImage === 'none'));
     check('...and every control is a real button or box, over 44 px high', [...d.querySelectorAll('button, input')].every((x) => x.getBoundingClientRect().height >= 44));
+    const three = d.getElementById('three'), pen = d.getElementById('stage').hidden ? null : three.getContext('webgl2');
+    if (pen) check('...and nothing went wrong in its 3D drawing', pen.getError() === 0); else skip('the page in 3D', 'this browser has no WebGL 2');
     f.remove();
   } catch (err) { check('no crash', false, err.stack || String(err)); }
   document.getElementById('summary').textContent = `${passed} passed, ${failed} failed, ${skipped} skipped`;
