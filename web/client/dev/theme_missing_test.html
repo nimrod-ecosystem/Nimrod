@@ -25,8 +25,8 @@ try {
   reportLines(c).forEach(say);
   const table = document.getElementById('table');
   const row = (cells, tag) => { const tr = document.createElement('tr'); cells.forEach((t) => { const e = document.createElement(tag); e.textContent = t; tr.append(e); }); table.append(tr); };
-  row(['Theme', 'Smudge', 'Code', 'Mike'], 'th');
-  for (const theme of c.themes) row([theme, ...['Smudge', 'Code', 'Mike'].map((o) => c.missing.filter((g) => g.theme === theme && g.owner === o).map((g) => g.label).join(', '))], 'td');
+  row(['Theme', 'Missing', 'Plain on purpose', 'Borrowing'], 'th');
+  for (const theme of c.themes) row([theme, ...[c.missing, c.plain, c.borrows].map((list) => list.filter((g) => g.theme === theme).map((g) => g.label).join(', '))], 'td');
   n = c.missing.length;
 } catch (err) {
   say(`the report could not be made: ${err && err.message}`);

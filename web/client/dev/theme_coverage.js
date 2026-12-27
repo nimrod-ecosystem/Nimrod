@@ -25,6 +25,7 @@ import { CAT_PICK } from '../cat_kit.js';
 import { THEME_SET_IDS } from '../aac_themed.js';
 import { THEME_SETS } from '../aac_sets.js';
 import { DND_THEMES, dndArtTheme } from '../dnd_art.js';
+import { BRICK_MATERIALS } from '../sheet_colours.js';
 import { STAGE_SKINS } from '../rhythm_stage.js';
 import { HOLIDAY_IDS, HOLIDAYS } from '../seasons.js';
 
@@ -64,10 +65,10 @@ export const CHECKS = {
     const back = cardArt({ s: 'S', r: 1, up: false }, id), face = cardArt({ s: 'H', r: 12, up: true }, id);
     return back.includes('<pattern') && face.includes('>Q</text>') ? true : 'a back or a face did not draw';
   },
-  // Brick colours (brick_colours.js, five a theme) AND the rhythm tiles (rhythm.css reads --floor-tile).
+  // Brick colours (brick_colours.js, five a theme) AND the rhythm tiles (rhythm.css reads --floor-tile-1 to 4).
   bricks: (id) => {
     if (!own(BRICK_COLOURS, id)) return 'no brick colours of its own';
-    return THEMES[id].vars['--floor-tile'] ? true : 'no rhythm tile colours (--floor-tile)';
+    return isHex(THEMES[id].vars['--floor-tile-1']) ? true : 'no rhythm tile colours (--floor-tile-1)';
   },
   // Design's marks are drawn "from --good / --bad", each passing 3:1 on the theme's surfaces.
   marks: (id) => {
@@ -75,9 +76,8 @@ export const CHECKS = {
     if (!isHex(v['--good']) || !isHex(v['--bad'])) return 'no --good / --bad';
     return worstContrast(v['--good'], v) >= 3 && worstContrast(v['--bad'], v) >= 3 ? true : '--good / --bad under 3:1';
   },
-  // Brick materials (wall, wood, soft, accent: base, seam, finish) are not in the site's data for any theme yet:
-  // they are on Design's oct-2-asks sheet, not moved into a module. When they land, this line becomes the check.
-  materials: () => 'no brick materials in the site\'s data yet',
+  // Brick materials (wall, wood, soft, accent): sheet_colours.js.
+  materials: (id) => (own(BRICK_MATERIALS, id) ? true : 'no brick materials'),
   // Design's character kit (2026-10-12): the theme has outfits of its own in the wardrobe AND its court wears them
   // (COURT_PICK). A theme without is dressed in the Royal robe in its deck's colours: Design's fallback, named below.
   outfits: (id) => {
@@ -114,45 +114,38 @@ export const LATER = [
     check: (id) => (KIT_WORLDS.some(([w]) => w === design(id)) ? true : { borrows: "the other worlds' pieces" }) },
 ];
 
-// *** WHOSE EACH GAP IS. *** Smudge makes the art. Code's are pieces Design has already colored and nobody has moved into the
-// site: Design's sheet of 2026-10-02 (the private repo, handoff/oct-2-asks/sheet.html) has these themes. Mike's are the ones
-// where plain may be the point: High contrast exists to be plain, and the light Nimrod theme's scene was drawn for a dark page.
-const DRAWN_ALREADY = {
-  marks: ['default', 'dusk', 'contrast', 'warm', 'forge'],
-  materials: ['default', 'fall', 'steampunk', 'cyberpunk', 'cozy'],
-  bricks: ['default', 'steampunk', 'cyberpunk'],
-};
-export function ownerOf(line, theme) {
-  if (DRAWN_ALREADY[line]?.includes(theme)) return 'Code';
-  if (line === 'scene' && theme === 'default') return 'Mike';
-  if (theme === 'contrast') return 'Mike';
-  return 'Smudge';
-}
-export const OWNER_WORDS = {
-  Smudge: 'to be drawn or colored',
-  Code: 'colored by Design already, not in the site yet',
-  Mike: 'may be plain on purpose: his choice',
+// *** WHOSE EACH GAP IS. *** Smudge makes the art, so a gap is Smudge's, unless a line is somebody else's to make: name them here.
+const MAKERS = {};
+export const ownerOf = (line) => MAKERS[line] || 'Smudge';
+
+// *** PLAIN ON PURPOSE, UNTIL MIKE SAYS OTHERWISE (2026-12-26, row 2.830). *** High contrast exists to be plain. The light Nimrod
+// theme has no scene: the one drawn for it is on a dark page. Said in the report, not counted as missing. A line not named here
+// is still held to: High contrast needs its right and wrong marks.
+export const PLAIN = {
+  contrast: ['scene', 'tokens', 'cards', 'bricks', 'materials', 'outfits', 'dndPicture', 'catOutfit'],
+  default: ['scene'],
 };
 
 // Every theme has brick colors (brick_colours.js); what that line still lacks is the rhythm game's floor tiles.
 const SAY = { bricks: 'Rhythm floor tiles' };
 
-/** Every line with a version per theme, checked now: { missing: [{ line, label, theme, owner, why }], borrows: [...], lines, themes }. */
+/** Every line with a version per theme, checked now: { missing: [{ line, label, theme, owner, why }], plain, borrows, lines, themes }. */
 export function coverage() {
   const required = allSurfaces.filter((r) => r.need === 'required');
   const rows = [...required.map((r) => ({ id: r.id, label: SAY[r.id] || r.label, check: CHECKS[r.id] || (() => 'no check is written for this line') })), ...LATER];
   const themes = Object.keys(THEMES);
-  const missing = [], borrows = [];
+  const missing = [], plain = [], borrows = [];
   for (const row of rows) {
     for (const theme of themes) {
       let r;
       try { r = row.check(theme); } catch (err) { r = `the check broke: ${err && err.message}`; }
       if (r === true) continue;
       if (r && r.borrows) borrows.push({ line: row.id, label: row.label, theme, why: r.borrows });
+      else if (PLAIN[theme]?.includes(row.id)) plain.push({ line: row.id, label: row.label, theme, why: r });
       else missing.push({ line: row.id, label: row.label, theme, owner: ownerOf(row.id, theme), why: r });
     }
   }
-  return { missing, borrows, lines: rows.map((r) => ({ id: r.id, label: r.label })), themes };
+  return { missing, plain, borrows, lines: rows.map((r) => ({ id: r.id, label: r.label })), themes };
 }
 
 /** The report in lines short enough to read at a publish: by owner, then by piece. */
@@ -160,15 +153,13 @@ export function reportLines(c = coverage()) {
   const name = (ids) => (ids.length === c.themes.length ? 'every theme' : ids.join(', '));
   const by = (list, label) => name(list.filter((g) => g.label === label).map((g) => g.theme));
   const out = [`${c.missing.length} missing, over ${c.lines.length} things that change with ${c.themes.length} themes`];
-  for (const owner of Object.keys(OWNER_WORDS)) {
-    const mine = c.missing.filter((g) => g.owner === owner);
-    if (!mine.length) continue;
-    out.push(`${owner} (${OWNER_WORDS[owner]}): ${mine.length}`);
-    for (const label of new Set(mine.map((g) => g.label))) out.push(`  ${label}: ${by(mine, label)}`);
-  }
-  if (c.borrows.length) {
-    out.push(`Borrowing, which is allowed: ${c.borrows.length}`);
-    for (const label of new Set(c.borrows.map((g) => g.label))) out.push(`  ${label}: ${by(c.borrows, label)}`);
-  }
+  const group = (head, list) => {
+    if (!list.length) return;
+    out.push(`${head}: ${list.length}`);
+    for (const label of new Set(list.map((g) => g.label))) out.push(`  ${label}: ${by(list, label)}`);
+  };
+  for (const owner of new Set(c.missing.map((g) => g.owner))) group(`${owner} to make`, c.missing.filter((g) => g.owner === owner));
+  group('Plain on purpose', c.plain);
+  group('Borrowing, which is allowed', c.borrows);
   return out;
 }

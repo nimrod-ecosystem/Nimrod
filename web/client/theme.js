@@ -63,6 +63,7 @@ import { DEVICE_THEME, DEVICE_THEME_LABEL, isDeviceTheme, startingTheme } from '
 export { DEVICE_THEME, isDeviceTheme };
 // bricks module (row 2.76): each theme's brick colours, put on the page as --brick-1 .. --brick-5 (below THEMES).
 import { brickVars } from './brick_colours.js';
+import { sheetVars } from './sheet_colours.js';
 
 const SYSTEM_FONT =
   '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
@@ -312,7 +313,7 @@ export const THEMES = {
 
 // bricks module (row 2.76): every theme carries its five brick colours (brick_colours.js argues them; a theme with no
 // set of its own gets the default theme's), so "every theme defines every key" still holds and switching overwrites.
-for (const [id, t] of Object.entries(THEMES)) Object.assign(t.vars, brickVars(id));
+for (const [id, t] of Object.entries(THEMES)) Object.assign(t.vars, brickVars(id), sheetVars(id));
 
 export const DEFAULT_THEME = 'default';
 

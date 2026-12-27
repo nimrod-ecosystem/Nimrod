@@ -32,6 +32,7 @@ const themeSurfaces = allSurfaces;
 import { THEMES } from '../theme.js';
 import { cardThemes } from '../playing_cards.js';
 import { CHECKS } from './theme_coverage.js';
+import { MARK_COLOURS, FLOOR_TILES, BRICK_MATERIALS, sheetVars } from '../sheet_colours.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -78,9 +79,9 @@ const KNOWN_GAPS = {
   scene: { ids: STILL_ORIGINALS, why: 'the five still themes that came before Design\'s live ones have no animated scene' },
   tokens: { ids: UNDRAWN, why: 'the four still themes Design has not drawn use the board\'s own pinned colours' },
   cards: { ids: UNDRAWN, why: 'the four still themes Design has not drawn wear the Nimrod deck (card_deck.js deckFor)' },
-  bricks: { ids: TODAY, why: 'brick colours are there for every theme (brick_colours.js); no theme sets the rhythm tiles (--floor-tile) yet. Design\'s sheet has them for three' },
-  marks: { ids: TODAY, why: 'no theme defines --good / --bad yet; today\'s marks are answer_mark.js\'s placeholder in the text colour on the ok/bad washes, which theme_test.html measures in every theme' },
-  materials: { ids: TODAY, why: 'no theme carries brick materials in the site\'s data yet; Design\'s sheet has them for five' },
+  bricks: { ids: TODAY.filter((id) => !own(FLOOR_TILES, id)), why: 'brick colours are there for every theme (brick_colours.js); Design has made rhythm tiles for three (sheet_colours.js)' },
+  marks: { ids: TODAY.filter((id) => !own(MARK_COLOURS, id)), why: 'Design has made --good / --bad for five (sheet_colours.js); the rest draw the mark in the text colour, which theme_test.html measures in every theme' },
+  materials: { ids: TODAY.filter((id) => !own(BRICK_MATERIALS, id)), why: 'Design has made brick materials for five (sheet_colours.js)' },
   // Design's characters handoff (2026-10-12) had six; the lessons handoff (2026-10-16) drew the rest. What is left is any
   // theme the kit does not name ('default' is Nimrod's own id).
   outfits: { ids: TODAY.filter((id) => !(id === 'default' || OUTFIT_THEMES.includes(id))),
@@ -152,7 +153,7 @@ try {
   section('*** the check catches a new theme (a theme added for one run, then taken out again) ***');
   {
     // A theme written the quick way: Nimrod's palette copied, nothing else. It must fail the lines it has not answered.
-    THEMES.zzNew = { label: 'A new theme', vars: { ...THEMES.default.vars } };
+    THEMES.zzNew = { label: 'A new theme', vars: { ...THEMES.default.vars, ...sheetVars('zzNew') } };   // as theme.js builds one
     let r;
     try {
       r = Object.fromEntries(themeSurfaces.filter((x) => x.need === 'required' && CHECKS[x.id]).map((x) => [x.id, evaluate(x)]));
