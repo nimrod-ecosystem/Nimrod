@@ -168,6 +168,12 @@ try {
     chip?.click();
     const seen = () => { const c = cells[3]?.getBoundingClientRect(), s = stage.getBoundingClientRect(); return !!c && c.top >= s.top - 1 && c.bottom <= s.bottom + 1; };
     check('*** choosing the last panel brings it into view ***', !!chip && await until(seen), J([!!chip, at(), stage?.scrollTop]));
+    const world = d.querySelector('.k-cell[data-kind="history_map"]'), pic = world?.querySelector('canvas')?.getBoundingClientRect(), box = world?.getBoundingClientRect();
+    const low = world?.querySelector('[data-hs-low] button')?.getBoundingClientRect();
+    check('*** the map fills its whole panel, and its buttons are over it ***', !!pic && Math.abs(pic.width - box.width) <= 4 && Math.abs(pic.height - box.height) <= 4
+      && low.top > pic.top && low.bottom <= pic.bottom + 1, J([pic, box, low]));
+    const blurb = d.querySelector('.hs-also'), look = blurb && f.contentWindow.getComputedStyle(blurb);
+    check('what else was happening has no box behind each one', !!look && look.backgroundColor === 'rgba(0, 0, 0, 0)' && look.borderTopWidth === '0px', J([look?.backgroundColor, look?.borderTopWidth]));
     f.style.width = '1000px';
     check('a wide window has the four corners again', await until(() => lefts() === 2 && stage.scrollHeight <= stage.clientHeight + 1), J(at()));
     f.contentWindow.look?.destroy?.(); f.remove();

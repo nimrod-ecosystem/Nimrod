@@ -41,6 +41,7 @@ import { numWords, rangeWord } from '../data_table.js';
 // (2026-12-26, row 2.714) OR WHAT "THROUGH HISTORY" HAS CHOSEN: the line then shows those, the one open there is the one chosen here, and
 // choosing here opens it there (history_hub.js). The card is left to that panel; this one keeps a line of it.
 import { historyHub } from '../history_hub.js';
+import { familiar } from '../time_landmarks.js';   // pictures of things everybody knows, and named periods, under the line
 
 export const TL_TYPE = 'timeline';
 // A verse only when chosen here, as in Did you know: never in "Facts, quotes and words" (row 2.714).
@@ -54,7 +55,7 @@ const DOT_ROOM = 0.03;
 
 export const TL_SOURCES = Object.freeze(['auto', 'research', 'data', 'both', 'history']);
 export const TL_DEFAULTS = Object.freeze({ show: 'all', timeline: '', topics: '', scale: 'auto', onlyChecked: true,
-  readAloud: false, showSource: true, source: 'auto' });
+  readAloud: false, showSource: true, source: 'auto', familiar: true });
 
 export const TL_SETTINGS = [
   { key: 'source', label: 'What it shows', kind: 'choice', default: 'auto', level: 'essential',
@@ -73,6 +74,8 @@ export const TL_SETTINGS = [
     options: [{ value: 'auto', label: 'Choose for me' }, { value: 'even', label: 'Even: a year is a year' },
       { value: 'recent', label: 'More room for recent times' }],
     note: 'Choose for me: more room for recent times when the dates span more than 10,000 years.' },
+  { key: 'familiar', label: 'Landmarks and periods under the line', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No',
+    note: 'Small pictures of things most people know, like the Great Pyramid or the Empire State Building, and names of periods. They show when there is room.' },
   { key: 'readAloud', label: 'Read each one aloud', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Read it' },
   { key: 'showSource', label: 'Say where it came from', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
   { key: 'onlyChecked', label: 'Only checked facts and quotes', default: true, level: 'advanced', onLabel: 'Yes', offLabel: 'No',
@@ -95,7 +98,7 @@ export function tlConfig(s = {}) {
   if (!TL_SOURCES.includes(c.source)) c.source = 'auto';
   c.timeline = typeof c.timeline === 'string' ? c.timeline.trim().toLowerCase() : '';
   c.topics = typeof c.topics === 'string' ? c.topics : '';
-  c.onlyChecked = c.onlyChecked !== false; c.readAloud = c.readAloud === true; c.showSource = c.showSource !== false;
+  c.onlyChecked = c.onlyChecked !== false; c.readAloud = c.readAloud === true; c.showSource = c.showSource !== false; c.familiar = c.familiar !== false;
   return c;
 }
 
@@ -302,6 +305,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
   let scale = scaleOf('even', 0);
   let full = { lo: 0, hi: 1 };
   let torn = false;
+  let drawnAt = 0;   // how wide the panel was when it was last drawn
   const cfg = () => tlConfig(state?.get?.() || {});
   const nowYear = () => { const d = now(); return d.getFullYear() + d.getMonth() / 12; };
   const row = () => state?.get?.() || {};
@@ -364,11 +368,18 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       return `<button type="button" class="${cls}" style="${style}" data-tl-id="${esc(e.item.id)}" aria-pressed="${m.i === i}" aria-label="${esc(label)}"></button>`;
     }).join('');
     const zoom = Number(row().zoom) || 0;
+    // How wide the line is says how many names fit: a landmark's picture and name want about 110 pixels, a letter of a period's about 7.
+    const wide = mount.clientWidth || 600; drawnAt = mount.clientWidth || 0;
+    const known = c.familiar ? familiar((y) => (scale.t(y) - v.lo) / (v.hi - v.lo || 1), { room: Math.min(1, 110 / wide), letter: 7 / wide }) : { marks: [], bands: [] };
+    const under = known.marks.length || known.bands.length ? `<div class="tl-known" data-tl-known style="--bands:${Math.max(0, ...known.bands.map((b) => b.lane + 1))}">
+      ${known.bands.map((b) => `<span class="tl-band" style="left:${pct(b.x0)};width:${pct(b.x1 - b.x0)};--lane:${b.lane}">${esc(b.name)}${b.where ? `, ${esc(b.where)}` : ''}</span>`).join('')}
+      ${known.marks.map((m) => `<span class="tl-landmark" style="left:${pct(m.x)}"${m.x < 0.1 ? ' data-end="a"' : m.x > 0.9 ? ' data-end="b"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${m.art}</svg><b>${esc(m.name)}</b><i>${esc(m.when)}</i></span>`).join('')}</div>` : '';
     // (JY 3) a table the import rebuilt and no check has passed since, said under the line when the line shows data
     let unchecked = '';
     if (srcNow() === 'data') { try { unchecked = uncheckedWords(getData()); } catch { unchecked = ''; } }
     mount.innerHTML = `<div class="tl" data-tl data-tl-scale="${scale.kind}">
       <div class="tl-line" data-tl-line style="--lanes:${lanes}"><div class="tl-axis"></div>${dots}<div class="tl-rule">${rule}</div></div>
+      ${under}
       ${unchecked ? `<p class="tl-unit" data-tl-unchecked>${esc(unchecked)}</p>` : ''}
       ${scale.kind === 'recent' ? '<p class="tl-unit" data-tl-unit>Years ago</p>' : ''}
       <div class="tl-card" aria-live="polite" data-tl-card>${i < 0 ? (past() ? '<p class="tl-one">The one that is open has no date yet.</p>' : '') : past() ? `<p class="tl-one" data-tl-one><b>${esc(whenWords(entries[i].item.when))}</b> ${esc(oneLine(entries[i].item))}</p>` : entries[i].item.kind === 'data' ? dataCardHtml(entries[i].item) : cardHtml(entries[i].item, { showSource: c.showSource })}</div>
@@ -435,6 +446,8 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       if (i >= 0) { const v = view(), m = mid(entries[i]); if (m < v.lo || m > v.hi) state?.set?.({ center: m }); }
       render();
     },
+    /** The panel changed size: how many landmarks fit is worked out again. */
+    sized() { const w = mount?.clientWidth || 0; if (w && w !== drawnAt && cfg().familiar) render(); },
     current: () => entries[selIndex()] || null, size: () => entries.length, scaleKind: () => scale.kind,
     destroy() { torn = true; mount?.removeEventListener?.('click', onClick); },
   };
@@ -476,7 +489,7 @@ registerModule(
         let last = key(state.get?.());
         state.subscribe?.((s) => { const now = key(s); if (now !== last) { last = now; panel?.refresh(); follow(); } });
       },
-      onResize() {},
+      onResize() { panel?.sized(); },
       onHide() { state.flush?.(); },
       destroy() {
         try { panel?.destroy(); } catch { /* gone */ } panel = null;

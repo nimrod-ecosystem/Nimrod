@@ -178,10 +178,10 @@ registerModule(
   panel(HISTORY_MAP_TYPE, {
     settings: (p) => JSON.stringify(p.row().mapStyle || 'plain'),
     more(p) {
-      p.mount.innerHTML = `<div class="dyk hs" data-hs><div class="vm-world" data-hs-world></div><p class="hs-top" data-hs-where aria-live="polite"></p>
-        <div class="dyk-bar">${button('prev', 'Earlier place')}${button('next', 'Later place')}${button('in', 'Zoom in')}${button('out', 'Zoom out')}</div>
-        <p class="vm-small">${esc(MAP_CREDIT)}</p></div>`;
+      p.mount.innerHTML = `<div class="dyk hs fills" data-hs><div class="vm-world fills-view" data-hs-world></div><div class="fills-over"><p class="hs-top" data-hs-where aria-live="polite"></p></div>
+        <div class="fills-over fills-low" data-hs-low><p class="vm-small">${esc(MAP_CREDIT)}</p><div class="dyk-bar">${button('prev', 'Earlier place')}${button('next', 'Later place')}${button('in', 'Zoom in')}${button('out', 'Zoom out')}</div></div></div>`;
       p.map = createWorldMap(p.mount.querySelector('[data-hs-world]'), { places: [], fetchImpl: p.ctx.fetch, style: p.row().mapStyle,
+        fill: true, under: () => p.mount.querySelector('[data-hs-low]')?.offsetHeight || 0,
         onPick: (id) => { const to = pickAt(p.places || [], id, p.hub.current()?.id); if (to) p.hub.open(to); } });
       p.map.ready.then((ok) => { if (!ok && p.map) p.noLand = true; if (!ok && p.map) p.redraw(); });
     },

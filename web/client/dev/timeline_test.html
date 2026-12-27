@@ -160,6 +160,18 @@ try {
   }
 
   section('the module');
+  {
+    const { familiar, LANDMARKS, PERIODS, articleOf } = await import('../time_landmarks.js');
+    const line = (lo, hi) => (y) => (y - lo) / (hi - lo);
+    check('landmarks and periods: each has an id or a name, a year, and an article; a period ends after it starts', LANDMARKS.every((l) => l.id && l.name && l.when && Number.isFinite(l.y) && l.art && articleOf(l).startsWith('https://'))
+      && new Set(LANDMARKS.map((l) => l.id)).size === LANDMARKS.length && PERIODS.every((p) => p.name && p.b > p.a && p.page));
+    const old = familiar(line(-600, 300)), now = familiar(line(1900, 2000)), all = familiar(line(-3000, 2026), { room: 0.15 });
+    check('*** only what is in view: the Colosseum in Roman times, the Empire State Building in the 1900s ***', old.marks.some((m) => m.id === 'colosseum') && !old.marks.some((m) => m.id === 'empire')
+      && now.marks.map((m) => m.id).join() === 'empire,moon' && now.bands.every((p) => /World War/.test(p.name)), J([old.marks.map((m) => m.id), now.marks.map((m) => m.id)]));
+    check('no two landmarks touch, and no two periods in one row overlap', all.marks.length > 2 && all.marks.every((m, k) => !k || m.x - all.marks[k - 1].x >= 0.15)
+      && [old, now, all].every((r) => r.bands.every((p, k) => r.bands.every((o, n) => n === k || o.lane !== p.lane || p.x0 >= o.x1 || o.x0 >= p.x1))));
+    check('a period too short for its name at this zoom is left out', !all.bands.some((p) => p.name === 'First World War'));
+  }
   check('a module, with its settings and its ports as data', getManifest(TL_TYPE)?.settings === TL_SETTINGS && getManifest(TL_TYPE)?.ports === TL_PORTS
     && getManifest(TL_TYPE)?.title === 'Timeline');
   check('*** ports: the year and the line out, a year in, every one kept by the ports layer ***', J(TL_PORTS.map((p) => `${p.id}:${p.direction}:${p.type}`)) === J(['year:out:number', 'item:out:text', 'goto:in:number'])
