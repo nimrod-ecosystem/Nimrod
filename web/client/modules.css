@@ -2036,11 +2036,13 @@ html[data-live-scene] body{background:transparent}
 /* (2026-12-26, row 2.714; modules/history.js) Through history, its map, and its notes. They use Did you know's look (.dyk), and More about this verse's (.vm-). */
 .hs-top{margin:0;font-weight:700;font-size:clamp(12px,3.4cqmin,26px)}
 .hs-body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;font-size:clamp(14px,4cqmin,32px);line-height:1.4}
+.hs-row{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+[data-has-swap] .hs-top{padding-right:56px}   /* the panel's swap button (arrangement.js .k-swapc) is there */
 .hs-body h3{margin:.6em 0 .3em;font-size:1em}
 .hs-then{margin:0 0 .4em;font-size:clamp(17px,6.5cqmin,56px);line-height:1.2}
 .hs-chips{display:flex;flex-wrap:wrap;gap:8px}
-.hs-chips button{min-height:48px;padding:6px 14px;border-radius:10px;border:max(1px,.3cqmin) solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
-.hs-chips button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 max(2px,.5cqmin) var(--accent);font-weight:700}
+.hs-chips button,.hs-row button{min-height:48px;padding:6px 14px;border-radius:10px;border:max(1px,.3cqmin) solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.hs-chips button[aria-pressed="true"],.hs-row button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 max(2px,.5cqmin) var(--accent);font-weight:700}
 .hs-body input{min-height:48px;box-sizing:border-box;width:100%;padding:0 12px;border-radius:10px;border:max(1px,.3cqmin) solid var(--border);background:var(--surface);color:var(--text);font:inherit}
 /* Words straight on the panel, no box (Mike, 2026-12-26: "without the little background for each blurb"); the bold title and its mark say it opens.
    `words-over` (words_over.js) is what keeps them readable, so no color or shadow is set here. flex:none: squashed, its words ran over the next one. */

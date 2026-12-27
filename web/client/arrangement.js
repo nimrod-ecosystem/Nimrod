@@ -72,6 +72,7 @@ import { classifyLayoutChange, sceneDoorChanges, sceneDoors, withDoor, withLook,
 import { LOOK_FIELD, LOOK_DEFAULT, builtActions } from './brick_builds.js';
 export { classifyLayoutChange };
 import { SHELL_PROMOTE, SHELL_DEMOTE } from './shell_verbs.js';
+import { QUICK_SWAP_TOPIC } from './actions.js';
 // 2026-10-02: EDIT ANY MODULE IN PLACE (edit_mode.js argues it). This file owns which panel is being edited
 // on this dashboard, the ✎ corner beside ⤢, and the `shell/edit-panel` verb.
 import { createEditMode, EDIT_PANEL_TOPIC, editSettingsFrom, ensureEditCss } from './edit_mode.js';
@@ -155,6 +156,11 @@ function ensurePromoteCss() {
   border:1px solid var(--border);background:var(--surface);color:var(--text);
   font:600 22px/1 system-ui,-apple-system,Segoe UI,sans-serif;opacity:0;pointer-events:none;transition:opacity .15s}
 ${cornerShowCss('.k-promote')}
+/* THE SWAP BUTTON (row 2.714; Mike, 2026-12-26: "a little swap button up top"): on a panel with a quick swap, top right, always there, because
+   it is the way to the panel's other half and not a tool for arranging. A module keeps its top line clear of it by [data-has-swap]. */
+.k-swapc{position:absolute;right:6px;top:calc(6px + var(--k-dodge-tr, 0px));z-index:calc(var(--z-panel-contents,300) + 20);
+  width:${PROMOTE_PX}px;height:${PROMOTE_PX}px;margin:0;padding:0;border-radius:10px;cursor:pointer;pointer-events:auto;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 22px/1 system-ui,-apple-system,Segoe UI,sans-serif}
 @media (prefers-reduced-motion: reduce){.k-promote{transition:none}}
 [data-promoted-panel]>.k-stage>.k-cell:not([data-promoted]),
 [data-promoted-panel]>.k-placed:not(.k-placed-overlay)>.k-pcell:not([data-promoted]){visibility:hidden}
@@ -1467,7 +1473,7 @@ export function createArrangement({
     if (promoted === id) unmarkPromoted();
     // Out of the slot: the cell is left empty, with nothing of this panel on it.
     slotRecs.splice(at, 1);
-    cell.querySelectorAll(':scope > .k-promote, :scope > .k-editc, :scope > .k-barc').forEach((b) => b.remove());
+    cell.querySelectorAll(':scope > .k-promote, :scope > .k-editc, :scope > .k-barc, :scope > .k-swapc').forEach((b) => b.remove());
     cell.removeAttribute('data-kind');
     delete cell.dataset.focused;
     layout = { ...layout, slots: layout.slots.map((s) => (s === id ? null : s)), placed: [...(layout.placed || []), entry] };
@@ -2156,6 +2162,28 @@ export function createArrangement({
       const say = down ? `Make ${t} smaller` : `Make ${t} bigger`;
       b.setAttribute('aria-label', say);
       b.title = say;
+      // The panel's quick swap (kiosk.js QUICK SWAP; the pairs are on the dashboard's own settings).
+      const partner = settings?.get?.()?.quickSwaps?.[r.id];
+      let w = pb.box.querySelector(':scope > .k-swapc');
+      if (typeof partner !== 'string' || !partner) { w?.remove(); delete pb.box.dataset.hasSwap; }
+      else {
+        if (!w) {
+          w = document.createElement('button');
+          w.type = 'button';
+          w.className = 'k-swapc';
+          w.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            try { bus?.publish?.(QUICK_SWAP_TOPIC, { id: w.dataset.for, from: 'corner' }); } catch (err) { console.error('arrangement: swap', err); }
+          });
+          pb.box.append(w);
+          pb.box.dataset.hasSwap = '';
+        }
+        const other = r.type === partner ? savedTypeOf(r.id) : partner, m = getManifest(other);
+        w.dataset.for = r.id;
+        w.textContent = m?.swapIcon || '⇄';
+        w.title = `Show ${m?.title || other} here`;
+        w.setAttribute('aria-label', w.title);
+      }
       // THE ✎ CORNER (2026-10-02, edit_mode.js): beside ⤢, shown when it is; pressing it edits this panel
       // (or stops). It SAYS what was pressed on the bus, so the corner, a menu row and a switch are one press.
       let e = pb.box.querySelector(':scope > .k-editc');
@@ -2796,7 +2824,7 @@ export function createArrangement({
     const otherId = layout.slots[to] || null;
     const recB = otherId ? slotRecs.find((r) => r.id === otherId) : null;
     if (promoted === id || (otherId && promoted === otherId)) unmarkPromoted();
-    for (const c of [cellA, cellB]) c.querySelectorAll(':scope > .k-promote, :scope > .k-editc, :scope > .k-barc').forEach((b) => b.remove());
+    for (const c of [cellA, cellB]) c.querySelectorAll(':scope > .k-promote, :scope > .k-editc, :scope > .k-barc, :scope > .k-swapc').forEach((b) => b.remove());
     moveKeeping(cellB, recA.el);
     if (recB) moveKeeping(cellA, recB.el);
     cellB.setAttribute('data-kind', recA.type);
@@ -2942,7 +2970,7 @@ export function createArrangement({
     const a = editMode?.active?.();
     if (!a) return;
     const node = e.target instanceof Element ? e.target : null;
-    if (!node || node.closest('.em-card, .em-bar, .em-handles, .k-editc, .k-promote, .k-barc')) return;
+    if (!node || node.closest('.em-card, .em-bar, .em-handles, .k-editc, .k-promote, .k-barc, .k-swapc')) return;
     if (a.id === BACKGROUND_PANEL_ID) {
       const id = panelAt(node);
       if (!id || id === BACKGROUND_PANEL_ID) return;

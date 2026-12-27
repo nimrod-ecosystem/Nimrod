@@ -40,7 +40,8 @@ import { dataHub, emptyWords, tableWords, uncheckedWords } from '../data_hub.js'
 import { numWords, rangeWord } from '../data_table.js';
 // (2026-12-26, row 2.714) OR WHAT "THROUGH HISTORY" HAS CHOSEN: the line then shows those, the one open there is the one chosen here, and
 // choosing here opens it there (history_hub.js). The card is left to that panel; this one keeps a line of it.
-import { historyHub } from '../history_hub.js';
+import { historyHub, shuffleOn, tellShuffle } from '../history_hub.js';
+import { SHELL_SHUFFLE_CHANGED } from '../shell_verbs.js';
 import { familiar } from '../time_landmarks.js';   // pictures of things everybody knows, and named periods, under the line
 
 export const TL_TYPE = 'timeline';
@@ -465,6 +466,7 @@ registerModule(
     let offWords = () => {};
     let offHub = () => {};
     let offPast = () => {};
+    let offShuffle = () => {};
     return {
       init() {
         ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: TL_PORTS } });
@@ -479,6 +481,7 @@ registerModule(
         offHub = (ctx.dataHub || dataHub()).subscribe(() => { if (tlConfig(state.get?.() || {}).source !== 'research') panel?.refresh(); });
         const follow = () => { if (tlConfig(state.get?.() || {}).source === 'history') { past.start(sharedResearch, dayNumber(new Date())); panel?.refresh(); } };
         offPast = past.subscribe(follow);
+        offShuffle = tellShuffle(past, () => { if (tlConfig(state.get?.() || {}).source === 'history') ctx.rootBus?.publish?.(SHELL_SHUFFLE_CHANGED, { id: ctx.instanceId }); });
         follow();
         ports.on('goto', (y) => panel?.goYear(y));
         bus.subscribe(`${TL_TYPE}/next`, () => panel?.next());
@@ -490,12 +493,14 @@ registerModule(
         state.subscribe?.((s) => { const now = key(s); if (now !== last) { last = now; panel?.refresh(); follow(); } });
       },
       onResize() { panel?.sized(); },
+      /** Shuffle on the bar, when this is the history one (shell_verbs.js SHELL_SHUFFLE). */
+      shuffle: () => (tlConfig(state.get?.() || {}).source === 'history' ? shuffleOn(ctx.historyHub || historyHub()) : null),
       onHide() { state.flush?.(); },
       destroy() {
         try { panel?.destroy(); } catch { /* gone */ } panel = null;
         try { ports?.dispose(); } catch { /* gone */ } ports = null;
         try { offWords(); } catch { /* gone */ } try { words.destroy(); } catch { /* gone */ }
-        try { offHub(); } catch { /* gone */ } try { offPast(); } catch { /* gone */ }
+        try { offHub(); } catch { /* gone */ } try { offPast(); } catch { /* gone */ } try { offShuffle(); } catch { /* gone */ }
       },
       __probe: () => ({ size: panel?.size?.() || 0, current: panel?.current?.()?.item.id || null, scale: panel?.scaleKind?.() || null }),
     };

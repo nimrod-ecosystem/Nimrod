@@ -1,24 +1,28 @@
-// modules/history.js — HISTORY IN THREE PANELS THAT FOLLOW ONE CHOICE (row 2.714, 2026-12-26), with the Timeline as the fourth.
+// modules/history.js — HISTORY IN PANELS THAT FOLLOW ONE CHOICE (row 2.714, 2026-12-26), with the Timeline beside them.
 //
 //   history        "Through history": the verse, saying, or fact that is open, and Choose, where the part of history, whose it is, and a
-//                  search are. What is chosen here is what the other three show.
+//                  search are. What is chosen here is what the others show.
+//   history_choose "Choose from history": the same choice as a panel of its own, with Shuffle. The ready-made dashboard starts with it where
+//                  the map goes, and the panel's quick swap flips between the two.
 //   history_map    "Map of history": where each of them comes from. Press one to open it.
 //   history_notes  "What else was happening": other peoples and subjects at that time, and when the line was taken up again later.
 //   timeline       modules/timeline.js, with What it shows set to "What Through history has chosen".
 //
 // They meet in history_hub.js, which argues why there and not over data links. CHECKED FIRST (register, repo): the timeline, the map
 // (world_map.js), the card (didyouknow.js), and "More about this verse" (verse_more.js) were all here, and are used as they are.
-// One file because the three are small and make no sense apart; each still works alone, on the day's own.
+// One file because they are small and make no sense apart; each still works alone, on the day's own.
 //
 // CHOOSING IS IN THE PANEL, AND NOT IN THE TRANSPORT BAR. Mike asked for either. The bar's buttons are the same few words for every panel
-// (shell_verbs.js), and a list of fourteen peoples does not fit one; Data's chooser is a panel too. The bar still steps and presses.
+// (shell_verbs.js), and a list of fourteen peoples does not fit one; Data's chooser is a panel too. SHUFFLE is on the bar, with what it keeps the same
+// (shell_verbs.js SHELL_SHUFFLE): three words fit, and it is pressed again and again.
 //
 // A VERSE AND A DISCOVERY LOOK DIFFERENT, because the words are the point of one, and where and when are the point of the other: a fact's
 // card leads with its date and place.
 
 import { registerModule } from '../module.js';
 import { esc } from '../esc.js';
-import { historyHub, AREAS, TRADITIONS, areasOf, traditionOf, alsoThen, cleanChoice } from '../history_hub.js';
+import { historyHub, AREAS, TRADITIONS, areasOf, traditionOf, alsoThen, cleanChoice, shuffleOn, tellShuffle, SAME } from '../history_hub.js';
+import { SHELL_SHUFFLE_CHANGED } from '../shell_verbs.js';
 import { sharedResearch } from '../research_load.js';
 import { itemLine, whenKnownWords, placeWords } from '../research_index.js';
 import { createWordLevel } from '../word_filter.js';
@@ -68,6 +72,7 @@ function panel(type, { draw, act = () => {}, settings = null, more = () => {}, s
         let was = settings ? settings(p) : JSON.stringify(p.row());
         const off = state?.subscribe?.(() => { const now = settings ? settings(p) : JSON.stringify(p.row()); if (now !== was) { was = now; redraw(); } });
         if (typeof off === 'function') offs.push(off);
+        offs.push(tellShuffle(hub, () => ctx.rootBus?.publish?.(SHELL_SHUFFLE_CHANGED, { id: ctx.instanceId })));
         redraw();
         hub.start(ctx.getIndex || sharedResearch, dayNumber(new Date()));
       },
@@ -80,6 +85,7 @@ function panel(type, { draw, act = () => {}, settings = null, more = () => {}, s
         try { words.destroy(); } catch { /* gone */ }
         mount.innerHTML = '';
       },
+      shuffle: () => shuffleOn(hub),
       __probe: () => ({ open: hub.current()?.id || null, choice: hub.choice(), ...hub.where() }),
     };
   };
@@ -109,6 +115,8 @@ export function chooserHtml(hub) {
     <p class="vm-small" data-hs-count role="status"></p>`;
 }
 
+// The choice as the panel keeps it, with what a shuffle keeps the same beside it (its own key: it is not a setting, it is on the bar).
+const SAME_KEY = 'same';
 // Both are kept at once: a note may have opened the choice up since this panel last kept it, and its old half would bring that back.
 function keep(p, patch) { const c = p.hub.choice(); p.state?.set?.({ area: c.area, whose: c.whose, ...patch }); p.hub.set(patch); }
 registerModule(
@@ -118,12 +126,17 @@ registerModule(
   panel(HISTORY_TYPE, {
     settings: (p) => { const r = p.row(); const w = wanted(r); if (JSON.stringify(w) !== p.kept) { p.kept = JSON.stringify(w); p.hub.set(w); } return JSON.stringify([w, r.showSource !== false]); },
     more(p) {
+      if (p.row()[SAME_KEY]) p.hub.setSame(p.row()[SAME_KEY]);
       p.mount.innerHTML = `<div class="dyk hs" data-hs><p class="hs-top" data-hs-top></p><div class="hs-body" data-hs-body aria-live="polite"></div><div class="dyk-bar">
         ${button('prev', 'Earlier')}${button('next', 'Later')}${button('say', 'Read it')}${button('choose', 'Choose', ' aria-expanded="false"')}</div></div>`;
       p.find = (e) => { const q = e.target?.closest?.('[data-hs-q]'); if (q) p.hub.set({ q: q.value }); };
       p.mount.addEventListener('input', p.find);
     },
     draw(p) {
+      // What was chosen in the chooser's panel is kept here too, in one place, so the two never bring back different choices.
+      const asked = p.hub.asked(), same = p.hub.same();
+      if (asked && asked !== p.asked) { p.asked = asked; p.state?.set?.({ area: asked.area, whose: asked.whose }); }
+      if (JSON.stringify(same) !== JSON.stringify(p.row()[SAME_KEY] || {})) p.state?.set?.({ [SAME_KEY]: same });
       const { hub, mount } = p, body = mount.querySelector('[data-hs-body]'), it = hub.current(), { at, of } = hub.where(), c = hub.choice();
       mount.querySelector('[data-hs-top]').textContent = [areaLabel(c.area), c.whose, c.q ? `“${c.q}”` : '', of ? `${at} of ${of}` : ''].filter(Boolean).join(' · ');
       mount.querySelector('[data-hs-act="prev"]').disabled = at <= 1;
@@ -134,9 +147,7 @@ registerModule(
       if (p.choosing) {
         // The list is drawn once and then kept up to date, so a redraw does not take the box somebody is typing in.
         if (!body.querySelector('[data-hs-q]')) body.innerHTML = chooserHtml(hub);
-        for (const x of body.querySelectorAll('[data-hs-act="area"]')) x.setAttribute('aria-pressed', String(x.dataset.id === c.area));
-        for (const x of body.querySelectorAll('[data-hs-act="whose"]')) x.setAttribute('aria-pressed', String(x.dataset.id === c.whose));
-        body.querySelector('[data-hs-count]').textContent = of ? `${of} chosen` : 'Nothing matches';
+        paintChooser(body, hub);
         return;
       }
       const html = it ? historyCard(it, { showSource: p.row().showSource !== false }) : `<p>${esc(waiting(hub))}</p>`;
@@ -151,6 +162,47 @@ registerModule(
       else if (a === 'choose') { p.choosing = !p.choosing; p.mount.querySelector('[data-hs-body]').innerHTML = ''; p.redraw(); }
       else if (a === 'area') keep(p, { area: b.dataset.id });
       else if (a === 'whose') keep(p, { whose: b.dataset.id });
+    },
+    gone(p) { p.mount.removeEventListener('input', p.find); },
+  }),
+);
+
+// ---- Choose from history ------------------------------------------------------------------------------------------------------
+export const HISTORY_CHOOSE_TYPE = 'history_choose';
+/** The chips and the count, brought up to date without drawing them again: somebody may be typing in the box. */
+function paintChooser(body, hub) {
+  const c = hub.choice(), { of } = hub.where();
+  for (const x of body.querySelectorAll('[data-hs-act="area"]')) x.setAttribute('aria-pressed', String(x.dataset.id === c.area));
+  for (const x of body.querySelectorAll('[data-hs-act="whose"]')) x.setAttribute('aria-pressed', String(x.dataset.id === c.whose));
+  body.querySelector('[data-hs-count]').textContent = of ? `${of} chosen` : 'Nothing matches';
+}
+registerModule(
+  { type: HISTORY_CHOOSE_TYPE, title: 'Choose from history', core: 'new', dependsOn: 'none', importance: 'optional', swapIcon: '🔍',
+    description: 'Choose what Through history shows: the part of history, whose sayings, or a word to find. Or shuffle, keeping the subject, the area, or the time the same.',
+    settings: [] },
+  panel(HISTORY_CHOOSE_TYPE, {
+    more(p) {
+      p.mount.innerHTML = `<div class="dyk hs" data-hs><p class="hs-top">Choose from history</p><div class="hs-body" data-hs-body></div>
+        <div class="hs-row" role="group" aria-label="What Shuffle keeps the same">${SAME.map((s) => button('same', s.label, ` data-id="${s.key}"`)).join('')}</div>
+        <div class="dyk-bar">${button('shuffle', '🔀 Shuffle')}</div></div>`;
+      p.find = (e) => { const q = e.target?.closest?.('[data-hs-q]'); if (q) p.hub.set({ q: q.value }); };
+      p.mount.addEventListener('input', p.find);
+    },
+    draw(p) {
+      const { hub, mount } = p, body = mount.querySelector('[data-hs-body]'), ready = hub.status() === 'ready', same = hub.same();
+      for (const b of mount.querySelectorAll('[data-hs-act="same"]')) { const on = !!same[b.dataset.id]; b.setAttribute('aria-pressed', String(on)); b.disabled = !ready; }
+      mount.querySelector('[data-hs-act="shuffle"]').disabled = !ready || !hub.others().length;
+      if (!ready) { body.innerHTML = `<p>${esc(waiting(hub))}</p>`; p.offers = ''; return; }
+      // Drawn again when what is offered changes (the words the screen may use), or when the box says something other than the search.
+      const offers = JSON.stringify(hub.offers()), q = body.querySelector('[data-hs-q]');
+      if (offers !== p.offers || !q || q.value.trim().slice(0, 80) !== hub.choice().q) { p.offers = offers; body.innerHTML = chooserHtml(hub); }
+      paintChooser(body, hub);
+    },
+    act(p, a, b) {
+      if (a === 'area') p.hub.pick({ area: b.dataset.id });
+      else if (a === 'whose') p.hub.pick({ whose: b.dataset.id });
+      else if (a === 'same') p.hub.setSame({ ...p.hub.same(), [b.dataset.id]: !p.hub.same()[b.dataset.id] });
+      else if (a === 'shuffle') p.hub.shuffle();
     },
     gone(p) { p.mount.removeEventListener('input', p.find); },
   }),
@@ -172,7 +224,7 @@ export function pickAt(places, id, open) {
   return there[(i + 1) % there.length].id;
 }
 registerModule(
-  { type: HISTORY_MAP_TYPE, title: 'Map of history', core: 'new', dependsOn: 'none', importance: 'optional',
+  { type: HISTORY_MAP_TYPE, title: 'Map of history', core: 'new', dependsOn: 'none', importance: 'optional', swapIcon: '🗺️',
     description: 'A map of the world with the places the chosen verses, sayings, and discoveries come from. Press a place to open what came from it.',
     settings: HISTORY_MAP_SETTINGS },
   panel(HISTORY_MAP_TYPE, {

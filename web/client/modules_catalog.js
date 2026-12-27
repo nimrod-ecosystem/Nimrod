@@ -556,8 +556,18 @@ export const CATALOG = [
     use: 'watch',
     lead: 'Verses, sayings, and discoveries from all over the world, one at a time, oldest first.',
     needs: 'Nothing. Sayings from outside the Bible show once each has been checked.',
-    why: 'Choose religion, science, art, or everything, choose whose, or find a word. Put Map of history, What else was happening, and a '
-      + 'Timeline beside it and they follow what you choose. “Through history” in the ready-made dashboards has all four.',
+    why: 'Choose religion, science, art, or everything, choose whose, or find a word. Put Choose from history, Map of history, What else was happening, '
+      + 'and a Timeline beside it and they follow what you choose. “Through history” in the ready-made dashboards has them all.',
+  },
+  {
+    type: 'history_choose',
+    stage: 'beta',
+    title: 'Choose from history',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Pick what comes up: science, music, religion, whose sayings, or a word to find. Or shuffle.',
+    needs: 'Nothing. Put it on the same dashboard as Through history, which shows what you choose.',
+    why: 'It starts on everything. Shuffle picks one at random, and can keep the subject, the part of the world, or the time the same.',
   },
   {
     type: 'history_map',

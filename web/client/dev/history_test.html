@@ -19,7 +19,7 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { HISTORY_TYPE, HISTORY_MAP_TYPE, HISTORY_NOTES_TYPE, historyCard, laterOf, notesHtml, pickAt, nextPlace } from '../modules/history.js';
+import { HISTORY_TYPE, HISTORY_CHOOSE_TYPE, HISTORY_MAP_TYPE, HISTORY_NOTES_TYPE, historyCard, laterOf, notesHtml, pickAt, nextPlace } from '../modules/history.js';
 import { TL_TYPE } from '../modules/timeline.js';
 import { verseOfDay, dykConfig, cardHtml } from '../modules/didyouknow.js';
 import { mountModule, getManifest } from '../module.js';
@@ -28,7 +28,7 @@ import { verbsFor } from '../actions.js';
 import { CATALOG } from '../modules_catalog.js';
 import { readPack, buildIndex, RESEARCH_SCHEMA } from '../research_index.js';
 import { loadResearch } from '../research_load.js';
-import { createHistoryHub, areasOf, traditionOf, choose, historyItems, alsoThen, dayPick, cleanChoice, AREAS, TRADITIONS, ALSO_MAX } from '../history_hub.js';
+import { createHistoryHub, areasOf, traditionOf, choose, historyItems, alsoThen, dayPick, cleanChoice, likeIt, kmApart, shuffleOn, AREAS, TRADITIONS, ALSO_MAX } from '../history_hub.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -125,6 +125,43 @@ try {
   check('*** a note from outside the choice opens, and the choice widens so the timeline has it ***', shows0('gear') && hub.choice().area === 'all', J(hub.choice()));
   function shows0(id) { return hub.current()?.id === id && t.el.querySelector(`[data-tl-id="${id}"]`)?.getAttribute('aria-pressed') === 'true' && /no place/.test(m.el.textContent); }
 
+  section('shuffle, and what it keeps the same');
+  {
+    const at1 = (id) => all.find((x) => x.item.id === id).item;
+    check('Rome to Aluvihare is about 7,300 km', Math.abs(kmApart(at1('stoic').place, at1('plum').place) - 7300) < 300, kmApart(at1('stoic').place, at1('plum').place));
+    const like = (id, same) => J(ids(likeIt(all, at1(id), same)));
+    check('*** the same subject, the same area, the same time, and any of them together ***', like('gear', { subject: true }) === '[]' && like('stoic', { place: true }) === J(['bible', 'stoic2'])
+      && like('song', { time: true }) === '[]' && like('stoic', { subject: true, place: true }) === J(['stoic2']) && !like('stoic', { time: true }).includes('song'), J([like('stoic', { place: true }), like('stoic', { subject: true, place: true })]));
+    const h2 = createHistoryHub({ rand: () => 0 }); h2.start(getIndex, 0); await until(() => h2.status() === 'ready');
+    const n2 = h2.items().length, seen = [h2.current().id];
+    for (let i = 1; i < n2; i++) { h2.shuffle(); seen.push(h2.current().id); }
+    check('none comes twice until all have come', new Set(seen).size === n2, J(seen));
+    h2.open('stoic'); h2.setSame({ place: true, nonsense: true });
+    const near = []; for (let i = 0; i < 4; i++) { h2.shuffle(); near.push(h2.current().id); }
+    check('*** it stays near the one that was open when it was turned on ***', J(h2.same()) === J({ place: true }) && near.every((x) => ['stoic', 'bible', 'stoic2'].includes(x)), J(near));
+    h2.open('song'); h2.setSame({ time: true });
+    check('nothing else like it: Shuffle has nowhere to go, and says so', !shuffleOn(h2).others && h2.shuffle() === false && h2.current().id === 'song');
+  }
+
+  section('the chooser as a panel of its own');
+  {
+    hub.set({ area: 'all', whose: '', q: '' }); hub.open('stoic');
+    const c = mount(HISTORY_CHOOSE_TYPE);
+    const tap = (a, id) => c.el.querySelector(`[data-hs-act="${a}"]${id === undefined ? '' : `[data-id="${id}"]`}`);
+    tap('area', 'philosophy').click();
+    check('*** chosen here, followed there, and kept by Through history ***', hub.choice().area === 'philosophy' && p.state.get().area === 'philosophy' && tap('area', 'philosophy').getAttribute('aria-pressed') === 'true'
+      && /Philosophy/.test(p.el.querySelector('[data-hs-top]').textContent), J([hub.choice(), p.state.get()]));
+    tap('same', 'place').click();
+    check('what it keeps the same is marked, and kept', tap('same', 'place').getAttribute('aria-pressed') === 'true' && p.state.get().same?.place === true && c.h.impl.shuffle().keep[1].on);
+    tap('shuffle').click();
+    check('Shuffle goes to the other one from there', hub.current().id === 'stoic2' && shows('stoic2'), hub.current().id);
+    const small = [...c.el.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height < 44);
+    check('buttons big enough, and inside the panel', !small.length && c.el.querySelector('.dyk-bar').getBoundingClientRect().bottom <= c.el.getBoundingClientRect().bottom + 1, small.map((b) => b.textContent).join());
+    check('the timeline of history shuffles too, and one of facts has no Shuffle', !!t.h.impl.shuffle());
+    tap('same', 'place').click(); tap('area', 'all').click();
+    c.h.destroy(); c.el.remove();
+  }
+
   section('choosing');
   p.press('choose');
   const chip = (act, id) => p.el.querySelector(`[data-hs-act="${act}"][data-id="${id}"]`);
@@ -168,6 +205,14 @@ try {
     chip?.click();
     const seen = () => { const c = cells[3]?.getBoundingClientRect(), s = stage.getBoundingClientRect(); return !!c && c.top >= s.top - 1 && c.bottom <= s.bottom + 1; };
     check('*** choosing the last panel brings it into view ***', !!chip && await until(seen), J([!!chip, at(), stage?.scrollTop]));
+    const swap = d.querySelector('.k-swapc');
+    check('*** it starts on the chooser, with a button at its top for the map ***', !!d.querySelector('.k-cell[data-kind="history_choose"]') && /Map of history/.test(swap?.title || '') && d.querySelectorAll('.k-swapc').length === 1, swap?.title);
+    swap?.click();
+    await until(() => d.querySelector('.k-cell[data-kind="history_map"] canvas') && /Choose from history/.test(d.querySelector('.k-swapc')?.title || ''));
+    check('...which shows the map there, and a button back to the chooser', /Choose from history/.test(d.querySelector('.k-swapc')?.title || ''), d.querySelector('.k-swapc')?.title);
+    const go = [...d.querySelectorAll('[data-act="shuffle"]')].find((b) => b.getClientRects().length || !b.hidden);
+    check('Shuffle is on the bar, with the three things it can keep the same', !!go && !go.hidden && [...go.parentElement.querySelectorAll('[data-act^="shufflekeep"]')].filter((b) => !b.hidden).map((b) => b.textContent).join() === 'Same subject,Same area,Same time',
+      J([...d.querySelectorAll('[data-act^="shuffle"]')].map((b) => [b.textContent, b.hidden])));
     const world = d.querySelector('.k-cell[data-kind="history_map"]'), pic = world?.querySelector('canvas')?.getBoundingClientRect(), box = world?.getBoundingClientRect();
     const low = world?.querySelector('[data-hs-low] button')?.getBoundingClientRect();
     check('*** the map fills its whole panel, and its buttons are over it ***', !!pic && Math.abs(pic.width - box.width) <= 4 && Math.abs(pic.height - box.height) <= 4
@@ -181,7 +226,7 @@ try {
 
   section('one switch');
   hub.open('stoic');
-  for (const ty of [HISTORY_TYPE, HISTORY_MAP_TYPE, HISTORY_NOTES_TYPE]) check(`${ty}: next, press, and back`, ['select', 'next', 'prev'].every((v) => verbsFor(ty).includes(v)));
+  for (const ty of [HISTORY_TYPE, HISTORY_CHOOSE_TYPE, HISTORY_MAP_TYPE, HISTORY_NOTES_TYPE]) check(`${ty}: next, press, and back`, ['select', 'next', 'prev'].every((v) => verbsFor(ty).includes(v)));
   p.bus.publish(`${HISTORY_TYPE}/next`); 
   check('a turn lights a button and changes nothing yet', p.el.querySelectorAll('.is-scan').length === 1 && hub.current().id === 'stoic', p.el.querySelector('.is-scan')?.textContent);
   for (let i = 0; i < 6 && p.el.querySelector('.is-scan')?.dataset.hsAct !== 'next'; i++) p.bus.publish(`${HISTORY_TYPE}/next`);
@@ -201,9 +246,10 @@ try {
   const were = [p, m, t, n]; for (const x of were) x.h.destroy();
   check('gone when removed, and the hub no longer calls them', were.every((x) => x === t || !x.el.innerHTML));
   hub.open('plum');
-  check('all three in the catalog as beta', [HISTORY_TYPE, HISTORY_MAP_TYPE, HISTORY_NOTES_TYPE].every((ty) => CATALOG.find((x) => x.type === ty)?.stage === 'beta' && getManifest(ty)));
+  check('all four in the catalog as beta', [HISTORY_TYPE, HISTORY_CHOOSE_TYPE, HISTORY_MAP_TYPE, HISTORY_NOTES_TYPE].every((ty) => CATALOG.find((x) => x.type === ty)?.stage === 'beta' && getManifest(ty)));
   const { PREBUILT_DASHBOARDS: D, EXAMPLE_ORDER } = await import('../dashboards.js');
-  check('*** the ready-made dashboard: all four, the timeline following ***', EXAMPLE_ORDER.includes('history') && J(D.history.modules.map((x) => x.type)) === J([HISTORY_TYPE, HISTORY_MAP_TYPE, TL_TYPE, HISTORY_NOTES_TYPE])
+  check('*** the ready-made dashboard: all four, the timeline following ***', EXAMPLE_ORDER.includes('history') && J(D.history.modules.map((x) => x.type)) === J([HISTORY_TYPE, HISTORY_CHOOSE_TYPE, TL_TYPE, HISTORY_NOTES_TYPE])
+    && D.history.quickSwaps.choose === HISTORY_MAP_TYPE
     && D.history.modules[2].state.source === 'history');
 
   section('the site’s own store');

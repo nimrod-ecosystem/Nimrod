@@ -83,7 +83,30 @@ export function dayPick(list, day) {
   return some.length ? some[((day % some.length) + some.length) % some.length].item.id : null;
 }
 
-export function createHistoryHub() {
+// WHAT A SHUFFLE KEEPS THE SAME (Mike, 2026-12-26: "shuffle with things to keep the same"): any of these, or none for anything at all.
+// They are kept the same as the one that was open when they were turned on, not as the last one dealt: each near the one before
+// would wander off, a century and a country at a time.
+export const SAME = Object.freeze([{ key: 'subject', label: 'Same subject' }, { key: 'place', label: 'Same area' }, { key: 'time', label: 'Same time' }].map(Object.freeze));
+// "The same area" is within 2,000 km: about from Rome to Jerusalem, or across India. An item has a point on the map and no country or
+// continent, and a smaller circle leaves most places with nobody else in it.
+const NEAR_KM = 2000, EARTH_KM = 6371;
+/** How far apart two places are, in km, over the ground. PURE. */
+export function kmApart(p, q) {
+  const r = Math.PI / 180, s = (d) => Math.sin((d * r) / 2) ** 2;
+  return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(s(q.lat - p.lat) + Math.cos(p.lat * r) * Math.cos(q.lat * r) * s(q.lon - p.lon))));
+}
+/** Those of a list like `item` in the ways asked. One with no date or place of its own cannot be matched on it, so that way is let go. PURE. */
+export function likeIt(list, item, same = {}, { nowYear = new Date().getFullYear() } = {}) {
+  const e = extentOf(item?.when), mid = (x) => (x.a + x.b) / 2, reach = e ? Math.max(THEN_YEARS, (nowYear - mid(e)) * THEN_PART) : 0;
+  return list.filter((x) => x.item.id !== item?.id
+    && (!same.subject || !item || areasOf(x.item).some((a) => areasOf(item).includes(a)))
+    && (!same.time || !e || (x.e && Math.max(0, x.e.a - e.b, e.a - x.e.b) <= reach))
+    && (!same.place || !item?.place || (x.item.place && kmApart(item.place, x.item.place) <= NEAR_KM)));
+}
+
+export function createHistoryHub({ rand = Math.random } = {}) {
+  let same = {}, like = null, asked = null;     // what a shuffle keeps, the one it is kept like, and the last choice made in a chooser
+  const dealt = new Set();                      // shuffled to already: none comes twice until all have come
   let index = null, status = 'none', words = null, choice = cleanChoice(), sel = null, opened = false, day = 0, all = null, list = null;
   const subs = new Set();
   const tell = () => { for (const fn of [...subs]) { try { fn(hub); } catch (err) { console.error('history hub', err); } } };
@@ -113,12 +136,34 @@ export function createHistoryHub() {
       if (JSON.stringify(next) === JSON.stringify(choice)) return;
       choice = next; list = null;
       if (index) settle();
-      tell();
+      dealt.clear(); tell();
+    },
+    /** A choice made in a chooser: the panel that keeps the choice (Through history) keeps this one. */
+    pick(patch) { asked = cleanChoice({ ...choice, ...patch }); hub.set(patch); tell(); },
+    asked: () => asked,
+    /** What a shuffle keeps the same: { subject, place, time }, each true or not there. */
+    same: () => ({ ...same }),
+    setSame(next) {
+      const to = Object.fromEntries(SAME.filter((s) => next?.[s.key] === true).map((s) => [s.key, true]));
+      if (JSON.stringify(to) === JSON.stringify(same)) return;
+      if (!Object.keys(same).length) like = null;      // the first one on: like the one that is open now
+      same = to; dealt.clear(); tell();
+    },
+    /** What a shuffle could go to now. */
+    others: () => likeIt(chosen(), pool().find((x) => x.item.id === like)?.item || hub.current(), same).filter((x) => x.item.id !== sel),
+    shuffle() {
+      const from = like || sel;
+      let l = hub.others().filter((x) => !dealt.has(x.item.id));
+      if (!l.length) { dealt.clear(); l = hub.others(); }
+      if (!l.length) return false;
+      const to = l[Math.min(l.length - 1, Math.floor(rand() * l.length))].item.id;
+      dealt.add(sel); dealt.add(to);
+      sel = to; opened = true; like = from; tell(); return true;
     },
     open(id) { if (id === sel || !pool().some((x) => x.item.id === id)) return false;
       // Something from the notes may be outside the choice: the choice opens up to everything, or the timeline and map could not show it.
       if (!chosen().some((x) => x.item.id === id)) { choice = cleanChoice(); list = null; }
-      sel = id; opened = true; tell(); return true; },
+      sel = id; opened = true; like = null; tell(); return true; },
     step(d) { const l = chosen(), i = l.findIndex((x) => x.item.id === sel), to = l[i + d]; return !!to && hub.open(to.item.id); },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
     status: () => status, choice: () => choice, items: chosen, all: pool,
@@ -132,6 +177,15 @@ export function createHistoryHub() {
     },
   };
   return hub;
+}
+
+/** The hub as a panel's `shuffle()` (shell_verbs.js SHELL_SHUFFLE), and `tell` called when the bar should ask for it again. */
+export const shuffleOn = (hub) => ({ others: hub.others().length, keep: SAME.map((s) => ({ ...s, on: !!hub.same()[s.key] })),
+  go: () => hub.shuffle(), set: (key) => hub.setSame({ ...hub.same(), [key]: !hub.same()[key] }) });
+export function tellShuffle(hub, tell) {
+  const now = () => JSON.stringify([hub.same(), hub.others().length]);
+  let was = '';
+  return hub.subscribe(() => { const n = now(); if (n !== was) { was = n; tell(); } });
 }
 
 let shared = null;

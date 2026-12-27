@@ -24,6 +24,13 @@ export const SHELL_GO_HOME = 'shell/go-home';
 // Previous page / Next page (row 2.190): the picked panel's boards or views. kiosk.js turnPagePanel.
 export const SHELL_PAGE_NEXT = 'shell/page-next';
 export const SHELL_PAGE_PREV = 'shell/page-prev';
+// SHUFFLE (row 2.714, Mike 2026-12-26: "shuffle" on the bar, with things to keep the same). A panel whose module has `shuffle()` ->
+// { others, keep: [{ key, label, on }], go(), set(key) } gives the bars a Shuffle button, and one for each thing it can keep the same,
+// while it is the picked panel. The bars say SHUFFLE ({} deals, { n } turns the n-th "keep" on or off); the panel says CHANGED when they
+// change; SHELL_STATE carries `shuffle: { others, keep } | null`. kiosk.js shufflePress.
+export const SHELL_SHUFFLE = 'shell/shuffle';
+export const SHELL_SHUFFLE_CHANGED = 'shell/shuffle-changed';
+export const SHUFFLE_KEEPS = 3;               // how many "keep the same" buttons a bar has room for
 // Stop, Rewind and Fast forward (Mike, 2026-11-08): the picked panel's, while it has them. kiosk.js mediaPress.
 export const SHELL_MEDIA_STOP = 'shell/media-stop';
 export const SHELL_MEDIA_REWIND = 'shell/media-rewind';
