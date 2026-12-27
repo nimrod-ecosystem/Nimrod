@@ -327,12 +327,12 @@ import { readConfig, writeConfig, bootPlan, markHopped, hasHopped,
          RESTART_HEADING, restartField, restartValue, restartPatch, RESTART_KEY,
          isColdStart, hasBootParam, withoutBootParam, markTab, markKeepPlace, takeKeepPlace } from './restart.js';
 import { takePreviewLayout } from './preview.js';
-import { pageTheme, applyTheme, listThemes, DEFAULT_THEME, THEMES, pageLookPainted, PAGE_THEME_WAIT_MS } from './theme.js';
+import { pageTheme, applyTheme, listThemes, themeOptions, DEFAULT_THEME, THEMES, pageLookPainted, PAGE_THEME_WAIT_MS } from './theme.js';
 import { syncScene, sceneLights, shownScene } from './livescene.js';
 // Seasons and the sky outside (2026-10-05): "With the seasons" and a wallpaper that follows the weather.
 import { paintedTheme, isFollowTheme, followsSeasons, DEVICE_THEME, isDeviceTheme } from './theme.js';
-// "Best for this device" (2026-10-07): the default theme, and why it picked what it did on this device.
-import { setDeviceHints, startingTheme, settleStartingTheme, readDeviceSignals } from './theme_default.js';
+// The automatic choice (2026-10-07): the default theme, and why it picked what it did on this device.
+import { setDeviceHints, startingTheme, BECAUSE_WORDS, settleStartingTheme, readDeviceSignals } from './theme_default.js';
 import { followSky, SKY_FIELD, HOLIDAY_FIELDS, SKY_FOLLOW_KEY, HOLIDAYS_KEY, holidayRowLabel, NIGHT_THEME_FIELD,
   NIGHT_THEME_KEY, nightThemeFor,
   SCENE_WEATHER_KEYS, sceneWeatherFields, sceneWeatherFrom } from './sky.js';
@@ -525,6 +525,9 @@ export const PANEL_LINES_FIELD = Object.freeze({ key: PANEL_LINES_KEY, label: 'L
 // for LESS movement than was chosen, so a fast screen looks exactly as before and "Moving, as designed" stays a choice.
 // A Code guess made while Mike was away, on the board's precedent: on the 11-02 list to undo.
 export const SCENE_MOTION_KEY = 'sceneMotion';
+// *** "PICK THE THEME FOR THIS DEVICE AUTOMATICALLY" (Mike, 2026-12-27; theme_default.js argues the rule). *** Nothing is saved under
+// this name: Yes is the theme value `device`, No is the theme that was showing, each written as a pick in the list is (`lookWrite`).
+export const THEME_AUTO_KEY = 'themeAuto';
 export const SCENE_MOTIONS = Object.freeze(['auto', 'gentle', 'calm', 'still']);
 export const SCENE_MOTION_FIELD = Object.freeze({ key: SCENE_MOTION_KEY, label: 'Moving theme scene', kind: 'choice',
   level: 'standard', default: 'auto',
@@ -5375,6 +5378,7 @@ export async function mountKiosk(root, {
     ...Object.fromEntries(SCENE_WEATHER_KEYS.map((k) => [k, ['theme', 0]])),   // (row 2.781) with the sky's
     [HOLIDAYS_KEY]: ['theme', 0], [SKY_FOLLOW_KEY]: ['theme', 0],   // seasons and the sky (sky.js); themes: on Theme
     [NIGHT_THEME_KEY]: ['theme', 0],   // (2026-11-28) the after-dark theme, with the sky's
+    [THEME_AUTO_KEY]: ['theme', 0],   // beside the scene's movement: both are about what this device can run
     [SCENE_MOTION_KEY]: ['theme', 0],   // (2026-11-02) the scene's movement, with the scene
     [VILLAGE_LOOK_KEY]: ['theme', 0], [VILLAGE_PEOPLE_KEY]: ['theme', 0],   // (2026-11-03) the village's own, with it
     ...Object.fromEntries(HOLIDAY_FIELDS.map((f) => [f.key, ['theme', 0]])),   // seasons: one row per holiday; themes: on Theme
@@ -5579,7 +5583,7 @@ export async function mountKiosk(root, {
   const CHOICE_ROW_IDS = new Set([`set:${MY_PLACE_KEY}`, 'place-find', `set:${CHOOSE_MODE_KEY}`, `set:${BAR_SCAN_FIELD.key}`, `set:${BETA_KEY}`, `set:${DIAL_POPUP_KEY}`]);
   const ACCOUNT_THEME_ID = 'account:theme';   // (row 2.781)
   const LEVEL_LOOK_IDS = new Set(['set:theme', 'set:panelSurface']);
-  const LOOK_ROW_IDS = new Set([...LEVEL_LOOK_IDS, 'set:panelGap', `set:${PANEL_LINES_KEY}`, ...SCENE_KEYS.map((k) => `set:${k}`)]);
+  const LOOK_ROW_IDS = new Set([...LEVEL_LOOK_IDS, `set:${THEME_AUTO_KEY}`, 'set:panelGap', `set:${PANEL_LINES_KEY}`, ...SCENE_KEYS.map((k) => `set:${k}`)]);
   function rowScope(slot, it) {
     const id = String(it.id || '');
     if (id === ACCOUNT_THEME_ID) return 'account';
@@ -5606,7 +5610,8 @@ export async function mountKiosk(root, {
     if (ACCOUNT_ROW_IDS.has(id)) return 'account';
     if (PERSON_ROW_IDS.has(id)) return 'person';
     if (LOOK_ROW_IDS.has(id)) {   // `lookWrite`'s own rule
-      const from = id === 'set:theme' && keptTheme() ? 'dashboard' : resolveLevel(id.slice(4), levelLayers(), { from: 'person', order: LOOK_ORDER }).at;
+      const key = id === `set:${THEME_AUTO_KEY}` ? 'theme' : id.slice(4);   // the automatic row is a view of the theme
+      const from = key === 'theme' && keptTheme() ? 'dashboard' : resolveLevel(key, levelLayers(), { from: 'person', order: LOOK_ORDER }).at;
       if ((from === 'person' || id === 'set:panelSurface' || id === `set:${PANEL_LINES_KEY}`) && typeof lookRow()?.set === 'function') return 'person';
       return dashDistinct() ? 'dashboard' : 'screen';
     }
@@ -5661,19 +5666,19 @@ export async function mountKiosk(root, {
   // comes next (seasons.js seasonsWhy: "Halloween is on, and it wins over the fall scene." / "Coming up: Fall on
   // Nov 1."). Design: "People trust a theme change more when it says why." Disabled, so it is read, never a
   // stop on the switch walk (the "This screen: <name>" row's shape). For the look SHOWING (seasons.js `at`).
-  // (2026-10-07) "Best for this device" says what it picked here and why, first ("Chosen because this device …",
-  // theme_default.js), the same disabled shape; when what it picked is "With the seasons", the seasons' own row follows.
+  // (2026-12-27) What the automatic choice picked and why is on its own row now (`themeAutoField`), not here.
+  const themeIsAuto = () => isDeviceTheme(shownTheme() ?? DEVICE_THEME);
+  function themeAutoField() {
+    let p = null;
+    try { p = startingTheme(); } catch { /* it says Yes without the name */ }
+    const name = p ? String(listThemes().find((t) => t.id === p.theme)?.label || p.theme).split(' — ')[0] : '';
+    return { key: THEME_AUTO_KEY, label: 'Pick the theme for this device automatically', kind: 'toggle', level: 'standard', default: true,
+      onLabel: name ? `Yes: ${name}` : 'Yes', offLabel: 'No, use the theme I picked',
+      status: themeIsAuto() && p ? `because ${BECAUSE_WORDS[p.because] || BECAUSE_WORDS.able}` : undefined };
+  }
   const seasonsWhyItems = () => {
     const out = [];
     const shown = shownTheme();
-    if (isDeviceTheme(shown)) {
-      try {
-        const p = startingTheme();
-        const name = String(listThemes().find((t) => t.id === p.theme)?.label || p.theme).split(' — ')[0];
-        out.push({ kind: 'item', id: 'device-why', disabled: true, label: `Best for this device: ${name}`,
-          hint: `${p.words} Pick any theme to change it.` });
-      } catch { /* nothing to say */ }
-    }
     if (!followsSeasons(shown)) return out;
     try {
       const c = seasonContext();
@@ -5685,7 +5690,7 @@ export async function mountKiosk(root, {
   // real choice, for the one that should match the screen when every other of its kind does not.
   const panelThemeField = (kind = false) => ({ key: PANEL_THEME_KEY, kind: 'choice', level: 'standard', preview: 'theme', default: '',
     themed: '', label: kind ? 'Theme for these panels' : 'This panel’s theme',
-    options: [...(kind ? [] : [{ value: '', label: 'The theme around it' }]), ...listThemes().map((t) => ({ value: t.id, label: t.label }))],
+    options: [...(kind ? [] : [{ value: '', label: 'The theme around it' }]), ...themeOptions()],
     status: (() => { try { return contrastFirst() ? 'High contrast is on, and it comes first' : undefined; } catch { return undefined; } })() });
   // The Theme tab's two rows under Theme: this dashboard keeps it, and the account's own. Neither at "Just the essentials".
   function themeWhoRows() {
@@ -5703,7 +5708,7 @@ export async function mountKiosk(root, {
     if (accountLook) {
       // Not a theme somebody made for themself: the others on the login do not have it.
       rows.push(...levelFieldItems([{ key: 'theme', label: 'Theme for the whole account', kind: 'choice', level: 'standard', preview: 'theme',
-        default: DEVICE_THEME, options: listThemes().filter((t) => !THEMES[t.id]?.custom).map((t) => ({ value: t.id, label: t.label })) }], {
+        default: DEVICE_THEME, options: themeOptions().filter((t) => !THEMES[t.value]?.custom) }], {
         level: 'account', order: ['account'], layers: () => ({ account: accountLook.get() || {} }), complexity: complexity(),
         labels: levelLabels(), idPrefix: 'account:', defaultLabel: 'the usual',
         write: (k, v) => { accountLook.set({ [k]: v }); try { syncShownTheme(); } catch { /* its own subscribe re-applies it */ } } })
@@ -5716,7 +5721,7 @@ export async function mountKiosk(root, {
     // (2026-10-07) Each with its default, so the top level's "Following: the default — …" names what is in force:
     // "Best for this device" and clear panels (theme_default.js; PANEL_SURFACE_DEFAULT above).
     { key: 'theme', label: 'Theme', kind: 'choice', level: 'essential', default: DEVICE_THEME,
-      options: listThemes().map((t) => ({ value: t.id, label: t.label })) },
+      options: themeOptions() },
     { key: 'panelSurface', label: 'Panel backgrounds', kind: 'choice', level: 'standard', default: PANEL_SURFACE_DEFAULT,
       options: [{ value: 'solid', label: 'Solid' }, { value: 'veil', label: 'See-through' }, { value: 'clear', label: 'Fully clear' }] },
   ];
@@ -6100,7 +6105,7 @@ export async function mountKiosk(root, {
     // picked here and why.)
     { key: 'theme', label: 'Theme', kind: 'choice', level: 'essential',
       default: DEVICE_THEME,
-      options: listThemes().map((t) => ({ value: t.id, label: t.label })),
+      options: themeOptions(),
       // (row 2.164, PERSON FIRST) when the person this screen is for has chosen, a pick here does not show; said so.
       status: (() => { try { return personLookNote('theme'); } catch { return undefined; } })() },
     // *** HOW MUCH THIS MENU SHOWS — the switch, and its escape, in the same commit. ***
@@ -6175,6 +6180,7 @@ export async function mountKiosk(root, {
     // (2026-11-28, row 2.361) "After dark, change the theme to": on every theme, since it is the one way the time of day
     // reaches a theme with no scene. Off by default (sky.js argues it).
     { ...NIGHT_THEME_FIELD, options: NIGHT_THEME_FIELD.options.map((o) => ({ ...o })) },
+    themeAutoField(),
     // (2026-11-02) "Moving theme scene": only while the theme on screen has a scene to move.
     ...(paintedTheme(shownTheme())?.scene ? [{ ...SCENE_MOTION_FIELD, options: SCENE_MOTION_FIELD.options.map((o) => ({ ...o })) }] : []),
     // (2026-11-03) The village's look and people: only while the village is the scene on screen.
@@ -8902,7 +8908,7 @@ export async function mountKiosk(root, {
         // Everywhere but a real screen's dashboard path that is this screen's own row, as it always was.)
         // (Row 2.34: "Panel backgrounds" likewise -- the showing dashboard's, `shownPanelSurface`.)
         values: () => ({ ...(settings.get() || {}), theme: shownTheme(), panelSurface: shownPanelSurface(settings.get()),
-          panelGap: shownPanelGap(settings.get()), [PANEL_LINES_KEY]: shownPanelLines(settings.get()), [MIC_KEY]: micValue(), [SMALL_CLOCK_KEY]: smallClockNow(), [CLOCK_GAMES_KEY]: clockOverGames(layoutDoc().get?.()), menuSearch: menuQuery,
+          panelGap: shownPanelGap(settings.get()), [PANEL_LINES_KEY]: shownPanelLines(settings.get()), [THEME_AUTO_KEY]: themeIsAuto(), [MIC_KEY]: micValue(), [SMALL_CLOCK_KEY]: smallClockNow(), [CLOCK_GAMES_KEY]: clockOverGames(layoutDoc().get?.()), menuSearch: menuQuery,
           ...Object.fromEntries(SCENE_KEYS.map((k) => [k, sceneSetting(k)])) }),
         // NOT filtered by `complexity()`. Both rows are declared `essential`, so passing the
         // active level would change nothing today — but passing `advanced` here would be the
@@ -8911,6 +8917,8 @@ export async function mountKiosk(root, {
         onStep: (key, value) => {
           // (row 2.94) the search is this menu's, this visit: never written to the screen's row.
           if (key === 'menuSearch') { menuQuery = String(value == null ? '' : value).trim(); return; }
+          // Yes and No are both a theme picked: `device`, or the one it was showing, so nothing on screen changes on No.
+          if (key === THEME_AUTO_KEY) { let now = DEFAULT_THEME; try { now = startingTheme().theme; } catch { /* the plain one */ } value = value ? DEVICE_THEME : now; key = 'theme'; }
           if (key === 'theme' || key === 'panelSurface' || key === 'panelGap' || key === PANEL_LINES_KEY) lookWrite(key, value);
           // (2026-11-26) the scene's own settings: the person's, as the theme is (`sceneSetting`).
           else if (SCENE_KEYS.includes(key)) { lookWrite(key, value); try { syncShownTheme(); } catch { /* painted on the next change */ } }

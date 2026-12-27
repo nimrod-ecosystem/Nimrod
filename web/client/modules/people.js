@@ -138,7 +138,7 @@ import {
 import {
   mountPageVisit, mountOlderMessages, VISIT_WORDS, OLDER_WORDS, wearColours, viewerThemeOf, wantsMoreContrast, knownThemes,
 } from '../page_visit.js';
-import { listThemes } from '../theme.js';
+import { themesWith, themeOptions } from '../theme.js';
 // row 2.100: the person's own row, the level "Everywhere" writes. input_runtime.js INPUTS_KEY, spelled here so the page
 // does not load the whole input stack for one word (page_sections_test checks the two agree).
 export const PERSON_ROW_KEY = 'input-bindings';
@@ -850,7 +850,7 @@ registerModule(
     function pageThemeName(id) {
       if (!id) return PAGE_LOOK_WORDS.coloursNone;
       let t = null;
-      try { t = listThemes().find((x) => x.id === id) || null; } catch { t = null; }
+      try { t = themesWith(id).find((x) => x.id === id) || null; } catch { t = null; }
       return t ? String(t.label).split(' — ')[0] : EDIT_WORDS.newer;
     }
     // The button: "Theme for my page", the theme's name under it, and its colours as four small chips (choice_picker.js
@@ -1594,8 +1594,8 @@ registerModule(
         if (line) line.textContent = scope === 'everywhere' ? W.scopeEverywhereLine : (own ? W.coloursOwn : W.coloursLine);
       });
       let themes = [];
-      try { themes = listThemes(); } catch { themes = []; }
-      const options = [{ value: '', label: W.coloursNone, hint: W.coloursNoneHint }, ...themes.map((t) => ({ value: t.id, label: t.label }))];
+      try { themes = themeOptions(); } catch { themes = []; }
+      const options = [{ value: '', label: W.coloursNone, hint: W.coloursNoneHint }, ...themes];
       // A theme this version does not have (a newer site chose it) is kept, and named as such, not quietly swapped.
       if (cur && !options.some((o) => o.value === cur)) options.push({ value: cur, label: EDIT_WORDS.newer });
       const mine = sheet;

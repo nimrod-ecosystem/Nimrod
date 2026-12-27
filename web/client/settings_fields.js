@@ -256,7 +256,8 @@ function defaultFor(field, values) {
 // An option may also carry what the choice PICKER previews it with (choice_picker.js, 2026-10-02):
 // `swatch` (a colour or a list of them), `font` (a CSS family), `thumb` (a picture URL), and a `hint`
 // (a few words under its name). Carried through untouched; nothing here reads them.
-const OPTION_EXTRAS = ['hint', 'swatch', 'font', 'thumb'];
+// `offList`: a value the row can hold and name but does not offer (theme.js themeOptions): no list, dropdown or step lands on it.
+const OPTION_EXTRAS = ['hint', 'swatch', 'font', 'thumb', 'offList'];
 function normalizeOptions(raw) {
   const out = [];
   const seen = new Set();
@@ -716,7 +717,7 @@ export function stepValue(field, current, dir = 1) {
   }
 
   if (field.kind === 'choice') {
-    const opts = field.options || [];
+    const opts = (field.options || []).filter((o) => !o.offList);
     if (!opts.length) return current;
     const at = opts.findIndex((o) => o.value === current);
     // A STORED VALUE THAT IS NOT IN THE LIST TAKES ONE PRESS TO BECOME VALID AGAIN. It happens

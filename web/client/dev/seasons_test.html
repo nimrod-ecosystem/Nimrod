@@ -217,11 +217,11 @@ try {
   section('theme.js: "With the seasons" as a choice, and the new themes');
   {
     const L = listThemes();
-    // (2026-10-07: "Best for this device", theme_default.js, is the last choice now; "With the seasons" just before it.)
-    const S = L[L.length - 2];
-    check('*** listThemes offers "With the seasons" after every theme, marked follows, then "Best for this device" last ***',
+    // (2026-12-27, DELIBERATELY changed: the automatic choice is a row of its own, not a theme in the list.)
+    const S = L[L.length - 1];
+    check('*** listThemes offers "With the seasons" after every theme, marked follows, and no automatic choice ***',
       S.id === 'seasons' && S.follows === true && /seasons/i.test(S.label)
-      && L[L.length - 1].id === 'device' && L[L.length - 1].follows === true, J(L.slice(-2)));
+      && !L.some((t) => t.id === 'device'), J(L.slice(-2)));
     const holidayIds = Object.keys(THEMES).filter((id) => THEMES[id].group === 'holiday');
     // (themes, 2026-10-06, deliberately reversed - Mike: "You should also be able to choose any of the seasonal ones at
     // any time." The holidays were left out of the list while it was stepped one press at a time; it is a gallery now.)
