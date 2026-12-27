@@ -13,7 +13,7 @@
 //   * PUT BACK, IT IS SHUT, AND WHAT WAS INSIDE IS TAKEN DOWN. Other things in a room go on when they are put back; one that is hidden
 //     and still playing would give itself away. It also starts shut after a reload.
 //   * IT TELLS THE ROOM NOTHING: no words, no glow, no picture, so the shelf stays a shelf.
-//   * THE PIANO SOUNDS ONLY WHEN A KEY IS PRESSED, and can be silent (`sounds`): its letters, its keys and its words are enough.
+//   * THE PIANO AND THE BELLS SOUND ONLY WHEN PRESSED, and can be silent (`sounds`): what is written, shown and said is enough.
 //   * WHAT IS INSIDE KEEPS ITS OWN ROW, named after this panel, so hiding something else and coming back finds it as it was.
 import { registerModule, getManifest } from '../module.js';
 import { esc } from '../quiz_flow.js';
@@ -32,13 +32,13 @@ export const TITLE = 'Hidden behind a puzzle';
 export const DEFAULTS = Object.freeze({
   skip: false,      // off: the puzzle is the point. On is the way back in for somebody who forgot the answer
   hints: true,      // on: it is somebody's own thing, and a forgotten answer is likelier than a snoop
-  sounds: true,     // on: a piano that makes no sound looks broken
+  sounds: true,     // on: a piano or a bell that makes no sound looks broken
 });
 const SETTINGS = [
   { key: 'skip', label: 'The puzzle', default: DEFAULTS.skip, level: 'essential', onLabel: 'Off. One press opens it', offLabel: 'On. It has to be solved',
     note: 'If you forgot the answer, turn the puzzle off here, open it, and choose a new one.' },
   { key: 'hints', label: 'Help after a few wrong tries', default: DEFAULTS.hints, level: 'standard', onLabel: 'A button for a hint, then the answer', offLabel: 'None' },
-  { key: 'sounds', label: 'The piano sounds', default: DEFAULTS.sounds, level: 'standard', onLabel: 'Yes, when a key is pressed', offLabel: 'No. It shows and says each note' },
+  { key: 'sounds', label: 'The piano and the bells sound', default: DEFAULTS.sounds, level: 'standard', onLabel: 'Yes, when one is pressed', offLabel: 'No. Each note is shown and said in words' },
 ];
 
 // Not offered: what a screen is run with (hiding it could hide the way back), and this one, which could hold itself.
@@ -74,7 +74,15 @@ const CSS = `
 .pl-key:focus-visible,.pl-key.is-scan{outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:-5px}
 .pl-black{position:absolute;top:10px;width:7%;height:52%;translate:-50% 0;border-radius:0 0 4px 4px;background:#1d1a16;pointer-events:none}
 @container (max-width:400px){.pl-keys{width:calc(100% + 1rem);margin-inline:-.5rem}}
-.pl-pic svg{width:100%;height:100%;min-height:0}
+.pl-bells{display:flex;align-items:flex-start;gap:1%;width:min(100%,170cqh);height:min(100%,56cqw);border-top:14px solid #4d3422;border-radius:4px}
+.pl-bell{flex:1 1 0;min-width:44px;height:90%;padding:0;border:0;background:none;color:inherit;cursor:pointer;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;font:700 clamp(13px,3.4cqmin,24px) var(--font)}
+.pl-bell::before{content:"";flex:0 0 12%;width:10px;border-radius:0 0 3px 3px;background:var(--bell);border:solid #0006;border-width:0 1px 1px}
+.pl-bell[aria-pressed="true"]::before{flex-basis:26%}
+.pl-bell svg{flex:0 1 auto;width:var(--size);height:auto;min-height:0;max-height:58%}
+.pl-bell span{padding:.15em .4em;border-radius:4px;background:#fffdf5;color:#1d1a16}
+.pl-bell[aria-pressed="true"] span{text-decoration:underline;text-underline-offset:.2em}
+.pl-bell:focus-visible,.pl-bell.is-scan{outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:-2px}
+.pl-pic > svg{width:100%;height:100%;min-height:0}
 .pl-in{position:relative;min-height:0;overflow:hidden}
 `;
 const btn = (act, label, more = '') => `<button type="button" class="n-btn is-tool" data-act="${act}"${more}>${esc(label)}</button>`;
@@ -89,6 +97,11 @@ export function drawing(id, state) {
     return `<div class="pl-keys" role="group" aria-label="Piano keys">${KEPT.piano.keys.map((l, i) => `<button type="button" class="pl-key" data-act="turn:k${i}" aria-pressed="${state.includes(i)}" aria-label="The key ${l}">`
       + `<span aria-hidden="true">${l === 'high C' ? "C'" : l}</span></button>`).join('')}${[1, 2, 4, 5, 6].map((n) => `<i class="pl-black" style="left:${n * 12.5}%" aria-hidden="true"></i>`).join('')}</div>`;
   }
+  if (id === 'bells') {
+    return `<div class="pl-bells" role="group" aria-label="Bells">${KEPT.bells.colors.map(([c, hex], i) => `<button type="button" class="pl-bell" style="--bell:${hex};--size:${100 - i * 8}%" data-act="turn:${c}" aria-pressed="${state.includes(i)}" aria-label="The ${c} bell">`
+      + `<svg viewBox="0 0 60 62" aria-hidden="true"><path d="M30 3Q46 5 47 26Q48 42 57 50H3Q12 42 13 26Q14 5 30 3Z" fill="#d9a62e" stroke="#7d5a14" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 36Q30 42 48 36" fill="none" stroke="#3a2a0c" stroke-width="10"/><path d="M12 36Q30 42 48 36" fill="none" stroke="${hex}" stroke-width="7"/><circle cx="30" cy="55" r="5" fill="#7d5a14"/></svg>`
+      + `<span aria-hidden="true">${c}</span></button>`).join('')}</div>`;
+  }
   const [h, m] = state, hand = (deg, len, w) => `<path d="M0 6V-${len}" transform="rotate(${deg})" stroke="#241a14" stroke-width="${w}" stroke-linecap="round"/>`;
   return `<svg viewBox="-60 -62 120 124" role="img" aria-label="The clock says ${esc(KEPT.clock.words(state))}"><circle r="57" fill="#6b4427"/><circle r="50" fill="#f6efdc" stroke="#b98b45" stroke-width="3"/>`
     + Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6; return `<text x="${(Math.sin(a) * 40).toFixed(1)}" y="${(4 - Math.cos(a) * 40).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#241a14">${i || 12}</text>`; }).join('')
@@ -98,7 +111,7 @@ const knobs = (id) => (id === 'clock' ? btn('turn:hour', 'Turn the hour') + btn(
 
 registerModule(
   { type: TYPE, title: TITLE, core: 'new', dependsOn: 'local', importance: 'optional', settings: SETTINGS,
-    description: 'Hide another module behind a bookshelf, a grandfather clock, or a piano. It opens when the books are pressed in your order, the hands are set to your time, or your tune is played.' },
+    description: 'Hide another module behind a bookshelf, a grandfather clock, a piano, or a row of bells. It opens when the books or bells are pressed in your order, the hands are set to your time, or your tune is played.' },
   (ctx) => {
     const { mount, bus, state } = ctx, doc = mount.ownerDocument;
     let cfg = { ...DEFAULTS }, row = {}, view = 'shut', go = null, made = [], picked = '', line = '', wasOpen = false, choosing = false;

@@ -1093,6 +1093,9 @@ try {
   section('call.html itself: signed in with somebody to call, it says how to start with a switch');
   {
     const html = await (await fetch('../call.html')).text();
+    // The theme's pair for words on the dark that video sits on; the page's own words are dark on a light theme.
+    check('*** the name on the dark call screen is drawn in the light colour made for it ***',
+      /\.cp-stage \{[^}]*color:var\(--on-dark/.test(html) && /\.cp-tile-initial \{ display:flex;[^}]*color:var\(--on-dark/.test(html));
     check('the page mounts the switch moves, and only when there is somebody to call', /page\.people\(\)\.length\) window\.__callSwitch = mountAccountPageSwitch\(\{ app, \.\.\.callSwitch\(app\) \}\)/.test(html));
     const app = document.createElement('div'); app.innerHTML = '<div class="beta-banner"><button>x</button></div><main><button data-b>Call</button></main>'; document.body.append(app);
     const sw = mountAccountPageSwitch({ app, root: app, user: 'call-switch-' + Math.floor(Math.random() * 1e9), storage: null, makeGamepads: null });
