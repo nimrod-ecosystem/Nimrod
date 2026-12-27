@@ -1,0 +1,69 @@
+// kept_puzzles.js — PUZZLES A PERSON KEEPS: solved in an escape room, then used in a room of their own (row 2.838, 2026-12-26).
+//
+// Mike, 2026-12-26: "for every puzzle you complete, you unlock that puzzle ... you can just put the bookshelf in the room ... if you
+// pull all the books out in the right order, it unlocks your hidden ... module or whatever you want."
+//
+// Looked first: how a puzzle is dealt, pressed and solved is escape_quest.js, used here as it is; what was earned is unlocks.js
+// and unlockables.js; a piece of a room that opens a module is room_things.js. New here: which puzzles can be kept, with an answer
+// the person chose. modules/puzzle_lock.js draws them.
+//
+// TO ADD ONE: a row here, a drawing in modules/puzzle_lock.js, a piece in room_parts.js, and a line in unlockables.js. Puzzles
+// solved before that are already counted (modules/escape_room.js reports every one), so nobody has to solve one twice.
+import { QUEST_FORMAT, startQuest, press as pressQuest } from './escape_quest.js';
+
+const BOOKS = [['red', '#a8342b'], ['blue', '#2f5f9e'], ['green', '#3d7a4b'], ['yellow', '#d9b23a'], ['purple', '#6a4590'], ['white', '#f4f2ec']];
+const TAKE = 4;                                          // as many books as in the escape room, so it is the puzzle they solved
+const HOURS = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
+const PAST = ["o'clock", 'quarter past', 'half past', 'quarter to'];
+const timeWords = ([h, m]) => (m === 0 ? `${HOURS[h]} ${PAST[0]}` : `${PAST[m]} ${HOURS[m === 3 ? (h + 1) % 12 : h]}`);
+const whole = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
+
+export const KEPT = Object.freeze({
+  books: Object.freeze({
+    label: 'Bookshelf', piece: 'secretShelf', room: "The clockmaker's study", colors: BOOKS,
+    puzzle: { kind: 'order', take: TAKE, next: 'The book slides out a little, and stays out.', again: 'All the books slide back in.',
+      inputs: BOOKS.map(([c]) => ({ id: c, label: `The ${c} book`, word: c })) },
+    quiet: 'A shelf of books.', set: 'Press four books, in the order that will open it.', solved: 'Something clicks behind the books.',
+    blank: [],
+    good: (a) => a.length === TAKE && new Set(a).size === TAKE && a.every((v) => whole(v, BOOKS.length)),
+    words: (a) => a.map((v) => BOOKS[v][0]).join(', '),
+    first: (a) => `The ${BOOKS[a[0]][0]} book comes first.`,
+  }),
+  clock: Object.freeze({
+    label: 'Grandfather clock', piece: 'secretClock', room: "The clockmaker's study",
+    // It stands at 12 o'clock: a clock that has stopped, not one that looks set.
+    puzzle: { kind: 'dials', start: [0, 0], inputs: [{ id: 'hour', label: 'The hour', faces: HOURS }, { id: 'minute', label: 'The minutes', faces: ['00', '15', '30', '45'] }] },
+    quiet: 'A tall clock. It has stopped.', set: 'Set the hands to the time that will open it.', solved: 'The clock strikes, slow and deep.',
+    blank: [0, 0],
+    good: (a) => a.length === 2 && whole(a[0], 12) && whole(a[1], 4) && a[0] + a[1] > 0,      // not 12 o'clock: it stands there already
+    words: timeWords,
+    first: (a) => `The big hand points to ${['12', '3', '6', '9'][a[1]]}.`,
+  }),
+});
+export const keptOf = (id) => (Object.hasOwn(KEPT, id) ? KEPT[id] : null);
+export const goodAnswer = (id, a) => Array.isArray(a) && !!keptOf(id)?.good(a);
+
+// How much may be tried before help is offered. Books: three wrong goes. The clock has no wrong go, so once round with each hand.
+export const HINT_AFTER = Object.freeze({ books: 3, clock: 16 });
+
+/** One go at a kept puzzle with this answer: { press(input), state(), solved(), stuck(), hint() }. No drawing, no clock. */
+export function createGo(id, answer) {
+  const k = KEPT[id];
+  const room = { format: QUEST_FORMAT, id: `kept_${id}`, start: 'here', views: { here: {} }, items: {}, notes: {}, goals: [],
+    puzzles: { p: { ...k.puzzle, answer, then: { say: k.solved } } },
+    things: k.puzzle.inputs.map((i) => ({ id: i.id, label: i.label, in: ['here'], taps: [{ turn: `p.${i.id}` }] })) };
+  const go = startQuest(room, () => 0);
+  let tries = 0, hints = 0;
+  return {
+    press(input) {
+      const r = pressQuest(room, go, input);
+      if (r.events.includes(k.puzzle.kind === 'order' ? 'again' : 'move')) tries += 1;
+      return r;
+    },
+    state: () => [...go.state.p],
+    solved: () => go.solved.includes('p'),
+    stuck: () => tries >= HINT_AFTER[id],
+    /** The first press says a little, the next one all of it: nobody is kept out of their own things. */
+    hint() { hints += 1; return hints === 1 ? k.first(answer) : `The answer is: ${k.words(answer)}.`; },
+  };
+}

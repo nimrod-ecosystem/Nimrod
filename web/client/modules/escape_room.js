@@ -14,6 +14,8 @@
 //     stays on a statue that was just turned. With two buttons the ring can be moved by hand instead (`light: 'hand'`).
 //   * NO TIMER AND NO WAY TO LOSE. A hint comes after HINT_TURNS turns or HINT_PASSES passes with no new light on the ball.
 //   * NOBODY PRESSING: after `idleMs` it rests, dimmed. Any press wakes it, and that press only wakes it.
+//   * SOLVE A PUZZLE AND IT IS YOURS (row 2.838): each one solved in a ready-made room is counted once on the person (unlocks.js
+//     `played`), and it says so when that earns something. A place kept from before counts too, so no puzzle is solved twice for it.
 //   * WHEN IT OPENS it stays open until a press starts it again, mixed up afresh. For OPEN_HOLD_MS a press does nothing, so
 //     somebody still pressing does not miss the door.
 //   * THE LIGHT IS ONLY A PICTURE, as it would be on a table: the puzzle knows where each statue stands and nothing else.
@@ -27,6 +29,8 @@ import { createControlWalk } from '../control_walk.js';
 import { startPuzzle, turnBy, facing, isRight, rightCount, inputOf } from '../puzzle.js';
 import { ROOMS, roomById, FULL_ROOMS, fullRoom, MINE } from '../escape_rooms.js';
 import { SHARED_KEY, roomToPlay } from '../escape_mine.js';
+import { createUnlockGate } from '../unlocks.js';
+import { countOf } from '../unlockables.js';
 
 export const GAME = 'escape_room';
 export const TITLE = 'Escape room';
@@ -171,6 +175,8 @@ registerModule(
     let hidden = false, dead = false, armed = false, line = '', passes = 0, turns = 0, hinted = false;
     let ringAt = 0, pressAt = 0, openedAt = 0, timer = null;
     let carried = false, told = '';                // the bar is showing the buttons, so the room does not; what it was last told
+    let gate = null, counting = null;            // the one unlock store, told what was solved; one write at a time
+    const counted = new Set();
     let own = null, note = '';                     // the row of rooms the person made; why another room was opened
     let three = null, opening = 0, happened = [];  // the full room being played, if that is what this is
     let root = null, cell = null, floor = null, say = null, startEl = null, walk = null, tones = null;
@@ -244,7 +250,7 @@ registerModule(
       ringAt = now();
       turns += 1;
       if (events.includes('right')) { passes = 0; turns = 0; hinted = false; }
-      if (go.solved) { openedAt = now(); line = `${p.prize.say} Press to play again.`; } else {
+      if (go.solved) { openedAt = now(); line = `${p.prize.say} Press to play again.`; count(room.id, [p.id]); } else {
         const { hits } = lightFrom(p, go, input);
         line = `${input.label}: facing ${wayOf(facing(input, go))}. ${hits === 'ball'
           ? `Its light is on the ball: ${rightCount(p, go)} of ${p.inputs.length}.`
@@ -279,7 +285,8 @@ registerModule(
         three = createPlay3d({ mount: host, pack, rand, saved: state?.get?.()?.kept?.[slotOf(id)] || null, heard: (e) => happened.push(e),
           tone: (hz, ms, type) => { if (cfg.sounds && phase === 'on' && !hidden) { tones.setActive(true); tones.tone(hz, ms, { type, level: 0.6 }); } },
           options: () => ({ easy: cfg.easyUse, names: cfg.names, still: still() }), settled: () => relight(),
-          keep: (g) => state?.set?.({ kept: { ...state.get?.()?.kept, [slotOf(id)]: g } }) });
+          keep: (g) => { state?.set?.({ kept: { ...state.get?.()?.kept, [slotOf(id)]: g } }); if (g && fullRoom(id)) count(id, g.solved); } });
+        for (const r of FULL_ROOMS) count(r.id, state?.get?.()?.kept?.[r.id]?.solved);
         three.foot.prepend(root.querySelector('.er-bar'));      // what happened is said over the picture, by what you carry
         three.carry(carried);
         walk?.destroy();
@@ -287,6 +294,25 @@ registerModule(
         relight();
       } catch (err) { console.error(`${GAME}: ${id}`, err); line = 'This room could not be opened just now. Another one can be picked in Settings.'; }
       after();
+    }
+    /** Puzzles solved in one of our rooms, counted once each on the person. What that earns is said until the next press. */
+    function count(where, solved) {
+      const fresh = (Array.isArray(solved) ? solved : []).map((p) => `${where}.${p}`).filter((k) => !counted.has(k));
+      if (!fresh.length || typeof ctx.makeState !== 'function' || typeof ctx.makeEvents !== 'function') return;
+      for (const k of fresh) counted.add(k);
+      const failed = (err) => { for (const k of fresh) counted.delete(k); console.error(`${GAME}: unlocks`, err); };
+      try {
+        gate = gate || createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, personId: ctx.personId || null });
+      } catch (err) { failed(err); return; }
+      counting = (counting || gate.load()).then(async () => {
+        const add = fresh.filter((k) => !countOf(gate.earnedRow(), GAME, k));
+        if (dead || !add.length) return;
+        const got = await gate.played(GAME, Object.fromEntries(add.map((k) => [k, 1])));
+        if (dead || !got.length) return;
+        const words = `You unlocked: ${got.map((x) => `${x.label}, ${x.what}`).join('. ')}. `;
+        if (full()) note = words; else line = words + line;
+        draw();
+      }).catch(failed);
     }
     function closeFull() {
       const bar = root.querySelector('.er-bar');
@@ -463,7 +489,7 @@ registerModule(
       destroy() {
         dead = true;
         if (timer != null) { clearT(timer); timer = null; }
-        closeFull(); plays.destroy(); tones?.destroy();
+        closeFull(); plays.destroy(); tones?.destroy(); gate?.destroy();
         root?.removeEventListener('click', onClick);
         root?.removeEventListener('focusin', onFocus);
         root?.removeEventListener('keydown', onKey);

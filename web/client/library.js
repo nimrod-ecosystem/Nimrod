@@ -124,6 +124,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   switchboard: ['games'],   // game jam: Switchboard
   escape_room: ['games'],   // row 2.786: Escape room
   brick_adventure: ['games'],   // row 2.803: Brick Adventure
+  puzzle_lock: ['games', 'tools'],   // row 2.838: Hidden behind a puzzle
   escape_maker: ['games', 'tools'],   // row 2.786: Escape room maker
   game_maker: ['games', 'tools'],   // row 2.825: Game Maker
   postcard_train: ['games'],   // row 2.767: Postcard Express

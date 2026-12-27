@@ -2367,7 +2367,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     recipe: () => recipe,
     slots,
     /** The pieces that hold a module (room_things.js): piece id -> { type, el }. */
-    things: () => new Map(recs.filter((r) => r.role?.thing && r.slotEl).map((r) => [r.it.id, { type: r.role.thing, el: r.slotEl, awake: r.it.awake === true }])),
+    things: () => new Map(recs.filter((r) => r.role?.thing && r.slotEl).map((r) => [r.it.id, { type: r.role.thing, el: r.slotEl, awake: r.it.awake === true, part: r.it.part || '' }])),
     setThing,
     press, pet, lift, putBack,
     lifted: () => (lifted ? lifted.id : null),

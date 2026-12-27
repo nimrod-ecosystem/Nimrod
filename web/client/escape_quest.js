@@ -282,7 +282,7 @@ export function press(room, go, id, { d = 1, easy = false } = {}) {
     if (!go.solved.includes(pk)) {
       const was = go.state[pk], now = K.press(p, go.deal[pk], was, k, d);
       go.state[pk] = now;
-      events.push(p.kind === 'order' && was.length && now.length <= was.length && !same(was, now) ? 'again' : 'move');
+      events.push(p.kind === 'order' && !was.includes(k) && now.length <= was.length ? 'again' : 'move');
       const face = Array.isArray(p.inputs[k].faces) ? p.inputs[k].faces[now[k]] : '';
       say = say || (p.kind === 'order' ? (events.includes('again') ? p.again || 'That was not next. They all go back.' : p.next || '') : `${p.inputs[k].label}${face ? `: ${face}.` : '.'}`);
       if (K.right(p, go.deal[pk], now)) { go.solved.push(pk); events.push('solved'); say = p.then?.say || say; doEffects(room, go, p.then || {}, events); }

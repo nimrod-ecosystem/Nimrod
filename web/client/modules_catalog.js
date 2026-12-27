@@ -1499,6 +1499,18 @@ export const CATALOG = [
     why: 'A game is a short list of rules like “when Star is pressed, add 1 to Stars”, and you can read all of them. Every game is checked before it is kept, '
       + 'and if something is wrong it says what, in plain words. A game can be played with one switch. Making one needs a keyboard.',
   },
+  // row 2.838 (2026-12-26): a puzzle from the escape rooms, used to hide something of your own.
+  {
+    type: 'puzzle_lock',
+    stage: 'beta',
+    title: 'Hidden behind a puzzle',
+    group: 'comfort',
+    use: 'touch',
+    lead: 'Hide another module behind a bookshelf or a grandfather clock. Only the right books, or the right time, opens it.',
+    needs: 'Nothing. You choose what it hides and what the answer is.',
+    why: 'In a room it looks like ordinary furniture. Every part of it works with one switch, and it can help you remember the answer. '
+      + 'It is for fun, not security: anybody who can open the settings can get in.',
+  },
   // row 2.767 (2026-12-24): from the game jam.
   {
     type: 'postcard_train',

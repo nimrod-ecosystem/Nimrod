@@ -18,10 +18,14 @@
 //     carried when a dashboard is handed over (web/server/handover.py CARRIES).
 //   * ONE SWITCH: while it is lifted, the room's walk goes "Put it back", then every button in the module (control_walk.js).
 //
+// `roomLabel` on a piece is its name in the room when that is not its name on the piece list: a bookshelf with a secret says
+// only "Bookshelf". `offered: false` in THINGS: only pieces made to hold it do; it is not in "What it holds" for the others.
+//
 // WHAT A MODULE IS GIVEN: `ctx.thing`, only in a room.
 //   thing.now({ on?, note?, count?, picture? })  what the picture shows: a glow while it is on, words after its name, how many
 //                                              notes are in or on it; `picture` (an address) goes in its frame or on its
 //                                              screen, and `note` on its screen
+//   thing.part                                 which piece it is in (room_parts.js FURNITURE), or ''
 //   thing.open()                               whether anybody can see the module now (a picture need not be drawn when not)
 import { mountModule, extendCtx, getManifest } from './module.js';
 import { fieldsFor } from './settings_fields.js';
@@ -40,6 +44,9 @@ export const THINGS = Object.freeze({
   clock: { label: 'Clock', needs: [6, 4], load: () => import('./modules/clock.js') },
   photos: { label: 'Photos', needs: [9, 5.5], load: () => import('./modules/photos.js') },
   calculator: { label: 'Calculator', needs: [5, 5.5], load: () => import('./modules/calculator.js') },
+  // `face`: it shows nothing in the room, but a piece's own settings are offered only once its module is there, and that is the way
+  // back in for somebody who forgot the answer.
+  puzzle_lock: { label: 'Something hidden', needs: [8, 5.5], face: true, offered: false, load: () => import('./modules/puzzle_lock.js') },
   page_messages: { label: 'Messages for you', needs: [7, 5.5], load: () => import('./modules/page_parts.js') },
 });
 // A room in a room, or a dashboard in one, could hold itself.
@@ -60,12 +67,12 @@ export const thingLabel = (type) => THINGS[type]?.label || MODULE_LABELS[type] |
 export function asThing(it, type, def = null) {
   const own = typeof it.label === 'string' && it.label.trim() && !it.role ? it.label : '';
   return { ...it, role: 'display', module: type, thing: type, action: undefined, interactive: undefined, grow: false, slot: [0, 0, 1, 1],
-    needs: THINGS[type]?.needs || USUAL, zoom: it.zoom ?? THING_ZOOM, label: own || (def?.holds === type && def.label) || thingLabel(type) };
+    needs: THINGS[type]?.needs || USUAL, zoom: it.zoom ?? THING_ZOOM, label: own || (def?.holds === type && (def.roomLabel || def.label)) || thingLabel(type) };
 }
 /** The "What it holds" row for a piece of a dashboard's room (room_edits.js). `made`: what the piece holds by itself. PURE. */
 export function holdsField(made = '') {
   return { key: 'holds', label: 'What it holds', kind: 'choice', level: 'essential', default: made,
-    options: [{ value: '', label: made ? 'Nothing' : 'Nothing more' }, ...Object.keys(THINGS).map((t) => ({ value: t, label: thingLabel(t) }))],
+    options: [{ value: '', label: made ? 'Nothing' : 'Nothing more' }, ...Object.keys(THINGS).filter((t) => t === made || THINGS[t].offered !== false).map((t) => ({ value: t, label: thingLabel(t) }))],
     note: 'Pressing it opens that, here in the room.' };
 }
 
@@ -125,7 +132,7 @@ export function createRoomThings({ owner = 'room', mount, unmount = (rec) => rec
         if (!has(t.type)) throw new Error(`no module "${t.type}"`);
         if (t.gone) return;
         const rec = await mount({ id: t.id, key: thingKey(owner, t.id, t.type), type: t.type,
-          thing: { open: () => open === t.id && !hidden, now: (say) => { t.said = { ...say }; if (!t.gone) scene?.setThing?.(t.id, t.said); } } }, t.box);
+          thing: { part: t.part, open: () => open === t.id && !hidden, now: (say) => { t.said = { ...say }; if (!t.gone) scene?.setThing?.(t.id, t.said); } } }, t.box);
         if (t.gone) { unmount(rec); return; }             // the piece was taken out while its module was loading
         t.rec = rec;
         if (hidden) rec?.instance?.onHide?.(); else rec?.instance?.onShow?.();
@@ -145,13 +152,13 @@ export function createRoomThings({ owner = 'room', mount, unmount = (rec) => rec
       scene = next || null;
       open = scene?.lifted?.() ?? null;                  // a room drawn again has nothing lifted
       const want = scene?.things?.() || new Map();
-      for (const t of [...live.values()]) if (want.get(t.id)?.type !== t.type) drop(t);
-      for (const [id, { type, el, awake }] of want) {
+      for (const t of [...live.values()]) if (want.get(t.id)?.type !== t.type || (want.get(t.id).part || '') !== t.part) drop(t);
+      for (const [id, { type, el, awake, part = '' }] of want) {
         let t = live.get(id);
         if (!t) {
           const box = el.ownerDocument.createElement('div');
           box.className = 'rs-thing';
-          t = { id, type, box, rec: null, starting: null, said: null, gone: false };
+          t = { id, type, part, box, rec: null, starting: null, said: null, gone: false };
           live.set(id, t);
         }
         if (t.box.parentNode !== el) moveKeeping(el, t.box);
