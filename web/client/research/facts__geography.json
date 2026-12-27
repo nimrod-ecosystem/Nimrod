@@ -721,6 +721,13 @@
    "when": {
     "from": "1902",
     "precision": "year"
+   },
+   "place": {
+    "name": "Pheasant Island, Spain and France",
+    "lat": 43.3428,
+    "lon": -1.7656,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Pheasant_Island"
    }
   },
   {
@@ -760,6 +767,13 @@
    "when": {
     "from": "2012",
     "precision": "year"
+   },
+   "place": {
+    "name": "Sandy Island, Coral Sea",
+    "lat": -19.22,
+    "lon": 159.93,
+    "known": "record",
+    "source": "https://www.bbc.com/news/world-asia-20442487"
    }
   },
   {
@@ -1088,6 +1102,13 @@
    "when": {
     "from": "1798",
     "precision": "year"
+   },
+   "place": {
+    "name": "Kong, Ivory Coast",
+    "lat": 9.15,
+    "lon": -4.6167,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Mountains_of_Kong"
    }
   },
   {
@@ -1128,6 +1149,13 @@
    "when": {
     "from": "1904",
     "precision": "year"
+   },
+   "place": {
+    "name": "Haskell Opera House, Derby Line, Vermont",
+    "lat": 45.0057,
+    "lon": -72.0978,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Haskell_Free_Library_and_Opera_House"
    }
   },
   {
@@ -1275,6 +1303,13 @@
    "when": {
     "from": "1976",
     "precision": "year"
+   },
+   "place": {
+    "name": "Landsat Island, Labrador",
+    "lat": 60.1769,
+    "lon": -64.0417,
+    "known": "record",
+    "source": "https://science.nasa.gov/missions/landsat/landsat-island/"
    }
   },
   {
@@ -1350,6 +1385,13 @@
    "when": {
     "from": "1950",
     "precision": "year"
+   },
+   "place": {
+    "name": "Truth or Consequences, New Mexico",
+    "lat": 33.1353,
+    "lon": -107.2528,
+    "known": "record",
+    "source": "https://www.sierracountynewmexico.info/truth-or-consequences/"
    }
   },
   {
@@ -1389,6 +1431,13 @@
    "when": {
     "from": "1968",
     "precision": "year"
+   },
+   "place": {
+    "name": "El Paso, Texas",
+    "lat": 31.7678,
+    "lon": -106.4542,
+    "known": "record",
+    "source": "https://www.nps.gov/cham/learn/historyculture/index.htm"
    }
   },
   {
@@ -1572,6 +1621,13 @@
    "when": {
     "from": "1920",
     "precision": "decade"
+   },
+   "place": {
+    "name": "Agloe, New York",
+    "lat": 41.9658,
+    "lon": -74.9061,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Agloe,_New_York"
    }
   },
   {
@@ -1611,6 +1667,13 @@
    "when": {
     "from": "1958-12",
     "precision": "month"
+   },
+   "place": {
+    "name": "Pole of Inaccessibility, Antarctica",
+    "lat": -82.1117,
+    "lon": 55.0325,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Pole_of_inaccessibility"
    }
   },
   {
@@ -1650,6 +1713,13 @@
    "when": {
     "from": "1902",
     "precision": "year"
+   },
+   "place": {
+    "name": "Bir Tawil, between Egypt and Sudan",
+    "lat": 21.8692,
+    "lon": 33.7478,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Bir_Tawil"
    }
   },
   {
@@ -1689,6 +1759,13 @@
    "when": {
     "from": "1980-11-20",
     "precision": "day"
+   },
+   "place": {
+    "name": "Lake Peigneur, Louisiana",
+    "lat": 29.981,
+    "lon": -91.983,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Lake_Peigneur"
    }
   },
   {
@@ -1728,6 +1805,13 @@
    "when": {
     "from": "2022-06-14",
     "precision": "day"
+   },
+   "place": {
+    "name": "Hans Island, Canada and Greenland",
+    "lat": 80.8264,
+    "lon": -66.4583,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Hans_Island"
    }
   },
   {
@@ -1767,6 +1851,13 @@
    "when": {
     "from": "1831",
     "precision": "year"
+   },
+   "place": {
+    "name": "Graham Island, near Sicily",
+    "lat": 37.1667,
+    "lon": 12.7167,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Graham_Island_(Mediterranean_Sea)"
    }
   },
   {
@@ -1806,6 +1897,13 @@
    "when": {
     "from": "2016",
     "precision": "year"
+   },
+   "place": {
+    "name": "Halti, Finland and Norway",
+    "lat": 69.3228,
+    "lon": 21.2789,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Halti"
    }
   },
   {
@@ -1881,6 +1979,13 @@
    "when": {
     "from": "1985",
     "precision": "year"
+   },
+   "place": {
+    "name": "Märket, Sweden and Finland",
+    "lat": 60.3008,
+    "lon": 19.1314,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/M%C3%A4rket"
    }
   },
   {
@@ -1920,6 +2025,13 @@
    "when": {
     "from": "1881",
     "precision": "year"
+   },
+   "place": {
+    "name": "Kaskaskia, Illinois",
+    "lat": 37.9214,
+    "lon": -89.9164,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Kaskaskia,_Illinois"
    }
   }
  ]

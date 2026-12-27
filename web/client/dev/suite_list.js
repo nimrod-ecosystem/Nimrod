@@ -22,6 +22,7 @@ export const SUITES = [
   // 2026-12-24: thirteen suites that were on disk and never added here, found by suite_list_test.
   'ccda', 'data_dashboard', 'device_targets', 'fullscreen', 'lesson_tutor', 'push_notices', 'routine', 'scene_behind', 'shader',
   'status_light', 'todo', 'todo_md', 'unit_host',
+  'verse_more',   // row 2.714: more about the verse of the day
   'score_pass',   // row 2.727: game scores passed between two connected people
   'release',   // row 2.154 (2026-10-31): one version name, said the same everywhere
   'adulting', 'aim', 'cursor_drive', 'algebra', 'calc', 'calculator', 'calculator_link', 'link_runner', 'ports', 'bank', 'board', 'board_editor', 'camera', 'clock', 'clock_hud_contrast', 'comet', 'layers', 'packs', 'pack_reviews', 'review_points', 'ask_more', 'book_club', 'word_finder', 'whats_left', 'composer', 'connections', 'controls_view', 'demo_strip',
@@ -238,6 +239,7 @@ export const SUITES = [
   'game_jam',
   // row 2.772 (2026-12-24): How big is it?, a ladder of sizes.
   'how_big',
+  'history',      // row 2.714: the panels that follow one choice
   // 2026-10-06: Quiz mix - every kind of question round by round, each player at their own level, on the shared draw.
   'quiz_mix',
   // 2026-10-06: Quiz mix played together - with another screen or on a call (game_room.js; game_rooms.py on the server).

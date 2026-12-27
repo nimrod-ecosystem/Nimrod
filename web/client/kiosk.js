@@ -377,6 +377,7 @@ import './modules/brickdrop.js';       // registers 'brickdrop' (brick games, ro
 import './modules/party_board.js';     // registers 'party_board' (row 2.774: the party board game)
 import './modules/relay_run.js';       // registers 'relay_run' (row 2.754: Relay Run)
 import './modules/good_jar.js';   // row 2.771: Good things jar
+import './modules/history.js';      // registers 'history', 'history_map', and 'history_notes' (row 2.714)
 import './modules/how_big.js';      // registers 'how_big' (row 2.772: How big is it?)
 import './modules/lighthouse.js';      // registers 'lighthouse' (row 2.304, game jam: Little Lighthouse)
 import './modules/beanstalk.js';       // registers 'beanstalk' (game jam (2026-12-25): Beanstalk)

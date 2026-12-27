@@ -27,6 +27,7 @@ import { watchPersonStart } from '../person_start.js';
 import { creditWords } from '../definition_credit.js';
 import { spellAloud } from '../spell_aloud.js';
 import { askButton, listenForAsk, factsFromAsked, ASK_FIELD, ASKED_PACK_PREFIX } from '../ask_more.js';   // "Ask for more" (row 2.710)
+import { linksOpenHere } from '../page_links.js';
 import { createFactPoints, FACT_POINTS_FIELD } from '../fact_points.js';   // a point for one opened by a press
 export { loadResearch, forgetResearchForTest };
 
@@ -121,9 +122,9 @@ export function dykQuery(cfg, seed, { wordsAllowed } = {}) {
 
 /** Which day it is where the screen is, as a count of days. From the calendar date, so it turns over at local midnight. PURE. */
 export const dayNumber = (d) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
-/** Today's one verse from the checked ones, or []. In the packs' own order, so every screen agrees; round again after the last. PURE. */
+/** Today's one Bible verse from the checked ones, or []. Lines from other traditions are the history panels' (row 2.714). In the packs' own order, so every screen agrees; round again after the last. PURE. */
 export function verseOfDay(index, cfg, now) {
-  const all = find(index, { ...dykQuery(cfg), seed: undefined }).filter((v) => cfg.bible === 'any' || v.translation === cfg.bible);
+  const all = find(index, { ...dykQuery(cfg), seed: undefined }).filter((v) => !v.tradition && (cfg.bible === 'any' || v.translation === cfg.bible));
   return all.length ? [all[dayNumber(now) % all.length]] : [];
 }
 
@@ -154,7 +155,7 @@ export function cardHtml(item, { showSource = true } = {}) {
     body = `<blockquote class="dyk-text">“${esc(item.text)}”</blockquote>`
       + `<p class="dyk-who">${esc(item.speaker)}${item.work ? `, <i>${esc(item.work)}</i>` : ''}${item.year ? ` (${esc(item.year)})` : ''}</p>`;
   } else if (item.kind === 'verse') {
-    body = `<blockquote class="dyk-text">${esc(item.text)}</blockquote><p class="dyk-who" data-dyk-ref>${esc(item.reference)} (${esc(item.translation)})</p>`;
+    body = `<blockquote class="dyk-text">${esc(item.text)}</blockquote><p class="dyk-who" data-dyk-ref>${esc(item.reference)} (${esc(item.translation)})</p>${item.note ? `<p class="dyk-when" data-dyk-note>${esc(item.note)}</p>` : ''}`;
   } else if (item.kind === 'word') {
     body = `<p class="dyk-word">${esc(item.word)}</p>`
       + (item.formOf ? `<p class="dyk-pos">a form of “${esc(item.formOf)}”</p>` : '')
@@ -175,7 +176,7 @@ export function cardHtml(item, { showSource = true } = {}) {
   const where = item.place ? `<p class="dyk-when" data-dyk-where>Where: ${esc(placeWords(item.place))}</p>` : '';
   const credit = showSource ? creditWords(item) : '';
   const src = credit ? `<p class="dyk-source" data-dyk-source>${esc(credit)}</p>` : '';
-  return `<p class="dyk-head">${KIND_HEAD[item.kind] || ''}</p>${body}${when}${where}${src}`;
+  return `<p class="dyk-head">${esc(item.kind === 'verse' && item.tradition ? item.tradition : KIND_HEAD[item.kind] || '')}</p>${body}${when}${where}${src}`;
 }
 
 // *** THE CREDIT (note FV, 2026-11-08). *** A word's meaning is REWORDED from its source, so it says "based on ... reworded" with
@@ -215,7 +216,7 @@ export function cardWords(item) {
  * `state` is `{ get, set }` (the panel's own row: its settings and where it was).
  */
 export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instanceId = DYK_TYPE, rand = Math.random,
-  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, linksOpen = () => false, openMore = null, now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let index = null;
   let base = null;       // the site's packs
   let extra = [];        // the facts from what this login asked for (row 2.710), once a person has passed them
@@ -223,6 +224,29 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   let list = [];
   let timer = null;
   let torn = false;
+  // MORE ABOUT THE VERSE (row 2.714; verse_more.js): in the card's place until Back, for a verse that has more. Loaded at the press.
+  let more = null;       // { id, view }
+  const canMore = (it) => cfg().show === 'verse' && it?.more === true;
+  function closeMore({ focus = false } = {}) {
+    if (!more) return;
+    const was = more; more = null;
+    was.view?.destroy();
+    render();
+    if (focus) mount.querySelector?.('[data-dyk-act="more"]')?.focus?.();
+  }
+  async function showMore() {
+    const it = current();
+    if (torn || more || !canMore(it)) return;
+    facts?.opened(it);
+    const mine = more = { id: it.id, view: null };
+    try {
+      const mountVerseMore = openMore || (await import('../verse_more.js')).mountVerseMore;
+      if (torn || more !== mine) return;
+      mine.view = mountVerseMore(mount, { item: it, onlyChecked: cfg().onlyChecked, linksOpen, say, onClose: () => closeMore({ focus: true }) });
+      mount.querySelector?.('[data-vm-back]')?.focus?.();
+      await mine.view.ready;
+    } catch (err) { console.error('didyouknow: more', err); if (more === mine) closeMore(); }
+  }
   const cfg = () => dykConfig(state?.get?.() || {});
   const pos = () => { const p = Number(state?.get?.()?.pos); return Number.isInteger(p) && p >= 0 ? p : 0; };
   // THE ORDER (2026-11-22, row 2.282). Shuffled: a random seed kept on the panel's own row, so it carries on where it was
@@ -270,6 +294,8 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     if (torn || !mount) return;
     const it = current();
     const c = cfg();
+    // The same verse is still up (a setting changed, the day did not): what is open stays open.
+    if (more) { if (canMore(it) && it.id === more.id) return; const old = more; more = null; old.view?.destroy(); }
     const empty = !index ? 'Finding facts…'
       : c.show === 'verse' ? noVerseWords(index, c)
       : `No ${c.show === 'all' ? 'facts, quotes or words' : { fact: 'facts', quote: 'quotes', word: 'words' }[c.show]} to show here yet${c.onlyChecked && c.show !== 'word' ? ': only checked ones are shown, and none has been checked yet' : ''}.`;
@@ -278,6 +304,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
       <div class="dyk-bar">
         ${c.show === 'verse' ? '' : `<button type="button" data-dyk-act="prev"${list.length > 1 ? '' : ' disabled'}>Previous</button>`}
         <button type="button" data-dyk-act="say"${it ? '' : ' disabled'}>Read it</button>
+        ${canMore(it) ? '<button type="button" data-dyk-act="more">More about this verse</button>' : ''}
         ${c.show === 'verse' ? '' : `<button type="button" data-dyk-act="next"${list.length > 1 ? '' : ' disabled'}>Next</button>`}
         ${askHtml(c)}
       </div></div>`;
@@ -311,20 +338,24 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     const b = e.target?.closest?.('[data-dyk-act]');
     if (!b || b.disabled) return;
     const act = b.getAttribute('data-dyk-act');
-    if (act === 'next') move(1); else if (act === 'prev') move(-1); else if (act === 'say') sayPressed();
+    if (act === 'next') move(1); else if (act === 'prev') move(-1); else if (act === 'say') sayPressed(); else if (act === 'more') showMore();
   };
   mount?.addEventListener?.('click', onClick);
   render();
   const ready = Promise.resolve().then(() => getIndex()).then((ix) => { if (torn) return; base = ix; index = joined(); recompute(); render(); arm(); },
     () => { if (torn) return; base = { items: [] }; index = joined(); recompute(); render(); });
   return {
-    next: () => move(1), prev: () => move(-1), say: sayPressed,
+    // A switch's Next opens a verse's "more" and goes through its parts, then back to the verse: there is no next verse until tomorrow.
+    next: () => (more ? more.view?.next() : canMore(current()) ? showMore() : move(1)),
+    prev: () => (more ? more.view?.prev() : move(-1)),
+    say: () => (more ? more.view?.say() : sayPressed()),
+    more: showMore, moreView: () => more?.view || null,
     /** The settings changed: the list and the timer follow, and the card shown stays when it still may be. */
     refresh() { recompute(); render(); arm(); },
     /** The facts from what was asked for (a new list replaces the last). */
     setExtra(items) { extra = Array.isArray(items) ? items : []; if (!base || torn) return; index = joined(); recompute(); render(); arm(); },
     current, size: () => list.length, ready, extra: () => extra,
-    destroy() { torn = true; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('click', onClick); },
+    destroy() { torn = true; more?.view?.destroy(); more = null; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('click', onClick); },
   };
 }
 
@@ -400,6 +431,7 @@ registerModule(
         panel = mountDidYouKnow(mount, { facts, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
           wordsAllowed: () => words.get(), start: () => theirs?.word() || null,
           askHtml: (c) => askButton(ctx, c),
+          linksOpen: () => linksOpenHere({ isScreen: ctx.isScreen === true }),
           rand: typeof ctx.rand === 'function' ? ctx.rand : Math.random,
           say: (text) => { if (ctx.output?.say) ctx.output.say(text, { source: DYK_TYPE }); } });
         theirs = watchPersonStart(ctx, { onChange: () => panel?.refresh() });

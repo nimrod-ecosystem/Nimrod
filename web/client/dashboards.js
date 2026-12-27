@@ -269,6 +269,23 @@ export const PREBUILT_DASHBOARDS = Object.freeze({
     layout: { preset: 'quad', slots: ['charts', 'manager', 'timeline', 'info'] },
     settings: { theme: DEVICE_THEME, panelSurface: 'clear' },   // the default look (see `people` above)
   }),
+  // *** THROUGH HISTORY (Mike, 2026-12-26; row 2.714). *** "Where one's a timeline, one module is a timeline, another module is a map. The
+  // other module is whatever the verse is ... And then, the next module next to it could have any information or other notes about it."
+  // They follow the first one's choice (history_hub.js). It starts on religion and philosophy: "this could be a sort of an instance of
+  // that being the prefab, one that's kind of dialed in more towards the verses". Choose opens it to science, art, and the rest.
+  history: Object.freeze({
+    key: 'history', label: 'Through history', name: 'Through history', kind: 'static', title: 'Through history',
+    blurb: 'A verse or a saying, where it comes from on a map, when on a timeline, and what else was happening in the world then. '
+      + 'Choose science, art, or everything instead.',
+    modules: [
+      { ref: 'history', type: 'history', state: { area: 'sayings' } },
+      { ref: 'map', type: 'history_map' },
+      { ref: 'timeline', type: 'timeline', state: { source: 'history' } },
+      { ref: 'notes', type: 'history_notes' },
+    ],
+    layout: { preset: 'quad', slots: ['history', 'map', 'timeline', 'notes'] },
+    settings: { theme: DEVICE_THEME, panelSurface: 'clear' },   // the default look (see `people` above)
+  }),
   // *** WORD QUESTS (Mike, 2026-12-24). *** The Quests panel and the games it counts, on ONE dashboard, because points are kept with a
   // dashboard: a game on another one would not move these quests. Clockwise from the top left: quests, Word Hands, Trivia, Did you
   // know. Word Hands and not Word Forge in the second place because it is the one he asked for; the others are a Switch module away.
@@ -446,7 +463,8 @@ export const PREBUILT_ORDER = Object.freeze(['basic', 'classic', 'room', 'tutori
 // small clock overlay"). Not in PREBUILT_ORDER: the bar's tray stays three stops plus the tutorial (see above).
 // 2026-12-15: Your data (the four data panels) joins the Still group, after Photos with a clock.
 // 2026-12-24: Word quests joins the Still group, after Your data.
-export const EXAMPLE_ORDER = Object.freeze(['start', 'basic', 'photoclock', 'data', 'quests', 'classic', 'room', 'study', 'fireside', 'room3d']);
+// 2026-12-26: Through history joins it too, after Word quests.
+export const EXAMPLE_ORDER = Object.freeze(['start', 'basic', 'photoclock', 'data', 'quests', 'history', 'classic', 'room', 'study', 'fireside', 'room3d']);
 
 /** Home's cards: one per starting point, in EXAMPLE_ORDER, in words (`kindLabel`). */
 export function exampleCards(order = EXAMPLE_ORDER) {
