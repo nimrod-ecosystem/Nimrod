@@ -196,6 +196,12 @@ try {
     check('turned on its side, all of it fits again', scene.scale === 1 && !pan.hasAttribute('data-wide') && pan.scrollLeft === 0);
     host.style.width = '360px'; host.style.height = '240px'; scene.fit(); check('a small wide panel shows all of it, as before', Math.abs(scene.scale - 0.375) < 0.001);
     scene.destroy();
+    // The concert stage's middle is left empty, so it says where to start: with players in view (2026-12-27).
+    const front = box('phone'); const sc = mountRoomScene(front, presetRecipe('concertPlace'), { bus: createBus(), reducedMotion: true });
+    await until(() => front.querySelector('.cs-player')); sc.fit();
+    const seen = [...front.querySelectorAll('.cs-player')].filter((el) => { const p = el.getBoundingClientRect(), f = front.getBoundingClientRect(), m = p.left + p.width / 2; return m > f.left && m < f.right; }).map((el) => el.dataset.player);
+    check('*** upright, the concert stage starts with players in view, not on its empty middle ***', J(seen) === J(['guitar', 'drums']), J(seen));
+    sc.destroy();
     // The first light of a page is lit before the page has its size (seen on a phone: the door was lit, and off the screen).
     const early = box('phone'); early.style.display = 'none';
     const s2 = mountRoomScene(early, presetRecipe('livingPlace'), { bus: createBus(), reducedMotion: true });
