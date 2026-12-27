@@ -771,6 +771,19 @@ const host = document.getElementById('host');
         check('*** pressed: it is in the other one\'s mailbox, from them ***', got.length === 1 && got[0].kind === 'come-here' && got[0].data.fromName === 'TEST-asker'
           && got[0].data.from === asker.id, JSON.stringify([got, said()]));
         t.destroy();
+        // Notifications, only tried, as the one who was just asked: the same cause, and what is waiting for them.
+        const n = await mountEmbeddedKiosk({ stage: st, type: 'notifications', person: { personId: other.id, user: USER } });
+        const list = () => st.querySelector('.nf-root [data-nf-list]')?.textContent || '';
+        await settled(() => /TEST-asker: come here/.test(list()), 8000);
+        check('*** Notifications, only tried: what is waiting for whoever is signed in, not "not set to a person" ***',
+          /TEST-asker: come here when you have a minute/.test(list()) && !st.querySelector('[data-nf-why]'), st.querySelector('.nf-root')?.textContent);
+        st.querySelector('.nf-root [data-notify-answer="On my way"]')?.click();
+        const back = async () => (await (await fetch(profiles.personEventsURL(asker.id, 'notify'), { headers: authHeaders(USER) })).json()).events || [];
+        for (let i = 0; i < 60 && !(await back()).length; i += 1) await sleep(100);
+        const ans = await back();
+        check('...and an answer goes back, signed with their name', ans.length === 1 && ans[0].kind === 'reply' && ans[0].data.answer === 'On my way'
+          && ans[0].data.fromName === 'TEST-other', JSON.stringify(ans));
+        n.destroy();
         const out = await mountEmbeddedKiosk({ stage: st, type: 'come_here' });
         await settled(() => st.querySelector('[data-ch-why="no-account"]'), 8000);
         check('*** nobody signed in: it says so, with a link to sign in, and offers no names ***', !!st.querySelector('[data-ch-why="no-account"] a[href^="/auth/login"]')

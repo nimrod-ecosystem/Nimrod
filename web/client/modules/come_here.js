@@ -20,10 +20,10 @@
 // person yet sends as "Somebody" rather than refusing: the message still gets the person where they are needed.
 // SIGNED IN, ON A PAGE THAT ONLY TRIES IT (2026-12-26). Mike, signed in, opened this on the Modules page and read "This
 // screen is not signed in to an account". A module that is not on your screen is tried there in a sandbox with no account
-// (module_try.js), and the sandbox was what answered. The page does say who is looking (kiosk.js `personHost`, as Game jam
-// reads it), so with no mailbox of the screen's own, that person's account is used: their people, their groups, and a press
-// that really asks. ARGUED: a try that sends nothing would be safer from a stray press, but it would say "Sent" and lie, or
-// say it cannot, which is what he met; a press on somebody's name is on purpose, and the panel says it is real.
+// (module_try.js), and the sandbox was what answered. The account of whoever is looking is used there (panel_account.js):
+// their people, their groups, and a press that really asks. ARGUED: a try that sends nothing would be safer from a stray
+// press, but it would say "Sent" and lie, or say it cannot, which is what he met; a press on somebody's name is on purpose,
+// and the panel says it is real.
 // WHAT NEEDS SETTING UP is one sentence and where to do it. A link only on a page (`links`): on a real screen it would open
 // over the screen, with no way back for somebody who cannot reach a keyboard, so there it is words.
 // WALKED like every panel: a turn lights each button in turn, a press presses it (control_walk.js).
@@ -43,9 +43,7 @@
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
 import { NOTIFY_STREAM, NOTIFY_KINDS, notifyLetter, kindOf, reachable, groupsOf, EMERGENCY_BOUNDARY } from '../notify.js';
-import { createProfilesClient } from '../profile.js';
-import { createEvents } from '../events.js';
-import { createState } from '../state.js';
+import { panelAccount, signInHref } from '../panel_account.js';
 import { SPEECH_ASK_TARGET_TOPIC, SPEECH_ASK_TOPIC, askName, normalize } from '../input_speech.js';
 
 export const COME_HERE_TYPE = 'come_here';
@@ -195,9 +193,7 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
     try { ok = canSend() !== false; } catch { ok = true; }
     if (!ok) {
       drawLead(false);
-      const loc = doc.defaultView?.location;
-      const back = loc ? `?next=${encodeURIComponent(loc.pathname + loc.search)}` : '';
-      list.innerHTML = `<p data-ch-why="no-account">This asks the people on your account to come to you. Nobody is signed in here yet. ${link(`/auth/login${back}`, 'Sign in')}, and a button for each of them shows here.</p>`;
+      list.innerHTML = `<p data-ch-why="no-account">This asks the people on your account to come to you. Nobody is signed in here yet. ${link(signInHref(doc), 'Sign in')}, and a button for each of them shows here.</p>`;
       glist.innerHTML = '';
       others = []; sets = [];
       tellNames();
@@ -314,45 +310,26 @@ registerModule(
     };
     return {
       async init() {
-        const personName = () => { try { return ctx.noteContext?.()?.person || ''; } catch { return ''; } };
-        const screenPerson = () => { try { return ctx.personId || ''; } catch { return ''; } };
-        // A mailbox of the screen's own at all (its maker gives none signed out or on a page that only tries this).
-        const ownBox = () => {
-          if (typeof ctx.makePersonEvents !== 'function') return false;
-          try { const b = ctx.makePersonEvents(screenPerson() || 'probe', NOTIFY_STREAM); if (!b) return false; b.destroy?.(); return true; } catch { return false; }
-        };
-        // The header, "SIGNED IN, ON A PAGE THAT ONLY TRIES IT": whoever the page says is looking, and their account.
-        const page = !ownBox() && ctx.personHost?.personId ? ctx.personHost : null;
-        const user = page ? page.user ?? page.history?.user ?? null : null;
-        const push = page?.history?.push;
-        const site = page ? createProfilesClient({ user }) : ctx.profiles;
-        const makeBox = page ? (pid, stream) => createEvents({ url: site.personEventsURL(pid, stream), user, ...(push ? { push } : {}) }) : ctx.makePersonEvents;
-        const personId = () => (page ? page.personId : screenPerson());
-        let cardName = '';   // the person's name as their card has it, for a page or a screen whose bar has not said it
-        try {
-          groupsRow = page ? createState({ url: site.notifyGroupsURL(), user, cacheKey: `account:${user}:notify-groups`, ...(push ? { push } : {}) })
-            : typeof ctx.makeNotifyGroups === 'function' ? ctx.makeNotifyGroups() : null;
-        } catch { groupsRow = null; }
+        const account = panelAccount(ctx);   // the screen's, or the person looking on a page that only tries this
+        const { personId, personName } = account;
+        try { groupsRow = account.makeNotifyGroups?.() || null; } catch { groupsRow = null; }
         panel = mountComeHere(mount, {
           people: async () => {
             try { await ctx.personKnown?.whenSettled?.(); } catch { /* drawn without */ }
             try { await groupsRow?.load?.(); } catch { /* drawn without groups; they come with the next push */ }
-            if (typeof site?.people !== 'function') return [];
-            const rows = ((await site.people(personId() || undefined)) || []).map((p) => ({ id: p.id, name: p.name, home: p.home }));
-            cardName = rows.find((p) => p.id === personId())?.name || '';
-            return rows;
+            return ((await account.people()) || []).map((p) => ({ id: p.id, name: p.name, home: p.home }));
           },
-          self: () => ({ id: personId(), name: personName() || cardName }),
-          trying: () => !!page,
+          self: () => ({ id: personId(), name: personName() }),
+          trying: () => account.trying,
           links: ctx.isScreen === false,
           kind: () => (state?.get?.() || {}).kind,
           everybody: () => (state?.get?.() || {}).everybody,
           groups: () => groupsRow?.get?.() || null,
-          canSend: () => !!page || ownBox(),
+          canSend: () => account.signedIn,
           // How many screens each person has: a message shows only on a screen set to its person.
           screens: async () => {
-            if (typeof site?.list !== 'function') return null;
-            const rows = await site.list();
+            if (typeof account.profiles?.list !== 'function') return null;
+            const rows = await account.profiles.list();
             // None at all is not an answer: a page showing this module hands it an empty list on purpose (module_try.js),
             // and reading that as "nobody has a screen" said so about everybody.
             if (!Array.isArray(rows) || !rows.length) return null;
@@ -361,7 +338,7 @@ registerModule(
             return m;
           },
           send: async (toId, letter) => {
-            const box = typeof makeBox === 'function' ? makeBox(toId, NOTIFY_STREAM) : null;
+            const box = account.makePersonEvents?.(toId, NOTIFY_STREAM) || null;
             if (!box) throw new Error('come here: this screen has no mailbox to send through');
             try { await box.append(letter.kind, letter.data); } finally { try { box.destroy?.(); } catch { /* gone */ } }
           },

@@ -401,6 +401,10 @@ function fakeState() {
       const N1 = mountNotifications(pane, { personId: 'b' });
       check('no account to read through: it says so', !!pane.querySelector('[data-nf-why="no-account"]'));
       N1.destroy();
+      const N2 = mountNotifications(pane, { personId: '', signedIn: false, links: true });
+      check('*** nobody signed in: that is what it says, with a link, not that the screen is set to nobody ***',
+        !!pane.querySelector('[data-nf-why="no-account"] a[href^="/auth/login"]') && !pane.querySelector('[data-nf-why="nobody"]'));
+      N2.destroy();
     }
 
     // A screen with no person shows nothing and asks for nothing.
