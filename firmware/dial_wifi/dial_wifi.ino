@@ -18,7 +18,7 @@
 //      brain (web/client/dial_host.js) does the rest: Scenes, the module rings, Back and Home. The round screen says
 //      what was sent and whether a screen heard it.
 //   Hold the knob in for FORGET_MS: it forgets the key and whose screens (pairs again). Hold it in while it starts up:
-//   it forgets the Wi-Fi too. Hold it SIGN_HOLD_MS and let go: the sign's settings (below).
+//   it forgets the Wi-Fi too. Hold it SIGN_HOLD_MS and let go: the Dial's settings, the sign's and the joystick's (below).
 //
 //   5. THE MULTI-CONTROLLER (2026-12-21; Mike: "the dial can keep it's original functions and act as a multicontroller.
 //      Switch whatever it's connected to in Nimrod and you have a keyboard, joystick, and byte button." and "I'd prefer the
@@ -36,6 +36,11 @@
 //   6. THE SIGN (2026-12-26; Mike: "I'd like the sign, you know, the puzzle pieces to work as a scrolling sign"). A row
 //      of four Puzzle units on Port B scrolls a message and shows the time, while everything above goes on: sign_view.h,
 //      drawn with firmware/nimrod_sign (the Puzzle board's own sign, moved there so the two cannot drift apart).
+//
+//   7. THE JOYSTICK AS A USB MOUSE (2026-12-27, usb_mouse.h). In the settings, Joystick: Screen's cursor (the default, 5
+//      above) or USB mouse, a real mouse on the computer the Dial is plugged into, which goes on working with no Wi-Fi.
+//      Never both. As a USB mouse the Dial has no serial port, so to install or use the "Add a device" page, set it back
+//      first, or hold the knob in while it starts. Built exactly as before: nothing changes for a Dial that never picks it.
 //
 // NOT YET: the site's own faces on this screen (dial_screens.js draws them; sending them here is the next step); the
 // a call and an emergency on the sign (the site keeps them on the screen; Do not disturb is there since 2026-12-27);
@@ -62,6 +67,7 @@
 #include <NimrodUnits.h>
 #include "sign_view.h"   // the Puzzle sign on Port B (firmware/nimrod_sign)
 #include "sender.h"      // the words, sent from a task of their own (2026-12-27: the stick lagged)
+#include "usb_mouse.h"   // the stick as a USB mouse, when somebody picks it (2026-12-27)
 
 const uint32_t HOLD_MS = 600;
 const uint32_t FORGET_MS = 8000;
@@ -96,10 +102,14 @@ const int JOY_LEVELS = 4;
 bool unitsHere = false;
 bool lastJoy = false, lastKb = false, lastBb = false;   // what the face last said was plugged in
 
+// The stick is the loop's (units::now) or, as a USB mouse, the mouse task's.
+bool stickNow() { return units::now.joy || usbmouse::here; }
+
 String pluggedIn() {
   String s;
   if (units::now.kb) s += "keys ";
   if (units::now.joy) s += "stick ";
+  else if (usbmouse::here) s += "mouse ";
   if (units::now.bb) s += "buttons";
   s.trim();
   return s.length() ? s : String("");
@@ -107,8 +117,8 @@ String pluggedIn() {
 
 void ready() {
   nimrod::face(nimrod::personName().length() ? nimrod::personName() : String("Ready"), "Turn or press", pluggedIn(),
-               "Hold 3 s: the sign. 8 s: pair");
-  lastJoy = units::now.joy; lastKb = units::now.kb; lastBb = units::now.bb;
+               "Hold 3 s: settings. 8 s: pair");
+  lastJoy = stickNow(); lastKb = units::now.kb; lastBb = units::now.bb;
 }
 
 // The knob's own words: what the site answered is always said on the face.
@@ -177,17 +187,28 @@ void setup() {
   M5Dial.begin(cfg, true, false);
   WiFi.setSleep(WIFI_SLEEP);   // kept by the board package and applied each time the radio starts
   M5Dial.update();
+  const bool heldAtStart = M5Dial.BtnA.isPressed();
+  // (2026-12-27) The USB mouse's way out, read before anything is started: held in at start while it is a USB mouse, the
+  // stick goes back to this screen's cursor (usb_mouse.h), and the hold goes on into the usual countdown below.
+  const bool backToCursor = usbmouse::wayOut(heldAtStart);
   signview::begin();   // first, so the sign is lit through the Wi-Fi and pairing steps too
-  nimrod::Config dev{ "Nimrod Dial", "Nimrod Dial setup", "https://nimrodecosystem.com", M5Dial.BtnA.isPressed() };
+  if (backToCursor) {
+    nimrod::face("Joystick", "Screen's cursor again", "Let go: carry on", "Keep holding: forget Wi-Fi");
+    delay(1500);
+  }
+  nimrod::Config dev{ "Nimrod Dial", "Nimrod Dial setup", "https://nimrodecosystem.com", heldAtStart };
   dev.stillHeld = []() { M5Dial.update(); return M5Dial.BtnA.isPressed(); };   // the start-up hold counts down first
-  nimrod::begin(dev);
+  nimrod::begin(dev);   // its Serial.begin() comes before the USB mouse's USB.begin() (usb_mouse.h, ORDER AT START)
+  // Port A (M5Unified's "external" I2C). Left alone if this board has none. (2026-12-27: before the Wi-Fi now, so the
+  // USB mouse works while the Dial joins, and with no Wi-Fi at all.)
+  const int sda = M5.getPin(m5::pin_name_t::ex_i2c_sda), scl = M5.getPin(m5::pin_name_t::ex_i2c_scl);
+  unitsHere = sda >= 0 && scl >= 0 && M5.Ex_I2C.begin();
+  units::stickElsewhere(usbmouse::chosen);   // a USB mouse: only its task reads the stick
+  units::begin(unitsHere);
+  usbmouse::begin();   // nothing unless it is set to USB mouse
   nimrod::ensureReady(chooseByKnob);
   signview::startClock();
   sender::begin();
-  // Port A (M5Unified's "external" I2C). Left alone if this board has none.
-  const int sda = M5.getPin(m5::pin_name_t::ex_i2c_sda), scl = M5.getPin(m5::pin_name_t::ex_i2c_scl);
-  unitsHere = sda >= 0 && scl >= 0 && M5.Ex_I2C.begin();
-  units::begin(unitsHere);
   lastCount = M5Dial.Encoder.read();
   ready();
 }
@@ -200,9 +221,9 @@ void loop() {
   if (nimrod::serveUsb(chooseByKnob, nullptr)) { ready(); return; }
   if (!nimrod::online()) { nimrod::rejoin(); ready(); }
   units::poll();
-  if (units::now.joy != lastJoy || units::now.kb != lastKb || units::now.bb != lastBb) ready();   // plugged in or out
+  if (stickNow() != lastJoy || units::now.kb != lastKb || units::now.bb != lastBb) ready();   // plugged in or out
   keyboard();
-  joystick();
+  if (!usbmouse::chosen) joystick();   // one place at a time: a USB mouse never sends the site a move or a click
   byteButton();
   int32_t clicks = (M5Dial.Encoder.read() - lastCount) / STEPS_PER_CLICK;
   if (clicks != 0) {
@@ -216,7 +237,7 @@ void loop() {
     if (d >= FORGET_MS) { held = true; nimrod::forgetPairing(); }
     else if (d >= signview::SIGN_HOLD_MS && !signHint) {
       signHint = true;
-      nimrod::face("Let go now", "for the sign's settings", "", "Keep holding: pair again");
+      nimrod::face("Let go now", "for the settings", "", "Keep holding: pair again");
     }
   }
   if (M5Dial.BtnA.wasReleased() && !held) {

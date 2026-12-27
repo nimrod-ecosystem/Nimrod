@@ -49,6 +49,16 @@ void begin(bool allowed);   // after M5.Ex_I2C.begin(); allowed = false leaves t
 void poll();                // read everything; call once a frame
 void look();                // look for the units not found yet (poll does this every LOOK_MS)
 
+// (2026-12-27) THE STICK READ BY ANOTHER TASK: the Dial's USB mouse (firmware/dial_wifi/usb_mouse.h) reads the joystick
+// itself, every 10 ms, so it goes on moving while the sketch's loop waits on the Wi-Fi. stickElsewhere(true), before
+// begin(), makes poll() and look() leave the joystick alone (now.joy stays false), so only one task ever reads it and
+// a click cannot also be sent the other way. That task calls stick(), which finds it (at most every LOOK_MS) and reads it.
+// Every read, write and scan takes one lock (a recursive mutex made in begin()), so the two tasks never share the bus
+// mid-transfer; look() holds it for its whole scan, the Byte Button's setup included.
+struct Stick { bool here = false; float jx = 0, jy = 0; bool down = false; };
+void stickElsewhere(bool on);
+Stick stick();
+
 inline bool joyPressed() { return now.joyDown && !before.joyDown; }
 inline bool joyReleased() { return !now.joyDown && before.joyDown; }
 inline bool bbPressed(int i) { return (now.bbDown & (1 << i)) && !(before.bbDown & (1 << i)); }

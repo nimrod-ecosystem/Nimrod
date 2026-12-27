@@ -48,6 +48,8 @@
 //   Message      typed on the keyboard (the CardKB2 on Port A) while this item is open: Enter keeps it, Esc leaves it.
 //                Only here: anywhere else the keys go to the screen.
 //   LED wire     Port B's yellow (G2) or white (G1) wire; it restarts the Dial.
+//   Joystick     (2026-12-27) Screen's cursor (the default) or USB mouse: where the stick on Port A goes (usb_mouse.h).
+//                It restarts the Dial. The menu's title is "Settings" from then on: it is the Dial's only menu.
 //
 // THE NUMBERS (Rule 1, argued):
 //   SIGN_HOLD_MS 3000   between Back (HOLD_MS, 0.6 s) and pairing again (FORGET_MS, 8 s), far enough from both that
@@ -71,6 +73,7 @@
 #include <NimrodSign.h>
 #include <Preferences.h>
 #include <time.h>
+#include "usb_mouse.h"   // the Joystick item (2026-12-27)
 
 namespace signview {
 
@@ -249,9 +252,12 @@ void begin() {
 }
 
 // ---- the settings, on the Dial's own screen (core 1, the sketch's loop waits here) ----
-enum Item { I_ON, I_NOTICES, I_CABLE, I_TURN, I_ORDER, I_ZIGZAG, I_BRIGHT, I_CLOCK, I_ZONE, I_MESSAGE, I_WIRE, I_DONE, ITEM_COUNT };
+enum Item { I_ON, I_NOTICES, I_CABLE, I_TURN, I_ORDER, I_ZIGZAG, I_BRIGHT, I_CLOCK, I_ZONE, I_MESSAGE, I_WIRE, I_JOY, I_DONE, ITEM_COUNT };
 const char *const ITEM_NAMES[] = {"Sign", "Site status", "Cable side", "Turn", "Order", "Zigzag", "Brightness", "Clock", "Time zone", "Message",
-                                  "LED wire", "Done"};
+                                  "LED wire", "Joystick", "Done"};
+// (2026-12-27) Not the sign's, but this is the Dial's one settings menu, so its title is "Settings" now. Joystick: this
+// screen's cursor or a USB mouse (usb_mouse.h); a change is kept and restarts the Dial, as LED wire does.
+bool joyPick = false;
 
 String valueOf(int it, uint8_t wirePick) {
   switch (it) {
@@ -266,6 +272,7 @@ String valueOf(int it, uint8_t wirePick) {
     case I_ZONE: return TIME_ZONES[zoneIdx % ZONE_COUNT].name;
     case I_MESSAGE: return message.length() > 14 ? message.substring(0, 14) + "..." : message;
     case I_WIRE: return nsign::LED_PIN_NAMES[wirePick];
+    case I_JOY: return joyPick ? "USB mouse" : "Screen's cursor";
     default: return "";
   }
 }
@@ -283,6 +290,7 @@ void change(int it, int d, uint8_t &wirePick) {
     case I_CLOCK: clockStyle = step(clockStyle, 3); break;
     case I_ZONE: zoneIdx = step(zoneIdx, ZONE_COUNT); break;
     case I_WIRE: wirePick = step(wirePick, nsign::WIRE_COUNT); break;
+    case I_JOY: joyPick = !joyPick; break;
   }
 }
 
@@ -326,6 +334,7 @@ void settings(int32_t &knobAt, int32_t stepsPerClick) {
   int item = 0;
   bool inItem = false;
   uint8_t wirePick = wireSet;
+  joyPick = usbmouse::chosen;
   uint32_t touched = millis();
   int32_t start = M5Dial.Encoder.read();
   String last = "\x01";
@@ -353,6 +362,11 @@ void settings(int32_t &knobAt, int32_t stepsPerClick) {
           delay(800);
           ESP.restart();
         }
+        if (item == I_JOY && joyPick != usbmouse::chosen) {
+          nimrod::face("Joystick", joyPick ? "USB mouse" : "Screen's cursor", "Restarting...",
+                       joyPick ? "Hold the knob as it starts: undo" : "");
+          usbmouse::choose(joyPick);   // kept, the button let go, and a restart
+        }
         if (item == I_CLOCK || item == I_ZONE) { timeStarted = false; startClock(); }
         saveAll();
       }
@@ -361,7 +375,7 @@ void settings(int32_t &knobAt, int32_t stepsPerClick) {
     String said = String(item) + (inItem ? "+" : "-") + valueOf(item, wirePick);
     if (said != last) {
       last = said;
-      if (!inItem) nimrod::face("Sign settings", String("> ") + ITEM_NAMES[item], valueOf(item, wirePick), "Turn: next. Press: choose");
+      if (!inItem) nimrod::face("Settings", String("> ") + ITEM_NAMES[item], valueOf(item, wirePick), "Turn: next. Press: choose");
       else if (test) nimrod::face(ITEM_NAMES[item], valueOf(item, wirePick), "Sign: 1 2 3 4, standing up", "Turn: change. Press: keep");
       else nimrod::face(ITEM_NAMES[item], valueOf(item, wirePick), "Turn: change", "Press: keep");
     }

@@ -14,8 +14,19 @@ static bool allowedHere = false;
 static int restX = 128, restY = 128;
 static uint8_t bbUp = 0;
 static uint32_t lookedAt = 0;
+static bool stickOther = false;              // (2026-12-27) the joystick is another task's (stick())
+static bool stickFound = false;              // ...and whether that task has found it
+static uint32_t stickLookedAt = 0;
+static SemaphoreHandle_t bus = nullptr;      // one transfer at a time on the port (made in begin())
+
+// Held for as long as it lives; recursive, so look() can hold it around reads that take it too.
+struct Hold {
+  Hold() { if (bus) xSemaphoreTakeRecursive(bus, portMAX_DELAY); }
+  ~Hold() { if (bus) xSemaphoreGiveRecursive(bus); }
+};
 
 bool read(uint8_t addr, uint8_t reg, uint8_t *out, size_t n) {
+  Hold h;
   auto &b = M5.Ex_I2C;
   if (b.start(addr, false, HZ) && b.write(reg) && b.stop()) {
     delayMicroseconds(200);
@@ -25,9 +36,10 @@ bool read(uint8_t addr, uint8_t reg, uint8_t *out, size_t n) {
   return b.readRegister(addr, reg, out, n, HZ);
 }
 
-bool write(uint8_t addr, uint8_t reg, const uint8_t *d, size_t n) { return M5.Ex_I2C.writeRegister(addr, reg, d, n, HZ); }
+bool write(uint8_t addr, uint8_t reg, const uint8_t *d, size_t n) { Hold h; return M5.Ex_I2C.writeRegister(addr, reg, d, n, HZ); }
 
 bool raw(uint8_t addr, uint8_t *out) {
+  Hold h;
   auto &b = M5.Ex_I2C;
   bool ok = b.start(addr, true, HZ) && b.read(out, 1, true);
   b.stop();
@@ -42,13 +54,52 @@ static void bbSetup() {
   bbSetups++;
 }
 
+// Found, with where it rests taken as the middle.
+static bool findStick() {
+  Hold h;
+  if (!M5.Ex_I2C.scanID(JOY, HZ)) return false;
+  uint8_t x = 128, y = 128;
+  if (!(read(JOY, 0x10, &x, 1) && read(JOY, 0x11, &y, 1))) return false;
+  restX = x; restY = y;
+  return true;
+}
+
+static float norm(int d);
+
+// One reading, after `turn`; false when it did not answer (unplugged).
+static bool readStick(float &jx, float &jy, bool &down) {
+  Hold h;
+  uint8_t x, y, btn;
+  if (!(read(JOY, 0x10, &x, 1) && read(JOY, 0x11, &y, 1) && read(JOY, 0x20, &btn, 1))) return false;
+  int dx = (int)x - restX, dy = (int)y - restY;
+  for (int k = 0; k < (turn & 3); k++) { int t = dx; dx = -dy; dy = t; }
+  jx = norm(dx);
+  jy = norm(dy);
+  down = btn == 0;
+  return true;
+}
+
+void stickElsewhere(bool on) { stickOther = on; }
+
+Stick stick() {
+  Stick s;
+  if (!allowedHere || !stickOther) return s;
+  if (!stickFound) {
+    if (stickLookedAt && millis() - stickLookedAt < LOOK_MS) return s;
+    stickLookedAt = millis();
+    if (!findStick()) return s;
+    stickFound = true;
+  }
+  if (readStick(s.jx, s.jy, s.down)) s.here = true;
+  else { stickFound = false; stickLookedAt = millis(); s = Stick(); }
+  return s;
+}
+
 void look() {
   if (!allowedHere) return;
+  Hold h;   // the whole scan, the Byte Button's setup included (2026-12-27)
   lookedAt = millis();
-  if (!now.joy && M5.Ex_I2C.scanID(JOY, HZ)) {
-    uint8_t x = 128, y = 128;
-    if (read(JOY, 0x10, &x, 1) && read(JOY, 0x11, &y, 1)) { now.joy = true; restX = x; restY = y; }
-  }
+  if (!stickOther && !now.joy && findStick()) now.joy = true;
   if (!now.kb && M5.Ex_I2C.scanID(KB, HZ)) {
     now.kb = true;
     uint8_t c;
@@ -58,6 +109,7 @@ void look() {
 }
 
 void begin(bool allowed) {
+  if (!bus) bus = xSemaphoreCreateRecursiveMutex();
   allowedHere = allowed;
   now = State();
   before = State();
@@ -75,15 +127,8 @@ void poll() {
   before = now;
   now.key = 0;
   if (!allowedHere) return;
-  if (now.joy) {
-    uint8_t x, y, btn;
-    if (read(JOY, 0x10, &x, 1) && read(JOY, 0x11, &y, 1) && read(JOY, 0x20, &btn, 1)) {
-      int dx = (int)x - restX, dy = (int)y - restY;
-      for (int k = 0; k < (turn & 3); k++) { int t = dx; dx = -dy; dy = t; }
-      now.jx = norm(dx);
-      now.jy = norm(dy);
-      now.joyDown = btn == 0;
-    } else { now.joy = false; now.jx = now.jy = 0; now.joyDown = false; }
+  if (now.joy && !stickOther) {
+    if (!readStick(now.jx, now.jy, now.joyDown)) { now.joy = false; now.jx = now.jy = 0; now.joyDown = false; }
   }
   if (now.kb) {
     uint8_t c = 0;
@@ -96,7 +141,7 @@ void poll() {
     uint8_t v;
     if (read(BB, 0x00, &v, 1)) now.bbDown = v ^ bbUp; else { now.bb = false; now.bbDown = 0; }
   }
-  if (millis() - lookedAt > LOOK_MS && !(now.joy && now.kb && now.bb)) look();
+  if (millis() - lookedAt > LOOK_MS && !((now.joy || stickOther) && now.kb && now.bb)) look();
 }
 
 bool bbColour(int i, uint8_t r, uint8_t g, uint8_t b) {
