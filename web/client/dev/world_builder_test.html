@@ -339,10 +339,10 @@ try {
     check('*** a wall dragged goes with the finger, and is kept ***', saved() && J([sizeOf(saved(), 'a')[0], sizeOf(saved(), 'b')[0]]) === '[6,3]', saved()?.map);
     drag('wall:east', cell * 2, 0, 'pointercancel'); check('... broken off, it stays', sizeOf(saved(), 'a')[0] === 6 && sizeOf(p().place, 'a')[0] === 6);
     press('undo'); check('... and it was one step to undo', sizeOf(saved(), 'a')[0] === 5);
-    press('wall:north'); press('shift:1'); check('a press moves it one step', sizeOf(saved(), 'a')[2] === 4.5 && p().mark.wall === 'north');
+    press('wall:north'); check('the wall that is chosen looks different from the other three', getComputedStyle(spot('wall:north')).borderTopStyle === 'solid' && getComputedStyle(spot('wall:east')).borderTopStyle === 'dashed'); press('shift:1'); check('a press moves it one step', sizeOf(saved(), 'a')[2] === 4.5 && p().mark.wall === 'north');
     for (let i = 0; i < 12; i++) press('shift:-1'); check('it stops, and says so', sizeOf(saved(), 'a')[2] === 2 && /cannot go in any farther/.test(q('.wb-bar').textContent), sizeOf(saved(), 'a'));
     press('newroom'); const id = p().mark.room; check('*** a room added is chosen, and has a door ***', id === 'c' && doorsOf(saved(), 'c').some((d) => d.to === 'a') && /Kitchen/.test(q('.wb-bar').textContent), J(p().mark));
-    press('panel:names'); press('named:Library'); check('it can be called something else', saved().rooms.c.name === 'Library' && spot('room:c').textContent === 'Library');
+    press('panel:names'); check('the name it has is marked', has('named:Kitchen').textContent === 'Kitchen ✓' && !/✓/.test(has('named:Library').textContent)); press('named:Library'); check('it can be called something else', saved().rooms.c.name === 'Library' && spot('room:c').textContent === 'Library');
     press('wall:north'); press('newdoor'); const door = p().mark.door; check('a door put in is chosen', !!door && planOf(saved()).doors.some((d) => doorKey(d) === door) && /outside from: Library/.test(q('.wb-bar').textContent), J(p().mark));
     const z = planOf(saved()).doors.find((d) => doorKey(d) === door); press('slide:1');
     check('... and slides', p().mark.door === `${z.x + 1}_${z.z}`, J([p().mark, z]));

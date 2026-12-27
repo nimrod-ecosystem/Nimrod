@@ -79,6 +79,7 @@ const CSS = `
 .wb-plan .wb-spot{translate:-50% -50%}
 .wb-spot[data-room]{touch-action:manipulation}.wb-spot[data-room] > span{opacity:.95}.wb-spot[data-room][aria-pressed="true"] > span{opacity:.95}
 .wb-spot[data-wall]{border:2px dashed var(--accent);background:color-mix(in srgb,var(--accent) 22%,transparent);cursor:grab}
+.wb-plan .wb-spot:is([data-wall],[data-door])[aria-pressed="true"]{border:4px solid var(--accent);background:color-mix(in srgb,var(--accent) 70%,var(--surface))}
 .wb-plan .wb-spot[data-door] > span{opacity:0}.wb-plan .wb-spot[data-door]:is(:hover,:focus-visible,.is-scan) > span{opacity:1}
 .wb-plan .wb-spot[data-door]{border-color:var(--accent);background:color-mix(in srgb,var(--surface) 55%,transparent)}
 .wb-bar{max-height:46cqh;overflow:auto;padding:8px 10px 10px;border-top:1px solid var(--border)}
@@ -201,7 +202,7 @@ registerModule(
     const row = (...b) => `<div class="wb-row">${b.join('')}</div>`;
     function planBar() {
       const say = (w = '') => `<p role="status">${esc([w, note].filter(Boolean).join(' '))}</p>`, plan = planOf(place), back = btn('undo', 'Undo', gone0());
-      if (panel === 'names' && mark?.room) return say(`What is this room?`) + row(btn('close', '◀ Back', ' is-go'), ...ROOM_NAMES.map((n) => btn(`named:${n}`, n, ` aria-pressed="${n === nameOf(mark.room)}"`)));
+      if (panel === 'names' && mark?.room) return say(`What is this room?`) + row(btn('close', '◀ Back', ' is-go'), ...ROOM_NAMES.map((n) => btn(`named:${n}`, n === nameOf(mark.room) ? `${n} ✓` : n, ` aria-pressed="${n === nameOf(mark.room)}"`)));
       const door = mark?.door && plan.doors.find((d) => doorKey(d) === mark.door);
       if (door) return say(`${gateWord(plan, door)}.`) + row(btn('unmark', 'Done', ' is-go'), ...(door.along === 'x' ? [btn('slide:-1', '← Left'), btn('slide:1', 'Right →')] : [btn('slide:-1', '↑ Up'), btn('slide:1', '↓ Down')]), btn('nodoor', 'Take the door away'), back);
       if (mark?.wall) return say(`${nameOf(mark.room)}: ${SIDE[mark.wall].toLowerCase()}.`) + row(btn(`room:${mark.room}`, '◀ Back', ' is-go'), btn('shift:1', 'Move it out'), btn('shift:-1', 'Move it in'), btn('newdoor', 'Put a door here'), btn('newroom', 'Add a room here'), back);
