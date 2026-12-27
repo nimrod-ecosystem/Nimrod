@@ -225,11 +225,16 @@ export function cleanPlace(v) {
   return { name, lat: v.lat, lon: v.lon, ...(note ? { note } : {}), ...cleanKnown(v) };
 }
 const inBrackets = (x) => { const s = [x.note, KNOWN_BY[x.known]].filter(Boolean).join('; '); return s ? ` (${s})` : ''; };
-// "75 to 100" reads as two amounts, so a year this early says AD, as these dates' other half says BC.
+// "75 to 100" reads as two amounts, so a year this early says AD, as these dates' other half says BC. So does an early
+// decade or century: "the 1st to 2nd century AD". Two centuries share the word (2026-12-27).
 const AD_BELOW = 1000;
-const withEra = (c) => { const a = yearOf(c.from), b = yearOf(c.to), said = whenWords(c);
-  if (c.precision !== 'year' || b < 1 || b >= AD_BELOW) return said;
-  return a > 0 ? said.replace(/^(about )?/, '$1AD ') : said.replace(/ to (\d+)$/, ' to AD $1'); };
+const withEra = (c) => {
+  const a = yearOf(c.from), b = yearOf(c.to);
+  const said = whenWords(c).replace(/ (century|millennium) to the (?=\S+ \1)/, ' to ');
+  if (b < 1 || b > AD_BELOW) return said;
+  if (c.precision === 'year' && b < AD_BELOW) return a > 0 ? said.replace(/^(about )?/, '$1AD ') : said.replace(/ to (\d+)$/, ' to AD $1');
+  return ['decade', 'century', 'millennium'].includes(c.precision) ? `${said} AD` : said;
+};
 /** "about 6 BC to 4 BC (scholars’ best estimate)", "about AD 75 to 100", or ''. PURE. */
 export const whenKnownWords = (w) => { const c = cleanWhen(w); return c ? withEra(c) + inBrackets(c) : ''; };
 /** "Bethlehem (named in the text itself)", or ''. PURE. */

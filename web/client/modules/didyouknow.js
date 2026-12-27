@@ -20,7 +20,7 @@
 
 import { isoWords, datesInText } from '../date_words.js';
 import { registerModule } from '../module.js';
-import { find, itemLine, RESEARCH_KINDS, whenWords, whenKnownWords, placeWords } from '../research_index.js';
+import { find, itemLine, RESEARCH_KINDS, whenKnownWords, placeWords } from '../research_index.js';
 // (2026-11-23) The loader moved to research_load.js, shared with the word games; re-exported for the suites.
 import { loadResearch, sharedResearch, forgetResearchForTest } from '../research_load.js';
 import { createWordLevel } from '../word_filter.js';
@@ -172,7 +172,7 @@ export function cardHtml(item, { showSource = true } = {}) {
   }
   // (notes GZ, HC 2, 2026-11-28) When it happened, in words at its own precision ("1896", "about 1500", "the 16th century"). A
   // quote that already shows its year shows no second date; a word's date is when it was first recorded.
-  const ww = item.when && !(item.kind === 'quote' && item.year) ? (item.when.known ? whenKnownWords : whenWords)(item.when) : '';
+  const ww = item.when && !(item.kind === 'quote' && item.year) ? whenKnownWords(item.when) : '';
   const when = ww ? `<p class="dyk-when" data-dyk-when>${item.kind === 'word' ? 'First recorded' : 'When'}: ${esc(ww)}</p>` : '';
   const where = item.place ? `<p class="dyk-when" data-dyk-where>Where: ${esc(placeWords(item.place))}</p>` : '';
   const credit = showSource ? creditWords(item) : '';

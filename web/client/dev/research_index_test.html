@@ -139,6 +139,11 @@ try {
     && whenKnownWords({ from: '-0006', to: '-0004', about: true, known: 'estimate' }) === 'about 6 BC to 4 BC (scholars’ best estimate)');
   check('a year before 1000 says AD, since "75 to 100" reads as two amounts', whenKnownWords({ from: '0075', to: '0100', about: true }) === 'about AD 75 to 100'
     && whenKnownWords({ from: '-0050', to: '0010' }) === '50 BC to AD 10' && whenKnownWords({ from: '1611' }) === '1611');
+  check('*** an early century or decade says AD too, and two centuries share the word ***', [
+    [{ from: '0001', to: '0200', precision: 'century', about: true }, 'about the 1st to 2nd century AD'], [{ from: '0130', precision: 'decade' }, 'the 130s AD'],
+    [{ from: '1701', to: '1900', precision: 'century' }, 'the 18th to 19th century'], [{ from: '-0500', precision: 'century' }, 'the 5th century BC'],
+    [{ from: '-0100', to: '0100', precision: 'century' }, 'the 1st century BC to the 1st century AD'], [{ from: '1501', precision: 'century' }, 'the 16th century'],
+  ].every(([w, s]) => whenKnownWords(w) === s));
   check('when: a span, turned round if backwards; BC with a minus; junk dropped',
     J(col({ when: { from: '1550', to: '1543', precision: 'year' } }).when) === J({ from: '1543', to: '1550', precision: 'year', about: false })
     && col({ when: { from: '-0753' } }).when.from === '-0753' && !('when' in col({ when: { from: 'long ago' } }))

@@ -40,7 +40,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1096",
+    "to": "1325",
+    "precision": "year",
+    "source": "https://www.smithsonianmag.com/smart-news/university-oxford-older-than-aztec-empire-other-facts-will-change-your-perspective-history-1529607/"
+   }
   },
   {
    "kind": "fact",
@@ -77,7 +82,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1428",
+    "to": "1521",
+    "precision": "year",
+    "source": "https://www.smithsonianmag.com/smart-news/university-oxford-older-than-aztec-empire-other-facts-will-change-your-perspective-history-1529607/"
+   }
   },
   {
    "kind": "fact",
@@ -115,7 +125,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1167",
+    "precision": "year",
+    "source": "https://www.smithsonianmag.com/smart-news/university-oxford-older-than-aztec-empire-other-facts-will-change-your-perspective-history-1529607/"
+   }
   },
   {
    "kind": "fact",
@@ -158,7 +172,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1896-08-27",
+    "precision": "day",
+    "source": "https://www.guinnessworldrecords.com/world-records/65353-shortest-war"
+   }
   },
   {
    "kind": "fact",
@@ -244,7 +262,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1932",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Emu_War"
+   }
   },
   {
    "kind": "fact",
@@ -292,7 +314,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1021",
+    "precision": "year",
+    "source": "https://theweek.com/health-and-science/1006268/archaeologists-used-tree-rings-and-astrophysics-to-prove-vikings-were-in"
+   }
   },
   {
    "kind": "fact",
@@ -335,7 +361,13 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "-2575",
+    "to": "-2467",
+    "precision": "year",
+    "about": true,
+    "source": "https://www.nbcnews.com/id/wbna34794254"
+   }
   },
   {
    "kind": "fact",
@@ -347,6 +379,11 @@
      "url": "https://www.cbc.ca/technology/story/2010/01/11/tech-egypt-pyramid.html",
      "title": "Egypt displays tombs of pyramid builders",
      "publisher": "CBC News"
+    },
+    {
+     "url": "https://www.nbcnews.com/id/wbna34794254",
+     "title": "Egypt discovers workers' tombs near pyramids",
+     "publisher": "NBC News"
     }
    ],
    "status": "verified",
@@ -373,7 +410,13 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "-2575",
+    "to": "-2467",
+    "precision": "year",
+    "about": true,
+    "source": "https://www.nbcnews.com/id/wbna34794254"
+   }
   },
   {
    "kind": "fact",
@@ -1534,7 +1577,13 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "0140",
+    "to": "0250",
+    "precision": "year",
+    "about": true,
+    "source": "https://en.wikipedia.org/wiki/Monte_Testaccio"
+   }
   },
   {
    "kind": "fact",
