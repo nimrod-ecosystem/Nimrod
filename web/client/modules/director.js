@@ -266,7 +266,9 @@ registerModule(
         if (lib !== lineupLib || torn) return;
         knownLineups = lib.listPresets(LINEUP_TYPE);
         // A Lineup chosen before its presets had loaded: its first turn now, rather than after the current one ends.
-        if (lastEntry == null && lineupActive()) lineupNext();
+        // Not before the parts are loaded (`machine` is the last of them): `init` draws the first turn then. Drawn here as well, the
+        // first turn went to parts that were not there yet, and a second replaced it (2026-12-27).
+        if (machine && lastEntry == null && lineupActive()) lineupNext();
       };
       lib.load().then(refresh).catch((err) => console.error('director: lineups load', err));
       lib.subscribe(refresh);
@@ -881,7 +883,7 @@ registerModule(
         });
         offFollow = followPerson(ctx, (pid) => useLineups(pid));
         // A Lineup chosen in the menu: its first turn now.
-        try { state.subscribe?.(() => { if (lineupActive() && lastEntry == null) lineupNext(); if (!lineupActive()) lastEntry = null; }); }
+        try { state.subscribe?.(() => { if (machine && lineupActive() && lastEntry == null) lineupNext(); if (!lineupActive()) lastEntry = null; }); }
         catch { /* a host without subscribe: the next turn picks it up */ }
 
         const cfg = saved.config || DIRECTOR_CONFIG;

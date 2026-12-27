@@ -22,12 +22,13 @@ import re
 
 LEFT_OUT = frozenset({
     "brief", "datainfo", "data_info", "datamanager", "data_manager", "charts", "timeline", "progress", "page_records",      # health and records
+    "history", "history_map", "history_notes",            # whose sayings somebody chose says what they believe
     "good_jar", "personal", "presslog", "archive", "voice_model", "voice_review", "camera", "home_controls",            # a person's own, the home
 })
 CARRIES = frozenset({
     "adventure", "algebra", "ask_ball", "bank", "beanstalk", "board", "brain_games", "brick_adventure", "brickbreaker", "brickbuilder", "brickdrop", "brickmosaic",
     "bricks", "calculator", "card_box", "card_sort", "clock", "comet", "comet_ambient", "crossword", "didyouknow", "dressup", "electronics",
-    "escape_maker", "escape_room", "fill_plate", "game_jam", "hello_window", "how_big", "indoor_weather", "karaoke", "kitchen_measures", "lamplighter", "lighthouse",
+    "escape_maker", "escape_room", "fill_plate", "game_jam", "game_maker", "hello_window", "how_big", "indoor_weather", "karaoke", "kitchen_measures", "lamplighter", "lighthouse",
     "livecams", "music", "music_box", "name_that", "night_sky", "overlays", "paint_pots", "party_board", "photos", "play_objects", "pond", "postcard_train",
     "pressgame", "quests", "quick_change", "quilt", "quiz_mix", "recipe_book", "relay_run", "rhythm", "room", "scene", "scoreboard", "shader", "solitaire",
     "songofday", "sortbricks", "spelling", "sprint", "stackline", "switchboard", "think_games", "town", "trivia", "video_quiz", "village",

@@ -11,8 +11,8 @@
 // size of a small printer; with its dowels it is one object; and no pair of touching pieces is left without a dowel.
 // NOT CLAIMED: how much a set holds. Nobody has printed one, so `about` says what it is for and that it is not tried yet.
 
-import { GRID, newId, normalizeBuild, footprint, worldSockets, specOf, buildSvg, viewFrom } from './brick_builder.js';
-import { dowelPlan, printId } from './brick_joints.js';
+import { GRID, newId, normalizeBuild, footprint, worldSockets, buildSvg, viewFrom } from './brick_builder.js';
+import { dowelPlan, printPieces } from './brick_joints.js';
 
 const cell = (n) => n * GRID;
 /** A part in cells across and back, its height and how far up in mm. */
@@ -87,15 +87,16 @@ const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 export function buildSteps(build, plan = dowelPlan(build)) {
   const parts = build?.parts || [];
   // A piece lying down is the same print: call it what the print list calls it (brick_joints.js: its first one's title).
-  const called = new Map();
-  for (const p of parts) if (!called.has(printId(p))) called.set(printId(p), specOf(p).title);
-  const heights = [...new Set(parts.map((p) => p.y))].sort((a, b) => a - b);
-  const stepOf = new Map(parts.map((p) => [p.id, heights.indexOf(p.y)]));
+  // A merged one goes on whole, where its lowest part does.
+  const called = new Map(); const all = printPieces(build).map((q) => ({ ...q, y: Math.min(...q.parts.map((p) => p.y)) }));
+  for (const q of all) if (!called.has(q.id)) called.set(q.id, q.title);
+  const heights = [...new Set(all.map((q) => q.y))].sort((a, b) => a - b);
+  const stepOf = new Map(all.flatMap((q) => q.parts.map((p) => [p.id, heights.indexOf(q.y)])));
   const inUse = plan.joints.filter((j) => plan.on.has(j.key));
   return heights.map((y, k) => {
-    const mine = parts.filter((p) => p.y === y);
+    const mine = parts.filter((p) => stepOf.get(p.id) === k);
     const count = new Map();
-    for (const p of mine) { const t = called.get(printId(p)); count.set(t, (count.get(t) || 0) + 1); }
+    for (const q of all.filter((o) => o.y === y)) { const t = called.get(q.id); count.set(t, (count.get(t) || 0) + 1); }
     const pieces = [...count].map(([title, n]) => ({ title, count: n }));
     const now = inUse.filter((j) => Math.max(stepOf.get(j.a), stepOf.get(j.b)) === k);
     const holes = now.filter((j) => stepOf.get(j.a) !== stepOf.get(j.b)).map((j) => (stepOf.get(j.a) < k ? { key: j.key, pid: j.a, i: j.ai } : { key: j.key, pid: j.b, i: j.bi }));

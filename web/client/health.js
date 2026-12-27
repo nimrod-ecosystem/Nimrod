@@ -104,6 +104,7 @@ export const HEALTH_EXPECT = {
   rhythm:      { idle: true },
   // brick games (2026-10-09): Brick Drop comes to rest when nobody presses, like brick breaker. A still wall is not a stall.
   brickdrop:   { idle: true },
+  history:     { idle: true }, history_map: { idle: true }, history_notes: { idle: true },   // row 2.714: they move only when pressed
   how_big:     { idle: true },   // row 2.772: a picture that waits for its next one
   lighthouse:  { idle: true },   // row 2.304: with nobody pressing it comes to rest
   beanstalk:   { idle: true },   // game jam (2026-12-25): Beanstalk: with nobody pressing, it rests
@@ -114,6 +115,7 @@ export const HEALTH_EXPECT = {
   escape_room: { idle: true },   // row 2.786: a puzzle waits for as long as it takes
   brick_adventure: { idle: true },   // row 2.803: an adventure waits for as long as it takes
   escape_maker: { idle: true },  // row 2.786: a room nobody is building is a room, not a stall
+  game_maker: { idle: true },    // row 2.825: a list of games waits for as long as it takes, and a game nobody plays rests
   postcard_train: { idle: true },   // row 2.767: the train waits for as long as it takes
   sleeps: { idle: true },   // jam round two (2026-12-25): How Many Sleeps? rests on the nearest day and waits on nobody
   quick_change: { idle: true },   // game jam (2026-12-24): Quick change waits for an answer; its light rests

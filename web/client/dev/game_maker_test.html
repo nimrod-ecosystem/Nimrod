@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>game_maker — a game as a file, the checker, running one, and the module — test</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../buttons.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .host{position:relative;width:900px;height:620px;margin-top:12px;border:1px solid #e4e0c2}
+</style>
+</head>
+<body>
+<h1>game_maker — small games out of pieces and rules</h1>
+<div id="summary">running…</div>
+<div id="show" class="host"></div>
+<div id="results"></div>
+
+<script type="module">
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { PICTURE_NAMES, SOUND_NAMES, pictureSvg, createTimer, createCounter, clockWords } from '../game_pieces.js';
+import { WHENS, IFS, DOS, PICK, MAX, KINDS, readLine, writeLine, checkGame, readGame, tryOut, sentence, sayRule, withValue, instructions } from '../game_file.js';
+import { createRun, buttonsOf, CHAIN_MAX } from '../game_run.js';
+import { EXAMPLES, CATCH_THE_STAR, THREE_DOORS } from '../game_examples.js';
+import { TYPE, GAME_PREFIX, DELETE_MS, END_HOLD_MS } from '../modules/game_maker.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  out.append(Object.assign(document.createElement('div'), { className: ok ? 'pass' : 'fail', textContent: `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}` }));
+}
+const section = (t) => out.append(Object.assign(document.createElement('h2'), { textContent: t }));
+window.addEventListener('error', (e) => check('nothing uncaught', false, e.error?.stack || e.message));
+const J = JSON.stringify, copy = (o) => structuredClone(o);
+const seeded = (s) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+/** The smallest game there is, and a changed copy of it. */
+const TINY = { format: 'nimrod.game.v1', name: 'Tiny', start: 'a',
+  pieces: { ok: { kind: 'button', words: 'OK' }, bye: { kind: 'words', words: 'Bye' }, n: { kind: 'counter' }, t: { kind: 'timer', seconds: 5 } },
+  scenes: { a: { show: ['ok'], rules: [{ when: 'ok pressed', do: ['go to b'] }] }, b: { show: ['bye'], ending: true } } };
+const but = (fn) => { const g = copy(TINY); fn(g); return g; };
+const why = (g) => checkGame(g).problems;
+
+try {
+  section('the pieces, each on its own');
+  {
+    const t = createTimer(1000);
+    check('a timer waits to be started, ends once, and starts again from its full time', !t.tick(5000) && t.left() === 1000 && (t.start(), !t.tick(400)) && t.left() === 600 && t.tick(600) && !t.tick(600) && (t.start(), t.left() === 1000));
+    const c = createCounter(0, [3, 5]);
+    check('a counter says when it comes to a number, or goes past it, up or down', J([c.add(2), c.add(1), c.add(3), c.add(-1), c.add(-4)]) === '[[],[3],[5],[5],[3]]', c.value());
+    check('every picture is a picture, and each of its names is one word', PICTURE_NAMES.every((n) => /^<svg/.test(pictureSvg(n)) && /^[A-Za-z_]+$/.test(n)) && pictureSvg('constructor') === '' && pictureSvg('nope') === '');
+    check('a clock reads as one, and says 0 only at the end', J([clockWords(65000), clockWords(7001), clockWords(1), clockWords(0)]) === '["1:05","8","1","0"]');
+  }
+
+  section('the lines a rule is made of');
+  {
+    const fill = { BUTTON: 'b', TIMER: 't', COUNTER: 'c', WORDS: 'w', PIECE: 'p', SCENE: 's', SOUND: 'pop', NUMBER: 7, TEXT: 'Say to me, is 4 to 5' };
+    const bad = [];
+    for (const table of [WHENS, IFS, DOS]) for (const row of table) {
+      const line = row.parts.map((w) => fill[w] ?? w).join(' '), r = readLine(table, line);
+      if (r?.op !== row.op || writeLine(r) !== line) bad.push(row.form);
+    }
+    check('*** every line in the lists is read as itself, and written back the same ***', !bad.length, bad.join(', '));
+    check('and nothing else is', [null, 5, '', 'launch missiles', 'go to', 'add x to c', 'add 1.5 to c', 'add 12345 to c', 'play pop now', 'Star Pressed!'].every((x) => !readLine(DOS, x) && !readLine(WHENS, x)));
+  }
+
+  section('the games that come with it');
+  for (const { id, game } of EXAMPLES) {
+    const r = checkGame(game), t = tryOut(game);
+    check(`*** ${id}: nothing wrong, nothing odd, and all ${t.games} games pressed at random come to an ending ***`, r.game && !r.advice.length && t.ended === t.games, J([r.problems, r.advice, t]));
+    check('... and a checked game checks the same again', J(checkGame(r.game).game) === J(r.game));
+    const said = Object.entries(r.game?.scenes || {}).flatMap(([s, x]) => x.rules.map((_, i) => sentence(r.game, s, i)));
+    check('... and every rule reads as a sentence', said.length && said.every((s) => /^When .+: .+\.$/.test(s) && !/undefined|\[object|%/.test(s)), said.find((s) => !/^When .+: .+\.$/.test(s)));
+  }
+  {
+    const run = createRun(checkGame(CATCH_THE_STAR).game, { rand: seeded(5) }); run.start();
+    let one = true, moved = true;
+    for (let i = 0; i < 25; i++) { const can = run.pressable(); one &&= can.length === 1; run.press(can[0]); moved &&= run.pressable()[0] !== can[0]; }
+    check('*** Catch the star: always one star, and it is somewhere else after each press ***', one && moved && run.view().counts.score === 25, J(run.view()));
+    run.tick(29999); check('the clock is not up yet', !run.view().ended && run.running());
+    run.tick(1); const v = run.view();
+    check('... and now it is, with the better words for twenty or more', v.ended && v.words.done === 'That is a whole sky of stars!' && !run.press('left') && !run.running(), J(v));
+    const d = createRun(checkGame(THREE_DOORS).game); d.start();
+    d.press('small'); const locked = d.view(); d.press('bread'); d.press('take'); const took = d.view(); d.press('back'); d.press('bread'); const again = d.view(); d.press('back'); d.press('small');
+    check('*** Three doors: the small door is locked until the key is found, and the key is not there twice ***', locked.scene === 'garden' && /locked/.test(locked.words.wall) && took.counts.key === 1 && !took.shown.includes('take') && !again.shown.includes('take') && d.view().scene === 'stars_end' && d.view().ended, J(d.view()));
+  }
+
+  section('how a game runs');
+  {
+    const heard = [];
+    const g = but((x) => { x.pieces.w = { kind: 'words', words: 'one' }; x.scenes.a.show = ['ok']; x.scenes.a.rules = [
+      { when: 'scene starts', do: ['start t'] },
+      { when: 'ok pressed', do: ['go to b', 'add 2 to n'] }, { when: 'ok pressed', do: ['go to c', 'change w to two', 'play pop'] }, { when: 'ok pressed', if: ['n is 0', 'n is less than 0'], do: ['play low'] },
+      { when: 'n reaches 1', do: ['play chime'] }, { when: 't ends', do: ['show w', 'start t'] }];
+      x.scenes.c = { show: [], ending: true }; });
+    const run = createRun(checkGame(g).game, { sound: (s) => heard.push(s) }); run.start();
+    run.tick(12000);
+    check('a timer can start itself again, and a long wait is as many times round as it was', run.view().shown.includes('w') && run.view().clocks.t.left === 3000, J(run.view()));
+    check('a press on something that is not there does nothing', !run.press('bye') && !run.press('nope') && !run.press('n'));
+    run.press('ok'); const v = run.view();
+    check('*** every rule that fits runs before the scene changes, and the first "go to" wins ***', v.scene === 'b' && v.counts.n === 2 && v.words.w === 'two' && heard.join() === 'pop', `${J(v)} ${heard}`);
+    check('buttons a rule can show have a place from the start', buttonsOf(checkGame(CATCH_THE_STAR).game, 'play').join() === 'left,middle,right');
+  }
+
+  section('files that cannot be played, and why');
+  {
+    const first = (g) => g.scenes.a.rules[0].do;
+    const button = { kind: 'button', words: 'x' };
+    const cases = [
+      ['nothing at all', null, /not a game file/],
+      ['a list', [], /not a game file/],
+      ['another format', but((g) => { g.format = 'x'; }), /"format" has to be/],
+      ['no name', but((g) => { delete g.name; }), /"name" needs some words/],
+      ['something extra', but((g) => { g.script = 'alert(1)'; }), /has "script"/],
+      ['something extra in a piece', but((g) => { g.pieces.ok.onclick = 'x'; }), /"ok" has "onclick"/],
+      ['something extra in a rule', but((g) => { g.scenes.a.rules[0].publish = 'call'; }), /rule 1 has "publish"/],
+      ['a kind there is not', but((g) => { g.pieces.ok.kind = 'iframe'; }), /The kinds are: button/],
+      ['a kind every object has', but((g) => { g.pieces.ok.kind = 'constructor'; }), /The kinds are/],
+      ['a picture there is not', but((g) => { g.pieces.ok.picture = 'dragon'; }), /no picture called that/],
+      ['a sound there is not', but((g) => { first(g).push('play siren'); }), /The sounds are/],
+      ['a name with a capital', but((g) => { g.pieces.Star = { kind: 'counter' }; }), /"Star" cannot be a name/],
+      ['too long a time', but((g) => { g.pieces.t.seconds = 1e9; }), /whole number from 1 to 600/],
+      ['half a second', but((g) => { g.pieces.t.seconds = 0.5; }), /whole number/],
+      ['a web address', but((g) => { g.pieces.ok.words = 'see https://example.com'; }), /web address/],
+      ['a web address in new words', but((g) => { first(g).unshift('change bye to www.example.com'); }), /web address/],
+      ['a message to the screen', but((g) => { first(g).unshift('publish call/start'); }), /It can be: show PIECE/],
+      ['a "when" there is not', but((g) => { g.scenes.a.rules[0].when = 'midnight'; }), /as "when"/],
+      ['a very long "when"', but((g) => { g.scenes.a.rules[0].when = 'a '.repeat(9000); }), /as "when"/],
+      ['a piece that is not there', but((g) => { first(g).unshift('hide ghost'); }), /no piece called that/],
+      ['a scene that is not there', but((g) => { g.scenes.a.rules[0].do = ['go to nowhere']; }), /no scene called that/],
+      ['a scene by a name every object has', but((g) => { g.scenes.a.rules[0].do = ['go to constructor']; }), /no scene called that/],
+      ['the wrong kind of piece', but((g) => { first(g).unshift('start ok'); }), /kind "timer", and "ok" is a "button"/],
+      ['adding less than nothing', but((g) => { first(g).unshift('add -1 to n'); }), /use "take"/],
+      ['one thing to pick from', but((g) => { first(g).push({ [PICK]: ['play pop'] }); }), /2 to 12/],
+      ['no start', but((g) => { g.start = 'z'; }), /"start" has to be/],
+      ['no ending', but((g) => { delete g.scenes.b.ending; }), /No scene is an ending/],
+      ['starting at the end', but((g) => { g.start = 'b'; }), /which is an ending/],
+      ['an ending that goes on', but((g) => { g.scenes.b.rules = [{ when: 'scene starts', do: ['go to a'] }]; }), /is an ending, so the game is over/],
+      ['a scene with no way out', but((g) => { g.scenes.a.rules.push({ when: 'ok pressed', do: ['go to pit'] }); g.scenes.pit = { show: ['ok'], rules: [] }; }), /Nothing leads from the scene "pit"/],
+      ['nothing to press', but((g) => { g.scenes.a.show = []; }), /get stuck in the scene "a"/],
+      ['a button that hides itself', but((g) => { g.pieces.two = button; g.scenes.a.show = ['ok', 'two']; g.scenes.a.rules.push({ when: 'two pressed', do: ['hide ok', 'hide two'] }); }), /get stuck/],
+      ['rules that set each other off', but((g) => { g.scenes.a.rules[0].do = ['go to c']; g.scenes.c = { show: ['ok'], rules: [{ when: 'scene starts', do: ['go to d'] }, { when: 'ok pressed', do: ['go to b'] }] }; g.scenes.d = { show: [], rules: [{ when: 'scene starts', do: ['go to c'] }] }; }), /never stop/],
+      ['nine buttons at once', but((g) => { for (let i = 0; i < 9; i++) { g.pieces[`b${i}`] = button; g.scenes.a.show.push(`b${i}`); } }), /more than 8 buttons/],
+      ['nine buttons, the last shown by a rule', but((g) => { for (let i = 0; i < 8; i++) { g.pieces[`b${i}`] = button; if (i < 7) g.scenes.a.show.push(`b${i}`); } g.scenes.a.rules.push({ when: 'scene starts', do: ['show b7'] }); }), /more than 8 buttons/],
+      ['too many pieces', but((g) => { for (let i = 0; i < 50; i++) g.pieces[`x${i}`] = { kind: 'counter' }; }), /The most is 40/],
+      ['rules that are not a list', but((g) => { g.scenes.a.rules = 'x'; }), /"rules" has to be a list/],
+    ];
+    for (const [name, g, want] of cases) {
+      let r = { problems: [] };
+      try { r = checkGame(g); } catch (e) { r = { problems: [`threw: ${e.message}`] }; }
+      check(name, !r.game && r.problems.some((x) => want.test(x)), J(r.problems));
+    }
+    check('*** and the game they were all made from is fine ***', !why(TINY).length, J(why(TINY)));
+    const proto = readGame('{"format":"nimrod.game.v1","name":"x","start":"a","pieces":{"__proto__":{"kind":"button","words":"x"},"ok":{"kind":"button","words":"x"}},"scenes":{"a":{"show":["ok"],"ending":true}}}');
+    check('a name that would change every object is refused, and changes nothing', !proto.game && /__proto__/.test(proto.problems[0]) && ({}).kind === undefined, J(proto.problems));
+    const once = why(but((g) => { g.pieces.ok.kind = 'buton'; }));
+    check('one mistake is said once, not again for everything that uses it', once.length === 1 && /kind "buton"/.test(once[0]), J(once));
+    const all = why(but((g) => { g.pieces.ok.kind = 'x'; g.pieces.t.seconds = 0; delete g.pieces.bye.words; }));
+    check('everything wrong is said at once, so an AI can put all of it right', all.length >= 3, J(all));
+    check('text around the file is no trouble', readGame(`Here you go!\n\`\`\`json\n${J(TINY)}\n\`\`\`\nEnjoy.`).game?.name === 'Tiny');
+    check('text that is not a game says so', /no game in this/.test(readGame('hello').problems[0]) && /not valid JSON/.test(readGame('{oops}').problems[0]) && /The most is/.test(readGame('x'.repeat(MAX.file + 1)).problems[0]));
+    const odd = checkGame(but((g) => { g.scenes.lost = { show: ['ok'], rules: [{ when: 'ok pressed', do: ['go to b'] }] }; g.pieces.dud = button; g.scenes.a.show.push('dud'); }));
+    check('something odd that still plays is advice, not a refusal', odd.game && odd.advice.some((x) => /Nothing goes to the scene "lost"/.test(x)) && odd.advice.some((x) => /when "dud" is pressed/.test(x)), J(odd));
+    const t0 = performance.now(); checkGame(THREE_DOORS); const ms = performance.now() - t0;
+    check('checking takes a moment (under half a second)', ms < 500, ms);
+    const loop = createRun(but((g) => { g.scenes.a.rules = [{ when: 'scene starts', do: ['go to a'] }]; g.scenes.b.rules = []; })); loop.start();
+    check(`a loop that got past the checker still stops, after ${CHAIN_MAX}`, loop.view().looped && !loop.press('ok'));
+  }
+
+  section('changing one, and what an AI is told');
+  {
+    // Written on 2026-12-26 by an AI that was given the instructions and nothing else. It passed the first time, and has to go on passing.
+    const ai = readGame(await (await fetch('./game_maker_ai_game.json')).text()), played = ai.game && tryOut(ai.game);
+    check('*** a game from an AI that had seen only the instructions works, and always comes to an ending ***', ai.game && !ai.advice.length && played.ended === played.games, J([ai.problems, ai.advice, played]));
+    const g = checkGame(CATCH_THE_STAR).game, i = g.scenes.end.rules.findIndex((r) => r.if), parts = sayRule(g, 'end', i).filter((p) => typeof p !== 'string');
+    check('a sentence says what the rule does', sentence(g, 'play', 1) === 'When “Star” (left) is pressed: hide “Star” (left), add 1 to “Stars”, play the chime sound, and do one of these, picked at random (show “Star” (middle) or show “Star” (right)).', sentence(g, 'play', 1));
+    const two = withValue(withValue(g, parts[0].path, parts[0].at, 5), parts[1].path, parts[1].at, 'Good');
+    check('a number and new words in a rule can be changed, and the first is left alone', J(two.scenes.end.rules[i]) === '{"when":"scene starts","if":["score is at least 5"],"do":["change done to Good"]}' && /at least 20/.test(J(g)) && checkGame(two).game, J(two.scenes.end.rules[i]));
+    const deep = sayRule(g, 'play', 1).find((p) => p.n === 1);
+    check('... wherever it is', withValue(g, deep.path, deep.at, 3).scenes.play.rules[1].do[1] === 'add 3 to score');
+    const said = instructions({ want: 'A game about soup', example: CATCH_THE_STAR });
+    const missing = [...[WHENS, IFS, DOS].flat().map((r) => r.form), ...PICTURE_NAMES, ...SOUND_NAMES, ...Object.keys(KINDS), ...Object.values(KINDS).flatMap((k) => Object.keys(k.keys)), 'A game about soup', PICK].filter((w) => !said.includes(w));
+    check('*** the instructions have every line, picture, sound, and kind in them, and what was asked for ***', !missing.length, missing.join(', '));
+    check('and the example in them works', !!checkGame(JSON.parse(/A GAME THAT WORKS\n([\s\S]+?)\n\nAnswer with/.exec(said)[1])).game);
+    check('they fit in one message to any AI', said.length < 12000, said.length);
+  }
+
+  section('the module');
+  {
+    const host = document.getElementById('show'), q = (s) => host.querySelector(s), all = (s) => [...host.querySelectorAll(s)];
+    const kept = (row = {}) => { const subs = new Set(); return { get: () => row, subscribe(f) { subs.add(f); return () => subs.delete(f); },
+      set(p) { row = { ...row, ...p }; for (const k of Object.keys(row)) if (row[k] === null) delete row[k]; for (const f of [...subs]) f(row); } }; };
+    let t = 1e6, timers = [], id = 0;
+    const wait = (ms) => { const end = t + ms; for (;;) { const next = timers.filter((x) => x.at <= end).sort((a, b) => a.at - b.at)[0]; if (!next) { t = end; return; } timers = timers.filter((x) => x !== next); t = next.at; next.f(); } };
+    const shared = kept(), state = kept(), audio = [], told = [];
+    let bus = null, m = null, mode = 'point';
+    const start = () => {
+      bus = createBus();
+      const pub = bus.publish.bind(bus); bus.publish = (k, p) => { told.push([k, p]); return pub(k, p); };
+      const scope = bus.scope; bus.scope = (id) => ({ ...scope(id), publish: bus.publish });      // what the module itself says is heard too
+      m = mountModule(TYPE, { mount: host, bus, personId: null, instanceId: 'gm', state, makeState: () => shared, rand: seeded(3), chooseMode: () => mode, clock: { now: () => t },
+        setTimer: (f, ms) => { timers.push({ f, at: t + ms, id: ++id }); return id; }, clearTimer: (h) => { timers = timers.filter((x) => x.id !== h); },
+        makeAudioContext: () => { const a = createFakeAudioContext(); audio.push(a); return a; } });
+      m.init();
+    };
+    const p = () => m.impl.__probe();
+    const press = (act) => { const b = all('[data-act]').find((x) => x.dataset.act === act); if (!b) throw new Error(`no button ${act} in ${p().view}`); b.click(); };
+    const put = (sel, v, ev = 'change') => { const x = q(sel); x.value = v; x.dispatchEvent(new Event(ev, { bubbles: true })); };
+
+    start();
+    check('it opens on the games, with nothing running and no sound', p().view === 'home' && all('.gm-list li').length === 2 && !timers.length && !audio.length, `${timers.length} ${audio.length}`);
+    press('play:catch_the_star');
+    check('a game starts: one star, two places kept for it, and the clock', all('[data-press]').length === 1 && all('.gm-gap').length === 2 && q('[data-clock]').textContent === '30', q('.gm-stage')?.textContent);
+    q('[data-press]').click(); q('[data-press]').click();
+    check('pressing it counts, and it makes its sound', p().run.counts.score === 2 && audio.length === 1, `${J(p().run)} ${audio.length}`);
+    wait(5000); check('the clock runs', q('[data-clock]').textContent === '25', q('[data-clock]').textContent);
+    bus.publish(`${TYPE}/pause`); wait(60000);
+    check('Pause stops the clock and offers to go on', p().held === 'pause' && Math.round(p().run.clocks.clock.left / 1000) === 25 && all('[data-act="keep"]').length === 1, J(p().run.clocks));
+    bus.publish(`${TYPE}/resume`); wait(25200);
+    check('*** the end comes by itself, with the score and a way on ***', p().over && /Nice catching!/.test(q('.gm-stage').textContent) && all('[data-act="again"]').length === 1, q('.gm-stage').textContent);
+    press('again'); check('a press in the first second of the end is let go', p().over);
+    wait(END_HOLD_MS); press('again'); check('Play again starts from nothing', p().run.counts.score === 0 && !p().over);
+    m.onHide(); wait(60000); check('hidden, nothing runs', p().held === 'rest' && !timers.length, `${p().held} ${timers.length}`);
+    m.onShow(); press('keep'); check('and it goes on when it is asked to', !p().held && timers.length === 1);
+    press('leave'); check('and back to the list', p().view === 'home' && !p().run && !timers.length);
+    m.destroy();
+
+    section('one switch, start to finish');
+    mode = 'step'; start();
+    const tap = () => bus.publish(`${TYPE}/select`), lit = () => q('.is-scan');
+    tap(); check('the first press only lights the first button', lit()?.dataset.act === 'play:catch_the_star' && p().view === 'home', lit()?.outerHTML);
+    tap(); check('the next one plays it, and the star is lit already', p().view === 'play' && !!lit()?.dataset.press, lit()?.outerHTML);
+    for (let i = 0; i < 6; i++) tap();
+    check('*** press, press, press: every press is a star ***', p().run.counts.score === 6, J(p().run.counts));
+    check('the way out is not one of the stops while it is played', !!lit()?.dataset.press && !q('.gm-stage [data-act]'));
+    wait(30100); check('at the end, Play again is lit', p().over && lit()?.dataset.act === 'again', lit()?.outerHTML);
+    wait(END_HOLD_MS); tap(); check('... and a press plays again', !p().over && p().run.counts.score === 0, J(p()));
+    m.destroy(); start(); tap();
+    for (let i = 0; i < 40 && lit()?.dataset.act !== 'play:three_doors'; i++) wait(1000);
+    check('the light goes on by itself, to the other game', lit()?.dataset.act === 'play:three_doors', lit()?.outerHTML); tap();
+    const reach = (x) => { for (let i = 0; i < 60 && lit()?.dataset.press !== x; i++) wait(1000); const ok = lit()?.dataset.press === x; tap(); return ok; };
+    check('*** Three doors, to the last door, with one switch ***', ['bread', 'take', 'back', 'small'].every(reach) && p().run.scene === 'stars_end' && p().over, J(p().run));
+    m.destroy(); mode = 'point';
+
+    section('looking inside, and changing');
+    start(); press('look:catch_the_star');
+    check('one of ours can be read, not changed', /When “Star” \(left\) is pressed/.test(q('.gm').textContent) && !q('[data-e]'), q('.gm').textContent.slice(0, 200));
+    press('own'); const key = GAME_PREFIX + p().open.id;
+    check('a copy is theirs, by a name of its own', p().open.mine && p().open.game.name === 'Catch the star 2' && shared.get()[key]?.game.name === 'Catch the star 2');
+    const button = q('[data-act="file"]');
+    put('[data-e="piece:clock:seconds"]', '45'); put('[data-e="piece:left:words"]', 'Moon <b>');
+    check('*** a number and a word are changed, kept, and read right in the sentences ***', shared.get()[key].game.pieces.clock.seconds === 45 && /When “Moon <b>” is pressed/.test(q('.gm').textContent) && q('[data-note]').textContent === 'Kept.', q('[data-note]').textContent);
+    check('... without taking away the button a finger is on, and words are never tags', button.isConnected && !q('.gm-rules b'));
+    all('.gm-rules input').find((x) => x.value === '20').dataset.mark = '1';
+    put('[data-mark]', '5'); check('a number in a rule too', /score is at least 5/.test(J(shared.get()[key].game)), q('[data-note]').textContent);
+    put('[data-e="piece:clock:seconds"]', '0');
+    check('one that would break it is put back, and it says why', q('[data-e="piece:clock:seconds"]').value === '45' && /1 to 600.*put back/.test(q('[data-note]').textContent) && p().open.game.pieces.clock.seconds === 45, q('[data-note]').textContent);
+    press('delete'); check('Delete asks first', !!shared.get()[key]);
+    t += DELETE_MS + 1; press('delete'); check('... a second press too late only asks again', !!shared.get()[key]);
+    press('delete'); check('... and the second press does it', !shared.get()[key] && p().view === 'home');
+
+    section('a game from somewhere else');
+    press('make'); put('[data-e="want"]', 'A game about soup', 'input'); check('what is wanted goes into the instructions', /A game about soup/.test(q('[data-orders]').value));
+    put('[data-e="pasted"]', J(but((g) => { g.scenes.a.show = []; })), 'input'); press('check');
+    check('*** one that cannot be played is not kept, and says why ***', p().view === 'make' && /get stuck/.test(q('.gm-wrong')?.textContent) && !p().mine.length && all('[data-act="copywrong"]').length === 1, J(p().wrong));
+    const nasty = '<img src=x onerror="window.__got=1">';
+    put('[data-e="pasted"]', J(but((g) => { g.name = nasty; g.about = nasty; g.pieces.ok.words = nasty; g.pieces.bye.words = nasty; })), 'input'); press('check');
+    check('*** one that can is kept, and its words are only ever words ***', p().view === 'look' && p().mine.length === 1 && !q('.gm img'), J(p().wrong));
+    press(`play:${p().open.id}`); const imgs = !!q('.gm img'); q('[data-press="ok"]').click();
+    check('... played, too', !imgs && !q('.gm img') && p().over && q('.gm-words').textContent === nasty && !window.__got);
+    wait(END_HOLD_MS); press('leave'); check('... and in the list', !q('.gm img') && all('.gm-list li').length === 3);
+    shared.set({ [`${GAME_PREFIX}bad`]: { game: { ...copy(TINY), name: 'Broken', extra: 1 }, updated: 5 }, [`${GAME_PREFIX}odd`]: 'x' });
+    press('play:bad'); check('a kept row that is no longer a game is not run, and says so', p().view === 'home' && /“Broken” cannot be opened/.test(q('[data-note]').textContent), q('[data-note]').textContent);
+    const topics = [...new Set(told.map(([k]) => k))].filter((k) => !k.startsWith(`${TYPE}/`));
+    check('*** nothing a game does reaches the screen: only whether it is being played ***', topics.length === 1, topics.join(', '));
+    m.destroy(); check('and it leaves nothing running', !host.innerHTML && !timers.length, `${host.innerHTML.length} ${timers.length}`);
+    start();     // left showing, to look at
+  }
+} catch (err) { check('the suite ran', false, err.stack || String(err)); }
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>

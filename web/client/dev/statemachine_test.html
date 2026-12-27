@@ -388,6 +388,30 @@ section('escapeGaps — reversed-edge BFS from home, over the config alone');
     JSON.stringify(escapeGaps(noHome)));
 }
 
+// ── row 2.825 (2026-12-26): doing something without going anywhere ─────────────────────────────
+section('engine — a stay: doing something without going anywhere, and strict guards');
+{
+  const sent = [], subs = {};
+  const bus = { subscribe: (t, f) => { (subs[t] ||= new Set()).add(f); return () => subs[t].delete(f); }, publish: (t, p) => { sent.push(p === undefined ? t : `${t}:${p}`); for (const f of [...subs[t] || []]) f(p); } };
+  const timers = [];
+  const m = createMachine({ initial: 'a', on: { tap: [{ stay: true, do: { publish: 'all' } }] }, states: {
+    a: { enter: { publish: 'in', payload: 'a' }, after: { ms: 50, to: 'b' },
+      on: { tap: [{ stay: true, do: [{ publish: 'one', payload: 1 }, { publish: 'two' }] }, { stay: true, when: 'no', do: { publish: 'never' } }], move: [{ stay: true, do: { publish: 'first' } }, { to: 'b' }, { stay: true, do: { publish: 'late' } }],
+        cut: [{ stay: true, do: { publish: 'move' } }, { stay: true, do: { publish: 'stale' } }] } },
+    b: { enter: { publish: 'in', payload: 'b' } } } },
+  { bus, guards: { no: () => false }, setTimer: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimer: () => {} });
+  m.start(); bus.publish('tap');
+  ok(m.state === 'a' && sent.join() === 'in:a,tap,one:1,two,all', 'a stay does everything on its list, the next ones that fit are done too, and one whose guard says no is not', sent.join());
+  ok(timers.length === 1, 'and the state is not entered again, so its timer is not started again', timers.length);
+  sent.length = 0; bus.publish('cut');
+  ok(m.state === 'b' && !sent.includes('stale') && !sent.includes('late'), 'a stay whose own do moved the machine ends it there, and a move ends the search', sent.join());
+  const loose = createMachine({ initial: 'a', states: { a: { on: { go: [{ when: 'nobody', to: 'b' }] } }, b: {} } }, { bus });
+  const strict = createMachine({ initial: 'a', states: { a: { on: { go: [{ when: 'nobody', to: 'b' }] } }, b: {} } }, { bus, strictGuards: true });
+  loose.start(); strict.start(); bus.publish('go');
+  ok(loose.state === 'b' && strict.state === 'a', 'a guard nobody defined still lets our own configs through, and blocks when asked to be strict', `${loose.state} ${strict.state}`);
+  ok(escapeGaps({ initial: 'a', on: { home: [{ to: 'a' }] }, states: { a: {}, b: { on: { home: [{ stay: true, do: { publish: 'x' } }] } } } }).length === 0, 'a stay does not hide the way home');
+}
+
 const secEl = document.getElementById('sections');
 for (const s of sections) {
   const h = document.createElement('h2'); h.textContent = s.name; secEl.appendChild(h);

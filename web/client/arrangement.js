@@ -509,6 +509,11 @@ export function createArrangement({
     // from the panel's row); an empty slot takes no room.
     const page = isPagePreset(layout.preset);
     if (page) stageEl.dataset.page = ''; else delete stageEl.dataset.page;
+    // ONE ABOVE ANOTHER ON A PHONE (row 2.714): a module whose panels are for reading asks for it (manifest `stackOnPhone`), and
+    // kiosk.css does it by the window's width, so turning the phone or widening the window needs nothing drawn again.
+    const stack = !page && layout.slots.filter(Boolean).length > 1
+      && layout.slots.some((id) => getManifest(profile.modules.find((m) => m.id === id)?.type)?.stackOnPhone);
+    if (stack) stageEl.dataset.stackOnPhone = ''; else delete stageEl.dataset.stackOnPhone;
     for (let i = 0; i < layout.slots.length; i++) {
       const cell = document.createElement('div');
       // `mod-box` lets the module size itself against this cell (see modules.css).
@@ -810,6 +815,12 @@ export function createArrangement({
     const rec = slotRecs.find((r) => r.id === id);
     const cell = rec?.el?.closest?.('.k-cell');
     if (cell) cell.dataset.focused = '1';
+    // Stacked on a phone, the panel a switch just moved to can be out of view. Only the stage moves, never the page around it.
+    if (cell && 'stackOnPhone' in stageEl.dataset && stageEl.scrollHeight > stageEl.clientHeight + 1) {
+      const c = cell.getBoundingClientRect(), s = stageEl.getBoundingClientRect();
+      if (c.top < s.top) stageEl.scrollTop += c.top - s.top;
+      else if (c.bottom > s.bottom) stageEl.scrollTop += Math.min(c.bottom - s.bottom, c.top - s.top);
+    }
     const pm = placedMeta.get(id);
     if (pm && placedRecs.some((r) => r.id === id)) pm.wrap.dataset.focused = '1';
     syncRingAlone();   // fullscreen border: the ring itself (placed boxes inline, cells by kiosk.css)

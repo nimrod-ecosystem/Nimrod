@@ -1,0 +1,121 @@
+{
+ "format": "nimrod.game.v1",
+ "name": "A hot day in the garden",
+ "about": "Water three thirsty plants through a hot day, and see what the evening brings.",
+ "start": "gate",
+ "pieces": {
+  "hello": { "kind": "words", "words": "It is going to be a hot day. Three plants live in this garden. When a plant is thirsty, a water button comes up. Press it to give the plant a drink. There is no rush." },
+  "sun": { "kind": "picture", "picture": "sun", "words": "A bright sun" },
+  "begin": { "kind": "button", "words": "Start the day", "picture": "sun" },
+
+  "sky": { "kind": "words", "words": "Morning. The sun is coming up." },
+  "daylight": { "kind": "timer", "seconds": 180, "words": "Until evening" },
+  "noon": { "kind": "timer", "seconds": 60 },
+  "afternoon": { "kind": "timer", "seconds": 120 },
+
+  "rose-says": { "kind": "words", "words": "The rose is happy." },
+  "daisy-says": { "kind": "words", "words": "The daisy is happy." },
+  "tulip-says": { "kind": "words", "words": "The tulip is happy." },
+
+  "water-rose": { "kind": "button", "words": "Water the rose", "picture": "thirsty" },
+  "water-daisy": { "kind": "button", "words": "Water the daisy", "picture": "thirsty" },
+  "water-tulip": { "kind": "button", "words": "Water the tulip", "picture": "thirsty" },
+
+  "rose-thirst": { "kind": "timer", "seconds": 10 },
+  "daisy-thirst": { "kind": "timer", "seconds": 17 },
+  "tulip-thirst": { "kind": "timer", "seconds": 26 },
+
+  "rose-drinks": { "kind": "counter" },
+  "daisy-drinks": { "kind": "counter" },
+  "tulip-drinks": { "kind": "counter" },
+  "blooms": { "kind": "counter" },
+
+  "moon": { "kind": "picture", "picture": "moon", "words": "The moon over the garden" },
+  "rose-flower": { "kind": "picture", "picture": "flower", "words": "The rose in flower" },
+  "daisy-flower": { "kind": "picture", "picture": "flower", "words": "The daisy in flower" },
+  "tulip-flower": { "kind": "picture", "picture": "flower", "words": "The tulip in flower" },
+  "evening-words": { "kind": "words", "words": "The evening is cool. The garden is resting." }
+ },
+ "scenes": {
+  "gate": {
+   "show": ["sun", "hello", "begin"],
+   "rules": [
+    { "when": "begin pressed", "do": ["play chime", "go to garden"] }
+   ]
+  },
+  "garden": {
+   "show": ["sky", "daylight", "rose-says", "daisy-says", "tulip-says"],
+   "rules": [
+    {
+     "when": "scene starts",
+     "do": [
+      "change sky to Morning. The sun is coming up.",
+      "change rose-says to The rose is happy.",
+      "change daisy-says to The daisy is happy.",
+      "change tulip-says to The tulip is happy.",
+      "start daylight",
+      "start noon",
+      "start afternoon",
+      "start rose-thirst",
+      "start daisy-thirst",
+      "start tulip-thirst"
+     ]
+    },
+    { "when": "noon ends", "do": ["change sky to Midday. The sun is very hot."] },
+    { "when": "afternoon ends", "do": ["change sky to Afternoon. The shadows are getting long."] },
+
+    { "when": "rose-thirst ends", "do": ["change rose-says to The rose is thirsty.", "show water-rose", "play pop"] },
+    { "when": "daisy-thirst ends", "do": ["change daisy-says to The daisy is thirsty.", "show water-daisy", "play pop"] },
+    { "when": "tulip-thirst ends", "do": ["change tulip-says to The tulip is thirsty.", "show water-tulip", "play pop"] },
+
+    {
+     "when": "water-rose pressed",
+     "do": ["hide water-rose", "change rose-says to The rose had a good drink.", "add 1 to rose-drinks", "play chime", "start rose-thirst"]
+    },
+    {
+     "when": "water-daisy pressed",
+     "do": ["hide water-daisy", "change daisy-says to The daisy had a good drink.", "add 1 to daisy-drinks", "play chime", "start daisy-thirst"]
+    },
+    {
+     "when": "water-tulip pressed",
+     "do": ["hide water-tulip", "change tulip-says to The tulip had a good drink.", "add 1 to tulip-drinks", "play chime", "start tulip-thirst"]
+    },
+
+    { "when": "rose-drinks reaches 2", "do": ["add 1 to blooms", "change rose-says to The rose has a new bud."] },
+    { "when": "daisy-drinks reaches 2", "do": ["add 1 to blooms", "change daisy-says to The daisy has a new bud."] },
+    { "when": "tulip-drinks reaches 2", "do": ["add 1 to blooms", "change tulip-says to The tulip has a new bud."] },
+
+    { "when": "daylight ends", "do": ["go to evening"] }
+   ]
+  },
+  "evening": {
+   "show": ["moon", "evening-words"],
+   "ending": true,
+   "rules": [
+    { "when": "scene starts", "if": "rose-drinks is at least 2", "do": ["show rose-flower"] },
+    { "when": "scene starts", "if": "daisy-drinks is at least 2", "do": ["show daisy-flower"] },
+    { "when": "scene starts", "if": "tulip-drinks is at least 2", "do": ["show tulip-flower"] },
+    {
+     "when": "scene starts",
+     "if": "blooms is 0",
+     "do": ["change evening-words to The evening is cool. Soft rain is falling, and the plants are drinking. They will be fine. Thank you for sitting with them.", "play chime"]
+    },
+    {
+     "when": "scene starts",
+     "if": "blooms is 1",
+     "do": ["change evening-words to The evening is cool. One plant has opened a flower for you. The others are resting in the soft rain.", "play chime"]
+    },
+    {
+     "when": "scene starts",
+     "if": "blooms is 2",
+     "do": ["change evening-words to The evening is cool. Two plants have opened their flowers for you. The other one is resting in the soft rain.", "play win"]
+    },
+    {
+     "when": "scene starts",
+     "if": "blooms is 3",
+     "do": ["change evening-words to The evening is cool. All three plants are in flower. You looked after them so well.", "play win"]
+    }
+   ]
+  }
+ }
+}

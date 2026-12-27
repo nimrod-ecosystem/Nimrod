@@ -216,6 +216,16 @@
   .k-ambient > .k-mod{position:absolute;inset:0}
   .k-stage.k-grid{display:grid;gap:var(--k-panel-gap,0)}
   .k-stage.k-grid .k-cell{min-width:0;min-height:0;display:flex;overflow:hidden}
+  /* ONE ABOVE ANOTHER ON A PHONE (row 2.714, arrangement.js `stackOnPhone`): four panels of reading in a phone's four corners cut
+     the words off. 600px: wider than a phone held upright, narrower than a tablet. 62% of the stage each: room for a long verse
+     and its buttons, and the top of the next one shows, which is what says there is more below. `!important` because the
+     arrangement writes its grid inline. A panel made bigger fills the stage as it does anywhere. */
+  @media (max-width:600px){
+    .kiosk:not([data-promoted-panel]) .k-stage.k-grid[data-stack-on-phone]{grid-template-columns:1fr !important;grid-template-rows:none !important;
+      grid-auto-rows:62%;overflow-x:hidden;overflow-y:auto}
+    .kiosk:not([data-promoted-panel]) .k-stage.k-grid[data-stack-on-phone] > .k-cell{grid-area:auto !important}
+    .kiosk:not([data-promoted-panel]) .k-stage.k-grid[data-stack-on-phone] > .k-cell:empty{display:none}
+  }
   /* `overflow:auto` was here and is now on `mod-host`, for every host rather than this one. */
   .k-stage.k-grid .k-cell .k-mod{flex:1;min-width:0;display:flex}
   .k-stage.k-grid .k-cell .k-mod > *{flex:1;min-width:0}

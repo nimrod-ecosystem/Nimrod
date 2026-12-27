@@ -547,6 +547,38 @@ export const CATALOG = [
     why: 'Something quiet to leave on, that runs down by itself. One press adds a note to a drum of your own, and every note goes '
       + 'with the others, so there is no wrong one. It keeps your pegs. In a room, it goes on playing while you look around.',
   },
+  // row 2.714 (2026-12-26): history in panels that follow one choice; the Timeline below is the fourth.
+  {
+    type: 'history',
+    stage: 'beta',
+    title: 'Through history',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Verses, sayings, and discoveries from all over the world, one at a time, oldest first.',
+    needs: 'Nothing. Sayings from outside the Bible show once each has been checked.',
+    why: 'Choose religion, science, art, or everything, choose whose, or find a word. Put Map of history, What else was happening, and a '
+      + 'Timeline beside it and they follow what you choose. “Through history” in the ready-made dashboards has all four.',
+  },
+  {
+    type: 'history_map',
+    stage: 'beta',
+    title: 'Map of history',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Where in the world each verse, saying, and discovery comes from.',
+    needs: 'Nothing. It follows what Through history has chosen, when that is on the same dashboard.',
+    why: 'Press a place to open what came from it, or step from place to place. Zoom in to see the country around it.',
+  },
+  {
+    type: 'history_notes',
+    stage: 'beta',
+    title: 'What else was happening',
+    group: 'practice',
+    use: 'watch',
+    lead: 'What the rest of the world was doing then, and when a line mattered again later.',
+    needs: 'Nothing. It follows what Through history has chosen, when that is on the same dashboard.',
+    why: 'A saying is easier to picture when you know who else was alive. Press one of the notes to go there.',
+  },
   {
     // rows 2.117, 2.338 (2026-11-28): every dated fact, quote and word on one line through time (research `when`).
     type: 'timeline',
@@ -1455,6 +1487,17 @@ export const CATALOG = [
     needs: 'Nothing. Everything is built in. Your rooms are kept for you, and can be saved as files to give to somebody.',
     why: 'Have a whole room mixed for you, or choose every lock, hint and word yourself. It tells you when a room cannot be finished, and why. '
       + 'Undo takes back any step. Building needs a finger, a mouse or a keyboard. A finished room can be played with one switch.',
+  },
+  // row 2.825 (2026-12-26): small games out of pieces and rules.
+  {
+    type: 'game_maker',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Play small games made of buttons, words, pictures, timers, and counters. Look inside one, change it, or have an AI write you a new one.',
+    needs: 'Nothing, for the games that come with it. To have one written you need an AI of your own, any one you like. Your games are kept for you, and can be saved as files to give to somebody.',
+    why: 'A game is a short list of rules like “when Star is pressed, add 1 to Stars”, and you can read all of them. Every game is checked before it is kept, '
+      + 'and if something is wrong it says what, in plain words. A game can be played with one switch. Making one needs a keyboard.',
   },
   // row 2.767 (2026-12-24): from the game jam.
   {

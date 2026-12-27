@@ -29,6 +29,7 @@
 import { THEMES, isFollowTheme, paintedTheme } from './theme.js';
 import { normalizeHex } from './color_picker.js';
 import { gridRows, filterByName } from './picture_picker.js';
+import { pageFullscreenElement } from './fullscreen.js';
 // (themes, 2026-10-06) A LIST OF THEMES IS A GALLERY. Mike: "Colours should change to theme and show a still of
 // what each one looks like. Probably sort and filter options... use the setup that the modules module has as the
 // global." So a theme list (the same test as its colour preview, below) draws each tile with a STILL of the theme
@@ -451,7 +452,9 @@ export function openChoiceDialog(opts = {}) {
   wrap.setAttribute('aria-modal', 'true');
   wrap.setAttribute('aria-label', opts.title || 'Choose one');
   wrap.innerHTML = '<div class="chp-dialog-box" tabindex="-1"></div>';
-  document.body.append(wrap);
+  // IN FULL SCREEN only that element and what is in it is drawn: a list put on the body would be open and unseen (2026-12-26).
+  const full = pageFullscreenElement();
+  (full && !/^(VIDEO|IFRAME|CANVAS|IMG)$/.test(full.tagName) ? full : document.body).append(wrap);
   const box = wrap.querySelector('.chp-dialog-box');
   const had = document.activeElement || null;
   let api = null;

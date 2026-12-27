@@ -1,0 +1,1396 @@
+{
+ "schema": "nimrod.research.v1",
+ "kind": "verses",
+ "name": "world",
+ "generated": "2026-12-26",
+ "items": [
+  {
+   "kind": "verse",
+   "id": "verses__world__001",
+   "text": "MAY powers auspicious come to us from every side, never deceived, unhindered, and victorious",
+   "reference": "Rig Veda 1.89.1",
+   "translation": "translated by Ralph T. H. Griffith",
+   "areas": [
+    "religion"
+   ],
+   "tradition": "Hindu",
+   "sources": [
+    {
+     "url": "https://en.wikisource.org/wiki/The_Hymns_of_the_Rigveda/Book_1/Hymn_89",
+     "title": "The Hymns of the Rigveda",
+     "publisher": "Wikisource",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "hindu"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-1500",
+    "to": "-1000",
+    "precision": "year",
+    "about": true,
+    "note": "when the hymns were made; they were kept by memory long before they were written",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Rigveda"
+   },
+   "place": {
+    "name": "Punjab",
+    "lat": 31,
+    "lon": 74,
+    "note": "the region, not one town",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Rigveda"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__002",
+   "text": "One and the same be your resolve, and be your minds of one accord.",
+   "reference": "Rig Veda 10.191.4",
+   "translation": "translated by Ralph T. H. Griffith",
+   "areas": [
+    "religion"
+   ],
+   "tradition": "Hindu",
+   "sources": [
+    {
+     "url": "https://en.wikisource.org/wiki/The_Hymns_of_the_Rigveda/Book_10/Hymn_191",
+     "title": "The Hymns of the Rigveda",
+     "publisher": "Wikisource",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "hindu"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-1500",
+    "to": "-1000",
+    "precision": "year",
+    "about": true,
+    "note": "when the hymns were made; they were kept by memory long before they were written",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Rigveda"
+   },
+   "place": {
+    "name": "Punjab",
+    "lat": 31,
+    "lon": 74,
+    "note": "the region, not one town",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Rigveda"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__003",
+   "text": "He who sees all beings in the Self and the Self in all beings, he never turns away from It (the Self).",
+   "reference": "Isa Upanishad 6",
+   "translation": "translated by Swami Paramananda",
+   "areas": [
+    "religion",
+    "philosophy"
+   ],
+   "tradition": "Hindu",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/3283",
+     "title": "The Upanishads",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "hindu"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-1000",
+    "to": "-0001",
+    "precision": "millennium",
+    "about": false,
+    "note": "scholars differ by centuries",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Isha_Upanishad"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__004",
+   "text": "If a man speaks or acts with a pure thought, happiness follows him, like a shadow that never leaves him.",
+   "reference": "Dhammapada 2",
+   "translation": "translated by F. Max Müller",
+   "areas": [
+    "religion",
+    "philosophy"
+   ],
+   "tradition": "Buddhist",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/2017",
+     "title": "The Dhammapada",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "buddhist"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-0029",
+    "to": "-0029",
+    "precision": "year",
+    "about": false,
+    "note": "when the Buddhist scriptures were written down; the sayings are older",
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/P%C4%81li_Canon"
+   },
+   "place": {
+    "name": "Aluvihare, Sri Lanka",
+    "lat": 7.4972,
+    "lon": 80.6219,
+    "note": "where they were written down",
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Aluvihare_Rock_Temple"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__005",
+   "text": "For hatred does not cease by hatred at any time: hatred ceases by love, this is an old rule.",
+   "reference": "Dhammapada 5",
+   "translation": "translated by F. Max Müller",
+   "areas": [
+    "religion",
+    "philosophy"
+   ],
+   "tradition": "Buddhist",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/2017",
+     "title": "The Dhammapada",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "buddhist"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-0029",
+    "to": "-0029",
+    "precision": "year",
+    "about": false,
+    "note": "when the Buddhist scriptures were written down; the sayings are older",
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/P%C4%81li_Canon"
+   },
+   "place": {
+    "name": "Aluvihare, Sri Lanka",
+    "lat": 7.4972,
+    "lon": 80.6219,
+    "note": "where they were written down",
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Aluvihare_Rock_Temple"
+   },
+   "later": [
+    {
+     "when": {
+      "from": "1951",
+      "to": "1951"
+     },
+     "text": "At the peace conference with Japan after World War II, the delegate from Ceylon, now Sri Lanka, quoted this line when he said his country would not ask Japan to pay for damages.",
+     "source": "https://en.wikipedia.org/wiki/Treaty_of_San_Francisco",
+     "status": "unverified"
+    }
+   ]
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__006",
+   "text": "If one man conquer in battle a thousand times thousand men, and if another conquer himself, he is the greatest of conquerors.",
+   "reference": "Dhammapada 103",
+   "translation": "translated by F. Max Müller",
+   "areas": [
+    "religion",
+    "philosophy"
+   ],
+   "tradition": "Buddhist",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/2017",
+     "title": "The Dhammapada",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "buddhist"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-0029",
+    "to": "-0029",
+    "precision": "year",
+    "about": false,
+    "note": "when the Buddhist scriptures were written down; the sayings are older",
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/P%C4%81li_Canon"
+   },
+   "place": {
+    "name": "Aluvihare, Sri Lanka",
+    "lat": 7.4972,
+    "lon": 80.6219,
+    "note": "where they were written down",
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Aluvihare_Rock_Temple"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__007",
+   "text": "Make contentment and modesty thine earrings, self-respect thy wallet, meditation the ashes to smear on thy body ; Make thy body, which is only a morsel for death, thy beggar's coat, and faith thy rule of life and thy staff.",
+   "reference": "Japji 28",
+   "translation": "translated by Max Arthur Macauliffe",
+   "areas": [
+    "religion"
+   ],
+   "tradition": "Sikh",
+   "sources": [
+    {
+     "url": "https://en.wikisource.org/wiki/The_Sikh_Religion/Volume_1/Japji",
+     "title": "The Sikh Religion",
+     "publisher": "Wikisource",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "sikh"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1500",
+    "to": "1539",
+    "precision": "year",
+    "about": true,
+    "note": "in Guru Nanak’s teaching years",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Guru_Nanak"
+   },
+   "place": {
+    "name": "Kartarpur",
+    "lat": 32.08,
+    "lon": 75.01,
+    "note": "where Guru Nanak lived his last years",
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Guru_Nanak"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__008",
+   "text": "Is it not pleasant to learn with a constant perseverance and application?",
+   "reference": "Analects 1.1",
+   "translation": "translated by James Legge",
+   "areas": [
+    "religion",
+    "philosophy"
+   ],
+   "tradition": "Confucian",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/3330",
+     "title": "The Analects",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "confucian"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-0475",
+    "to": "-0221",
+    "precision": "year",
+    "about": true,
+    "note": "when much of the Analects was put together",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Analects"
+   },
+   "place": {
+    "name": "Qufu",
+    "lat": 35.5819,
+    "lon": 116.9862,
+    "note": "Confucius’s home town",
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Qufu"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__009",
+   "text": "When you know a thing, to hold that you know it; and when you do not know a thing, to allow that you do not know it;-- this is knowledge.",
+   "reference": "Analects 2.17",
+   "translation": "translated by James Legge",
+   "areas": [
+    "religion",
+    "philosophy"
+   ],
+   "tradition": "Confucian",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/3330",
+     "title": "The Analects",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "confucian"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-0475",
+    "to": "-0221",
+    "precision": "year",
+    "about": true,
+    "note": "when much of the Analects was put together",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Analects"
+   },
+   "place": {
+    "name": "Qufu",
+    "lat": 35.5819,
+    "lon": 116.9862,
+    "note": "Confucius’s home town",
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Qufu"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__010",
+   "text": "When I walk along with two others, they may serve me as my teachers.",
+   "reference": "Analects 7.21",
+   "translation": "translated by James Legge",
+   "areas": [
+    "religion",
+    "philosophy"
+   ],
+   "tradition": "Confucian",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/3330",
+     "title": "The Analects",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "confucian"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-0475",
+    "to": "-0221",
+    "precision": "year",
+    "about": true,
+    "note": "when much of the Analects was put together",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Analects"
+   },
+   "place": {
+    "name": "Qufu",
+    "lat": 35.5819,
+    "lon": 116.9862,
+    "note": "Confucius’s home town",
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Qufu"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__011",
+   "text": "He who knows other men is discerning; he who knows himself is intelligent.",
+   "reference": "Tao Te Ching 33",
+   "translation": "translated by James Legge",
+   "areas": [
+    "religion",
+    "philosophy"
+   ],
+   "tradition": "Taoist",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/216",
+     "title": "The Tao Te Ching",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "taoist"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-0400",
+    "to": "-0300",
+    "precision": "year",
+    "about": true,
+    "note": "the oldest traces of the book",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Tao_Te_Ching"
+   },
+   "place": {
+    "name": "Luyi",
+    "lat": 33.86,
+    "lon": 115.484,
+    "note": "where Laozi is said to have been born",
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Laozi"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__012",
+   "text": "The tree which fills the arms grew from the tiniest sprout; the tower of nine storeys rose from a (small) heap of earth; the journey of a thousand li commenced with a single step.",
+   "reference": "Tao Te Ching 64",
+   "translation": "translated by James Legge",
+   "areas": [
+    "religion",
+    "philosophy"
+   ],
+   "tradition": "Taoist",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/216",
+     "title": "The Tao Te Ching",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "taoist"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-0400",
+    "to": "-0300",
+    "precision": "year",
+    "about": true,
+    "note": "the oldest traces of the book",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Tao_Te_Ching"
+   },
+   "place": {
+    "name": "Luyi",
+    "lat": 33.86,
+    "lon": 115.484,
+    "note": "where Laozi is said to have been born",
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Laozi"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__013",
+   "text": "Now I do not know whether I was then a man dreaming I was a butterfly, or whether I am now a butterfly dreaming I am a man.",
+   "reference": "Zhuangzi 2",
+   "translation": "translated by Herbert Giles",
+   "areas": [
+    "religion",
+    "philosophy"
+   ],
+   "tradition": "Taoist",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/59709",
+     "title": "Zhuangzi",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "taoist"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-0476",
+    "to": "-0221",
+    "precision": "year",
+    "about": true,
+    "note": "when the book was written",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Zhuangzi_(book)"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__014",
+   "text": "We are praisers of good thoughts, of good words, and of good actions",
+   "reference": "Avesta, Yasna 35.2",
+   "translation": "translated by L. H. Mills",
+   "areas": [
+    "religion"
+   ],
+   "tradition": "Zoroastrian",
+   "sources": [
+    {
+     "url": "https://archive.org/details/1922707.0031.003.umich.edu",
+     "title": "The Zend-Avesta, part 3",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "zoroastrian"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-1500",
+    "to": "-0900",
+    "precision": "year",
+    "about": true,
+    "note": "its oldest part, in Old Avestan; some date it later",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Gathas"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__015",
+   "text": "If I am not for myself, who will be for me? But if I care for myself only, what am I?",
+   "reference": "Pirkei Avot 1:14",
+   "translation": "translated by Joseph Gorfinkle",
+   "areas": [
+    "religion",
+    "philosophy"
+   ],
+   "tradition": "Jewish",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/8547",
+     "title": "Sayings of the Jewish Fathers",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "jewish"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "0200",
+    "to": "0200",
+    "precision": "year",
+    "about": false,
+    "note": "when it was put together",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Pirkei_Avot"
+   },
+   "place": {
+    "name": "Sepphoris",
+    "lat": 32.7456,
+    "lon": 35.2786,
+    "note": "where Judah ha-Nasi, who put it together, lived",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Judah_ha-Nasi"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__016",
+   "text": "It is not thy duty to complete the work, but neither art thou free to desist from it",
+   "reference": "Pirkei Avot 2:21 (2:16 in many books)",
+   "translation": "translated by Joseph Gorfinkle",
+   "areas": [
+    "religion",
+    "philosophy"
+   ],
+   "tradition": "Jewish",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/8547",
+     "title": "Sayings of the Jewish Fathers",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "jewish"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "0200",
+    "to": "0200",
+    "precision": "year",
+    "about": false,
+    "note": "when it was put together",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Pirkei_Avot"
+   },
+   "place": {
+    "name": "Sepphoris",
+    "lat": 32.7456,
+    "lon": 35.2786,
+    "note": "where Judah ha-Nasi, who put it together, lived",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Judah_ha-Nasi"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__017",
+   "text": "Who is wise? He who learns from all men",
+   "reference": "Pirkei Avot 4:1",
+   "translation": "translated by Joseph Gorfinkle",
+   "areas": [
+    "religion",
+    "philosophy"
+   ],
+   "tradition": "Jewish",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/8547",
+     "title": "Sayings of the Jewish Fathers",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "jewish"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "0200",
+    "to": "0200",
+    "precision": "year",
+    "about": false,
+    "note": "when it was put together",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Pirkei_Avot"
+   },
+   "place": {
+    "name": "Sepphoris",
+    "lat": 32.7456,
+    "lon": 35.2786,
+    "note": "where Judah ha-Nasi, who put it together, lived",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Judah_ha-Nasi"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__018",
+   "text": "But lo! with hardship goeth ease",
+   "reference": "Quran 94:5",
+   "translation": "translated by Marmaduke Pickthall, who called it an explanation in English",
+   "areas": [
+    "religion"
+   ],
+   "tradition": "Muslim",
+   "sources": [
+    {
+     "url": "https://en.wikisource.org/wiki/The_Meaning_of_the_Glorious_Koran_(1930)/Solace",
+     "title": "The Meaning of the Glorious Koran",
+     "publisher": "Wikisource",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "muslim"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "0611",
+    "to": "0611",
+    "precision": "year",
+    "about": false,
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Ash-Sharh"
+   },
+   "place": {
+    "name": "Mecca",
+    "lat": 21.4225,
+    "lon": 39.8233,
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Mecca"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__019",
+   "text": "We have created you male and female, and have made you nations and tribes that ye may know one another.",
+   "reference": "Quran 49:13",
+   "translation": "translated by Marmaduke Pickthall, who called it an explanation in English",
+   "areas": [
+    "religion"
+   ],
+   "tradition": "Muslim",
+   "sources": [
+    {
+     "url": "https://en.wikisource.org/wiki/The_Meaning_of_the_Glorious_Koran_(1930)/The_Private_Apartments",
+     "title": "The Meaning of the Glorious Koran",
+     "publisher": "Wikisource",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "muslim"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "0630",
+    "to": "0630",
+    "precision": "year",
+    "about": false,
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Al-Hujurat"
+   },
+   "place": {
+    "name": "Medina",
+    "lat": 24.47,
+    "lon": 39.61,
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Al-Hujurat"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__020",
+   "text": "The good deed and the evil deed are not alike. Repel the evil deed with one which is better",
+   "reference": "Quran 41:34",
+   "translation": "translated by Marmaduke Pickthall, who called it an explanation in English",
+   "areas": [
+    "religion"
+   ],
+   "tradition": "Muslim",
+   "sources": [
+    {
+     "url": "https://en.wikisource.org/wiki/The_Meaning_of_the_Glorious_Koran_(1930)/Fu%E1%B9%A3ilat",
+     "title": "The Meaning of the Glorious Koran",
+     "publisher": "Wikisource",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "muslim"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "0615",
+    "to": "0619",
+    "precision": "year",
+    "about": true,
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Fussilat"
+   },
+   "place": {
+    "name": "Mecca",
+    "lat": 21.4225,
+    "lon": 39.8233,
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Mecca"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__021",
+   "text": "Be not proud because thou art learned; but discourse with the ignorant man, as with the sage.",
+   "reference": "Ptah-hotep 1",
+   "translation": "translated by Battiscombe Gunn",
+   "areas": [
+    "philosophy"
+   ],
+   "tradition": "Ancient Egyptian",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/30508",
+     "title": "The Instruction of Ptah-hotep",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "ancient egyptian"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-2040",
+    "to": "-1782",
+    "precision": "year",
+    "about": true,
+    "note": "when it was written; its author is said to have lived centuries before",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/The_Maxims_of_Ptahhotep"
+   },
+   "place": {
+    "name": "Saqqara",
+    "lat": 29.8711,
+    "lon": 31.2164,
+    "note": "where Ptahhotep’s tomb is",
+    "known": "archaeology",
+    "source": "https://en.wikipedia.org/wiki/Ptahhotep"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__022",
+   "text": "as it is not one swallow or one fine day that makes a spring, so it is not one day or a short time that makes a man blessed and happy",
+   "reference": "Aristotle, Ethics, book 1",
+   "translation": "an English translation; its copy does not name the translator",
+   "areas": [
+    "philosophy"
+   ],
+   "tradition": "Greek and Roman",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/8438",
+     "title": "The Nicomachean Ethics of Aristotle",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "greek and roman"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-0335",
+    "to": "-0322",
+    "precision": "year",
+    "about": true,
+    "note": "when Aristotle was teaching in Athens",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Nicomachean_Ethics"
+   },
+   "place": {
+    "name": "Athens",
+    "lat": 37.9842,
+    "lon": 23.7281,
+    "note": "where he taught",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Nicomachean_Ethics"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__023",
+   "text": "Men are disturbed not by the things which happen, but by the opinions about the things",
+   "reference": "Encheiridion 5",
+   "translation": "translated by George Long",
+   "areas": [
+    "philosophy"
+   ],
+   "tradition": "Greek and Roman",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/10661",
+     "title": "A Selection from the Discourses of Epictetus",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "greek and roman"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "0101",
+    "to": "0200",
+    "precision": "century",
+    "about": false,
+    "note": "when his student Arrian wrote it down",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Enchiridion_of_Epictetus"
+   },
+   "place": {
+    "name": "Nicopolis",
+    "lat": 39.0083,
+    "lon": 20.7336,
+    "note": "where he had his school",
+    "known": "text",
+    "source": "https://en.wikipedia.org/wiki/Epictetus"
+   },
+   "later": [
+    {
+     "when": {
+      "from": "1965",
+      "to": "1965"
+     },
+     "text": "James Stockdale, an American pilot, was taken prisoner in Vietnam. He said later that this book had given him strength there.",
+     "source": "https://en.wikipedia.org/wiki/James_Stockdale",
+     "status": "unverified"
+    }
+   ]
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__024",
+   "text": "For we are made for co-operation, like feet, like hands, like eyelids",
+   "reference": "Meditations 2.1",
+   "translation": "translated by George Long",
+   "areas": [
+    "philosophy"
+   ],
+   "tradition": "Greek and Roman",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/15877",
+     "title": "Thoughts of Marcus Aurelius",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "greek and roman"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "0170",
+    "to": "0180",
+    "precision": "year",
+    "about": true,
+    "note": "when much of it was written, on campaign",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Meditations"
+   },
+   "place": {
+    "name": "Carnuntum",
+    "lat": 48.1133,
+    "lon": 16.8614,
+    "note": "the book names it as one place he wrote",
+    "known": "text",
+    "source": "https://en.wikipedia.org/wiki/Meditations"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__025",
+   "text": "Of all the things which wisdom provides for the happiness of the whole life, by far the most important is the acquisition of friendship.",
+   "reference": "Epicurus, Principal Doctrines",
+   "translation": "translated by C. D. Yonge",
+   "areas": [
+    "philosophy"
+   ],
+   "tradition": "Greek and Roman",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/57342",
+     "title": "Lives of the Eminent Philosophers",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "greek and roman"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "-0341",
+    "to": "-0270",
+    "precision": "year",
+    "about": true,
+    "note": "in Epicurus’s lifetime; this copy of it was made about 500 years later",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Epicurus"
+   },
+   "place": {
+    "name": "Athens",
+    "lat": 37.9842,
+    "lon": 23.7281,
+    "note": "where he had his school",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Epicurus"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__026",
+   "text": "We do not have a very short time assigned to us, but we lose a great deal of it",
+   "reference": "On the Shortness of Life 1",
+   "translation": "translated by Aubrey Stewart",
+   "areas": [
+    "philosophy"
+   ],
+   "tradition": "Greek and Roman",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/64576",
+     "title": "Seneca’s Minor Dialogues",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "greek and roman"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "0049",
+    "to": "0049",
+    "precision": "year",
+    "about": false,
+    "note": "when it was written",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/De_Brevitate_Vitae_(Seneca)"
+   },
+   "place": {
+    "name": "Rome",
+    "lat": 41.8933,
+    "lon": 12.4828,
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/De_Brevitate_Vitae_(Seneca)"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__027",
+   "text": "Harmony is to be valued",
+   "reference": "Seventeen-Article Constitution 1",
+   "translation": "translated by W. G. Aston",
+   "areas": [
+    "philosophy"
+   ],
+   "tradition": "Japanese",
+   "sources": [
+    {
+     "url": "https://archive.org/details/nihongichronicl00astogoog",
+     "title": "Nihongi: Chronicles of Japan",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "japanese"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "0604",
+    "to": "0604",
+    "precision": "year",
+    "about": false,
+    "note": "as the chronicle of 720 says",
+    "known": "tradition",
+    "source": "https://en.wikipedia.org/wiki/Seventeen-article_constitution"
+   },
+   "place": {
+    "name": "Asuka",
+    "lat": 34.4713,
+    "lon": 135.8207,
+    "note": "where the court was",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Asuka,_Nara"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__028",
+   "text": "Yet a little while and your friends must pass from earth. What does friendship offer of enjoyment, when soon we shall no longer be known on earth?",
+   "reference": "Nahuatl song 17",
+   "translation": "translated by Daniel G. Brinton",
+   "areas": [
+    "religion",
+    "philosophy"
+   ],
+   "tradition": "Nahua (Aztec)",
+   "note": "Written down in the 1500s, after the Spanish conquest. Later scholars translate parts of it differently.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/12219",
+     "title": "Ancient Nahuatl Poetry",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "nahua (aztec)"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1501",
+    "to": "1600",
+    "precision": "century",
+    "about": false,
+    "note": "when the songs were written down",
+    "known": "text",
+    "source": "https://en.wikipedia.org/wiki/Cantares_Mexicanos"
+   },
+   "place": {
+    "name": "Huejotzingo, Mexico",
+    "lat": 19.1619,
+    "lon": -98.4064,
+    "note": "the song names it",
+    "known": "text",
+    "source": "https://en.wikipedia.org/wiki/Huejotzingo"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__029",
+   "text": "The worship of the “Great Mystery” was silent, solitary, free from all self-seeking.",
+   "reference": "The Soul of the Indian",
+   "translation": "written in English",
+   "areas": [
+    "religion"
+   ],
+   "tradition": "Dakota",
+   "note": "By Charles Eastman (Ohiyesa), a Dakota writer, in English, about what his people taught him.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/340",
+     "title": "The Soul of the Indian",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "dakota"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1911",
+    "to": "1911",
+    "precision": "year",
+    "about": false,
+    "note": "when the book came out",
+    "known": "text",
+    "source": "https://en.wikipedia.org/wiki/Charles_Eastman"
+   },
+   "place": {
+    "name": "Redwood Falls, Minnesota",
+    "lat": 44.5469,
+    "lon": -95.1031,
+    "note": "near where he was born",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Charles_Eastman"
+   }
+  },
+  {
+   "kind": "verse",
+   "id": "verses__world__030",
+   "text": "He who despises another despises himself.",
+   "reference": "Yoruba proverb",
+   "translation": "translated by Samuel Ajayi Crowther",
+   "areas": [
+    "philosophy"
+   ],
+   "tradition": "Yoruba",
+   "note": "A saying kept by mouth, so nobody knows how old it is. Crowther, who was Yoruba, wrote it down.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/yoruba-dictionary",
+     "title": "A Vocabulary of the Yoruba Language",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "unverified",
+   "ai_written": false,
+   "tags": [
+    "yoruba"
+   ],
+   "written": {
+    "by": "copied by web/tools/verse_world.py",
+    "on": "2026-12-26"
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1852",
+    "to": "1852",
+    "precision": "year",
+    "about": false,
+    "note": "when it was printed",
+    "known": "text",
+    "source": "https://en.wikipedia.org/wiki/Samuel_Ajayi_Crowther"
+   },
+   "place": {
+    "name": "Abeokuta, Nigeria",
+    "lat": 7.1608,
+    "lon": 3.3483,
+    "note": "a Yoruba city where he worked",
+    "known": "estimate",
+    "source": "https://en.wikipedia.org/wiki/Abeokuta"
+   }
+  }
+ ]
+}

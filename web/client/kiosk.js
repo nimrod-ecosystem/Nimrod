@@ -377,6 +377,7 @@ import './modules/brickdrop.js';       // registers 'brickdrop' (brick games, ro
 import './modules/party_board.js';     // registers 'party_board' (row 2.774: the party board game)
 import './modules/relay_run.js';       // registers 'relay_run' (row 2.754: Relay Run)
 import './modules/good_jar.js';   // row 2.771: Good things jar
+import './modules/history.js';      // registers 'history', 'history_map', and 'history_notes' (row 2.714)
 import './modules/how_big.js';      // registers 'how_big' (row 2.772: How big is it?)
 import './modules/lighthouse.js';      // registers 'lighthouse' (row 2.304, game jam: Little Lighthouse)
 import './modules/beanstalk.js';       // registers 'beanstalk' (game jam (2026-12-25): Beanstalk)
@@ -387,6 +388,7 @@ import './modules/switchboard.js';     // registers 'switchboard' (game jam: Swi
 import './modules/escape_room.js';     // registers 'escape_room' (row 2.786: Escape room)
 import './modules/brick_adventure.js'; // registers 'brick_adventure' (row 2.803: Brick Adventure)
 import './modules/escape_maker.js';    // registers 'escape_maker' (row 2.786: Escape room maker)
+import './modules/game_maker.js';      // registers 'game_maker' (row 2.825: Game Maker)
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';            // registers 'quilt' (game jam: Patchwork Quilt)

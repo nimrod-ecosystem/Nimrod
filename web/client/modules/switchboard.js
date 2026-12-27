@@ -11,6 +11,10 @@
 //     steps from switch to switch by itself and a press flips the lit one. Or (setting
 //     `step: 'press'`) each press moves the highlight and, when the presses stop, the lit one flips. A click or a touch
 //     on a switch flips that one; the arrow keys move the highlight and Enter or Space flips it.
+//   * A TOUCH BESIDE A SWITCH flips that switch when it is close (setting `reach`, default half a switch's width: "it just
+//     makes sort of a hitbox a little wide", Mike, 2026-12-26). A TOUCH AWAY FROM EVERY SWITCH CHANGES NONE ("I don't want
+//     taps anywhere to be counting as ... changing it"); it only starts, wakes or goes on to the next board. Somebody whose
+//     one switch IS the screen can turn on `tapAnywhere` (off by default), and then a touch anywhere is the press.
 //   * NO TIME PRESSURE: waiting loses nothing, the highlight only loops. Being wrong costs nothing: flip it back.
 //   * HINT (setting, on): after two whole passes with no bulb gained, a switch from the shortest way gets a soft marker.
 //   * NOBODY PRESSING: after `idleMs` the stepping stops and the board rests, dimmed. Any press wakes it. Being stranded
@@ -57,7 +61,11 @@ export const DEFAULTS = Object.freeze({
   hint: true,         // on: a stuck player gets help without asking; it only shows after two passes with nothing gained
   size: 'grow',       // 3 switches, then bigger every few boards up to 6; a fixed size is there for whoever wants one
   sounds: true,
+  reach: 'near',      // a touch within half a switch's width of one flips it: a near miss is not a wrong switch
+  tapAnywhere: false, // a touch far from every switch changes none, unless the screen is somebody's one switch
 });
+// How close a touch beside a switch must be to flip it, as a share of that switch's width. The nearest switch wins.
+export const REACH = Object.freeze({ on: 0, near: 0.5, wide: 1 });
 
 const SETTINGS = [
   ownScoreField({ level: 'essential', note: 'Boards lit. A Scoreboard on the same screen can show it instead.' }),
@@ -82,6 +90,14 @@ const SETTINGS = [
   { key: 'idleMs', label: 'Rests by itself when nobody has pressed for', kind: 'number', default: DEFAULTS.idleMs,
     min: 15000, max: 600000, step: 15000, displayScale: 1000, unit: 'seconds', level: 'advanced' },
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
+  { key: 'reach', label: 'A touch beside a switch flips it when it is', kind: 'choice', default: DEFAULTS.reach,
+    level: 'standard', options: [
+      { value: 'on', label: 'On the switch itself' },
+      { value: 'near', label: 'Within half a switch of it' },
+      { value: 'wide', label: 'Within a whole switch of it' },
+    ] },
+  { key: 'tapAnywhere', label: 'A touch away from the switches', default: DEFAULTS.tapAnywhere, level: 'advanced',
+    onLabel: 'Is the press, for somebody whose one switch is the screen', offLabel: 'Changes no switch' },
 ];
 const TONES = { flip: [392, 80, 'triangle'], gain: [523, 90, 'sine'], solved: [659, 360, 'triangle'] };
 
@@ -347,11 +363,27 @@ registerModule(
     function resumeGame() { if (dead) return; if (!started) { start(); return; } catchUp(); wake(); after(); }
 
     const switchOf = (el) => (el instanceof Element ? el.closest('[data-sw]') : null);
+    // The switch a touch at (x, y) is close enough to, nearest first, or -1 (`reach`, a share of the switch's own width).
+    function nearSwitch(x, y) {
+      if (!boardEl || !Number.isFinite(x) || !Number.isFinite(y)) return -1;
+      const share = REACH[cfg.reach] ?? REACH[DEFAULTS.reach];
+      let best = -1, bestD = Infinity;
+      for (const b of boardEl.querySelectorAll('[data-sw]')) {
+        const r = b.getBoundingClientRect();
+        if (!r.width) continue;
+        const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+        if (d <= share * r.width && d < bestD) { best = Number(b.dataset.sw); bestD = d; }
+      }
+      return best;
+    }
     function onPointer(e) {
       if (dead || !(e.target instanceof Element) || !mount.contains(e.target)) return;
       if (switchOf(e.target)) return;                       // the switch's own click flips it
-      // By hand, a click on no switch in particular flips nothing.
-      if (mode() === 'hand' && started && !paused && !resting && g?.phase === 'play') { quietMs = 0; return; }
+      const playing = started && !paused && !resting && g?.phase === 'play';
+      const i = playing ? nearSwitch(e.clientX, e.clientY) : -1;
+      if (i >= 0) { e.preventDefault(); hand = false; flipDirect(i); return; }      // a near miss flips the switch it nearly hit
+      // A touch away from every switch changes none, by hand or scanning, unless the screen is somebody's one switch.
+      if (playing && !cfg.tapAnywhere) { quietMs = 0; return; }
       e.preventDefault();
       try { rootEl?.focus?.({ preventScroll: true }); } catch { /* not focusable */ }
       onePress();
@@ -517,6 +549,8 @@ registerModule(
           const next = { ...DEFAULTS };
           for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) next[k] = s[k];
           if (!STEPS.includes(next.step)) next.step = DEFAULTS.step;
+          if (!Object.hasOwn(REACH, next.reach)) next.reach = DEFAULTS.reach;
+          next.tapAnywhere = next.tapAnywhere === true;
           const n = Number(next.size);
           if (next.size !== 'grow' && !(Number.isInteger(n) && n >= MIN_SIZE && n <= MAX_SIZE)) next.size = DEFAULTS.size;
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;

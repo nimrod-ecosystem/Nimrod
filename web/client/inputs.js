@@ -538,6 +538,10 @@ export function mountInputs(root, {
         <input type="text" data-adddev-name placeholder="What do you call it? For example, Tray switch">
         <button class="h-btn h-primary" data-adddev-save>Add</button>
         <p class="h-hint" data-adddev-honesty>${esc(addDeviceHonesty(ADDABLE_CLASSES[0].id))}</p>
+        <!-- (2026-12-26) The Nimrod controllers (the Dial, the dual buttons) are set up over the USB cable on their own page,
+             which until now was linked only from a small line under Bindings: somebody looking here could not find it. -->
+        <p class="i-adddev-usb" data-adddev-usb>A Nimrod Dial or button? Plug it in by USB, then
+          <a class="h-btn" href="/add_device.html">set it up over USB</a></p>
       </div>` : ''}
     `;
   }

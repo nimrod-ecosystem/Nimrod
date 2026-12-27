@@ -58,7 +58,7 @@ export function mountAddDevice(root, {
   let step = usbSetupSupported(nav) ? 'start' : 'unsupported';
   let info = null, networks = [], chosen = '', message = '', link = '', added = '';
   let io = null, client = null, port = null;
-  let manifest = null, fits = [], loader = null, transport = null, progress = 0, canInstall = false;
+  let manifest = null, fits = [], loader = null, transport = null, progress = 0, canInstall = false, installed = '';
 
   root.innerHTML = '<div class="pc-card" data-card></div>';
   const card = root.querySelector('[data-card]');
@@ -85,6 +85,7 @@ export function mountAddDevice(root, {
       failed: 'That did not work',
       pick: 'Which device is it?',
       installing: 'Installing Nimrod…',
+      installed: 'Installed. One more step: its Wi-Fi',
     }[step];
     let body = '';
     if (step === 'unsupported') {
@@ -132,6 +133,12 @@ export function mountAddDevice(root, {
     } else if (step === 'pick') {
       body = `<p class="pc-body">${esc(message)}</p>` + fits.map((t, i) =>
         `<button class="pc-go pc-second" data-target="${i}">${esc(t.label)}</button>`).join('');
+    } else if (step === 'installed') {
+      body = `<p class="pc-body">Nimrod is on the ${esc(installed || 'device')}, and it has started again. If it has no
+        Wi-Fi saved yet, its own screen says Set up Wi-Fi, and it is not connected until this next step.</p>
+        <p class="pc-body">The browser counts it as a new device now, so it has to be chosen once more. Press Connect,
+        choose it, and this page asks which Wi-Fi it should use.</p>
+        <button class="pc-go" data-connect>Connect</button>`;
     } else if (step === 'installing') {
       body = `<div class="pc-wait" role="status">${esc(message)}</div>
         <progress class="pc-progress" max="100" value="${progress}">${progress}%</progress>
@@ -269,10 +276,10 @@ export function mountAddDevice(root, {
         await talk();
       } catch {
         await close();
-        // An ESP32-S3 comes back as a new USB device, which the browser has to be asked for again.
-        port = null;
-        step = 'start'; paint();
-        card.querySelector('.pc-body').textContent = 'Installed. Press Connect and choose the device again to give it the Wi-Fi.';
+        // An ESP32-S3 comes back as a new USB device, which the browser has to be asked for again. Its own step, not the
+        // first card with one line changed (2026-12-26: Mike read that as finished, and the Dial was left with no Wi-Fi).
+        port = null; installed = target.label;
+        step = 'installed'; paint();
       }
     } catch (e) {
       await endFlasher();
