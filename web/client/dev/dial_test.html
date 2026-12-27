@@ -30,6 +30,7 @@ import { scenesRing, sceneRing, modsRing, moduleRing, playlistRing, DIAL_FACE_TO
   DIAL_NOTIFY, DND_ASK_START_TOPIC, DND_ASK_LABEL } from '../dial_menu.js';
 import { musicHere } from '../modules/dial.js';
 import { createDialHost, resolveScenes, DIAL_TOPICS } from '../dial_host.js';
+import { createDialPopup, dialPopupMs, DIAL_POPUP_FIELD, DIAL_POPUP_CHOICES } from '../dial_popup.js';
 import { createBus } from '../bus.js';
 import { mountModule } from '../module.js';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -347,6 +348,53 @@ try {
     await lone.init();
     check('*** with no brain on the screen, a Dial panel is its own Dial, as before ***', !stage.querySelector('[data-dl-mirror]') && /^Menu: Clock/.test(pf()), pf());
     lone.destroy(); stage.innerHTML = '';
+  }
+  section('the menu for a moment, where no Dial panel shows it (dial_popup.js)');
+  {
+    const stage = document.getElementById('stage');
+    stage.style.position = 'relative';
+    const bus = createBus();
+    let t = 0, timers = [], choice, held = false;
+    const setTimer = (f, ms) => { const h = { f, at: t + ms }; timers.push(h); return h; };
+    const clearTimer = (h) => { timers = timers.filter((x) => x !== h); };
+    const run = (ms) => { const end = t + ms; for (;;) { const n = timers.filter((x) => x.at <= end).sort((a, b) => a.at - b.at)[0]; if (!n) break; clearTimer(n); t = n.at; n.f(); } t = end; };
+    const pop = createDialPopup({ host: stage, bus, choice: () => choice, held: () => held, setTimer, clearTimer, now: () => t });
+    const host = createDialHost({ bus, onUsed: () => pop.used(), setTimer: () => 0, clearTimer: () => {} });
+    await sleep(30);
+    const box = () => stage.querySelector('[data-dial-popup]');
+    const label = () => box()?.querySelector('svg')?.getAttribute('aria-label') || '';
+    check('nothing shows until the Dial is used', !pop.showing && !box());
+    bus.publish('dial/next');
+    check('*** a turn shows the brain\'s own face, already on the new entry ***', pop.showing && box().innerHTML.length > 0
+      && label() === (/aria-label="([^"]+)"/.exec(host.face().svg)?.[1]) && /^Menu: Thermostat/.test(label()), label());
+    check('it takes no press, and the focus stays where it was', getComputedStyle(box()).pointerEvents === 'none' && !box().contains(document.activeElement));
+    run(5000); bus.publish('dial/next'); run(5000);
+    check('*** another turn starts the wait again ***', pop.showing && /^Menu: Lights/.test(label()), label());
+    run(1100);
+    check('*** then it goes by itself, really hidden ***', !pop.showing && getComputedStyle(box()).display === 'none' && timers.length === 0);
+    bus.publish('dial/next'); held = true; run(600);
+    check('*** something started while it was up (a game opened from it): it goes ***', !pop.showing);
+    const at = host.state.index;
+    bus.publish('dial/next');
+    check('*** held: it stays away, and the Dial still works ***', !pop.showing && host.state.index === at + 1);
+    held = false; choice = 'off'; bus.publish('dial/next');
+    check('turned off: it stays away', !pop.showing);
+    choice = '20'; bus.publish('dial/next'); run(19000);
+    check('the person\'s own length', pop.showing); run(1100); check('...and no longer', !pop.showing);
+    choice = undefined;
+    const spot = document.createElement('div'); stage.append(spot);
+    const panel = mountModule('dial', { mount: spot, bus, state: { get: () => ({}), subscribe: () => () => {} }, events: null, personId: null, instanceId: 'dp4' });
+    await panel.init();
+    bus.publish('dial/next');
+    check('*** a Dial panel is showing: no second menu ***', !pop.showing && !!spot.querySelector('[data-dl-mirror]'));
+    spot.style.display = 'none'; bus.publish('dial/next');
+    check('a hidden Dial panel does not count', pop.showing);
+    panel.destroy(); spot.remove();
+    check('the lengths: unknown is the default, off is never', dialPopupMs('nonsense') === 6000 && dialPopupMs('off') === 0 && dialPopupMs(12) === 12000);
+    check('every choice is offered, and it says it is beta', J(DIAL_POPUP_FIELD.options.map((o) => o.value).sort()) === J([...DIAL_POPUP_CHOICES].sort()) && /\(beta\)$/.test(DIAL_POPUP_FIELD.label));
+    pop.destroy(); host.destroy();
+    check('taken down with the screen', !box() && timers.length === 0);
+    stage.innerHTML = '';
   }
   section('the module');
   check('a module, with its settings as data', getManifest(DIAL_TYPE)?.settings === DIAL_SETTINGS && getManifest(DIAL_TYPE)?.title === 'The Dial');
