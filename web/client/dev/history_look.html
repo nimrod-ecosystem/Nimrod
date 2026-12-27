@@ -8,6 +8,7 @@
 import { prebuiltRecord, layoutFor, recordSettings } from '../dashboards.js';
 import { createDraft } from '../home_dashboard.js';
 import { mountEmbeddedScreen } from '../home_embed.js';
+import { historyHub } from '../history_hub.js';
 const ask = new URLSearchParams(location.search), theme = ask.get('theme') || 'default', surface = ask.get('surface');
 const rec = prebuiltRecord('history'), refs = Object.fromEntries(rec.modules.map((m) => [m.ref, `look-${m.ref}`]));
 const draft = createDraft();
@@ -15,6 +16,9 @@ draft.seed('settings', { ...recordSettings(rec, refs), theme, ...(surface ? { pa
 for (const m of rec.modules) if (m.state || ask.get('show') || ask.get('row')) draft.seed(refs[m.ref], { ...m.state, ...(m.type === 'history' && ask.get('show') ? { slideshow: true } : {}), ...(m.type === 'history' ? JSON.parse(ask.get('row') || '{}') : {}) });
 window.look = await mountEmbeddedScreen({ stage: document.getElementById('stage'), layout: layoutFor(rec, refs), wrapState: (h, k) => draft.wrap(h, k),
   record: { id: 'look-history', name: rec.name, person_id: null, modules: rec.modules.map((m, i) => ({ id: refs[m.ref], type: m.type, position: i })) } });
+// Up means what it opened on is drawn, not only the panels round it: the packs come later than they do. `hub`: for a test to open one it chose.
+const hub = window.hub = historyHub();
+for (let i = 0; i < 300 && !['ready', 'failed'].includes(hub.status()); i++) await new Promise((r) => setTimeout(r, 50));
 if (ask.get('press')) { await new Promise((r) => setTimeout(r, 1500)); document.querySelector(ask.get('press'))?.click(); }
 document.title = 'history look: up';
 </script></body></html>
