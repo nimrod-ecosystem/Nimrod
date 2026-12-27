@@ -95,7 +95,7 @@ async function bringUp(host, timers, prov, tries = 8) {
 }
 const isPlaceholder = (host) => !!host.querySelector('.d-slot:not([hidden]) .d-ph');
 
-async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preState = null }){
+async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preState = null, slowMs = 0, onBus = null }){
   const profiles = createProfilesClient({ user: USER });
   const profile = await profiles.create('TEST-director-' + hour + '-' + seed);
   const mod = await profiles.addModule(profile.id, 'director');
@@ -104,6 +104,9 @@ async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preSt
   await seedYt.load(); seedYt.set({ playlist: PLAYLIST }); await seedYt.flush();
 
   const bus = createBus();
+  onBus?.(bus);
+  // `slowMs`: the Lineup's parts take this much longer to load, as on a busy or slow computer.
+  const slowly = (s) => { if (slowMs) { const load = s.load.bind(s); s.load = async () => { await sleep(slowMs); return load(); }; } return s; };
   const state = createState({ url: profiles.stateURL(profile.id, mod.id), user: USER });
   const events = createEvents({ url: profiles.eventsURL(profile.id, mod.id), user: USER });
   await state.load(); await events.load();
@@ -112,7 +115,7 @@ async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preSt
     ...extra,
     mount: host, bus, state, events, user: USER, profileId: profile.id,
     rootBus: bus, instanceId: mod.id,
-    makeState: (key) => createState({ url: profiles.stateURL(profile.id, key), user: USER }),
+    makeState: (key) => slowly(createState({ url: profiles.stateURL(profile.id, key), user: USER })),
     makeEvents: (key) => createEvents({ url: profiles.eventsURL(profile.id, key), user: USER }),
     playerFactory: stub.factory,
     speak: () => {},   // educational is a real provider now — keep the test silent + deterministic
@@ -348,6 +351,25 @@ async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preSt
         curProv(host5) === 'pictures' && !dslot()?.querySelector('[data-nest]'), `${curProv(host5)} ${dslot()?.innerHTML.slice(0, 120)}`);
       d5.instance.destroy();
       host5.remove();
+
+      // (2026-12-27) The saved Lineup can be read before the Lineup's parts have loaded. Its first turn was drawn then, for parts
+      // not there yet, and drawn AGAIN once they were: a dashboard's turn flashed by, or was skipped. One draw, when all is loaded.
+      const host6 = document.createElement('div');
+      host6.style.cssText = 'position:relative;width:420px;height:260px';
+      document.body.append(host6);
+      const drawn = [];
+      const d6 = await mountDirector({ host: host6, hour: 12, seed: 11, timers: fakeTimers(), stub: makeStubPlayer(), slowMs: 250,
+        onBus: (b) => { for (const m of ['dashboard', 'pictures']) b.subscribe(`${m}/activate`, () => drawn.push(m)); },
+        extra: { personId: 'p1', makePersonState: (pid, key) => (pid === 'p1' && key === 'presets' ? handle : null), profiles, nestDepth: 1,
+          nestMakeState: (key, opts, pid) => createState({ url: profiles.stateURL(pid, key), user: USER }),
+          nestMakeEvents: (key, opts, pid) => createEvents({ url: profiles.eventsURL(pid, key), user: USER }) },
+        preState: { lineupPresetId: 'L1' } });
+      for (let i = 0; i < 60 && !drawn.length; i += 1) await sleep(50);
+      await sleep(1500);
+      check('*** a Lineup whose parts are slow to load draws its first turn once, and keeps it ***', drawn.length === 1 && curProv(host6) === drawn[0],
+        `${drawn.join(', ')}; showing ${curProv(host6)}`);
+      d6.instance.destroy();
+      host6.remove();
 
       // ── ROW 2.87 (Mike 2026-10-14: "pictures, videos, songs, lessons, voice messages"): A TURN OF SONGS ───────────
       {
