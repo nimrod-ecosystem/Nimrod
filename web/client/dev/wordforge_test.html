@@ -489,8 +489,10 @@ a || b || c`);
     check('the minutes roll up per subject',
       ledger.subjectsThisWeek()['English language arts'] === ledger.total(),
       JSON.stringify(ledger.subjectsThisWeek()));
+    // Yesterday counts too, only when midnight came during the test (it did on GitHub, 2026-12-27, 00:00:41 by its clock).
+    const paid = ledger.todayFrom(GAME); const dayBefore = ledger.todayFrom(GAME, Date.now() - 864e5);
     check('the ledger can report what one source paid today',
-      ledger.todayFrom(GAME) === ledger.total(), `${ledger.todayFrom(GAME)} vs ${ledger.total()}`);
+      paid > 0 && paid + dayBefore === ledger.total(), `${paid} + ${dayBefore} vs ${ledger.total()}`);
     check('...and reports zero for a source that paid nothing', ledger.todayFrom('nothing-here') === 0);
 
     // --- telemetry ---
