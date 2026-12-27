@@ -2044,3 +2044,16 @@ html[data-live-scene] body{background:transparent}
    for a heading. At least semi-bold: a thin letter all but disappears inside its edge. */
 .words-over{color:var(--words-fill,var(--text));font-weight:600;text-shadow:var(--words-edge,var(--panel-halo))}
 .words-over-big{color:var(--words-fill,var(--text));font-weight:800;text-shadow:var(--words-edge-big,var(--panel-halo))}
+
+/* THE SMALL WORDS ON A CLEAR PANEL (Mike, 2026-12-27, a photo of a small screen: "From ..." under a fact, and the weather's place and
+   temperature, lost where they cross the snow). The panel's soft halo is enough for its large words. Small ones were also faded or in
+   the theme's quiet color, which is chosen to read on a solid panel. So on a clear panel they are the theme's own words at full
+   strength, with an edge (words_over.js ownWordStyle). Solid and see-through panels are as they were.
+   AGAINST, said: they stand out more beside the large words than a quiet line should. Their size still says which is which. */
+.k-stage .k-mod[data-panel-surface="clear"] :is(.dyk-head,.dyk-pos,.dyk-who,.dyk-example,.dyk-source,.dyk-asof,.dyk-when,.dyk-empty,.wx-place,.wx-temp,.wx-detail,.wx-msg-body,.wx-credit,.tv-count,.clock .when,.clock .date,.clock .cd-label,.clock .w-more,.clock .clock-note),
+.kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"]) :is(.dyk-head,.dyk-pos,.dyk-who,.dyk-example,.dyk-source,.dyk-asof,.dyk-when,.dyk-empty,.wx-place,.wx-temp,.wx-detail,.wx-msg-body,.wx-credit,.tv-count,.clock .when,.clock .date,.clock .cd-label,.clock .w-more,.clock .clock-note){
+  color:var(--text);opacity:1;font-weight:600;text-shadow:var(--words-edge-own,var(--panel-halo))}
+.k-stage .k-mod[data-panel-surface="clear"] :is(.dyk-head,.wx-temp),
+.kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"]) :is(.dyk-head,.wx-temp){font-weight:800}
+.k-stage .k-mod[data-panel-surface="clear"] .wx-temp,
+.kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"]) .wx-temp{text-shadow:var(--words-edge-number,var(--panel-halo))}

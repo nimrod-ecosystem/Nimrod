@@ -5,6 +5,7 @@
 <title>corner clock and see-through panels - readable over anything, in every theme - test</title>
 <link rel="stylesheet" href="../modules.css">
 <link rel="stylesheet" href="../kiosk.css">
+<link rel="stylesheet" href="../weather.css">
 <style>
   /* The page's own report text, kept off the kiosk rules above. */
   body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
@@ -148,6 +149,38 @@ section('see-through panels');
   check('...and the panel is still see-through', !solid.length, solid.join(' | '));
   check('*** a theme that already read looks exactly as it did ***', same.length > 0 && !moved.length, moved.join(' | '));
   check('*** the talk board’s panel keeps the board’s own tint ***', !board.length, board.join(', '));
+  k.remove();
+}
+
+// *** THE SMALL WORDS ON A CLEAR PANEL (2026-12-27). *** Nothing is behind them but the scene, so what they must stand out from is their
+// own edge: solid, all the way round, and 4.5 to 1 from the letters.
+section('small words on a clear panel');
+{
+  const k = document.createElement('div');
+  k.className = 'kiosk';
+  const words = '<div class="dyk"><p class="dyk-source">From a book</p><p class="dyk-who">Somebody</p></div><div class="wx-wrap" style="height:200px"><span class="wx-place">A town</span><span class="wx-temp">31</span><span class="wx-detail">Feels like 25</span></div>'
+    + '<div class="clock"><span class="date">Saturday</span></div>';
+  k.innerHTML = `<div class="k-stage"><div class="k-mod" data-p="screen">${words}</div><div class="k-mod" data-p="solid" data-panel-surface="solid">${words}</div></div>`;
+  k.dataset.panelSurface = 'clear';
+  document.getElementById('rig').append(k);
+  const small = '.dyk-source, .dyk-who, .wx-place, .wx-temp, .wx-detail, .date';
+  const low = [], odd = [], touched = [];
+  for (const id of Object.keys(THEMES)) {
+    applyTheme(document.documentElement, id);
+    const text = getComputedStyle(k.querySelector('[data-p="screen"]')).color;
+    for (const el of k.querySelectorAll(`[data-p="screen"] :is(${small})`)) {
+      const s = getComputedStyle(el), where = `${id} ${el.className}`;
+      // Computed: "rgb(r, g, b) x y blur, ..." The hard copies (blur 0) are the edge.
+      const hard = [...s.textShadow.matchAll(/(rgba?\([^)]+\)) (-?[\d.]+)px (-?[\d.]+)px 0px/g)];
+      const r = hard.length ? contrast(hex(parseColor(s.color)), hex(parseColor(hard[0][1]))) : 0;
+      if (!(r >= 4.5 && hard.length >= 8)) low.push(`${where} ${r.toFixed(2)} on ${hard.length}`);
+      if (s.color !== text || s.opacity !== '1') odd.push(`${where} ${s.color} ${s.opacity}`);
+    }
+    for (const el of k.querySelectorAll(`[data-p="solid"] :is(${small})`)) if (getComputedStyle(el).textShadow !== 'none') touched.push(`${id} ${el.className}`);
+  }
+  check('*** small words on a clear panel have a solid edge, 4.5:1 from the letters, in every theme ***', !low.length, low.join(' | '));
+  check('...in the panel’s own word color, not faded', !odd.length, odd.join(' | '));
+  check('...and a solid panel’s are as they were', !touched.length, touched.join(' | '));
   k.remove();
 }
 
