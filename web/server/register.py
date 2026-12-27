@@ -110,6 +110,7 @@ PARTS = [
     ('Ready-made characters', 'people cast suspects faces', 'character_pool.js', 'drawCharacters poolSvg', 'For games and stories.'),
     ('3D furniture and things', 'asset pool props model chair table door window curtains clock lamp candle fireplace shelf chest cupboard furniture 3d', 'props3d.js', 'table armchair door windowed chest cupboard bookcase candle fireplace', 'The pool of 3D things for ANY room: look here before making one, and put a new one here. Magic things are props3d_magic.js, instruments props3d_music.js; scene3d.js draws them.'),
     ('Looking around a 3D room', 'turn left right step back camera view walk room 3d', 'look_around3d.js', 'createLook3d', 'Views as data; turning, stepping up to something and back. Knows no game.'),
+    ('A place somebody builds', 'house home room rooms wall door floor level world map castle furnish decorate wallpaper build', 'world_place.js', 'starterHouse readPlace doorsOf addThing modelOf', 'One letter map gives the house in bricks and its rooms at full size. world_things.js is what can go in, brick models too; world_room3d.js makes a room a scene.'),
     ('Movement of characters', 'animation motion walk wave', 'motion_kit.js', 'motionCss', 'One motion format.'),
     ('Flashing kept safe', 'flash blink strobe photosensitive', 'flash_limit.js', 'flashLimit', 'One setting, one helper.'),
     ('Text made safe for the page', 'escape html esc', 'quiz_flow.js', 'esc', 'The shared esc(); many files still have their own.'),

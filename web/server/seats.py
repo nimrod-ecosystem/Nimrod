@@ -201,7 +201,7 @@ GAMES = frozenset({
     "adventure", "beanstalk", "brick_adventure", "brickbreaker", "brickbuilder", "brickdrop", "brickmosaic", "bricks", "card_box", "comet", "crossword", "dressup",
     "escape_maker", "escape_room", "fill_plate", "game_maker", "lamplighter", "lighthouse", "name_that", "paint_pots", "pond", "postcard_train", "pressgame", "quests", "quick_change", "quilt", "quiz_mix", "relay_run", "rhythm", "scoreboard", "solitaire", "sortbricks",
     "sprint", "stackline", "switchboard", "town", "trivia", "village", "whodunit", "whoswho", "word_builder", "word_games", "word_hands", "word_trellis",
-    "wordforge",
+    "wordforge", "world_builder",
 })
 GAME_ROWS = frozenset({"scoreboard", "points", "bank"})       # rows of a whole dashboard, not of one panel
 # On the dashboard's own row, with handover.DASHBOARD_KEYS: how it is laid out, and which ready-made one it was.

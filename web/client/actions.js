@@ -896,6 +896,8 @@ export const MODULE_VERBS = {
   // Game Maker (row 2.825): the shared light goes from button to button, and through a game's own buttons while one is played.
   game_maker:    { next: 'game_maker/next', prev: 'game_maker/prev', select: 'game_maker/select', back: 'game_maker/back',
                    pause: 'game_maker/pause', play: 'game_maker/resume' },
+  // World Builder (row 2.837): the shared light goes round what is in the room, and round a chosen thing's own buttons.
+  world_builder: { next: 'world_builder/next', prev: 'world_builder/prev', select: 'world_builder/select', back: 'world_builder/back' },
   // Postcard Express (row 2.767): next / prev move the light, select sends the train.
   postcard_train: { next: 'postcard_train/next', prev: 'postcard_train/prev', select: 'postcard_train/select', launch: 'postcard_train/launch' },
   // quick_change (game jam, 2026-12-24): a quiz_view game, as whoswho. Before the curtain opens a press only says "ready".

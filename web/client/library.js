@@ -127,6 +127,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   brick_adventure: ['games'],   // row 2.803: Brick Adventure
   escape_maker: ['games', 'tools'],   // row 2.786: Escape room maker
   game_maker: ['games', 'tools'],   // row 2.825: Game Maker
+  world_builder: ['games', 'tools'],   // row 2.837: World Builder
   postcard_train: ['games'],   // row 2.767: Postcard Express
   sleeps: ['tools', 'people'],   // jam round two (2026-12-25): How Many Sleeps? (sleeps)
   quick_change: ['games'],   // game jam (2026-12-24): Quick change (quick_change)

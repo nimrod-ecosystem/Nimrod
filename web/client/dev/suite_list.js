@@ -227,6 +227,8 @@ export const SUITES = [
   'escape_maker',
   // row 2.825 (2026-12-26): Game Maker, its file, its pieces, and the games that come with it.
   'game_maker',
+  // row 2.837 (2026-12-27): World Builder, the house as data, and what goes in it.
+  'world_builder',
   'escape_room',
   'brick_adventure',
   // row 2.767 (2026-12-24): Postcard Express, from the game jam.
