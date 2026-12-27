@@ -34,6 +34,8 @@
 .n-btn:where(:disabled,[aria-disabled="true"]){opacity:.5;cursor:default}
 .n-btn:where(:focus-visible,.is-scan){outline:3px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}
 .n-btn[hidden]{display:none}
+/* A switch's light on a drop-down or a tick box, as on a button. */
+:where(select,input).is-scan{outline:3px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}
 
 /* A QUESTION IN PLACE (ask_in_place.js): its box and its row of buttons. Here since 2026-12-27 (it was home_tabs.css), because a
    drop-down's list opens on any page or panel with a walk (control_walk.js). In a row of controls the list takes a line of its own. */

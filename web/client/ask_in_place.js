@@ -182,7 +182,7 @@ export function listParts(options, most = LIST_MOST) {
 }
 const wordsOf = (o) => (o.label || o.textContent || '').trim() || '(blank)';
 
-/** What a drop-down is called: its own name, or the words of its label without the controls inside. */
+/** What a drop-down is called: its own name, or the words of its label without the controls and the small print inside. */
 function nameOf(select) {
   const own = select.getAttribute('aria-label');
   if (own) return own.trim();
@@ -191,7 +191,7 @@ function nameOf(select) {
   const cell = lab || select.title ? null : select.closest('td');
   if (!lab) return (select.title || cell?.closest('table')?.tHead?.rows[0]?.cells[cell.cellIndex]?.textContent || '').trim();
   const copy = lab.cloneNode(true);
-  for (const c of copy.querySelectorAll('select, input, button, textarea')) c.remove();
+  for (const c of copy.querySelectorAll('select, input, button, textarea, small')) c.remove();
   return copy.textContent.replace(/\s+/g, ' ').trim().replace(/:$/, '');
 }
 
