@@ -416,10 +416,10 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     if (srcNow() === 'data') { try { unchecked = uncheckedWords(getData()); } catch { unchecked = ''; } }
     mount.innerHTML = `<div class="tl" data-tl data-tl-scale="${scale.kind}">
       <div class="tl-line" data-tl-line style="--lanes:${lanes}"><div class="tl-axis"></div>${dots}<div class="tl-rule">${rule}</div></div>
+      ${scale.kind === 'recent' ? '<p class="tl-unit" data-tl-unit>Years ago</p>' : ''}
       ${only && marks.length < inView ? `<p class="tl-unit" data-tl-more>Showing ${marks.length} of ${inView}. Zoom in for more.</p>` : ''}
       ${under}
       ${unchecked ? `<p class="tl-unit" data-tl-unchecked>${esc(unchecked)}</p>` : ''}
-      ${scale.kind === 'recent' ? '<p class="tl-unit" data-tl-unit>Years ago</p>' : ''}
       <div class="tl-card" aria-live="polite" data-tl-card>${i < 0 ? (past() ? '<p class="tl-one">The one that is open has no date yet.</p>' : '') : past() ? `<p class="tl-one" data-tl-one><b>${esc(whenWords(entries[i].item.when))}</b> ${esc(oneLine(entries[i].item))}</p>` : entries[i].item.kind === 'data' ? dataCardHtml(entries[i].item) : cardHtml(entries[i].item, { showSource: c.showSource })}</div>
       <div class="tl-buttons">
         <button type="button" data-tl-act="prev"${i > 0 ? '' : ' disabled'}>Earlier</button>

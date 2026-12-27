@@ -23,6 +23,7 @@ import { registerModule } from '../module.js';
 import { esc } from '../esc.js';
 import { historyHub, shownLog, AREAS, TRADITIONS, areasOf, traditionOf, alsoThen, cleanChoice, shuffleOn, tellShuffle, SAME } from '../history_hub.js';
 import { SHELL_SHUFFLE_CHANGED } from '../shell_verbs.js';
+import { sharedPictures, placeOf, PICTURE_PLACES } from '../history_pictures.js';
 import { sharedResearch } from '../research_load.js';
 import { itemLine, whenKnownWords, placeWords } from '../research_index.js';
 import { createWordLevel } from '../word_filter.js';
@@ -80,7 +81,9 @@ function panel(type, { draw, act = () => {}, settings = null, more = () => {}, s
         if (typeof off === 'function') offs.push(off);
         offs.push(tellShuffle(hub, () => ctx.rootBus?.publish?.(SHELL_SHUFFLE_CHANGED, { id: ctx.instanceId })));
         redraw();
-        hub.start(ctx.getIndex || sharedResearch, dayNumber(new Date()), shownLog(ctx));
+        // The pictures are known before anything is chosen, for "only ones with a picture".
+        const pictures = ctx.getPictures || (ctx.getIndex ? async () => new Map() : sharedPictures);
+        hub.start(() => Promise.all([(ctx.getIndex || sharedResearch)(), pictures()]).then(([index, map]) => { hub.setPictures(map); return index; }), dayNumber(new Date()), shownLog(ctx));
       },
       onResize() { sized(p); },
       onShow() { p.show?.away(false); sized(p); },
@@ -118,6 +121,10 @@ export const HISTORY_SETTINGS = [
     note: 'A long one stays up until there has been time to read it.' },
   { key: 'slideOrder', label: 'In what order', kind: 'choice', default: 'mixed', level: 'standard',
     options: [{ value: 'mixed', label: 'Mixed up, and not the same ones again soon' }, { value: 'time', label: 'Oldest to newest, as for a lesson' }] },
+  { key: 'pictures', label: 'Pictures', kind: 'choice', default: 'auto', level: 'essential', options: PICTURE_PLACES },
+  { key: 'hideWords', label: 'Words on the picture', default: false, level: 'standard', onLabel: 'Hidden, just the picture', offLabel: 'Shown',
+    note: 'The Hide words button does this too. One with no picture shows its words either way.' },
+  { key: 'withPictures', label: 'Which ones', default: false, level: 'standard', onLabel: 'Only ones with a picture', offLabel: 'All of them' },
   { key: 'readAloud', label: 'Read each one aloud', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Read it' },
   { key: 'showSource', label: 'Say where it came from', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
 ];
@@ -168,16 +175,38 @@ function createShow(p) {
   };
 }
 
+/** The picture that goes with `it`, where the settings put it, with its credit; or none. */
+function drawPicture(p, it) {
+  const box = p.mount.querySelector('[data-hs]'), img = box.querySelector('[data-hs-img]'), cred = box.querySelector('[data-hs-cred]'), b = box.querySelector('[data-hs-act="words"]');
+  const where = placeOf(p.row(), p.mount), pic = where !== 'off' && it && p.noPicture !== it.id ? p.hub.picture(it) : null, bare = !!pic && p.row().hideWords === true;
+  if (pic) box.dataset.hsPic = where; else delete box.dataset.hsPic;
+  box.toggleAttribute('data-hs-bare', bare);
+  b.hidden = !pic; b.textContent = bare ? 'Show words' : 'Hide words';
+  cred.hidden = !pic;
+  if (!pic) { img.removeAttribute('src'); return; }
+  if (img.getAttribute('src') !== pic.url) img.src = pic.url;
+  img.alt = pic.alt || '';
+  cred.textContent = `Picture: ${pic.by}. ${/^(CC0|public domain)/i.test(pic.license) ? 'No copyright' : pic.license}`;
+}
+/** Long words get smaller until they fit, down to about two thirds; past that the panel scrolls. A phone cut the last lines off (seen, 2026-12-27). */
+const FITS = [1, 0.9, 0.8, 0.72, 0.65];
+function fitWords(body, on = true) {
+  if (!body) return;
+  for (const f of on ? FITS : [1]) { body.style.setProperty('--fit', f); if (body.scrollHeight <= body.clientHeight) return; }
+}
+
 const wanted = (row) => { const c = cleanChoice(row); return { area: c.area, whose: c.whose }; };
 
 /** Choose: the parts of history, then whose, then a search. PURE. */
 export function chooserHtml(hub) {
   const c = hub.choice(), o = hub.offers();
   const row = (act, list, on) => list.map((x) => button(act, `${x.label} (${x.count})`, ` data-id="${esc(x.id)}" aria-pressed="${x.id === on}"`)).join('');
-  return `<h3>Part of history</h3><div class="hs-chips">${row('area', o.areas, c.area)}</div>
+  // The search is first: below the parts of history nobody saw it was there (seen, 2026-12-27).
+  return `${searchBoxHTML({ attr: 'data-hs-q', label: 'Find a word, a place, or a name', placeholder: 'A word, a place, or a name', value: c.q })}
+    <p class="vm-small" data-hs-count role="status"></p>
+    <h3>Part of history</h3><div class="hs-chips">${row('area', o.areas, c.area)}</div>
     ${o.whose.length > 1 || c.whose ? `<h3>Whose</h3><div class="hs-chips">${button('whose', 'Everybody’s', ` data-id="" aria-pressed="${!c.whose}"`)}${row('whose', o.whose, c.whose)}</div>` : ''}
-    <h3>Find</h3>${searchBoxHTML({ attr: 'data-hs-q', label: 'Find a word, a place, or a name', placeholder: 'A word, a place, or a name', value: c.q })}
-    <p class="vm-small" data-hs-count role="status"></p>`;
+    `;
 }
 
 // The choice as the panel keeps it, with what a shuffle keeps the same beside it (its own key: it is not a setting, it is on the bar).
@@ -189,11 +218,14 @@ registerModule(
     description: 'Verses, sayings, and discoveries through history, one at a time. Choose the part of history and whose, and the map, the timeline, and the notes beside it follow.',
     settings: HISTORY_SETTINGS },
   panel(HISTORY_TYPE, {
-    settings: (p) => { const r = p.row(); p.hub.setOpens(r.opens); const w = wanted(r); if (JSON.stringify(w) !== p.kept) { p.kept = JSON.stringify(w); p.hub.set(w); } p.show?.set(r.slideshow === true, r.slideMs); return JSON.stringify([w, r.showSource !== false]); },
+    settings: (p) => { const r = p.row(); p.hub.setOpens(r.opens); const w = wanted(r); if (JSON.stringify(w) !== p.kept) { p.kept = JSON.stringify(w); p.hub.set(w); } if (p.pics !== (r.withPictures === true)) { p.pics = r.withPictures === true; p.hub.set({ pics: p.pics }); } p.show?.set(r.slideshow === true, r.slideMs); return JSON.stringify([w, r.showSource !== false, r.pictures, r.hideWords === true]); },
     more(p) {
       if (p.row()[SAME_KEY]) p.hub.setSame(p.row()[SAME_KEY]);
-      p.mount.innerHTML = `<div class="dyk hs" data-hs><p class="hs-top" data-hs-top></p><div class="hs-body" data-hs-body aria-live="polite"></div><div class="dyk-bar">
+      p.mount.innerHTML = `<div class="dyk hs" data-hs><figure class="hs-pic"><img alt="" data-hs-img></figure>
+        <div class="hs-head"><p class="hs-top" data-hs-top></p>${button('words', 'Hide words', ' hidden')}</div>
+        <div class="hs-body" data-hs-body aria-live="polite"></div><p class="hs-cred" data-hs-cred hidden></p><div class="dyk-bar">
         ${button('prev', 'Earlier')}${button('next', 'Later')}${button('say', 'Read it')}${button('choose', 'Choose', ' aria-expanded="false"')}</div></div>`;
+      p.mount.querySelector('[data-hs-img]').addEventListener('error', () => { p.noPicture = p.hub.current()?.id; drawPicture(p, null); });
       p.find = (e) => { const q = e.target?.closest?.('[data-hs-q]'); if (q) p.hub.set({ q: q.value }); };
       p.mount.addEventListener('input', p.find);
       p.openChooser = (open) => { p.choosing = open; p.mount.querySelector('[data-hs-body]').innerHTML = ''; p.redraw(); };
@@ -211,7 +243,9 @@ registerModule(
       const b = mount.querySelector('[data-hs-act="choose"]');
       b.disabled = hub.status() !== 'ready';
       b.textContent = p.choosing ? 'Done' : 'Choose'; b.setAttribute('aria-expanded', String(!!p.choosing));
+      drawPicture(p, p.choosing ? null : it);
       if (p.choosing) {
+        fitWords(body, false);
         // The list is drawn once and then kept up to date, so a redraw does not take the box somebody is typing in.
         if (!body.querySelector('[data-hs-q]')) body.innerHTML = chooserHtml(hub);
         paintChooser(body, hub);
@@ -221,6 +255,7 @@ registerModule(
       const html = it ? historyCard(it, { showSource: p.row().showSource !== false }) : `<p>${esc(waiting(hub))}</p>`;
       if (html !== p.drawn || !body.firstChild) { body.innerHTML = html; body.scrollTop = 0; }
       p.drawn = html;
+      fitWords(body);
       const spoken = it && p.last && p.last !== it.id && p.row().readAloud === true ? p.say(cardWords(it)) : null;
       p.last = it?.id || p.last;
       p.show.sync(spoken);
@@ -228,10 +263,12 @@ registerModule(
     act(p, a, b) {
       if (a === 'next') p.hub.step(1); else if (a === 'prev') p.hub.step(-1);
       else if (a === 'say') { const it = p.hub.current(); if (it) p.say(cardWords(it)); }
+      else if (a === 'words') { p.state?.set?.({ hideWords: p.row().hideWords !== true }); p.redraw(); }
       else if (a === 'choose') p.openChooser(!p.choosing);
       else if (a === 'area') keep(p, { area: b.dataset.id });
       else if (a === 'whose') keep(p, { whose: b.dataset.id });
     },
+    sized(p) { fitWords(p.mount.querySelector('[data-hs-body]'), !p.choosing); },
     gone(p) { p.show?.destroy(); p.mount.removeEventListener('input', p.find); },
   }),
 );

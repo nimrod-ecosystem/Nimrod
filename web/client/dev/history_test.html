@@ -30,6 +30,7 @@ import { readPack, buildIndex, RESEARCH_SCHEMA } from '../research_index.js';
 import { loadResearch } from '../research_load.js';
 import { createPlays, memoryPlayStore } from '../plays.js';
 import { mulberry32 } from '../rng.js';
+import { picturesFrom, placeOf } from '../history_pictures.js';
 import { PLAY_STATE_TOPIC } from '../game_start.js';
 import { createHistoryHub, openers, shownLog, areasOf, traditionOf, choose, historyItems, alsoThen, dayPick, cleanChoice, likeIt, kmApart, shuffleOn, AREAS, TRADITIONS, ALSO_MAX } from '../history_hub.js';
 
@@ -145,6 +146,33 @@ try {
     check('*** it stays near the one that was open when it was turned on ***', J(h2.same()) === J({ place: true }) && near.every((x) => ['stoic', 'bible', 'stoic2'].includes(x)), J(near));
     h2.open('song'); h2.setSame({ time: true });
     check('nothing else like it: Shuffle has nowhere to go, and says so', !shuffleOn(h2).others && h2.shuffle() === false && h2.current().id === 'song');
+  }
+
+  section('pictures');
+  {
+    const dot = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+    const one = (item, key) => ({ item, key, by: 'Somebody', license: 'CC BY-SA 4.0', alt: `About ${item}` });
+    const list = picturesFrom({ pictures: [one('stoic', 'a'), one('gear', 'b'), { ...one('song', 'c'), by: '' }, { ...one('plum', '../d') }] }, '/x/');
+    check('*** a picture with no credit is not used, nor one with an odd file name ***', J([...list.keys()]) === J(['stoic', 'gear']) && list.get('stoic').url === '/x/a.jpg', J([...list]));
+    for (const p of list.values()) p.url = dot;
+    const h4 = createHistoryHub(), s = mount(HISTORY_TYPE, {}, { historyHub: h4, getPictures: async () => list });
+    await until(() => h4.status() === 'ready');
+    const box = s.el.querySelector('[data-hs]'), seen = (q) => { const x = s.el.querySelector(q); return !!x.getClientRects().length && getComputedStyle(x).visibility === 'visible'; };
+    h4.open('stoic');
+    check('*** the picture is behind the words, with who made it ***', box.dataset.hsPic === 'behind' && seen('[data-hs-img]') && seen('.dyk-text') && /Somebody/.test(s.el.querySelector('[data-hs-cred]').textContent) && s.el.querySelector('[data-hs-img]').alt === 'About stoic');
+    s.press('words'); check('*** Hide words leaves the picture and its credit, and Show words brings them back ***', !seen('.dyk-text') && seen('[data-hs-img]') && seen('[data-hs-cred]') && s.state.get().hideWords === true, J(s.state.get()));
+    h4.open('bible'); check('one with no picture shows its words, hidden or not, and no button', seen('.dyk-text') && !seen('[data-hs-img]') && !seen('[data-hs-act="words"]') && !box.dataset.hsPic);
+    h4.open('stoic'); s.press('words'); check('...and back', seen('.dyk-text'));
+    s.state.set({ pictures: 'window' });
+    const cut = (x) => x.getBoundingClientRect(), w = cut(s.el.querySelector('.hs-pic')), t = cut(s.el.querySelector('.hs-body'));
+    check('*** in its own window it is beside the words or above them, not under them ***', box.dataset.hsPic === 'window' && w.width > 50 && (t.right <= w.left + 1 || t.top >= w.bottom - 1), J([w, t]));
+    s.state.set({ pictures: 'off' }); check('and none at all', !box.dataset.hsPic && !seen('[data-hs-img]'));
+    s.state.set({ pictures: 'auto', withPictures: true }); check('*** only ones with a picture ***', J(ids(h4.items())) === J(['stoic', 'gear']), J(ids(h4.items())));
+    s.press('choose'); check('choosing puts the picture away, and the search is the first thing there', !seen('[data-hs-img]') && !!(s.el.querySelector('[data-hs-q]').compareDocumentPosition(s.el.querySelector('h3')) & 4)); s.press('choose');
+    const screen = document.createElement('div'); screen.className = 'kiosk'; screen.dataset.panelSurface = 'clear'; screen.innerHTML = '<div class="ls"></div><div class="k-mod"><i></i></div>';
+    const inside = screen.querySelector('i');
+    check('*** a scene behind the panels already: a window by itself; a solid panel: behind the words ***', placeOf({}, inside) === 'window' && (screen.dataset.panelSurface = 'solid', placeOf({}, inside)) === 'behind' && placeOf({ pictures: 'behind' }, inside) === 'behind');
+    s.h.destroy(); s.el.remove();
   }
 
   section('the slideshow');

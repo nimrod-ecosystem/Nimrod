@@ -42,7 +42,7 @@ export const TRADITIONS = Object.freeze([BIBLE, 'Ancient Egyptian', 'Buddhist', 
 /** A choice with every value checked. PURE. */
 export function cleanChoice(c = {}) {
   return { area: AREAS.some((a) => a.id === c?.area) ? c.area : 'all', whose: TRADITIONS.includes(c?.whose) ? c.whose : '',
-    q: typeof c?.q === 'string' ? c.q.trim().slice(0, 80) : '' };
+    q: typeof c?.q === 'string' ? c.q.trim().slice(0, 80) : '', ...(c?.pics === true ? { pics: true } : {}) };
 }
 
 const byDate = (x, y) => (x.e ? 0 : 1) - (y.e ? 0 : 1) || (x.e && y.e ? x.e.a - y.e.a : 0) || (x.item.id < y.item.id ? -1 : x.item.id > y.item.id ? 1 : 0);
@@ -53,12 +53,12 @@ export function historyItems(index, { wordsAllowed } = {}) {
 }
 /** The words a search reads. PURE. */
 const searched = (it) => [itemLine(it), it.note, it.topic, traditionOf(it), it.place ? placeWords(it.place) : '', ...it.tags].filter(Boolean).join(' ');
-/** Those a choice keeps. Whose is only asked of sayings, so choosing one leaves the facts out. PURE. */
-export function choose(all, choice) {
+/** Those a choice keeps. Whose is only asked of sayings, so choosing one leaves the facts out. `pictured`: has this item a picture? PURE. */
+export function choose(all, choice, pictured = () => false) {
   const c = cleanChoice(choice);
   const want = c.area === 'sayings' ? SAYINGS : [c.area];
   return all.filter(({ item }) => (c.area === 'all' || areasOf(item).some((a) => want.includes(a)))
-    && (!c.whose || traditionOf(item) === c.whose) && (!c.q || matchesQuery(searched(item), c.q)));
+    && (!c.pics || pictured(item.id)) && (!c.whose || traditionOf(item) === c.whose) && (!c.q || matchesQuery(searched(item), c.q)));
 }
 
 // HOW CLOSE COUNTS AS "THEN": fifty years, about as long as one person remembers; or a tenth of how long ago it was, when that is more,
@@ -133,7 +133,8 @@ export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) 
   const subs = new Set(), touched = new Set();
   const tell = () => { for (const fn of [...subs]) { try { fn(hub); } catch (err) { console.error('history hub', err); } } };
   const pool = () => (all ||= index ? historyItems(index, { wordsAllowed: words }) : []);
-  const chosen = () => (list ||= choose(pool(), choice));
+  let pictures = new Map();                     // the item's id to its picture (history_pictures.js)
+  const pictured = (id) => pictures.has(id), chosen = () => (list ||= choose(pool(), choice, pictured));
   /** The open one stays open while the choice still has it; else the nearest to it in time, when somebody opened it; else the day's
    *  (the day's has a place when it can, and the nearest to one nobody asked for may not). */
   function settle() {
@@ -160,6 +161,9 @@ export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) 
       opens = to;
       if (index && !opened) { sel = null; settle(); tell(); }
     },
+    /** Which items have a picture, told before the index is in. */
+    setPictures(map) { pictures = map || new Map(); list = null; },
+    picture: (item) => pictures.get(item?.id) || null,
     /** The screen's "Words the games may use". */
     setWords(level) { if (level === words) return; words = level; all = list = null; if (index) { settle(); tell(); } },
     set(patch) {
@@ -202,8 +206,8 @@ export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) 
     where: () => ({ at: chosen().findIndex((x) => x.item.id === sel) + 1, of: chosen().length }),
     /** The parts of history and the peoples that have something in them now. */
     offers() {
-      return { areas: AREAS.map((a) => ({ ...a, count: choose(pool(), { area: a.id }).length })).filter((a) => a.count),
-        whose: TRADITIONS.map((t) => ({ id: t, label: t, count: choose(pool(), { whose: t }).length })).filter((t) => t.count) };
+      return { areas: AREAS.map((a) => ({ ...a, count: choose(pool(), { area: a.id, pics: choice.pics }, pictured).length })).filter((a) => a.count),
+        whose: TRADITIONS.map((t) => ({ id: t, label: t, count: choose(pool(), { whose: t, pics: choice.pics }, pictured).length })).filter((t) => t.count) };
     },
   };
   return hub;

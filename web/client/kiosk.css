@@ -233,6 +233,8 @@
       grid-auto-rows:62%;overflow-x:hidden;overflow-y:auto}
     .kiosk:not([data-promoted-panel]) .k-stage.k-grid[data-stack-on-phone] > .k-cell{grid-area:auto !important}
     .kiosk:not([data-promoted-panel]) .k-stage.k-grid[data-stack-on-phone] > .k-cell:empty{display:none}
+    /* The bar took a third of a phone, and a row of that was what Shuffle keeps the same. Choose from history has those buttons too. */
+    .kiosk > .k-controls [data-act^="shufflekeep"]{display:none}
   }
   /* `overflow:auto` was here and is now on `mod-host`, for every host rather than this one. */
   .k-stage.k-grid .k-cell .k-mod{flex:1;min-width:0;display:flex}
