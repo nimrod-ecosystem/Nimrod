@@ -18,10 +18,13 @@
 //                         (mbedTLS takes its 16 KB receive buffer and the handshake's working memory in one go). Below
 //                         it, the aside connection is closed after each question, as every connection was before. A
 //                         guess until the Dial's free-memory line has been read with both connections open.
-//   IDLE_MS 60 s          (2026-12-27) a kept connection not used for this long is closed and opened fresh, not reused:
-//                         a router or the site may have dropped it without the device seeing, and then a press is
-//                         written into nothing and waits out its whole limit, lost. One new handshake for the first
-//                         press after a pause is the cheaper cost. A guess at the shortest idle limit on the way.
+//   IDLE_MS 20 s          (2026-12-27) a kept connection with no answer for this long is closed and opened fresh, not
+//                         reused: a router or the site may have dropped it without the device seeing, and then a press
+//                         is written into nothing and waits out its whole limit, lost. One new handshake for the first
+//                         press after a pause is the cheaper cost (every press had one before), and a lost Yes or No
+//                         on the dual buttons, minutes apart, is the dear one. Over the sign's 5 s question, so its
+//                         connection stays warm; under any idle limit on the way, which nobody has measured. 60 s
+//                         first, made 20 at the devices session's argument: the price of too short is a handshake.
 
 #include "NimrodDevice.h"
 #include <M5Unified.h>
@@ -47,7 +50,7 @@ static const uint32_t SETUP_MS = 600000;
 static const uint32_t RETRY_MS = 60000;
 static const uint32_t FORGET_HOLD_MS = 5000;
 static const uint32_t ASIDE_FLOOR = 40000;
-static const uint32_t IDLE_MS = 60000;
+static const uint32_t IDLE_MS = 20000;
 static const int MAX_PEOPLE = 8;
 
 static Preferences prefs;
@@ -157,7 +160,7 @@ struct Conn {
   NetworkClientSecure &client;
   HTTPClient http;
   uint32_t seenDrops = 0;   // wifiDrops when it was last used
-  uint32_t lastUsed = 0;    // millis() then
+  uint32_t lastUsed = 0;    // millis() at its last answer
   explicit Conn(NetworkClientSecure &c) : client(c) {}
 };
 static Conn mainConn(tls), asideConn(tlsAside);
@@ -201,7 +204,7 @@ static int requestOn(Conn &c, const String &site, const String &devKey, const ch
     code = requestOnce(c.http, c.client, site, devKey, method, path, json, answer, withKey, waitMs);
     if (wasOpen) *wasOpen = false;
   } else if (wasOpen) *wasOpen = open;
-  c.lastUsed = millis();
+  if (code > 0) c.lastUsed = millis();   // an answer came: it was alive then
   return code;
 }
 static int request(const char *method, const String &path, const String &json, String &answer, bool withKey,
