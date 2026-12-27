@@ -191,12 +191,13 @@ const names = Object.keys(M.BUILDING);
     canvas.remove();
 
     // ---- the page ----
+    const cards = names.length + Object.keys(M.SIMPLE).length;      // the plain ones all have the same picture: none
     const f = document.createElement('iframe'); f.src = '../materials.html'; document.body.append(f);
     const shown = () => f.contentDocument?.documentElement?.dataset.shown;
     check('the test page opens on oak, drawn', await until(() => shown() === 'oak/drawn'), shown());
     const d = f.contentDocument, press = (words) => [...d.querySelectorAll('button')].find((x) => x.textContent.trim().startsWith(words)).click();
-    check('...with a card for each material, each wearing its own', d.querySelectorAll('[data-material]').length === names.length
-      && new Set([...d.querySelectorAll('.swatch')].map((x) => x.style.backgroundImage)).size === names.length);
+    check('...with a card for each material, each wearing its own', d.querySelectorAll('[data-material]').length === cards
+      && new Set([...d.querySelectorAll('.swatch')].map((x) => x.style.backgroundImage)).size === names.length + 1);
     press('Gravel'); press('Realistic');
     check('...a press shows another, and says when there is no photo', await until(() => shown() === 'gravel/real') && (M.BUILDING.gravel.photo || /no photo/.test(d.getElementById('said').textContent)), d.getElementById('said').textContent);
     press('Flat');
@@ -204,7 +205,7 @@ const names = Object.keys(M.BUILDING);
     check('...and every control is a real button or box, over 44 px high', [...d.querySelectorAll('button, input:not([hidden])')].every((x) => x.getBoundingClientRect().height >= 44));
     const chosen = new f.contentWindow.DataTransfer(); chosen.items.add(new f.contentWindow.File([zip], 'set.zip'));
     d.getElementById('files').files = chosen.files; d.getElementById('files').dispatchEvent(new f.contentWindow.Event('change'));
-    check('...a zip brought in gets cards, and the first is shown', await until(() => /^mine-/.test(shown() || '')) && d.querySelectorAll('[data-material]').length === names.length + 2, d.getElementById('notes').textContent);
+    check('...a zip brought in gets cards, and the first is shown', await until(() => /^mine-/.test(shown() || '')) && d.querySelectorAll('[data-material]').length === cards + 2, d.getElementById('notes').textContent);
     press('Toon');
     check('...toon can be pressed', await until(() => d.getElementById('toon').getAttribute('aria-pressed') === 'true' && /^mine-/.test(shown())));
     const three = d.getElementById('three'), pen = d.getElementById('stage').hidden ? null : three.getContext('webgl2');
