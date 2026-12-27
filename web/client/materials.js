@@ -16,7 +16,8 @@
 //   shine, metal   0 to 1, and 0 or 1
 //   size           how many metres of a real surface one tile covers
 //   draw(u, v)     the drawn level: [pattern, height, shine] at a place on the tile, 0 to 1 each. Seamless: u and v go round.
-//   photo          the realistic level: a picture in design-assets/materials/, or absent (then the drawn one is shown)
+//   photo          the realistic level: a picture in design-assets/materials/, or absent (the drawn one is shown).
+//                  web/tools/make_material_photo.py makes one from a library's zip or Blender's bake
 //
 // A TILE is three gray pictures in one: red says how much of the second color, green how high the surface stands, blue how
 // shiny it is there (half is as the material says). A PHOTO FILE is those three side by side in gray, in that order, so that
@@ -78,32 +79,32 @@ function lock(u, v, nu, nv, seed) {
 
 // ---- the first six: one of each kind Mike named. Each asks something different of the format. ---------------------------
 export const BUILDING = {
-  matte: { label: 'Matte paint', kind: 'matte', color: '#c9bca0', two: '#b3a588', shine: 0.05, metal: 0, size: 0.6,
+  matte: { label: 'Matte paint', kind: 'matte', color: '#c9bca0', two: '#b3a588', shine: 0.05, metal: 0, size: 0.6, photo: 'matte.webp',
     draw: (u, v) => [0.7 * step(0.35, 0.7, cloud(u, v, 4, 11)), 0.15 * cloud(u, v, 14, 14), 0.5] },
-  oak: { label: 'Oak', kind: 'wood', color: '#a9743f', two: '#6b4220', shine: 0.35, metal: 0, size: 0.5,
+  oak: { label: 'Oak', kind: 'wood', color: '#a9743f', two: '#6b4220', shine: 0.35, metal: 0, size: 0.5, photo: 'oak.webp',
     draw: (u, v) => {
       const y = v * 7 + 1.6 * noise(u, v, 2, 3, 21) + 0.3 * noise(u, v, 5, 9, 22), f = y - Math.floor(y);
       const line = Math.max(1 - step(0, 0.16, f), step(0.55, 1, f) * 0.8), fleck = step(0.66, 0.8, noise(u, v, 5, 70, 23));
       const d = clamp(0.8 * line + 0.35 * fleck);
       return [d, 0.5 - 0.4 * d, 0.55 - 0.15 * d];
     } },
-  steel: { label: 'Brushed steel', kind: 'metal', color: '#bcc3ca', two: '#868e97', shine: 0.8, metal: 1, size: 0.4,
+  steel: { label: 'Brushed steel', kind: 'metal', color: '#bcc3ca', two: '#868e97', shine: 0.8, metal: 1, size: 0.4, photo: 'steel.webp',
     draw: (u, v) => {
       const a = noise(u, v, 3, 128, 31), b = noise(u, v, 2, 47, 32);
       return [0.55 * a + 0.4 * b, 0.12 * a, 0.35 + 0.25 * b];
     } },
-  gravel: { label: 'Gravel', kind: 'stone', color: '#a39d92', two: '#5a554d', shine: 0.08, metal: 0, size: 0.6,
+  gravel: { label: 'Gravel', kind: 'stone', color: '#a39d92', two: '#5a554d', shine: 0.08, metal: 0, size: 0.6, photo: 'gravel.webp',
     draw: (u, v) => {                                                              // big pebbles, small ones between them, and the dark under both
       const a = pebble(u, v, 9, 41), b = pebble(u, v, 19, 45), top = a[0] > 0 ? a : b;
       return [top[0] > 0 ? clamp(0.55 * top[1] + 0.4 * (1 - top[0]) + (top === b ? 0.15 : 0)) : 1, top[0] * (top === b ? 0.55 : 0.9), 0.5];
     } },
-  carpet: { label: 'Carpet', kind: 'cloth', color: '#7f8f6a', two: '#4f5d40', shine: 0.02, metal: 0, size: 0.25,
+  carpet: { label: 'Carpet', kind: 'cloth', color: '#7f8f6a', two: '#4f5d40', shine: 0.02, metal: 0, size: 0.25, photo: 'carpet.webp',
     draw: (u, v) => {
       const row = Math.floor(v * 20), x = u * 20 + (row % 2) * 0.5, col = wrap(Math.floor(x), 20);
       const a = x - Math.floor(x) - 0.5, b = v * 20 - row - 0.5, up = clamp(1 - 3.4 * (a * a + b * b * 1.3));
       return [clamp(0.95 - 0.85 * up + 0.25 * (hash(col, row, 51) - 0.5)), 0.7 * up, 0.5];
     } },
-  fur: { label: 'Fur', kind: 'fur', color: '#c9853f', two: '#7d4a1d', shine: 0.05, metal: 0, size: 0.35,
+  fur: { label: 'Fur', kind: 'fur', color: '#c9853f', two: '#7d4a1d', shine: 0.05, metal: 0, size: 0.35, photo: 'fur.webp',
     draw: (u, v) => {
       const [along, across, id] = lock(u, v, 20, 9, 61), hair = noise(u, v, 110, 9, 65);
       return [clamp(0.95 - 0.95 * along + 0.35 * across * across + 0.25 * (id - 0.5) + 0.3 * (hair - 0.5)),

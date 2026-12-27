@@ -55,6 +55,8 @@ const names = Object.keys(M.BUILDING);
     // ---- a photo's file ----
     const strip = new Uint8ClampedArray(2 * 3 * 2 * 4); for (let i = 0; i < 12; i++) strip.fill(i * 10, i * 4, i * 4 + 4);
     check('a photo file: pattern, height, shine side by side become one tile', [...M.tileFromStrip('x', 2, strip).data].join() === [0, 20, 40, 255, 10, 30, 50, 255, 60, 80, 100, 255, 70, 90, 110, 255].join());
+    const photos = names.filter((n) => M.BUILDING[n].photo), real = await Promise.all(photos.map((n) => M.tileOf(n, 'real')));
+    check('every photo is there, and is the size a scene keeps them at', real.every((t, i) => t.key === `${photos[i]}/real/${M.PHOTO_SIZE}`), real.map((t) => t.key).join());
 
     // ---- flat things ----
     const tile = M.drawnTile('gravel', 32), alone = M.tint(tile, '#ff0000', '#0000ff', false), lit = M.tint(tile, '#ff0000', '#0000ff', true);
