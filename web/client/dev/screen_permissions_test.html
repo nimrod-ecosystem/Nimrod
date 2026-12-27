@@ -438,7 +438,7 @@ try {
     const card = () => root.querySelector('[data-see-ask-card]');
     check('*** Fran starts following: the real screen shows the question, naming her ***',
       await settledOn(() => !!card() && /Fran would like to see this screen/.test(card().textContent)), root.querySelector('[data-see-ask]')?.outerHTML);
-    check('...and Fran\'s page is told it is waiting', states.includes('asking'), JSON.stringify(states));
+    check('...and Fran\'s page is told it is waiting', await settledOn(() => states.includes('asking')), JSON.stringify(states));
     const notice = () => root.querySelector('[data-remote]');
     check('while she waits, the screen does not say anybody is helping or seeing', !notice() || notice().hidden, notice()?.textContent);
     card().querySelector('[data-see-answer="yes"]').click();
