@@ -171,7 +171,7 @@ export function iceWords(r) {
   let hint = '';
   if (!lHome && r.local.srflx) hint = 'This device offered only an internet address, so it is probably not on the same Wi-Fi as the screen (mobile data, or a guest network).';
   else if (lHome && rHome && !r.succeeded) hint = 'Both offered home-network addresses but could not reach each other: check both are on the same Wi-Fi, not a guest network.';
-  else if (!r.local.relay && !r.remote.relay) hint = 'Calls between different networks may need a relay server, and none is set up yet.';
+  else if (!r.local.relay && !r.remote.relay) hint = 'Calls between different networks usually need a private network, such as Tailscale, on both devices.';
   return `What each end offered: this device ${list(kinds(r.local))}; the screen ${list(kinds(r.remote))}. ${hint}`.trim();
 }
 

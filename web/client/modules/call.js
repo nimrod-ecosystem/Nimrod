@@ -98,7 +98,7 @@ import { connectionsFrom } from '../people_page.js';
 import { mayCall } from './profile.js';
 import { CALLER_GIVE_UP_MS, CONNECT_MS, PRESENCE_MS, endText } from '../call_page.js';
 import { CALL_SELECT_TOPIC, CALL_NEXT_TOPIC, CALL_PREV_TOPIC, CALL_OUTGOING_TOPIC, CALL_BACK_TOPIC } from '../actions.js';
-import { CALL_BLOCKED_SHORT } from '../private_network.js';   // 2026-10-26 (note CV): what fixes it, in words
+import { CALL_BLOCKED_SHORT, CALL_NETWORKS_SHORT } from '../private_network.js';   // 2026-10-26 (note CV): what fixes it, in words
 import { MUSIC_GROUP } from '../audio_bus.js';
 import { PROFILES as MIC_PROFILES } from '../mic_owner.js';
 import { CALL_TRANSPORT_READY } from '../call_transport.js';
@@ -558,7 +558,8 @@ registerModule(
       return '<div class="call-dial" role="group" aria-label="Call someone"><div class="call-dial-h">Call someone</div>'
         + `<div class="call-dial-list">${contacts.map((c) => `<button type="button" class="call-dial-btn" data-dial="${esc(c.id)}"
             data-stop="dial:${esc(c.id)}" aria-label="${esc(`Call ${c.name}`)}"><span class="call-dial-face" aria-hidden="true">${dialFace(c)}</span>
-            <span class="call-dial-name">${esc(c.name)}</span></button>`).join('')}</div></div>`;
+            <span class="call-dial-name">${esc(c.name)}</span></button>`).join('')}</div>`
+        + `<div class="call-dial-none" data-dial-networks>${esc(CALL_NETWORKS_SHORT)}</div></div>`;
     }
     // THE SWITCH'S STOPS, in the order drawn: each face, then the example button; while calling out, Hang up alone.
     function stops() {

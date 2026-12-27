@@ -1532,6 +1532,7 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
       check('read as the screen’s own person (their own names for people first)', h.log.viewer === 'p-self', String(h.log.viewer));
       check('each face is named for a screen reader', r.host.querySelector('[data-dial="p-dad"]')?.getAttribute('aria-label') === 'Call Dad');
       check('nothing was dialled by showing them', h.log.dialed.length === 0);
+      check('it says, where a call starts, what two different networks need', /Tailscale/.test(r.host.querySelector('[data-dial-networks]')?.textContent || ''));
       // THE SWITCH: nothing lit at first, so a stray press calls nobody.
       r.bus.publish(CALL_SELECT_TOPIC);
       await sleep(10);
