@@ -37,7 +37,7 @@ import {
   MIN_SIZE, MAX_SIZE, BOARDS_PER_SIZE, HINT_PASSES, SOLVED_MS, SIGNS, allOn, onCount, isSolved, wiresOf, sizeFor, minPresses,
   newBoard, hintFor, move, flipAt, press, step, dueIn, labelFor, countLine, normalizeProgress, solvedProgress, signAt,
 } from '../switchboard.js';
-import { GAME, VERBS, VOICE, DEFAULTS, PROGRESS_KEY, SIGN_ART, solvedLine } from '../modules/switchboard.js';
+import { GAME, VERBS, VOICE, DEFAULTS, REACH, PROGRESS_KEY, SIGN_ART, solvedLine } from '../modules/switchboard.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -249,7 +249,7 @@ try {
     const errors = auditFields(fields, { type: GAME, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
     check('*** the settings audit finds no error (durations in ms, numbers bounded) ***', errors.length === 0, J(errors));
     check('every default a person might change is a setting (Rule 1)',
-      ['step', 'stepMs', 'dwellMs', 'idleMs', 'hint', 'size', 'sounds', 'autostart'].every((k) => fields.some((f) => f.key === k)), fields.map((f) => f.key).join());
+      ['step', 'stepMs', 'dwellMs', 'idleMs', 'hint', 'size', 'sounds', 'autostart', 'reach', 'tapAnywhere'].every((k) => fields.some((f) => f.key === k)), fields.map((f) => f.key).join());
     check('every setting\'s default is the module\'s', man.settings.every((f) => !(f.key in DEFAULTS) || f.default === undefined || J(f.default) === J(DEFAULTS[f.key])));
     check('the defaults: steps by itself, 2.5 s a switch, 3 s dwell, rests after a minute, hint on',
       DEFAULTS.step === 'auto' && DEFAULTS.stepMs === 2500 && DEFAULTS.dwellMs === 3000 && DEFAULTS.idleMs === 60000 && DEFAULTS.hint === true);
@@ -383,6 +383,53 @@ try {
       if (!ok || !back) { all = false; why.push(J({ i, at, on, now: h.on, flips: h.flips, back })); }
     }
     check('*** a touch on any switch flips that one, not the lit one, without waiting for the light ***', all, why.join('; '));
+    r.done();
+  }
+
+  section('*** a touch beside a switch flips it; a touch away from every switch changes none (Mike, 2026-12-26) ***');
+  {
+    check('the reach is a setting: on the switch, half a switch (the default), a whole switch; a touch anywhere is off',
+      J(REACH) === J({ on: 0, near: 0.5, wide: 1 }) && DEFAULTS.reach === 'near' && DEFAULTS.tapAnywhere === false);
+    const tapAt = (r, x, y) => r.el.querySelector('[data-cell]').dispatchEvent(new PointerEvent('pointerdown',
+      { bubbles: true, cancelable: true, pointerType: 'touch', clientX: x, clientY: y }));
+    const snap = (r) => J({ on: r.p().game.on, levers: r.p().game.levers, flips: r.p().game.flips });
+    for (const step of ['auto', 'on']) {
+      const r = await rig({ saved: { step } });
+      r.sel();
+      if (step === 'on') r.time.tick(DEFAULTS.stepMs * 2);         // the light on switch 3, so a flip of it would show
+      const s1 = r.sw(1).getBoundingClientRect(), bd = r.el.querySelector('[data-board]').getBoundingClientRect();
+      check(`${step}: the switches are laid out (so the reach can be measured)`, s1.width > 0 && bd.width > 0, J([s1.width, bd.width]));
+      const nearX = s1.right + 0.3 * s1.width, nearY = s1.top + s1.height / 2;
+      const g0 = r.p().game, on0 = g0.on, m1 = g0.masks[1], flips0 = g0.flips;
+      tapAt(r, nearX, nearY);
+      check(`*** ${step}: a touch just beside switch 2 flips switch 2, not the lit one ***`,
+        r.p().game.on === (on0 ^ m1) && r.p().game.flips === flips0 + 1 && r.p().game.at === 1, J({ on0, now: r.p().game.on, at: r.p().game.at }));
+      tapAt(r, nearX, nearY);                                       // and back, so the board stays in play
+      if (step === 'on') r.time.tick(DEFAULTS.stepMs);
+      const before = snap(r);
+      tapAt(r, bd.left + 4, bd.top + 4);                            // up among the bulbs, far from every switch
+      tapAt(r, bd.left + bd.width / 2, bd.top + bd.height * 0.3);
+      check(`*** ${step}: a touch away from every switch changes none ***`, snap(r) === before && r.p().game.phase === 'play', J([before, snap(r)]));
+      r.state.set({ reach: 'on' });
+      tapAt(r, nearX, nearY);
+      check(`${step}: reach "on the switch itself": the same touch beside it changes nothing`, snap(r) === before);
+      r.state.set({ reach: 'wide' });
+      tapAt(r, s1.right + 0.65 * s1.width, nearY);
+      check(`${step}: reach "a whole switch": a touch most of a switch away flips it`,
+        r.p().game.flips === JSON.parse(before).flips + 1 && r.p().game.at === 1);
+      r.done();
+    }
+    const r = await rig({ saved: { step: 'on', tapAnywhere: true } });
+    r.sel(); r.time.tick(DEFAULTS.stepMs);
+    const bd = r.el.querySelector('[data-board]').getBoundingClientRect();
+    const g = r.p().game, on = g.on, lit = g.at;
+    tapAt(r, bd.left + 4, bd.top + 4);
+    check('*** "a touch anywhere is the press", turned on: a far touch flips the lit switch ***', r.p().game.on === (on ^ g.masks[lit]) && r.p().game.flips === 1);
+    r.state.set({ tapAnywhere: false });
+    r.time.tick(DEFAULTS.idleMs + 10);
+    const rest = snap(r);
+    tapAt(r, bd.left + 4, bd.top + 4);
+    check('a far touch still wakes a resting board, and flips nothing', !r.p().resting && snap(r) === rest);
     r.done();
   }
 
