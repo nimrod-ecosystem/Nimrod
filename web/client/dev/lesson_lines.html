@@ -22,8 +22,10 @@
 <script type="module">
 import { COURSES } from '../lessons/courses_index.js';
 import { spokenLines } from '../modules/lesson_player.js';
+import { toSay } from '../say_aloud.js';
 
-/** Every class's lines: [{ course, n, lines: [{ text, who, kind }] }]. `who` is 'a' or 'b' (lower case) or null. */
+/** Every class's lines: [{ course, n, lines: [{ text, say, who, kind }] }]. `who` is 'a' or 'b' (lower case) or null; `say` is
+ *  the words for the voice (say_aloud.js), the same as `text` for most lines. */
 window.lessonLines = async (name = '', { questions = 'during' } = {}) => {
   const out = [];
   for (const course of COURSES) {
@@ -31,7 +33,7 @@ window.lessonLines = async (name = '', { questions = 'during' } = {}) => {
       const raw = await (await fetch(`../lessons/courses/${course.id}/${k.file}`)).json();
       const next = course.classes.find((x) => x.n === k.n + 1) || null;
       const lines = spokenLines(raw, { name, otherSide: course.otherSide, next: next && { n: next.n, title: next.title }, questions })
-        .map((l) => ({ ...l, who: l.who ? String(l.who).toLowerCase() : null }));
+        .map((l) => ({ ...l, say: toSay(l.text), who: l.who ? String(l.who).toLowerCase() : null }));
       out.push({ course: course.id, n: k.n, lines });
     }
   }
