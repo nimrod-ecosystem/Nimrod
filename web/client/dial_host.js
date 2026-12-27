@@ -58,12 +58,14 @@ export function resolveScenes(value, { dashboards = [], modulesOf = () => null, 
  *   dashboards() async: [{ id, name }]
  *   modulesOf(id) async: [{ id, type }] for one dashboard
  *   titleOf(type)
+ *   onUsed()     optional: called after each Dial word is done, once its new face is out (dial_popup.js)
  *   watchScenes(fn) optional: calls fn when the row changes; returns an unsubscribe
  * Returns { word, refresh, refreshScenes, face, state, scenes, destroy }.
  */
 export function createDialHost({ bus, say = () => {}, readScenes = async () => null, dashboards = async () => [],
   modulesOf = async () => null, titleOf = (t) => t, watchScenes = null, now = () => new Date(),
-  setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h), teamAddress = null } = {}) {
+  setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h), teamAddress = null, onUsed = null } = {}) {
+  const tellUsed = () => { try { onUsed?.(); } catch (err) { console.error('dial host: used', err); } };
   let config = {};
   let resolved = [];
   let face = null;
@@ -106,6 +108,7 @@ export function createDialHost({ bus, say = () => {}, readScenes = async () => n
     const actions = brain.word(w);
     // Opening Scenes reads them again: a scene made a minute ago on the Scenes page is there.
     if (brain.state.at === 'scenes' && wasAt !== 'scenes') refreshScenes().catch(() => {});
+    tellUsed();
     return actions;
   }
 
@@ -128,7 +131,7 @@ export function createDialHost({ bus, say = () => {}, readScenes = async () => n
   return {
     word,
     refresh: () => brain.refresh(),
-    home: () => { used = true; brain.home(); },
+    home: () => { used = true; brain.home(); tellUsed(); },
     get used() { return used; },
     refreshScenes,
     face: () => face,

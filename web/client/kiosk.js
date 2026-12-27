@@ -301,6 +301,7 @@ import { listManifests } from './module.js';
 // (row 2.422) The screen's Dial brain, and the person's scenes it walks.
 import { createDialHost } from './dial_host.js';
 import { createButtonsHost } from './buttons_host.js';   // (rows 2.413, 2.424) Yes / No / Other
+import { createDialPopup, DIAL_POPUP_FIELD, DIAL_POPUP_KEY } from './dial_popup.js';   // (2026-12-27) the Dial's menu, for a moment, where no panel shows it
 import { createUnitHost, BYTE_BUTTON_DEVICE } from './unit_host.js';   // (2026-12-21) the keyboard, joystick, Byte Button on a Dial
 import { SCENES_KEY } from './scenes.js';
 import { teamFrom } from './team_office.js';
@@ -2463,8 +2464,18 @@ export async function mountKiosk(root, {
   // words, keeps its place across a change of dashboard, and walks the screen's person's scenes. Every read is for the
   // person the screen is for at that moment (a screen that learns its person later reads theirs from then on).
   const dialScenesRows = new Map();
+  // (2026-12-27, beta; dial_popup.js argues it) With no Dial panel on the dashboard, the menu shows for a moment when the
+  // Dial is used. Held by the version watch's own list (`seasonCalm`), but not for 'input' or 'helping': somebody who has
+  // just touched this screen, or is helping from another one, is not in the middle of something a corner drawing spoils.
+  const DIAL_POPUP_OK = new Set([null, 'input', 'helping']);
+  const dialPopup = embedded ? null : createDialPopup({
+    host: kioskEl, bus,
+    choice: () => (choiceRow().get?.() || {})[DIAL_POPUP_KEY],
+    held: () => callOnNow() || !DIAL_POPUP_OK.has(seasonCalm ? seasonCalm() : null),
+  });
   const dialHost = createDialHost({
     bus,
+    onUsed: () => dialPopup?.used(),
     say: (text) => { try { output?.say?.(text); } catch { /* no voice yet */ } },
     readScenes: async () => {
       const pid = screenPersonNow();
@@ -5482,7 +5493,7 @@ export async function mountKiosk(root, {
   const PERSON_ROW_IDS = new Set(['history-place', 'game', 'controls', 'activity']);
   const SCREEN_WHO_IDS = new Set(['conversation', 'who-pick', 'who-none', 'screen-players', ...PLAY_AS_FIELDS.map((f) => `set:${f.key}`),
     ...VOICE_OPEN_FIELDS.map((f) => `set:${f.key}`), 'set:booksOpen']);
-  const CHOICE_ROW_IDS = new Set([`set:${MY_PLACE_KEY}`, 'place-find', `set:${CHOOSE_MODE_KEY}`, `set:${BAR_SCAN_FIELD.key}`, `set:${BETA_KEY}`]);
+  const CHOICE_ROW_IDS = new Set([`set:${MY_PLACE_KEY}`, 'place-find', `set:${CHOOSE_MODE_KEY}`, `set:${BAR_SCAN_FIELD.key}`, `set:${BETA_KEY}`, `set:${DIAL_POPUP_KEY}`]);
   const ACCOUNT_THEME_ID = 'account:theme';   // (row 2.781)
   const LEVEL_LOOK_IDS = new Set(['set:theme', 'set:panelSurface']);
   const LOOK_ROW_IDS = new Set([...LEVEL_LOOK_IDS, 'set:panelGap', ...SCENE_KEYS.map((k) => `set:${k}`)]);
@@ -8619,7 +8630,8 @@ export async function mountKiosk(root, {
     // (2026-10-02: and how a switch walks the transport bar, which follows it by default -- transport_bar.js.)
     // (row 2.159 step 2) The row shows the mode IN FORCE - the inferred one too, never a "Point and click" the menu is
     // not obeying - and says why when the setup chose it.
-    const rows = fieldItems([normalizeField(CHOOSE_MODE_FIELD), normalizeField(BAR_SCAN_FIELD)], {
+    const rows = fieldItems([normalizeField(CHOOSE_MODE_FIELD), normalizeField(BAR_SCAN_FIELD),
+      ...(dialPopup ? [normalizeField(DIAL_POPUP_FIELD)] : [])], {
       values: () => ({ ...(choiceRow().get?.() || {}), [CHOOSE_MODE_KEY]: chooseModeInForce().mode }),
       level: complexity(),
       onStep: (k, v) => {
@@ -12627,6 +12639,7 @@ export async function mountKiosk(root, {
       driveNotesGone = true; try { driveNotes?.stop(); } catch { /* already gone */ } driveNotes = null;   // drive status
       try { historyHost.destroy(); } catch { /* already gone */ }
       try { dashScopeK?.destroy?.(); } catch { /* already gone */ }
+  try { dialPopup?.destroy(); } catch { /* already gone */ }
   try { dialHost.destroy(); } catch { /* already gone */ }   // (row 2.422) the Dial's brain
   try { buttonsHost.destroy(); } catch { /* already gone */ }   // (row 2.424) the Yes / No / Other buttons
   try { unitHost.destroy(); } catch { /* already gone */ }   // (2026-12-21) the units on a Dial
