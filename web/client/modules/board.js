@@ -86,8 +86,9 @@ import { cardFaceHTML, createCardImages } from '../card_face.js';
 import { mountBoardEditor, blankBoard } from '../board_editor.js';
 import { openPrint } from '../board_print_handoff.js';   // (row 2.300) print the board
 import { draftOf, setCell as draftSetCell, setGrid as draftSetGrid, moveCell as draftMove, addCell as draftAdd,
-  removeCell as draftRemove, createUndo, MAX_DIM as DRAFT_MAX_DIM } from '../board_draft.js';
-import { SYMBOL_NAMES } from '../aac_symbols.js';
+  removeCell as draftRemove, createUndo, MAX_DIM as DRAFT_MAX_DIM,
+  emptySlots, ownBoards, putBoard, saveStep, sameName, freeName, boardNames } from '../board_draft.js';
+import { SYMBOL_NAMES, symbolLabel, suggestSymbols } from '../aac_symbols.js';
 import { openSoundDialog } from '../sound_dialog.js';
 import { speak as speakDefault } from '../voice.js';
 import { mountScene, listScenes, listOverlays } from '../livescene.js';
@@ -193,9 +194,8 @@ export const BOARD_TOPIC = 'board/selected';   // live nudge for anything on the
 // and (2026-12-25) spell out the last word. Last, so the three that were there stay where a hand or a switch expects them.
 export const MSG_STOPS = Object.freeze(['msg:say', 'msg:undo', 'msg:clear', 'msg:spell']);
 
-// The id under which a board somebody BUILT is offered in the switcher. Not a real entry in
-// `BUILTIN_BOARDS` — it means "the one stored on this instance", whatever that is today.
-const CUSTOM_ID = 'custom';
+// A board somebody BUILT is offered in the switcher as 'custom' (the first one, `board` on the row) or `own:<its id>` (the
+// ones Save as made, `moreBoards`): board_draft.js `ownBoards`. Neither is an entry in `BUILTIN_BOARDS`.
 // The chips say what a caregiver would call these, not what the data calls them: `YESNO.name`
 // is "Yes or no" and `CARE.name` is "Talk", and a switcher reading "Talk" next to a module
 // that no longer is would be the exact confusion this rename removes.
@@ -838,37 +838,45 @@ registerModule(
      * given the care board by the old default and never chose it goes back to Yes / No /
      * Other**, and anybody who picked one keeps it.
      */
-    function boardFor(id) {
+    function keyFor(id) {
       const row = state?.get?.() || {};
-      const saved = row.board;                          // a board somebody built themselves
       const chose = Object.prototype.hasOwnProperty.call(row, 'boardId');
-      const own = saved && saved.cells ? normalizeBoard(saved) : null;
-      if (own && (!chose || id === CUSTOM_ID)) return own;
-      return normalizeBoard(BUILTIN_BOARDS[id] || own || YESNO);
+      const own = ownBoards(row);
+      if (own.length && !chose) return own[0].key;
+      if (own.some((x) => x.key === id)) return id;
+      if (Object.prototype.hasOwnProperty.call(BUILTIN_BOARDS, id)) return id;
+      return own.length ? own[0].key : 'yesno';
     }
+    const ownAt = (key) => ownBoards(state?.get?.() || {}).find((x) => x.key === key)?.board || null;
+    function boardFor(id) {
+      const key = keyFor(id);
+      return ownAt(key) || normalizeBoard(BUILTIN_BOARDS[key] || YESNO);
+    }
+    // WHICH board is showing, as the list of boards names it. Not `board.id`: a copy of a built-in board keeps its id.
+    const keyNow = () => keyFor(cfg.boardId);
+    /** Three cards, Yes, No and Other: the board that came with Nimrod, or somebody's own copy of it. */
+    const isYesNoBoard = () => board.id === 'yesno'
+      || board.cells.filter(Boolean).map((c) => c.id).sort().join() === 'no,other,yes';
 
     /** The chips above the cards: every board this screen could show, and which one it is on. */
     function boardChoices() {
       const row = state?.get?.() || {};
       const out = Object.entries(BUILTIN_BOARDS)
         .map(([id, b]) => ({ id, label: BOARD_LABELS[id] || b.name || id }));
-      if (row.board && row.board.cells) {
-        out.unshift({ id: CUSTOM_ID, label: row.board.name || 'Your board' });
-      }
-      return out;
+      return [...ownBoards(row).map((x) => ({ id: x.key, label: x.board.name || 'Your board' })), ...out];
     }
 
     /** The board's pages for the bars (row 2.190): { count, at, label, locked }. */
     function pageInfo() {
       const list = boardChoices();
-      const at = Math.max(0, list.findIndex((c) => c.id === board?.id));
+      const at = Math.max(0, list.findIndex((c) => c.id === keyNow()));
       return { count: list.length, at, label: list[at]?.label || '', locked: !!cfg.locked };
     }
     function turnPage(d) {
       if (cfg.locked) return false;
       const list = boardChoices();
       if (list.length < 2) return false;
-      const i = Math.max(0, list.findIndex((c) => c.id === board?.id));
+      const i = Math.max(0, list.findIndex((c) => c.id === keyNow()));
       const next = list[(i + d + list.length) % list.length];
       saveSetting('boardId', next.id);
       return true;
@@ -891,8 +899,9 @@ registerModule(
       const show = !cfg.locked && cfg.showBoards !== false && choices.length > 1 && !tooShort;
       bar.hidden = !show;
       if (!show) { bar.innerHTML = ''; return; }
+      const key = keyNow();
       bar.innerHTML = choices.map((c) => `<button type="button" class="ab-bchip" `
-        + `data-board="${escapeHtml(c.id)}" aria-pressed="${c.id === board.id}">${escapeHtml(c.label)}</button>`)
+        + `data-board="${escapeHtml(c.id)}" aria-pressed="${c.id === key}">${escapeHtml(c.label)}</button>`)
         .join('');
     }
 
@@ -991,6 +1000,12 @@ registerModule(
       }
     }
 
+    /** A slot by where it is on the screen (a turned board's rows are counted as they are drawn). */
+    function slotName(i) {
+      const { cols } = effectiveTier();
+      return `Empty slot, row ${Math.floor(i / cols) + 1}, column ${(i % cols) + 1}`;
+    }
+
     function draw() {
       // The CELL COUNT comes from the declared tier and never from the effective one: turning
       // the grid changes how the cells are arranged, never how many there are.
@@ -1021,7 +1036,12 @@ registerModule(
         b.type = 'button';
         b.className = `ab-card${cell ? ` ab-${cell.kind}` : ' ab-empty'}`;
         b.dataset.i = String(i);
-        if (!cell) {
+        if (!cell && drafting) {
+          // While the board is being edited an empty slot is a place to put a word: press it, and type.
+          b.classList.add('ab-slot');
+          b.setAttribute('aria-label', slotName(i));
+          b.innerHTML = '<span class="ab-plus" aria-hidden="true">+</span>';
+        } else if (!cell) {
           b.disabled = true;
           b.setAttribute('aria-hidden', 'true');
         } else {
@@ -1942,11 +1962,12 @@ registerModule(
     // its Goldfish gate). *** Mike: "The make an AAC board setup is not useable. We should switch it to the same editor as
     // everything else." While THIS panel is being edited (edit mode marks its box `data-editing`), the board works on a
     // DRAFT, exactly as the board maker always did: the panel shows the draft, its cards are the editor's parts, and the
-    // board somebody talks with is written only by "Use this board". Every change is kept as `boardDraft` as it is made,
+    // board somebody talks with is written only by Save (or Save as). Every change is kept as `boardDraft` as it is made,
     // so nothing is lost when the editor closes by itself; the moment it closes (Done, Escape, idle) the panel shows the
     // real board again. While the draft shows, the scan is stopped and the switch's board verbs do nothing, so nobody
     // speaks from a half-made board. A locked board offers no parts at all.
-    let drafting = null;     // { of, fromBuiltIn, draft, undo, note, fresh } while the one editor is open on this board
+    let drafting = null;     // { of, key, fromBuiltIn, draft, undo, note, fresh, ask, asName, slot } while the editor is open on this board
+    // `key`: which saved board it is (`keyFor`), or null for a new one. `ask`: the question Save is asking ('over', 'name').
     let wantNew = false;     // "Make a new board": the next draft starts empty
     let soundDlg = null;     // (stage 2) the recorder dialog, open only while the board is being edited
 
@@ -1988,9 +2009,15 @@ registerModule(
 
     const editingMe = () => { try { return !!mount.closest?.('[data-editing]'); } catch { return false; } };
 
+    const isBuiltIn = (key) => Object.prototype.hasOwnProperty.call(BUILTIN_BOARDS, key || '');
+    const newDraft = (key, from, note = '') => ({ of: key == null ? null : (from?.id || null), key, fromBuiltIn: isBuiltIn(key),
+      draft: draftOf(from), undo: createUndo(), note, ask: null, asName: '', slot: null });
+    /** Is this kept draft of the board now showing? One kept before boards had keys (`__key`) goes by the board's id. */
+    const draftIsHere = (kept) => !!kept && !!kept.__of && (kept.__key ? kept.__key === keyNow() : kept.__of === board.id);
+
     function keepDraft() {
       if (!drafting) return;
-      try { state?.set?.({ ...(state.get?.() || {}), boardDraft: { ...drafting.draft, __of: drafting.of } }); }
+      try { state?.set?.({ ...(state.get?.() || {}), boardDraft: { ...drafting.draft, __of: drafting.of, __key: drafting.key } }); }
       catch (err) { console.error('board: could not keep the draft', err); }
     }
     function startDraft() {
@@ -2000,18 +2027,12 @@ registerModule(
       const isNew = wantNew;
       wantNew = false;
       const kept = row.boardDraft;
-      const base = isNew ? (kept && !kept.__of ? kept : blankBoard())
-        : (kept && kept.__of === board.id ? kept : board);
-      const { __of, ...clean } = base || {};
-      const fromBuiltIn = !isNew && Object.prototype.hasOwnProperty.call(BUILTIN_BOARDS, board.id);
-      drafting = { of: isNew ? null : board.id, fromBuiltIn, draft: draftOf(clean), undo: createUndo(), note: '' };
-      // A built-in board edited becomes the person's OWN board when it is used (there is one own board per panel): said
-      // first, in words, on the board's own part, before anything of theirs is replaced.
-      if (fromBuiltIn) {
-        drafting.note = row.board && row.board.cells
-          ? `Changes here make your own copy of this board, in place of your own board “${row.board.name || 'Your board'}”, when you press Use this board.`
-          : 'Changes here make your own copy of this board when you press Use this board.';
-      }
+      const base = isNew ? (kept && !kept.__of ? kept : { ...blankBoard(), name: freeName('My board', ownBoards(row).map((x) => x.board.name)) })
+        : (draftIsHere(kept) ? kept : board);
+      const { __of, __key, ...clean } = base || {};
+      drafting = newDraft(isNew ? null : keyNow(), clean);
+      // A built-in board stays as it is, and what is made from it is one of the person's own: said first, in words.
+      if (drafting.fromBuiltIn) drafting.note = 'This board came with Nimrod and stays as it is. Your changes are saved as a board of your own.';
       applyConfig();
     }
     function endDraft() {
@@ -2028,6 +2049,7 @@ registerModule(
       try { r = fn(before); } catch (err) { console.error('board: draft change', err); return false; }
       if (!r || !r.board) return false;
       drafting.note = r.note || '';
+      drafting.ask = null;
       if (JSON.stringify(r.board) === JSON.stringify(before)) { applyConfig(); return false; }
       drafting.undo.push(before);
       drafting.draft = r.board;
@@ -2035,33 +2057,103 @@ registerModule(
       applyConfig();
       return true;
     }
-    function useDraft() {
-      if (!drafting || cfg.locked) return false;
-      const made = normalizeBoard(drafting.draft);
+
+    // *** SAVE, AND SAVE AS (Mike, 2026-12-27). *** Save on a board whose NAME alone changed renames it. Save after any other
+    // change asks first, naming the board it would replace: Continue, Save as, Cancel. Save as keeps the board as it was and
+    // makes another. Nobody answering changes nothing: the draft is kept, as it is when the editor closes by itself.
+    const ownNames = (except = null) => ownBoards(state?.get?.() || {}).filter((x) => x.key !== except).map((x) => x.board.name);
+    /** Write a board onto the row (over the one at `key`, or as a new one), and tidy the sounds nothing uses any more. */
+    function writeBoard(key, made) {
+      const was = state?.get?.() || {};
+      const put = putBoard(was, key, made);
+      const next = { ...was, ...put.patch, boardId: put.key, boardDraft: null };
       try {
-        const was = state?.get?.() || {};
-        const keep = soundFilesOf(made);
-        const gone = new Set([...soundFilesOf(was.board), ...soundFilesOf(was.boardDraft)]);
-        for (const f of gone) if (!keep.has(f)) soundsNow()?.remove?.(f);
+        const used = new Set(ownBoards(next).flatMap((x) => [...soundFilesOf(x.board)]));
+        const had = [...ownBoards(was).map((x) => x.board), was.boardDraft].flatMap((b) => [...soundFilesOf(b)]);
+        for (const f of new Set(had)) if (!used.has(f)) soundsNow()?.remove?.(f);
       } catch (err) { console.error('board: tidying sounds', err); }
-      try { state?.set?.({ ...(state.get?.() || {}), board: made, boardId: CUSTOM_ID, boardDraft: null }); }
-      catch (err) { console.error('board: could not save the board', err); }
-      cfg = { ...cfg, boardId: CUSTOM_ID };
-      // Still editing: carry on from the board just made, with a fresh history.
-      drafting = { of: made.id, fromBuiltIn: false, draft: draftOf(made), undo: createUndo(), note: 'This is your board now.' };
-      applyConfig();
-      return true;
+      try { state?.set?.(next); } catch (err) { console.error('board: could not save the board', err); }
+      cfg = { ...cfg, ...put.patch, boardId: put.key };
+      return put.key;
     }
+    /** The draft is saved: still editing, carry on from the board just saved, with a fresh history. */
+    function saveDraft(key, name, note) {
+      if (!drafting || cfg.locked) return;
+      const made = normalizeBoard({ ...drafting.draft, name });
+      const at = writeBoard(key, made);
+      drafting = newDraft(at, ownAt(at) || made, note);
+      applyConfig();
+    }
+    function askName() {
+      drafting.ask = 'name';
+      drafting.note = '';
+      drafting.asName = freeName(drafting.draft.name, [...ownNames(), ...(drafting.fromBuiltIn ? [boardFor(drafting.key).name] : [])]);
+    }
+    function pressSave() {
+      if (!drafting || cfg.locked) return;
+      const d = drafting.draft;
+      const saved = drafting.key && !drafting.fromBuiltIn ? ownAt(drafting.key) : null;
+      const step = saveStep({ draft: d, saved, builtIn: drafting.fromBuiltIn ? boardFor(drafting.key) : null, names: ownNames(saved ? drafting.key : null) });
+      drafting.ask = null;
+      if (step === 'empty') drafting.note = 'There are no words on this board yet. Add one, then save.';
+      else if (step === 'nothing') drafting.note = 'Nothing has changed since this board was saved.';
+      else if (step === 'taken') drafting.note = `You already have a board called “${d.name}”. Give this one another name, then press Save.`;
+      else if (step === 'ask') { drafting.ask = 'over'; drafting.note = ''; }
+      else if (step === 'name') askName();
+      else if (step === 'rename') { saveDraft(drafting.key, d.name, `Renamed. This board is now called “${d.name}”.`); return; }
+      else { saveDraft(null, d.name, `Saved as “${d.name}”.`); return; }
+      applyConfig();
+    }
+    function pressSaveAs() {
+      if (!drafting || cfg.locked) return;
+      if (!drafting.draft.cells.some(Boolean)) { drafting.ask = null; drafting.note = 'There are no words on this board yet. Add one, then save.'; }
+      else askName();
+      applyConfig();
+    }
+    function saveAsName(name) {
+      if (!drafting || cfg.locked) return;
+      const n = String(name || '').trim();
+      if (!n || ownNames().some((x) => sameName(x, n))) {
+        drafting.note = n ? `You already have a board called “${n}”. Choose another name.` : 'Type a name, or choose one below.';
+        applyConfig();
+        return;
+      }
+      saveDraft(null, n, `Saved as “${n}”.`);
+    }
+
     function throwDraft() {
       if (!drafting) return false;
       for (const f of [...(drafting.fresh || [])]) dropFresh(f);
       try { state?.set?.({ ...(state.get?.() || {}), boardDraft: null }); } catch (err) { console.error('board: draft', err); }
-      const real = boardFor(cfg.boardId);
-      drafting = { of: real.id, fromBuiltIn: Object.prototype.hasOwnProperty.call(BUILTIN_BOARDS, real.id),
-        draft: draftOf(real), undo: createUndo(), note: 'The changes were thrown away.' };
+      drafting = newDraft(keyNow(), boardFor(cfg.boardId), 'The changes were thrown away.');
       applyConfig();
       return true;
     }
+
+    /** Put a word in slot `i` (or the first empty one). Returns the new card's id, or null when there was no room. */
+    function addWord(i, patch = {}) {
+      let id = null;
+      changeDraft((b) => {
+        const r = draftAdd(b, i, patch.word || undefined);
+        if (r.at < 0) return r;
+        id = r.board.cells[r.at].id;
+        return patch.symbol ? { board: draftSetCell(r.board, r.at, { symbol: patch.symbol }) } : r;
+      });
+      return id;
+    }
+    /** A symbol as this board would draw it now: the theme's own, so what is suggested is what the card will show. */
+    function symbolArt(name) {
+      const setId = activeSet();
+      const { bg, ink } = cardColours();
+      const pictures = activePictures();
+      const pick = setId ? pickSymbol({ name, setId, guard: symbolMode() === 'theme', bg, ink }) : null;
+      const art = (pictures && themedPictureHTML(pictures, name, false))
+        || (pick && pick.from === 'set' ? designedSymbolHTML(pick.setId, name) : symbolSvg(name));
+      return `<span style="background:${escapeHtml(bg || 'transparent')};color:${escapeHtml(ink || 'currentColor')}">${art}</span>`;
+    }
+    const suggested = (text, now = null) => suggestSymbols(text).filter((n) => n !== now)
+      .map((n) => ({ id: n, label: `Use the ${symbolLabel(n)} symbol`, art: symbolArt(n) }));
+
     function openInEditor(isNew) {
       if (cfg.locked) return;
       wantNew = !!isNew;
@@ -2077,7 +2169,7 @@ registerModule(
       const cols = d.cols || g.cols;
       const rows = d.rows || g.rows;
       const out = [];
-      const symbolOptions = [{ value: '', label: 'None' }, ...SYMBOL_NAMES.map((n) => ({ value: n, label: n.replace(/_/g, ' ') }))];
+      const symbolOptions = [{ value: '', label: 'None' }, ...SYMBOL_NAMES.map((n) => ({ value: n, label: symbolLabel(n) }))];
       d.cells.forEach((c, i) => {
         if (!c || !cardEls[i]) return;
         // WHERE THIS CARD IS NOW, found by its id each time: the editor keeps a chosen card's rows and buttons while it is
@@ -2092,15 +2184,21 @@ registerModule(
           });
         } });
         out.push({
-          id: `card-${c.id}`, label: c.word, el: cardEls[i], redraws: true,
-          help: 'A card on the board. Its word, what it says, and its picture or symbol. Changes go to the draft; the board changes when you press Use this board.',
+          id: `card-${c.id}`, label: c.word, el: cardEls[i], redraws: true, keepsTyping: true,
+          help: 'One word on the board: the word, what it says out loud, and its picture. The board people use stays as it is until you save.',
+          // Symbols we have for the word, as it is typed. Offered, and put on the card only when chosen.
+          suggest: { key: 'word',
+            for: (text) => { const k = at(drafting?.draft); return suggested(text, k >= 0 && !drafting.draft.cells[k].image ? drafting.draft.cells[k].symbol : null); },
+            // A picture of the person's own wins over a symbol on the card, so choosing a symbol takes its place.
+            pick: (name, text) => { changeDraft((b) => { const k = at(b);
+              return { board: k < 0 ? b : draftSetCell(b, k, { symbol: name, image: null, ...(text ? { word: text } : {}) }) }; }); } },
           fields: [
             { key: 'word', label: 'Word', kind: 'text', default: '', note: 'Emptying the word takes the card off.' },
             { key: 'say', label: 'What it says', kind: 'text', default: '', note: 'Leave it empty to say the word itself.' },
             { key: 'symbol', label: 'Symbol', kind: 'choice', default: '', options: symbolOptions, picker: true,
-              note: 'A symbol follows the theme and the themed pictures.' },
-            { key: 'picture', label: 'Picture', kind: 'picture', default: null,
-              note: 'A picture you choose stays as it is, whatever the theme.' },
+              note: 'Symbols change with the theme.' },
+            { key: 'picture', label: 'Your own picture', kind: 'picture', default: null,
+              note: 'It shows instead of the symbol, and stays the same whatever the theme. It is kept on this device, not on the site.' },
             // (row 2.290 step 3) Spoken, or written on the screen only. Its own sound is "Record this word" below.
             { key: 'out', label: 'How it comes out', kind: 'choice', default: 'spoken',
               // (2026-12-02, the strip's "quieter and shorter") an aside: quieter and quicker (tone.js ASIDE).
@@ -2151,23 +2249,75 @@ registerModule(
           ],
         });
       });
+      // THE EMPTY SLOTS (Mike, 2026-12-27: "maybe you should be able to select"). Press one and type. They are left out of the
+      // editor's list, where a big board would add dozens; from a switch, "Where a new word goes" (below) chooses one.
+      const empty = emptySlots(d);
+      for (const i of empty) {
+        if (!cardEls[i]) continue;
+        const here = () => drafting?.draft?.cells?.[i]?.id || null;
+        out.push({
+          id: `slot-${i}`, label: slotName(i), el: cardEls[i], redraws: true, unlisted: true, keepsTyping: true,
+          help: 'Type a word to put it here.',
+          becomes: () => (here() ? `card-${here()}` : null),
+          fields: [{ key: 'word', label: 'Word', kind: 'text', default: '' }],
+          values: () => ({ word: '' }),
+          set: (patch) => { const w = String(patch.word || '').trim(); if (w && !here()) addWord(i, { word: w }); },
+          suggest: { key: 'word', for: (text) => suggested(text),
+            pick: (name, text) => { if (!here()) addWord(i, { word: text || symbolLabel(name), symbol: name }); } },
+          actions: [{ id: 'add-here', label: 'Add a word here', run: () => {
+            const id = here() || addWord(i);
+            return id ? { select: `card-${id}`, focus: 'word' } : null;
+          } }],
+        });
+      }
+      const slotNow = empty.includes(drafting.slot) ? drafting.slot : empty[0];
       const grid = el('[data-grid]');
+      const whole = { id: 'board', label: d.name || 'This board', el: grid, whole: true, redraws: true, keepsTyping: true };
+      const cancel = { id: 'cancel', at: 'save', label: 'Cancel', run: () => { drafting.ask = null; drafting.note = ''; applyConfig(); } };
+      // Cancel takes the pressed button's place, so a second press by accident changes nothing.
+      if (drafting.ask === 'over') {
+        const was = ownAt(drafting.key)?.name || 'Your board';
+        out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {},
+          help: `This will save over your board “${was}”.${sameName(was, d.name) ? '' : ` It will be called “${d.name}”.`} To keep “${was}” as it is, choose Save as.`,
+          actions: [
+            { id: 'over', label: 'Continue', run: () => { saveDraft(drafting.key, d.name, `Saved. “${d.name}” is ready to use.`); } },
+            { id: 'save-as', label: 'Save as…', run: () => { pressSaveAs(); } },
+            cancel,
+          ] });
+        return out;
+      }
+      if (drafting.ask === 'name') {
+        out.push({ ...whole, asking: true,
+          help: drafting.note || 'What should the new board be called? Type a name, or choose one below.',
+          fields: [{ key: 'asName', label: 'Name', kind: 'text', default: '' }],
+          values: () => ({ asName: drafting?.asName || '' }),
+          set: (patch) => { if (drafting && 'asName' in patch) { drafting.asName = String(patch.asName || '').trim(); drafting.note = ''; } },
+          actions: [
+            { id: 'as-typed', label: 'Save with this name', run: () => { saveAsName(drafting.asName); } },
+            ...boardNames(d.name, ownNames()).map((n, k) => ({ id: `as-${k}`, label: `Save as “${n}”`, run: () => { saveAsName(n); } })),
+            cancel,
+          ] });
+        return out;
+      }
       out.push({
-        id: 'board', label: d.name || 'This board', el: grid, whole: true, redraws: true,
-        help: [drafting.note || 'The board being made. Press a card to change it. Nothing reaches the board until Use this board.',
+        ...whole,
+        help: [drafting.note || 'Press a card to change it, or an empty slot to add a word. The board people use stays as it is until you save.',
           packFallbackLine()].filter(Boolean).join(' '),
         fields: [
           { key: 'name', label: 'Name', kind: 'text', default: '' },
           { key: 'cols', label: 'Columns', kind: 'number', min: 1, max: DRAFT_MAX_DIM, step: 1, default: cols },
           { key: 'rows', label: 'Rows', kind: 'number', min: 1, max: DRAFT_MAX_DIM, step: 1, default: rows,
-            note: 'A smaller size is refused while it would lose cards: empty them first.' },
+            note: 'To make it smaller, take the words off the last slots first.' },
+          ...(empty.length ? [{ key: 'slot', label: 'Where a new word goes', kind: 'choice', default: String(slotNow), picker: true,
+            options: empty.map((i) => ({ value: String(i), label: slotName(i).replace('Empty slot, row', 'Row') })) }] : []),
         ],
         values: () => {
           const now = drafting?.draft || d;
           const gg = gridOf(now);
-          return { name: now.name || '', cols: now.cols || gg.cols, rows: now.rows || gg.rows };
+          return { name: now.name || '', cols: now.cols || gg.cols, rows: now.rows || gg.rows, slot: String(slotNow) };
         },
         set: (patch) => {
+          if ('slot' in patch) drafting.slot = Number(patch.slot);
           if ('name' in patch) changeDraft((b) => ({ board: normalizeBoard({ ...b, name: String(patch.name || '').trim() || b.name }) }));
           if ('cols' in patch || 'rows' in patch) {
             changeDraft((b) => {
@@ -2177,15 +2327,16 @@ registerModule(
           }
         },
         actions: [
-          { id: 'add', label: 'Add a word', note: 'Into the first empty slot.',
-            run: () => { changeDraft((b) => draftAdd(b)); } },
+          { id: 'add', label: 'Add a word', note: empty.length ? `It goes in ${slotName(slotNow).replace('Empty slot, ', '')}.` : 'The board is full.',
+            run: () => { const id = addWord(slotNow ?? -1); return id ? { select: `card-${id}`, focus: 'word' } : null; } },
           { id: 'undo', label: 'Undo', run: () => {
             const prev = drafting?.undo?.back();
             if (!prev) return;
-            drafting.draft = prev; drafting.note = ''; keepDraft(); applyConfig();
+            drafting.draft = prev; drafting.note = ''; drafting.ask = null; keepDraft(); applyConfig();
           } },
-          { id: 'use', label: 'Use this board', note: 'It becomes the board, as Save did.', run: () => { useDraft(); } },
-          { id: 'throw', label: 'Throw away these changes', note: 'Back to the board as it is.', run: () => { throwDraft(); } },
+          { id: 'save', label: 'Save', run: () => { pressSave(); } },
+          { id: 'save-as', label: 'Save as…', note: 'Makes another board, and leaves this one as it was.', run: () => { pressSaveAs(); } },
+          { id: 'throw', label: 'Throw away these changes', note: 'Goes back to the board as it was last saved.', run: () => { throwDraft(); } },
         ],
       });
       return out;
@@ -2208,7 +2359,8 @@ registerModule(
       const row = state?.get?.() || {};
       const base = which === 'new'
         ? (row.boardDraft && !row.boardDraft.__of ? row.boardDraft : blankBoard())
-        : (row.boardDraft && row.boardDraft.__of === board.id ? row.boardDraft : board);
+        : (draftIsHere(row.boardDraft) ? row.boardDraft : board);
+      const key = which === 'new' ? null : keyNow();      // the board this form saves over: a built-in one makes a new one
       host.hidden = false;
       editor = mountBoardEditor(host, {
         board: base,
@@ -2229,27 +2381,15 @@ registerModule(
         onIdle: (draftBoard) => {
           // Keep the work, give the board back. Tagged with what it was editing so reopening
           // "Edit this board" on a DIFFERENT board does not hand somebody the wrong draft.
-          saveSetting('boardDraft', { ...draftBoard, __of: which === 'new' ? null : board.id });
+          saveSetting('boardDraft', { ...draftBoard, __of: which === 'new' ? null : board.id, __key: key });
           closeEditor();
         },
         onSave: (made) => {
           closeEditor();
-          // own board clips: the sounds the board (or its draft) used and the saved board does not are off this
-          // device now - the board being replaced is the only thing that named them. The Nimrod folder's copies stay.
-          try {
-            const was = state?.get?.() || {};
-            const keep = soundFilesOf(made);
-            const gone = new Set([...soundFilesOf(was.board), ...soundFilesOf(was.boardDraft)]);
-            for (const f of gone) if (!keep.has(f)) soundsNow()?.remove?.(f);
-          } catch (err) { console.error('board: tidying sounds', err); }
-          // Two writes in one, because they are one decision: the board somebody just made,
-          // and the choice to be looking at it. Saving a board and leaving the screen on the
-          // old one is the sort of thing that reads as "it did not save".
-          try {
-            state?.set?.({ ...(state.get() || {}), board: made, boardId: CUSTOM_ID,
-                           boardDraft: null });
-          } catch (err) { console.error('board: could not save the board', err); }
-          cfg = { ...cfg, boardId: CUSTOM_ID };
+          // One write, because it is one decision: the board somebody just made, and the choice to be looking at it. A new
+          // one goes beside the boards they have (`writeBoard`), with a number after its name when that name is taken.
+          const over = key && !isBuiltIn(key) ? key : null;
+          writeBoard(over, over ? made : { ...made, name: freeName(made.name, ownNames()) });
           applyConfig();
         },
       });
@@ -2456,7 +2596,7 @@ registerModule(
           const chip = e.target.closest('[data-board]');
           if (!chip || !mount.contains(chip)) return;
           const id = chip.dataset.board;
-          if (id === board.id) return;                    // already on it
+          if (id === keyNow()) return;                    // already on it
           try { state?.set?.({ ...(state.get() || {}), boardId: id }); }
           catch (err) { console.error('board: could not save the choice', err); }
           // Offline, or no state handle at all (the try-it page mounts with a throwaway one),
@@ -2499,7 +2639,7 @@ registerModule(
           if (drafting || !w) return;
           if (spell) { spellPress(w === 'no' ? 'next' : w === 'other' ? 'prev' : 'select'); return; }      // the setup every walked panel has
           const card = board.cells.findIndex((c) => c && c.id === w);
-          if (board.id === 'yesno' && card >= 0) { choose(card); return; }
+          if (isYesNoBoard() && card >= 0) { choose(card); return; }
           if ((w === 'no' || w === 'other') && followScan()) return;
           if (w === 'no') { if (scan) scan.next(); return; }
           if (w === 'other') { if (scan) scan.prev(); return; }
@@ -2573,7 +2713,7 @@ registerModule(
         const locked = !!cfg.locked;
         const why = 'unlock the board first (Lock the board, above)';
         const draftNew = !!(row.boardDraft && !row.boardDraft.__of);
-        const draftThis = !!(row.boardDraft && row.boardDraft.__of === board.id);
+        const draftThis = draftIsHere(row.boardDraft);
         return [
           // (row 2.184, 2026-11-02) Both open the ONE EDITOR on this board, working on a draft (`openInEditor`, above).
           { kind: 'item', id: 'board-edit', label: 'Edit this board', closesMenu: true, disabled: locked,

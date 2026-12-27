@@ -1303,12 +1303,15 @@ export function openSceneEditor(opts = {}) {
     scanIdx = n;
     return paint();
   }
+  const picker = () => doc.querySelector('.pp-dialog')?.ppSwitch || null;
   const scan = {
     stops: () => stops(),
     current: () => current(),
-    next: () => step(1),
-    prev: () => step(-1),
+    // The picture picker over the page (picture_picker.js) takes the switch while it is open: nothing else can reach it.
+    next: () => (picker() ? picker().next() : step(1)),
+    prev: () => (picker() ? picker().prev() : step(-1)),
     select() {
+      if (picker()) { picker().select(); return true; }
       const c = current();
       if (!c) return false;
       c.click();
@@ -1318,6 +1321,7 @@ export function openSceneEditor(opts = {}) {
     /** Back: out of edit mode's choice first (true); with nothing chosen, false -- the host closes the editor. */
     back() {
       if (closed) return false;
+      if (picker()) { picker().back(); return true; }
       if (editingNow()) { leaveEditMode(); render(); return true; }
       // (step 3) Out of chosen words to the dashboard's row, as out of edit mode's choice.
       if (WORDS_LOCAL.has(tree?.nodes.get(selectedId)?.kind)) { chosenLocal = ROOT_ID; render(); return true; }
@@ -1359,7 +1363,7 @@ export function openSceneEditor(opts = {}) {
     if (scanKey !== null && keyOf(b)) scanKey = keyOf(b);
     queueMicrotask(() => { if (!closed) paint(); });
     // (step 5: a words box kept by its ✓ changes a value too -- the Site default section's count follows.)
-    if (insEl.contains(b) && (b.matches('[data-em-run]') || b.matches('[data-em-step]') || b.matches('[data-em-keep]'))) laterFollow();
+    if (insEl.contains(b) && (b.matches('[data-em-run]') || b.matches('[data-em-step]') || b.matches('[data-em-keep]') || b.matches('[data-em-sugpick]'))) laterFollow();
   }, true);
   // ...and a number typed and kept (Enter in a Transform box) the same. (step 5: and words kept by Enter in their box.)
   box.addEventListener('keydown', (e) => {
@@ -1409,6 +1413,16 @@ export function openSceneEditor(opts = {}) {
   // here would take the button away before its row's listener saw it pressed (edit_mode.js renderOptions checks it is
   // still there). One pending at a time.
   let followTimer = null;
+  /** The chosen thing's name and what it says, as they are now: an AAC board's Save turns its options into a question. */
+  function freshHead() {
+    const sel = editingNow() ? safe(() => arr.editSelection(), null) : null;
+    const title = insEl.querySelector('[data-se-title]'), help = insEl.querySelector('[data-se-help]');
+    if (!sel?.refresh || !title || !help) return;
+    title.textContent = sel.label;
+    help.textContent = sel.help;
+    help.classList.toggle('em-ask', !!sel.asking);
+    if (sel.asking) { help.setAttribute('role', 'alert'); help.scrollIntoView?.({ block: 'nearest' }); } else help.removeAttribute('role');
+  }
   const sigOf = (tr) => (tr?.list || []).map((n) => `${n.id}|${n.label}|${n.kind}`).join('\n');
   function laterFollow() {
     if (closed || followTimer !== null) return;
@@ -1422,6 +1436,7 @@ export function openSceneEditor(opts = {}) {
       if (!next || sigOf(next) !== sigOf(tree) || (editing && id !== selectedId)) { render(); return; }
       keepTree(next);
       drawBar(tree.nodes.get(selectedId) || null, editing);
+      freshHead();
       refreshSiteDefault();      // (step 5) its count of changed rows, as they are now
       paint();
     }, 0);
