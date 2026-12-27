@@ -375,6 +375,19 @@ try {
     m.destroy(); mode = 'point';
   }
   {
+    // A room with nothing in it, with the real picture: a new room is one. It was black until 2026-12-27 (scene3d.js, the shadow's picture).
+    const bare = copy(house); bare.rooms.a.things = [];
+    make = undefined; less = true; rows = { world_builder: kept({ home: { place: bare, updated: 1 } }), brick_builder: kept() }; start(); press('enter:a');
+    if (p().on3d) {
+      for (let i = 0; i < 300 && !p().scene.ready(); i++) await new Promise((r) => setTimeout(r, 100));
+      p().scene.render();
+      const c = Object.assign(document.createElement('canvas'), { width: 32, height: 20 }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(q('canvas'), 0, 0, 32, 20);
+      const d = g.getImageData(0, 0, 32, 20).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+      check('*** an empty room is lit, not black ***', sum / 640 > 40, `average ${(sum / 640).toFixed(1)} of 255`);
+    } else check('an empty room, with no 3D here, is the plain list', all('[data-act]').length > 6);
+    m.destroy();
+  }
+  {
     // Last, with the real picture where this browser has one: it is left showing, to look at.
     make = undefined; less = true; rows = { world_builder: kept(), brick_builder: kept() }; start(); press('enter:a');
     check('it goes in with the real picture too, or the plain list', p().page === 'in' && all('[data-act]').length > 8, p().on3d ? '3D' : 'plain');
