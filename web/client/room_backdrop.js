@@ -9,6 +9,8 @@
 //                                     makes (room_flat.js argues why a plan and not a picture).
 //   { kind: 'image', src }            a picture (a same-site path or a data: image). For a later bake of a
 //                                     scene that has no plan to give (a WebGL one); nothing makes one today.
+//   { kind: 'scene', scene }          a moving scene (livescene.js), for a place outdoors. room_scene.js mounts it, so it
+//                                     stands still, pauses and goes with the room; renderBackdrop gives nothing for it.
 //   Anything else -> no backdrop, and the room draws its own shell as it always has.
 //
 //   A shape: { pts: [[x, y], ...], fill?: paint, grad?: { a: [x, y], b: [x, y], stops: [[0..1, paint], ...] },
@@ -71,6 +73,7 @@ export function normalizeBackdrop(b) {
     const src = typeof b.src === 'string' ? b.src.trim() : '';
     return /^(\/(?!\/)|\.\.?\/|data:image\/(png|jpeg|webp);)/i.test(src) ? { kind: 'image', src } : null;
   }
+  if (b.kind === 'scene') return typeof b.scene === 'string' && /^[a-z][a-z0-9_-]{0,39}$/i.test(b.scene) ? { kind: 'scene', scene: b.scene } : null;
   if (b.kind !== 'plan' || !Array.isArray(b.shapes)) return null;
   const shapes = [];
   for (const s of b.shapes.slice(0, MAX_SHAPES)) {
@@ -98,7 +101,7 @@ const ptsAttr = (pts) => pts.map(([x, y]) => `${x},${y}`).join(' ');
  *  with createElementNS and CSSOM only: nothing in a record is ever parsed as markup. */
 export function renderBackdrop(doc, backdrop) {
   const b = normalizeBackdrop(backdrop);
-  if (!b) return null;
+  if (!b || b.kind === 'scene') return null;
   if (b.kind === 'image') {
     const img = doc.createElement('img');
     img.className = 'rs-backdrop';

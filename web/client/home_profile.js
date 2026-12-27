@@ -33,7 +33,7 @@
 // row in the ⚙ menu) waits for Save, as everything on Home's draft does. Undo reverses either kind.
 
 import { PLACED_DEFAULTS } from './layout.js';
-import { ROOM_PRESETS, presetRecipe } from './room_presets.js';
+import { ROOM_PRESETS, ROOM_PLACES, presetRecipe } from './room_presets.js';
 import { ROOM_SHELLS, WALL_FINISHES, FLOOR_FINISHES } from './room_parts.js';
 import { THEMES, DEFAULT_THEME, paintedTheme } from './theme.js';
 import { profileSetup } from './game/game.js';
@@ -327,12 +327,12 @@ export function withPlaced(base, placed) {
 // *** STILL, LIVE, ROOMS, 3D (Mike, 2026-10-02: "The still themes like Nimrod light should come first"). ***
 // The tray's groups go in that order (dashboards.js KIND_ORDER), and within Still the default theme --
 // "Nimrod (light)" -- comes first (theme.js lists it first, and it is put first here whatever that order).
-export const SCENE_KINDS = Object.freeze({ static: 'Still', live: 'Moving scenes', room: 'Rooms', room3d: 'Rooms in 3D' });
+export const SCENE_KINDS = Object.freeze({ static: 'Still', live: 'Moving scenes', room: 'Rooms and places', room3d: 'Rooms in 3D' });
 const ROOM_KINDS = new Set(['room', 'room3d']);
 
 export function sceneChoices() {
   const made = (kind) => Object.keys(ROOM_TYPES).map((t) => ({ id: `${kind}:${MADE_PREFIX}${t}`, kind, key: `${MADE_PREFIX}${t}`, label: madeLabel(t), made: t }));
-  const rooms = [...Object.entries(ROOM_PRESETS).map(([k, p]) => ({ id: `room:${k}`, kind: 'room', key: k, label: p.label })), ...made('room')];
+  const rooms = [...Object.entries({ ...ROOM_PRESETS, ...ROOM_PLACES }).map(([k, p]) => ({ id: `room:${k}`, kind: 'room', key: k, label: p.label })), ...made('room')];
   const rooms3d = [...Object.entries(ROOM3D_PRESETS).map(([k, p]) => ({ id: `room3d:${k}`, kind: 'room3d', key: k, label: p.label })), ...made('room3d')];
   const themes = Object.entries(THEMES).map(([k, t]) => ({ id: `theme:${k}`, kind: t.scene ? 'live' : 'static', key: k, label: t.label || k }));
   const still = themes.filter((t) => t.kind === 'static').sort((a, b) => (b.key === DEFAULT_THEME) - (a.key === DEFAULT_THEME));

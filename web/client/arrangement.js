@@ -1021,6 +1021,9 @@ export function createArrangement({
       // Row 2.37: the same objects (library shelf, weather window, close-ups) as the room module turns on.
       roomScene = mountRoomScene(host, scene.recipe || presetRecipe(scene.preset),
         { bus, ...rs.OBJECT_DEFAULTS, onBuilt: (api) => roomThings.sync(api), onLift: (e) => { if (roomThings.scene() === roomScene) roomThings.lift(e); }, ...(scene.options || {}), ...(flashLimit !== undefined ? { flashLimit } : {}) });
+      // What is behind the panels here, light or dark, when the place says so: kiosk.css keeps their words readable by it.
+      const behind = roomScene.recipe?.().behind;
+      if (behind) kioskEl.dataset.placeBehind = behind;
     } catch (err) {
       // A room that will not draw leaves the screen's own backdrop; the modules still mount (flat).
       console.error('arrangement: the room could not be drawn', err);
@@ -1283,6 +1286,7 @@ export function createArrangement({
     roomThings?.sync(null);
     try { roomScene?.destroy(); } catch { /* already gone */ }
     roomScene = null; roomFree = null; roomHost = null;
+    delete kioskEl?.dataset.placeBehind;
     for (const k of Object.keys(placedLayers)) { placedLayers[k].remove(); delete placedLayers[k]; }
     placedMounted = false;
   }
@@ -2408,6 +2412,7 @@ export function createArrangement({
     const r = resolveLayout(nextRaw, profile.modules, { spareOk });
     if (!r || !isRoomScene(r.scene)) return false;
     const oldScene = roomScene, oldHost = roomHost;
+    delete kioskEl?.dataset.placeBehind;       // the next room says its own
     dropPieceSubs();
     detachRoomDrive();                      // the new room registers its own objects as it mounts (row 2.62 step 4)
     roomScene = null; roomFree = null; roomHost = null;
