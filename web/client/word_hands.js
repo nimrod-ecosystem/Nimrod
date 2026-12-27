@@ -93,8 +93,9 @@ export const faceLabel = (f) => (f === 'q' ? 'Qu' : String(f).toUpperCase());
 /** Card faces as the word they spell: ['q','i','t'] -> 'quit'; ['q','i'] -> 'qi', because "qui" is no word and "qi" is. */
 export function spell(faces) {
   const qu = faces.map((f) => (f === 'q' ? 'qu' : f)).join('');
-  if (!faces.includes('q') || known(qu)) return qu;
   const q = faces.join('');
+  // Both can be words: QAT, one of the short favourites, is the likelier one meant, and QUAT is an old word for a pimple.
+  if (!faces.includes('q') || (known(qu) && !FAVOURITES.includes(q))) return qu;
   return known(q) ? q : qu;
 }
 /** A word as card faces, or null when these cards cannot spell it (a q with no u after it). */
