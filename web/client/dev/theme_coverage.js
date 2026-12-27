@@ -27,6 +27,7 @@ import { THEME_SETS } from '../aac_sets.js';
 import { DND_THEMES, dndArtTheme } from '../dnd_art.js';
 import { materialsFor } from '../sheet_colours.js';
 import { STAGE_SKINS } from '../rhythm_stage.js';
+import { THEME_ROADSIDE } from '../roadside.js';
 import { HOLIDAY_IDS, HOLIDAYS } from '../seasons.js';
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -108,6 +109,8 @@ export const LATER = [
     check: (id) => (own(STAGE_SKINS, id) ? true : { borrows: 'the plain stage' }) },
   { id: 'catOutfit', label: 'Outfit for Nimrod the cat', where: 'cat_kit.js CAT_OUTFITS',     // Mike, 2026-11-03: "outfits for each theme"
     check: (id) => (CAT_PICK[design(id)] ? true : 'wears nothing of this theme') },
+  { id: 'roadside', label: 'Road, trees, lamps, fence and signs', where: 'roadside.js THEME_ROADSIDE',
+    check: (id) => (own(THEME_ROADSIDE, id) ? true : 'no roadside set of its own') },
   { id: 'town', label: 'Town and homes', where: 'town.js TOWN_DRESS',
     check: (id) => (own(TOWN_DRESS, design(id)) ? true : { borrows: "Nimrod's town" }) },
   { id: 'kit', label: 'World furniture', where: 'theme_kits.js KIT',
