@@ -5,6 +5,10 @@
 //   PAIR_WAIT_MS 15 min   how long one code is shown before a new one is asked for (the site's codes expire sooner, and
 //                         an expired code gets a new one at once; this only bounds a poll that never hears back).
 //   JOIN_MS 20 s          how long joining the Wi-Fi may take before the setup page comes up instead.
+//   JOIN_TRIES 2          (2026-12-27) how many fresh tries of the saved network, JOIN_MS each, before the setup page.
+//                         FOR more: a router slow after a power cut. AGAINST: each try is 20 s more before somebody
+//                         whose network really changed sees the setup page (and the page goes on retrying anyway, at
+//                         RETRY_MS). Two: a first join that fails by itself after a restart, seen once, gets its retry.
 //   SETUP_MS 10 min       how long the setup page waits for somebody before trying the saved Wi-Fi again.
 //   RETRY_MS 60 s         (2026-12-27) with a network saved, how often the setup page tries it again by itself, while
 //                         nobody is on the setup network or the USB page; joined, it goes on without a restart. A Dial
@@ -46,6 +50,7 @@ namespace nimrod {
 static const uint32_t POLL_MS = 3000;
 static const uint32_t PAIR_WAIT_MS = 15UL * 60UL * 1000UL;
 static const uint32_t JOIN_MS = 20000;
+static const int JOIN_TRIES = 2;
 static const uint32_t SETUP_MS = 600000;
 static const uint32_t RETRY_MS = 60000;
 static const uint32_t FORGET_HOLD_MS = 5000;
@@ -344,6 +349,20 @@ static bool joinWiFi() {
   return WiFi.status() == WL_CONNECTED;
 }
 
+// (2026-12-27) The saved network, tried JOIN_TRIES times from scratch before the setup page comes up. Once, a Dial's first
+// join after a restart failed and it took about 80 s to get online: the 20 s try, then RETRY_MS on the setup page before
+// that page tried again. A second fresh try (the radio's attempt dropped and begun again) costs 20 s more only when the
+// network really is gone, and the setup page still comes up after it.
+static bool joinSaved() {
+  for (int i = 0; i < JOIN_TRIES; i++) {
+    if (i) { WiFi.disconnect(false); delay(200); face("Wi-Fi", "Joining again", ssid); }
+    if (joinWiFi()) return true;
+    if (wantsOut()) return false;
+    Serial.printf("nimrod: Wi-Fi join %d of %d did not connect (status %d)\n", i + 1, JOIN_TRIES, (int)WiFi.status());
+  }
+  return false;
+}
+
 // ---- 2. pairing ---------------------------------------------------------------------------------------------------------
 static void serveUsbQuietly();   // (below) answers the USB page's questions while a wait runs
 
@@ -611,7 +630,7 @@ void begin(const Config &cfg) {
 }
 
 void ensureReady(Chooser choose) {
-  if (!ssid.length() || !joinWiFi()) setupPortal();
+  if (!ssid.length() || !joinSaved()) setupPortal();
   while (!key.length()) { if (pairNow()) break; }
   while (!person.length()) { if (pickPerson(choose)) break; }
 }
@@ -652,7 +671,7 @@ bool connect(Chooser choose, Cancel cancel) {
   cancelled = cancel;
   resumeFlag = false;
   bool ok = false;
-  if (!ssid.length() || !joinWiFi()) {
+  if (!ssid.length() || !joinSaved()) {
     if (!wantsOut()) setupPortal();   // restarts once a network is saved; returns if cancelled or (2026-12-27) joined
   }
   if (WiFi.status() == WL_CONNECTED && !wantsOut()) {
