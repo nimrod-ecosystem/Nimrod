@@ -44,6 +44,10 @@ export const ROLE_CYCLE_TOPIC  = 'system/role-cycle';
 // The bar's Pause / Play, and promoting a panel (shell_verbs.js SHELL_PLAY_PAUSE / SHELL_PROMOTE /
 // SHELL_DEMOTE, the same strings).
 export const PLAY_PAUSE_TOPIC = 'shell/play-pause';
+// (row 2.843) What Space does until somebody chooses: Pause or play, and Next while the person steps through choices.
+// Its own action, so choosing plain "Pause or play" or plain "Next" for Space is a real choice and stands. The input bus
+// (input.js `meaningOf`) turns it into one of the two at the press; a bus that is told nothing about stepping pauses.
+export const PLAY_OR_NEXT_ACTION = 'shell/play-or-next';
 export const PROMOTE_TOPIC = 'shell/promote';
 export const DEMOTE_TOPIC = 'shell/demote';
 export const FULL_SCREEN_TOPIC = 'shell/full-screen';   // { on }: row 2.806, kiosk.js answers
@@ -181,6 +185,7 @@ export const SYSTEM_ACTIONS = [
   // reason MEDIA_VERBS gives). Bigger fills the dashboard, then the screen; Smaller goes back one level.
   // Not on the remote-drive allowlist, for the reason the rest of this list is not.
   { id: 'shell/play-pause', label: 'Pause or play the panel you picked', topic: PLAY_PAUSE_TOPIC, group: 'System' },
+  { id: PLAY_OR_NEXT_ACTION, label: 'Pause or play (Next while Step through is on)', topic: PLAY_PAUSE_TOPIC, group: 'System' },
   { id: 'shell/promote', label: 'Make the panel you picked bigger (it fills its dashboard, then the screen)', topic: PROMOTE_TOPIC, group: 'System' },
   { id: 'shell/demote', label: 'Make it smaller again (one level)', topic: DEMOTE_TOPIC, group: 'System' },
   // Row 2.806: "enter full screen" and "exit full screen". On and off, so said twice it stays; `system/fullscreen` is the toggle.

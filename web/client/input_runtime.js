@@ -32,11 +32,11 @@
 
 import { createInputBus, normalizeBinding, normalizeDevice, GATES } from './input.js';
 import { createVerbRouter } from './input_router.js';
-import { attachKeyboard } from './input_keyboard.js';
+import { attachKeyboard, shippedSpace } from './input_keyboard.js';
 import { attachPointer } from './input_pointer.js';
 import { createAim } from './aim.js';
 import { createGamepads, padDefaults } from './input_gamepad.js';
-import { createDefaultRegistry, MODULE_VERBS } from './actions.js';
+import { createDefaultRegistry, MODULE_VERBS, PLAY_OR_NEXT_ACTION } from './actions.js';
 
 export const INPUTS_KEY = 'input-bindings';
 export const RECORD_VERSION = 2;      // 1 was per-screen, bound to module-specific actions
@@ -66,7 +66,7 @@ export function normalizeRecord(saved, fallback = []) {
         console.error('dropped a binding', b, err);
         return null;
       }
-    }).filter(Boolean),
+    }).filter(Boolean).map((b, _i, all) => (shippedSpace(b, all) ? { ...b, actionId: PLAY_OR_NEXT_ACTION } : b)),   // row 2.843
     // THE DEVICE BUS. A device's own defaults (hold/debounce/lockout a binding on it inherits
     // when it does not set its own) plus a caregiver-given label. Same discard-on-corruption
     // shape as bindings: a device row that fails to normalize is dropped and logged, not left
@@ -93,7 +93,8 @@ export function normalizeRecord(saved, fallback = []) {
 // as strictly as anything ever saved from the binder itself. "Survives new verbs" falls out for
 // free: the diff only ever names an `actionId` STRING, never a fixed list of what exists, so a
 // verb added after the file was exported is still just a string an older file can reference.
-const BINDING_FIELD_DEFAULTS = { edge: 'press', role: 'universal', holdMs: null, debounceMs: null, lockoutMs: null, label: '', module: '' };
+const BINDING_FIELD_DEFAULTS = { edge: 'press', role: 'universal', holdMs: null, debounceMs: null, lockoutMs: null, label: '', module: '',
+  own: undefined, fromSwitch: undefined };
 const DEVICE_FIELD_DEFAULTS = { label: '', holdMs: 0, debounceMs: 0, lockoutMs: 0, ready: undefined };
 export const BINDINGS_EXPORT_SCHEMA = 'nimrod.bindings.v1';
 
@@ -161,6 +162,8 @@ export function mountInputRuntime({
   ignore = null,
   // (row 2.443) The type of the module in front now, for bindings that apply only in one module (input.js activeFor).
   moduleNow = () => '',
+  // (row 2.843) Does the person step through choices now (input.js `meaningOf`)?
+  stepping = () => false,
 } = {}) {
   if (!bus) throw new Error('mountInputRuntime: a bus is required');
 
@@ -179,7 +182,7 @@ export function mountInputRuntime({
     try { onActivation?.(rec); } catch (err) { console.error('activation sink threw', err); }
   };
 
-  const input = createInputBus({ bus, actions, onActivation: remember, moduleNow });
+  const input = createInputBus({ bus, actions, onActivation: remember, moduleNow, stepping });
   // THE AIM, alongside the input bus rather than inside it. A position is not an action and
   // does not go through bind/gate/time/log — see aim.js for why that is a decision and not an
   // omission. Constructed here so every surface that has an input stack also has an aim,
