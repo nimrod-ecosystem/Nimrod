@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>corner clock contrast - readable over anything, in every theme - test</title>
+<title>corner clock and see-through panels - readable over anything, in every theme - test</title>
 <link rel="stylesheet" href="../modules.css">
 <link rel="stylesheet" href="../kiosk.css">
 <style>
@@ -116,6 +116,41 @@ for (const id of Object.keys(THEMES)) {
   const t = parseColor(getComputedStyle(host.querySelector('.time')).color);
   rows.push(`${id.padEnd(10)} time ${contrast(hex(t), onWhite).toFixed(2)} on white, ${contrast(hex(t), onBlack).toFixed(2)} on black; worst text ${worst.toFixed(2)}`);
 }
+// *** SEE-THROUGH PANELS (2026-12-26). *** Dark words sat on the talk board's dark veil in six themes. The screen's setting and one
+// panel's own, over white and black; a theme whose words read on its veil before keeps exactly that veil; a talk board's panel keeps
+// the board's tint in every theme.
+section('see-through panels');
+{
+  const k = document.createElement('div');
+  k.className = 'kiosk';
+  k.innerHTML = '<div class="k-stage"><div class="k-mod" data-p="screen"></div><div class="k-mod" data-p="own" data-panel-surface="veil"></div>'
+    + '<div class="k-mod" data-p="board"><div class="aboard ab-veil"></div></div>'
+    + '<div class="k-mod" data-p="nest"><div class="k-stage"><div class="k-mod" data-p="inner"></div><div class="k-mod"><div class="aboard"></div></div></div></div></div>'
+    + '<i data-p="was" style="background-color:var(--board-veil,rgba(27,36,41,.72))"></i>';
+  k.dataset.panelSurface = 'veil';
+  document.getElementById('rig').append(k);
+  const at = (p) => getComputedStyle(k.querySelector(`[data-p="${p}"]`));
+  const worstOn = (fg, bg) => Math.min(...[WHITE, BLACK].map((b) => contrast(hex(parseColor(fg)), hex(over(bg, b)))));
+  const low = [], solid = [], moved = [], board = [], same = [];
+  for (const id of Object.keys(THEMES)) {
+    applyTheme(document.documentElement, id);
+    const was = at('was').backgroundColor;
+    for (const p of ['screen', 'own', 'nest', 'inner']) {
+      const s = at(p), bg = parseColor(s.backgroundColor), w = worstOn(s.color, bg);
+      if (!(w >= 4.5)) low.push(`${id} ${p} ${w.toFixed(2)}`);
+      if (!(bg[3] < 1)) solid.push(`${id} ${p}`);
+      if (worstOn(s.color, parseColor(was)) >= 4.5) { same.push(id); if (s.backgroundColor !== was) moved.push(`${id} ${p} ${was} ${s.backgroundColor}`); }
+    }
+    if (at('board').backgroundColor !== was) board.push(id);
+    note(`${id.padEnd(12)} ${at('screen').backgroundColor}, words ${worstOn(at('screen').color, parseColor(at('screen').backgroundColor)).toFixed(2)} at worst; was ${was}`);
+  }
+  check('*** a see-through panel’s words read at 4.5:1 over white and black, in every theme ***', !low.length, low.join(' | '));
+  check('...and the panel is still see-through', !solid.length, solid.join(' | '));
+  check('*** a theme that already read looks exactly as it did ***', same.length > 0 && !moved.length, moved.join(' | '));
+  check('*** the talk board’s panel keeps the board’s own tint ***', !board.length, board.join(', '));
+  k.remove();
+}
+
 section('table');
 rows.forEach(note);
 
