@@ -521,10 +521,11 @@ try {
     const p = mount({ saved: { place: '39.8, -89.6' } });
     await flush();
     const first = () => p.text('.wx-hlabel');
-    const cEl = document.createElement('div'), cState = fakeState({ hour12: false });
+    const cEl = document.createElement('div'), cState = fakeState();
     document.body.append(cEl);
     const clock = mountModule('clock', { mount: cEl, bus: createBus(), state: cState, personId: null, instanceId: 'hours-clock' });
-    clock.init(); await flush();
+    // The real state (state.js) hands its saved row to whoever subscribes; this suite's fake one only on a change.
+    clock.init(); cState.set({ hour12: false }); await flush();
     check('*** a clock set to 24 hours, loaded after the weather: the strip is in 24 hours ***', /^\d\d$/.test(first()) && hour12() === false, first());
     cState.set({ hour12: true }); await flush();
     check('*** the clock changed to 12 hours: so is the strip, at once ***', /^\d\d?\s[AP]M$/.test(first()), first());
