@@ -16,8 +16,8 @@
 // never overwrite each other. It is small layout data and the words somebody typed. `play` in that row is the room the Escape
 // room game opens for "One I made". A room is kept once something was changed in it, so opening the maker keeps nothing.
 //
-// NOT FOR ONE SWITCH ALONE: the buttons can be walked and pressed with one (control_walk.js), but typing words and picking from
-// long lists need a keyboard, a finger or a mouse. Playing a finished room needs one switch and no more. Nobody can be stranded
+// NOT FOR ONE SWITCH ALONE: the buttons and the lists can be walked and pressed with one (control_walk.js, choice_picker.js), but
+// typing words needs a keyboard, a finger or a mouse. Playing a finished room needs one switch and no more. Nobody can be stranded
 // here: it starts nothing, waits for nothing, and the screen's own way out is not covered.
 //
 // HARD-CODED, argued: UNDO_MAX, 60 steps (each is a copy of a few KB); TYPE_MS, a second and a half of typing is one step back,
@@ -25,6 +25,7 @@
 import { registerModule } from '../module.js';
 import { esc } from '../quiz_flow.js';
 import { bindWalk, createControlWalk } from '../control_walk.js';
+import { openChoiceDialog } from '../choice_picker.js';
 import { createScene3d } from '../scene3d.js';
 import { createPlay3d } from '../escape_play3d.js';
 import { startQuest } from '../escape_quest.js';
@@ -64,14 +65,14 @@ const CSS = `
 .em-side{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.4rem;min-height:0}
 .em-form{overflow:auto;min-height:0;padding:.6rem;border:1px solid var(--border);border-radius:10px;background:var(--surface,Canvas)}
 .em-form h3{margin:.9em 0 .35em;font-size:1.1em}.em-form h3:first-child{margin-top:0}
-.em-form label{display:grid;gap:.15rem;margin:.45rem 0;font-size:.95em}
-.em-form :is(input,select,textarea){font:inherit;color:inherit;width:100%;min-height:44px;padding:.35em .5em;border:1px solid var(--border);border-radius:8px;background:var(--surface,Canvas)}
+.em-form :is(label,.em-pick){display:grid;gap:.15rem;margin:.45rem 0;font-size:.95em}
+.em-form :is(input,textarea){font:inherit;color:inherit;width:100%;min-height:44px;padding:.35em .5em;border:1px solid var(--border);border-radius:8px;background:var(--surface,Canvas)}
 .em-form textarea{min-height:4.2em;resize:vertical}
-.em-form :is(input,select,textarea):focus-visible{outline:3px solid var(--focus,currentColor);outline-offset:1px}
+.em-form :is(input,textarea):focus-visible{outline:3px solid var(--focus,currentColor);outline-offset:1px}
 .em-form p{margin:.35em 0;line-height:1.35}
 .em-soft{color:var(--text-soft,currentColor);font-size:.92em}
 .em-wheels{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.2rem,1fr));gap:.35rem}
-.em-wheels label{margin:0}
+.em-wheels :is(label,.em-pick){margin:0}
 .em-hold{margin:.5rem 0;padding:.5rem;border:1px solid var(--border);border-radius:8px}
 .em .n-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft,var(--surface-alt,var(--surface)));font-weight:700}
 .em-say{margin:0;min-height:1.4em;font-weight:600}
@@ -81,9 +82,12 @@ const CSS = `
 `;
 const btn = (act, label, more = '') => `<button type="button" class="n-btn is-tool" data-act="${act}"${more}>${esc(label)}</button>`;
 const pressed = (on) => ` aria-pressed="${!!on}"`;
-/** A list to pick from. `options`: { value: label } or [[value, label]]. */
-const sel = (f, label, options, value) => `<label>${esc(label)}<select data-f="${f}">${(Array.isArray(options) ? options : Object.entries(options))
-  .map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+/** A list to pick from: a button with what is chosen, which opens the shared list (choice_picker.js). `options`: { value: label } or [[value, label]]. */
+const sel = (f, label, options, value) => {
+  const list = Array.isArray(options) ? options : Object.entries(options), now = list.find(([v]) => String(v) === String(value))?.[1] ?? 'Choose';
+  return `<div class="em-pick"><span>${esc(label)}</span><button type="button" class="n-btn is-tool" data-act="choose:${f}" data-value="${esc(value)}" data-title="${esc(label)}"`
+    + ` data-list="${esc(JSON.stringify(list))}" aria-haspopup="dialog" aria-label="${esc(`${label}: ${now}`)}">${esc(now)}</button></div>`;
+};
 const txt = (f, label, value, max, hint = '') => `<label>${esc(label)}<input type="text" data-f="${f}" maxlength="${max}" value="${esc(value)}" placeholder="${esc(hint)}"></label>`;
 const area = (f, label, value, max, hint = '') => `<label>${esc(label)}<textarea data-f="${f}" maxlength="${max}" placeholder="${esc(hint)}">${esc(value)}</textarea></label>`;
 const numbers = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => [lo + i, String(lo + i)]);
@@ -102,7 +106,7 @@ registerModule(
     let wall = 'north', picked = '', tab = 'things', near = 'wall', shown = false, adding = null;   // `adding`: the empty place being filled
     const mix = { locks: '4', level: 'easy' };
     let sure = 0, line = '';
-    let root = null, scene = null, pack = null, play = null, drawT = null, walk = null, unbind = null, sizes = null, checked = null;
+    let root = null, picker = null, scene = null, pack = null, play = null, drawT = null, walk = null, unbind = null, sizes = null, checked = null;
     const q = (s) => root.querySelector(s);
     const store = () => shared || state;
     const row = () => { try { return store()?.get?.() || {}; } catch { return {}; } };
@@ -403,6 +407,12 @@ registerModule(
         a.click(); setTimeout(() => win.URL.revokeObjectURL(url), 10000);        // ten seconds: long after the browser has taken it
       },
       load() { q('[data-file]').click(); },
+      choose(f) {
+        const b = q(`[data-act="choose:${f}"]`), shut = () => { picker = null; };
+        if (!b || picker) return;
+        picker = openChoiceDialog({ title: b.dataset.title, value: b.dataset.value, options: JSON.parse(b.dataset.list).map(([value, label]) => ({ value: String(value), label: String(label) })),
+          onCancel: shut, onPick: (v) => { shut(); if (dead) return; put(f, v, false); if (f.startsWith('mix.')) drawForm(); } });
+      },
       play: start, leave: stop,
     };
     function nextName(base) {
@@ -438,7 +448,8 @@ registerModule(
     function rewalk() {
       unbind?.(); walk?.destroy();
       walk = createControlWalk(q(play ? '.em-play' : '.em-page'), { selector: 'button:not(:disabled)' });
-      unbind = bindWalk(bus, TYPE, walk);
+      // An open list gets the presses: it lies over the page.
+      unbind = bindWalk(bus, TYPE, { next: () => (picker || walk).next(), prev: () => (picker || walk).prev(), select: () => (picker || walk).select() });
     }
     function onClick(e) {
       const b = e.target.closest('[data-act],[data-q]'), act = b?.dataset.act;
@@ -457,7 +468,8 @@ registerModule(
       if (e.key === 'Escape' && play) { if (play.back()) q('.em-line').textContent = play.line(); else stop(); e.stopPropagation(); }
       if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && !play && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); takeBack(); }
     }
-    const field = (e, list) => { const el = e.target; if (el.dataset?.f && (el.tagName === 'SELECT') === list) put(el.dataset.f, el.value, !list); else if (list && el.dataset?.file !== undefined && el.files?.[0]) loadFile(el.files[0]); };
+    const typed = (e) => { const el = e.target; if (el.dataset?.f) put(el.dataset.f, el.value, true); };
+    const gotFile = (e) => { const el = e.target; if (el.dataset?.file !== undefined && el.files?.[0]) loadFile(el.files[0]); };
 
     return {
       __probe: () => ({ d, picked, wall, near, tab, play, checked, undo: undo.length, scene, line, kept, pack }),
@@ -469,7 +481,7 @@ registerModule(
           + `<div class="em-side"><div class="em-row em-tabs"></div><div class="em-form"></div></div></div><div class="em-play" hidden><div class="em-row">${btn('leave', '◀ Back to building')}</div><div class="em-game"></div><p class="em-say em-line" role="status"></p></div></div>`;
         root = mount.firstElementChild;
         root.addEventListener('click', onClick); root.addEventListener('keydown', onKey);
-        root.addEventListener('input', (e) => field(e, false)); root.addEventListener('change', (e) => field(e, true));
+        root.addEventListener('input', typed); root.addEventListener('change', gotFile);
         const list = savedRooms(row()), last = state?.get?.()?.open;
         // A first look is a small room that works, not an empty one: there is something to press, and it can be tried at once.
         open(list.find((x) => x.id === last) || list[0] || D.mixDesign(rand, { locks: 3, level: 'easy', name: 'My escape room' }));
@@ -490,6 +502,7 @@ registerModule(
       onShow() { if (!play) drawRoom(); },
       destroy() {
         dead = true;
+        picker?.close(); picker = null;
         clearTimeout(drawT); sizes?.disconnect(); play?.destroy(); scene?.destroy(); unbind?.(); walk?.destroy();
         mount.innerHTML = '';
       },
