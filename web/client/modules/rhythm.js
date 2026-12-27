@@ -406,7 +406,7 @@ registerModule(
     // ---- start and stop ----------------------------------------------------------------------------
     function start({ demo: isDemo = false } = {}) {
       if (dead) return;
-      if (!isDemo && mapReady() && !nextOwn) { startSong(); return; }
+      if (!isDemo && mapReady() && !map.own) { startSong(); return; }
       if (!isDemo && songFirst()) { playOwn(nextOwn || cfg.ownSong, cfg.ownLevel); return; }
       const tp = tempoNow();
       const interval = 60000 / tp.bpm;
@@ -886,6 +886,7 @@ registerModule(
       if (read.problem) { sayMap(read.problem); return; }
       if (!read.info?.difficulties?.length) { sayMap('That map has no levels in it.'); return; }
       forgetMap();
+      nextOwn = null;
       map = { name: read.info.title || mapName(file), read, info: read.info, picked: null, notes: null, url: null };
       paintMap();
       await pickDifficulty(read.info.difficulties.length === 1 ? 0 : easiest(read.info.difficulties));

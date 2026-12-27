@@ -230,6 +230,8 @@ try {
     t.clock.run(5000); t.pub('select');
     check('...and does', await until(() => t.probe().song?.playing && t.probe().map.name === TRACKS[1].title), J(t.probe().map));
     check('the results have gone', res.hidden);
+    last().fire('ended'); await sleep(0); t.state.set({ ownSong: TRACKS[0].id, ownLevel: 'Hard' }); t.clock.run(3000); t.pub('select');
+    check('a level picked in the settings is the one that plays next', await until(() => t.probe().song?.playing) && t.probe().map.notes === chartOf(TRACKS[0].id, 'Hard').length, J(t.probe().map));
     t.inst.destroy();
     const old = mount({ saved: { stats: { songs: 7, bestRound: 12, best: 3 } }, extra: quick });
     old.pub('select'); await until(() => old.probe().song?.playing);
