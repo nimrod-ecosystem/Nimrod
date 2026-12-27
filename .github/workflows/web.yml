@@ -72,6 +72,21 @@ jobs:
           pip install -r web/server/requirements.txt
           pip install websockets
 
+      # ONLY ON THIS TRIAL BRANCH: the server tests that touch what changed.
+      - name: Server tests
+        if: matrix.part == 1
+        working-directory: web/server
+        run: |
+          status=0
+          for t in test_alpha_stage test_ai_sharing test_site_defaults test_site_accounts test_team_room; do
+            timeout 600 python $t.py > $t.log 2>&1; r=$?
+            tail -1 $t.log
+            said=$(grep -E '^FAIL|Error' $t.log | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::notice title=$t exit $r::$(tail -1 $t.log) $said"
+            [ $r -eq 0 ] || status=1
+          done
+          [ $status -eq 0 ] || echo "::error title=Server tests failed::see the notices"
+
       - name: Start the app server (SQLite, no secrets needed for dev)
         working-directory: web/server
         run: |
