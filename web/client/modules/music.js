@@ -972,6 +972,7 @@ registerModule(
     function paintLit() {
       const list = walk();
       if (lit >= list.length) lit = list.length ? list.length - 1 : -1;
+      if (openList()) for (const b of mount.querySelectorAll('[data-walk][data-on]')) { delete b.dataset.on; b.removeAttribute('aria-current'); }   // one light
       const own = !openList();       // in a drop-down's list the mark says which one it is now, not which is lit
       list.forEach((b, i) => {
         if (i === lit) b.dataset.on = '1'; else delete b.dataset.on;

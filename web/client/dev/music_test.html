@@ -1200,6 +1200,7 @@ const FAVS = normalizeFavourites([
       check('*** the editor’s boxes and drop-downs are stops ***', await reach('[data-fav-name]') && await reach('[data-fav-link]') && await reach('[data-fav-source]'), lit()?.outerHTML);
       const label = [...el.querySelector('[data-fav-source]').options].find((o) => o.value === 's1').textContent;
       await go('select');
+      check('...and it is the only light', el.querySelectorAll('[data-on="1"]').length === 1);
       check('a press lists the music folders, the light on the one it is now', !!lit()?.closest('.aip') && lit()?.getAttribute('aria-current') === 'true', lit()?.outerHTML);
       b2.publish('music/back'); await tick();
       check('*** Back closes the list and stays in the editor ***', !el.querySelector('.aip') && lit()?.matches('[data-fav-source]') && el.querySelector('[data-view="edit"]') !== null);
