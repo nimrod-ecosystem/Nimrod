@@ -383,6 +383,8 @@ export const ROUTES = {
   // Quick swap (row 2.109, 2026-10-18): the selected panel and its "Quick swap with" module, one each way.
   'quick-swap': { action: 'menu/quick-swap', label: 'Quick swap: the panel you picked and its other module',
     phrases: ['quick swap', 'swap them', 'swap back'] },
+  // (row 2.714) One at random from the picked panel (the bar's Shuffle).
+  shuffle: { action: 'menu/shuffle', label: 'Shuffle: one at random, in the panel you picked', phrases: ['shuffle', 'pick one at random'] },
   // Home's edit bar (2026-10-02): the same action a switch binds (actions.js `shell/host/editbar`), which
   // opens the bar holding the scan. Each phrase names the bar or "my home", so none is a panel verb.
   'home-edit-bar': { action: 'shell/host/editbar', label: 'Home: the edit bar',

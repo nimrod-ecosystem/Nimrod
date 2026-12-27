@@ -49,7 +49,7 @@ import { createArrangement, classifyLayoutChange as layoutChange, ROOM_PANEL_ID,
   CLOCK_GAMES_FIELD, CLOCK_GAMES_KEY, clockOverGames } from './arrangement.js';
 import {
   paintWho, whoWords, BAR_PERSON_FIELD, BAR_PERSON_KEY, WHO_ACT,
-  barModel, drawChips, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, paintBigger, paintSmaller, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
+  barModel, drawChips, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, paintBigger, paintSmaller, paintShuffle, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
   paintMirror, paintEditPanel, drawArrangeToggle, paintBarGroups, arrangeOpenFrom, arrangeWaiting, ARRANGE_OPEN_FIELD,
   paintSave as paintSaveBtn, paintSwap as paintSwapBtn, paintNotifySpace as paintNotifySpaceBtn,
   sitOutWakePress,
@@ -68,7 +68,7 @@ import {
 import {
   SHELL_NEXT, SHELL_PREV, SHELL_PANEL, SHELL_HUSH, SHELL_MENU, SHELL_FULLSCREEN, SHELL_HOME, SHELL_GO_HOME, SHELL_MIRROR,
   SHELL_STATE, SHELL_HELP, SHELL_HOST, PLAIN_BAR_SHOW, PLAIN_BAR_RING, PLAIN_BAR_RING_END, PLAIN_BAR_MOUNT_GRACE_MS,
-  PLAIN_BAR_HOLD_DEFAULT_MS, SHELL_PLAY_PAUSE, SHELL_PROMOTE, SHELL_DEMOTE, SHELL_SAVE, SHELL_PAGE_NEXT, SHELL_PAGE_PREV,
+  PLAIN_BAR_HOLD_DEFAULT_MS, SHELL_PLAY_PAUSE, SHELL_PROMOTE, SHELL_DEMOTE, SHELL_SAVE, SHELL_PAGE_NEXT, SHELL_PAGE_PREV, SHELL_SHUFFLE, SHELL_SHUFFLE_CHANGED,
   SHELL_MEDIA_STOP, SHELL_MEDIA_REWIND, SHELL_MEDIA_FORWARD, SHELL_MEDIA_TRACK_PREV, SHELL_MEDIA_TRACK_NEXT, SHELL_WHO,
   SHELL_GAME_BAR_CHANGED, SHELL_GAME_BAR_PRESS, SHELL_GAME_BAR_SHOWN,
 } from './shell_verbs.js';
@@ -839,6 +839,11 @@ export async function mountKiosk(root, {
                while it is locked. See syncPages. -->
           <button data-act="pageprev" title="the board or view before this one" hidden>◂ Previous page</button>
           <button data-act="pagenext" title="the next board or view" hidden>Next page ▸</button>
+          <!-- SHUFFLE (row 2.714): only while the picked panel can (shell_verbs.js SHELL_SHUFFLE). See shuffleState. -->
+          <button data-act="shuffle" hidden>🔀 Shuffle</button>
+          <button data-act="shufflekeep0" hidden></button>
+          <button data-act="shufflekeep1" hidden></button>
+          <button data-act="shufflekeep2" hidden></button>
           <!-- Only on an arranged screen; hidden below when there is no layout. See panelNext. -->
           <button data-act="panel" title="move to the next panel" hidden>Panel ▸</button>
           <!-- SWITCH MODULE (2026-10-02): the Modules library in the selected panel's place - see openLibraryAt. -->
@@ -5049,6 +5054,8 @@ export async function mountKiosk(root, {
   controlsEl.querySelector('[data-act="playpause"]')?.addEventListener('click', () => { playPauseSelected(); });
   controlsEl.querySelector('[data-act="pageprev"]')?.addEventListener('click', () => { turnPagePanel(-1); });
   controlsEl.querySelector('[data-act="pagenext"]')?.addEventListener('click', () => { turnPagePanel(1); });
+  controlsEl.querySelector('[data-act="shuffle"]')?.addEventListener('click', () => { shufflePress(); });
+  for (const n of [0, 1, 2]) controlsEl.querySelector(`[data-act="shufflekeep${n}"]`)?.addEventListener('click', () => { shufflePress(n); });
   // (2026-11-08) Stop, Rewind and Fast forward, for the picked panel.
   for (const [act, verb] of [['mediastop', 'stop'], ['mediarewind', 'rewind'], ['mediaforward', 'forward'],
     ['mediatrackprev', 'track-prev'], ['mediatracknext', 'track-next']]) {   // (2026-11-10) Previous track, Next track
@@ -6323,7 +6330,7 @@ export async function mountKiosk(root, {
     const next = { ...quickSwaps() };
     if (type) next[id] = String(type); else delete next[id];
     try { layoutDoc().set?.({ [QUICK_SWAP_KEY]: next }); } catch (err) { console.error('kiosk: quick swap', err); }
-    try { paintSwap(); } catch { /* not drawn yet */ }
+    try { paintSwap(); renderMods(); } catch { /* not drawn yet */ }   // renderMods: the panel's own swap button too
   }
   /** Swap panel `id` (else the selected one) between its own module and its quick-swap partner. */
   async function quickSwap(id = null) {
@@ -7740,12 +7747,31 @@ export async function mountKiosk(root, {
       b.title = s ? (s.locked ? 'locked: unlock it to change its page' : `${say} (now: ${s.label}, ${s.at + 1} of ${s.count})`) : say;
     }
   }
+  // *** SHUFFLE (row 2.714). *** The picked panel's own, read like its pages: shell_verbs.js SHELL_SHUFFLE has the hand-over.
+  function shuffleOf() {
+    try { return (voiceOpen.rec() || panelSubject())?.instance?.impl?.shuffle?.() || null; } catch { return null; }
+  }
+  function shuffleState() {
+    const s = shuffleOf();
+    return s ? { others: s.others, keep: s.keep.map(({ key, label, on }) => ({ key, label, on: !!on })) } : null;
+  }
+  function shufflePress(n = null) {
+    if (torn) return false;
+    const s = shuffleOf();
+    if (!s) return false;
+    const ok = n === null ? s.go() : (s.keep[n] ? s.set(s.keep[n].key) : false);
+    try { syncPlayPause(); } catch { /* gone */ }
+    return ok;
+  }
   function syncPlayPause() {
     const s = playPauseState();
     try { paintPlayPause(controlsEl.querySelector('[data-act="playpause"]'), s); } catch { /* not drawn yet */ }
     let pg = null;
     try { pg = pagesState(); paintPages(pg); } catch { pg = null; /* not drawn yet */ }
     if (useDashboard) { try { bus.publish(SHELL_STATE, { pages: pg }); } catch { /* not load-bearing */ } }
+    let sh = null;
+    try { sh = shuffleState(); paintShuffle(controlsEl, sh); } catch { sh = null; /* not drawn yet */ }
+    if (useDashboard) { try { bus.publish(SHELL_STATE, { shuffle: sh }); } catch { /* not load-bearing */ } }
     // (2026-11-08) Stop, Rewind and Fast forward follow the same selection.
     let md = null;
     try { md = mediaState(); paintMediaButtons(controlsEl, md); } catch { md = null; /* not drawn yet */ }
@@ -11622,6 +11648,9 @@ export async function mountKiosk(root, {
   // Previous page / Next page from a placed bar (row 2.190).
   offsScreen.push(bus.subscribe(SHELL_PAGE_NEXT, (p) => { claimed(p); turnPagePanel(1); }));
   offsScreen.push(bus.subscribe(SHELL_PAGE_PREV, (p) => { claimed(p); turnPagePanel(-1); }));
+  // Shuffle, and what it keeps the same, from a placed bar, a switch, or the voice (row 2.714).
+  offsScreen.push(bus.subscribe(SHELL_SHUFFLE, (p) => { claimed(p); shufflePress(Number.isInteger(p?.n) ? p.n : null); }));
+  offsScreen.push(bus.subscribe(SHELL_SHUFFLE_CHANGED, () => { try { syncPlayPause(); } catch { /* not drawn yet */ } }));
   // Stop, Rewind and Fast forward from a placed bar (2026-11-08); and the bars follow what Music says about itself, whichever
   // way it changed (the panel's own buttons, voice, a song ending).
   offsScreen.push(bus.subscribe(SHELL_MEDIA_STOP, (p) => { claimed(p); mediaPress('stop'); }));
@@ -12103,6 +12132,7 @@ export async function mountKiosk(root, {
           isBarToggleKey: (e) => isBarToggleKey(e), isBarToggleEdge: (device, control) => isBarToggleEdge(device, control),
           // 2026-10-02: what the placed bar's Pause / Play and a live call's controls show at mount.
           playPause: () => playPauseState(), callControls: () => callState,
+          shuffle: () => shuffleState(),   // row 2.714: Shuffle and what it keeps, at mount (then SHELL_STATE `shuffle`)
           pages: () => pagesState(),   // row 2.190: Previous page / Next page at mount (then SHELL_STATE `pages`)
           media: () => mediaState(),   // 2026-11-08: Stop, Rewind and Fast forward at mount (then SHELL_STATE `media`)
           gameBar: () => gameBarState(),   // row 2.718: the buttons of a game that fills the screen (then SHELL_STATE `gameBar`)

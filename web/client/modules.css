@@ -1905,6 +1905,17 @@ html[data-live-scene] body{background:transparent}
 .vm-dates .dyk-head,.vm-dates [data-tl-act="in"],.vm-dates [data-tl-act="out"],.vm-dates [data-tl-act="say"]{display:none}
 .vm-map{display:flex;flex-direction:column;gap:8px}
 .vm-world{position:relative;flex:1 0 max(110px,40cqh);overflow:hidden;border-radius:max(8px,1.6cqmin)}
+/* A PICTURE THAT FILLS ITS PANEL, WITH ITS WORDS AND BUTTONS OVER IT (row 2.714; Mike, 2026-12-26: "The map itself should be taking whatever amount of space
+   is there, and the buttons should be over it. That should be true of pretty much anything with an image like that"). For any module: `fills` on the
+   panel's own box, `fills-view` on the picture, `fills-over` on what sits over it (`fills-low` at the foot). A press between the buttons goes to the picture.
+   Give the words themselves `words-over` (or `words-over-big`), which reads over any picture; the shadow here is only for words without it. */
+.fills.fills{position:relative;padding:0;overflow:hidden}
+.fills>.fills-view{position:absolute;inset:0;border-radius:0}
+.fills>.fills-over{position:relative;z-index:1;pointer-events:none;box-sizing:border-box;padding:clamp(8px,2.4cqmin,18px);display:flex;flex-direction:column;gap:6px;
+  text-shadow:var(--panel-halo,0 0 6px var(--surface),0 0 2px var(--surface))}
+.fills>.fills-low{margin-top:auto}
+.fills>.fills-over button{pointer-events:auto;text-shadow:none}
+.fills>.fills-over p{margin:0}
 .vm-under{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
 .vm-zoom{display:flex;gap:8px}
 .vm-zoom button{min-height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);
@@ -2013,6 +2024,20 @@ html[data-live-scene] body{background:transparent}
 .dl-buttons button:hover:not(:disabled){background:var(--surface-alt, var(--surface))}
 .dl-buttons button:disabled{opacity:.45;cursor:not-allowed}
 .dl-buttons button:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}
+/* (row 2.714, time_landmarks.js) Under the line: names of periods, then pictures of things everybody knows. Told, not pressed. A short panel leaves them out. */
+.tl-known{position:relative;flex:0 0 auto;margin:0 max(8px,2cqmin);height:calc(var(--bands,0) * 24px + 74px);pointer-events:none}
+.tl-band{position:absolute;top:calc(var(--lane,0) * 24px);height:20px;box-sizing:border-box;padding:0 4px;border-top:3px solid var(--accent);font-size:12px;line-height:17px;
+  white-space:nowrap;overflow:hidden;text-align:center}
+.tl-landmark{position:absolute;bottom:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:12px;line-height:1.2;white-space:nowrap}
+.tl-landmark[data-end="a"]{transform:none;align-items:flex-start}
+.tl-landmark[data-end="b"]{transform:translateX(-100%);align-items:flex-end}
+.tl-landmark svg{width:36px;height:36px;fill:currentColor}
+.tl-landmark .cut{fill:none;stroke:var(--surface);stroke-width:1.2}
+.tl-landmark i{font-style:normal;opacity:.85}
+.vm-dates .tl-known{display:none}
+/* A narrow panel (a phone) has its buttons in two rows, so it keeps the pictures and their names only. */
+@container (max-width:460px){ .tl-known{height:48px} .tl-band,.tl-landmark i{display:none} .tl-landmark svg{width:28px;height:28px} }
+@container (max-height:330px){ .tl-known{display:none} }
 .tl-unit{margin:calc(-1 * max(4px,1cqmin)) 0 0;text-align:center;font-size:clamp(10px,2.6cqmin,20px);opacity:.8}
 .tl-card{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:center}
 .tl-card .dyk-text{font-size:clamp(15px,5cqmin,48px)}
@@ -2020,21 +2045,55 @@ html[data-live-scene] body{background:transparent}
 /* (2026-12-26, row 2.714; modules/history.js) Through history, its map, and its notes. They use Did you know's look (.dyk), and More about this verse's (.vm-). */
 .hs-top{margin:0;font-weight:700;font-size:clamp(12px,3.4cqmin,26px)}
 .hs-body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;font-size:clamp(14px,4cqmin,32px);line-height:1.4}
+.hs[data-hs-show] .dyk-bar{display:none}   /* a slideshow puts its buttons away; any press brings them back */
+.hs-row{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+/* The picture that goes with the words (history_pictures.js): behind them, or in a window of its own beside them; and the words put away. */
+.hs-pic{display:none;margin:0;min-height:0}
+.hs-pic img{display:block;width:100%;height:100%;object-fit:cover}
+.hs-head{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.hs-head button{flex:none;min-height:48px;padding:0 14px;border-radius:10px;border:max(1px,.3cqmin) solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+.hs-cred{margin:0;font-size:12px;line-height:1.3;color:var(--text)}
+.hs[data-hs-pic]{position:relative}
+.hs[data-hs-pic]>*{position:relative;z-index:1}
+.hs[data-hs-pic="behind"]>.hs-pic,.hs[data-hs-bare]>.hs-pic{display:block;position:absolute;inset:0;z-index:0}
+/* 68% of the page's own color over the picture: the theme's words then read over a black picture and a white one both. */
+.hs[data-hs-pic="behind"]:not([data-hs-bare])>.hs-pic::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--bg,var(--surface)) 68%,transparent)}
+.hs[data-hs-pic="window"]:not([data-hs-bare])>.hs-pic{display:block;flex:0 0 36%}
+.hs[data-hs-pic="window"] .hs-pic img,.hs[data-hs-bare] .hs-pic img{object-fit:contain}
+.hs[data-hs-bare] .hs-top,.hs[data-hs-bare] .hs-body{visibility:hidden}
+.hs[data-hs-bare] .hs-cred{align-self:flex-start;padding:2px 6px;background:var(--surface)}
+.hs[data-hs-show] .hs-head button{display:none}
+/* Under the picture's window on a narrow panel the words need the room, so the top line goes over the picture. */
+@container (max-aspect-ratio:13/10){
+  .hs[data-hs-pic="window"]:not([data-hs-bare])>.hs-head{position:absolute;top:clamp(8px,3cqmin,24px);left:clamp(8px,3cqmin,24px);right:clamp(8px,3cqmin,24px);z-index:2}
+}
+@container (min-aspect-ratio:13/10){
+  .hs[data-hs-pic="window"]:not([data-hs-bare])>.hs-pic{position:absolute;top:0;bottom:0;right:0;width:42%}
+  .hs[data-hs-pic="window"]:not([data-hs-bare])>:not(.hs-pic){margin-right:43%}
+}
+.hs .dyk-text{font-size:calc(var(--fit,1)*clamp(16px,7cqmin,64px))}
+[data-has-swap] .hs-top{padding-right:56px;min-height:40px}   /* the panel's swap button (arrangement.js .k-swapc) is there */
 .hs-body h3{margin:.6em 0 .3em;font-size:1em}
-.hs-then{margin:0 0 .4em;font-size:clamp(17px,6.5cqmin,56px);line-height:1.2}
+.hs-then{margin:0 0 .4em;font-size:calc(var(--fit,1)*clamp(17px,6.5cqmin,56px));line-height:1.2}
 .hs-chips{display:flex;flex-wrap:wrap;gap:8px}
-.hs-chips button,.hs-also{min-height:48px;padding:6px 14px;border-radius:10px;border:max(1px,.3cqmin) solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
-.hs-chips button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 max(2px,.5cqmin) var(--accent);font-weight:700}
+.hs-chips button,.hs-row button{min-height:48px;padding:6px 14px;border-radius:10px;border:max(1px,.3cqmin) solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.hs-chips button[aria-pressed="true"],.hs-row button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 max(2px,.5cqmin) var(--accent);font-weight:700}
 .hs-body input{min-height:48px;box-sizing:border-box;width:100%;padding:0 12px;border-radius:10px;border:max(1px,.3cqmin) solid var(--border);background:var(--surface);color:var(--text);font:inherit}
-.hs-also{display:block;flex:none;width:100%;margin:0 0 8px;text-align:left}   /* flex:none: squashed, its words ran over the next one */
+/* Words straight on the panel, no box (Mike, 2026-12-26: "without the little background for each blurb"); the bold title and its mark say it opens.
+   `words-over` (words_over.js) is what keeps them readable, so no color or shadow is set here. flex:none: squashed, its words ran over the next one. */
+.hs-also{display:block;flex:none;width:100%;min-height:48px;margin:0 0 10px;padding:4px 0;border:0;background:none;color:var(--text);font:inherit;text-align:left;text-shadow:inherit;cursor:pointer}
+.hs-also b::after{content:" ›"}
+.hs-also:hover b{text-decoration:underline}
 .hs-body>*{flex-shrink:0}
 .hs-also b,.hs-also span{display:block}
 .hs-also span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.hs button.is-scan,.hs input.is-scan,.vm button.is-scan,.hs-chips button:focus-visible,.hs-also:focus-visible,.hs-body input:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}
+.hs-head button:focus-visible,.hs button.is-scan,.hs input.is-scan,.vm button.is-scan,.hs-chips button:focus-visible,.hs-also:focus-visible,.hs-body input:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}
 /* (2026-12-15) A day of chosen data on the Timeline: its lines, out of range first. */
 .tl-data-when{margin:0 0 4px}.tl-data-rows{margin:0;padding-left:1.2em}.tl-data-note{color:var(--text-muted)}
 /* (2026-12-26, row 2.714) The one that is open in Through history, in a line under the timeline. */
-.tl-one{margin:0;font-size:clamp(14px,4cqmin,34px);text-align:center}
+.tl-one{margin:0;font-size:clamp(14px,4cqmin,34px);text-align:center;flex-shrink:0}
+/* Three lines did not fit under the periods and the pictures on a quarter of a screen; the whole of it is in the panel beside this one. */
+@container (max-height:430px){ .tl-one{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden} }
 .tl-empty{margin:auto 0;font-size:clamp(14px,5cqmin,40px);opacity:.8;text-align:center}
 .tl-buttons{display:flex;gap:10px;flex-wrap:wrap}
 .tl-buttons button{flex:1 1 0;min-height:max(48px,10cqmin);padding:0 2cqmin;border-radius:max(10px,2.2cqmin);

@@ -19,7 +19,8 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { extentOf, datedItems, scaleOf, chooseScale, fullView, viewAt, layout, ticks, yearLabel, agoLabel, tlConfig,
+import { weigher } from '../research_load.js';
+import { highlights, extentOf, datedItems, scaleOf, chooseScale, fullView, viewAt, layout, ticks, yearLabel, agoLabel, tlConfig,
   mountTimeline, TL_TYPE, TL_SETTINGS, TL_PORTS, TL_LANES, TL_AUTO_LOG_YEARS, TL_TICKS_MAX } from '../modules/timeline.js';
 import { readPack, buildIndex, cleanWhen, RESEARCH_SCHEMA } from '../research_index.js';
 import { getManifest } from '../module.js';
@@ -101,6 +102,22 @@ try {
   const crowd = Array.from({ length: 12 }, (_, i) => ({ item: { id: `c${i}`, when: cleanWhen({ from: String(1900 + i) }) }, a: 1900 + i, b: 1901 + i }));
   const cm = layout(crowd, ev, { lo: 1890, hi: 1930 });
   check(`*** close dates take other rows, never more than ${TL_LANES} ***`, new Set(cm.map((x) => x.lane)).size > 1 && cm.every((x) => x.lane < TL_LANES));
+  {
+    // Forty in one year from Europe's science, the best known last, and one little-known thing from another subject and another place.
+    const y = (id, year, more = {}) => ({ item: { id, topic: 'science', place: { lat: 48, lon: 2 }, when: cleanWhen({ from: String(year) }), ...more }, a: year, b: year + 1 });
+    const many = [...Array.from({ length: 40 }, (_, k) => y(`s${k}`, 1900)), y('far', 1900, { topic: 'music', place: { lat: -30, lon: 140 } }), y('later', 1990)];
+    const weigh = (it) => (it.id === 'far' ? 1 : it.id === 'later' ? 5 : 10 + Number(it.id.slice(1)));
+    const wide = { lo: 1800, hi: 2000 }, got = [...highlights(many, ev, wide, { weigh })].map((k) => many[k].item.id);
+    check('*** as many as fit, the best known first, and another subject from another place gets its turn ***', J(got.sort()) === J(['far', 'later', 's36', 's37', 's38', 's39'].sort()), J(got));
+    const kept = [...highlights(many, ev, wide, { weigh, keep: 0 })].map((k) => many[k].item.id);
+    check('the open one is always there', kept.includes('s0') && kept.length === 6, J(kept));
+    const drawn = layout(many, ev, wide, highlights(many, ev, wide, { weigh }));
+    check('...none over another', new Set(drawn.filter((k) => many[k.i].a === 1900).map((k) => k.lane)).size === TL_LANES);
+    const spread = Array.from({ length: 60 }, (_, k) => y(`s${k}`, 1900 + k)), n = (v) => highlights(spread, ev, v, { weigh }).size;
+    check('*** closer in, more of the same stretch ***', n({ lo: 1700, hi: 2000 }) < 60 && n({ lo: 1900, hi: 1960 }) === 60, J([n({ lo: 1700, hi: 2000 }), n({ lo: 1900, hi: 1960 })]));
+    const w = weigher({ middle: 21, items: { a: 100, b: 3 }, moved: { a: [5, 'why'] } });
+    check('moved by hand wins, and one with no count is the middle one', J(['a', 'b', 'c'].map((id) => w({ id }))) === J([5, 3, 21]) && weigher(null)({ id: 'a' }) === 0);
+  }
   check('things outside the view are not drawn', layout(all, ev, { lo: 1900, hi: 1930 }).every((x) => ['f5', 'w1'].includes(all[x.i].item.id)));
 
   section('the ruler');
@@ -160,6 +177,18 @@ try {
   }
 
   section('the module');
+  {
+    const { familiar, LANDMARKS, PERIODS, articleOf } = await import('../time_landmarks.js');
+    const line = (lo, hi) => (y) => (y - lo) / (hi - lo);
+    check('landmarks and periods: each has an id or a name, a year, and an article; a period ends after it starts', LANDMARKS.every((l) => l.id && l.name && l.when && Number.isFinite(l.y) && l.art && articleOf(l).startsWith('https://'))
+      && new Set(LANDMARKS.map((l) => l.id)).size === LANDMARKS.length && PERIODS.every((p) => p.name && p.b > p.a && p.page));
+    const old = familiar(line(-600, 300)), now = familiar(line(1900, 2000)), all = familiar(line(-3000, 2026), { room: 0.15 });
+    check('*** only what is in view: the Colosseum in Roman times, the Empire State Building in the 1900s ***', old.marks.some((m) => m.id === 'colosseum') && !old.marks.some((m) => m.id === 'empire')
+      && now.marks.map((m) => m.id).join() === 'empire,moon' && now.bands.every((p) => /World War/.test(p.name)), J([old.marks.map((m) => m.id), now.marks.map((m) => m.id)]));
+    check('no two landmarks touch, and no two periods in one row overlap', all.marks.length > 2 && all.marks.every((m, k) => !k || m.x - all.marks[k - 1].x >= 0.15)
+      && [old, now, all].every((r) => r.bands.every((p, k) => r.bands.every((o, n) => n === k || o.lane !== p.lane || p.x0 >= o.x1 || o.x0 >= p.x1))));
+    check('a period too short for its name at this zoom is left out', !all.bands.some((p) => p.name === 'First World War'));
+  }
   check('a module, with its settings and its ports as data', getManifest(TL_TYPE)?.settings === TL_SETTINGS && getManifest(TL_TYPE)?.ports === TL_PORTS
     && getManifest(TL_TYPE)?.title === 'Timeline');
   check('*** ports: the year and the line out, a year in, every one kept by the ports layer ***', J(TL_PORTS.map((p) => `${p.id}:${p.direction}:${p.type}`)) === J(['year:out:number', 'item:out:text', 'goto:in:number'])
