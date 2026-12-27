@@ -13,7 +13,10 @@
 // ONLY THE ORDINARY KIND: "come here when you have a minute". Never the emergency one, which is chosen on the panel, beside
 // the words saying it does not summon help. A NAME IT DOES NOT KNOW IS SAID BACK AS NOBODY ASKED ("ask the nurse to come"):
 // silence, or "OK", could be taken for help on its way.
-import { notifyLetter, reachable, comeReachable, canAsk } from './notify.js';
+//
+// A CARD ON AN AAC BOARD does the same (`boardComeAsk`, modules/board.js; beta): the card holds WHO by id, so it asks that person
+// and nobody else with a name like theirs.
+import { notifyLetter, reachable, comeReachable, canAsk, NOTIFY_STREAM } from './notify.js';
 import { personByName } from './intercom_ask.js';
 
 export const COME_ASK_TOPIC = 'come/ask';   // speech heard "ask <name> to come": { name, text }
@@ -36,10 +39,13 @@ export function comeAskFor(raw) {
 /**
  * The sender. `people()`: async, the account's people; `self()`: { id, name } of the screen's person; `send(toId, letter)`:
  * async, into that person's mailbox; `screens()`: async Map(person id -> how many screens) or null; `say(text)`: said back.
- * Returns ask(name) -> { reached: [id], said }.
+ * Returns ask(who) -> { reached: [id], said }. `who`: a name as it was heard, or { id, name } for one person already chosen.
  */
 export function createComeAsk({ people, self = () => ({ id: '', name: '' }), send, screens = async () => null, say = () => {} }) {
-  return async function ask(name) {
+  return async function ask(who) {
+    const id = who && typeof who === 'object' ? String(who.id || '') : '';
+    const name = who && typeof who === 'object' ? String(who.name || '') : who;
+    const find = (list) => (id ? list.find((p) => p.id === id) || null : personByName(name, list));
     const done = (reached, said) => { say(said); return { reached: reached.map((p) => p.id), said }; };
     const me = self() || {};
     let others, everyone;
@@ -50,13 +56,14 @@ export function createComeAsk({ people, self = () => ({ id: '', name: '' }), sen
       console.error('come ask: the people', err);
       return done([], 'I could not read who is on this account just now, so nobody was asked.');
     }
-    const all = EVERYBODY.includes(clean(name));
-    const one = all ? null : personByName(name, others);
+    if (id && id === me.id) return done([], `This asks ${name || 'you'}, and that is who is here now, so nobody was asked.`);
+    const all = !id && EVERYBODY.includes(clean(name));
+    const one = all ? null : find(others);
     // "Everybody" is this login's own people: somebody in another house said they may be asked, not that they are "everybody".
     const targets = all ? reachable(others) : one ? [one] : [];
-    const shut = !all && !one ? personByName(name, everyone) : null;
+    const shut = !all && !one ? find(everyone) : null;
     if (shut) return done([], `${shut.name} has their own login, and has not said you may ask them to come, so nobody was asked.`);
-    if (!targets.length) return done([], all ? 'There is nobody else on this account to ask.' : `I do not know who ${name || 'that'} is, so nobody was asked.`);
+    if (!targets.length) return done([], id ? `${name || 'That person'} is not on this account now, so nobody was asked.` : all ? 'There is nobody else on this account to ask.' : `I do not know who ${name || 'that'} is, so nobody was asked.`);
     const reached = [], lost = [];
     await Promise.all(targets.map(async (p) => {
       try {
@@ -72,5 +79,48 @@ export function createComeAsk({ people, self = () => ({ id: '', name: '' }), sen
       reached.length ? `Asked ${list(reached)} to come here when they have a minute.` : '',
       dark.length ? `${list(dark)} ${dark.length > 1 ? 'have' : 'has'} no screen yet, so it may not be seen.` : '',
       lost.length ? `That did not reach ${list(lost)}.` : ''].filter(Boolean).join(' '));
+  };
+}
+
+// A second press this soon asks nobody again: three seconds is about how long "Asked Robin to come here ..." takes to say, so a
+// double press or a tremor sends one letter, and somebody who means it can ask again as soon as they have heard it.
+export const COME_CARD_AGAIN_MS = 3000;
+
+/** The people a card may be set to ask: this login's own, and anybody else who has said yes. PURE. */
+export const comeCardPeople = (rows, selfId = '') => comeReachable((rows || []).filter((p) => p?.id && p.id !== selfId))
+  .map((p) => ({ id: p.id, name: p.name || 'Somebody' }));
+
+/**
+ * An AAC board's card that asks somebody to come: press(who) sends the same letter the spoken words do, and says what
+ * happened. `account`: panel_account.js panelAccount (the screen's, or that of whoever is only trying the board on a page).
+ * A press that asks nobody SAYS so: silence could be taken for help on its way.
+ */
+export function boardComeAsk(account, { say = () => {}, now = () => Date.now() } = {}) {
+  const ask = createComeAsk({
+    say,
+    self: () => ({ id: account.personId() || '', name: account.personName() || '' }),
+    people: () => account.people(),
+    screens: async () => {
+      const rows = typeof account.profiles?.list === 'function' ? await account.profiles.list() : null;
+      if (!Array.isArray(rows) || !rows.length) return null;       // an empty list is a page's on purpose, not an answer
+      const m = new Map();
+      for (const r of rows) if (r?.person_id) m.set(r.person_id, (m.get(r.person_id) || 0) + 1);
+      return m;
+    },
+    send: async (toId, letter) => {
+      const box = account.makePersonEvents?.(toId, NOTIFY_STREAM) || null;
+      if (!box) throw new Error('come ask: no mailbox to send through');
+      try { await box.append(letter.kind, letter.data); } finally { try { box.destroy?.(); } catch { /* gone */ } }
+    },
+  });
+  const last = new Map();                                           // person id -> when a press last asked them
+  return async function press(who) {
+    if (!account.signedIn) { const said = 'Nobody is signed in here, so nobody was asked.'; say(said); return { reached: [], said }; }
+    const t = now(), before = last.get(who.id);
+    if (before != null && t - before < COME_CARD_AGAIN_MS) return { reached: [], said: '' };
+    last.set(who.id, t);
+    const r = await ask(who);
+    if (!r.reached.length) last.delete(who.id);                     // nobody was asked: the next press may try at once
+    return r;
   };
 }

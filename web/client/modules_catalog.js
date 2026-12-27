@@ -299,7 +299,8 @@ export const CATALOG = [
       + 'when speaking is hard: a set of care words, or just yes, no and "something else". It can '
       + 'be touched, or it can light the cards one at a time so somebody using a switch can '
       + 'answer. Switch boards from the row above the cards. It says the word out loud. During a call, '
-      + 'the person on the call gets the word too.',
+      + 'the person on the call gets the word too. On a board of your own, a card can ask one person in the family to come '
+      + '(beta); it is not a call for help.',
     // SAYS WHAT THE SHIPPED BOARD IS, rather than letting somebody assume it is a starter set
     // (D13). `aac_vocab.js` is explicit that the 16-word board was built for one person and has
     // no eat / drink / hungry / thirsty cards, "which for anybody else is a hole in the middle
