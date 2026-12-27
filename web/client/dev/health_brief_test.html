@@ -381,10 +381,9 @@ const J = JSON.stringify;
     const big = phoneFilePDF(doc, R.parseResults(`date,test,value,unit,low,high,note,source\n${many.join('\n')}`).rows, { now: new Date('2026-12-02') });
     check('...a long brief runs onto more pages, still sound', big.pages > 3 && pdfSound(big.pdf) === '', `${big.pages} pages; ${pdfSound(big.pdf)}`);
     const xsrc = await (await fetch('../health_pdf.js', { cache: 'no-store' })).text();
-    const dsrc = await (await fetch('../date_words.js', { cache: 'no-store' })).text();
-    check('*** health_pdf.js is pure: no fetch, no storage, no socket; it imports only the brief, the results and the date words, which import nothing and send nothing either ***',
-      ![xsrc, dsrc].some((s) => /\bfetch\s*\(|localStorage|sessionStorage|indexedDB|WebSocket|XMLHttpRequest|sendBeacon/.test(s)) && !/^import |\bimport\s*\(/m.test(dsrc)
-      && (xsrc.match(/^import .*$/gm) || []).every((l) => /from '\.\/(health_(brief|results)|date_words)\.js';$/.test(l)));
+    check('*** health_pdf.js is pure: no fetch, no storage, no socket; it imports only the brief and the results ***',
+      !/\bfetch\s*\(|localStorage|sessionStorage|indexedDB|WebSocket|XMLHttpRequest|sendBeacon/.test(xsrc)
+      && (xsrc.match(/^import .*$/gm) || []).every((l) => /from '\.\/health_(brief|results)\.js';$/.test(l)));
     pg.destroy(); el.remove();
     const psrc = await (await fetch('../brief_page.js', { cache: 'no-store' })).text();
     const hsrc = await (await fetch('../brief.html', { cache: 'no-store' })).text();

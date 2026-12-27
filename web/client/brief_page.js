@@ -222,9 +222,9 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
     if (act === 'start-results') { const r = await startResultsFile(root); line = r.ok ? 'results.csv is ready, with its first line. Add a line for each result.' : r.reason; await load(); return; }
     if (act === 'phone') {
       const rows = results?.parsed?.rows || [];
-      const r = await savePhoneFile(root, phoneFileHTML(doc, rows, { now: now(), withIds: ids }));
+      const r = await savePhoneFile(root, phoneFileHTML(doc, rows, { now: now(), withIds: ids, asof: isoWords(now().toISOString()) }));
       // (2026-12-02) The PDF beside it: Google Drive shows a PDF as a page on a phone; an .html file it may show as code.
-      const p = r.ok ? phoneFilePDF(doc, rows, { now: now(), withIds: ids, page }) : null;
+      const p = r.ok ? phoneFilePDF(doc, rows, { now: now(), withIds: ids, page, asof: isoWords(now().toISOString()) }) : null;
       const rp = p ? await savePhonePDF(root, p.pdf) : null;
       line = !r.ok ? r.reason
         : `Saved ${place(PHONE_PDF)} and ${PHONE_FILE}: copies with no buttons and nothing to load, for your phone. `

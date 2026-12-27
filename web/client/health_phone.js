@@ -9,7 +9,6 @@
 // Insurance and ID numbers: left out unless chosen, as on the printed Go doc (GA decision 4, suggested).
 // Pure: text in, text out.
 
-import { isoWords } from './date_words.js';
 import { SECTIONS, itemsOf, itemView, sortItems, goDocRows, BRIEF_CREDIT } from './health_brief.js';
 import { byTest, latestResults, rangeWord, resultSVG } from './health_results.js';
 
@@ -34,10 +33,11 @@ table{border-collapse:collapse;font-size:.95rem}td,th{border-bottom:1px solid va
 
 /**
  * The phone page. `doc`: a parsed brief (health_brief.js). `results`: parsed results.csv rows ([]: none). -> a whole HTML file.
- * `now`: when it was made (the "as of" line). `withIds`: include insurance and ID numbers. PURE.
+ * `now`: when it was made (the "as of" line). `withIds`: include insurance and ID numbers.
+ * `asof`: the date in words, from the page that asks; without it, 2026-12-27. PURE.
  */
-export function phoneFileHTML(doc, results = [], { now = new Date(), withIds = false, title = 'Patient brief' } = {}) {
-  const asof = isoWords((now instanceof Date ? now : new Date(now)).toISOString());
+export function phoneFileHTML(doc, results = [], { now = new Date(), withIds = false, title = 'Patient brief', asof: said = '' } = {}) {
+  const asof = said ? esc(said) : (now instanceof Date ? now : new Date(now)).toISOString().slice(0, 10);
   const info = goDocRows(doc, { withIds }).filter((r) => r.text);
   const parts = [];
   parts.push(`<h2>${esc(SECTIONS[0].title)}</h2>${info.length
