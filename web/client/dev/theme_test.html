@@ -33,7 +33,7 @@ persistence of a theme setting through the live server's overwrite-state store
 
 <script type="module">
 import { applyTheme, resolveThemeId, listThemes, THEMES, DEFAULT_THEME,
-         onColor, contrast, ACCENT_VARS, getStoredTheme, setStoredTheme,
+         onColor, contrast, paintedTheme, ACCENT_VARS, getStoredTheme, setStoredTheme,
          mountThemePicker, luminance, focusColor, worstContrast, FOCUS_MIN,
          TEXT_MIN, scanRingColor, pageEditorWanted } from '../theme.js';
 import { ANSWER_MARKS, answerMarkHtml } from '../answer_mark.js';
@@ -971,13 +971,13 @@ const settingsHandle = (profiles, pid) => createState({ url: profiles.stateURL(p
   // WORDS WITH NO PANEL BEHIND THEM (words_over.js; Mike, 2026-12-26: "text just above the theme that can be read").
   try {
     const W = await import('../words_over.js');
-    const styles = Object.entries(THEMES).map(([id, t]) => [id, W.wordStyle(t)]);
+    const styles = Object.keys(THEMES).map((id) => [id, W.wordStyle(paintedTheme(id))]);   // as a page asks: THEMES' own entries have no id
     const low = styles.filter(([, w]) => W.fillOnEdge(w) < 4.5).map(([id, w]) => `${id} ${W.fillOnEdge(w).toFixed(2)}`);
     check('*** every theme has words that stand 4.5 to 1 or more out from their own edge, so what is behind never matters ***', styles.length > 20 && !low.length, low.join(', '));
     check('the heading\'s outer line stands out from its edge too: 3 to 1', styles.every(([, w]) => contrast(w.edge, w.line) >= 3),
       styles.filter(([, w]) => contrast(w.edge, w.line) < 3).map(([id]) => id).join(', '));
     check('Design drew 13; the rest are made from their own words and page color', styles.filter(([, w]) => w.drawn).length === 13
-      && Object.keys(W.WORD_STYLES).every((id) => THEMES[id]) && W.wordStyle(THEMES.valentines).fill === THEMES.valentines.vars['--text']);
+      && Object.keys(W.WORD_STYLES).every((id) => THEMES[id]) && W.wordStyle(paintedTheme('valentines')).fill === THEMES.valentines.vars['--text']);
     check('a theme somebody saved below the reading floor still gets words that read', W.fillOnEdge(W.wordStyle({ id: 'mine-x', vars: { '--text': '#888888', '--bg': '#999999' } })) >= 4.5);
     const host = document.createElement('div');
     host.innerHTML = '<p class="words-over" style="font-size:20px">In 1631</p><h2 class="words-over-big" style="font-size:40px">The Taj Mahal</h2><style></style>';

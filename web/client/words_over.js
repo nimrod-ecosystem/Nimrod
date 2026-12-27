@@ -36,7 +36,7 @@ export const WORD_STYLES = Object.freeze({
   fall: dark(['#9a3a12', '#5a2210'], '#fff1dc', '#3a1a08', drop('#5a2210', 0.35)),
   winter: light(['#ffffff', '#dcecf8'], '#1f4a78', WHITE, glow('#bfe2ff', 0.12, 0.6)),
   spring: dark(['#2f5a24'], WHITE, '#2f5a24', drop('#000000', 0.2)),
-  summer: light(['#ffffff', '#fff3c4'], '#c4561a', '#3a2a10', drop('#8a3a10', 0.4)),
+  summer: light(['#ffffff', '#fff3c4'], '#c3551a', '#3a2a10', drop('#8a3a10', 0.4)),   // drawn #c4561a, 4.48 to 1; one shade down reaches 4.5
   night: light(['#fbf3d6'], '#1a2140', '#f6e7a8', glow('#f6e7a8', 0.14, 0.45)),
   ocean: light(['#ffffff', '#d8f4f6'], '#0d4a5a', WHITE, drop('#0d2f3a', 0.35)),
   steampunk: light(['#f2d28a', '#a8743a'], '#3a2410', '#f6e6c0', drop('#000000', 0.5)),
