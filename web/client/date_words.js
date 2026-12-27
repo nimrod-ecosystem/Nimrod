@@ -68,6 +68,6 @@ function turn(s) {
     if (year && TITLE.test(s.slice(Math.max(0, at - 40), at))) return all;
     if (Number(day) < 1 || Number(day) > 31) return all;
     const after = s.slice(at + all.length);
-    return plain + dayMonth(plain ? day : lead + day, month, year, { order }) + (year && /^ [\w“]/.test(after) ? ',' : '');
+    return plain + dayMonth(plain ? day : lead + day, month, year, { order: MONTH_FIRST }) + (year && /^ [\w“]/.test(after) ? ',' : '');
   });
 }
