@@ -25,6 +25,7 @@
 // The catalog machinery stays because a verb IS an action ("Primary select" published
 // on `verb/select`); the verb layer just means the list a person reads is nine items
 // long instead of one entry per module feature.
+import { SHELL_SHUFFLE } from './shell_verbs.js';
 
 const ID_RE = /^[a-z0-9][a-z0-9._/-]{0,63}$/;
 
@@ -44,6 +45,10 @@ export const ROLE_CYCLE_TOPIC  = 'system/role-cycle';
 // The bar's Pause / Play, and promoting a panel (shell_verbs.js SHELL_PLAY_PAUSE / SHELL_PROMOTE /
 // SHELL_DEMOTE, the same strings).
 export const PLAY_PAUSE_TOPIC = 'shell/play-pause';
+// (row 2.843) What Space does until somebody chooses: Pause or play, and Next while the person steps through choices.
+// Its own action, so choosing plain "Pause or play" or plain "Next" for Space is a real choice and stands. The input bus
+// (input.js `meaningOf`) turns it into one of the two at the press; a bus that is told nothing about stepping pauses.
+export const PLAY_OR_NEXT_ACTION = 'shell/play-or-next';
 export const PROMOTE_TOPIC = 'shell/promote';
 export const DEMOTE_TOPIC = 'shell/demote';
 export const FULL_SCREEN_TOPIC = 'shell/full-screen';   // { on }: row 2.806, kiosk.js answers
@@ -181,6 +186,7 @@ export const SYSTEM_ACTIONS = [
   // reason MEDIA_VERBS gives). Bigger fills the dashboard, then the screen; Smaller goes back one level.
   // Not on the remote-drive allowlist, for the reason the rest of this list is not.
   { id: 'shell/play-pause', label: 'Pause or play the panel you picked', topic: PLAY_PAUSE_TOPIC, group: 'System' },
+  { id: PLAY_OR_NEXT_ACTION, label: 'Pause or play (Next while Step through is on)', topic: PLAY_PAUSE_TOPIC, group: 'System' },
   { id: 'shell/promote', label: 'Make the panel you picked bigger (it fills its dashboard, then the screen)', topic: PROMOTE_TOPIC, group: 'System' },
   { id: 'shell/demote', label: 'Make it smaller again (one level)', topic: DEMOTE_TOPIC, group: 'System' },
   // Row 2.806: "enter full screen" and "exit full screen". On and off, so said twice it stays; `system/fullscreen` is the toggle.
@@ -442,6 +448,8 @@ export const MENU_ACTIONS = [
   // Mike, 2026-10-18: "set up modules as quick swap modules that can have a button or shortcut to quickly swap between
   // two modules on a dashboard". The pair is the panel's "Quick swap with" (kiosk.js); this swaps it.
   { id: 'menu/quick-swap', label: 'Quick swap: the panel you picked and its other module', topic: QUICK_SWAP_TOPIC, group: 'Settings menu' },
+  // (row 2.714) One at random from the picked panel, keeping the same what its Shuffle says to (kiosk.js shufflePress).
+  { id: 'menu/shuffle', label: 'Shuffle: one at random, in the panel you picked', topic: SHELL_SHUFFLE, group: 'Settings menu' },
   { id: 'menu/notify-space', label: 'Set notifications: the panel you picked is where they show', topic: NOTIFY_SPACE_TOPIC, group: 'Settings menu' },
 ];
 
@@ -645,7 +653,8 @@ export const MODULE_VERBS = {
                    launch: 'word_finder/listen' },
   didyouknow:    { next: 'didyouknow/next', prev: 'didyouknow/prev', select: 'didyouknow/select' },
   // row 2.772: How big is it? `select` goes up a size (one switch is enough), prev goes down.
-  history:       { next: 'history/next', prev: 'history/prev', select: 'history/select' },   // row 2.714
+  history:       { next: 'history/next', prev: 'history/prev', select: 'history/select', play: 'history/play', pause: 'history/pause' },   // row 2.714: play and pause are its slideshow
+  history_choose: { next: 'history_choose/next', prev: 'history_choose/prev', select: 'history_choose/select' },
   history_map:   { next: 'history_map/next', prev: 'history_map/prev', select: 'history_map/select' },
   history_notes: { next: 'history_notes/next', prev: 'history_notes/prev', select: 'history_notes/select' },
   how_big:       { next: 'how_big/next', prev: 'how_big/prev', select: 'how_big/select' },

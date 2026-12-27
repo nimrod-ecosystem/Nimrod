@@ -161,12 +161,12 @@ section('small words on a clear panel');
 {
   const k = document.createElement('div');
   k.className = 'kiosk';
-  const words = '<div class="dyk"><p class="dyk-source">From a book</p><p class="dyk-who">Somebody</p></div><div class="wx-wrap" style="height:200px"><span class="wx-place">A town</span><span class="wx-temp">31</span><span class="wx-detail">Feels like 25</span></div>'
-    + '<div class="clock"><span class="date">Saturday</span></div><p class="tv-src">Checked</p><p class="pp-note">A note</p><p class="ng-status">Ready</p><p class="td-say">Say <b class="is-late">late</b></p><p class="wl-hint">A hint</p>';
+  const words = '<div class="dyk"><p class="dyk-source">From a book</p><p class="dyk-who">Somebody</p></div><div class="wx-wrap" style="height:200px"><span class="wx-place">A town</span><button class="wx-now"><span class="wx-temp">31</span><span class="wx-words">Snow</span></button><span class="wx-detail">Feels like 25</span></div>'
+    + '<div class="clock"><span class="date">Saturday</span></div><p class="tv-src">Checked</p><p class="pp-note">A note</p><p class="ng-status">Ready</p><p class="td-say">Say <b class="is-late">late</b></p><p class="wl-hint">A hint</p><div class="wordforge"><button class="wf-idk">I don’t know</button></div><div class="algebra"><button class="al-idk">I don’t know</button></div><button class="tv-levelbtn">Level</button><button class="tv-contest">That’s wrong</button>';
   k.innerHTML = `<div class="k-stage"><div class="k-mod" data-p="screen">${words}</div><div class="k-mod" data-p="solid" data-panel-surface="solid">${words}</div></div>`;
   k.dataset.panelSurface = 'clear';
   document.getElementById('rig').append(k);
-  const small = '.dyk-source, .dyk-who, .wx-place, .wx-temp, .wx-detail, .date, .tv-src, .pp-note, .ng-status, .td-say, .wl-hint';
+  const small = '.dyk-source, .dyk-who, .wx-place, .wx-temp, .wx-words, .wx-detail, .wf-idk, .al-idk, .tv-levelbtn, .tv-contest, .date, .tv-src, .pp-note, .ng-status, .td-say, .wl-hint';
   const low = [], odd = [], touched = [];
   for (const id of Object.keys(THEMES)) {
     applyTheme(document.documentElement, id);

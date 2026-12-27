@@ -1713,7 +1713,8 @@ class _Store:
                             "you gave it, when it was added, and when it last checked in (so the "
                             "list of your screens can say which one has gone quiet), what it is set to show "
                             "and what it says it can show (a device such as the Core Ink: "
-                            "Did you know, Brick breaker; a screen turned on to be sent modules: any module). Only a scrambled "
+                            "Did you know, Brick breaker; a screen turned on to be sent modules: any module), and, for a "
+                            "controller, which program it runs and which one you asked it to install. Only a scrambled "
                             "form of the credential is kept, which cannot be turned back into a "
                             "working one.", True,
                             "when you add a screen with a code"),
@@ -2035,7 +2036,7 @@ class _Store:
         handed to the page or compared in it."""
         with self._tx() as cur:
             cur.execute(self._q(
-                "SELECT key, label, created_at, last_seen, shows, can_show FROM device_keys WHERE user_id=? "
+                "SELECT key, label, created_at, last_seen, shows, can_show, firmware, firmware_want FROM device_keys WHERE user_id=? "
                 "ORDER BY created_at"), (user_id,))
             rows = cur.fetchall()
         mine = set(self._key_forms(presented_key or ""))
@@ -2045,7 +2046,10 @@ class _Store:
         # `any_module` (2026-12-10): a browser screen that may be sent any of the site's modules (screen_sent.js).
         return [{"id": r[0][-8:], "label": r[1], "created_at": r[2], "last_seen": r[3],
                  "this": str(r[0]) in mine, "shows": r[4] or "", "can_show": self._can_show_list(r[5]),
-                 "any_module": self._can_show_any(r[5])}
+                 "any_module": self._can_show_any(r[5]),
+                 # (2026-12-27) What a controller said it runs (None: not one, or it has not said) and what it was asked to
+                 # install ("" = nothing). device_updates.py.
+                 "firmware": self._firmware(r[6]), "firmware_want": r[7] or ""}
                 for r in rows]
 
     # `can_show` is stored as JSON: a list of {id, label} (a device that carries its own, the Core Ink), or (2026-12-10)
@@ -2111,6 +2115,57 @@ class _Store:
             cur.execute(self._q("UPDATE device_keys SET shows=? WHERE key=? AND user_id=?"),
                         (shows or None, hit[0], user_id))
             return "ok" if cur.rowcount > 0 else "unknown"
+
+    # ---- a controller's program (2026-12-27, device_updates.py). Two columns, because two sides write them: `firmware`
+    # is the controller's own report (JSON), `firmware_want` the program a person chose. One column would let a report
+    # that crossed with a press put the old choice back. ----
+    @staticmethod
+    def _firmware(raw) -> dict | None:
+        try:
+            got = json.loads(raw) if raw else None
+        except (TypeError, ValueError):
+            return None
+        return got if isinstance(got, dict) else None
+
+    def device_firmware(self, key: str, report: dict) -> str | None:
+        """A controller, by its own key, says what it runs (checked by the caller). The answer is the program a person
+        chose for it, "" for none; None when the key is not a device's. A controller says `failed` once; it is kept beside
+        its later reports while it still runs the same program, so the list can say the last update did not take."""
+        if not key:
+            return None
+        with self._tx() as cur:
+            for form in self._key_forms(key):
+                cur.execute(self._q("SELECT firmware_want, firmware FROM device_keys WHERE key=?"), (form,))
+                r = cur.fetchone()
+                if r is None:
+                    continue
+                was = self._firmware(r[1]) or {}
+                if not report.get("failed") and all(was.get(k) == report.get(k) for k in ("target", "version")):
+                    report = {**report, "failed": was.get("failed") or ""}
+                cur.execute(self._q("UPDATE device_keys SET firmware=?, last_seen=? WHERE key=?"),
+                            (json.dumps(report), _now(), form))
+                return r[0] or ""
+        return None
+
+    def device_firmware_settled(self, key: str, want: str) -> None:
+        """The choice is over (installed, or it failed). Only that choice: one made since is left alone."""
+        with self._tx() as cur:
+            for form in self._key_forms(key):
+                cur.execute(self._q("UPDATE device_keys SET firmware_want=NULL WHERE key=? AND firmware_want=?"),
+                            (form, want))
+
+    def set_firmware_want(self, user_id: str, key_id: str, target: str) -> bool:
+        """The program a person chose for a controller on this account ("" = never mind). False: no such one."""
+        if not key_id:
+            return False
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT key FROM device_keys WHERE user_id=?"), (user_id,))
+            hit = next((r[0] for r in cur.fetchall() if str(r[0])[-8:] == key_id), None)
+            if hit is None:
+                return False
+            cur.execute(self._q("UPDATE device_keys SET firmware_want=? WHERE key=? AND user_id=?"),
+                        (target or None, hit, user_id))
+            return cur.rowcount > 0
 
     def rename_device_key(self, user_id: str, key_id: str, label: str) -> bool:
         """Give an adopted screen a new name. Owner-only by construction: the row must be this
@@ -3775,7 +3830,7 @@ class SQLiteStore(_Store):
             # What a device shows (2026-12-09): nullable, undefaulted. NULL `shows` is the device's own choice, what
             # every device did; NULL `can_show` is a device that has not said (every browser screen, for now).
             dkcols = {r[1] for r in self._conn.execute("PRAGMA table_info(device_keys)")}
-            for col in ("shows", "can_show"):
+            for col in ("shows", "can_show", "firmware", "firmware_want"):
                 if col not in dkcols:
                     self._conn.execute(f"ALTER TABLE device_keys ADD COLUMN {col} TEXT")
             # Media sources predate the person layer entirely. NULLABLE with NO default, so
@@ -4025,6 +4080,8 @@ class PostgresStore(_Store):
             # What a device shows (2026-12-09): see the SQLite migration.
             "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS shows TEXT",
             "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS can_show TEXT",
+            "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS firmware TEXT",
+            "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS firmware_want TEXT",
 
             "CREATE TABLE IF NOT EXISTS media_sources (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, "
             "label TEXT NOT NULL, base_url TEXT NOT NULL, kind TEXT NOT NULL, created_at TEXT NOT NULL, "

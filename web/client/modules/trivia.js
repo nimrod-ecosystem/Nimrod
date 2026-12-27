@@ -284,6 +284,9 @@ export function packToTriviaBank(pack, { base = '/packs/' } = {}) {
 // (`pictureHtml`, and deals a picture question only once its picture has loaded: PICTURES, in the panel below). Anything
 // else that deals pack rows and does not draw pictures (Quiz mix's trivia rounds) leaves these out: "Who painted this?"
 // without the painting is a question nobody can answer. A question whose picture is only a help is dealt everywhere.
+/** Letters. Of the 6,527 questions, the 61 too tall for a 420x300 panel all have 157 or more; a little under that, for a turn's name in
+ *  front. modules.css `[data-long]` draws them smaller in a short panel. */
+export const LONG_QUESTION = 150;
 export const PICTURES_DRAWN = true;
 export const playableWithoutPictures = (rows) => rows.filter((r) => !r.needsPicture);
 
@@ -1292,7 +1295,7 @@ registerModule(
             ? `<button type="button" class="tv-levelbtn" data-levels${done && after === 2 ? ' data-on="1"' : ''}>${levelUnset() ? 'Set your level' : 'Levels'}</button>` : ''}</p>
           ${held.length ? `<p class="tv-held" data-held>${heldNote()}</p>` : ''}
           ${pictureHtml(q, done)}
-          <h3 class="tv-q">${turnChip(done)}${esc(q.question)}</h3>
+          <h3 class="tv-q"${q.question.length > LONG_QUESTION ? ' data-long' : ''}>${turnChip(done)}${esc(q.question)}</h3>
           <ol class="tv-opts" data-opts>
             ${q.options.map((o, i) => {
               const right = done && i === q.correctIndex;

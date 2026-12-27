@@ -85,6 +85,8 @@ PARTS = [
     ('Hold a button and say a command', 'push to talk press to talk phone microphone walkie talkie', 'hold_to_talk.js', 'mountHoldToTalk', 'Off until turned on, per device. The microphone is on only while held; attachSpeech hear() does the rest.'),
     ('Say a choice to press it', 'voice spoken choices buttons game left right bare word', 'spoken_choices.js', 'pressSpoken', 'Reads the buttons drawn. A picture gives its words with data-say. Conversation mode.'),
     ('Microphone', 'record listen mic', 'mic_owner.js', 'createMicOwner', 'One microphone, one owner.'),
+    ('Which microphone, and why it is not working', 'choose pick test check mic microphone blocked busy silent permission', 'mic_choice.js', 'openMicTester',
+     'One choice for calls, spoken commands and the intercom on a device. A page with no screen opens with openChosen; micProblem has the words.'),
     ('Camera', 'webcam photo video', 'camera_owner.js', 'createCameraOwner', 'One camera, one owner.'),
     # what somebody presses
     ('Buttons', 'button press touch style large', 'buttons.css', '', 'The class n-btn (is-go, is-soft, is-strong, is-game...): size, colour and focus ring are done, on every page. The Start button is gs-btn in game_start.js; word-game answers are wg-btn in modules.css.'),
@@ -115,6 +117,7 @@ PARTS = [
     ('Flashing kept safe', 'flash blink strobe photosensitive', 'flash_limit.js', 'flashLimit', 'One setting, one helper.'),
     ('Text made safe for the page', 'escape html esc', 'quiz_flow.js', 'esc', 'The shared esc(); many files still have their own.'),
     # notices, words, files
+    ('Lights that follow something', 'home assistant bulb lamp floodlight spotlight color sync wiz brmesh', 'light_cues.js', 'createLightCues LIGHT_CUE_TOPIC', 'Publish a color on `lights/cue`; the person picks which light follows.'),
     ('Notices on a screen', 'toast message alert banner notification', 'live_notices.js', 'noticeStack', 'One place; messages between people are notify.js.'),
     ('What a word means', 'dictionary definition meaning', 'word_meaning.js', 'lookUp tellMeaningShown', 'And showing it in another panel.'),
     ('Which words a game may use', 'word list filter rude', 'word_filter.js', '', 'Shared lists are shared_words.js.'),
@@ -140,7 +143,7 @@ OWN_COPY = {
     'an esc() of its own': (r'\b(?:const|function)\s+(?:esc|escapeHtml|escHtml|escapeHTML)\b', ('esc.js', 'quiz_flow.js'), ''),
     'speaking without the output bus': (r'\bspeechSynthesis\b|\bSpeechSynthesisUtterance\b', ('voice.js',), ''),
     'a sound maker of its own': (r'\bcreateOscillator\(', ('game_tones.js',), ''),
-    'opening the microphone or camera itself': (r'\bgetUserMedia\(', ('mic_owner.js', 'camera_owner.js'), ''),
+    'opening the microphone or camera itself': (r'\bgetUserMedia\(', ('mic_owner.js', 'camera_owner.js', 'mic_choice.js'), ''),
     'a settings store in memory of its own': (r'\bfunction\s+mem(?:ory)?(?:State|Row)\b', ('memory_state.js',), ''),
     'a motion loop of its own': (r'\bfunction\s+(?:ensureLoop|startLoop)\b', ('game_kit.js',), ''),
     'asking about reduced motion itself': (r"typeof ctx\.reducedMotion === 'boolean'", ('game_kit.js',), 'modules/'),

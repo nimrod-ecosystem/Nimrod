@@ -26,5 +26,14 @@ export function loadResearch({ base = new URL('./research/', import.meta.url).hr
 let shared = null;
 /** The page's one index (a promise), fetched on first ask. */
 export const sharedResearch = () => (shared ||= loadResearch());
+
+/** research/weights.json (web/tools/research_weights.py) as `(item) => count`. One with no count is the middle one. Never throws. PURE. */
+export function weigher(file) {
+  const items = file?.items || {}, moved = file?.moved || {}, middle = Number(file?.middle) || 0;
+  return (item) => { const n = Number(moved[item?.id]?.[0] ?? items[item?.id]); return Number.isFinite(n) ? n : middle; };
+}
+let weights = null;
+/** The page's one weigher (a promise). A file that cannot be read weighs everything the same. */
+export const sharedWeights = () => (weights ||= fetch(new URL('./research/weights.json', import.meta.url).href).then((r) => (r.ok ? r.json() : null)).catch(() => null).then(weigher));
 /** For the suites: start again (a new page's worth). */
-export function forgetResearchForTest() { shared = null; }
+export function forgetResearchForTest() { shared = null; weights = null; }

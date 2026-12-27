@@ -193,10 +193,10 @@ function fakeState() {
       const other = (id, more = {}, m = 0) => ({ id, kind: 'come-here', data: { from: 'c', fromName: 'Alex', login: 'other', ...more }, created_at: iso(T - m * MIN) });
       const bx = fakeEvents(), sn = fakeState();
       sn.put({ show: 'popup' });
-      const aloud = [], soft = [];
+      const aloud = [], soft = [], lit = [];
       let ph = 'off';
       const HO = createNotifyHost({ host, selfId: () => 'b', makePersonEvents: () => bx, makePersonState: () => sn, popup: true, space: () => true,
-        say: (t) => aloud.push(t), quiet: (t) => soft.push(t), dndPhase: () => ph, now: () => T, setInterval: () => 1, clearInterval: () => {} });
+        say: (t) => aloud.push(t), quiet: (t) => soft.push(t), onShown: (x) => lit.push(x), dndPhase: () => ph, now: () => T, setInterval: () => 1, clearInterval: () => {} });
       await HO.ready;
       const live = (id) => host.querySelector(`[data-notify-id="${id}"]`);
       bx.push(other(30));
@@ -209,6 +209,7 @@ function fakeState() {
       ph = 'on';
       bx.push(other(32)); bx.push(other(33, { always: true }));
       check('*** Do not disturb: an ordinary one waits; one from a parent or guardian shows, without a sound ***', !live(32) && !!live(33) && soft.length === 2, J(soft));
+      check('*** (light_cues.js) each new one shown lights a light once, and nothing does while Do not disturb is on ***', J(lit) === J([{ urgent: false }, { urgent: false }]), J(lit));
       check('*** a very short wait does not hide that one either ***', waiting([other(34, { always: true }, 20)], { keepMin: 1 }, T).length === 1
         && waiting([other(35, {}, 20)], { keepMin: 1 }, T).length === 0 && waiting([other(36, { always: true }, 40)], { keepMin: 1 }, T).length === 0);
       check('"always" means nothing without the server’s word that it came from another login', !waiting([other(37, { login: '', always: true })], {}, T)[0].always);

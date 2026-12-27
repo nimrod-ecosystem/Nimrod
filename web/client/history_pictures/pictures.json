@@ -1,0 +1,238 @@
+{
+ "schema": "nimrod-history-pictures/1",
+ "pictures": [
+  {
+   "key": "bethlehem",
+   "item": "verses__douay-rheims__018",
+   "w": 1000,
+   "h": 699,
+   "alt": "A painting of Bethlehem on its hills",
+   "by": "David Roberts, 1839",
+   "license": "CC0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:David_Roberts_-_Bethlehem_-_1927.131_-_Cleveland_Museum_of_Art.tif"
+  },
+  {
+   "key": "complaint",
+   "item": "facts__history__129",
+   "w": 687,
+   "h": 1000,
+   "alt": "A clay tablet covered in small wedge-shaped writing",
+   "by": "Zunkir",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Complaint_tablet_to_Ea-Nasir_2020.jpg"
+  },
+  {
+   "key": "dodecahedron",
+   "item": "facts__history__104",
+   "w": 740,
+   "h": 1000,
+   "alt": "A hollow bronze ball with twelve sides, a hole in each, and knobs on its corners",
+   "by": "Itub",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+   "page": "https://commons.wikimedia.org/wiki/File:Roman_dodecahedron.jpg"
+  },
+  {
+   "key": "fender",
+   "item": "facts__space__126",
+   "w": 900,
+   "h": 898,
+   "alt": "A moon buggy with a fender made of maps and tape",
+   "by": "NASA, 1972",
+   "license": "Public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Duct_tape_apollo17.jpg"
+  },
+  {
+   "key": "graham-island",
+   "item": "facts__geography__129",
+   "w": 1000,
+   "h": 647,
+   "alt": "A painting of a sailing ship beside a smoking volcano in the sea",
+   "by": "British School, 1800s",
+   "license": "Public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:HMS_Melville_and_Graham_Island.jpg"
+  },
+  {
+   "key": "hieroglyphs",
+   "item": "facts__words-and-languages__118",
+   "w": 562,
+   "h": 1000,
+   "alt": "A temple wall with a carved figure and hieroglyphs",
+   "by": "A. Parrot",
+   "license": "CC0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Graffito_of_Esmet-Akhom_(last_hieroglyphic_inscription).jpg"
+  },
+  {
+   "key": "hoba",
+   "item": "facts__space__131",
+   "w": 1000,
+   "h": 663,
+   "alt": "A huge flat meteorite in the ground, with low stone walls around it",
+   "by": "Olga Ernst",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Hoba_meteorite,_Namibia_(2014).jpg"
+  },
+  {
+   "key": "jacquard",
+   "item": "facts__inventions__115",
+   "w": 697,
+   "h": 1000,
+   "alt": "A portrait of a man at his desk, woven in silk",
+   "by": "Popular Graphic Arts, Library of Congress",
+   "license": "Public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%80_la_m%C3%A9moire_de_J.M._Jacquard_LCCN2002737214.jpg"
+  },
+  {
+   "key": "kelly-gang",
+   "item": "facts__film-and-tv__127",
+   "w": 1000,
+   "h": 705,
+   "alt": "A man in a homemade metal helmet, in an old film",
+   "by": "Charles Tait, 1906",
+   "license": "Public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:The_Story_of_the_Kelly_Gang_1906.jpg"
+  },
+  {
+   "key": "little-dancer",
+   "item": "facts__art__138",
+   "w": 706,
+   "h": 1000,
+   "alt": "A statue of a young dancer in a real cloth skirt",
+   "by": "Edgar Degas, National Gallery of Art",
+   "license": "CC0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Edgar_Degas,_Little_Dancer_Aged_Fourteen,_1878-1881,_NGA_110292.jpg"
+  },
+  {
+   "key": "onfim",
+   "item": "facts__history__107",
+   "w": 1000,
+   "h": 611,
+   "alt": "A piece of birch bark with letters and two stick figures scratched into it",
+   "by": "not known",
+   "license": "Public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Birch_bark_document_210.jpg"
+  },
+  {
+   "key": "parliament",
+   "item": "facts__history__117",
+   "w": 1000,
+   "h": 743,
+   "alt": "A painting of a great fire across a river at night",
+   "by": "J. M. W. Turner, about 1835",
+   "license": "Public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Joseph_Mallord_William_Turner_-_The_Burning_of_the_Houses_of_Lords_and_Commons,_16_October_1834_-_1942.647_-_Cleveland_Museum_of_Art.jpg"
+  },
+  {
+   "key": "patmos",
+   "item": "verses__douay-rheims__343",
+   "w": 1000,
+   "h": 742,
+   "alt": "A painting of Saint John writing among ruins on Patmos",
+   "by": "Nicolas Poussin, 1640",
+   "license": "Public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Nicolas_Poussin_-_Landscape_with_Saint_John_on_Patmos_-_Google_Art_Project.jpg"
+  },
+  {
+   "key": "pearl-earring",
+   "item": "facts__art__104",
+   "w": 844,
+   "h": 1000,
+   "alt": "A painting of a girl in a blue and yellow headscarf and a pearl earring",
+   "by": "Johannes Vermeer, about 1665",
+   "license": "Public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg"
+  },
+  {
+   "key": "pigeons",
+   "item": "facts__history__112",
+   "w": 1000,
+   "h": 710,
+   "alt": "Pigeons flying over the rooftops of Paris, in an old picture",
+   "by": "a photographer who was not named, Paris Musées",
+   "license": "CC0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Si%C3%A8ge_de_Paris,_1870-1871_les_pigeons_messagers,_peinture_de_Guiaud_et_Didier._Paris_Mus%C3%A9es_20230515120229.jpg"
+  },
+  {
+   "key": "platypus",
+   "item": "facts__animals__138",
+   "w": 1000,
+   "h": 503,
+   "alt": "An old drawing of a platypus",
+   "by": "Frederick Nodder, 1799",
+   "license": "CC0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Platypus_(Ornithorhynchus_anatinus)._First_Description_1799.jpg"
+  },
+  {
+   "key": "rotor-ship",
+   "item": "facts__inventions__134",
+   "w": 1000,
+   "h": 722,
+   "alt": "A ship with two tall cylinders where its sails would be",
+   "by": "Library of Congress, 1924",
+   "license": "Public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Buckau_Flettner_Rotor_Ship_LOC_37764u.jpg"
+  },
+  {
+   "key": "sea-organ",
+   "item": "facts__music__125",
+   "w": 1000,
+   "h": 750,
+   "alt": "A long white stone waterfront beside the sea, with people walking on it",
+   "by": "Andrej Šalov",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Sea_organ_Zadar_1.jpg"
+  },
+  {
+   "key": "seismoscope",
+   "item": "facts__inventions__133",
+   "w": 480,
+   "h": 552,
+   "alt": "A bronze jar with dragons down its sides and toads around its foot",
+   "by": "Kowloonese",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+   "page": "https://commons.wikimedia.org/wiki/File:EastHanSeismograph.JPG"
+  },
+  {
+   "key": "sliding-rock",
+   "item": "facts__nature__106",
+   "w": 1000,
+   "h": 536,
+   "alt": "A big rock sitting on a dry, cracked lake bed",
+   "by": "Daniel Mayer",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Death_Valley_NP_-_Racetrack_Playa_-_sailing_stone_-_closeup.JPG"
+  },
+  {
+   "key": "tipu",
+   "item": "facts__art__126",
+   "w": 713,
+   "h": 1000,
+   "alt": "A painted wooden tiger on top of a wooden soldier",
+   "by": "Jonathan Cardy",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Tipu%27s_tiger_and_Soldier.jpg"
+  },
+  {
+   "key": "vindolanda",
+   "item": "facts__history__122",
+   "w": 1000,
+   "h": 434,
+   "alt": "Thin pieces of wood with Roman handwriting in ink",
+   "by": "Fæ",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Vindolanda_tablet_291.jpg"
+  }
+ ]
+}

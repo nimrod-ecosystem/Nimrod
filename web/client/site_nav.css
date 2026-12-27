@@ -40,6 +40,8 @@
 /* On Home the dashboard fills the window, so the bar is over it, as the "Trying it as someone new" strip is. */
 .bring-fixed{position:fixed;top:0;left:8px;right:8px;z-index:2147483000;pointer-events:none}
 .bring-fixed > *{pointer-events:auto}
+/* Beside the sidebar (212px, the .shell above), not over its first button. Full screen has no sidebar. */
+@media (min-width:721px){ body.has-side:not(.land-noside):not(:has(:fullscreen)) .bring-fixed{left:220px} }
 .s-nav{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
 /* 44px: the touch-target floor every other control on these pages keeps (the old top bar's tabs had it). */
 .s-navb{display:flex;align-items:center;box-sizing:border-box;width:100%;min-height:44px;text-align:left;
@@ -70,6 +72,7 @@
   .s-nav{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;max-width:100%;min-width:0;overscroll-behavior-x:contain}
   .s-nav > li{flex:none}
   .s-navb{width:auto;white-space:nowrap}
+  [data-page-walk] .s-nav{padding:7px}   /* the row scrolls, which cuts off a ring drawn outside a tab: room for it (2 + 4, and 1) */
   .s-out{margin:0;padding:0 6px 0 0;border-bottom:0;border-right:1px solid var(--border,GrayText)}
   .s-foot{margin-top:0;flex-direction:row;flex-wrap:wrap;gap:4px 12px;align-items:center;flex-basis:100%;padding:0}
   .s-email{display:none}

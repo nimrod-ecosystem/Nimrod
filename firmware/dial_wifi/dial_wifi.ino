@@ -38,7 +38,7 @@
 //      drawn with firmware/nimrod_sign (the Puzzle board's own sign, moved there so the two cannot drift apart).
 //
 // NOT YET: the site's own faces on this screen (dial_screens.js draws them; sending them here is the next step); the
-// site's statuses on the sign (Do not disturb, a call: the site keeps them on the screen, not where a device can ask);
+// a call and an emergency on the sign (the site keeps them on the screen; Do not disturb is there since 2026-12-27);
 // the Puzzle board's games as modes of this firmware.
 //
 // THE NUMBERS HERE (Rule 1, argued; each belongs in a setting once the Dial reads its settings from the site):
@@ -173,7 +173,9 @@ void setup() {
   M5Dial.begin(cfg, true, false);
   M5Dial.update();
   signview::begin();   // first, so the sign is lit through the Wi-Fi and pairing steps too
-  nimrod::begin({ "Nimrod Dial", "Nimrod Dial setup", "https://nimrodecosystem.com", M5Dial.BtnA.isPressed() });
+  nimrod::Config dev{ "Nimrod Dial", "Nimrod Dial setup", "https://nimrodecosystem.com", M5Dial.BtnA.isPressed() };
+  dev.stillHeld = []() { M5Dial.update(); return M5Dial.BtnA.isPressed(); };   // the start-up hold counts down first
+  nimrod::begin(dev);
   nimrod::ensureReady(chooseByKnob);
   signview::startClock();
   // Port A (M5Unified's "external" I2C). Left alone if this board has none.

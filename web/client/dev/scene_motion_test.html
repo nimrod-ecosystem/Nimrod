@@ -217,6 +217,9 @@ if (!motionOn) {
     const st = await show({ motion: 'still' });
     check('*** still: the stage is there and nothing in it runs ***', !!st.el && st.anims.every((a) => a.playState !== 'running'));
     st.s.destroy();
+    const own = SCENES.concert.lights, secsOf = S.LIGHTS.map((l) => l.s * 1000);
+    check('*** real lights that follow the stage get its own light colors, about as slowly as its beams swing ***', JSON.stringify(own.colors) === JSON.stringify([...new Set(S.LIGHTS.map((l) => l.c))])
+      && own.everyMs >= Math.min(...secsOf) && own.everyMs <= Math.max(...secsOf), JSON.stringify(own));
     const wide = S.wordColumns('HI').length;
     check('the sign: dark, then the words from the right, then the clock when asked for, then again', S.signAt(-1, wide, 10).dark === true && S.signAt(0, wide, 10).left === S.SIGN.cols
       && S.signAt(1000, wide, 10).left === S.SIGN.cols - 10 && S.signAt(4600, wide, 10, 5).clock === true && S.signAt(9500, wide, 10, 5).left === S.SIGN.cols

@@ -78,7 +78,7 @@ import '../modules/progress.js';
 import '../modules/quests.js';
 import '../modules/room.js';
 import '../modules/sprint.js';
-import '../modules/trivia.js';
+import { LONG_QUESTION } from '../modules/trivia.js';
 import '../modules/wallpaper.js';
 import '../modules/wordforge.js';
 import '../modules/youtube.js';
@@ -235,6 +235,19 @@ function signature(host) {
     check('*** trivia: a question that fills the box still leaves room for an answer ***', opts >= 58, `${Math.round(opts)}px`);
     const gone = unreachable(c.host);
     check('*** ...and every answer can be scrolled to ***', !gone.length, gone.slice(0, 3).join(' · '));
+  }
+  // The pass above also drew a long question by luck, one run in many (2026-12-27). These are as long as the packs' longest: 210
+  // letters, and the 45-letter word.
+  for (const [what, q] of [['the longest question', 'In a long book by an author from far away, a man goes up a wide river to find some old instruments. '.repeat(3).slice(0, 210)],
+    ['a 45-letter word', 'Pneumonoultramicroscopicsilicovolcanoconiosis, the longest word in many dictionaries, names a disease of what?']]) {
+    const c = makeCell(420, 300);
+    c.cap.textContent = `trivia, ${what} — 420x300`;
+    c.host.classList.add('mod-host');
+    c.host.innerHTML = `<div class="tv"><p class="tv-count">1 of 9</p><h3 class="tv-q"${q.length > LONG_QUESTION ? ' data-long' : ''}>${q}</h3>
+      <ol class="tv-opts" data-opts>${['The lungs', 'The heart', 'The skin', 'The bones'].map((o, i) => `<li><button type="button" class="tv-opt" data-opt="${i}">${o}</button></li>`).join('')}</ol></div>`;
+    await sleep(50);
+    const o = overflow(c.host);
+    check(`*** trivia: ${what} fits 420x300 ***`, o.x <= 2 && o.y <= 2, `overflows by ${o.x}x${o.y}px`);
   }
 
   // =====================================================================================
