@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Ancient world trivia (easy)",
- "description": "100 easy questions about prehistory and the early civilizations: Mesopotamia, Egypt, the Indus, China, the Americas. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "123 easy questions about prehistory and the early civilizations: Mesopotamia, Egypt, the Indus, China, the Americas. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1818,6 +1818,422 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/History_of_cotton",
     "title": "History of cotton, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "People say the emperor Nero fiddled while Rome burned in AD 64. Why can that not be literally true?",
+   "answers": [
+    "Fiddles did not exist yet",
+    "Rome never had a big fire",
+    "Nero had already died",
+    "Music was banned in Rome"
+   ],
+   "correct": "Fiddles did not exist yet",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The family of instruments that includes the fiddle dates only to about the 11th century. If Nero played anything, it was probably the cithara, a heavy wooden instrument with strings.",
+   "source": {
+    "url": "https://www.history.com/articles/did-nero-really-fiddle-while-rome-burned",
+    "title": "Did Nero Really Fiddle While Rome Burned?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Thousands of years ago, farmers began turning a wild grass called teosinte into one of the world's great crops. Which crop was it?",
+   "answers": [
+    "Corn",
+    "Rice",
+    "Barley",
+    "Oats"
+   ],
+   "correct": "Corn",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The work began about 10,000 years ago in what is now Mexico. Teosinte does not look much like corn, but the DNA of the two is surprisingly similar.",
+   "source": {
+    "url": "https://learn.genetics.utah.edu/content/evolution/corn/",
+    "title": "The Evolution of Corn, University of Utah"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Travelers on Roman roads could find a \"mansio\" about every 20 miles. What was it?",
+   "answers": [
+    "A toll bridge",
+    "A small temple",
+    "A roadside inn",
+    "A watchtower"
+   ],
+   "correct": "A roadside inn",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "These inns offered lodging, food, bathing, and even wagon repairs. There were also stations about every 10 miles where couriers could swap tired horses.",
+   "source": {
+    "url": "https://www.history.com/articles/8-ways-roads-helped-rome-rule-the-ancient-world",
+    "title": "8 Ways Roads Helped Rome Rule the Ancient World"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a famous story, Archimedes saw his bath overflow and realized how to solve a problem for his king. What did the king want to know?",
+   "answers": [
+    "If his ship would float",
+    "If his crown was pure gold",
+    "If his wine was poisoned",
+    "If his palace well was dry"
+   ],
+   "correct": "If his crown was pure gold",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "King Hiero of Syracuse suspected that the goldsmith had kept some of the gold and replaced it with an equal weight of silver.",
+   "source": {
+    "url": "https://math.nyu.edu/~crorres/Archimedes/Crown/CrownIntro.html",
+    "title": "The Golden Crown, New York University"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Cleopatra was queen of Egypt, but where did her royal family originally come from?",
+   "answers": [
+    "Persia",
+    "Nubia",
+    "Babylon",
+    "Macedonia"
+   ],
+   "correct": "Macedonia",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Her family went back to Ptolemy, who served under Alexander the Great. Cleopatra was one of the first of the family to speak Egyptian.",
+   "source": {
+    "url": "https://www.history.com/articles/11-things-you-may-not-know-about-ancient-egypt",
+    "title": "11 Things You May Not Know About Ancient Egypt"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The philosopher Diogenes was sunbathing when Alexander the Great offered to grant him anything he wanted. What did Diogenes ask him to do?",
+   "answers": [
+    "Give him a new robe",
+    "Stop fighting wars",
+    "Move out of his light",
+    "Build him a school"
+   ],
+   "correct": "Move out of his light",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Diogenes was known for living with extreme simplicity. He also carried a lamp in broad daylight, saying that he was looking for an honest man.",
+   "source": {
+    "url": "https://penelope.uchicago.edu/~grout/encyclopaedia_romana/greece/hetairai/diogenes.html",
+    "title": "Diogenes, Encyclopaedia Romana, University of Chicago"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The month of January is named after Janus. What was he the Roman god of?",
+   "answers": [
+    "Beginnings",
+    "Winter storms",
+    "The harvest",
+    "The sea"
+   ],
+   "correct": "Beginnings",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The name is also linked to the Latin word for a door, which suits the month that opens the year.",
+   "source": {
+    "url": "https://penelope.uchicago.edu/~grout/encyclopaedia_romana/calendar/juliancalendar.html",
+    "title": "The Julian Calendar, Encyclopaedia Romana, University of Chicago"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Julius Caesar reformed the Roman calendar, which feature did he bring in that we still use?",
+   "answers": [
+    "A week with seven days",
+    "An extra day every fourth year",
+    "A year that starts in spring",
+    "A month for each full moon"
+   ],
+   "correct": "An extra day every fourth year",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Caesar tied the year to the course of the sun. He lengthened the ordinary year from 355 days to 365 and added a day every fourth year.",
+   "source": {
+    "url": "https://penelope.uchicago.edu/~grout/encyclopaedia_romana/calendar/juliancalendar.html",
+    "title": "The Julian Calendar, Encyclopaedia Romana, University of Chicago"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At what age did boys in ancient Sparta leave home to begin their military training?",
+   "answers": [
+    "12",
+    "16",
+    "18",
+    "7"
+   ],
+   "correct": "7",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The training system was called the agoge. Spartan women, meanwhile, had more freedom and power than women elsewhere in Greece.",
+   "source": {
+    "url": "https://www.history.com/articles/sparta",
+    "title": "Sparta"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Legend said that whoever undid the tangled Gordian knot would rule Asia. How did Alexander the Great deal with it?",
+   "answers": [
+    "He cut it with a blade",
+    "He set it on fire",
+    "He soaked it in oil",
+    "He asked a sailor for help"
+   ],
+   "correct": "He cut it with a blade",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The knot was a mass of tight tangles tied to an ancient wagon. Alexander simply sliced it apart.",
+   "source": {
+    "url": "https://www.history.com/articles/alexander-the-great",
+    "title": "Alexander the Great"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Rome fought three long struggles known as the Punic Wars. Which rival city was the enemy?",
+   "answers": [
+    "Athens",
+    "Carthage",
+    "Troy",
+    "Jerusalem"
+   ],
+   "correct": "Carthage",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Carthage was a powerful city in North Africa, near modern Tunis. The wars were spread over nearly a century and ended with its destruction in 146 BC.",
+   "source": {
+    "url": "https://www.history.com/articles/punic-wars",
+    "title": "Punic Wars"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek legend, the Trojan War began when Prince Paris of Troy carried off a queen of Sparta. Who was she?",
+   "answers": [
+    "Penelope",
+    "Medea",
+    "Electra",
+    "Helen"
+   ],
+   "correct": "Helen",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Some versions say she was taken, and others say she ran away with him. The site of Troy is in what is now western Turkey.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://www.history.com/articles/trojan-war",
+    "title": "Trojan War"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1960s, the giant temples of Ramses the Second at Abu Simbel in Egypt were moved. What were they making way for?",
+   "answers": [
+    "A dam",
+    "An airport",
+    "A railroad",
+    "An oil field"
+   ],
+   "correct": "A dam",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The two temples had been carved into a mountainside more than 3,000 years earlier. They were moved because of the Aswan High Dam.",
+   "source": {
+    "url": "https://www.history.com/articles/ancient-egypt",
+    "title": "Ancient Egypt"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The sayings of which Chinese thinker, born about 2,500 years ago, are gathered in a book called the Analects?",
+   "answers": [
+    "Laozi",
+    "Sun Tzu",
+    "Confucius",
+    "Mencius"
+   ],
+   "correct": "Confucius",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "One of the sayings is much like the Golden Rule. It tells people not to impose on others what they do not want for themselves.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://plato.stanford.edu/entries/confucius/",
+    "title": "Confucius, Stanford Encyclopedia of Philosophy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The letters SPQR were a kind of motto for ancient Rome, and they still appear on the city's manhole covers. What do they stand for?",
+   "answers": [
+    "The Strength and Peace of Rome",
+    "The Senate and People of Rome",
+    "The Soldiers and Priests of Rome",
+    "The Seven Proud Hills of Rome"
+   ],
+   "correct": "The Senate and People of Rome",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The Latin words are Senatus Populusque Romanus. The letters are also on the modern city's coat of arms.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/SPQR",
+    "title": "SPQR"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Greek and Roman athletes used a curved metal tool called a strigil. What was it for?",
+   "answers": [
+    "Cutting their hair short",
+    "Measuring a long jump",
+    "Sharpening their spears",
+    "Scraping oil and dirt off skin"
+   ],
+   "correct": "Scraping oil and dirt off skin",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "People rubbed themselves with oil before bathing, then scraped it off along with the sweat and dirt. Wealthy people often had slaves do the scraping.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Strigil",
+    "title": "Strigil"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Egyptian hieroglyphs, some words are ringed by an oval called a cartouche. What does the oval show that the word is?",
+   "answers": [
+    "A royal name",
+    "A magic spell",
+    "A large number",
+    "A place on a map"
+   ],
+   "correct": "A royal name",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "French soldiers in Egypt gave the oval its modern name. They thought it looked like a paper gun cartridge, which is a cartouche in French.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cartouche",
+    "title": "Cartouche"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Circus Maximus in ancient Rome could hold more than 150,000 people. Which sport was it mainly built for?",
+   "answers": [
+    "Wrestling",
+    "Chariot racing",
+    "Javelin throwing",
+    "Boxing"
+   ],
+   "correct": "Chariot racing",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The site is now a large public park. It is often used for concerts and celebrations.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Circus_Maximus",
+    "title": "Circus Maximus"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these numbers had no Roman numeral of its own?",
+   "answers": [
+    "Fifty",
+    "Five hundred",
+    "Zero",
+    "One thousand"
+   ],
+   "correct": "Zero",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Fifty is L, five hundred is D, and one thousand is M. For zero, people later sometimes used the Latin word nulla, meaning none.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Roman_numerals",
+    "title": "Roman numerals"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "An ancient Egyptian obelisk nicknamed Cleopatra's Needle stands in which New York City park?",
+   "answers": [
+    "Central Park",
+    "Battery Park",
+    "Prospect Park",
+    "Bryant Park"
+   ],
+   "correct": "Central Park",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "Its twin stands beside the River Thames in London. Both were made in Egypt's New Kingdom period, long before Cleopatra was born.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cleopatra%27s_Needle",
+    "title": "Cleopatra's Needle"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, what did Theseus use to find his way back out of the Minotaur's maze?",
+   "answers": [
+    "A trail of pebbles",
+    "A tame owl",
+    "A map on a shield",
+    "A ball of thread"
+   ],
+   "correct": "A ball of thread",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "In most versions, Ariadne gave him the thread so that he could retrace his path. The maze was called the Labyrinth, and it was built for King Minos of Crete.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Minotaur",
+    "title": "Minotaur"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ancient Greek storyteller Aesop is remembered for short tales with a moral. Who are the main characters in many of them?",
+   "answers": [
+    "Sailors lost at sea",
+    "Kings and their sons",
+    "Animals that act like people",
+    "Ghosts of old soldiers"
+   ],
+   "correct": "Animals that act like people",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "A lion, a fox, or a horse often delivers the lesson. Historians are not sure that Aesop ever really lived.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Aesop",
+    "title": "Aesop"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Our word \"candidate\" comes from the special toga worn by Romans who were running for office. What was special about it?",
+   "answers": [
+    "It was bright white",
+    "It had gold buttons",
+    "It was very short",
+    "It had a deep hood"
+   ],
+   "correct": "It was bright white",
+   "difficulty": "easy",
+   "category": "Ancient world",
+   "explain": "The toga was whitened with chalk and called the toga candida, from a Latin word meaning pure white.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Toga",
+    "title": "Toga"
    },
    "ai_written": true
   }

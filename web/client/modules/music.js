@@ -69,6 +69,7 @@
 //      reading playlists if the shuffle is on. A feature turned on later says "Spotify needs one more permission" with
 //      "Connect again". Listening history is asked for by nothing yet (`historyWanted`).
 
+import { hourOptions } from '../clock_hours.js';
 import { registerModule, extendCtx } from '../module.js';
 import { MUSIC_GROUP, VIDEO_PRIORITY } from '../audio_bus.js';
 import { createYtPlayer } from './youtube.js';
@@ -128,7 +129,7 @@ const DEFAULTS = {
 function shuffleWords(s) {
   if (!s || !s.endsAt) return 'Shuffling every favorite, until Stop is pressed.';
   let at = '';
-  try { at = new Date(s.endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch { at = ''; }
+  try { at = new Date(s.endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', ...hourOptions() }); } catch { at = ''; }
   return at ? `Shuffling every favorite. It stops by itself at ${at}.` : 'Shuffling every favorite. It stops by itself.';
 }
 

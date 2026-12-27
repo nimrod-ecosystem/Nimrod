@@ -187,6 +187,46 @@ if (!motionOn) {
     s.destroy();
   }
 
+  // (row 2.841, 2026-12-26) THE CONCERT STAGE: loaded when it shows; its movement, calm, still, and its light sign.
+  section('Concert stage: the lights move, calmer when asked, still when asked, and the sign runs from a start time');
+  {
+    const S = await import('../concert_stage.js');
+    const show = async (opts) => {
+      const s = mountScene(box, { scene: 'concert', overlays: [], ...opts });
+      let el = null;
+      for (let i = 0; i < 60 && !el; i++) { await new Promise((r) => setTimeout(r, 50)); el = box.querySelector('.ls-concert .cs'); }
+      await nextFrame();
+      return { s, el, anims: box.getAnimations({ subtree: true }) };
+    };
+    const lit = (el) => { const c = el.querySelector('.cs-sign'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 60 || d[i + 1] > 60 || d[i + 2] > 60) n++; return n; };
+    const g = await show({});
+    check('*** the stage draws itself: every light and every player ***', g.el?.querySelectorAll('.cs-beam').length === S.LIGHTS.length && g.el.querySelectorAll('.cs-player').length === S.BAND.length);
+    const bad = g.anims.filter((a) => (a.effect?.getKeyframes?.() || []).some((kf) => Object.keys(kf).some((k) => !['offset', 'easing', 'composite', 'computedOffset', 'transform', 'translate'].includes(k))));
+    check('*** it moves, and every movement is a transform: nothing gets brighter or darker, so nothing flashes ***', g.anims.length > 0 && bad.length === 0, `${g.anims.length} moving, ${bad.length} not a transform`);
+    const secs = (el) => parseFloat(el.querySelector('.cs-beam').style.animationDuration);
+    const usual = secs(g.el);
+    g.el.stageSign.frame([['#ffffff']]);
+    check('a picture sent to the sign is on it', lit(g.el) > 0);
+    g.el.stageSign.cue({ words: 'HI', startAt: Date.now() + 60000 });
+    await new Promise((r) => setTimeout(r, 250));
+    check('the sign is dark until a cue starts', lit(g.el) === 0, String(lit(g.el)));
+    g.s.destroy();
+    const c = await show({ motion: 'calm' });
+    check('calm is slower', secs(c.el) > usual, `${secs(c.el)}s against ${usual}s`);
+    c.s.destroy();
+    const st = await show({ motion: 'still' });
+    check('*** still: the stage is there and nothing in it runs ***', !!st.el && st.anims.every((a) => a.playState !== 'running'));
+    st.s.destroy();
+    const own = SCENES.concert.lights, secsOf = S.LIGHTS.map((l) => l.s * 1000);
+    check('*** real lights that follow the stage get its own light colors, about as slowly as its beams swing ***', JSON.stringify(own.colors) === JSON.stringify([...new Set(S.LIGHTS.map((l) => l.c))])
+      && own.everyMs >= Math.min(...secsOf) && own.everyMs <= Math.max(...secsOf), JSON.stringify(own));
+    const wide = S.wordColumns('HI').length;
+    check('the sign: dark, then the words from the right, then the clock when asked for, then again', S.signAt(-1, wide, 10).dark === true && S.signAt(0, wide, 10).left === S.SIGN.cols
+      && S.signAt(1000, wide, 10).left === S.SIGN.cols - 10 && S.signAt(4600, wide, 10, 5).clock === true && S.signAt(9500, wide, 10, 5).left === S.SIGN.cols
+      && S.signAt(4500, wide, 10).left === S.SIGN.cols,
+      JSON.stringify([-1, 0, 1000, 4600, 9500].map((t) => S.signAt(t, wide, 10, 5))));
+  }
+
   // (row 2.184, 2026-11-02) MEDIEVAL: Design's village, drawn into its box once the kit has loaded; "still" pauses its
   // own animations as every scene's are.
   section('Medieval: the village, loaded when it shows, and still when asked');
@@ -267,8 +307,8 @@ if (!motionOn) {
     check('*** to the edges at full detail mirrors the village outward; at reduced detail it does not ***',
       mirrored(edgesFull) > mirrored(edgesReduced), `${mirrored(edgesFull)} vs ${mirrored(edgesReduced)}`);
     const K = await import('../kiosk.js');
-    check('the kiosk: no rows means Design\'s defaults', JSON.stringify(K.sceneSettingsFrom({}))
-      === JSON.stringify({ medieval: { look: 'crafted', frame: true, cast: true } }), JSON.stringify(K.sceneSettingsFrom({})));
+    check('the kiosk: no rows means Design\'s defaults', JSON.stringify(K.sceneSettingsFrom({}).medieval)
+      === JSON.stringify({ look: 'crafted', frame: true, cast: true }), JSON.stringify(K.sceneSettingsFrom({})));
     check('...each look row is its pair of settings, and People off is no cast',
       JSON.stringify(K.sceneSettingsFrom({ villageLook: 'edges', villagePeople: false }).medieval)
         === JSON.stringify({ look: 'crafted', frame: false, cast: false })

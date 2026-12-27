@@ -81,7 +81,7 @@ export function splitStages(items, stageOf = (it) => it && it.stage) {
   for (const it of Array.isArray(items) ? items : []) {
     let s = 'live';
     try { s = stageOf(it); } catch { s = 'live'; }
-    (s === 'beta' ? beta : live).push(it);
+    (s === 'beta' || s === 'alpha' ? beta : live).push(it);     // an alpha one, for somebody shown it, goes with the beta ones
   }
   return { live, beta };
 }

@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Food trivia (hard)",
- "description": "123 hard questions about dishes, ingredients, cuisines, cooking terms. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "144 hard questions about dishes, ingredients, cuisines, cooking terms. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -2227,6 +2227,386 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Hemileia_vastatrix",
     "title": "Hemileia vastatrix (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Cameroonian dish achu is a smooth paste served with a palm oil soup. It is made by pounding boiled bananas with which other food?",
+   "answers": [
+    "Taro",
+    "Cassava",
+    "Sweet potato",
+    "Breadfruit"
+   ],
+   "correct": "Taro",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The boiled taro and banana are pounded in wooden mortars with bamboo pestles. The paste is often served on green plantain leaves.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/achu-an-expression-of-the-traditional-culinary-art-of-cameroon-02428",
+    "title": "Achu: an expression of the traditional culinary art of Cameroon - UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Asin tibuok is a rare sea salt from Bohol in the Philippines that looks like an egg in a brown shell. What is soaked in seawater for months and then burned to make it?",
+   "answers": [
+    "Mangrove roots",
+    "Coconut husks",
+    "Banana stems",
+    "Rice straw"
+   ],
+   "correct": "Coconut husks",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The burned husks are mixed with more seawater to make a brine, which is boiled in clay pots until salt forms. The name means whole salt.",
+   "source": {
+    "url": "https://ich.unesco.org/en/USL/the-practice-of-making-asin-tibuok-the-artisanal-sea-salt-of-the-boholano-of-bohol-island-philippines-02316",
+    "title": "The practice of making Asin Tibuok - UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Sri Lanka, a sweet syrup is known as kithul honey, but no bees are involved. Where does it come from?",
+   "answers": [
+    "The pulp of a jungle fig",
+    "The nectar of a water lily",
+    "The sap of a palm tree",
+    "The juice of a wild cane"
+   ],
+   "correct": "The sap of a palm tree",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Sap from the cut flower stalk of the kithul palm is filtered and boiled for several hours to make the syrup. It can also become a solid sugar called jaggery, or vinegar.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/kithul-madeema-kithul-kapeema-an-ancient-indigenous-technology-for-tapping-kithul-in-sri-lanka-02318",
+    "title": "Kithul Madeema/Kithul Kapeema - UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Larb, the minced meat dish of Laos, gets its earthy taste from a powder. What is toasted to make that powder?",
+   "answers": [
+    "Peanuts",
+    "Sesame seeds",
+    "Mung beans",
+    "Rice"
+   ],
+   "correct": "Rice",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The toasted rice powder is balanced by fermented fish sauce and by lime or other sour fruit. Larb can be made with chicken, duck, pork, fish, mushrooms, or even ant eggs.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/larb-a-culinary-symbol-of-lao-cultural-identity-02409",
+    "title": "Larb: a culinary symbol of Lao cultural identity - UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For the spring festival of Navruz, women in Tajikistan gather to sing, dance, and stir a big pot of sumanak. Which ingredient in it stands for new life?",
+   "answers": [
+    "Sprouted wheat",
+    "Dried apricots",
+    "Fresh ewe's milk",
+    "Pomegranate seeds"
+   ],
+   "correct": "Sprouted wheat",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The green wheat sprouts are cooked with butter and flour. Men help by lighting the fire and carrying the heavy items.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/culture-of-sumanak-sumalak-cooking-02336",
+    "title": "Culture of Sumanak/Sumalak cooking - UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Turkish city of Manisa holds a yearly festival for mesir macunu, a spiced paste said to have cured the mother of Suleiman the Magnificent. How do the crowds get their share?",
+   "answers": [
+    "It is ladled out from a giant copper pot",
+    "It is thrown from a minaret and mosque domes",
+    "It is carried to each house by schoolchildren",
+    "It is handed down from a line of camels"
+   ],
+   "correct": "It is thrown from a minaret and mosque domes",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "People in the crowd try to catch the pieces as they fall. A chef and apprentices make the paste from 41 fresh spices and herbs.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/mesir-macunu-festival-00642",
+    "title": "Mesir Macunu festival - UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The cold noodles of Pyongyang, called raengmyon, are served in a brass bowl with cool broth. What are the noodles mainly made from?",
+   "answers": [
+    "Rice",
+    "Mung beans",
+    "Buckwheat",
+    "Millet"
+   ],
+   "correct": "Buckwheat",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The broth poured over them is cool meat stock or the juice of watery radish kimchi. Meat, kimchi, vegetables, and fruit go on top.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/pyongyang-raengmyon-custom-01695",
+    "title": "Pyongyang Raengmyon custom - UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Attiéké is a steamed, grainy staple of Ivory Coast that is part of family meals and ceremonies. What is it made from?",
+   "answers": [
+    "Millet",
+    "Cassava",
+    "Yam",
+    "Sorghum"
+   ],
+   "correct": "Cassava",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The tubers are ground and mixed with some cassava that has already fermented, and then steamed. Women traditionally make it, and it is sold in baskets lined with cassava leaves.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/skills-related-to-attieke-production-in-cote-d-ivoire-02086",
+    "title": "Skills related to Attiéké production in Côte d'Ivoire - UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Charles Saunders selected Marquis wheat, which helped make Canada a leading wheat exporter. How did he first judge which plants would make good bread?",
+   "answers": [
+    "He floated the kernels in salt water",
+    "He fed the kernels to his chickens",
+    "He weighed the kernels one by one",
+    "He chewed the kernels into dough"
+   ],
+   "correct": "He chewed the kernels into dough",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "He reasoned that the most elastic ball of dough had the strongest gluten and would give the largest loaf. By 1918 Marquis covered most of Canada's wheat land.",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/marquis-wheat",
+    "title": "Marquis Wheat - The Canadian Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ginger beef, a favorite in Chinese restaurants across Canada, is said to have been invented by the chef George Wong in the 1970s. In which city did he work?",
+   "answers": [
+    "Vancouver",
+    "Toronto",
+    "Calgary",
+    "Montreal"
+   ],
+   "correct": "Calgary",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The dish is credited to the kitchen of a Calgary restaurant called the Silver Inn.",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/ginger-beef",
+    "title": "Ginger Beef - The Canadian Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "President Theodore Roosevelt said that anyone who called a certain food additive harmful was \"an idiot,\" because his own doctor gave it to him every day. What was it?",
+   "answers": [
+    "Saccharin",
+    "Caffeine",
+    "Borax",
+    "Gelatin"
+   ],
+   "correct": "Saccharin",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The sweetener was discovered in 1878 in a laboratory at Johns Hopkins. Constantin Fahlberg noticed the taste when he bit into a strangely sweet roll.",
+   "source": {
+    "url": "https://www.sciencehistory.org/stories/magazine/the-pursuit-of-sweet/",
+    "title": "The Pursuit of Sweet - Science History Institute"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1989 the James Beard Foundation held a dinner to win Americans over to huitlacoche, which it renamed the \"Mexican truffle.\" What were the diners eating?",
+   "answers": [
+    "A root dug from the desert",
+    "A cheese aged underground",
+    "A fungus that grows on corn",
+    "A cactus fruit dried in ash"
+   ],
+   "correct": "A fungus that grows on corn",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Many farmers see it as a crop disease called corn smut, but in Mexico it is a delicacy, often used to fill quesadillas. It holds more protein than the healthy corn does.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Huitlacoche",
+    "title": "Huitlacoche - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1819 a famous man gave the young chemist Friedlieb Runge some coffee beans to study, and Runge soon discovered caffeine in them. Who was the famous man?",
+   "answers": [
+    "Ludwig van Beethoven",
+    "Johann Wolfgang von Goethe",
+    "Alexander von Humboldt",
+    "Georg Wilhelm Friedrich Hegel"
+   ],
+   "correct": "Johann Wolfgang von Goethe",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Runge had just shown the writer how a plant extract could widen the pupils of a cat's eyes. Goethe then handed him the beans and suggested he investigate them too.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Friedlieb_Ferdinand_Runge",
+    "title": "Friedlieb Ferdinand Runge - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ringed German cake Baumkuchen is a popular gift for wedding guests in Japan. How did Karl Juchheim, the baker who introduced it, first come to the country?",
+   "answers": [
+    "As a ship's cook",
+    "As a missionary",
+    "As an embassy chef",
+    "As a prisoner of war"
+   ],
+   "correct": "As a prisoner of war",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "He was living in Qingdao, China, when the city fell during World War I. In 1919 he sold the cake at a German exhibition in Hiroshima, and he later ran bakeries in Yokohama and Kobe.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Baumkuchen",
+    "title": "Baumkuchen - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When South African farmers began to grow rooibos for tea, its seeds were very hard to find. Where did a Khoi woman discover a rich supply?",
+   "answers": [
+    "In ants' nests",
+    "In dry riverbeds",
+    "In weaver birds' nests",
+    "In porcupine burrows"
+   ],
+   "correct": "In ants' nests",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "She saw ants dragging the seeds away and followed them home to their store. Rooibos is grown only in the Cederberg region of the Western Cape.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rooibos",
+    "title": "Rooibos - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where was the stir-fried dish known as Mongolian barbecue invented?",
+   "answers": [
+    "Mongolia",
+    "Hong Kong",
+    "Taiwan",
+    "California"
+   ],
+   "correct": "Taiwan",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Wu Zhaonan, who later became a well-known comedian, first sold it at a food stall in Taipei in 1951. He had wanted to name it after Peking, his hometown, but that was politically sensitive.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mongolian_barbecue",
+    "title": "Mongolian barbecue - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1856 Jean Naigeon changed the recipe for Dijon mustard by replacing the vinegar with verjuice. What is verjuice most often pressed from?",
+   "answers": [
+    "Green walnuts",
+    "Unripe grapes",
+    "Sour cherries",
+    "White currants"
+   ],
+   "correct": "Unripe grapes",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The name comes from Middle French words for green juice. It was used in sauces all over Western Europe from the Middle Ages through the Renaissance.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Verjuice",
+    "title": "Verjuice - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these blue cheeses cannot legally be made in the place it is named after?",
+   "answers": [
+    "Gorgonzola",
+    "Roquefort",
+    "Cabrales",
+    "Stilton"
+   ],
+   "correct": "Stilton",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Its protected name covers only Derbyshire, Leicestershire, and Nottinghamshire, and the village of Stilton is in none of them. The cheese became famous by being sold at an inn there.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Stilton_cheese",
+    "title": "Stilton cheese - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Hungary's sweet Tokaji Aszú wines were traditionally graded by a number of puttonyos. What did that number originally count?",
+   "answers": [
+    "Years of aging in an oak cask",
+    "Weeks the grapes stayed on the vine",
+    "Baskets of grapes added to a cask",
+    "Times the wine was strained"
+   ],
+   "correct": "Baskets of grapes added to a cask",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Each basket, called a puttony, held about 25 kilograms of the sweet mash made from grapes with noble rot. The more baskets that went in, the richer the wine.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tokaji",
+    "title": "Tokaji - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Forme of Cury, a medieval English cookbook with an early recipe for macaroni and cheese, was the work of the master cooks of which king?",
+   "answers": [
+    "Henry VIII",
+    "Richard II",
+    "Edward I",
+    "Henry V"
+   ],
+   "correct": "Richard II",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The collection dates from about 1390, and cury is an old word for cookery. The pasta dish, called makerouns, was layered with butter and cheese.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Forme_of_Cury",
+    "title": "The Forme of Cury - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1837 the English chemist Alfred Bird created a custard powder thickened with cornstarch. What led him to do it?",
+   "answers": [
+    "His shop had no way to keep milk cold",
+    "The navy wanted a dessert for sailors",
+    "A poor harvest had made flour costly",
+    "His wife was allergic to eggs"
+   ],
+   "correct": "His wife was allergic to eggs",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Eggs were the usual thickener for custard. The Birds' dinner guests were once served the egg-free version, and they liked it so much that he began to make it for sale.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bird%27s_Custard",
+    "title": "Bird's Custard - Wikipedia"
    },
    "ai_written": true
   }

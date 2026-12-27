@@ -27,7 +27,7 @@
 import { normalizeFlashLimit, minFlashPeriodMs } from './flash_limit.js';
 // THE SKY OUTSIDE (2026-10-05): which weather overlays and washes a scene gets for the time of day and the
 // weather. Data and pure functions; see `sky` in mountScene and setSceneSky below.
-import { skyLook, TINTS, TIMES, WEATHERS, seasonContext, timeOfDay } from './seasons.js';
+import { skyLook, snowLook, TINTS, TIMES, WEATHERS, GROUNDS, seasonContext, timeOfDay } from './seasons.js';
 // The seasons and holidays scenes (2026-10-05): Hanukkah lights as many candles as the real night.
 import { hanukkahNight } from './theme_schedule.js';
 
@@ -468,6 +468,15 @@ function ridge({
     }
   })];
 }
+// (row 2.781) A snowy scene with no real snow: Design's two grounds (backdrop-kit.js WINTER_GROUNDS, 2026-12-25), far to
+// near. 'frost' is cold and pale; 'bare' is winter grass. Snow is not here: each scene keeps its own, as drawn. Both are
+// darker than that snow, so the words over them are at least as easy to read as they were.
+const WINTER_GROUNDS = Object.freeze({
+  frost: 'linear-gradient(180deg,#8f9fa6 0%,#aab8b6 34%,#cfd8d2 100%)',
+  bare: 'linear-gradient(180deg,#6f7d6a 0%,#86906c 34%,#a3a07a 100%)',
+});
+const AS_DRAWN = Object.freeze({ falling: true, ground: 'snow' });
+
 const GROUND_THEMES = {
   /* THE BOARD'S OWN DARK SURFACE. The black cat that used to live here is now the `cat` OVERLAY,
      and can sit on any scene; the notes below on drawing it on black still apply wherever it goes.
@@ -1339,7 +1348,10 @@ const GROUND_THEMES = {
     },
     halo: 'dark',
     base: 'winter',
-    render: () => {
+    /* (row 2.781) `snow`: is it falling, and what lies on the ground (seasons.js snowLook; Design's winterRecipe).
+       Omitted, the scene as drawn. The flakes come off; the drifts and the trees' snow go with the ground. */
+    render: ({ snow = AS_DRAWN } = {}) => {
+      const white = snow.ground === 'snow';
       const H = 44;
       const wfar = [[7, 5, 20], [19, 6, 22], [31, 4, 23], [43, 5, 21], [55, 5, 22], [67, 4, 23], [79, 6, 20], [92, 5, 22]];
       const wmid = [[5, 13, 12, 84], [21, 10, 15, 68], [34, 9, 18, 56], [68, 9, 17, 52], [82, 12, 14, 70], [96, 10, 12, 86]];
@@ -1364,9 +1376,9 @@ const GROUND_THEMES = {
           right: 0,
           top: H + '%',
           bottom: 0,
-          background: 'linear-gradient(180deg,#8fa9bd 0%,#b2c3cf 34%,#dfe7ec 100%)'
+          background: WINTER_GROUNDS[snow.ground] || 'linear-gradient(180deg,#8fa9bd 0%,#b2c3cf 34%,#dfe7ec 100%)'
         }
-      }), ...[[-4, 62, 150], [26, 74, 190], [62, 68, 170], [92, 80, 160]].map(([l, t, w], i) => __lsh("span", {
+      }), ...(white ? [[-4, 62, 150], [26, 74, 190], [62, 68, 170], [92, 80, 160]] : []).map(([l, t, w], i) => __lsh("span", {
         key: 'dr' + i,
         style: {
           left: l + '%',
@@ -1403,7 +1415,7 @@ const GROUND_THEMES = {
         branches: 4,
         lean: (i % 2 ? 1 : -1) * 1.5,
         seed: i,
-        snow: '#9fb0be' /* mid band: dimmer than the near band's snow */
+        snow: white && '#9fb0be' /* mid band: dimmer than the near band's snow */
       })), ...wnear.flatMap(([l, w, t, h], i) => tree({
         key: 'wn' + i,
         l,
@@ -1415,9 +1427,9 @@ const GROUND_THEMES = {
         blur: 1.2,
         branches: 3,
         seed: i + 1,
-        snow: '#e6eef3'
+        snow: white && '#e6eef3'
       })), ...Array.from({
-        length: 26
+        length: snow.falling ? 26 : 0
       }, (_, i) => {
         const band = i % 3;
         return __lsh("span", {
@@ -2398,13 +2410,13 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
       ground: 'linear-gradient(176deg,#0e1430 0%,#1c2a52 34%,#3b4a68 52%,#8fa9bd 70%,#d8e2ea 100%)',
       tokens: DARK('#141a2c', '#1e2638', '#8fa9bd', '#f2c94c', 0.8), halo: 'dark', base: 'winter',
       site: SITE(true, '#141a2c', '#1e2638', '#252f44', '#f4f6f8', '#d4dce4', '#3a4660', '#c9483b', '#ffffff', '#9fd4b0', '#141a2c'),
-      render: () => {
+      render: ({ snow = AS_DRAWN } = {}) => {
         const tiers = [[0, 34, 38], [22, 44, 52], [44, 56, 66]];
         const lights = ['#ff6b5a', '#ffd36e', '#7fe0a0', '#7fc6ff'];
         return [
           ...stars(40, 40, 2),
-          __lsh("span", { key: "snow", style: { left: 0, right: 0, top: '62%', bottom: 0, background: 'linear-gradient(180deg,#a8bccb,#d8e2ea 50%,#f2f6f8)' } }),
-          ...[[4, 62, 8, 12], [16, 61, 7, 10], [30, 62, 9, 13], [80, 62, 8, 12], [91, 61, 9, 14]].map(([l, b, w, h], i) => house('hs' + i, l, b, w, h, ['#5a3a3a', '#3a4a5a', '#4a3a2a'][i % 3], '#2a2030', '#ffcf7a', { snow: true })),
+          __lsh("span", { key: "snow", style: { left: 0, right: 0, top: '62%', bottom: 0, background: WINTER_GROUNDS[snow.ground] || 'linear-gradient(180deg,#a8bccb,#d8e2ea 50%,#f2f6f8)' } }),
+          ...[[4, 62, 8, 12], [16, 61, 7, 10], [30, 62, 9, 13], [80, 62, 8, 12], [91, 61, 9, 14]].map(([l, b, w, h], i) => house('hs' + i, l, b, w, h, ['#5a3a3a', '#3a4a5a', '#4a3a2a'][i % 3], '#2a2030', '#ffcf7a', { snow: snow.ground === 'snow' })),
           haze('hz', 'rgba(200,214,226,.35)', '56%', '10%', 8),
           ...[[22, 70], [76, 72]].map(([l, t], i) => __lsh("span", { key: 'lp' + i, style: { left: l + '%', top: t + '%', width: 4, height: '18%', background: '#1b2028' } }, __lsh("span", { className: "ng-glow", style: { position: 'absolute', left: -60, top: -50, width: 124, height: 110, background: 'rgba(255,214,140,.6)', animationDuration: '11s' } }), __lsh("span", { style: { position: 'absolute', left: -6, top: -4, width: 16, height: 12, borderRadius: 4, background: '#ffe8a8' } }))),
           __lsh("span", { key: "tree", style: { left: '46%', top: '30%', width: '20%', height: '56%' } }, tiers.map(([t, h, w], i) => __lsh("span", { key: i, style: { position: 'absolute', left: (100 - w * 1.4) / 2 + '%', width: w * 1.4 + '%', top: t + '%', height: h + '%', background: ['#2f6a40', '#28603a', '#225634'][i], clipPath: 'polygon(50% 0,100% 100%,0 100%)' } })), __lsh("span", { style: { position: 'absolute', left: '44%', width: '12%', top: '88%', height: '12%', background: '#5a3a24' } }), tiers.flatMap(([t, h, w], ti) => Array.from({ length: 4 + ti * 2 }, (_, j) => {
@@ -2412,7 +2424,7 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
               return __lsh("span", { key: 'l' + ti + j, className: "ngs-twinkle", style: { position: 'absolute', left: `calc(${50 - half + half * 2 * f}% - 4px)`, top: y + '%', width: 8, height: 8, borderRadius: '50%', background: lights[(j + ti) % 4], boxShadow: `0 0 8px ${lights[(j + ti) % 4]}`, animationDuration: 2.6 + ((j + ti) % 4) * 0.8 + 's', animationDelay: -(j * 0.5 + ti) + 's' } });
             })), __lsh("span", { className: "ng-glow", style: { position: 'absolute', left: '30%', top: '-14%', width: '40%', height: '24%', background: 'rgba(255,220,120,.7)', animationDuration: '8s' } }), __lsh("span", { style: { position: 'absolute', left: '43%', top: '-6%', width: '14%', aspectRatio: '1', background: '#ffd36e', clipPath: 'polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)' } })),
           ...[[38, 84, '#c9483b'], [62, 86, '#2f6d96'], [68, 82, '#e2b45a']].map(([l, t, c], i) => __lsh("span", { key: 'gf' + i, style: { left: l + '%', top: t + '%', width: '5%', aspectRatio: '1.2', background: c, backgroundImage: 'linear-gradient(90deg,transparent 44%,#f4f1e8 44% 56%,transparent 56%),linear-gradient(0deg,transparent 44%,#f4f1e8 44% 56%,transparent 56%)', borderRadius: 2 } })),
-          ...fall('sn', 26, ['#f4f8fa'], [2, 3, 5], '50%'),
+          ...fall('sn', snow.falling ? 26 : 0, ['#f4f8fa'], [2, 3, 5], '50%'),
           vignette('transparent', 'rgba(10,14,30,.5)'),
         ];
       },
@@ -3298,6 +3310,40 @@ if (!GROUND_THEMES.medieval) {
     },
   };
 }
+// CONCERT STAGE (row 2.841, 2026-12-26; beta): a stage seen from the front, its middle left open. Loaded only when it shows, like
+// Medieval, so "calm" has to be put on here: render()'s own pass over the lengths runs before the stage has arrived.
+if (!GROUND_THEMES.concert) {
+  GROUND_THEMES.concert = {
+    label: 'Concert stage (beta)',
+    ground: 'linear-gradient(180deg,#0b0e18,#191d31 60%,#06070c)',
+    tokens: {
+      '--ab-bg': '#10131f', '--ab-card': '#191d2e', '--ab-ink': '#e9e6f4', '--ab-line': '#8d7be0', '--ab-lit': '#e8a34c',
+      '--ab-sym-yes': '#bfe0c4', '--ab-sym-no': '#e8c0c4', '--ab-sym-need': '#e8d6a0',
+      '--ab-sym-hot': '#e8b394', '--ab-sym-cold': '#bfd6ee', '--ab-sym-love': '#d3c4ee',
+      '--ab-veil': 'rgba(11,14,24,.72)',
+    },
+    // What real lights that follow this scene do (light_cues.js): the stage's own three light colors, in the order they hang
+    // (concert_stage.js LIGHTS), changing about as often as its beams take to swing across, 15 to 22 s.
+    lights: { colors: ['#8d7be0', '#e8a34c', '#5f8fe0'], everyMs: 18000 },
+    halo: 'dark',
+    render: ({ motion } = {}) => {
+      const box = __lsh('div', { className: 'ls-concert' });
+      box.style.cssText = 'position:absolute;inset:0;overflow:hidden';
+      import('./concert_stage.js').then((m) => {
+        if (!box.isConnected) return;                 // taken down, or drawn again, while it loaded
+        const stage = m.concertStage(box.ownerDocument);
+        if (motion === 'calm') {
+          for (const el of stage.querySelectorAll('[style]')) {
+            const d = parseFloat(el.style.animationDuration);
+            if (d > 0) el.style.animationDuration = (d * CALM_STRETCH) + 's';
+          }
+        }
+        box.append(stage);
+      }).catch((err) => console.error('livescene: concert', err));
+      return [box];
+    },
+  };
+}
 // NO WORLD (2026-10-18, row 2.104, modules/overlays.js): only the inhabitants and the weather, on a clear ground, for
 // laying over a dashboard or a module that has its own look. Not one of the scenes a person picks (listScenes).
 export const NO_WORLD = 'none';
@@ -3310,6 +3356,25 @@ export const overlayForWeatherCode = weatherOverlay;
 /** [{value,label}] for a settings `choice`, in the order Design presents them. */
 export function listScenes() {
   return Object.entries(SCENES).map(([id, s]) => ({ value: id, label: s.label }));
+}
+/**
+ * (2026-12-27, light_cues.js) THE LIGHT A SCENE CASTS, for real lights in the room to follow: a cue. A scene says its own with
+ * `lights: { colors: ['#rrggbb', ...], everyMs }` beside its `tokens`; one that says nothing gives its lit color, steady.
+ */
+export function sceneLights(id) {
+  const s = SCENES[id];
+  if (!s) return null;
+  const lit = s.tokens?.['--ab-lit'];
+  return s.lights || (lit ? { color: lit } : null);
+}
+/** The scene showing on this page: the largest one drawn (a small preview is not it), the last of equals (a room's is inside). */
+export function shownScene(doc = document) {
+  let best = null, most = 0;
+  for (const el of doc.querySelectorAll('.ls[data-scene]')) {
+    const r = el.getBoundingClientRect(), a = r.width * r.height;
+    if (a > 0 && a >= most && el.dataset.scene !== NO_WORLD) { best = el.dataset.scene; most = a; }
+  }
+  return best;
 }
 export function listOverlays() {
   return Object.entries(OVERLAYS).map(([id, o]) => ({ value: id, label: o.label, group: o.group, note: o.note }));
@@ -3426,12 +3491,14 @@ const MOTION_CSS = `
    change of mood, not a flicker. */
 export const FADE_MS = 3000;
 
-/** `{ time, weather }` with anything unknown dropped, or null when neither is known. */
+/** `{ time, weather }` with anything unknown dropped, or null when neither is known. `ground` (row 2.781) is carried
+ *  only when known, and only beside a weather: it is the same reading's. */
 export function normalizeSky(sky) {
   if (!sky || typeof sky !== 'object') return null;
   const time = TIMES.includes(sky.time) ? sky.time : null;
   const weather = WEATHERS.includes(sky.weather) ? sky.weather : null;
-  return time || weather ? { time, weather } : null;
+  const ground = weather && GROUNDS.includes(sky.ground) ? { ground: sky.ground } : {};
+  return time || weather ? { time, weather, ...ground } : null;
 }
 
 function injectCss(doc) {
@@ -3506,11 +3573,16 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     }
     // (seasons) Photosafe while the screen has any flash limit; see above.
     root.toggleAttribute('data-photosafe', Number.isFinite(limitNow()));
+    const own = cfg.sceneSettings?.[cfg.scene] || null;
+    // (row 2.781) A scene that snows by itself is told whether it does now, and what lies on its ground. A wired snow
+    // part at 0 takes the scene's own flakes too, as SCENE_PARTS says it does.
+    const snow = snowLook(cfg.scene, cfg.sky, own);
+    if (cfg.parts?.snow !== undefined && cfg.parts.snow <= 0) snow.falling = false;
     const ng = __lsh('div', { className: 'ng' }, s.render({ date: dateNow(), time: cfg.sky?.time || null, weather: cfg.sky?.weather || null,
-      settings: cfg.sceneSettings?.[cfg.scene] || null }));
+      settings: own, snow, motion: m }));
     // The shared layer's weather overlays join the scene's own, once each (a theme already wearing
     // rain does not get a second rain).
-    const look = cfg.scene === NO_WORLD ? { overlays: [], tints: [] } : skyLook(cfg.scene, cfg.sky);
+    const look = cfg.scene === NO_WORLD ? { overlays: [], tints: [] } : skyLook(cfg.scene, cfg.sky, undefined, own);
     const asked = cfg.overlays.map((e) => overlaySpec(e).id);
     let entries = [...cfg.overlays, ...look.overlays.filter((id) => !asked.includes(id))];
     // (2026-11-28, note HD 2) A wired part wins for its overlay: 0 takes it away, more puts it there if it was not.

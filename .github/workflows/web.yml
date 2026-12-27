@@ -106,6 +106,9 @@ jobs:
           status=0
           python web/tools/run_suite.py $names > suites.log 2>&1 || status=$?
           cat suites.log
+          # What the report page said (theme_missing: what some themes are missing), as a notice ship.py can read. It fails nothing.
+          said=$(grep '^note    ' suites.log | cut -c9- | cut -c1-600 | head -60 || true)
+          [ -z "$said" ] || echo "::notice title=Missing for some themes::$(printf '%s' "$said" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
           if [ "$status" -ne 0 ]; then
             said=$(grep -E '^ *FAIL|^lint .*FAIL' suites.log | cut -c1-400 | head -40)
             [ -n "$said" ] || said=$(tail -5 suites.log | cut -c1-300)
@@ -120,3 +123,40 @@ jobs:
           # The error itself where a run can be read without signing in: a page only says "500".
           said=$(grep -B6 -E '^[A-Za-z0-9_.]+(Error|Exception)\b' web/server/server.log | tail -40 | cut -c1-300)
           [ -z "$said" ] || echo "::error title=The server said::$(printf '%s' "$said" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+
+  # THE SERVER'S OWN PYTHON TESTS (2026-12-27). Until now only ship.py ran them, on the computer that publishes, and only the ones
+  # beside a change, so a side branch could pass here with a broken server. No browser, so one machine does all of them.
+  # AGAINST one step for each file: sixty names to keep in step by hand. This finds them, and says which failed.
+  server:
+    name: web/server tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45           # as the parts above: far more than they should take, far under six hours
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # some of them read the history, as they do on a computer
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install server dependencies
+        run: pip install -r web/server/requirements.txt
+
+      - name: Run every web/server/test_*.py
+        working-directory: web/server
+        run: |
+          bad=''
+          for f in test_*.py; do
+            t=${f%.py}
+            # Ten minutes for one file: the slowest is well under that on a home computer, and a stuck one should not hold the rest.
+            r=0; timeout 600 python "$f" > "$t.log" 2>&1 || r=$?
+            echo "$t: exit $r, $(tail -1 "$t.log")"
+            [ "$r" -eq 0 ] && continue
+            bad="$bad $t"
+            cat "$t.log"
+            said=$(grep -E 'FAIL|Error' "$t.log" | head -15 | cut -c1-300)
+            [ -n "$said" ] || said=$(tail -5 "$t.log" | cut -c1-300)
+            echo "::error title=$t failed (exit $r)::$(printf '%s' "$said" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          done
+          [ -z "$bad" ] || { echo "failed:$bad"; exit 1; }

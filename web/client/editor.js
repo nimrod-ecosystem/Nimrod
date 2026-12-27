@@ -285,6 +285,7 @@ export function openSceneEditor(opts = {}) {
   let box = null;
   let tree = null;
   let selectedId = ROOT_ID;
+  let askingPrev = false, topBefore = 0;      // a question is showing (`sel.asking`), and where the settings were scrolled to before it
   let selectedPrev = null;        // (step 2) the row the inspector was last drawn for: its scroll is kept for the same one
   let chosenLocal = ROOT_ID;      // a row that is not a panel (the dashboard, a cell, a group): chosen here, not in edit mode
   let views = [];
@@ -844,13 +845,21 @@ export function openSceneEditor(opts = {}) {
     const insTop = sameThing ? insEl.scrollTop : 0;
     const treeTop = treeEl.scrollTop;
     selectedPrev = id;
+    // A question (Save, Delete) starts at the top, its answers under it; answered, the settings are back where they were.
+    const asks = asksNow();
+    if (asks && !askingPrev) topBefore = insTop;
+    const top = !sameThing || (asks && !askingPrev) ? 0 : askingPrev && !asks ? topBefore : insTop;
+    askingPrev = asks;
+    insEl.toggleAttribute('data-se-asking', asks);
     drawBar(node, editing);
     drawTree();
     drawInspector(node, editing);
-    try { insEl.scrollTop = insTop; treeEl.scrollTop = treeTop; } catch { /* not laid out */ }
+    try { insEl.scrollTop = top; treeEl.scrollTop = treeTop; } catch { /* not laid out */ }
+    keepInView();
     paint();
     if (focusKey) { const n = stops(true).find((b) => keyOf(b) === focusKey); try { n?.focus({ preventScroll: true }); } catch { /* gone */ } }
   }
+  const asksNow = () => !!editingNow() && safe(() => arr.editSelection(), null)?.asking === true;
   function drawBar(node, editing) {
     const t = toolsFor(node, editing);
     const why = new Map();      // a reason -> the tools it is for
@@ -933,6 +942,8 @@ export function openSceneEditor(opts = {}) {
     const sel = safe(() => arr.editSelection(), null);
     head.innerHTML = `<strong class="em-title" data-se-title>${esc(sel?.label || node.label)}</strong>${sel?.help ? `<p class="em-help" data-se-help>${esc(sel.help)}</p>` : ''}`;
     const split = splitSelection(sel);
+    // A QUESTION: only it and its answers. With the place and size rows between them, the answers were below the edge on a phone.
+    if (sel?.asking) { if (split.settings) section('s', split.settings); freshHead(); return; }
     // TRANSFORM first: a placed panel's (the edit model's), else a piece's own rows, else why it has none. Both are
     // presented one way (editor_targets.js presentTransform), and its numbers take typing (step 2).
     // (step 4) ...or a part of a page's: its place on the page and its height (editor_targets.js pagePartTransformSel).
@@ -1269,7 +1280,10 @@ export function openSceneEditor(opts = {}) {
   function stops(withInputs = false) {
     if (!box) return [];
     const sel = withInputs ? 'button, a[href], input, textarea' : 'button, a[href]';
-    return [...box.querySelectorAll(sel)].filter((b) => !b.disabled && !b.hidden && !b.closest('[hidden]') && keyOf(b));
+    // While a question is showing, a switch goes round its answers only (Cancel is one of them): the whole toolbar and list
+    // would be between Cancel and the next answer. A mouse, a finger, and Tab still reach everything.
+    const within = !withInputs && askingPrev && !insEl.hidden ? insEl : box;
+    return [...within.querySelectorAll(sel)].filter((b) => !b.disabled && !b.hidden && !b.closest('[hidden]') && keyOf(b));
   }
   function current() {
     if (scanKey === null) return null;
@@ -1303,12 +1317,15 @@ export function openSceneEditor(opts = {}) {
     scanIdx = n;
     return paint();
   }
+  const picker = () => doc.querySelector('.pp-dialog')?.ppSwitch || null;
   const scan = {
     stops: () => stops(),
     current: () => current(),
-    next: () => step(1),
-    prev: () => step(-1),
+    // The picture picker over the page (picture_picker.js) takes the switch while it is open: nothing else can reach it.
+    next: () => (picker() ? picker().next() : step(1)),
+    prev: () => (picker() ? picker().prev() : step(-1)),
     select() {
+      if (picker()) { picker().select(); return true; }
       const c = current();
       if (!c) return false;
       c.click();
@@ -1318,6 +1335,7 @@ export function openSceneEditor(opts = {}) {
     /** Back: out of edit mode's choice first (true); with nothing chosen, false -- the host closes the editor. */
     back() {
       if (closed) return false;
+      if (picker()) { picker().back(); return true; }
       if (editingNow()) { leaveEditMode(); render(); return true; }
       // (step 3) Out of chosen words to the dashboard's row, as out of edit mode's choice.
       if (WORDS_LOCAL.has(tree?.nodes.get(selectedId)?.kind)) { chosenLocal = ROOT_ID; render(); return true; }
@@ -1359,7 +1377,7 @@ export function openSceneEditor(opts = {}) {
     if (scanKey !== null && keyOf(b)) scanKey = keyOf(b);
     queueMicrotask(() => { if (!closed) paint(); });
     // (step 5: a words box kept by its ✓ changes a value too -- the Site default section's count follows.)
-    if (insEl.contains(b) && (b.matches('[data-em-run]') || b.matches('[data-em-step]') || b.matches('[data-em-keep]'))) laterFollow();
+    if (insEl.contains(b) && (b.matches('[data-em-run]') || b.matches('[data-em-step]') || b.matches('[data-em-keep]') || b.matches('[data-em-sugpick]'))) laterFollow();
   }, true);
   // ...and a number typed and kept (Enter in a Transform box) the same. (step 5: and words kept by Enter in their box.)
   box.addEventListener('keydown', (e) => {
@@ -1409,6 +1427,42 @@ export function openSceneEditor(opts = {}) {
   // here would take the button away before its row's listener saw it pressed (edit_mode.js renderOptions checks it is
   // still there). One pending at a time.
   let followTimer = null;
+  // *** THE THING BEING CHANGED STAYS IN VIEW ON A PHONE. *** On a narrow screen the toolbar, the list and the settings lie over
+  // most of the panel, and could cover the very card being typed on. So while a card or an empty slot of a board is chosen
+  // there, the list folds to one row (`data-se-part`, the CSS below) and the panel moves up or down until that card is in the
+  // space left between them. It goes back when something else is chosen, or the editor closes.
+  //   Only for things their module draws again as they change (edit_mode.js `redraws`): the rest have handles drawn over them,
+  //   which would be left behind. Only the CSS `translate`, so nothing is laid out again and no size changes.
+  let moved = null;           // { cell, y }: the panel moved, and how far
+  function putPanelBack() { if (moved) { moved.cell.style.translate = ''; moved = null; } }
+  function keepInView() {
+    const e = closed ? null : editingNow();
+    const sel = e?.target ? safe(() => arr.editSelection(), null) : null;
+    const part = !!sel?.refresh && sel.target?.id !== undefined && tree.nodes.get(nodeIdFor(e.id))?.wholeId !== e.target;
+    box.toggleAttribute('data-se-part', part);
+    const main = box.querySelector('.se-main');
+    if (!part || doc.defaultView?.getComputedStyle(main).flexDirection !== 'column') { putPanelBack(); return; }
+    const row = treeEl.querySelector('[aria-selected="true"]');
+    if (row && !treeEl.hidden) treeEl.scrollTop += row.getBoundingClientRect().top - treeEl.getBoundingClientRect().top - 6;
+    const el = (mountIn || doc).querySelector('[data-editing] [data-edit-selected]');
+    const cell = el?.closest('[data-editing]');
+    if (!cell) return;                                   // being drawn again: it stays where it is until it is there
+    if (moved && moved.cell !== cell) putPanelBack();
+    const gap = box.querySelector('.se-gap').getBoundingClientRect(), at = el.getBoundingClientRect();
+    const was = moved ? moved.y : 0;
+    const y = Math.round(shiftIntoView({ top: at.top - was, bottom: at.bottom - was }, gap));
+    if (y) { cell.style.translate = `0 ${y}px`; moved = { cell, y }; } else putPanelBack();
+  }
+  /** The chosen thing's name and what it says, as they are now: an AAC board's Save turns its options into a question. */
+  function freshHead() {
+    const sel = editingNow() ? safe(() => arr.editSelection(), null) : null;
+    const title = insEl.querySelector('[data-se-title]'), help = insEl.querySelector('[data-se-help]');
+    if (!sel?.refresh || !title || !help) return;
+    title.textContent = sel.label;
+    help.textContent = sel.help;
+    help.classList.toggle('em-ask', !!sel.asking);
+    if (sel.asking) { help.setAttribute('role', 'alert'); help.scrollIntoView?.({ block: 'nearest' }); } else help.removeAttribute('role');
+  }
   const sigOf = (tr) => (tr?.list || []).map((n) => `${n.id}|${n.label}|${n.kind}`).join('\n');
   function laterFollow() {
     if (closed || followTimer !== null) return;
@@ -1419,10 +1473,12 @@ export function openSceneEditor(opts = {}) {
       const next = buildNow();
       const editing = editingNow();
       const id = next && editing ? nodeForEditing(next, editing) : null;
-      if (!next || sigOf(next) !== sigOf(tree) || (editing && id !== selectedId)) { render(); return; }
+      if (!next || sigOf(next) !== sigOf(tree) || asksNow() !== askingPrev || (editing && id !== selectedId)) { render(); return; }
       keepTree(next);
       drawBar(tree.nodes.get(selectedId) || null, editing);
+      freshHead();
       refreshSiteDefault();      // (step 5) its count of changed rows, as they are now
+      keepInView();
       paint();
     }, 0);
   }
@@ -1471,10 +1527,13 @@ export function openSceneEditor(opts = {}) {
     try { offPlaced?.(); } catch { /* gone */ }
     try { placed?.close(); } catch { /* gone */ }
     addUndo = null;
+    putPanelBack();
+    (doc.defaultView || globalThis).removeEventListener?.('resize', keepInView);
     try { box.remove(); } catch { /* gone */ }
     try { onClose?.(reason); } catch (err) { console.error('editor: onClose', err); }
   }
 
+  (doc.defaultView || globalThis).addEventListener?.('resize', keepInView);      // a phone turned round
   // Already something chosen when it opened: chosen again, so this claims it (the in-panel card goes) and shows it.
   const was = editingNow();
   if (was) { try { arr.editSelect(was.target); } catch { /* gone */ } }
@@ -1526,6 +1585,8 @@ export function openSceneEditor(opts = {}) {
 //                 every phone, and a small tablet held upright. AGAINST: a 768px upright tablet keeps the two
 //                 columns with about 150px of view between them; the list can be put away (Hide the list) there.
 //   sheet 45%     FOR: more than half the view stays visible above it; AGAINST: a long list of rows scrolls inside it.
+//   folded list 58px  one 44px row with the list's own padding, while a board's card is being changed on a narrow screen: the
+//                 name of what is chosen still shows, and the rest scrolls. AGAINST: finding another row takes a scroll there.
 //   list band 30% the tree on a narrow screen: a few rows, scrolling; less than the sheet, which holds the rows to set.
 //   indent 16px   a level of the tree. FOR: four levels (dashboard, cell, panel, its part) stay inside 240px with room
 //                 for the name; AGAINST: a deeper tree (Town's places, step 2) will want less -- a token then, not now.
@@ -1539,6 +1600,12 @@ export function openSceneEditor(opts = {}) {
 //                 dashboard is not left ringed after; told from edit mode's rings (dashed, dotted, solid) by shape.
 // No ResizeObserver or animation frame: the layout is the browser's, from CSS alone.
 // =====================================================================================================
+/** How far to move something so it is inside `room` ({ top, bottom }, both): 0 when it is already. Too tall for it: its top shows. */
+export function shiftIntoView(at, room) {
+  if (at.top < room.top || at.bottom - at.top > room.bottom - room.top) return room.top - at.top;
+  return Math.min(0, room.bottom - at.bottom);
+}
+
 const CSS_ID = 'se-css';
 export function ensureSceneCss(doc = (typeof document !== 'undefined' ? document : null)) {
   if (!doc || doc.getElementById(CSS_ID)) return;
@@ -1559,6 +1626,10 @@ export function ensureSceneCss(doc = (typeof document !== 'undefined' ? document
 .se-tree[hidden]{display:none}
 .se-gap{flex:1;min-width:0}
 .se-ins{flex:none;width:min(340px,45%);overflow:auto;box-sizing:border-box}
+.se-ins[data-se-asking] .se-sec{border-top:0}
+.se-ins[data-se-asking] .se-sec :is(.em-head,.em-help){display:none}
+.se-ins[data-se-asking] .se-sec .em-opts{padding-top:0}
+.se-ins[data-se-asking] .em-act{display:inline-flex;margin:8px 8px 0 0}
 .se-row{display:block;width:100%;min-height:44px;margin:0 0 2px;padding:6px 8px 6px calc(8px + var(--se-d,0) * 16px);text-align:start;
   border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text);font:inherit;cursor:pointer}
 .se-row[data-se-kind="dashboard"],.se-row[data-se-kind="cell"],.se-row[data-se-kind="group"]{color:var(--text-soft,var(--text))}
@@ -1579,6 +1650,8 @@ html[data-se-words-shown] [data-wording-changed]{outline:3px double var(--focus,
   .se-main{flex-direction:column}
   .se-tree{width:auto;max-height:30%}
   .se-ins{width:auto;max-height:45%}
+  .se[data-se-part] .se-tree{flex:none;height:58px;max-height:none}
+  .se[data-se-part] .se-why{max-height:2.8em;overflow:auto}
 }`;
   (doc.head || doc.documentElement).append(s);
 }

@@ -12,11 +12,14 @@
 // DO NOT DISTURB: told by the screen (`dnd/state`, asked for once with `dnd/ask` when the panel comes after it).
 // WALKED like every panel: a turn lights each answer and OK in turn, a press presses it (control_walk.js).
 // NOBODY'S SCREEN, OR NO ACCOUNT: it says so, rather than an empty panel that looks like nothing is waiting.
+// ONLY TRIED, on the Modules page or Home: the waiting list of whoever is looking (panel_account.js), not "this screen is
+// not set to a person", which is what the box it is tried in used to say to somebody signed in.
 
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
 import { createNotifyHost } from '../notify_host.js';
 import { DND_STATE_TOPIC, DND_ASK_TOPIC } from '../dnd.js';
+import { panelAccount, signInHref } from '../panel_account.js';
 
 export const NOTIFICATIONS_TYPE = 'notifications';
 export const NOTIFICATIONS_VERB_TOPICS = walkVerbs(NOTIFICATIONS_TYPE);
@@ -39,16 +42,18 @@ const STYLE = `
 .nf-list .notify-missed-list{flex-basis:100%;margin:0;padding-left:1.2em}
 .nf-root .is-scan{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
 .nf-empty{color:var(--text-muted)}
+.nf-empty a{color:inherit;font-weight:700}
 .nf-list:not(:empty) + .nf-empty{display:none}
 `;
 
 /**
  * The panel, apart from the runtime (the suites drive this). `personId`: whose; `personName`: signed on an answer;
  * `makePersonEvents`, `makePersonState`: the screen's makers; `dndPhase()`: this person's Do not disturb phase.
+ * `signedIn` false: no account here at all, which is said before whose screen it is. `links`: a page, where a link is safe.
  * Returns { root, list, host (the notify host, or null), ready, paint, destroy }.
  */
 export function mountNotifications(mount, { personId = '', personName = () => '', makePersonEvents = null, makePersonState = null,
-  dndPhase = () => 'off', dndSince = () => NaN, now, setInterval, clearInterval } = {}) {
+  signedIn = true, links = false, dndPhase = () => 'off', dndSince = () => NaN, now, setInterval, clearInterval } = {}) {
   const doc = mount.ownerDocument;
   const style = doc.createElement('style');
   style.textContent = STYLE;
@@ -56,7 +61,10 @@ export function mountNotifications(mount, { personId = '', personName = () => ''
   root.className = 'nf-root';
   mount.append(style, root);
   let host = null;
-  if (!personId) {
+  if (!signedIn) {
+    root.innerHTML = `<h2>Notifications</h2><p class="nf-empty" data-nf-why="no-account">Nobody is signed in here yet. ${links
+      ? `<a href="${signInHref(doc)}" target="_blank" rel="noopener" data-walk-skip>Sign in</a>` : 'Sign in'}, and what is waiting for you shows here.</p>`;
+  } else if (!personId) {
     root.innerHTML = '<h2>Notifications</h2><p class="nf-empty" data-nf-why="nobody">This screen is not set to a person yet, so nothing is sent to it. Set it to somebody (the name on the bar), and what is waiting for them shows here.</p>';
   } else if (typeof makePersonEvents !== 'function' || typeof makePersonState !== 'function') {
     root.innerHTML = '<h2>Notifications</h2><p class="nf-empty" data-nf-why="no-account">This screen is not signed in to an account, so nothing reaches it here.</p>';
@@ -82,20 +90,17 @@ registerModule(
     settings: [] },
   (ctx) => {
     const { mount, bus } = ctx;
-    let panel = null, walk = null, offWalk = null, offDnd = null, phase = 'off', since = NaN;
+    let panel = null, walk = null, offWalk = null, offDnd = null, phase = 'off', since = NaN, gone = false;
     return {
       async init() {
         try { await ctx.personKnown?.whenSettled?.(); } catch { /* drawn without */ }
-        let pid = '';
-        try { pid = ctx.personId || ''; } catch { pid = ''; }
-        const personName = () => { try { return ctx.noteContext?.()?.person || ''; } catch { return ''; } };
-        // A maker that gives nothing (signed out, a preview) is the same as none.
-        let ev = null;
-        if (typeof ctx.makePersonEvents === 'function' && pid) {
-          try { const probe = ctx.makePersonEvents(pid, 'notify'); if (probe) { ev = ctx.makePersonEvents; probe.destroy?.(); } } catch { ev = null; }
-        }
-        const st = typeof ctx.makePersonState === 'function' ? ctx.makePersonState : null;
-        panel = mountNotifications(mount, { personId: pid, personName, makePersonEvents: ev, makePersonState: st,
+        const account = panelAccount(ctx);
+        const pid = account.personId();
+        // The page has no bar to say the name an answer is signed with, so it is read; first.
+        if (account.trying) { try { await account.people(); } catch (err) { console.error('notifications: the name', err); } }
+        if (gone) return;
+        panel = mountNotifications(mount, { personId: pid, personName: account.personName, signedIn: account.signedIn, links: ctx.isScreen === false,
+          makePersonEvents: account.makePersonEvents, makePersonState: account.makePersonState,
           dndPhase: () => phase, dndSince: () => since });
         // The screen's Do not disturb, as the Dial hears it; asked for once, for a panel that came after the screen said it.
         offDnd = bus?.subscribe?.(DND_STATE_TOPIC, (s) => {
@@ -113,6 +118,7 @@ registerModule(
       onResize() {},
       onHide() {},
       destroy() {
+        gone = true;
         try { offWalk?.(); } catch { /* gone */ }
         try { typeof offDnd === 'function' && offDnd(); } catch { /* gone */ }
         walk?.destroy(); walk = null;

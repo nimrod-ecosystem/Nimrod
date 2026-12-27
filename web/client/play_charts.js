@@ -55,7 +55,8 @@ export const SOURCE_WORDS = Object.freeze({
   personal: 'Personal videos', educational: 'Learning videos', interstitials: 'Between videos',
 });
 export const WHAT_CHOICES = Object.freeze(['all', 'youtube', 'folder', 'photos', 'personal']);
-export const LEFT_OUT = Object.freeze(['spotify']);
+// 'history' (row 2.714): what Through history showed, so it opens on something new. Read, not played, and nobody's business in a chart.
+export const LEFT_OUT = Object.freeze(['spotify', 'history']);
 
 export const sourceWord = (s) => SOURCE_WORDS[s] || (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : 'Unknown');
 

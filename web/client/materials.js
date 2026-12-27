@@ -9,6 +9,7 @@
 //
 //   dress(el, 'oak')                                  an element wears it (a CSS background)
 //   part(box(1, 1, 1), await material3d('oak'))       a 3D part wears it (scene3d.js, props3d.js: `material` takes this too)
+//   materialPaint('oak', uid)                         a shape in an SVG drawing wears it: { defs, fill, filter }
 //   ... , { level: 'flat' | 'drawn' | 'real', color: '#a83a26', two, bumps: false }
 //
 // A MATERIAL IS DATA:
@@ -16,6 +17,7 @@
 //   shine, metal   0 to 1, and 0 or 1
 //   size           how many metres of a real surface one tile covers
 //   draw(u, v)     the drawn level: [pattern, height, shine] at a place on the tile, 0 to 1 each. Seamless: u and v go round.
+//   clear, glow    how much is seen through it, and whether it gives light: 0 to 1
 //   crafted        what it is made from in a world of craft supplies: wood is cardboard, metal is foil (the crafted level)
 //   photo          the realistic level: a picture in design-assets/materials/, or absent (the drawn one is shown).
 //                  web/tools/make_material_photo.py makes one from a library's zip or Blender's bake
@@ -24,6 +26,9 @@
 // shiny it is there (half is as the material says). A PHOTO FILE is those three side by side in gray, in that order, so that
 // what a program such as Blender bakes out (color, height, roughness turned over) can be put in one without changing this file.
 // A tile may also have `own`, a second picture: the material in its own full colors, shown until somebody picks a color for it.
+//
+// JOINED WITH SMUDGE'S LIST (2026-12-26, for doors, windows, and roadsides): its `wood` is `oak` here and its `metal` is `steel`, and
+// both names work. `materialPaint` and `materialPbr` are called as they were there, so its drawings need only a new import.
 //
 // PEOPLE'S OWN: material_import.js reads them from the usual files, and `addMaterial` puts them on the list.
 
@@ -153,6 +158,12 @@ export const BUILDING = {
       const rim = step(0.66, 0.76, t) * step(1, 0.92, t);
       return [clamp(0.55 * id * id + 0.12 * step(0.76, 0.66, t) + hole), (0.55 + 0.35 * rim) * (1 - 0.8 * hole) * step(1, 0.93, t), 0.5];
     } },
+  fabric: { label: 'Fabric', kind: 'cloth', color: '#5a7fbf', two: '#46639a', shine: 0.05, metal: 0, size: 0.12, crafted: 'felt',
+    draw: (u, v) => {                                                              // Smudge's weave: threads across are lighter, threads down darker, over and under by turns
+      const x = u * 24, y = v * 24, over = (Math.floor(x) + Math.floor(y)) % 2, a = 2 * (x - Math.floor(x)) - 1, b = 2 * (y - Math.floor(y)) - 1;
+      const up = Math.sqrt(1 - 0.85 * (over ? b * b : a * a)) * (1 - 0.35 * (over ? a * a : b * b));
+      return [clamp((over ? 0.95 : 1.35) - 0.95 * up + 0.12 * noise(u, v, 60, 60, 121)), 0.6 * up, 0.5];
+    } },
   yarn: { label: 'Knitted yarn', kind: 'craft', color: '#c65a6b', two: '#7f3241', shine: 0, metal: 0, size: 0.25,
     draw: (u, v) => {                                                              // each stitch is a V: two fat strands leaning in
       const x = u * 14, side = x - Math.floor(x) - 0.5, y = v * 18 + 1.5 * Math.abs(side), row = y - Math.floor(y), across = Math.abs(side) * 2;
@@ -166,7 +177,7 @@ export const BUILDING = {
 const MINE = new Map();
 /** One more material on the list, from material_import.js. Its name may not be one the site uses. */
 export function addMaterial(m) {
-  if (Object.hasOwn(BUILDING, m.name) || Object.hasOwn(MATERIALS, m.name)) throw new Error(`materials: ${m.name} is already the name of one here`);
+  if ([BUILDING, SIMPLE, MATERIALS, SAME_AS].some((list) => Object.hasOwn(list, m.name))) throw new Error(`materials: ${m.name} is already the name of one here`);
   MINE.set(m.name, m);
   return m.name;
 }
@@ -180,13 +191,26 @@ export function seamShows({ n, data, own }) {
   });
 }
 
+// ---- joined with Smudge's list (Claude Design, 2026-12-26: "what a thing is made of, for anything drawn") -------------------
+/** Ones with no pattern: a color, how it shines, and in a drawing the paint below. `clear`: how much is seen through it, 0 to 1. */
+export const SIMPLE = {
+  painted: { label: 'Painted', kind: 'smooth', color: '#f7f2e8', shine: 0.45, metal: 0 },
+  plastic: { label: 'Plastic', kind: 'smooth', color: '#e0587a', shine: 0.6, metal: 0 },
+  ice: { label: 'Ice', kind: 'smooth', color: '#d8eef6', two: '#abcad9', shine: 0.85, metal: 0, clear: 0.5 },
+  neon: { label: 'Neon tube', kind: 'smooth', color: '#ff2e88', shine: 0, metal: 0, glow: 1 },
+};
+/** The names Smudge's drawings use for ones that were here already under another. */
+const SAME_AS = Object.freeze({ wood: 'oak', metal: 'steel' });
+const nameOf = (name) => (Object.hasOwn(SAME_AS, name) ? SAME_AS[name] : name);
+
 /** The material by name, `two` made to go with a changed color. Null when there is none of that name. */
 export function material(name, { color, two } = {}) {
-  const own = (o) => (Object.prototype.hasOwnProperty.call(o, name) ? o[name] : null), m = own(BUILDING) || own(MATERIALS) || MINE.get(name);
+  name = nameOf(name);
+  const own = (o) => (Object.prototype.hasOwnProperty.call(o, name) ? o[name] : null), m = own(BUILDING) || own(SIMPLE) || own(MATERIALS) || MINE.get(name);
   if (!m) return null;
   return { ...m, name, label: m.label || name, color: color || m.color, two: two || (color ? darker(color) : m.two || m.color) };
 }
-export const materialNames = () => [...new Set([...Object.keys(BUILDING), ...Object.keys(MATERIALS), ...MINE.keys()])];
+export const materialNames = () => [...new Set([...Object.keys(BUILDING), ...Object.keys(SIMPLE), ...Object.keys(MATERIALS), ...MINE.keys()])];
 
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -223,11 +247,16 @@ async function photoTile(name, src) {
   return tileFromStrip(`${name}/real/${n}`, n, g.getImageData(0, 0, n * 3, n).data);
 }
 
-const tiles = new Map();
+const tiles = new Map(), drawn = new Map();
+function drawnOnce(name) {
+  if (!drawn.has(name)) drawn.set(name, drawnTile(name));
+  return drawn.get(name);
+}
 /** What draws a material at a level: itself, or for crafted the one of the craft box that stands for it. */
 const drawnBy = (name, level) => (level === 'crafted' && BUILDING[name]?.crafted) || name;
 /** The level a material really has: a photo it does not have is its drawn one, and one of scene3d's own names is flat outside 3D. */
 export function levelOf(name, level = DEFAULT_LEVEL) {
+  name = nameOf(name);
   const m = BUILDING[name];
   if (level !== 'flat' && MINE.get(name)?.tile) return 'real';       // somebody's own has the one level it came with
   if (!m || level === 'flat') return 'flat';
@@ -235,13 +264,14 @@ export function levelOf(name, level = DEFAULT_LEVEL) {
 }
 /** The tile of a material at a level, made or fetched once; null for flat. A photo that will not load is its drawn one. */
 export function tileOf(name, level = DEFAULT_LEVEL) {
+  name = nameOf(name);
   const l = levelOf(name, level);
   if (l === 'flat') return Promise.resolve(null);
   if (MINE.has(name)) return Promise.resolve(MINE.get(name).tile);
   if (l === 'crafted') return tileOf(drawnBy(name, l), 'drawn');
   const key = `${name}/${l}`;
   if (!tiles.has(key)) {
-    tiles.set(key, l === 'drawn' ? Promise.resolve(drawnTile(name))
+    tiles.set(key, l === 'drawn' ? Promise.resolve(drawnOnce(name))
       : photoTile(name, BUILDING[name].photo).catch((err) => { console.warn(err); tiles.delete(key); return tileOf(name, 'drawn'); }));
   }
   return tiles.get(key);
@@ -270,14 +300,66 @@ export async function materialCss(name, { level, color, two, bumps = true, px = 
   if (!m) throw new Error(`materials: no material called ${name}`);
   const tile = await tileOf(name, level), base = { backgroundColor: m.color, backgroundImage: 'none', backgroundSize: 'auto' };
   if (!tile || !HEX.test(m.color) || !HEX.test(m.two)) return base;
-  const its = tile.own && !color, key = [tile.key, ...(its ? ['own'] : [m.color, m.two]), bumps].join();
+  return { ...base, backgroundImage: `url("${pictureOf(tile, m, tile.own && !color, bumps)}")`, backgroundSize: `${px}px ${px}px` };
+}
+/** A tile in a material's colors (`its`: in the tile's own) as a picture's address. The last PICTURES_KEPT are remembered. */
+function pictureOf(tile, m, its, bumps) {
+  const key = [tile.key, ...(its ? ['own'] : [m.color, m.two]), bumps].join();
   if (!pictures.has(key)) {
     const c = Object.assign(document.createElement('canvas'), { width: tile.n, height: tile.n });
     c.getContext('2d').putImageData(new ImageData(tint(tile, its ? null : m.color, m.two, bumps), tile.n, tile.n), 0, 0);
     if (pictures.size >= PICTURES_KEPT) pictures.delete(pictures.keys().next().value);
-    pictures.set(key, `url("${c.toDataURL('image/webp', 0.85)}")`);
+    pictures.set(key, c.toDataURL('image/webp', 0.85));
   }
-  return { ...base, backgroundImage: pictures.get(key), backgroundSize: `${px}px ${px}px` };
+  return pictures.get(key);
+}
+
+// ---- in a drawing ---------------------------------------------------------------------------------------------------------
+// Smudge's paints (Claude Design's materials.js, 2026-12-26), as drawn. In an SVG they are better than a tile: sharp at any size, a few
+// hundred letters and not a picture, and a metal's or a glass's shine runs across the whole shape, which a repeating tile can't do.
+// `lit(c, t)` is toward white, `dim(c, t)` toward black.
+const toward = (c, to, t) => { const a = rgb(c), b = rgb(to); return `#${a.map((v, i) => Math.round(mix(v, b[i], t)).toString(16).padStart(2, '0')).join('')}`; };
+const lit = (c, t) => toward(c, '#ffffff', t), dim = (c, t) => toward(c, '#000000', t);
+const sweep = (id, to, stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="${to[0]}" y2="${to[1]}">${stops.map(([at, c, o]) => `<stop offset="${at}" stop-color="${c}"${o === undefined ? '' : ` stop-opacity="${o}"`}/>`).join('')}</linearGradient>`;
+const repeat = (id, w, h, inside) => `<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${inside}</pattern>`;
+const PAINTS = {
+  wood: (id, c) => repeat(id, 60, 18, `<rect width="60" height="18" fill="${c}"/><path d="M0 5Q15 2 30 5T60 5M0 12Q20 15 40 11T60 13" fill="none" stroke="${dim(c, 0.25)}" stroke-width="1.4" opacity=".7"/><ellipse cx="44" cy="9" rx="4" ry="1.8" fill="none" stroke="${dim(c, 0.3)}" stroke-width="1"/>`),
+  metal: (id, c) => sweep(id, [1, 1], [[0, lit(c, 0.45)], [0.45, c], [0.55, dim(c, 0.18)], [1, lit(c, 0.2)]]),
+  brass: (id, c) => sweep(id, [1, 1], [[0, toward(c, '#fff4c8', 0.5)], [0.5, c], [1, toward(c, '#3a2a10', 0.35)]]),
+  iron: (id, c) => sweep(id, [0, 1], [[0, lit(c, 0.15)], [1, c]]),
+  stone: (id, c) => repeat(id, 48, 48, `<rect width="48" height="48" fill="${c}"/>${[[6, 8, 2], [30, 14, 1.6], [16, 32, 2.2], [40, 38, 1.4], [24, 4, 1.2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${dim(c, 0.22)}"/>`).join('')}<path d="M0 24H22M26 24H48" stroke="${dim(c, 0.15)}" stroke-width="1.2"/>`),
+  glass: (id, c) => sweep(id, [1, 1], [[0, '#ffffff', 0.55], [0.4, c, 0.35], [1, c, 0.5]]),
+  fabric: (id, c) => repeat(id, 8, 8, `<rect width="8" height="8" fill="${c}"/><path d="M0 2H8M0 6H8" stroke="${lit(c, 0.18)}" stroke-width="1.2"/><path d="M2 0V8M6 0V8" stroke="${dim(c, 0.15)}" stroke-width="1.2"/>`),
+  fur: (id, c) => repeat(id, 14, 14, `<rect width="14" height="14" fill="${c}"/>${[[2, 12, 4, 3], [7, 13, 9, 5], [11, 11, 13, 4], [4, 6, 6, 0], [10, 6, 12, 0]].map(([a, b, x, y], i) => `<path d="M${a} ${b}Q${a + 1} ${(b + y) / 2} ${x} ${y}" fill="none" stroke="${i % 2 ? lit(c, 0.22) : dim(c, 0.22)}" stroke-width="1.3" stroke-linecap="round"/>`).join('')}`),
+  ice: (id, c) => sweep(id, [1, 1], [[0, '#ffffff'], [0.5, c], [1, toward(c, '#5a8aa8', 0.35)]]),
+  plastic: (id, c) => sweep(id, [0, 1], [[0, lit(c, 0.3)], [0.3, c], [1, dim(c, 0.1)]]),
+  neon: (id) => `<filter id="${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`,
+};
+/** Which paint a material without one of its own name wears. */
+function paintFor(m) {
+  if (Object.hasOwn(PAINTS, m.name)) return m.name;
+  if (m.glow) return 'neon';
+  if (m.metal) return 'metal';
+  return { oak: 'wood', mirror: 'metal' }[m.name] || { wood: 'wood', boards: 'wood', planks: 'wood', stone: 'stone', marble: 'stone', cloth: 'fabric' }[m.pattern] || '';
+}
+/**
+ * Paint for a shape in an SVG: { defs, fill, filter? }. Put `defs` in the drawing, and `fill` (and `filter`) on the shape. `uid` is the
+ * drawing's own, so two never share an id. A name nobody has is plain paint. One with no paint of Smudge's (gravel, buttons) and any of
+ * the crafted level is its tile, `px` wide.
+ */
+export function materialPaint(name, uid, { color, level, px = 120 } = {}) {
+  const m = material(name, { color: HEX.test(color || '') ? color : undefined }) || material('painted'), id = `${uid}-m`, l = levelOf(m.name, level);
+  const kind = l === 'crafted' || MINE.has(m.name) || level === 'flat' ? '' : paintFor(m);
+  if (kind === 'neon') return { defs: PAINTS.neon(id), fill: m.color, filter: `url(#${id})` };
+  if (kind) return { defs: PAINTS[kind](id, m.color), fill: `url(#${id})` };
+  if (l === 'flat') return { defs: '', fill: m.color };
+  const tile = MINE.has(m.name) ? MINE.get(m.name).tile : drawnOnce(drawnBy(m.name, l));
+  return { defs: repeat(id, px, px, `<image href="${pictureOf(tile, m, tile.own && !color, true)}" width="${px}" height="${px}"/>`), fill: `url(#${id})` };
+}
+/** What a 3D program starts from, in the words they all use: { color, roughness, metalness, transmission, emissive }. PURE. */
+export function materialPbr(name, { color } = {}) {
+  const m = material(name, { color: HEX.test(color || '') ? color : undefined }) || material('painted');
+  return { color: m.color, roughness: 1 - (m.shine ?? 0.2), metalness: m.metal || 0, transmission: m.clear ?? (m.name === 'glass' ? 0.9 : 0), emissive: m.glow || 0 };
 }
 const asked = new WeakMap();
 /** An element wears it. Asked twice quickly, the last one stays. */
@@ -293,6 +375,7 @@ export async function dress(el, name, options) {
  * `upright`: the grain runs up and down (a table's leg) and not across.
  */
 export async function material3d(name, { level, color, two, bumps = true, upright = false, size } = {}) {
+  name = nameOf(name);
   const m = material(name, { color, two });
   if (!m) throw new Error(`materials: no material called ${name}`);
   const own = !BUILDING[name] && !MINE.has(name), l = levelOf(name, level), as = BUILDING[drawnBy(name, l)] || m;       // foil's shine, in steel's color

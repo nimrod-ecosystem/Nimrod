@@ -30,11 +30,12 @@ import { mergeLayoutSave } from '../doc_merge.js';
 import { targetsOf, parseTyped, typedRange } from '../edit_mode.js';
 import { normalizeField, displayValue } from '../settings_fields.js';
 import { sceneRecipe } from '../room_doors.js';
-import { openSceneEditor, SCENE_EDITOR_KIND, EDITOR_WORDS, transformWhy, changedCount, madeFromReady, rootMadeFrom, copiedSaved, tidied, dashboardSaveHelp } from '../editor.js';
+import { openSceneEditor, shiftIntoView, SCENE_EDITOR_KIND, EDITOR_WORDS, transformWhy, changedCount, madeFromReady, rootMadeFrom, copiedSaved, tidied, dashboardSaveHelp } from '../editor.js';
 import { PREBUILT_KEY, PREBUILT_REFS_KEY, prebuiltStartOf, prebuiltMadeFrom, prebuiltLayoutOf, prebuiltDefaultEntry, PREBUILT_DEFAULT_WORDS } from '../dashboards.js';
 import { SITE_DEFAULT_WORDS } from '../site_defaults.js';
 import { buildTree, nodeIdFor, ROOT_ID, splitSelection, PLACED_TRANSFORM_FIELDS, TRANSFORM_ORDER, presentField, presentFields } from '../editor_targets.js';
 import '../modules/button.js';
+import '../modules/board.js';
 import '../modules/clock.js';
 import '../modules/village.js';
 import '../modules/edit_options.js';
@@ -73,7 +74,8 @@ const noEvents = () => ({ load: () => Promise.resolve(), get: () => ({ events: [
 const LAYOUT = () => ({ preset: 'side', slots: ['b1', 'v1'], scene: { kind: 'room', preset: 'theRoom' },
   placed: [{ id: 'k2', place: 'overlay', x: 30, y: 30, w: 20, h: 20 }] });
 const MODULES = [{ id: 'b1', type: 'button' }, { id: 'v1', type: 'village' }, { id: 'k2', type: 'clock' }];
-const SEEDS = { b1: { label: 'Ada', style: 'plate' } };
+const SEEDS = { b1: { label: 'Ada', style: 'plate' },
+  a1: { boardId: 'custom', board: { id: 'own-1', name: 'Snacks', cols: 3, rows: 2, cells: [{ id: 'a', word: 'Yes' }, { id: 'b', word: 'No' }] } } };
 
 // (step 2) Town in a cell, beside a sign: no room behind them. Town's edits go to its own panel row (no person here).
 const TOWN_LAYOUT = () => ({ preset: 'side', slots: ['t1', 'b1'] });
@@ -1167,6 +1169,88 @@ try {
         && calls.filter((c) => c[0] === 'add').length === addsBefore);
     e.close();
     ad.arr.destroy();
+  }
+
+  // ============================================================================================
+  section('*** an AAC board: a slot pressed, a word typed, a symbol suggested, and Save asked and answered with one switch ***');
+  {
+    const b = await make({ layout: () => ({ preset: 'side', slots: ['a1', 'b1'] }), modules: [{ id: 'a1', type: 'board' }, { id: 'b1', type: 'button' }] });
+    const rec = () => b.arr.editRecs().find((x) => x.id === 'a1');
+    const e = b.open();
+    row(e, 'panel:a1').click();
+    const run = (id) => sec(e, 's')?.querySelector(`[data-em-run="${id}"]`);
+    check('the board is chosen: Save, Save as and Add a word are there', await until(() => run('save') && run('save-as') && run('add')));
+    check('its cards are in the list; its empty slots are not', !!row(e, 'panel:a1/card-a') && !e.el.querySelector('[data-se-node*="slot-"]'));
+    rec().el.querySelectorAll('.ab-slot')[2].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    const word = () => sec(e, 's')?.querySelector('[data-em-text="word"]');
+    check('*** pressing an empty slot chooses it, with a box for the word ***', await until(() => J(b.arr.editing()) === J({ id: 'a1', target: 'slot-4' }) && !!word()), J(b.arr.editing()));
+    word().value = 'Tea';
+    word().dispatchEvent(new Event('input', { bubbles: true }));
+    const sug = () => sec(e, 's')?.querySelector('[data-em-sugpick="drink"]');
+    check('*** the symbol we have for it is offered as it is typed ***', !!sug() && !!sug().querySelector('svg,img'));
+    sug().click();
+    const draft = () => rec().instance.impl.__draft().draft;
+    check('*** choosing it puts the word and the symbol in THAT slot, and the new card is chosen ***',
+      await until(() => draft().cells[4]?.word === 'Tea' && draft().cells[4].symbol === 'drink' && b.arr.editing()?.target === `card-${draft().cells[4].id}`), J([draft().cells, b.arr.editing()]));
+    row(e, 'panel:a1').click();
+    await until(() => run('save'));
+    // Typed, and never ticked: Save keeps it.
+    const name = sec(e, 's').querySelector('[data-em-text="name"]');
+    name.value = 'Snacks and tea';
+    const to = async (want) => { for (let i = 0; i < 200; i++) { if (want(e.scan.current())) return true; e.scan.next(); } return false; };
+    check('a switch reaches Save', await to((el) => el?.dataset.emRun === 'save'));
+    e.scan.select();
+    check('*** Save asks first, in the head of the settings, naming the board ***', await until(() => run('over') && run('cancel')
+      && /save over your board “Snacks”/.test(e.el.querySelector('[data-se-help]')?.textContent || '')), e.el.querySelector('[data-se-help]')?.textContent);
+    check('*** the light is on Cancel, so a second press changes nothing ***', await until(() => e.scan.current()?.dataset.emRun === 'cancel'), e.scan.current()?.outerHTML);
+    check('*** a switch goes round the answers only, and nothing is between the question and them ***', e.scan.stops().map((b) => b.dataset.emRun).join() === 'over,save-as,cancel'
+      && !sec(e, 't') && !sec(e, 'd'), e.scan.stops().map((b) => b.outerHTML).join());
+    e.scan.select();
+    check('...and it is back as it was, nothing saved', await until(() => run('save') && !run('over')) && rec().state.get().board.cells.length === 2);
+    await to((el) => el?.dataset.emRun === 'save'); e.scan.select();
+    await until(() => run('over'));
+    check('a switch reaches Continue', await to((el) => el?.dataset.emRun === 'over'));
+    e.scan.select();
+    check('*** Continue saves it, with the name that was typed ***', await until(() => rec().state.get().board.cells[4]?.word === 'Tea')
+      && rec().state.get().board.name === 'Snacks and tea' && !rec().state.get().moreBoards, J(rec().state.get().board));
+    // ON A PHONE: the page here is as wide as it is, so the narrow layout is asked for by hand, over a board as tall as a phone.
+    const cell = rec().el.closest('[data-editing]') || rec().el;
+    const looks = document.createElement('style');
+    looks.textContent = '.kiosk{width:375px;height:760px}.se-main{flex-direction:column}.se-tree{width:auto;max-height:30%}.se-ins{width:auto;max-height:45%}.se[data-se-part] .se-tree{height:58px;max-height:none}';
+    document.head.append(looks);
+    const was = cell.getAttribute('style');
+    cell.style.cssText = 'position:absolute;left:0;top:0;width:375px;height:760px';
+    rec().el.style.height = '760px';
+    rec().instance.impl.onResize?.();
+    const inGap = () => { const g = e.el.querySelector('.se-gap').getBoundingClientRect(), c = rec().el.querySelector('[data-edit-selected]')?.getBoundingClientRect();
+      return !!c && c.height > 0 && (c.top >= g.top - 1) && (c.bottom <= g.bottom + 1 || c.height > g.height); };
+    const seen = () => { const g = e.el.querySelector('.se-gap').getBoundingClientRect(), c = rec().el.querySelector('[data-edit-selected]')?.getBoundingClientRect();
+      return J({ gap: [g.top, g.bottom], card: c && [c.top, c.bottom], translate: cell.style.translate }); };
+    for (const n of [0, 5]) {
+      rec().el.querySelectorAll('.ab-card')[n].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      check(`*** on a phone, ${n ? 'the last slot' : 'the first card'} is in view between the panels while it is changed ***`, await until(inGap), seen());
+    }
+    check('...the list is folded to the one row', e.el.hasAttribute('data-se-part') && e.el.querySelector('[data-se-tree]').getBoundingClientRect().height < 80);
+    row(e, 'panel:a1').click();
+    await until(() => run('delete'));
+    const ins = e.el.querySelector('[data-se-ins]');
+    await to((el) => el?.dataset.emRun === 'delete'); e.scan.select();
+    const whole = () => { const b = ins.getBoundingClientRect(); return ['delete-yes', 'cancel'].every((id) => { const r = run(id)?.getBoundingClientRect(); return r && r.height > 0 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1; }); };
+    check('*** on a phone, Delete it and Cancel are in view under the question, without scrolling ***', await until(() => whole() && ins.scrollTop === 0),
+      J([ins.scrollTop, ins.clientHeight, ins.scrollHeight]));
+    check('...the light on Cancel, and one press on is Delete it', e.scan.current()?.dataset.emRun === 'cancel' && (e.scan.next(), e.scan.current()?.dataset.emRun === 'delete-yes'));
+    e.scan.next(); e.scan.select();
+    check('...Cancel: the light is on Delete this board again, and the rest is back', await until(() => e.scan.current()?.dataset.emRun === 'delete' && e.scan.stops().length > 10));
+    check('...and the board goes back where it was when the board itself is chosen', await until(() => !cell.style.translate && !e.el.hasAttribute('data-se-part')), cell.style.translate);
+    rec().el.querySelectorAll('.ab-card')[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await until(() => !!cell.style.translate);
+    e.close();
+    check('...and when the editor closes', !cell.style.translate, cell.style.translate);
+    if (was === null) cell.removeAttribute('style'); else cell.setAttribute('style', was);
+    looks.remove();
+    check('shiftIntoView: already in, above, below, too tall', [[20, 40], [0, 20], [90, 120], [30, 200]]
+      .map(([top, bottom]) => shiftIntoView({ top, bottom }, { top: 10, bottom: 100 })).join() === '0,10,-20,-20');
+    b.arr.destroy();
   }
 } catch (err) {
   check('the suite ran to the end', false, String(err && err.stack || err));

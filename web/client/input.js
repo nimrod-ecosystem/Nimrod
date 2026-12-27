@@ -48,7 +48,7 @@
 //
 // Timers and the clock are injectable so the whole file is testable against a fake clock.
 
-import { ROLE_CYCLE_ACTION, ROLE_CYCLE_TOPIC, verbTopic, BAR_SCAN_TOPIC } from './actions.js';
+import { ROLE_CYCLE_ACTION, ROLE_CYCLE_TOPIC, verbTopic, BAR_SCAN_TOPIC, PLAY_OR_NEXT_ACTION, PLAY_PAUSE_TOPIC } from './actions.js';
 import { gatePermits, senderMeta, ROLES, GATES } from './sender.js';
 
 // IMPORTED, then re-exported. `sender.js` owns these because the pure gate rule needs them
@@ -134,6 +134,8 @@ export function deviceClass(device) {
 // be told from one (the browser exposes no difference - inputs.js says so at the add flow). Counting the
 // machine's keyboard would put every desktop visitor into Step through, so it does not count; somebody with
 // a typing switch box gets Point and click until they choose, the one press it has always cost them.
+// (row 2.843) OR UNTIL SOMEBODY SAYS THE KEYS COME FROM A SWITCH BOX: picking "Two switches" on the Devices page marks those
+// key bindings `fromSwitch` (input_keyboard.js KEY_SETS), and a marked one counts here.
 //
 // WHICH BINDINGS COUNT - argued, because "a switch bound only for one game" is a real setup:
 //   FOR every binding on a switch: the simplest rule, and it never misses a switch user.
@@ -173,7 +175,7 @@ export function switchWalks(bindings = []) {
   return (Array.isArray(bindings) ? bindings : [])
     // A controller's ready-made buttons (input_gamepad.js padDefaults; ids under default/) are not somebody setting a
     // switch up: picking a controller up to play must not turn everybody's menus to Step through.
-    .some((b) => b && isSwitchDevice(b.device) && !String(b.id || '').startsWith('default/') && SWITCH_WALK_ACTIONS.includes(b.actionId));
+    .some((b) => b && (b.fromSwitch === true || isSwitchDevice(b.device)) && !String(b.id || '').startsWith('default/') && SWITCH_WALK_ACTIONS.includes(b.actionId));
 }
 
 const ck = (device, control) => `${device} ${control}`;
@@ -225,6 +227,10 @@ export function normalizeBinding(b = {}, fallbackId = '') {
     // WHERE IT APPLIES (row 2.443, 2026-12-04): '' = everywhere; a module type ('photos') = only while that module is
     // the one in front. See `activeFor` in createInputBus for how the two meet on one control.
     module: b.module ? String(b.module) : '',
+    // (row 2.843) `own`: a person changed this shipped row themselves, so nothing re-reads it as the shipped one.
+    // `fromSwitch`: they said this key is typed by a switch box. Both only when true, so an older record keeps its shape.
+    ...(b.own === true ? { own: true } : {}),
+    ...(b.fromSwitch === true ? { fromSwitch: true } : {}),
   };
 }
 
@@ -285,6 +291,8 @@ export function createInputBus({
   onlyWhileCapturing = false,
   // (row 2.443) The type of the module in front now ('' when none): what a binding's `module` is matched against.
   moduleNow = () => '',
+  // (row 2.843) Does the person step through choices now ("How you choose things")? Read at each press.
+  stepping = () => false,
 } = {}) {
   if (!bus) throw new Error('createInputBus: bus is required');
   if (!actions) throw new Error('createInputBus: an action registry is required');
@@ -342,7 +350,18 @@ export function createInputBus({
     (list || []).forEach(addBinding);
   }
 
-  const listBindings = () => [...bindings.values()].map((b) => ({ ...b }));
+  // WHAT A BINDING DOES RIGHT NOW (row 2.843). Every reader below gets the answer already worked out, so the menu, "What can
+  // I press right now" and the press itself cannot disagree. `asking`: the host works out stepping FROM these bindings
+  // (kiosk.js `switchSetUpNow`), so a question asked while answering one gets the plain answer instead of going round forever.
+  let asking = false;
+  function steps() {
+    if (asking) return false;
+    asking = true;
+    try { return !!stepping(); } catch { return false; } finally { asking = false; }
+  }
+  const meaningOf = (b) => (b.actionId !== PLAY_OR_NEXT_ACTION ? b.actionId : steps() ? verbTopic('next') : PLAY_PAUSE_TOPIC);
+  const shown = (b) => ({ ...b, actionId: meaningOf(b) });
+  const listBindings = () => [...bindings.values()].map(shown);
   const bindingsFor = (device, control) =>
     [...bindings.values()].filter((b) => b.device === device && b.control === control);
   // THE BINDINGS THAT ACT ON A CONTROL NOW (row 2.443, 2026-12-04). A binding for the module in front wins over the
@@ -352,12 +371,24 @@ export function createInputBus({
   function activeFor(device, control, type = currentModule()) {
     const all = bindingsFor(device, control);
     const scoped = type ? all.filter((b) => b.module === type) : [];
-    return scoped.length ? scoped : all.filter((b) => !b.module);
+    if (scoped.length) return scoped;
+    const everywhere = all.filter((b) => !b.module);
+    // (row 2.843) A person's own binding on Space wins over the shipped one, rather than one press doing both.
+    const chosen = everywhere.filter((b) => b.actionId !== PLAY_OR_NEXT_ACTION);
+    return chosen.length ? chosen : everywhere;
   }
   function currentModule() {
     try { return String(moduleNow() || ''); } catch { return ''; }
   }
   const hasBinding = (device, control) => activeFor(device, control).length > 0;
+  // IS THIS KEY A SWITCH'S RIGHT NOW (input_keyboard.js "A TEXT BOX IS NOT A TRAP")? One somebody said a switch box types; one
+  // somebody set to move, choose or go back; or, while the person steps through choices, a shipped key that does.
+  function switchKey(device, control) {
+    if (onlyWhileCapturing) return false;       // the binder in a panel: the screen's own bus answers for the page
+    return activeFor(device, control).some((b) => b.fromSwitch === true
+      || ((b.own === true || !String(b.id).startsWith('default/') || steps())
+        && (SWITCH_WALK_ACTIONS.includes(meaningOf(b)) || meaningOf(b) === verbTopic('back'))));
+  }
 
   // ---- the role gate -----------------------------------------------------------
 
@@ -471,14 +502,15 @@ export function createInputBus({
   // what makes "the caregiver opened the gate mid-hold" behave correctly.
   function attempt(b, ctx) {
     const { at, device, control, downAt, heldMs, pressId } = ctx;
+    const actionId = meaningOf(b);
     const base = {
-      at, device, control, pressId, actionId: b.actionId, bindingId: b.id,
+      at, device, control, pressId, actionId, bindingId: b.id,
       edge: b.edge, role: b.role, heldMs, latencyMs: at - downAt,
     };
     if (bindings.get(b.id) !== b) return null;             // removed mid-hold; not an event
     if (!permitted(b)) return report({ ...base, reason: 'role-gated' });
 
-    const action = actions.get(b.actionId);
+    const action = actions.get(actionId);
     if (!action) return report({ ...base, reason: 'unknown-action' });
 
     const last = lastFire.get(b.id);
@@ -601,7 +633,7 @@ export function createInputBus({
       if (debounceMs > 0 && prevDown != null && at - prevDown < debounceMs) {
         h.decided.add(b.id);
         report({
-          at, device, control, pressId: h.pressId, actionId: b.actionId, bindingId: b.id,
+          at, device, control, pressId: h.pressId, actionId: meaningOf(b), bindingId: b.id,
           edge: b.edge, role: b.role, reason: 'debounce', heldMs: 0, latencyMs: 0,
         });
         continue;
@@ -660,7 +692,7 @@ export function createInputBus({
 
     for (const b of matches) {
       const base = {
-        at, device, control, pressId: h.pressId, actionId: b.actionId, bindingId: b.id,
+        at, device, control, pressId: h.pressId, actionId: meaningOf(b), bindingId: b.id,
         edge: b.edge, role: b.role, heldMs, latencyMs: heldMs,
       };
       const holdMs = effective(b, 'holdMs');
@@ -700,12 +732,12 @@ export function createInputBus({
   }
 
   return {
-    addBinding, removeBinding, setBindings, listBindings, hasBinding,
+    addBinding, removeBinding, setBindings, listBindings, hasBinding, switchKey,
     // What is already on this control, so the binder can say "that is Next photo -
     // replace it?" rather than silently stacking a second action onto one switch.
-    bindingsAt: (device, control) => bindingsFor(device, control).map((b) => ({ ...b })),
+    bindingsAt: (device, control) => bindingsFor(device, control).map(shown),
     // What a press of this control would do right now, with the module in front (row 2.443).
-    activeAt: (device, control) => activeFor(device, control).map((b) => ({ ...b })),
+    activeAt: (device, control) => activeFor(device, control).map(shown),
     // THE DEVICE REGISTRY. `setDevices` replaces the whole set, the same hot-swap shape
     // `setBindings` already has (a profile switch is one call, not a diff). `deviceDefaults`
     // reads back what a device's own settings are — `{}` shape via `normalizeDevice` — for a

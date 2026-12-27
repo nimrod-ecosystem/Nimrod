@@ -56,6 +56,9 @@ Claude outputs/
 !web/client/demo-media/files/*.jpg
 !web/client/demo-media/files/*.jpeg
 !web/client/demo-media/files/*.png
+# (row 2.714) Pictures of old paintings, objects, and places for Through history, out of copyright or openly licensed,
+# each with its credit in pictures.json beside it (web/tools/history_pictures.py checks that). Nothing from a person's own photos.
+!web/client/history_pictures/*.jpg
 # NOT the originals folder beside it. Full-size camera files stay local: they are 11 MB against
 # 700 KB, and nothing serves them.
 web/client/demo-media/originals/

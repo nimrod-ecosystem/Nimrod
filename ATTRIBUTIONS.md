@@ -308,6 +308,18 @@ the same shape as the one above, **before** it is committed.
 
 ---
 
+## The dot letters on the concert stage's light sign
+
+`web/client/concert_stage.js` (`FONT`)
+
+| | |
+|---|---|
+| **What** | 43 capital letters, digits and signs, five dots by eight |
+| **Source** | `glcdfont` from [Adafruit's GFX library](https://github.com/adafruit/Adafruit-GFX-Library), as carried in M5Stack's [M5GFX](https://github.com/m5stack/M5GFX) |
+| **Licence** | BSD, Copyright (c) 2012 Adafruit Industries. The whole notice is at the end of the file |
+
+---
+
 ## Word lists for the word games
 
 `web/client/word_builder_accept.js`, `web/client/word_hands_words.js`, `web/client/word_trellis_words.js`

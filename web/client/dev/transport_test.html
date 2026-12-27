@@ -587,13 +587,11 @@ function unreachableChips() {
     check('*** the menu’s "Switch Photos to another module…" opens the same library in its place, the menu shut ***',
       !kiosk.menu.isOpen() && kiosk.switchOpen()?.id === photosId && !!slot());
     check('...and the menu closing did not give the scan back to the panels', kiosk.runtime.router.isPaused() === true);
-    // A scene: a module with one choice made.
-    // (A room since row 2.103: the live scenes are no longer listed one by one; they are the themes'.)
-    const sceneKey = [...slot().querySelectorAll('.lib-card')].map((c) => c.dataset.libKey).find((k) => /^scene:room:/.test(k));
-    dbl(card(sceneKey));
+    // A module with choices made ("Text" is a Button that starts as plain words; the rooms were cards like it until row 2.832).
+    dbl(card('preset:button:text'));
     await sleep(700);
-    check('*** a scene is put there as its module (a Room panel) ***', kiosk.panels().find((x) => x.id === photosId)?.type === 'room' && !slot(),
-      JSON.stringify([sceneKey, kiosk.panels()]));
+    check('*** a card with choices made is put there as its module (a Button panel) ***', kiosk.panels().find((x) => x.id === photosId)?.type === 'button' && !slot(),
+      JSON.stringify(kiosk.panels()));
     kiosk.closeLibrary();
     await kiosk.switchPanel(photosId, 'photos');
     await sleep(300);

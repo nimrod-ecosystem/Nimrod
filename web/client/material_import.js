@@ -168,15 +168,19 @@ async function dotsOf(blob, n) {
   const img = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const pen = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', { willReadFrequently: true });
   const g = pen(n, n), { width: w, height: h } = img;
+  let seam = false;
   g.imageSmoothingQuality = 'high';
   if (w >= n && h >= n) g.drawImage(img, 0, 0, n, n);
   else {                                                // made bigger, with a line of the far side round it, or the edges would stop meeting
-    const r = pen(w + 2, h + 2);
+    const r = pen(w + 2, h + 2), plain = pen(n, n);
+    plain.imageSmoothingEnabled = false;                // that line softens a join that never met, so it is looked for before
+    plain.drawImage(img, 0, 0, n, n);
+    seam = seamShows({ n, data: plain.getImageData(0, 0, n, n).data });
     for (const x of [1 - w, 1, 1 + w]) for (const y of [1 - h, 1, 1 + h]) r.drawImage(img, x, y);
     g.drawImage(r.canvas, -n / w, -n / h, n + (2 * n) / w, n + (2 * n) / h);
   }
   img.close();
-  return g.getImageData(0, 0, n, n).data;
+  return Object.assign(g.getImageData(0, 0, n, n).data, { seam });
 }
 
 /** At most this many from one file: a bought library may hold hundreds, and each kept one is 2 MB. */
@@ -192,14 +196,14 @@ async function fromPictures(files, into, notes) {          // files: Map(path ->
     try {
       const at = {};
       for (const [k, path] of Object.entries(kinds)) if (!(k === 'normaldx' && kinds.normal)) at[k] = await dotsOf(await files.get(path)(), PHOTO_SIZE);
-      add(into, notes, label, buildTile(`mine/${++made}`, PHOTO_SIZE, at));
+      add(into, notes, label, buildTile(`mine/${++made}`, PHOTO_SIZE, at), at.color.seam);
     } catch (err) { notes.push(`${label}: ${err.message}`); }
   }
   if (!into.length && files.size) notes.push('No material was found. The pictures\' names should say what they are, such as Wood_Color.jpg, Wood_Normal.jpg, and Wood_Roughness.jpg.');
 }
-function add(into, notes, label, m) {
+function add(into, notes, label, m, seam) {
   into.push({ name: `mine-${made}`, label, kind: 'mine', size: USUAL_SIZE, ...m });
-  if (m.tile && seamShows(m.tile)) notes.push(`${label}: its edges don't meet, so a line shows where it repeats.`);
+  if (seam || (m.tile && seamShows(m.tile))) notes.push(`${label}: its edges don't meet, so a line shows where it repeats.`);
 }
 
 async function fromGltf(json, bin, beside, into, notes) {
@@ -226,7 +230,7 @@ async function fromGltf(json, bin, beside, into, notes) {
       const by = { glb: true, color: (p.baseColorFactor || [1, 1, 1]).slice(0, 3).map(toScreen), rough: p.roughnessFactor ?? 1, metal: p.metallicFactor ?? 1 };
       const pictures = Object.keys(at).length, b = buildTile(`mine/${++made}`, pictures ? PHOTO_SIZE : 1, at, by);
       if (!pictures) b.tile = null;
-      add(into, notes, label, b);
+      add(into, notes, label, b, at.color?.seam);
       if (!at.color) notes.push(`${label}: no color picture came with it, so it is one plain color. If it has a pattern in Blender, bake that to a picture first.`);
     } catch (err) { notes.push(`${label}: ${err.message}`); }
   }

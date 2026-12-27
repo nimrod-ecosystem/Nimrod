@@ -497,6 +497,24 @@ try {
     t.doBtn('room').click();        // plain -> maths
     t.doBtn('voice').click();       // own -> calm
     check('typing survives a press elsewhere on the form', t.q('[data-pf-field="name"]').value === 'Second self');
+    // WITH A SWITCH (2026-12-27): the theme's drop-down was passed over.
+    {
+      const theme = () => t.q('select[data-pf-field="theme"]');
+      const lit = () => t.mount.querySelector('.is-scan');
+      const turnTo = (ok) => { for (let i = 0; i < 100 && !(lit() && ok(lit())); i++) t.bus.publish(PROFILE_VERB_TOPICS.next, {}); return !!lit() && ok(lit()); };
+      const press = async () => { t.bus.publish(PROFILE_VERB_TOPICS.select, {}); await new Promise((r) => setTimeout(r, 0)); };
+      check('*** a switch reaches the theme ***', turnTo((e) => e === theme()));
+      await press();
+      check('*** a press lists the choices, the light where it is now ***', !!lit()?.closest('[data-ask-in-place="list"]') && lit().hasAttribute('aria-current'), lit()?.outerHTML);
+      // A long list is asked in parts: into the one it is in, then the next theme along.
+      for (let i = 0; i < 4 && !theme().value && t.q('[data-ask-in-place="list"]'); i++) {
+        if (![...theme().options].some((o) => o.textContent.trim() === lit().textContent)) { await press(); continue; }
+        t.bus.publish(PROFILE_VERB_TOPICS.next, {}); await press();
+      }
+      check('*** ...and turns and presses choose one, the light back on it ***', !!theme().value && !t.q('[data-ask-in-place="list"]') && lit() === theme(), theme().value);
+      check('...with what was typed still there', t.q('[data-pf-field="name"]').value === 'Second self');
+      theme().value = '';
+    }
     t.doBtn('myface').click();
     t.doBtn('save-edit').click();
     await until(() => t.probe().view === 'card');

@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Words trivia (hard)",
- "description": "118 hard questions about word meanings, origins, spelling, idioms, grammar. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "143 hard questions about word meanings, origins, spelling, idioms, grammar. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -2146,6 +2146,458 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Great_Vowel_Shift",
     "title": "Great Vowel Shift (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A 'cynosure' is something that draws every eye. It comes from a Greek name for the constellation Ursa Minor. What did that name mean?",
+   "answers": [
+    "Dog's tail",
+    "Bear's eye",
+    "Lion's mane",
+    "Sailor's lamp"
+   ],
+   "correct": "Dog's tail",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The Greek name Kynosoura joins the words for 'dog' and 'tail'. We know the same group of stars as the Little Dipper.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/cynosure",
+    "title": "Cynosure, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which term for a mistake in grammar goes back to an ancient Greek settlement in Cilicia, on the coast of what is now Turkey?",
+   "answers": [
+    "Solecism",
+    "Barbarism",
+    "Pleonasm",
+    "Anacoluthon"
+   ],
+   "correct": "Solecism",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The Greek word for incorrect speech is linked to the city of Soloi. Today a solecism can also be a breach of good manners.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/solecism",
+    "title": "Solecism, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'sardonic' alludes to something found on the island of Sardinia that was said to cause fits of laughter. What was it?",
+   "answers": [
+    "A spider",
+    "A plant",
+    "A spring",
+    "A cave vapor"
+   ],
+   "correct": "A plant",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The Greek word meant 'of Sardinia'. Eating the plant was supposed to bring on convulsive laughter that ended in death.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/sardonic",
+    "title": "Sardonic, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name of the howitzer, a type of cannon, reached English through Dutch and German. In which language did it begin, as a word for a slingshot?",
+   "answers": [
+    "Turkish",
+    "Swedish",
+    "Hungarian",
+    "Czech"
+   ],
+   "correct": "Czech",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "English took the word from Dutch near the end of the 1600s. A howitzer has a fairly short barrel and fires its shells at a steep angle.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/howitzer",
+    "title": "Howitzer, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Bunkum', meaning empty talk, comes from a speech in the U.S. Congress around 1820. The speaker said he was bound to speak for Buncombe. What was Buncombe?",
+   "answers": [
+    "A rival senator",
+    "A county back home",
+    "A bankrupt canal company",
+    "A newspaper he owned"
+   ],
+   "correct": "A county back home",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Representative F. Walker's district in North Carolina included Buncombe County. The word first meant insincere speechmaking to please the voters at home.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/bunkum",
+    "title": "Bunkum, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'glamour' came into English from Scots, where it began as an altered form of which other word?",
+   "answers": [
+    "Clamor",
+    "Glimmer",
+    "Grammar",
+    "Enamor"
+   ],
+   "correct": "Grammar",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Grammar once had the sense of 'occult learning'. That is why glamour can also mean magic or enchantment.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/glamour",
+    "title": "Glamour, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 'head honcho' is the person in charge. What did the original Japanese word 'hancho' mean?",
+   "answers": [
+    "Castle owner",
+    "Squad leader",
+    "Ship's captain",
+    "Eldest brother"
+   ],
+   "correct": "Squad leader",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "In Japanese, 'han' means a squad. The word was first recorded in English in the late 1940s.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/honcho",
+    "title": "Honcho, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A 'philippic' is a bitter verbal attack, named for Demosthenes's speeches against Philip of Macedon. Cicero's own Philippics were aimed at which Roman?",
+   "answers": [
+    "Catiline",
+    "Julius Caesar",
+    "Mark Antony",
+    "Pompey"
+   ],
+   "correct": "Mark Antony",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Cicero composed 14 of these speeches in 44 and 43 BC. Demosthenes had given the originals in Athens about three centuries earlier.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.dictionary.com/browse/philippic",
+    "title": "Philippic, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The dried meat called 'jerky' has nothing to do with jerking. English altered a Spanish word that came from the language of which people?",
+   "answers": [
+    "The Aztecs",
+    "The Taíno",
+    "The Maya",
+    "The Incas"
+   ],
+   "correct": "The Incas",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The Spanish form is 'charqui', from an Incan word for dried meat. English speakers had turned it into 'jerky' by the middle of the 1800s.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/jerky",
+    "title": "Jerky, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "English calls a high official of imperial China a 'mandarin', a word that arrived by way of Portuguese and Malay. In which language did it start?",
+   "answers": [
+    "Sanskrit",
+    "Cantonese",
+    "Mongolian",
+    "Arabic"
+   ],
+   "correct": "Sanskrit",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The Sanskrit 'mantrin' meant a councilor. The Portuguese probably changed the spelling because it reminded them of 'mandar', their verb for giving orders.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/mandarin",
+    "title": "Mandarin, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The weak vowel sound at the start of 'alone' and the end of 'sofa' is called a schwa. German scholars took that name from which language?",
+   "answers": [
+    "Sanskrit",
+    "Hebrew",
+    "Icelandic",
+    "Persian"
+   ],
+   "correct": "Hebrew",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "In Hebrew, the word also names a mark that can show there is no vowel. In English, the sound is typical of unstressed syllables, whatever letter is used to spell it.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/schwa",
+    "title": "Schwa, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1942, a U.S. Marine officer made 'gung ho' a training slogan. He took it from the shortened Chinese name of what?",
+   "answers": [
+    "A school of martial arts",
+    "A mountain battlefield",
+    "A society of cooperatives",
+    "A popular marching song"
+   ],
+   "correct": "A society of cooperatives",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The officer was Evans F. Carlson, and the group was the Chinese Industrial Cooperative Society. He read the two Chinese words literally, as 'work together'.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/gung-ho",
+    "title": "Gung-ho, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A 'toady' is someone who flatters the boss. The word is short for 'toad-eater'. Whose assistant was a toad-eater?",
+   "answers": [
+    "A traveling medicine man",
+    "A royal food taster",
+    "A country witch-finder",
+    "A circus snake charmer"
+   ],
+   "correct": "A traveling medicine man",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "People assumed that toads were poisonous. The assistant ate one so that his master could appear to heal him.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/toady",
+    "title": "Toady, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Liberia in the 1830s, Momolu Duwalu Bukele created a writing system for the Vai language. What is said to have inspired him?",
+   "answers": [
+    "A shipwrecked Bible",
+    "A dream",
+    "The tracks of birds",
+    "A weaving pattern"
+   ],
+   "correct": "A dream",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "In an account from 1854, a visitor showed him a book in the dream. He forgot the signs when he woke up, so he and his friends made up new ones.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/vaisyllabary.htm",
+    "title": "Vai syllabary, Omniglot"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1850s, Mormons in Utah designed a new alphabet for writing English and called it Deseret. According to the Book of Mormon, what does 'deseret' mean?",
+   "answers": [
+    "Promised land",
+    "New voice",
+    "Desert flower",
+    "Honeybee"
+   ],
+   "correct": "Honeybee",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The beehive was the church's symbol of cooperative industry. Four books were published in the alphabet.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/deseret.htm",
+    "title": "Deseret alphabet, Omniglot"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ancient North African script called Tifinagh has long been used for private notes and love letters, especially by the women of which people?",
+   "answers": [
+    "The Hausa",
+    "The Tuareg",
+    "The Nubians",
+    "The Somali"
+   ],
+   "correct": "The Tuareg",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Versions of the script are used for Berber languages in Morocco, Algeria, Mali, and Niger. One explanation of the name is that it means 'the Phoenician letters'.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/tifinagh.htm",
+    "title": "Tifinagh, Omniglot"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Most Hmong people today write their language in the Romanized Popular Alphabet, where many words end in a consonant that is not pronounced as one. What does that last letter show?",
+   "answers": [
+    "The word's tone",
+    "The word's gender",
+    "A plural noun",
+    "A past action"
+   ],
+   "correct": "The word's tone",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Hmong is a tonal language, so the pitch of a syllable is part of the word. The alphabet was developed in Laos in the 1950s, mainly by American missionary linguists.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/hmong.htm",
+    "title": "Hmong, Omniglot"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Roman emperor tried to add three new letters to the Latin alphabet, only for them to be dropped after his death?",
+   "answers": [
+    "Hadrian",
+    "Augustus",
+    "Claudius",
+    "Tiberius"
+   ],
+   "correct": "Claudius",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "One of his letters was an upside-down F, for the consonant sound of V. The new letters appear on some public inscriptions from his reign.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Claudian_letters",
+    "title": "Claudian letters, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Solresol is an invented language from the 1800s whose words are built from the seven notes of the scale. How can many of its words be turned into their opposites?",
+   "answers": [
+    "By singing them an octave lower",
+    "By reversing their syllables",
+    "By repeating the last note",
+    "By adding a silent beat"
+   ],
+   "correct": "By reversing their syllables",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "For example, 'fala' means good and 'lafa' means bad. The inventor was a French music teacher, Jean-François Sudre.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Solresol",
+    "title": "Solresol, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1600s, people in the Westfjords of Iceland used a simple mixed language to deal with visiting Basques. What had brought the Basques there?",
+   "answers": [
+    "Mining sulfur",
+    "Trading wool",
+    "Hunting whales",
+    "Fishing for cod"
+   ],
+   "correct": "Hunting whales",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Basque whalers began coming to Iceland around 1600. What we know of the mixed language comes from a few handwritten word lists.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Basque%E2%80%93Icelandic_pidgin",
+    "title": "Basque-Icelandic pidgin, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Damin was a ceremonial language used by initiated men on Mornington Island, Australia. Which feature did it have that no other Australian language is known to have?",
+   "answers": [
+    "Whistled vowels",
+    "Click consonants",
+    "Drummed syllables",
+    "Words with no vowels"
+   ],
+   "correct": "Click consonants",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Damin had only about 200 basic words, so each one had to cover many meanings. The Lardil people say it was created by a figure from the Dreamtime.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Damin",
+    "title": "Damin, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A 1903 music encyclopedia ended with 'zzxjoanw', said to be a Māori word for a drum. What helped to prove that the entry was a hoax?",
+   "answers": [
+    "The page was dated April 1",
+    "The author later confessed",
+    "Māori lacks some of its letters",
+    "It was an anagram of a name"
+   ],
+   "correct": "Māori lacks some of its letters",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Māori does not use the letters J, X, or Z. The made-up word was the last entry in a reference work by Rupert Hughes, and it stayed in later editions until the 1950s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fictitious_entry",
+    "title": "Fictitious entry, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When a spell checker swaps a correct word for a wrong one, it is called the 'Cupertino effect'. Which word did older programs change to 'Cupertino'?",
+   "answers": [
+    "Cooperation",
+    "Concertina",
+    "Cappuccino",
+    "Copernican"
+   ],
+   "correct": "Cooperation",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Some old spell checkers listed only 'co-operation', with a hyphen. Official documents ended up with phrases such as 'South Asian Association for Regional Cupertino'.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cupertino_effect",
+    "title": "Cupertino effect, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Linguists use the Sanskrit term 'bahuvrihi' for compounds like 'redhead' or 'sabertooth', which name a thing by a feature it has. What does 'bahuvrihi' literally mean?",
+   "answers": [
+    "Having much rice",
+    "Having two faces",
+    "Having a long tail",
+    "Having many names"
+   ],
+   "correct": "Having much rice",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The word first described fertile land and later came to mean wealthy. A sabertooth fits the pattern because it is a cat and not a kind of tooth.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bahuvrihi",
+    "title": "Bahuvrihi, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Japanese has coined many expressions from English parts. Who is the 'handoru kipa', or 'handle keeper', on a night out?",
+   "answers": [
+    "The one who pays the bill",
+    "The one who stays sober to drive",
+    "The one who carries the bags",
+    "The one who books the table"
+   ],
+   "correct": "The one who stays sober to drive",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "In Japanese, 'handle' is used for a car's steering wheel. Expressions made in Japan from English words are known as wasei-eigo.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wasei-eigo",
+    "title": "Wasei-eigo, Wikipedia"
    },
    "ai_written": true
   }

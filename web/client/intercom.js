@@ -76,6 +76,7 @@ import { newSession as newPhoneSession } from './phone_mic.js';
 import { permsFor } from './screen_permissions.js';
 import { PROFILES as MIC_PROFILES } from './mic_owner.js';
 import { noticeStack } from './live_notices.js';
+import { openChosen } from './mic_choice.js';
 import { serverCaller, createCallerFace } from './caller_face.js';
 
 export const INTERCOM_PURPOSE = 'intercom';
@@ -291,7 +292,7 @@ export function createIntercomSender({
   session = newSession(),
   from = {},                           // { name } - the phone's own label; the room shows the list's name
   config = {},
-  getUserMedia = (c) => navigator.mediaDevices.getUserMedia(c),
+  getUserMedia = (c) => openChosen(c),   // this browser's chosen microphone, else its default
   PeerConnection = (typeof RTCPeerConnection !== 'undefined' ? RTCPeerConnection : null),
   Stream = (typeof MediaStream !== 'undefined' ? MediaStream : null),
   setTimer = (fn, ms) => setTimeout(fn, ms),

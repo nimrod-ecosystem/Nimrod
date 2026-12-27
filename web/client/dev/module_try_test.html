@@ -35,6 +35,7 @@
 <script type="module">
 import { createProfilesClient, resolveTheme } from '../profile.js';
 import { createState } from '../state.js';
+import { authHeaders } from '../auth.js';
 import { MODE_KEY, DEFAULT_MODE, modeFrom } from '../lessons.js';
 import { createTryHost, createLiveHost, mountEmbeddedKiosk, isKioskPanel, withoutPanelSwitches, tryRand } from '../module_try.js';
 import { mountKiosk } from '../kiosk.js';
@@ -747,6 +748,59 @@ const host = document.getElementById('host');
         check('*** full screen: the page\'s moving theme is drawn behind the module, and only then ***', !was && inFull && !after,
           JSON.stringify([was, inFull, after, [...full.querySelector('.kiosk').children].map((c) => c.className)]));
         t.destroy(); full.remove(); applyTheme(document.documentElement, before || 'default');
+      }
+      // (2026-12-26) Mike, signed in, on the Modules page: "This screen is not signed in to an account". The box a module is
+      // tried in has no account; the page says who is looking, so theirs is used. Made-up people, on this suite's own user.
+      {
+        const profiles = createProfilesClient({ user: USER });
+        const asker = await profiles.addPerson('TEST-asker'), other = await profiles.addPerson('TEST-other');
+        const st = document.createElement('div');
+        st.style.cssText = 'position:relative;width:760px;height:560px';
+        document.body.append(st);
+        const said = () => st.querySelector('.ch-root')?.textContent || '';
+        const t = await mountEmbeddedKiosk({ stage: st, type: 'come_here', person: { personId: asker.id, user: USER } });
+        await settled(() => st.querySelector(`[data-ch-to="${other.id}"]`), 8000);
+        check('*** Ask someone to come, only tried: whoever is signed in sees their own people, not "not signed in" ***',
+          !!st.querySelector(`[data-ch-to="${other.id}"]`) && !st.querySelector(`[data-ch-to="${asker.id}"]`) && !st.querySelector('[data-ch-why="no-account"]'), said());
+        check('...asks by their own name, and says a press is real', /“TEST-asker: come here when you have a minute”/.test(said()) && !!st.querySelector('[data-ch-real]'), said());
+        const mailbox = async () => (await (await fetch(profiles.personEventsURL(other.id, 'notify'), { headers: authHeaders(USER) })).json()).events || [];
+        check('PRECONDITION: nothing in the other one\'s mailbox yet', (await mailbox()).length === 0);
+        st.querySelector(`[data-ch-to="${other.id}"]`)?.click();
+        await settled(() => /Sent to TEST-other/.test(said()), 8000);
+        const got = await mailbox();
+        check('*** pressed: it is in the other one\'s mailbox, from them ***', got.length === 1 && got[0].kind === 'come-here' && got[0].data.fromName === 'TEST-asker'
+          && got[0].data.from === asker.id, JSON.stringify([got, said()]));
+        t.destroy();
+        // Notifications, only tried, as the one who was just asked: the same cause, and what is waiting for them.
+        const n = await mountEmbeddedKiosk({ stage: st, type: 'notifications', person: { personId: other.id, user: USER } });
+        const list = () => st.querySelector('.nf-root [data-nf-list]')?.textContent || '';
+        await settled(() => /TEST-asker: come here/.test(list()), 8000);
+        check('*** Notifications, only tried: what is waiting for whoever is signed in, not "not set to a person" ***',
+          /TEST-asker: come here when you have a minute/.test(list()) && !st.querySelector('[data-nf-why]'), st.querySelector('.nf-root')?.textContent);
+        st.querySelector('.nf-root [data-notify-answer="On my way"]')?.click();
+        const back = async () => (await (await fetch(profiles.personEventsURL(asker.id, 'notify'), { headers: authHeaders(USER) })).json()).events || [];
+        for (let i = 0; i < 60 && !(await back()).length; i += 1) await sleep(100);
+        const ans = await back();
+        check('...and an answer goes back, signed with their name', ans.length === 1 && ans[0].kind === 'reply' && ans[0].data.answer === 'On my way'
+          && ans[0].data.fromName === 'TEST-other', JSON.stringify(ans));
+        n.destroy();
+        // "ask Robin to come" heard on a dashboard that is showing something else (come_ask.js): the screen's own half, for real.
+        {
+          const { COME_ASK_TOPIC } = await import('../come_ask.js');
+          const before = (await mailbox()).length;
+          const v = await mountEmbeddedKiosk({ stage: st, user: USER, type: 'calculator', addIfMissing: false });
+          v.kiosk.bus().publish(COME_ASK_TOPIC, { name: 'test other', text: 'ask test other to come' });
+          for (let i = 0; i < 80 && (await mailbox()).length === before; i += 1) await sleep(100);
+          const now = await mailbox();
+          check('*** by voice, with no panel for it on the screen: it is in that person\'s mailbox ***', now.length === before + 1 && now[now.length - 1].kind === 'come-here'
+            && now[now.length - 1].data.to === other.id, JSON.stringify(now));
+          v.destroy();
+        }
+        const out = await mountEmbeddedKiosk({ stage: st, type: 'come_here' });
+        await settled(() => st.querySelector('[data-ch-why="no-account"]'), 8000);
+        check('*** nobody signed in: it says so, with a link to sign in, and offers no names ***', !!st.querySelector('[data-ch-why="no-account"] a[href^="/auth/login"]')
+          && !st.querySelector('[data-ch-to]'), said());
+        out.destroy(); st.remove();
       }
       // (row 2.767) A game chosen on the jam's page: it stands beside the bar, and the bar has the way back.
       {

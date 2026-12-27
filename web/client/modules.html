@@ -776,11 +776,13 @@
 import { mountVersionChip } from './version_watch.js';
 mountVersionChip();
 import { listManifests, getManifest } from './module.js';
+import { hourOptions } from './clock_hours.js';
 import { matchesQuery } from './sort_filter.js';
-import { GROUPS, USE, groupItems, reconcile, titleFor, stageOf } from './modules_catalog.js';
+import { GROUPS, USE, groupItems, reconcile, titleFor } from './modules_catalog.js';
 import { inJam, jamWords } from './jam_games.js';
 // LIVE AND BETA (2026-10-14, beta.js): live first in every list here, beta in its own group, hideable per person.
 import { BETA_WORDS, FEEDBACK_HREF, createBetaChoice, hiddenWords, splitStages } from './beta.js';
+import { loadAlpha, stageWords } from './alpha.js';
 import { INPUTS_KEY } from './input_runtime.js';
 // Importing the modules is what REGISTERS them. This page reads the same registry the home
 // page and the kiosk read, so it cannot describe a build that is not the one running.
@@ -853,6 +855,7 @@ import './modules/escape_room.js';   // row 2.786: Escape room
 import './modules/brick_adventure.js';   // row 2.803: Brick Adventure
 import './modules/escape_maker.js';   // row 2.786: Escape room maker
 import './modules/game_maker.js';   // row 2.825: Game Maker
+import './modules/world_builder.js';   // row 2.837: World Builder
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';   // game jam (row 2.767): Patchwork Quilt
@@ -934,8 +937,9 @@ import { createState } from './state.js';
 import { openPersonLook } from './person_look.js';
 // 2026-10-04, later: Home's layout writes merge a change made elsewhere instead of overwriting it (writeHomeLayout).
 import { mergeSettingsDoc, mergeLayoutSave, lostEditWords } from './doc_merge.js';
-import { pickCurrent, readLastPerson, LAST_PERSON_KEY } from './people.js';
+import { pickCurrent, readLastPerson, writeLastPerson, LAST_PERSON_KEY } from './people.js';
 // 2026-10-04: "Try it as someone new" -- a test person seeing this page as their first visit (try_new.js argues it).
+import { createBringSetup, mountBringBar } from './bring_setup.js';
 import { readTrialRecord, syncTrial, previewScopeFor, browserNotesSource, startTrial, startOver, backToMe, mountTrialBar,
   TRYING_LABEL } from './try_new.js';
 import { localScopeRows, clearLocalScope, createLocalBackend } from './local_store.js';
@@ -976,7 +980,18 @@ import { CAT_STEPS, HOME_PAGE as CAT_HOME, CAT_BAR_SELECTOR, catGoThere, remembe
 // the visitor's real dashboard or just demo it -- see `liveHost()` and the `§three-live-
 // findings, item 3` writeup in MIKE_CHANGE_LIST.md for why this stopped being optional.
 let currentUser = null;
+let onScreenKey = false;        // /api/me: let in by a screen's own key, not somebody's sign-in
 let signedOutForSure = false;   // 2026-10-07: /api/me said 401 (not offline): see the hand-over at the bottom
+
+// Who this page can be for, and whether it may change now: the sidebar's choice and the dashboard's own ⚙ menu.
+const PEOPLE_HERE = { list: [], personId: '' };
+function mayChangePerson() {
+  if (HOME.on && HOME.draft?.dirty?.()) {
+    toast('Save or leave your changes first. Then pick who this page is for.');
+    return false;
+  }
+  return true;
+}
 
 // A PROMISE, NOT JUST A CALL — the theme step below has to wait for THIS to actually finish
 // resolving `currentUser` before it can check it. Two separate `(async () => {})()` blocks
@@ -991,6 +1006,7 @@ const signedIn = (async () => {
     if (!r.ok) return;   // 401 or offline -- leave the signed-out header exactly as it was
     const me = await r.json();
     currentUser = me.user;
+    onScreenKey = me.screen === true;
     const brand = document.querySelector('.top a.brand');
     const signIn = document.querySelector('.top nav a.solid');
     // Home is THIS page for a signed-in visitor since 2026-09-30 (row 2.29); their list of screens
@@ -1011,15 +1027,10 @@ const signedIn = (async () => {
     // changes it refuses and says so, as a pick made on My dashboards does (`followPicked`).
     try {
       const pp = createProfilesClient({ user: me.user });
+      await bringFirst(pp);            // somebody set up here before signing in is on this list too
       const [list, shown] = await Promise.all([pp.people(), pickedPerson(pp)]);
-      mountPersonSwitch(sideNav, { people: list, personId: shown?.id || '',
-        onPick: () => {
-          if (HOME.on && HOME.draft?.dirty?.()) {
-            toast('Save or leave your changes first. Then pick who this page is for.');
-            return false;
-          }
-          return true;
-        } });
+      mountPersonSwitch(sideNav, { people: list, personId: shown?.id || '', onPick: mayChangePerson });
+      PEOPLE_HERE.list = list; PEOPLE_HERE.personId = shown?.id || '';   // and in the dashboard's own ⚙ menu (HOME_HOST)
     } catch (err) { console.error('home: who this is for', err); }
   } catch { /* offline or blocked -- the signed-out header is still correct in that case */ }
 })();
@@ -1040,6 +1051,33 @@ const signedIn = (async () => {
 // ONE "make sure this person has their default screen" per page load, shared by the theme step and Home's
 // boot. Two independent calls race on a new account and each makes a screen (see the theme step).
 let defaultScreenP = null;
+// "SIGN IN TO KEEP IT" (bring_setup.js): a setup made here before signing in, looked at once a load and before anything
+// makes a starter dashboard for an empty account. `BRING.bar`: the question, while it is open (also rows in the ⚙ menu).
+const BRING = { ready: null, ask: null, bar: null };
+function bringFirst(profiles) {
+  if (!BRING.ready) {
+    BRING.ready = (async () => {
+      if (onScreenKey) return;
+      const bring = createBringSetup({ user: currentUser, profiles });
+      const got = await bring.check();
+      if (got.state === 'none') return;
+      if (got.state !== 'ask') { toast(got.words); return; }
+      const at = document.createElement('div');
+      at.className = 'bring-fixed';
+      document.body.append(at);
+      BRING.ask = got;
+      BRING.bar = mountBringBar(at, { ask: got, choose: bring.choose,
+        onClose: () => { at.remove(); BRING.bar = null; hostChanged(); },
+        onDone: (r) => { if (r.state === 'moved') location.reload(); else toast(r.words); } });
+      // In full screen only the full-screen element is painted: the bar goes inside it, and back out after (as the toast).
+      document.addEventListener('fullscreenchange', () => {
+        const into = document.fullscreenElement || document.body;
+        if (BRING.bar && at.parentNode !== into) into.append(at);
+      });
+    })().catch((err) => { console.error('home: a setup from before signing in', err); });
+  }
+  return BRING.ready;
+}
 // *** HOME IS THE PICKED PERSON'S (2026-10-04). *** The person picked on the people bar (people.js, My dashboards;
 // "Try it as someone new" picks the test person the same way) is who this page is for: THEIR default screen (their
 // first, made for them exactly as a brand-new account's first person's is when they have none), so their theme,
@@ -1078,6 +1116,7 @@ const homeScreenOf = async (profiles, user, personId) => homeDashboardFor({ by: 
 function defaultScreen(profiles) {
   if (!defaultScreenP) {
     defaultScreenP = (async () => {
+      await bringFirst(profiles);
       let person = null;
       try { person = await pickedPerson(profiles); } catch { person = null; }
       // Nobody can be read (offline): the account's, as before; `bootHome` corrects it once the person is known.
@@ -1144,9 +1183,16 @@ document.getElementById('legend').innerHTML = Object.entries(USE).map(([k, v]) =
 // the copy that was on the cards is now the DETAIL PANE, shown for whichever row is selected,
 // and there is one stage big enough to be worth looking at.
 const ITEMS = [];
-for (const g of GROUPS) {
-  for (const m of groupItems(g.id, manifests)) ITEMS.push({ ...m, group: g });
+function fillItems() {
+  ITEMS.length = 0;
+  for (const g of GROUPS) {
+    for (const m of groupItems(g.id, manifests)) ITEMS.push({ ...m, group: g });
+  }
 }
+fillItems();
+// ALPHA (alpha.js): filled again once the server has said which modules are in alpha and whether this login is shown them. The
+// start at the bottom of this page waits for it, so a link to one opens it only for somebody who is.
+const alphaKnown = loadAlpha({ user: new URLSearchParams(location.search).get('user') }).then((ok) => { if (ok) { fillItems(); renderList(); } });
 // LIVE AND BETA (2026-10-14, beta.js): "Beta things", the person's own once Home has read their row (bootHome), this
 // browser's for a visitor. Read at every draw.
 let betaChoice = createBetaChoice();
@@ -1259,7 +1305,7 @@ function renderList() {
           aria-current="${m.type === selected}">
           <span class="dot ${esc(m.use)}" title="${esc(USE[m.use].label)}"></span>
           <span class="nm">${esc(titleFor(m, manifests))}</span>
-          ${m.stage === 'beta' ? `<span class="vb opt" data-beta title="${esc(BETA_WORDS.detail)}">${esc(BETA_WORDS.badge)}</span>` : ''}
+          ${m.stage !== 'live' ? `<span class="vb opt" data-beta title="${esc(stageWords(m.type)?.detail)}">${esc(stageWords(m.type)?.badge)}</span>` : ''}
           ${v ? `<span class="vb v-${esc(v)}">${esc(VERDICTS[v])}</span>` : ''}
         </button>`;
   };
@@ -1309,9 +1355,9 @@ function renderDetail(m, isLive, mode) {
   const page = from && from !== m.type ? ITEMS.find((c) => c.type === from) : null;
   detailEl.innerHTML = `${page ? `<p data-back-to><a href="/modules.html?m=${encodeURIComponent(page.type)}">\u25C2 ${esc(titleFor(page, manifests))}</a></p>` : ''}
     <h2>${esc(titleFor(m, manifests))}
-      <span class="pill ${esc(m.use)}">${esc(USE[m.use].label)}</span>${m.stage === 'beta'
-        ? ` <span class="pill opt" data-beta-pill>${esc(BETA_WORDS.badge)}</span>` : ''}</h2>
-    ${m.stage === 'beta' ? `<p class="note" data-beta-note>${esc(BETA_WORDS.detail)}</p>` : ''}
+      <span class="pill ${esc(m.use)}">${esc(USE[m.use].label)}</span>${m.stage !== 'live'
+        ? ` <span class="pill opt" data-beta-pill>${esc(stageWords(m.type)?.badge)}</span>` : ''}</h2>
+    ${m.stage !== 'live' ? `<p class="note" data-beta-note>${esc(stageWords(m.type)?.detail)}</p>` : ''}
     <p class="lead">${esc(m.lead)}</p>
     <p class="why">${esc(m.why)}</p>
     ${m.note ? `<p class="note">${esc(m.note)}</p>` : ''}
@@ -1533,7 +1579,7 @@ const subjectTitle = (s, t = HOME.target) => (s === HD.PROFILE_SUBJECT
   ? (t?.landing ? landTitle() : PROFILE_TITLE)
   : titleFor(ITEMS.find((m) => m.type === s) || { type: s }, manifests));
 const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short',
-  hour: 'numeric', minute: '2-digit' });
+  hour: 'numeric', minute: '2-digit', ...hourOptions() });
 const menuOpen = () => { try { return !!embed?.kiosk?.menu?.isOpen?.(); } catch { return false; } };
 const currentView = () => (menuOpen() ? 'edit' : 'live');
 
@@ -1856,6 +1902,13 @@ function mountHomeTrialBar() {
     if (el.parentNode !== into) into.append(el);
   });
 }
+// The question about a setup from before signing in, as rows: the bar over the page is a pointer's and the Tab key's, and a
+// switch walks the menu.
+function bringMenuRows() {
+  if (!BRING.bar) return [];
+  return [{ kind: 'heading', id: 'bring-head', label: 'Your setup from before you signed in' },
+    ...BRING.ask.choices.map((c) => ({ kind: 'item', id: `bring:${c.id}`, label: c.label, hint: c.hint, run: () => { BRING.bar?.choose(c.id); } }))];
+}
 // (`plain`: the ⚙ menu over Your people, kiosk.js "THE ⚙ MENU IN PLAIN WORDS" -- the same row, without "account".)
 function trialMenuRows({ plain = false } = {}) {
   if (!HOME.person) return [];
@@ -1882,8 +1935,11 @@ const HOME_HOST = {
   // "THE ⚙ MENU IN PLAIN WORDS". "All settings…" there asks again without it.)
   menuItems: (o) => (HOME.on
     ? [...HD.homeMenuModel({ ...homeView(), plain: !!o?.plain }), ...trialMenuRows({ plain: !!o?.plain })]
-      .map((it) => (it.kind === 'item' ? { ...it, run: () => homePress(it.act) } : it))
+      .map((it) => (it.kind === 'item' ? { ...it, run: () => homePress(it.act) } : it)).concat(bringMenuRows())
     : []),
+  // Who this page is for, in the ⚙ menu too (kiosk.js `pagePeople`): the sidebar's choice, where a switch reaches it.
+  people: () => (HOME.on ? { ...PEOPLE_HERE,
+    pick: (id) => { if (mayChangePerson()) { writeLastPerson(id); location.reload(); } } } : null),
   barHideMs: () => HOME.settings.barHideMs,
   // 2026-10-04: over Your people, filling the window, the bar keeps to plain words (modules/transport_bar.js
   // `plainBar`): no panel chips, no Switch module, nothing that pages through a panel. Edit brings them all back.
@@ -3013,8 +3069,9 @@ function moduleButtons(attr, { except = null, disabled = false } = {}) {
   const { live, beta } = splitStages(ITEMS.filter((m) => m.type !== except));
   const btn = (m) => {
     const k = mark(m.type, titleFor(m, manifests));
-    const label = m.stage === 'beta' ? `${k.label} · ${BETA_WORDS.badge}` : k.label;
-    return ebtn(`${attr}="${esc(m.type)}"`, esc(label), { disabled, hint: k.hint || (m.stage === 'beta' ? BETA_WORDS.detail : '') });
+    const sw = stageWords(m.type);
+    const label = sw ? `${k.label} · ${sw.badge}` : k.label;
+    return ebtn(`${attr}="${esc(m.type)}"`, esc(label), { disabled, hint: k.hint || (sw ? sw.detail : '') });
   };
   const groups = GROUPS.map((g) => {
     const xs = live.filter((m) => m.group.id === g.id);
@@ -3093,7 +3150,7 @@ function paintTray(live, list, t) {
   const placed = !!(t && HP.whereIs(HOME.layoutNow, t.id)?.kind === 'placed');
   const model = HP.changeTrayModel({ thing: t, placed, count: list.length, locked: lockedNow(t) });
   const head = t ? `Change: ${esc(thingTitle(t))} <small>(${list.findIndex((x) => x.id === t.id) + 1} of ${list.length})</small>${
-    t.type && stageOf(t.type) === 'beta' ? ` <small data-beta>· ${esc(BETA_WORDS.badge)}</small>` : ''}` : 'Choose a thing';
+    t.type && stageWords(t.type) ? ` <small data-beta>· ${esc(stageWords(t.type).badge)}</small>` : ''}` : 'Choose a thing';
   const btns = model.filter((b) => b.act !== 'close').map((b) => ebtn(
     `data-edit-change="${b.act}"${b.d != null ? ` data-d="${esc(Array.isArray(b.d) ? b.d.join(',') : b.d)}"` : ''}`,
     esc(b.label), { disabled: b.disabled, cls: b.warn ? 'warn' : '', hint: b.hint }));
@@ -3867,6 +3924,7 @@ window.__home.infoLine = () => infoLine;
 Promise.allSettled([
   loadEmbedding().catch((err) => { console.error('modules: embedded kiosk unavailable', err); }),
   signedIn,
+  alphaKnown,
 ]).then(async () => {
   // HOME'S FIRST PAINT (2026-10-13): the page is veiled until this says how the load ended (`__homeBoot`, in the
   // <head>). Absent (the audit, `?all=1`), there is no veil to lift.

@@ -15,10 +15,12 @@
 // TWO-LETTER WORDS are written here. The word builder leaves them out, rightly for a game of FINDING words;
 // a game that has to use up every card needs them (a hand of four or five is nearly always a two and a two, or a three).
 //
-// THE CARDS: one letter each, except that Q comes as "Qu", because a Q alone is nearly always a stuck card. IT CAN STAND FOR
-// A PLAIN Q TOO (row 2.719, Mike 2026-12-22: "I didn't try QI or like QAT"): with the card always "Qu" neither could be
-// spelled at all. `spell` reads it as Qu, and as Q where only that makes a word. AGAINST a second, plain Q card: it would
-// be the stuck card this one was made to avoid. Inside this file a card's face is one small letter, and 'q' means that card.
+// THE CARDS: one letter each, and TWO KINDS OF Q (Mike, 2026-12-27: "Maybe do both, and Q by itself could be like a really high pointage",
+// with "more of the Q with the U than the Q by itself"; Quiddler has both as well).
+//   Q(u)   the U is optional: `spell` reads it as Qu, and as Q where only that makes a word (QI, QAT). Its face here is 'q'.
+//   Q      only a Q. It makes QUIT with a U card beside it, and QI without. Its face here is 'Q', the one capital.
+// Until then there was only Q(u), because a Q alone is so often a stuck card; now that is what its points are for.
+// Games begun before are played on with the cards they began with (FIRST_DECK).
 
 import { ACCEPT } from './word_builder_accept.js';
 import { TIER } from './word_builder_words.js';
@@ -29,8 +31,11 @@ export const TWO_LETTER = Object.freeze(('ah am an as at ax be by do go ha he hi
 // MORE TWO-LETTER WORDS A PERSON MAY PLAY (row 2.719). Chosen here, one at a time, as words a general dictionary defines: the
 // notes of the scale and the names of letters, interjections, and the old and borrowed words tile-game players know. The
 // computer and the hints never use them: only the everyday ones above are fair to be beaten by.
-export const TWO_MORE = Object.freeze(('aa ab ad ae ag ai al ar aw ay ba bi bo da de ed ef eh el em en er es et ew ex fa fe gi hm id jo ka '
-  + 'ki la li lo ma mi mm mu na ne nu od oe oi ok om op os oy pe pi po qi re sh si ta te ti uh um un ut wo xi xu ya ye yo za')
+// Eighteen more on 2026-12-26 ("better too many words than too few"), each defined in Wiktionary as more than a short form: ho and mo
+// first, then birds, moths, Scots and old words.
+export const TWO_MORE = Object.freeze(('aa ab ad ae ag ai al ar aw ay ba bi bo da de ea ed ee ef eh el em en er es et ew ex fa fe fy gi hm ho id io '
+  + 'ja jo ka ki ko ky la li lo ma mi mm mo mu na ne nu ny od oe oi ok om oo op os ou oy pe pi po qi re se sh si ta te ti ug uh um un '
+  + 'ur ut wo xi xu ya ye yo yu za zo')
   .split(' '));
 // AND THE SHORT FAVOURITES THE LISTS LEAVE OUT (row 2.719, Mike: "all those like niche words that a lot of people play"): Q with no
 // U, and J, X, Z, V and W words, each one a general dictionary defines. Their plurals are written where they take an s.
@@ -65,39 +70,70 @@ export const EVERYDAY = Object.freeze(('acai acais adulting afro afros americano
   + 'ugli uglis umami umamis upcycle upcycled upcycles upcycling ute utes uzi uzis vaseline vibed vibing vlog vlogger vlogs '
   + 'walkman walkmans wifi yankee yankees yeet yeeted yeets yowza yoyo yoyos zen zoodle zoodles zoomie zoomies zumba').split(' '));
 
-// HOW MANY OF EACH CARD, ARGUED: 104 cards, about as often as the letters turn up in everyday words, with the hard ones
-// (J, Q, X, Z) once each so they are an event and not a burden. 104 is enough for four hands of ten and a pile to draw from.
+// HOW MANY OF EACH CARD, ARGUED: 106 cards, about as often as the letters turn up in everyday words, with the hard ones
+// (J, plain Q, V, X, Z) once each so they are an event and not a burden. Two of Q(u) to one plain Q: more of the easier one, and the
+// fewest that is. It is enough for four hands of ten and a pile to draw from.
 export const DECK = Object.freeze({ a: 9, b: 2, c: 3, d: 4, e: 12, f: 2, g: 3, h: 3, i: 8, j: 1, k: 2, l: 5, m: 3,
-  n: 6, o: 8, p: 3, q: 1, r: 6, s: 5, t: 6, u: 4, v: 1, w: 2, x: 1, y: 3, z: 1 });
+  n: 6, o: 8, p: 3, q: 2, Q: 1, r: 6, s: 5, t: 6, u: 4, v: 1, w: 2, x: 1, y: 3, z: 1 });
+/** The cards until 2026-12-27: one Q(u), and no plain Q. */
+export const FIRST_DECK = Object.freeze((({ Q, ...rest }) => ({ ...rest, q: 1 }))(DECK));
+/** The cards this game is dealt from. */
+export const deckOf = (g) => (g.twoQ ? DECK : FIRST_DECK);
 
-// THE LETTER SCORES: the values letter-tile games commonly use (Mike, 2026-12-22: "the standard scores"). A setting.
-export const LETTER_POINTS_TEXT = 'A1 B3 C3 D2 E1 F4 G2 H4 I1 J8 K5 L1 M3 N1 O1 P3 Q10 R1 S1 T1 U1 V4 W4 X8 Y4 Z10';
+// THE LETTER SCORES. A setting. They began as Scrabble's own (Mike, 2026-12-22: "the standard scores"), which were set for its tiles
+// and not for this deck. Mike, 2026-12-26: "Some of them seem off to me", and yes to the four that go UP: V 4 to 8, C 3 to 5, G 2 to 3,
+// U 1 to 2. Why those: dealt into made-up hands of three to six cards from this deck, V fitted an everyday word 40% of the time (J,
+// worth 8, fitted 31%), C 53%, U 64% and G 65%, all harder than their points said. Quiddler, a card game like this one, has them higher too.
+// THE TWO Qs, dealt the same way: a plain Q fitted an everyday word 4% of the time and any word on the list 33%, the least of any card,
+// so it is worth the most, 12. Q(u) fitted 37% and 64%, between C and V, so 7. (Quiddler: 15 and 9, on a scale that goes up to 15.)
+export const LETTER_POINTS_TEXT = 'A1 B3 C5 D2 E1 F4 G3 H4 I1 J8 K5 L1 M3 N1 O1 P3 Q12 QU7 R1 S1 T1 U2 V8 W4 X8 Y4 Z10';
+/** What they were until 2026-12-26. A kept round that names no scores was played by these: do not change them. */
+export const FIRST_POINTS_TEXT = 'A1 B3 C3 D2 E1 F4 G2 H4 I1 J8 K5 L1 M3 N1 O1 P3 Q10 R1 S1 T1 U1 V4 W4 X8 Y4 Z10';
 const readPoints = (text) => {
   const out = {};
-  for (const m of String(text == null ? '' : text).toLowerCase().matchAll(/([a-z])\s*[:=]?\s*(\d{1,2})(?!\d)/g)) out[m[1]] = Number(m[2]);
+  for (const m of String(text == null ? '' : text).toLowerCase().matchAll(/(q\(?u\)?|[a-z])\s*[:=]?\s*(\d{1,2})(?!\d)/g)) {
+    out[m[1] === 'q' ? 'Q' : m[1][0]] = Number(m[2]);
+  }
+  // Text from before there were two names one Q, and meant the only one there was.
+  if ('Q' in out && !('q' in out)) out.q = out.Q;
   return out;
 };
 const STANDARD = Object.freeze(readPoints(LETTER_POINTS_TEXT));
 /** "A1 B3 C3 ..." as { a: 1, b: 3, ... }. A letter left out, or not readable, keeps its usual score. */
 export const parsePoints = (text) => ({ ...STANDARD, ...readPoints(text) });
+/** The same, back as text. */
+export const pointsText = (pts) => Object.entries(pts).map(([f, n]) => (f === 'q' ? 'QU' : f.toUpperCase()) + n).join(' ');
 
 export const FIRST_HAND = 3;
 export const LAST_HAND = 10;
 export const MAX_COMPUTERS = 3;
 
-/** What a card shows: "Qu", or the capital letter. */
-export const faceLabel = (f) => (f === 'q' ? 'Qu' : String(f).toUpperCase());
+/** What a card shows: "Q(u)", or the capital letter. */
+export const faceLabel = (f) => (f === 'q' ? 'Q(u)' : String(f).toUpperCase());
+/** Words with a card's name in them, as a voice should say them: brackets are silent. */
+export const spoken = (text) => String(text).replace(/Q\(u\)/g, 'Q with an optional U');
+export const Q_RULE = 'Q(u) can be Q or QU.';
 /** Card faces as the word they spell: ['q','i','t'] -> 'quit'; ['q','i'] -> 'qi', because "qui" is no word and "qi" is. */
 export function spell(faces) {
-  const qu = faces.map((f) => (f === 'q' ? 'qu' : f)).join('');
-  if (!faces.includes('q') || known(qu)) return qu;
-  const q = faces.join('');
+  const qu = faces.map((f) => (f === 'q' ? 'qu' : f)).join('').toLowerCase();
+  const q = faces.join('').toLowerCase();
+  // Both can be words: QAT, one of the short favourites, is the likelier one meant, and QUAT is an old word for a pimple.
+  if (!faces.includes('q') || (known(qu) && !FAVOURITES.includes(q))) return qu;
   return known(q) ? q : qu;
 }
-/** A word as card faces, or null when these cards cannot spell it (a q with no u after it). */
+/** A word as card faces with Q(u) for its QU, or null when it has a q with no u after it. `waysOf` has every way. */
 export function facesOf(word) {
   const t = String(word).replace(/qu/g, '1');
   return t.includes('q') ? null : [...t.replace(/1/g, 'q')];
+}
+/** Every way the cards can spell a word: QUIT is Q(u) I T, or Q U I T. A q with no u after it is either Q card. */
+export function waysOf(word) {
+  let ways = [[]];
+  for (const part of String(word).split(/(qu|q)/).filter(Boolean)) {
+    const next = part === 'qu' ? [['q'], ['Q', 'u']] : part === 'q' ? [['q'], ['Q']] : [[...part]];
+    ways = ways.flatMap((w) => next.map((n) => [...w, ...n]));
+  }
+  return ways;
 }
 const sum = (faces, pts) => faces.reduce((n, f) => n + (pts[f] || 0), 0);
 
@@ -123,10 +159,11 @@ export function vocabulary({ tier = 2, longest = 8, two = true, wide = false, wo
     .sort((a, b) => TIER[a] - TIER[b] || a.localeCompare(b));
   const byCards = new Map();
   for (const w of [...(two ? TWO_LETTER : []), ...words, ...(wide ? ACCEPT.filter((x) => x.length <= longest) : [])]) {
-    const faces = heldBack(w, wordLevel) ? null : facesOf(w);
-    if (!faces) continue;
-    const key = faces.slice().sort().join('');
-    if (!byCards.has(key)) byCards.set(key, { word: w, key });
+    if (heldBack(w, wordLevel)) continue;
+    for (const faces of waysOf(w)) {
+      const key = faces.slice().sort().join('');
+      if (!byCards.has(key)) byCards.set(key, { word: w, key, faces });
+    }
   }
   return [...byCards.values()];
 }
@@ -140,7 +177,7 @@ function without(from, take) {
 }
 
 /**
- * THE BEST WAY TO LAY THESE CARDS: { words, left, value }, value = points in words. `leave`: exactly this many cards must be
+ * THE BEST WAY TO LAY THESE CARDS: { words, cards, left, value }, cards = each word's faces, value = points in words. `leave`: exactly this many cards must be
  * left over (1 on a turn = going out), or null for any number. null when it cannot be done. Exact, not a guess: every
  * card is either left over or in one of the words that use it, and each remaining set of cards is worked out once.
  */
@@ -153,19 +190,19 @@ export function bestWords(faces, vocab, pts, { leave = null } = {}) {
   }
   const memo = new Map();
   const go = (s, k) => {
-    if (!s) return k ? null : { value: 0, words: [], left: [] };
+    if (!s) return k ? null : { value: 0, words: [], cards: [], left: [] };
     const id = `${s}|${k}`;
     if (memo.has(id)) return memo.get(id);
     let best = null;
     if (k === null || k > 0) {
       const r = go(s.slice(1), k === null ? null : k - 1);
-      if (r) best = { value: r.value, words: r.words, left: [s[0], ...r.left] };
+      if (r) best = { value: r.value, words: r.words, cards: r.cards, left: [s[0], ...r.left] };
     }
     // The first card is the smallest letter there, so a word using it begins, sorted, with it.
     for (const w of by[s[0]] || []) {
       const rest = without(s, w.key);
       const r = rest == null ? null : go(rest, k);
-      if (r && (!best || r.value + w.value > best.value)) best = { value: r.value + w.value, words: [w.word, ...r.words], left: r.left };
+      if (r && (!best || r.value + w.value > best.value)) best = { value: r.value + w.value, words: [w.word, ...r.words], cards: [w.faces, ...r.cards], left: r.left };
     }
     memo.set(id, best);
     return best;
@@ -175,7 +212,9 @@ export function bestWords(faces, vocab, pts, { leave = null } = {}) {
 
 // ---- the game: plain data, so it can be saved as it is ------------------------------------------
 // { mode, level, sizes, round, players: [{ name, computer, hand: [{ id, f }], words: [[id]], groups: [[id]], total, turns, did }],
-//   deck, pile, turn, phase: 'take' | 'play' | 'counted' | 'over', spelling: [id], out, called, last, results }
+//   deck, pile, turn, phase: 'take' | 'play' | 'counted' | 'over', spelling: [id], out, called, last, results, tries }
+// tries: this round's turns as they stood, [{ turn, hand, top, took, got }], for word_hands_ways.js: the cards held before one was taken, the
+// face-up card, whether that was taken, and the card that came. Hands are strings of faces, so a long round is still small to save.
 // Every move below changes the game it is given and says whether it did.
 //
 // THE PERSON'S CARDS CAN BE MOVED AT ANY TIME BEFORE THE COUNT (row 2.720, Mike 2026-12-22): `words` are set down, `groups` are cards
@@ -186,7 +225,7 @@ const arranging = (g) => ['take', 'play', 'wait'].includes(g.phase);
 export function newGame({ computers = 0, level = 'easy', lastHand = LAST_HAND, rand = Math.random } = {}) {
   const n = Math.max(0, Math.min(MAX_COMPUTERS, Math.floor(computers) || 0));
   const top = Math.max(FIRST_HAND, Math.min(LAST_HAND, Math.floor(lastHand) || LAST_HAND));
-  const g = { mode: n ? 'computer' : 'solo', level: LEVELS[level] ? level : 'easy',
+  const g = { twoQ: true, mode: n ? 'computer' : 'solo', level: LEVELS[level] ? level : 'easy',
     sizes: Array.from({ length: top - FIRST_HAND + 1 }, (_, i) => FIRST_HAND + i), round: -1,
     players: [{ name: 'You', computer: false, total: 0 },
       ...Array.from({ length: n }, (_, i) => ({ name: n > 1 ? `Computer ${i + 1}` : 'The computer', computer: true, total: 0 }))] };
@@ -207,10 +246,10 @@ export function nextRound(g, rand = Math.random) {
   if (g.round + 1 >= g.sizes.length) { g.phase = 'over'; return false; }
   g.round += 1;
   let id = 0;
-  g.deck = shuffle(Object.entries(DECK).flatMap(([f, n]) => Array.from({ length: n }, () => ({ id: id++, f }))), rand);
+  g.deck = shuffle(Object.entries(deckOf(g)).flatMap(([f, n]) => Array.from({ length: n }, () => ({ id: id++, f }))), rand);
   for (const p of g.players) { p.hand = g.deck.splice(0, g.sizes[g.round]); p.words = []; p.groups = []; p.turns = 0; p.did = null; }
   g.pile = [g.deck.pop()];
-  Object.assign(g, { turn: 0, phase: 'take', spelling: [], out: null, called: null, last: [], results: null });
+  Object.assign(g, { turn: 0, phase: 'take', spelling: [], out: null, called: null, last: [], results: null, tries: [] });
   return true;
 }
 
@@ -230,10 +269,15 @@ function draw(g, p, from, rand) {
   return true;
 }
 
+/** A turn as it stands before its card is taken (`tries`). */
+export const tryOf = (g) => ({ turn: me(g).turns, hand: me(g).hand.map((c) => c.f).join(''), top: topOf(g)?.f || null });
+
 /** Take a card: 'deck' or 'pile'. */
 export function take(g, from, rand = Math.random) {
   const top = topOf(g);
+  const now = tryOf(g);
   if (g.phase !== 'take' || !draw(g, me(g), from, rand)) return false;
+  (g.tries ||= []).push({ ...now, took: from === 'pile', got: me(g).hand.at(-1).f });
   me(g).did = { took: from === 'pile' ? top.f : null };
   g.phase = 'play';
   return true;
@@ -390,6 +434,7 @@ function discard(g, p, id) {
 /** On your own: stop the round here and count it. The way on when no words will come. */
 export function stopRound(g, env) {
   if (g.mode !== 'solo' || g.phase !== 'take') return false;
+  (g.tries ||= []).push({ ...tryOf(g), took: false, got: null });      // the face-up card could still have been taken
   count(g, env);
   return true;
 }
@@ -490,7 +535,7 @@ function planTurn(g, p, vocab, pts) {
   };
   const seen = {};
   for (const c of [...p.hand, ...g.pile]) seen[c.f] = (seen[c.f] || 0) + 1;
-  const coming = Object.entries(DECK).map(([f, n]) => [f, n - (seen[f] || 0)]).filter(([, n]) => n > 0);
+  const coming = Object.entries(deckOf(g)).map(([f, n]) => [f, n - (seen[f] || 0)]).filter(([, n]) => n > 0);
   const mean = (of) => coming.reduce((t, [f, n]) => t + n * of(f), 0) / coming.reduce((t, [, n]) => t + n, 0);
   const top = topOf(g);
   const held = p.hand.map((c) => c.f);
@@ -550,6 +595,12 @@ export function computerTurn(g, at, env) {
   g.last.push({ name: p.name, ...p.did });
 }
 
+/** { plainQ: the words made with the plain Q card }, or nothing: a word alone does not say which Q it took (word_hands_hub.js). */
+export function plainQ(words, cards) {
+  const made = words.filter((_, i) => cards[i].includes('Q'));
+  return made.length ? { plainQ: made } : {};
+}
+
 // ---- counting -----------------------------------------------------------------------------------
 /**
  * End the round: each hand's points in words, less the cards left over, and never below nothing (a bad hand is a round
@@ -561,17 +612,18 @@ export function count(g, env) {
     const faces = p.hand.map((c) => c.f);
     const total = sum(faces, env.pts);
     let words = p.words.map((ids) => wordOf(p, ids));
+    let cards = p.words.map((ids) => cardsOf(p, ids).map((c) => c.f));
     let left = loose(p).map((c) => c.f);
     let value = total - sum(left, env.pts);
     if (at !== g.out && (p.computer || env.countForMe !== false)) {
       const best = bestWords(faces, p.computer ? env.vocabFor(g.level) : env.common, env.pts);
-      if (p.computer || best.value > value) ({ words, left, value } = best);
+      if (p.computer || best.value > value) ({ words, cards, left, value } = best);
     } else if (p.computer) {
-      ({ words, left, value } = bestWords(faces, env.vocabFor(g.level), env.pts, { leave: 0 }));
+      ({ words, cards, left, value } = bestWords(faces, env.vocabFor(g.level), env.pts, { leave: 0 }));
     }
     const points = Math.max(0, value - (total - value));
     p.total += points;
-    return { words: words.slice(), left: left.slice(), points };
+    return { words: words.slice(), left: left.slice(), points, ...plainQ(words, cards) };
   });
   g.phase = 'counted';
 }
@@ -580,7 +632,7 @@ export function count(g, env) {
 export function readSaved(s) {
   try {
     if (!s || !['take', 'play', 'counted', 'over'].includes(s.phase) || !s.players.length || !s.sizes[s.round]) return null;
-    const okCards = (cs) => Array.isArray(cs) && cs.every((c) => Number.isInteger(c.id) && /^[a-z]$/.test(c.f));
+    const okCards = (cs) => Array.isArray(cs) && cs.every((c) => Number.isInteger(c.id) && /^[a-zQ]$/.test(c.f));
     if (!okCards(s.deck) || !okCards(s.pile) || !s.players.every((p) => okCards(p.hand) && Array.isArray(p.words) && Number.isFinite(p.total))) return null;
     if (!Array.isArray(s.spelling) || !Array.isArray(s.last) || (s.phase === 'counted' && !Array.isArray(s.results))) return null;
     return JSON.parse(JSON.stringify(s));

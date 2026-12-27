@@ -28,6 +28,7 @@
   .swatch{display:block;height:110px;border-radius:8px;margin-bottom:6px;background-position:center}
   #stage{position:relative;height:min(56vh,460px);border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
   #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #drawing{display:block;height:150px;margin:8px 0 12px}
   #said{margin:8px 0 0}
 </style>
 <!-- (row 2.164) the look this browser last settled on, painted before it is drawn (theme_boot.js) -->
@@ -55,12 +56,13 @@
   </div>
   <p class="lead">A .glb from Blender, or a zip or folder of a material's pictures (color, normal, roughness). They stay on this device, and only until you close this page. Blender's own patterns, such as noise and marble, don't come along unless you bake them to pictures first.</p>
   <ul id="notes" role="status"></ul>
+  <svg id="drawing" viewBox="0 0 420 150" role="img" aria-label="A door, a window frame, and a post made of the material, as a flat drawing"></svg>
   <div id="stage"><canvas id="three" role="img" aria-label="A ball, a box, and a vase made of the material"></canvas></div>
   <p id="said" role="status"></p>
 </main>
 <script type="module">
 import { applyTheme, getStoredTheme, resolveThemeId } from './theme.js';
-import { BUILDING, LEVELS, DEFAULT_LEVEL, addMaterial, dress, levelOf, material, material3d } from './materials.js';
+import { BUILDING, SIMPLE, LEVELS, DEFAULT_LEVEL, addMaterial, dress, levelOf, material, material3d, materialPaint } from './materials.js';
 import { readMaterials } from './material_import.js';
 import { createScene3d, node, part, ball, box, lathe, sheet } from './scene3d.js';
 applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
@@ -79,7 +81,7 @@ const card = ([k, m]) => {
   b.prepend(swatch); b.dataset.material = k;
   return [k, b, swatch];
 };
-const cards = Object.entries(BUILDING).map(card);
+const cards = Object.entries({ ...BUILDING, ...SIMPLE }).map(card);
 async function bring(files) {
   if (!files.length) return;
   $('notes').replaceChildren(Object.assign(document.createElement('li'), { textContent: 'Reading…' }));
@@ -118,6 +120,8 @@ async function show() {
   $('color').value = m.color;
   const drawn = cards.map(([k, b, swatch]) => { b.setAttribute('aria-pressed', String(k === now.name)); return dress(swatch, k, { ...options(), px: 128 }); });
   const missing = now.level === 'real' && now.name in BUILDING && levelOf(now.name, 'real') !== 'real';
+  const p = materialPaint(now.name, 'look', { level: now.level, color: now.color || undefined }), worn = `fill="${p.fill}"${p.filter ? ` filter="${p.filter}"` : ''}`;
+  $('drawing').innerHTML = `${p.defs}<rect x="10" y="6" width="84" height="138" rx="5" ${worn}/><circle cx="82" cy="78" r="5" fill="#3a3a3a"/><path fill-rule="evenodd" d="M130 20h150v110h-150zM144 34v34h54v-34zM212 34v34h54v-34zM144 82v34h54v-34zM212 82v34h54v-34z" ${worn}/><rect x="320" y="6" width="26" height="138" rx="4" ${worn}/>`;
   const root = things(await material3d(now.name, options()));
   await Promise.all(drawn);
   if (mine !== turn) return;                    // something else was pressed meanwhile

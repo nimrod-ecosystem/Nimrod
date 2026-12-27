@@ -12,14 +12,16 @@
 //   * PUT BACK, IT GOES ON. The music box plays while you look at the room; that is the point of it being in the room. It stops
 //     as it always did (it runs down, it fades out), or when the room goes, or is off the screen.
 //   * A THING THAT SHOWS SOMETHING LEFT ALONE (the fridge's notes, the jar's) is mounted with the room (`face: true`). Any
-//     other waits for its first press, so a room full of things is no more work than a room.
+//     other waits for its first press, so a room full of things is no more work than a room. `awake: true` on the recipe's
+//     item starts that one with the room too: the window that shows the weather, the frame with your pictures in it.
 //   * ITS SAVED ROW IS ITS OWN: one per piece and type, never the room's. A jar's notes are private, and a room's own row is
 //     carried when a dashboard is handed over (web/server/handover.py CARRIES).
 //   * ONE SWITCH: while it is lifted, the room's walk goes "Put it back", then every button in the module (control_walk.js).
 //
 // WHAT A MODULE IS GIVEN: `ctx.thing`, only in a room.
-//   thing.now({ on?, note?, count?, slips? })  what the picture shows: a glow while it is on, words after its name, how many
-//                                              notes are in or on it
+//   thing.now({ on?, note?, count?, picture? })  what the picture shows: a glow while it is on, words after its name, how many
+//                                              notes are in or on it; `picture` (an address) goes in its frame or on its
+//                                              screen, and `note` on its screen
 //   thing.open()                               whether anybody can see the module now (a picture need not be drawn when not)
 import { mountModule, extendCtx, getManifest } from './module.js';
 import { fieldsFor } from './settings_fields.js';
@@ -35,6 +37,10 @@ export const THINGS = Object.freeze({
   fridge_magnets: { label: 'Fridge', needs: [9, 5.5], face: true, load: () => import('./modules/fridge_magnets.js') },
   good_jar: { label: 'Good things jar', needs: [6, 5.5], face: true, load: () => import('./modules/good_jar.js') },
   weather: { label: 'Weather', needs: [8, 5.5], load: () => import('./modules/weather.js') },
+  clock: { label: 'Clock', needs: [6, 4], load: () => import('./modules/clock.js') },
+  photos: { label: 'Photos', needs: [9, 5.5], load: () => import('./modules/photos.js') },
+  calculator: { label: 'Calculator', needs: [5, 5.5], load: () => import('./modules/calculator.js') },
+  page_messages: { label: 'Messages for you', needs: [7, 5.5], load: () => import('./modules/page_parts.js') },
 });
 // A room in a room, or a dashboard in one, could hold itself.
 const NOT_HELD = new Set(['room', 'view', 'director']);
@@ -140,7 +146,7 @@ export function createRoomThings({ owner = 'room', mount, unmount = (rec) => rec
       open = scene?.lifted?.() ?? null;                  // a room drawn again has nothing lifted
       const want = scene?.things?.() || new Map();
       for (const t of [...live.values()]) if (want.get(t.id)?.type !== t.type) drop(t);
-      for (const [id, { type, el }] of want) {
+      for (const [id, { type, el, awake }] of want) {
         let t = live.get(id);
         if (!t) {
           const box = el.ownerDocument.createElement('div');
@@ -150,7 +156,7 @@ export function createRoomThings({ owner = 'room', mount, unmount = (rec) => rec
         }
         if (t.box.parentNode !== el) moveKeeping(el, t.box);
         if (t.said) scene.setThing?.(id, t.said);
-        if (THINGS[type]?.face) start(t);
+        if (awake || THINGS[type]?.face) start(t);
       }
     },
     lift({ id, lifted } = {}) {

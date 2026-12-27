@@ -132,6 +132,9 @@ export const CLAIM_WORDS = Object.freeze({
   stopShort: 'They keep nothing; it stays yours',
   stopLinked: (from) => `Stops everything ${from || 'they'} shared with you`,
   stopAgain: 'Press again to stop sharing',
+  // shown on the card from the first press on, so it can be read for as long as it takes
+  stopWhat: (name) => `If you stop: you and ${name || 'they'} cannot ask each other to come, send messages, or start games together, and notices between you stop. `
+    + `${name || 'They'} will be told. To connect again, one of you sends a new link.`,
   stopped: (name) => `Stopped. ${name || 'They'} no longer show${name ? 's' : ''} here, and you no longer show on ${poss(name)} page.`,
   stoppedJoined: (name) => `Stopped. ${name || 'They'} no longer use${name ? 's' : ''} this, and it is yours again.`,
   msgOn: 'Messages from them: on',
@@ -259,6 +262,10 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     cancelConnect: (inviteId) => call('DELETE', `/api/connect/invites/${pid(inviteId)}`),
     stop: (personId) => call('DELETE', `/api/people/${pid(personId)}/link`),
     setMessages: (personId, on) => call('PUT', `/api/people/${pid(personId)}/messages`, { on: !!on }),
+    // "Come here" between two logins (come_ask_card.js)
+    setComeAsks: (personId, on) => call('PUT', `/api/people/${pid(personId)}/come-asks`, { on: !!on }),
+    askToKeep: (personId, on) => call('PUT', `/api/people/${pid(personId)}/come-keep`, { ask: !!on }),
+    answerKeep: (personId, yes) => call('PUT', `/api/people/${pid(personId)}/come-keep`, { answer: !!yes }),
     setGames: (personId, on) => call('PUT', `/api/people/${pid(personId)}/games`, { on: !!on }),
     setUp: (personId) => call('GET', `/api/people/${pid(personId)}/set-up`),                  // "Set things up for me" (set_up.js)
     putSetUp: (personId, on, dashboards = null) => call('PUT', `/api/people/${pid(personId)}/set-up`,

@@ -72,6 +72,7 @@ import { classifyLayoutChange, sceneDoorChanges, sceneDoors, withDoor, withLook,
 import { LOOK_FIELD, LOOK_DEFAULT, builtActions } from './brick_builds.js';
 export { classifyLayoutChange };
 import { SHELL_PROMOTE, SHELL_DEMOTE } from './shell_verbs.js';
+import { QUICK_SWAP_TOPIC } from './actions.js';
 // 2026-10-02: EDIT ANY MODULE IN PLACE (edit_mode.js argues it). This file owns which panel is being edited
 // on this dashboard, the ✎ corner beside ⤢, and the `shell/edit-panel` verb.
 import { createEditMode, EDIT_PANEL_TOPIC, editSettingsFrom, ensureEditCss } from './edit_mode.js';
@@ -155,6 +156,11 @@ function ensurePromoteCss() {
   border:1px solid var(--border);background:var(--surface);color:var(--text);
   font:600 22px/1 system-ui,-apple-system,Segoe UI,sans-serif;opacity:0;pointer-events:none;transition:opacity .15s}
 ${cornerShowCss('.k-promote')}
+/* THE SWAP BUTTON (row 2.714; Mike, 2026-12-26: "a little swap button up top"): on a panel with a quick swap, top right, always there, because
+   it is the way to the panel's other half and not a tool for arranging. A module keeps its top line clear of it by [data-has-swap]. */
+.k-swapc{position:absolute;right:6px;top:calc(6px + var(--k-dodge-tr, 0px));z-index:calc(var(--z-panel-contents,300) + 20);
+  width:${PROMOTE_PX}px;height:${PROMOTE_PX}px;margin:0;padding:0;border-radius:10px;cursor:pointer;pointer-events:auto;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 22px/1 system-ui,-apple-system,Segoe UI,sans-serif}
 @media (prefers-reduced-motion: reduce){.k-promote{transition:none}}
 [data-promoted-panel]>.k-stage>.k-cell:not([data-promoted]),
 [data-promoted-panel]>.k-placed:not(.k-placed-overlay)>.k-pcell:not([data-promoted]){visibility:hidden}
@@ -422,6 +428,8 @@ export function createArrangement({
   // Two repairs, and both are repairs rather than preferences:
   // The resolve-and-repair lives in layout.js, because the kiosk resolves a layout twice (boot
   // and screen swap) and view.js renders them too — one copy, or they drift.
+  // An ambient module is scenery, not a panel waiting for a place (`partition` below).
+  const spareOk = (m) => { try { return getManifest(m.type)?.mount !== 'ambient'; } catch { return true; } };
   // Called at boot and by a screen swap -- the same one line both used, so one copy.
   function resolve(savedLayout) {
     // Stage R: a PLACEMENT change that arrived before anything was mounted (the shell's boot gap,
@@ -431,7 +439,7 @@ export function createArrangement({
       if (layoutChange(savedLayout, lateLayout) === 'placement') savedLayout = lateLayout;
       lateLayout = undefined;
     }
-    layout = resolveLayout(savedLayout, profile.modules);
+    layout = resolveLayout(savedLayout, profile.modules, { spareOk });
   }
   let lateLayout;                           // see `applyPlaced`, before the first mount
 
@@ -595,7 +603,8 @@ export function createArrangement({
     await mountPlaced();
     // The room's ✎ corner: a room with nothing in it yet has no panel whose corners would draw it.
     try { ensureRoomCorner(); } catch { /* not load-bearing */ }
-    if (!slotRecs.length && !placedRecs.length) {
+    // (Row 2.824) A room that was drawn is not a screen with nothing on it.
+    if (!slotRecs.length && !placedRecs.length && (!roomScene || failedSlots.length)) {
       const empty = document.createElement('div');
       empty.setAttribute('data-empty', '');
       empty.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;'
@@ -1018,6 +1027,9 @@ export function createArrangement({
       // Row 2.37: the same objects (library shelf, weather window, close-ups) as the room module turns on.
       roomScene = mountRoomScene(host, scene.recipe || presetRecipe(scene.preset),
         { bus, ...rs.OBJECT_DEFAULTS, onBuilt: (api) => roomThings.sync(api), onLift: (e) => { if (roomThings.scene() === roomScene) roomThings.lift(e); }, ...(scene.options || {}), ...(flashLimit !== undefined ? { flashLimit } : {}) });
+      // What is behind the panels here, light or dark, when the place says so: kiosk.css keeps their words readable by it.
+      const behind = roomScene.recipe?.().behind;
+      if (behind) kioskEl.dataset.placeBehind = behind;
     } catch (err) {
       // A room that will not draw leaves the screen's own backdrop; the modules still mount (flat).
       console.error('arrangement: the room could not be drawn', err);
@@ -1280,6 +1292,7 @@ export function createArrangement({
     roomThings?.sync(null);
     try { roomScene?.destroy(); } catch { /* already gone */ }
     roomScene = null; roomFree = null; roomHost = null;
+    delete kioskEl?.dataset.placeBehind;
     for (const k of Object.keys(placedLayers)) { placedLayers[k].remove(); delete placedLayers[k]; }
     placedMounted = false;
   }
@@ -1344,7 +1357,7 @@ export function createArrangement({
   async function applyPlaced(next) {
     const none = { applied: false, moved: [], added: [], removed: [] };
     if (!profile) { lateLayout = next; return { ...none, applied: true, deferred: true }; }
-    const r = resolveLayout(next, profile.modules);
+    const r = resolveLayout(next, profile.modules, { spareOk });
     const cur = layout;
     // Refused when the SHAPE differs: no layout on either side, another preset, another scene. The
     // slots are not compared: the caller classified the saved values already (`layoutChange`), and the
@@ -1467,7 +1480,7 @@ export function createArrangement({
     if (promoted === id) unmarkPromoted();
     // Out of the slot: the cell is left empty, with nothing of this panel on it.
     slotRecs.splice(at, 1);
-    cell.querySelectorAll(':scope > .k-promote, :scope > .k-editc, :scope > .k-barc').forEach((b) => b.remove());
+    cell.querySelectorAll(':scope > .k-promote, :scope > .k-editc, :scope > .k-barc, :scope > .k-swapc').forEach((b) => b.remove());
     cell.removeAttribute('data-kind');
     delete cell.dataset.focused;
     layout = { ...layout, slots: layout.slots.map((s) => (s === id ? null : s)), placed: [...(layout.placed || []), entry] };
@@ -2156,6 +2169,28 @@ export function createArrangement({
       const say = down ? `Make ${t} smaller` : `Make ${t} bigger`;
       b.setAttribute('aria-label', say);
       b.title = say;
+      // The panel's quick swap (kiosk.js QUICK SWAP; the pairs are on the dashboard's own settings).
+      const partner = settings?.get?.()?.quickSwaps?.[r.id];
+      let w = pb.box.querySelector(':scope > .k-swapc');
+      if (typeof partner !== 'string' || !partner) { w?.remove(); delete pb.box.dataset.hasSwap; }
+      else {
+        if (!w) {
+          w = document.createElement('button');
+          w.type = 'button';
+          w.className = 'k-swapc';
+          w.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            try { bus?.publish?.(QUICK_SWAP_TOPIC, { id: w.dataset.for, from: 'corner' }); } catch (err) { console.error('arrangement: swap', err); }
+          });
+          pb.box.append(w);
+          pb.box.dataset.hasSwap = '';
+        }
+        const other = r.type === partner ? savedTypeOf(r.id) : partner, m = getManifest(other);
+        w.dataset.for = r.id;
+        w.textContent = m?.swapIcon || '⇄';
+        w.title = `Show ${m?.title || other} here`;
+        w.setAttribute('aria-label', w.title);
+      }
       // THE ✎ CORNER (2026-10-02, edit_mode.js): beside ⤢, shown when it is; pressing it edits this panel
       // (or stops). It SAYS what was pressed on the bus, so the corner, a menu row and a switch are one press.
       let e = pb.box.querySelector(':scope > .k-editc');
@@ -2402,9 +2437,10 @@ export function createArrangement({
    */
   async function redrawRoom(nextRaw) {
     if (!layout || !profile) return false;
-    const r = resolveLayout(nextRaw, profile.modules);
+    const r = resolveLayout(nextRaw, profile.modules, { spareOk });
     if (!r || !isRoomScene(r.scene)) return false;
     const oldScene = roomScene, oldHost = roomHost;
+    delete kioskEl?.dataset.placeBehind;       // the next room says its own
     dropPieceSubs();
     detachRoomDrive();                      // the new room registers its own objects as it mounts (row 2.62 step 4)
     roomScene = null; roomFree = null; roomHost = null;
@@ -2796,7 +2832,7 @@ export function createArrangement({
     const otherId = layout.slots[to] || null;
     const recB = otherId ? slotRecs.find((r) => r.id === otherId) : null;
     if (promoted === id || (otherId && promoted === otherId)) unmarkPromoted();
-    for (const c of [cellA, cellB]) c.querySelectorAll(':scope > .k-promote, :scope > .k-editc, :scope > .k-barc').forEach((b) => b.remove());
+    for (const c of [cellA, cellB]) c.querySelectorAll(':scope > .k-promote, :scope > .k-editc, :scope > .k-barc, :scope > .k-swapc').forEach((b) => b.remove());
     moveKeeping(cellB, recA.el);
     if (recB) moveKeeping(cellA, recB.el);
     cellB.setAttribute('data-kind', recA.type);
@@ -2942,7 +2978,7 @@ export function createArrangement({
     const a = editMode?.active?.();
     if (!a) return;
     const node = e.target instanceof Element ? e.target : null;
-    if (!node || node.closest('.em-card, .em-bar, .em-handles, .k-editc, .k-promote, .k-barc')) return;
+    if (!node || node.closest('.em-card, .em-bar, .em-handles, .k-editc, .k-promote, .k-barc, .k-swapc')) return;
     if (a.id === BACKGROUND_PANEL_ID) {
       const id = panelAt(node);
       if (!id || id === BACKGROUND_PANEL_ID) return;
@@ -2977,7 +3013,7 @@ export function createArrangement({
     if (!dir && !grow) return;
     if (!roomHandles || typeof roomHandles.nudge !== 'function') {
       // (Edit step 4, 2026-11-26) A thing with no handles whose module moves it with its own buttons -- an AAC board's
-      // card ("◂ Move left", into the board editor's draft, which reaches the board only on "Use this board", Undo and
+      // card ("◂ Move left", into the board editor's draft, which reaches the board only on Save, Undo and
       // all): an arrow presses the button that way, through the selection (which finds the card again once redrawn).
       if (!dir) return;
       const way = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];

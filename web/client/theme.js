@@ -63,6 +63,8 @@ import { DEVICE_THEME, DEVICE_THEME_LABEL, isDeviceTheme, startingTheme } from '
 export { DEVICE_THEME, isDeviceTheme };
 // bricks module (row 2.76): each theme's brick colours, put on the page as --brick-1 .. --brick-5 (below THEMES).
 import { brickVars } from './brick_colours.js';
+import { sheetVars } from './sheet_colours.js';
+import { wordVars } from './words_over.js';
 
 const SYSTEM_FONT =
   '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
@@ -312,7 +314,7 @@ export const THEMES = {
 
 // bricks module (row 2.76): every theme carries its five brick colours (brick_colours.js argues them; a theme with no
 // set of its own gets the default theme's), so "every theme defines every key" still holds and switching overwrites.
-for (const [id, t] of Object.entries(THEMES)) Object.assign(t.vars, brickVars(id));
+for (const [id, t] of Object.entries(THEMES)) Object.assign(t.vars, brickVars(id), sheetVars(id));
 
 export const DEFAULT_THEME = 'default';
 
@@ -529,6 +531,32 @@ export function scanRingColor(vars) {
 }
 
 /**
+ * WHAT A SEE-THROUGH PANEL, CORNER NOTICE OR POP-UP SITS ON, SO THE THEME'S OWN WORDS READ ON IT WHATEVER IS BEHIND (2026-12-26). PURE.
+ * It was `--board-veil`, which goes with the talk board's own words, not the theme's. Six themes have dark words and a dark
+ * veil, so on the default theme "Come here" was dark green on dark gray, about 2 to 1.
+ *   The tint is that veil where the theme's words read on it, else the theme's `--surface`, where its quieter words
+ *   (`--text-soft`) are held to 4.5 to 1 too. A theme that keeps its own veil is not made more solid for the quieter ones: it was
+ *   drawn for its scene, they read there, and it looks as it did.
+ *   How solid: as the veil was, then more, until the words are at 4.5 to 1 with white behind it and with black behind it.
+ * AGAINST making some more solid than Design drew them: Design set the veil against each theme's own scene, for the board. A
+ * notice can sit over anybody's photo, and it is the one thing on the screen that has to be read.
+ */
+const VEIL_USUAL = 0.72;             // the veil's own strength in the default theme, for one that has none
+export function noticeVeil(theme) {
+  const v = theme?.vars || {}, words = v['--text'] || '#000000';
+  const hex = (rgb) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
+  const own = (/^rgba?\(([^)]+)\)$/.exec(String(v['--board-veil'] || '').trim())?.[1] || '').split(',').map(Number);
+  const mine = own.length >= 3 && own.every(Number.isFinite) && contrast(words, hex(own.slice(0, 3))) >= TEXT_MIN;
+  // parseHex gives shares of 1; a tint is written in 0 to 255.
+  const tint = mine ? own.slice(0, 3) : (parseHex(v['--surface']) || parseHex(onColor(words))).map((c) => Math.round(c * 255));
+  const held = mine || !parseHex(v['--text-soft']) ? [words] : [words, v['--text-soft']];
+  const reads = (a) => [0, 255].every((behind) => held.every((w) => contrast(w, hex(tint.map((c) => c * a + behind * (1 - a)))) >= TEXT_MIN));
+  let pct = Math.round((own.length === 4 && Number.isFinite(own[3]) ? own[3] : VEIL_USUAL) * 100);
+  while (pct < 100 && !reads(pct / 100)) pct += 1;
+  return `rgba(${tint.join(',')},${pct / 100})`;
+}
+
+/**
  * *** THE HALO BEHIND WORDS ON A CLEAR PANEL, DERIVED FROM THE THEME'S OWN WORDS (2026-10-07). ***
  *
  * A clear panel has no surface of its own, so kiosk.css puts a halo behind its words. It drew `--board-halo`, which
@@ -594,6 +622,10 @@ export function applyTheme(rootEl, id, opts = {}) {
   set('--scan-ring', scanRingColor(vars));
   // The halo behind words on a FULLY CLEAR panel (kiosk.css `panelSurface: clear`, the default since 2026-10-07).
   set('--panel-halo', panelHalo(theme));
+  // Words straight over a scene or a photo, no panel behind them (words_over.js; the classes are in modules.css).
+  for (const [k, v] of Object.entries(wordVars(theme))) set(k, v);
+  // What a see-through panel sits on (kiosk.css), and a notice where panels are see-through or clear (live_notices.css).
+  set('--notice-veil', noticeVeil(theme));
   // *** `color-scheme`, NOT JUST OUR OWN CSS VARS. *** This is the one thing a theme controls
   // that our own stylesheet cannot override: the browser's OWN chrome for native form controls
   // (`<input type="time">`'s spinner and clock icon, scrollbars, and everything else this

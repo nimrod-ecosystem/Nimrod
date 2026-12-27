@@ -122,6 +122,8 @@ try {
   state.set({ motion: 'still' });
   check('Movement: still', host.querySelector('.rs').dataset.motion === 'still');
   state.set({ preset: 'study' });
+  check('*** every room is still a choice here, now that none has a card of its own on the Modules page (row 2.832) ***',
+    listPresets().every((p) => SETTINGS.find((s) => s.key === 'preset').options.some((o) => o.value === p.value)));
   check('Which room: a new room is drawn in place', !!host.querySelector('.rs-item[data-item="module"]') && !host.querySelector('.rs-obj[data-id="cab"]'));
   const photos = scene.slots().get('photos');
   check('the study’s module slot is offered to the host', photos && photos.kind === 'module' && photos.units.join() === '6,3');

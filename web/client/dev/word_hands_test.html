@@ -59,7 +59,8 @@ function check(name, cond, detail = '') {
 }
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
 const J = JSON.stringify;
-const PTS = R.parsePoints('');
+// The first scores, for every number written below: the ones a new game uses have their own checks ("the cards and the scores").
+const PTS = R.parsePoints(R.FIRST_POINTS_TEXT);
 const common = R.vocabulary({ tier: 2 });
 const vocabs = {};
 const vocabFor = (l) => (vocabs[l] ||= R.vocabulary({ tier: R.LEVELS[l].tier, longest: R.LEVELS[l].longest, wide: R.LEVELS[l].wide }));
@@ -79,7 +80,7 @@ function fakeState(initial = {}) {
     subscribe(fn) { subs.add(fn); fn(v); return () => subs.delete(fn); }, flush() {}, load: async () => {}, startPolling() {}, destroy() {} };
 }
 let n = 0;
-function mount({ host = null, saved = {}, seed = 3, state = fakeState(saved), extra = {} } = {}) {
+function mount({ host = null, saved = {}, seed = 3, state = fakeState({ letterPoints: R.FIRST_POINTS_TEXT, ...saved }), extra = {} } = {}) {
   if (!host) {
     host = document.createElement('div');
     host.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:960px;height:540px';
@@ -108,13 +109,23 @@ try {
   section('the cards and the scores');
   {
     const all = Object.values(R.DECK).reduce((a, b) => a + b, 0);
-    check('26 kinds of card, 104 in all', Object.keys(R.DECK).length === 26 && all === 104, String(all));
+    check('27 kinds of card, 106 in all: two Q(u) and one plain Q', Object.keys(R.DECK).length === 27 && all === 106 && R.DECK.q === 2 && R.DECK.Q === 1, String(all));
     check('enough for four hands of ten, the pile and a draw', all > 4 * 11 + 1);
-    check('the usual letter scores: E 1, K 5, Q 10, Z 10', PTS.e === 1 && PTS.k === 5 && PTS.q === 10 && PTS.z === 10 && Object.keys(PTS).length === 26);
+    check('the usual letter scores: E 1, K 5, Q 10, Z 10', PTS.e === 1 && PTS.k === 5 && PTS.q === 10 && PTS.z === 10 && Object.keys(PTS).length === 27);
+    const usual = R.parsePoints('');
+    check('*** a new game: V 8, C 5, G 3 and U 2, and every other letter as it was ***', J(usual) === J({ ...PTS, v: 8, c: 5, g: 3, u: 2, Q: 12, q: 7 }), J(usual));
     const mine = R.parsePoints('E3, k:7 rubbish!! Z');
     check('a changed table changes those letters and no others', mine.e === 3 && mine.k === 7 && mine.z === 10 && mine.a === 1, J(mine));
-    check('Q is the Qu card: QUIT is three cards, and spells back', faces('quit').join() === 'q,i,t' && R.spell(faces('quit')) === 'quit' && R.faceLabel('q') === 'Qu');
-    check('a word with a q and no u cannot be made', R.facesOf('qat') === null);
+    check('Q is the Qu card: QUIT is three cards, and spells back', faces('quit').join() === 'q,i,t' && R.spell(faces('quit')) === 'quit' && R.faceLabel('q') === 'Q(u)');
+    check('a word with a q and no u is not one for Q(u) read as Qu', R.facesOf('qat') === null);
+    check('*** QUIT is Q(u) I T or Q U I T, and QAT takes either Q ***', J(R.waysOf('quit').map((w) => w.join(''))) === J(['qit', 'Quit']) && J(R.waysOf('qat').map((w) => w.join(''))) === J(['qat', 'Qat'])
+      && R.spell([...'Quit']) === 'quit' && R.spell([...'quit']) === 'quit');
+    check('*** the points read and write both Qs, and older text with one Q means that one ***', J(R.parsePoints(R.pointsText(usual))) === J(usual) && R.parsePoints('Q9').q === 9 && R.parsePoints('Q(u) 5, Q 11').q === 5 && R.parsePoints('Q(u) 5, Q 11').Q === 11);
+    check('a voice says it in words', R.spoken('Throw away Q(u)') === 'Throw away Q with an optional U');
+    const hand = R.bestWords([...'Queenx'], common, PTS, { leave: 1 });
+    check('*** a plain Q beside a U is seen by the computer and the hints ***', hand?.words.join() === 'queen' && hand.cards[0].join('') === 'Queen' && hand.left.join() === 'x', J(hand));
+    const old = R.newGame({}); delete old.twoQ; R.nextRound(old);
+    check('*** a game begun before is dealt the cards it began with ***', old.deck.length + old.pile.length + old.players[0].hand.length === 104 && ![...old.deck, ...old.pile, ...old.players[0].hand].some((c) => c.f === 'Q'));
   }
 
   section('which words count');
@@ -131,10 +142,10 @@ try {
   section('*** the best way to lay a hand, against a second search that tries every split ***');
   {
     // The oracle: no memory, no letter order. Try each word that fits, or stop; keep the best that leaves what is asked.
-    const minus = (fs, w) => { const r = fs.slice(); for (const f of faces(w)) { const i = r.indexOf(f); if (i < 0) return null; r.splice(i, 1); } return r; };
+    const minus = (fs, cards) => { const r = fs.slice(); for (const f of cards) { const i = r.indexOf(f); if (i < 0) return null; r.splice(i, 1); } return r; };
     const plain = (fs, words, leave) => {
       let best = leave == null || fs.length === leave ? 0 : -1;
-      for (const w of words) { const r = minus(fs, w); if (r) { const v = plain(r, words, leave); if (v >= 0) best = Math.max(best, v + sum(faces(w))); } }
+      for (const w of words) { const r = minus(fs, w); if (r) { const v = plain(r, words, leave); if (v >= 0) best = Math.max(best, v + sum(w)); } }
       return best;
     };
     const rand = mulberry32(11);
@@ -142,13 +153,13 @@ try {
     let bad = [], outs = 0;
     for (let i = 0; i < 150; i++) {
       const hand = Array.from({ length: 4 + (i % 4) }, () => bag[Math.floor(rand() * bag.length)]);
-      const words = common.map((v) => v.word).filter((w) => minus(hand, w));
+      const words = common.map((v) => v.faces).filter((w) => minus(hand, w));
       for (const leave of [null, 1]) {
         const got = R.bestWords(hand, common, PTS, { leave });
         const want = plain(hand, words, leave);
         if (leave === 1 && want >= 0) outs++;
         if ((got ? got.value : -1) !== want) bad.push(`${hand.join('')}/${leave}: ${J(got)} want ${want}`);
-        if (got && [...got.words.flatMap(faces), ...got.left].sort().join() !== hand.slice().sort().join()) bad.push(`cards: ${hand.join('')} ${J(got)}`);
+        if (got && [...got.cards.flat(), ...got.left].sort().join() !== hand.slice().sort().join()) bad.push(`cards: ${hand.join('')} ${J(got)}`);
         if (got && leave === 1 && got.left.length !== 1) bad.push(`left ${J(got)}`);
       }
     }
@@ -203,7 +214,7 @@ try {
     const own = R.newGame({ rand: mulberry32(1) });
     R.take(own, 'deck'); give(own, 'dogcatzv'); lay(own, 'dog'); own.phase = 'take'; R.stopRound(own, env({ countForMe: false }));
     check('counting only what was set down: DOG 5, less C A T Z V', own.results[0].words.join() === 'dog' && own.results[0].points === 0);
-    check('the words for it', wayWords({ words: ['cat', 'dog'], left: ['q'] }) === 'CAT and DOG, throwing away Qu');
+    check('the words for it', wayWords({ words: ['cat', 'dog'], left: ['q'] }) === 'CAT and DOG, throwing away Q(u)');
   }
 
   section('*** against the computer ***');
@@ -244,7 +255,7 @@ try {
           // The person here only ever throws the newest card, so the computers decide when a round ends.
           R.throwAway(g, R.me(g).hand.at(-1).id, e);
           const cards = [...g.deck, ...g.pile, ...g.players.flatMap((p) => p.hand)].map((c) => c.id);
-          if (cards.length !== 104 || new Set(cards).size !== 104) { bad.push(`cards ${cards.length}`); break; }
+          if (cards.length !== 106 || new Set(cards).size !== 106) { bad.push(`cards ${cards.length}`); break; }
         }
         if (g.phase !== 'over') bad.push(`${level} ${s} did not end: round ${g.round}`);
         total[level] += g.players[1].total + g.players[2].total;
@@ -398,6 +409,8 @@ try {
     check('the Qu card is a plain Q where only that makes a word', R.spell(['q', 'i']) === 'qi' && R.spell(['q', 'a', 't']) === 'qat' && R.spell(['q', 'i', 't']) === 'quit' && R.spell(['s', 'q', 'x']) === 'squx');
     check('the big list: over 50,000, none twice, no slurs, and none the computer uses', MORE.length > 50000 && new Set(MORE).size === MORE.length
       && !MORE.some((w) => heldBack(w, 'adults')) && !R.vocabulary({ tier: 3 }).some((v) => R.FAVOURITES.includes(v.word) || R.TWO_MORE.includes(v.word)), String(MORE.length));
+    check('*** words the lists turned down: other spellings, HO and MO, and rarer words; short forms and slurs stay out ***', ['ho', 'mo', 'ug'].every((w) => R.isWord(w))
+      && ['colourful', 'facelift', 'owt'].every((w) => MORE.includes(w)) && !['kcal', 'aeq'].some((w) => MORE.includes(w)));
     check('two-letter words off turns the new ones off too', !R.isWord('qi', { two: false }));
     const g = R.newGame({ rand: mulberry32(1) }); R.take(g, 'deck'); give(g, 'qatx');
     check('QAT is set down and scored: Qu 10, A 1, T 1', [...'qat'].every((f) => R.addLetter(g, idOf(g, f))) && R.setDown(g) && R.throwAway(g, idOf(g, 'x'), env()) && g.results[0].points === 12, J(g.results));
@@ -567,6 +580,61 @@ try {
     check('the last round is marked as the end of a game', whole.end === true && whole.round === 1 && whole.rounds === 1);
   }
 
+  section('*** the other ways you could have gone out (Mike, 2026-12-27) ***');
+  {
+    const W = await import('../word_hands_ways.js');
+    const run = (it) => { for (;;) { const r = it.next(); if (r.done) return r.value; } };
+    const vocab = R.vocabulary({ tier: 3, wide: true });
+    const tries = [{ turn: 0, hand: 'jaz', top: 'b', took: false, got: 'v' }, { turn: 1, hand: 'cab', top: 'v', took: false, got: 'm' }];
+    const found = run(W.searchWays(tries, vocab, PTS));
+    const jab = found.find((w) => w.faceUp === 'b');
+    check('*** a face-up card passed by is looked at, and marked ***', jab?.words.join() === 'jab' && jab.turn === 0 && jab.left.join() === 'z' && /Turn 1, if you had taken the face-up B/.test(W.whenWords(jab)), J(found));
+    check('...and the cards that were held, unmarked', found.some((w) => w.turn === 1 && w.faceUp === null), J(found));
+    check('the most points first, and no words twice', found.every((w, i) => !i || found[i - 1].points >= w.points) && new Set(found.map((w) => w.words.slice().sort().join())).size === found.length);
+    check('the face-up card thrown straight back was not needed', run(W.searchWays([{ turn: 0, hand: 'cat', top: 'v', took: false, got: 'v' }], vocab, PTS)).every((w) => w.faceUp === null));
+    const all = run(W.searchWays([{ turn: 0, hand: 'cat', top: null, took: false, got: 'v' }], vocab, PTS));
+    check('*** the way you went out is not another way, nor the same cards in another order ***', all.length === 1 && run(W.searchWays([{ turn: 0, hand: 'cat', top: null, took: false, got: 'v' }], vocab, PTS, { used: [[...all[0].words[0]].reverse().join('')] })).length === 0, J(all));
+    check('a plain Q beside a U is found', run(W.searchWays([{ turn: 0, hand: 'Quee', top: null, took: false, got: 'n' }, { turn: 1, hand: 'Queen', top: 'x', took: false, got: null }], vocab, PTS)).some((w) => w.words[0] === 'queen'));
+    check('nothing kept, or nonsense: no ways, not a fault', run(W.searchWays(undefined, vocab, PTS)).length === 0 && run(W.searchWays([null, { hand: 7 }, { hand: 'a', top: 'zz' }], vocab, PTS)).length === 0);
+    const ways = [{ words: ['jab'], points: 12, faceUp: 'j', turn: 0, left: ['e'] }, { words: ['cat'], points: 5, faceUp: null, turn: 1, left: ['v'] }];
+    check('*** the button says in words, and with a star, that one scores more ***', W.waysLabel(ways, 5, true) === '★ Other ways out: 2, 1 scores more' && W.waysLabel(ways, 12, true) === 'Other ways out: 2' && W.waysLabel([], 5, false) === 'No ways out this round');
+    check('...and so does the line', W.betterLine(ways, 5) === '★ JAB would have scored 12, with the face-up J.' && W.betterLine(ways, 12) === '');
+    // The longest single step is what a press can wait for. 100 ms here is about half a second on a Raspberry Pi 4.
+    const rand = mulberry32(9), bag = Object.entries(R.DECK).flatMap(([f, n]) => Array(n).fill(f)), pick = () => bag[Math.floor(rand() * bag.length)];
+    const long = Array.from({ length: 12 }, (_, turn) => ({ turn, hand: Array.from({ length: 10 }, pick).join(''), top: pick(), took: false, got: pick() }));
+    const it = W.searchWays(long, vocab, PTS); let slowest = 0; const t0 = performance.now();
+    for (;;) { const a = performance.now(); const r = it.next(); slowest = Math.max(slowest, performance.now() - a); if (r.done) break; }
+    console.log(`ways out: 24 hands of eleven in ${Math.round(performance.now() - t0)} ms, slowest step ${Math.round(slowest)} ms`);
+    check(`no step keeps a press waiting (${Math.round(slowest)} ms)`, slowest < 100);
+
+    const t = mount(), wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const btn = () => t.host.querySelector('[data-key="ways"]');
+    const settle = async () => { for (let i = 0; i < 200 && !t.probe().ways; i++) await wait(20); };
+    t.pub('next'); t.go('solo');
+    check('a turn is kept as it stood', (() => { const g = t.probe().g; const top = R.topOf(g).f, hand = g.players[0].hand.map((c) => c.f).join(''); t.go('deck');
+      const k = g.tries[0]; return g.tries.length === 1 && k.top === top && k.hand === hand && k.took === false && k.got === g.players[0].hand.at(-1).f; })());
+    let g = t.probe().g;
+    g.tries = [{ turn: 0, hand: 'jab', top: 's', took: false, got: 'v' }];
+    give(g, 'catx');
+    ['c:1000', 'c:1001', 'c:1002', 'word', 'out'].forEach((k) => t.go(k));
+    check('*** gray while it looks, and a switch passes it by ***', btn()?.disabled === true && /Looking/.test(btn().textContent) && !t.probe().items.includes('ways'), btn()?.outerHTML);
+    await settle();
+    check('*** then the button counts them, starred, and the line names the best ***', !btn().disabled && btn().hasAttribute('data-better') && /★ Other ways out: \d+, \d+ scores? more/.test(btn().textContent) && /★ .* would have scored/.test(t.line()), `${btn()?.outerHTML} ${t.line()}`);
+    check('what a switch had lit is still lit', t.probe().litKey === 'go', t.probe().litKey);
+    t.go('ways');
+    const sheet = t.host.querySelector('[data-ways]');
+    check('*** the list: each total beside what you got ***', /You got 5 points/.test(sheet?.textContent || '') && sheet.querySelectorAll('tbody tr').length === t.probe().ways.length && /JAB/.test(sheet.textContent) && t.probe().items[0] === 'ways', sheet?.textContent);
+    t.go('ways');
+    check('...and back to the round', !t.host.querySelector('[data-ways]') && t.probe().items[0] === 'go');
+    t.go('go'); t.go('deck'); g = t.probe().g; g.tries = [{ turn: 0, hand: 'vvkk', top: 'v', took: false, got: 'v' }]; give(g, 'vvkkv');
+    t.go('throw'); t.go(t.probe().items.find((k) => k.startsWith('t:'))); g.tries.length = 1; t.go('stop');
+    g.tries.length = 1; await settle();
+    check('*** none at all: gray, and it says so ***', t.probe().ways?.length === 0 && btn()?.disabled && btn().textContent === 'No ways out this round', `${J(t.probe().ways)} ${btn()?.textContent}`);
+    t.state.set({ otherWays: false }); await wait(20);
+    check('off: no button', !btn());
+    t.inst.destroy(); t.host.remove();
+  }
+
   section('the level, when nobody has picked one');
   {
     const doc = fakeState({});
@@ -596,6 +664,7 @@ try {
     check('*** the year is the past 365 days; a calendar year is beside it ***', see({ span: 'year' }).rounds === 4 && see({ span: 'oneyear', back: 1 }).rounds === 1 && see({ span: 'oneyear', back: 1 }).label === '2026' && see({ span: 'week' }).rounds === 2 && see({}).rounds === 5);
     check('one game is the newest one', see({ span: 'game' }).rounds === 2 && see({ span: 'game' }).words.join() === 'arm,quit,that');
     check('*** letters: how often, and for how many points; Qu is one card ***', J(all.letters.get('t')) === J({ n: 4, points: 4 }) && J(all.letters.get('q')) === J({ n: 1, points: 10 }) && !all.letters.has('u'), J([...all.letters]));
+    check('*** a round kept before the scores changed is still counted by the ones it was played with ***', H.hubModel([r('2027-05-01', 'c', 1, ['cat'])], H.newView(), { now }).letters.get('c').points === 3);
     check('letters worth something else in that game are counted so', H.hubModel([r('2027-05-01', 'c', 1, ['tat'], { letterPoints: 'T5 A1' })], H.newView(), { now }).letters.get('t').points === 10);
     check('*** TH beside SH ***', all.pairs.get('th') === 2 && all.pairs.get('sh') === 1 && /TH: 2 times\. SH: 1 time\./.test(H.hubWords(see({ page: 'pairs' }))));
     check('scores: the whole games, their average and best', /Games of 2 rounds: average 30, best 40/.test(H.hubWords(see({}))) && (H.hubHtml(see({})).match(/pc-line/g) || []).length === 2, H.hubWords(see({})));
@@ -849,6 +918,15 @@ try {
     const t = mount({ saved: { stats: { out: [{ w: 'cat', out: true }] } } }); t.pub('next'); t.go('solo'); t.go('deck'); give(t.probe().g, 'catx');
     for (const k of ['c:1000', 'c:1001', 'c:1002', 'word']) t.go(k);
     check('*** a word taken out on the day that could be done counts again ***', R.me(t.probe().g).words.length === 1, t.line());
+    t.inst.destroy();
+  }
+
+  {
+    const t = mount({ saved: { letterPoints: '' } }); t.pub('next'); t.go('solo'); t.go('deck'); give(t.probe().g, 'qixx');
+    const card = t.host.querySelector('.wh-card[data-card="1000"]');
+    for (const k of ['c:1000', 'c:1001', 'word']) t.go(k);
+    check('*** the Q card is a plain Q too: QI is laid as a word ***', R.me(t.probe().g).words.length === 1 && R.wordOf(R.me(t.probe().g), R.me(t.probe().g).words[0]) === 'qi', t.line());
+    check('...and it says so', !card || (card.querySelector('b').textContent === 'Q(u)' && card.querySelector('em').textContent === 'U optional' && /optional U/.test(card.getAttribute('aria-label'))), card?.outerHTML);
     t.inst.destroy();
   }
 

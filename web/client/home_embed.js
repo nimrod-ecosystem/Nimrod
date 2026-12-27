@@ -23,14 +23,14 @@ import { createPush } from './push.js';
 import { openPersonLook } from './person_look.js';
 import { createLocalBackend, createLocalMediaSources } from './local_store.js';
 import { memoryStorage } from './module_try.js';
-import { normalizeLayout, isArranged } from './layout.js';
+import { normalizeLayout, isArranged, roomAlone } from './layout.js';
 
-/** The arrangement to hand the embed: the screen's own, if it has one that places anything. */
+/** The arrangement to hand the embed: the screen's own, if it has one that places anything, or is only a room. */
 export function layoutFor(settings, modules) {
   const saved = settings && settings.kiosk && settings.kiosk.layout;
-  if (!isArranged(saved)) return null;
+  if (!isArranged(saved) && !roomAlone(saved, modules)) return null;
   const lay = normalizeLayout(saved, (modules || []).map((m) => m.id));
-  return isArranged(lay) ? lay : null;
+  return isArranged(lay) || roomAlone(lay, modules) ? lay : null;      // a room with no panels (row 2.824)
 }
 
 // `host` (2026-09-30 follow-up): the page's own actions and settings, handed to the kiosk so they are

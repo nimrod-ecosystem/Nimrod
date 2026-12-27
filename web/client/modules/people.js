@@ -91,6 +91,7 @@
 //   so your settings stay one press away.
 
 import { registerModule, mountModule, getManifest, extendCtx } from '../module.js';
+import { pressStop } from '../control_walk.js';     // what a switch's press does on a drop-down
 import { normalizeField, fieldValue } from '../settings_fields.js';
 import { authHeaders } from '../auth.js';
 import { createBus } from '../bus.js';
@@ -104,6 +105,8 @@ import {
 // Connect with someone / Invite them to use this / I call them / Stop sharing (claim.js; the rules are claims.py).
 import { createClaimsClient, mountInviteSheet, mountCallName, mountHolders, removeWhy, twoPress, kindSub, CLAIM_WORDS, STOP_CONFIRM_MS } from '../claim.js';
 import { mountAiShare, AI_SHARE_WORDS } from '../ai_share.js';
+import { mountComeCard, COME_CARD_WORDS } from '../come_ask_card.js';     // "come here", with somebody on their own login (row 2.831)
+import { ALPHA_WORDS, giveAlpha } from '../alpha.js';
 import { mountSetUp, SET_UP_WORDS } from '../set_up.js';     // one person, seen from two logins (row 2.747)
 import { mountScoreShare, SCORE_SHARE_WORDS } from '../score_share.js';
 import { mountChat, tellChatShown } from '../chat.js';
@@ -365,7 +368,7 @@ registerModule(
         const r = p.via === 'account' ? rows.get(p.id) : null;
         if (!r) return { ...p, reach: p.id };
         return { ...p, reach: r.reach || p.id, kind: r.kind || 'mine', home: r.home !== false, from: r.from || '',
-          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, gamesFromThem: r.games_from_them !== false, aiShared: !!r.ai_shared, setUpMine: !!r.set_up_mine, setUpTheirs: !!r.set_up_theirs, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
+          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, gamesFromThem: r.games_from_them !== false, aiShared: !!r.ai_shared, comeMine: r.come_mine || {}, comeTheirs: r.come_theirs || {}, alpha: typeof r.alpha === 'boolean' ? r.alpha : null, setUpMine: !!r.set_up_mine, setUpTheirs: !!r.set_up_theirs, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
           viewerCallName: r.viewer_call_name || '',
           visit: typeof r.page === 'string' ? r.page : null,
           holders: Number.isFinite(r.holders) ? r.holders : null, remove: typeof r.remove === 'string' ? r.remove : null };
@@ -399,6 +402,8 @@ registerModule(
         }));
         incoming = incomingFrom(rows, { limit: prefs.incoming, whenOf });
       } catch { incoming = []; }
+      // Held by a piece in a room (a mailbox): how many there are, never what they say.
+      if (ctx.pagePart === 'messages') ctx.thing?.now({ count: incoming.length, note: incoming.length ? `${incoming.length} ${incoming.length === 1 ? 'message' : 'messages'}` : '' });
     }
     // Recommended to you: the songs and videos sent to the person this page is for (the owner's read).
     async function loadRecommended() {
@@ -688,7 +693,10 @@ registerModule(
           const again = stopLabel(`${key}|stop-share`);
           btns.push(button({ act: 'claim-msg', label: p.messagesFromThem ? CLAIM_WORDS.msgOn : CLAIM_WORDS.msgOff, short: CLAIM_WORDS.msgShort, enabled: true }, key),
             button({ act: 'claim-games', label: p.gamesFromThem ? CLAIM_WORDS.gamesOn : CLAIM_WORDS.gamesOff, short: CLAIM_WORDS.msgShort, enabled: true }, key),
+            button({ act: 'come-ask', label: COME_CARD_WORDS.button(p.comeMine), short: COME_CARD_WORDS.short, enabled: true }, key),
             button({ act: 'ai-share', label: AI_SHARE_WORDS.button(p.aiShared), short: AI_SHARE_WORDS.short, enabled: true }, key),
+            // Alpha access (alpha.js): the server tells only the site's owner about it (`alpha` true or false), and not on a screen.
+            ...(p.alpha === null || isScreen() ? [] : [button({ act: 'alpha', label: ALPHA_WORDS.give(p.alpha), short: ALPHA_WORDS.giveShort, enabled: true }, key)]),
             button({ act: 'set-up', label: SET_UP_WORDS.button(p.setUpMine), short: SET_UP_WORDS.short, enabled: true }, key),
             button({ act: 'score-share', label: SCORE_SHARE_WORDS.button(p.scoresShared), short: SCORE_SHARE_WORDS.short, enabled: true }, key),
             button({ act: 'stop-share', label: again ? CLAIM_WORDS.stopAgain : CLAIM_WORDS.stop,
@@ -1333,11 +1341,12 @@ registerModule(
     // ---- the switch -------------------------------------------------------------------------------------
     const live = (el) => el && el.getAttribute('aria-disabled') !== 'true' && !el.disabled && !el.closest('[hidden]');
     const cards = () => [...(root?.querySelectorAll('[data-pp-list] [data-pp-card]') || [])].filter((c) => !c.hidden && [...c.querySelectorAll('[data-pp-stop]')].some(live));
-    const stopsIn = (el) => [...(el?.querySelectorAll('[data-pp-stop]') || [])].filter(live);
+    // (2026-12-27) The page editor's drop-downs are stops too, and the list of choices a press on one opens after it.
+    const stopsIn = (el) => [...(el?.querySelectorAll('[data-pp-stop], .pp-field select, .pp-field + .aip button') || [])].filter(live);
     const allStops = () => stopsIn(root?.querySelector('[data-pp-list]'));
     // In a window over the page (Nimrod, your picture, a message) a switch walks whatever can be pressed in it, Back
     // first; select presses it, back closes the window. One walk for all three, rather than each one's own.
-    const sheetStops = () => [...(sheet?.el?.querySelectorAll('button, a[href]') || [])]
+    const sheetStops = () => [...(sheet?.el?.querySelectorAll('button, a[href], select, input[type="checkbox"]') || [])]
       .filter((b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true' && !b.closest('[hidden]'));
     // The ring shows once a switch (or a spoken verb) has been used here, not before: a person pressing with a finger
     // never sees a cursor they did not ask for (on a phone it read as "this button is chosen").
@@ -1360,6 +1369,15 @@ registerModule(
       const st = allStops();
       if (st.length) st[stepCursor(cursor.at, st.length, 0)].classList.add('is-scan');
     }
+    // The light into a drop-down's list and back out; `at`: where it was, for a drop-down its own change drew again.
+    const lightFrom = (at) => (to) => {
+      if (torn || !root) return;
+      const list = sheet ? sheetStops() : scanModeOf(chooseMode()) === 'rows' ? stopsIn(cards()[stepCursor(cursor.card, cards().length, 0)]) : allStops();
+      const i = list.indexOf(to);
+      cursor.at = i >= 0 ? i : at;
+      paintCursor();
+      if (i >= 0) { try { to.scrollIntoView({ block: 'nearest' }); } catch { /* no layout */ } }
+    };
     function verb(v) {
       pokeClose();
       // The first verb only shows where the cursor is (the calculator's rule: a select nobody can see the target of
@@ -1376,7 +1394,7 @@ registerModule(
         const s = sheetStops();
         if (v === 'back') { closeSheet(); return; }
         if (v === 'next' || v === 'prev') { cursor.at = stepCursor(cursor.at, s.length, v === 'next' ? 1 : -1); paintCursor(); return; }
-        if (v === 'select') { const b = s[stepCursor(cursor.at, s.length, 0)]; if (b) b.click(); }
+        if (v === 'select') { const b = s[stepCursor(cursor.at, s.length, 0)]; if (b) pressStop(b, { light: lightFrom(cursor.at) }); }
         return;
       }
       if (scanModeOf(chooseMode()) === 'rows') {
@@ -1408,6 +1426,7 @@ registerModule(
       if (!el) return;
       // A link (Call) is followed the way a click follows it.
       if (el.tagName === 'A') { el.click(); return; }
+      if (!el.matches('[data-pp-stop]')) { pressStop(el, { light: lightFrom(cursor.at) }); return; }   // a drop-down, or its list
       act(el.dataset.ppAct, el);
     }
     function act(what, el) {
@@ -1447,7 +1466,9 @@ registerModule(
         case 'claim-msg': toggleClaimMessages(pid); return;
         case 'claim-games': { const p = people().find((x) => x.id === pid); if (p?.linked) setClaimGames(pid, !p.gamesFromThem); return; }
         case 'ai-share': openAiShare(pid); return;
+        case 'alpha': toggleAlpha(pid); return;
         case 'set-up': openSetUp(pid); return;
+        case 'come-ask': openComeAsk(pid); return;
         case 'score-share': openScoreShare(pid); return;
         case 'holders': openHolders(key === 'self' ? selfId() : pid); return;
         case 'remove-card': removeCard(pid, `${key}|remove-card`); return;
@@ -1704,6 +1725,8 @@ registerModule(
         armed = { key: armKey, at: Date.now() };
         clearTimeout(armTimer);
         armTimer = setTimeout(() => { if (armed && armed.key === armKey) { armed = null; render(); } }, STOP_CONFIRM_MS + 50);
+        const at = people().find((x) => x.id === pid) || {};
+        why = new Map([[armKey.split('|')[0], CLAIM_WORDS.stopWhat(at.kind === 'joined' ? at.name : (at.from || at.name || ''))]]);
         render();
         return;
       }
@@ -1770,6 +1793,19 @@ registerModule(
         Promise.resolve(sheet.child.ready).then(() => paintCursor());
       } catch (err) { console.error('people: ai share', err); host.textContent = CLAIM_WORDS.failed; }
     }
+    // "Come here" (beta, come_ask_card.js): may they ask me, may I ask them, and a parent or guardian looking after it.
+    function openComeAsk(pid) {
+      const p = people().find((x) => x.id === pid);
+      if (!p || !p.linked) return;
+      const host = openSheet('comeask', COME_CARD_WORDS.title(p.name));
+      host.style.padding = '12px';
+      try {
+        sheet.child = mountComeCard(host, { person: p, client: claimsClient(),
+          reload: async () => { await afterClaimChange(); return people().find((x) => x.id === pid) || null; } });
+        sheet.personId = p.id;
+        paintCursor();
+      } catch (err) { console.error('people: come here', err); host.textContent = CLAIM_WORDS.failed; }
+    }
     // "Set things up for me" (beta, set_up.js): my levels and look, seen and changed from their login too.
     function openSetUp(pid) {
       const p = people().find((x) => x.id === pid);
@@ -1804,6 +1840,14 @@ registerModule(
       if (!ok) why = new Map([[`p:${pid}`, CLAIM_WORDS.failed]]);
       await afterClaimChange();
       if (ok && p.messagesFromThem && p.gamesFromThem && !torn && !sheet) askAboutGames(pid, p.name);
+    }
+    // Alpha access for the login behind this card (alpha.js): a list of modules and nothing else, so one press, and one to undo it.
+    async function toggleAlpha(pid) {
+      const p = people().find((x) => x.id === pid);
+      if (!p || !p.linked || p.alpha === null) return;
+      const r = await giveAlpha(pid, !p.alpha, { user: account(), ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) });
+      why = new Map([[`p:${pid}`, r.ok ? (p.alpha ? ALPHA_WORDS.taken(p.name) : ALPHA_WORDS.given(p.name)) : r.why]]);
+      await afterClaimChange();
     }
     async function setClaimGames(pid, on) {
       let ok = false;

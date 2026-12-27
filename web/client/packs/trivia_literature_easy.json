@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Literature trivia (easy)",
- "description": "49 easy questions about novels, plays, poems, authors, characters and literary history, from any country (no long quotations). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "123 easy questions about novels, plays, poems, authors, characters and literary history, from any country (no long quotations). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -890,6 +890,1342 @@
    "source": {
     "url": "https://www.gutenberg.org/cache/epub/11/pg11-images.html",
     "title": "Alice's Adventures in Wonderland by Lewis Carroll - Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1929 J. M. Barrie gave away the rights to Peter Pan. Who did he give them to?",
+   "answers": [
+    "A theater company",
+    "A children's hospital",
+    "A school for orphans",
+    "A public library"
+   ],
+   "correct": "A children's hospital",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "He gave them to Great Ormond Street Hospital in London. The hospital has never said how much money the gift has raised, because Barrie wished it so.",
+   "source": {
+    "url": "https://www.gosh.org/about-us/peter-pan/history/",
+    "title": "Peter Pan history, Great Ormond Street Hospital Charity"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Peter Pan, Captain Hook can usually hear the crocodile coming. What has it swallowed?",
+   "answers": [
+    "A bell",
+    "A whistle",
+    "A music box",
+    "A clock"
+   ],
+   "correct": "A clock",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The crocodile got a taste for Hook when Peter Pan threw it the captain's arm. Late in the story the clock runs down, so Hook gets no warning at the end.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/16/16-h/16-h.htm",
+    "title": "Peter Pan by J. M. Barrie, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Ray Bradbury's novel Fahrenheit 451, what is the job of the firemen?",
+   "answers": [
+    "Burning books",
+    "Guarding prisons",
+    "Hunting robots",
+    "Rationing water"
+   ],
+   "correct": "Burning books",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "A secret group of readers fights back by learning whole books by heart. Bradbury wrote the novel on a rented typewriter in the basement of a university library.",
+   "source": {
+    "url": "https://www.arts.gov/initiatives/nea-big-read/fahrenheit-451",
+    "title": "Fahrenheit 451, National Endowment for the Arts Big Read"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Twenty Thousand Leagues Under the Seas, ships report a huge sea monster. What does it turn out to be?",
+   "answers": [
+    "A sunken city",
+    "A giant whale",
+    "A submarine",
+    "A drifting iceberg"
+   ],
+   "correct": "A submarine",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "It is the Nautilus, commanded by the mysterious Captain Nemo. Professor Aronnax sets out to hunt the monster and ends up a prisoner on board.",
+   "source": {
+    "url": "https://www.gutenberg.org/ebooks/2488",
+    "title": "Twenty Thousand Leagues Under the Seas by Jules Verne, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Legend of Sleepy Hollow, Ichabod Crane vanishes after meeting the Headless Horseman. What is found next to his hat?",
+   "answers": [
+    "A broken lantern",
+    "A smashed pumpkin",
+    "A silver spur",
+    "A black cloak"
+   ],
+   "correct": "A smashed pumpkin",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Ichabod, the local schoolmaster, thought the rider had thrown his own head at him. The pumpkin hints that somebody was playing a trick.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/41/41-h/41-h.htm",
+    "title": "The Legend of Sleepy Hollow by Washington Irving, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Shakespeare's Globe Theatre burned down during a play in 1613. What started the fire?",
+   "answers": [
+    "A bolt of lightning",
+    "A fallen candle",
+    "A cook's oven",
+    "A stage cannon"
+   ],
+   "correct": "A stage cannon",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The cannon misfired during Henry VIII and set fire to the thatched roof. The theater was gone within two hours, but nobody died, and it was rebuilt with a tiled roof.",
+   "source": {
+    "url": "https://www.shakespearesglobe.com/discover/about-us/globe-theatre/",
+    "title": "The Globe Theatre, Shakespeare's Globe"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Lion, the Witch and the Wardrobe, the White Witch has put Narnia under a spell. It is always winter, but never what?",
+   "answers": [
+    "Christmas",
+    "New Year",
+    "Halloween",
+    "Sunday"
+   ],
+   "correct": "Christmas",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The Witch wins over young Edmund by asking what he would most like to eat. He chooses Turkish delight.",
+   "source": {
+    "url": "https://daily.jstor.org/turkish-delight",
+    "title": "Turkish Delight, JSTOR Daily"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Agatha Christie's play The Mousetrap has been a London favorite since the 1950s. What are its audiences asked to do?",
+   "answers": [
+    "Vote on who should be arrested",
+    "Wear clothes from the 1950s",
+    "Keep the ending a secret",
+    "Stay silent at the curtain call"
+   ],
+   "correct": "Keep the ending a secret",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Playgoers promise not to reveal the murderer. The story began as a short radio play called Three Blind Mice, written for the 80th birthday of Queen Mary.",
+   "source": {
+    "url": "https://officiallondontheatre.com/news/10-things-you-didnt-know-about-mousetrap/",
+    "title": "10 things you didn't know about The Mousetrap, Official London Theatre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tintin, the hero of the Belgian comic books, travels the world with his dog Snowy. What is his job?",
+   "answers": [
+    "Sailor",
+    "Reporter",
+    "Pilot",
+    "Teacher"
+   ],
+   "correct": "Reporter",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "His creator was Georges Remi. He turned his initials around to R. G., which sounds like Hergé in French, and used that as his pen name.",
+   "source": {
+    "url": "https://www.tintin.com/en/essentials",
+    "title": "Essentials about Tintin and Hergé, Tintin.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Romeo and Juliet, Friar Lawrence gives Juliet a potion. What does it do?",
+   "answers": [
+    "Makes her fall in love",
+    "Makes her forget Romeo",
+    "Makes her tell the truth",
+    "Makes her appear dead"
+   ],
+   "correct": "Makes her appear dead",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "It is part of a plan to bring her back to Romeo. The plan goes wrong when Romeo hears that she really is dead.",
+   "source": {
+    "url": "https://www.folger.edu/explore/shakespeares-works/romeo-and-juliet/read/",
+    "title": "Romeo and Juliet, Folger Shakespeare Library"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Shakespeare's Macbeth, a guilty Lady Macbeth walks in her sleep. What does she seem to do again and again?",
+   "answers": [
+    "Wash her hands",
+    "Brush her hair",
+    "Lock a door",
+    "Count her money"
+   ],
+   "correct": "Wash her hands",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "A gentlewoman who looks after her has watched her do it. It all goes back to three witches, who told Macbeth that he would be king.",
+   "source": {
+    "url": "https://www.folger.edu/explore/shakespeares-works/macbeth/read/",
+    "title": "Macbeth, Folger Shakespeare Library"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Washington Irving's story, Rip Van Winkle falls asleep for twenty years. Which great event does he sleep through?",
+   "answers": [
+    "The Civil War",
+    "The California Gold Rush",
+    "The American Revolution",
+    "The landing of the Mayflower"
+   ],
+   "correct": "The American Revolution",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "He wakes to find his village changed and his old friends gone. The story was published in 1819.",
+   "source": {
+    "url": "https://www.gutenberg.org/ebooks/60976",
+    "title": "Rip Van Winkle by Washington Irving, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Gaston Leroux's novel The Phantom of the Opera, the Phantom lives beneath an opera house in which city?",
+   "answers": [
+    "Vienna",
+    "Paris",
+    "Milan",
+    "London"
+   ],
+   "correct": "Paris",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "He becomes obsessed with a young soprano at the opera. Her childhood friend Raoul loves her too.",
+   "source": {
+    "url": "https://www.gutenberg.org/ebooks/175",
+    "title": "The Phantom of the Opera by Gaston Leroux, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Mary Shelley's famous novel, who is Frankenstein?",
+   "answers": [
+    "The monster brought to life",
+    "The owner of a haunted castle",
+    "The leader of an angry mob",
+    "The scientist who makes the monster"
+   ],
+   "correct": "The scientist who makes the monster",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Victor Frankenstein builds a living being out of body parts, then runs away from it in horror. The creature learns to speak and longs for company.",
+   "source": {
+    "url": "https://www.gutenberg.org/ebooks/84",
+    "title": "Frankenstein by Mary Shelley, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these is not one of the four March sisters in Louisa May Alcott's Little Women?",
+   "answers": [
+    "Kate",
+    "Beth",
+    "Meg",
+    "Amy"
+   ],
+   "correct": "Kate",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The fourth sister is Jo. The girls grow up while their father is away serving as a chaplain in the Union Army.",
+   "source": {
+    "url": "https://www.gutenberg.org/ebooks/514",
+    "title": "Little Women by Louisa May Alcott, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Peter Pan, the Darling children have an unusual nurse called Nana. Who or what is she?",
+   "answers": [
+    "A retired pirate",
+    "A talking parrot",
+    "A large dog",
+    "A friendly ghost"
+   ],
+   "correct": "A large dog",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Nana is a very proper Newfoundland. When she shuts the window as Peter leaps out, it snaps off his shadow.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/16/16-h/16-h.htm",
+    "title": "Peter Pan by J. M. Barrie, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Stephen King threw the first pages of Carrie in the trash. Who pulled them out and told him to keep going?",
+   "answers": [
+    "His mother",
+    "His wife",
+    "His landlord",
+    "His editor"
+   ],
+   "correct": "His wife",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Tabitha King found the pages the next day. Carrie went on to be his first published novel.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Carrie_(novel)",
+    "title": "Carrie (novel), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Beatrix Potter's story of Peter Rabbit was not planned as a book. How did it begin?",
+   "answers": [
+    "As a school play",
+    "As a newspaper cartoon",
+    "As a Christmas card",
+    "As a letter to a sick boy"
+   ],
+   "correct": "As a letter to a sick boy",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "She sent the story, with pictures, to five-year-old Noel, who was getting over scarlet fever. In the tale, Peter is unwell too, and is put to bed with chamomile tea.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Tale_of_Peter_Rabbit",
+    "title": "The Tale of Peter Rabbit, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mary Poppins is a very English nanny, but her creator, P. L. Travers, was not born in England. Where was she born?",
+   "answers": [
+    "Australia",
+    "South Africa",
+    "Canada",
+    "Jamaica"
+   ],
+   "correct": "Australia",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "She was born Helen Lyndon Goff in Maryborough, Queensland. She said the Disney movie was good in its own way, but not very like her books.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/P._L._Travers",
+    "title": "P. L. Travers, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "\"In a hole in the ground there lived a hobbit.\" What was J. R. R. Tolkien doing when he jotted down that line?",
+   "answers": [
+    "Digging his garden",
+    "Riding on a train",
+    "Grading exam papers",
+    "Listening to a sermon"
+   ],
+   "correct": "Grading exam papers",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "He came across a blank page among the papers and wrote the sentence on it. It became the opening of The Hobbit.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Hobbit",
+    "title": "The Hobbit, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On which Greek island is the novel Zorba the Greek mainly set?",
+   "answers": [
+    "Rhodes",
+    "Crete",
+    "Corfu",
+    "Santorini"
+   ],
+   "correct": "Crete",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The narrator goes there to reopen an old coal mine and takes the lively Zorba with him. The author was Nikos Kazantzakis.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Zorba_the_Greek",
+    "title": "Zorba the Greek, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In George Orwell's Nineteen Eighty-Four, Winston Smith works at the Ministry of Truth. What does he do there?",
+   "answers": [
+    "He trains secret agents",
+    "He invents new weapons",
+    "He repairs hidden cameras",
+    "He rewrites old records"
+   ],
+   "correct": "He rewrites old records",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The government keeps changing its version of history, so the records have to be changed to match. People are watched through two-way televisions called telescreens.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nineteen_Eighty-Four",
+    "title": "Nineteen Eighty-Four, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In E. B. White's Charlotte's Web, how does Charlotte the spider save Wilbur the pig from being killed?",
+   "answers": [
+    "She writes words in her web",
+    "She bites the farmer's hand",
+    "She unlocks the barn door",
+    "She hides him in the hay"
+   ],
+   "correct": "She writes words in her web",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The first message is \"Some Pig,\" and crowds come to see it. Charlotte reasons that nobody would kill a famous pig.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Charlotte%27s_Web",
+    "title": "Charlotte's Web, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these heroes is not one of the trio in the title of The Three Musketeers?",
+   "answers": [
+    "Athos",
+    "Porthos",
+    "D'Artagnan",
+    "Aramis"
+   ],
+   "correct": "D'Artagnan",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "D'Artagnan is the young man who comes to Paris hoping to join them. He has to start out in a less prestigious regiment.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Three_Musketeers",
+    "title": "The Three Musketeers, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Great Gatsby, why does Jay Gatsby throw such grand parties?",
+   "answers": [
+    "To sell his mansion",
+    "To win back Daisy",
+    "To run for office",
+    "To find a lost brother"
+   ],
+   "correct": "To win back Daisy",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "He hopes his new wealth will change her mind, yet he hardly joins in the fun himself. At night he gazes at a green light on her dock across the bay.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Great_Gatsby",
+    "title": "The Great Gatsby, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Michael Crichton's novel Jurassic Park, where do the scientists find the dinosaur DNA they need?",
+   "answers": [
+    "In insects trapped in amber",
+    "In eggs frozen in Arctic ice",
+    "In bones from a desert cave",
+    "In footprints set in stone"
+   ],
+   "correct": "In insects trapped in amber",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The DNA came from blood samples inside the ancient insects. Gaps in the genetic code were filled in with DNA from reptiles, birds, or amphibians.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jurassic_Park_(novel)",
+    "title": "Jurassic Park (novel), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Hitchhiker's Guide to the Galaxy, a giant computer works out the answer to life, the universe, and everything. What is it?",
+   "answers": [
+    "42",
+    "7",
+    "99",
+    "1,000"
+   ],
+   "correct": "42",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Fans have hunted for a hidden meaning ever since. The author, Douglas Adams, said it was simply a joke, and that he wanted an ordinary, smallish number.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Phrases_from_The_Hitchhiker%27s_Guide_to_the_Galaxy",
+    "title": "Phrases from The Hitchhiker's Guide to the Galaxy, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Russian folktales, the witch Baba Yaga lives deep in the forest in a very odd hut. What does the hut stand on?",
+   "answers": [
+    "Chicken legs",
+    "Wagon wheels",
+    "A turtle's back",
+    "Giant mushrooms"
+   ],
+   "correct": "Chicken legs",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Baba Yaga has an odd way of getting around, too. She is usually said to fly through the air in a wooden mortar, the bowl used for grinding food.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Baba_Yaga",
+    "title": "Baba Yaga, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Every year Iceland enjoys what is known as the Christmas flood. What pours into the stores?",
+   "answers": [
+    "New books",
+    "Fresh salmon",
+    "Wool sweaters",
+    "Carved toys"
+   ],
+   "correct": "New books",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Books are the most popular Christmas present in Iceland, and they are given on Christmas Eve. The custom dates from 1944, when many other gifts were hard to import but paper was not.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jolabokaflod",
+    "title": "Jolabokaflod, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Michael Bond's stories, how does Paddington Bear get his name?",
+   "answers": [
+    "From the train station where he is found",
+    "From the ship that brings him to England",
+    "From the street where the Browns live",
+    "From the aunt who raised him"
+   ],
+   "correct": "From the train station where he is found",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The Brown family found his real name too hard to say. His label and suitcase were inspired by the London children who were sent to the countryside in wartime.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Paddington_Bear",
+    "title": "Paddington Bear, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Mark Twain's novel, Huckleberry Finn and Jim, who is escaping from slavery, travel by raft. Which river carries them?",
+   "answers": [
+    "The Mississippi",
+    "The Hudson",
+    "The Colorado",
+    "The Potomac"
+   ],
+   "correct": "The Mississippi",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Huck has run away too, after sawing his way out of his father's cabin and faking his own death. Jim fled when he overheard that he was going to be sold down to New Orleans.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/76/76-h/76-h.htm",
+    "title": "Adventures of Huckleberry Finn by Mark Twain, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Fans of Sherlock Holmes have sent him letters for years, as if he were real. On which London street is he supposed to live?",
+   "answers": [
+    "Baker Street",
+    "Fleet Street",
+    "Oxford Street",
+    "Downing Street"
+   ],
+   "correct": "Baker Street",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "His address is 221B Baker Street. A building society with offices at the site received so much of his mail that it appointed a secretary to Sherlock Holmes to answer it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/221B_Baker_Street",
+    "title": "221B Baker Street, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Every June 16, admirers of James Joyce celebrate Bloomsday, named after the hero of his novel Ulysses. In which city does the novel take place?",
+   "answers": [
+    "Dublin",
+    "Edinburgh",
+    "London",
+    "New York"
+   ],
+   "correct": "Dublin",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The whole story is set around a single day, June 16, 1904. Joyce chose that date because of a real outing with Nora Barnacle, who became his wife.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bloomsday",
+    "title": "Bloomsday, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Catalonia, in Spain, Saint George's Day on April 23 is also known as the Day of Books and what else?",
+   "answers": [
+    "Roses",
+    "Candles",
+    "Chocolates",
+    "Bells"
+   ],
+   "correct": "Roses",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The book part grew from an idea in 1922 to honor Miguel de Cervantes and sell more books. The first World Book Day was held on the same date, April 23, in 1995.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/World_Book_Day",
+    "title": "World Book Day, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Edgar Allan Poe's most famous poem, a raven flutters into a man's room at midnight. What is the only word it says?",
+   "answers": [
+    "Nevermore",
+    "Farewell",
+    "Midnight",
+    "Forgotten"
+   ],
+   "correct": "Nevermore",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The man is grieving for his lost love, Lenore. The bird settles on a bust of Pallas, the Greek goddess Athena, above his door.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Raven",
+    "title": "The Raven, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On Burns Night, Scots honor the poet Robert Burns with a supper. Which food has one of his poems recited to it?",
+   "answers": [
+    "The haggis",
+    "The smoked salmon",
+    "The shortbread",
+    "The oatmeal"
+   ],
+   "correct": "The haggis",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The poem is called Address to a Haggis. Burns Night is held on January 25, the poet's birthday.",
+   "source": {
+    "url": "https://www.visitscotland.com/things-to-do/events/burns-night",
+    "title": "Burns Night, VisitScotland"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which song, heard around the world at New Year, do we owe to the Scottish poet Robert Burns?",
+   "answers": [
+    "Auld Lang Syne",
+    "Danny Boy",
+    "Greensleeves",
+    "Loch Lomond"
+   ],
+   "correct": "Auld Lang Syne",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "It is a song about friendship and remembering old times. Burns is honored as Scotland's National Bard.",
+   "source": {
+    "url": "https://www.visitscotland.com/things-to-do/events/burns-night",
+    "title": "Burns Night, VisitScotland"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "William Shakespeare did not come from a family of writers. What did his father make for a living?",
+   "answers": [
+    "Gloves",
+    "Barrels",
+    "Clocks",
+    "Candles"
+   ],
+   "correct": "Gloves",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "John Shakespeare was a glove maker in Stratford-upon-Avon. William was born in the town in 1564.",
+   "source": {
+    "url": "https://www.shakespeare.org.uk/explore-shakespeare/shakespedia/william-shakespeare/william-shakespeare-biography/",
+    "title": "William Shakespeare Biography, Shakespeare Birthplace Trust"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "William Shakespeare's wife had the same name as which modern movie star?",
+   "answers": [
+    "Anne Hathaway",
+    "Emma Thompson",
+    "Kate Winslet",
+    "Helen Hunt"
+   ],
+   "correct": "Anne Hathaway",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Shakespeare's Anne was twenty-six when they married. They had three children, Susanna and the twins Hamnet and Judith.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.shakespeare.org.uk/explore-shakespeare/shakespedia/william-shakespeare/william-shakespeare-biography/",
+    "title": "William Shakespeare Biography, Shakespeare Birthplace Trust"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Charles Dickens's novel, the hungry orphan Oliver Twist dares to ask for more. More of what?",
+   "answers": [
+    "Gruel",
+    "Bread",
+    "Cheese",
+    "Stew"
+   ],
+   "correct": "Gruel",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Asking was not Oliver's own idea. The starving boys drew lots to decide who should speak up, and it fell to him.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/730/730-h/730-h.htm",
+    "title": "Oliver Twist by Charles Dickens, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Shakespeare's play The Tempest, Prospero lives on an island and commands spirits. Who is he?",
+   "answers": [
+    "A magician who was once a duke",
+    "A pirate who has lost his ship",
+    "A priest who was sent by the pope",
+    "A sailor who is looking for gold"
+   ],
+   "correct": "A magician who was once a duke",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Prospero was Duke of Milan until his own brother pushed him out. When a storm brings his enemies close to the island, he turns his magic on them.",
+   "source": {
+    "url": "https://www.folger.edu/explore/shakespeares-works/the-tempest/",
+    "title": "The Tempest, Folger Shakespeare Library"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the original novel by Edgar Rice Burroughs, Tarzan is raised by apes in Africa. Who were his real parents?",
+   "answers": [
+    "An English lord and lady",
+    "A French doctor and nurse",
+    "A Dutch farmer and his wife",
+    "Two American explorers"
+   ],
+   "correct": "An English lord and lady",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Tarzan is really the young Lord Greystoke. He teaches himself to read from the books left behind in his parents' cabin.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/78/78-h/78-h.htm",
+    "title": "Tarzan of the Apes by Edgar Rice Burroughs, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tom Sawyer gets out of a dull chore by making it look like fun, so that other boys pay him to do it. What is the chore?",
+   "answers": [
+    "Whitewashing a fence",
+    "Chopping firewood",
+    "Weeding a garden",
+    "Washing the windows"
+   ],
+   "correct": "Whitewashing a fence",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Aunt Polly had given him the job as a punishment. The boys paid Tom with treasures that included a kite and a dead rat on a string.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/74/74-h/74-h.htm",
+    "title": "The Adventures of Tom Sawyer by Mark Twain, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Great Expectations, young Pip meets the rich and lonely Miss Havisham. What is strange about her clothes?",
+   "answers": [
+    "She is wearing an old wedding dress",
+    "She is dressed as a soldier",
+    "She is wearing a crown and royal robes",
+    "She is dressed all in newspaper"
+   ],
+   "correct": "She is wearing an old wedding dress",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Everything in the room seems frozen in time. Her watch and the clock have both stopped at twenty minutes to nine.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/1400/1400-h/1400-h.htm",
+    "title": "Great Expectations by Charles Dickens, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In one of Aesop's fables, a fox cannot reach some grapes hanging high on a vine. What does he tell himself?",
+   "answers": [
+    "They must be sour",
+    "They must be poisoned",
+    "They belong to the farmer",
+    "They will fall by morning"
+   ],
+   "correct": "They must be sour",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "This is the story behind the expression sour grapes. The moral is aimed at people who speak badly of things they cannot have.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Fox_and_the_Grapes",
+    "title": "The Fox and the Grapes, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Shakespeare's Twelfth Night, Viola is shipwrecked in a strange land. How does she get a job with the duke?",
+   "answers": [
+    "She dresses up as a young man",
+    "She pretends to be a princess",
+    "She claims to tell the future",
+    "She sings beneath his window"
+   ],
+   "correct": "She dresses up as a young man",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Viola becomes a page to Duke Orsino. She and her twin brother Sebastian each believe that the other has drowned.",
+   "source": {
+    "url": "https://www.folger.edu/explore/shakespeares-works/twelfth-night/",
+    "title": "Twelfth Night, Folger Shakespeare Library"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How many lines are there in a limerick, the short and silly kind of poem?",
+   "answers": [
+    "Five",
+    "Four",
+    "Eight",
+    "Ten"
+   ],
+   "correct": "Five",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The first, second, and fifth lines rhyme with each other, and the third and fourth have a rhyme of their own. Edward Lear's Book of Nonsense, from 1846, is still a benchmark for the form.",
+   "source": {
+    "url": "https://poets.org/glossary/limerick",
+    "title": "Limerick, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Edward Lear's nonsense poem, who goes to sea with the Owl in a pea-green boat?",
+   "answers": [
+    "The Pussy-cat",
+    "The Walrus",
+    "The White Rabbit",
+    "The Turtle"
+   ],
+   "correct": "The Pussy-cat",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The two buy a ring from a pig for one shilling. They eat their mince and quince with a runcible spoon.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://poets.org/poem/owl-and-pussy-cat",
+    "title": "The Owl and the Pussy-Cat, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In H. G. Wells's The Time Machine, the traveler finds two peoples in the far future. Where do the pale Morlocks live?",
+   "answers": [
+    "Under the ground",
+    "Beneath the sea",
+    "High in the trees",
+    "On the Moon"
+   ],
+   "correct": "Under the ground",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The gentle, childlike Eloi live above them among gardens and ruined palaces, and are afraid of the dark. The year is 802,701.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/35/35-h/35-h.htm",
+    "title": "The Time Machine by H. G. Wells, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Treasure Island, the pirate Long John Silver joins the voyage by hiding what he really is. What job is he hired to do?",
+   "answers": [
+    "Ship's cook",
+    "Ship's doctor",
+    "Ship's carpenter",
+    "Ship's captain"
+   ],
+   "correct": "Ship's cook",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Squire Trelawney hires him without suspecting a thing. Silver has lost his left leg, which was cut off close to the hip.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/120/120-h/120-h.htm",
+    "title": "Treasure Island by Robert Louis Stevenson, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Oscar Wilde's comedy The Importance of Being Earnest, Jack Worthing was found as a baby at a London railway station. What was he in?",
+   "answers": [
+    "A hatbox",
+    "A handbag",
+    "A coal bucket",
+    "A picnic basket"
+   ],
+   "correct": "A handbag",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The absent-minded Miss Prism put the manuscript of her novel in the baby carriage and the baby in the handbag. She then left the bag at Victoria Station.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Importance_of_Being_Earnest",
+    "title": "The Importance of Being Earnest"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The masked hero Zorro first appeared in a magazine story in 1919. What does his name mean in Spanish?",
+   "answers": [
+    "Wolf",
+    "Hawk",
+    "Shadow",
+    "Fox"
+   ],
+   "correct": "Fox",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The American writer Johnston McCulley created him in The Curse of Capistrano. Behind the mask is Don Diego de la Vega, the son of a rich landowner in old California.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Zorro",
+    "title": "Zorro"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Gone with the Wind, Scarlett O'Hara has no money but needs a fine dress to impress Rhett Butler. What is it made from?",
+   "answers": [
+    "Velvet curtains",
+    "A silk bedspread",
+    "Her wedding gown",
+    "A lace tablecloth"
+   ],
+   "correct": "Velvet curtains",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The curtains came from Tara, her family's plantation. She wears the dress to visit Rhett in jail.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gone_with_the_Wind_(novel)",
+    "title": "Gone with the Wind (novel)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Richard Adams's novel Watership Down follows a band of rabbits looking for a new home. How did the story begin?",
+   "answers": [
+    "As a radio play for the BBC",
+    "As a dream he had in the army",
+    "As a tale told to his daughters in the car",
+    "As a school project on wild animals and their habits"
+   ],
+   "correct": "As a tale told to his daughters in the car",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Adams made it up as he drove along, and the girls pushed him to write it down. The book was rejected seven times before a publisher took it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Watership_Down",
+    "title": "Watership Down"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The small Welsh town of Hay-on-Wye is known around the world among readers. What is it full of?",
+   "answers": [
+    "Statues of poets",
+    "Bookstores",
+    "Writers' graves",
+    "Printing presses"
+   ],
+   "correct": "Bookstores",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Richard Booth opened his first bookstore there in 1962. In 1977, as a publicity stunt, he declared the town an independent kingdom with himself as king.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hay-on-Wye",
+    "title": "Hay-on-Wye"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Haruki Murakami's novel Norwegian Wood made him a superstar in Japan. What is the book named after?",
+   "answers": [
+    "A Beatles song",
+    "A Viking legend",
+    "A Tokyo nightclub",
+    "A brand of furniture"
+   ],
+   "correct": "A Beatles song",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The story is set among students in Tokyo in the late 1960s. Murakami was so dismayed by his sudden fame that he left Japan for a time.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Norwegian_Wood_(novel)",
+    "title": "Norwegian Wood (novel)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Victor Hugo's novel The Hunchback of Notre-Dame, what is Quasimodo's job at the cathedral?",
+   "answers": [
+    "Stone carver",
+    "Candle maker",
+    "Bell ringer",
+    "Night watchman"
+   ],
+   "correct": "Bell ringer",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Years of ringing the bells have left him almost completely deaf. The novel was so popular that it helped bring about a major restoration of the real cathedral.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Hunchback_of_Notre-Dame",
+    "title": "The Hunchback of Notre-Dame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the story of Ali Baba and the Forty Thieves, how do the thieves get into their cave of treasure?",
+   "answers": [
+    "They rub a lamp",
+    "They say \"Open sesame\"",
+    "They turn a golden key",
+    "They knock forty times"
+   ],
+   "correct": "They say \"Open sesame\"",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Ali Baba overhears the words and uses them himself. His greedy brother gets in too, but he forgets the words and cannot get out again.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ali_Baba_and_the_Forty_Thieves",
+    "title": "Ali Baba and the Forty Thieves"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did the name George Eliot, printed on the novel Middlemarch, hide about its author?",
+   "answers": [
+    "He was in prison",
+    "He was a priest",
+    "He was a member of the royal family",
+    "He was really a woman"
+   ],
+   "correct": "He was really a woman",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Her name was Mary Ann Evans. She wanted to avoid the idea that women wrote only light romances, and she picked Eliot because it was easy to say.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/George_Eliot",
+    "title": "George Eliot"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Marjane Satrapi's graphic novel Persepolis tells of her childhood during a revolution. In which country did she grow up?",
+   "answers": [
+    "Iran",
+    "Greece",
+    "Egypt",
+    "Turkey"
+   ],
+   "correct": "Iran",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Satrapi both wrote and drew the books, which cover her life during and after the Iranian Revolution. Part of the story takes place in Austria.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Persepolis_(comics)",
+    "title": "Persepolis (comics)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Shakespeare's Othello, the scheming Iago uses a lost item to convince Othello that his wife is unfaithful. What is it?",
+   "answers": [
+    "A wedding ring",
+    "A love letter",
+    "A handkerchief",
+    "A silver comb"
+   ],
+   "correct": "A handkerchief",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Iago wants Othello to think that Desdemona and Cassio are lovers. Othello learns that he has been tricked only when it is too late.",
+   "source": {
+    "url": "https://www.folger.edu/explore/shakespeares-works/othello/read/",
+    "title": "Othello, Folger Shakespeare Library"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Shakespeare's Julius Caesar, a soothsayer tells Caesar to beware the Ides of March. What day is that?",
+   "answers": [
+    "The first of March",
+    "The fifteenth of March",
+    "The last day of March",
+    "The first full moon in March"
+   ],
+   "correct": "The fifteenth of March",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "When the day comes, Caesar's wife Calphurnia persuades him to stay at home. He changes his mind, goes out, and is assassinated.",
+   "source": {
+    "url": "https://www.folger.edu/explore/shakespeares-works/julius-caesar/read/",
+    "title": "Julius Caesar, Folger Shakespeare Library"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Agatha Christie's Murder on the Orient Express, what brings the famous train to a stop just after midnight?",
+   "answers": [
+    "A broken bridge",
+    "A fallen tree",
+    "A false alarm",
+    "A snowdrift"
+   ],
+   "correct": "A snowdrift",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Christie first rode the Orient Express in 1928, on her first solo trip abroad. For the novel she noted the details of the carriages with great care, and even the position of the door handles matters to the mystery.",
+   "source": {
+    "url": "https://www.agathachristie.com/stories/murder-on-the-orient-express",
+    "title": "Murder on the Orient Express, Agatha Christie"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Frances Hodgson Burnett's The Secret Garden, which creature leads Mary to the buried key?",
+   "answers": [
+    "A robin",
+    "A fox cub",
+    "A squirrel",
+    "A black cat"
+   ],
+   "correct": "A robin",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The robin hops over some freshly turned earth, and there Mary sees the key. Her uncle had locked the garden and buried the key after his wife died.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/113/113-h/113-h.htm",
+    "title": "The Secret Garden, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Wind in the Willows, the rich and foolish Mr. Toad gets one craze after another. Which one lands him in the hospital three times?",
+   "answers": [
+    "Hot-air balloons",
+    "Horse racing",
+    "Motorcars",
+    "Mountain climbing"
+   ],
+   "correct": "Motorcars",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Toad falls in love with motorcars when one speeds past and scares his horse, which backs his caravan into a ditch and wrecks it. By winter he has already had seven smashes.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/289/289-h/289-h.htm",
+    "title": "The Wind in the Willows, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Hans Christian Andersen's story The Emperor's New Clothes, who first says out loud that the emperor has nothing on?",
+   "answers": [
+    "An old soldier",
+    "A little child",
+    "The court jester",
+    "The emperor's wife"
+   ],
+   "correct": "A little child",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Two swindlers had claimed that their cloth was invisible to anyone unfit for his job, so no adult dared to speak. The emperor suspects the child is right but marches on more proudly than ever.",
+   "source": {
+    "url": "https://andersen.sdu.dk/vaerk/hersholt/TheEmperorsNewClothes_e.html",
+    "title": "The Emperor's New Clothes, The Hans Christian Andersen Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dozens of cats live at Ernest Hemingway's old house in Key West, Florida. What is unusual about many of them?",
+   "answers": [
+    "They have no tails",
+    "They have no fur",
+    "They are all pure white",
+    "They have extra toes"
+   ],
+   "correct": "They have extra toes",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "A ship's captain gave Hemingway a white cat with six toes, named Snow White. A cat usually has five toes on each front foot and four on each back foot.",
+   "source": {
+    "url": "https://www.hemingwayhome.com/our-cats",
+    "title": "Our Cats, The Hemingway Home and Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Shakespeare's The Comedy of Errors is one mix-up after another. What causes all the confusion?",
+   "answers": [
+    "Two sets of identical twins",
+    "A love potion given to the wrong man",
+    "A letter delivered to the wrong house",
+    "A royal ball where all the guests wear masks"
+   ],
+   "correct": "Two sets of identical twins",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Two brothers are both named Antipholus, and their two servants are both named Dromio. One pair arrives in the city of Ephesus, not knowing that the other pair lives there.",
+   "source": {
+    "url": "https://www.folger.edu/explore/shakespeares-works/the-comedy-of-errors/read/",
+    "title": "The Comedy of Errors, Folger Shakespeare Library"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where does Miss Marple, Agatha Christie's sharp-eyed amateur detective, make her home?",
+   "answers": [
+    "In a grand hotel by the sea",
+    "In an apartment in London",
+    "In a small country village",
+    "In a cottage at a girls' school"
+   ],
+   "correct": "In a small country village",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The village is called St. Mary Mead. Criminals see only a harmless lady who loves knitting, gardening, and gossip, and that is their mistake.",
+   "source": {
+    "url": "https://www.agathachristie.com/characters/miss-marple",
+    "title": "Miss Marple, Agatha Christie"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Agatha Christie's mystery And Then There Were None, ten strangers are invited somewhere by a host who never appears. Where are they trapped?",
+   "answers": [
+    "In a ski lodge",
+    "On an island",
+    "On a river steamer",
+    "In a desert hotel"
+   ],
+   "correct": "On an island",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Soldier Island is a lonely rock off the coast of Devon, in England. A nursery rhyme hangs in every room, and the murders follow its verses.",
+   "source": {
+    "url": "https://www.agathachristie.com/stories/and-then-there-were-none",
+    "title": "And Then There Were None, Agatha Christie"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Homer's Odyssey, the hero gives the one-eyed Cyclops a false name. The trick means that no one comes when the giant calls for help. What is the name?",
+   "answers": [
+    "Stranger",
+    "Friend",
+    "Neighbor",
+    "Nobody"
+   ],
+   "correct": "Nobody",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The giant can only shout that Nobody, or Noman in some translations, is killing him. Odysseus and his men then slip out of the cave by clinging beneath the giant's sheep.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/1727/1727-h/1727-h.htm",
+    "title": "The Odyssey, translated by Samuel Butler, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Jack London's The Call of the Wild, a dog named Buck is stolen from his California home and sent north. Why are big, strong dogs in demand there?",
+   "answers": [
+    "Men are rushing to find gold",
+    "The army is guarding the border",
+    "Wolves are attacking the farms",
+    "Explorers are racing to the North Pole"
+   ],
+   "correct": "Men are rushing to find gold",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "The Klondike gold strike drew men from all over the world, and they needed strong dogs for the hard work. Buck weighs 140 pounds and is part St. Bernard.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/215/215-h/215-h.htm",
+    "title": "The Call of the Wild, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In H. G. Wells's The Invisible Man, a mysterious stranger arrives at a village inn. What does he have wrapped around his head?",
+   "answers": [
+    "A fishing net",
+    "A silk turban",
+    "White bandages",
+    "A woolen blanket"
+   ],
+   "correct": "White bandages",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "He also hides behind big blue glasses and a soft felt hat with the brim turned down. He arrives wrapped up from head to foot, so nobody can see that there is nothing to see.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/5230/5230-h/5230-h.htm",
+    "title": "The Invisible Man, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In George Bernard Shaw's play Pygmalion, Professor Higgins boasts that he can teach a poor London girl to pass as a duchess. What does she sell on the street?",
+   "answers": [
+    "Matches",
+    "Flowers",
+    "Oranges",
+    "Newspapers"
+   ],
+   "correct": "Flowers",
+   "difficulty": "easy",
+   "category": "Literature",
+   "explain": "Higgins first claims that he could do it in three months and fool the guests at an ambassador's garden party. The girl is Eliza Doolittle, who gives her own name as Liza.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/3825/3825-h/3825-h.htm",
+    "title": "Pygmalion, Project Gutenberg"
    },
    "ai_written": true
   }

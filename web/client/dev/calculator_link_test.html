@@ -55,6 +55,13 @@ const stages = document.getElementById('stages');
 const INSTANCES = { 'calc-1': 'calculator', 'alg-1': 'algebra' };
 const portsOf = (id) => (INSTANCES[id] ? portsFor(getManifest(INSTANCES[id])) : []);
 
+// Algebra deals its first problem after the lesson and mode load. Waited for, not timed: 0.8 seconds was too short on a slow machine
+// on GitHub (2026-12-27). Fifteen seconds is only how long before this gives up.
+async function dealt(host) {
+  for (const t = Date.now(); !host.querySelector('.al-prompt') && Date.now() - t < 15000;) await sleep(25);
+  await sleep(100);
+}
+
 function mountBoth(bus, { algebraHasBus = true } = {}) {
   const calcHost = document.createElement('div'); calcHost.className = 'stage calc-stage mod-box'; stages.append(calcHost);
   const algHost = document.createElement('div'); algHost.className = 'stage'; stages.append(algHost);
@@ -86,7 +93,7 @@ try {
 
   const bus = createBus();
   const { calc, alg, calcHost, algHost } = mountBoth(bus);
-  await sleep(800);            // algebra deals its first problem after the lesson/mode loads
+  await dealt(algHost);
   const keyBtn = (h, k) => h.querySelector(`[data-key="${k}"]`);
   const calcDisplay = () => calcHost.querySelector('[data-display]').textContent.trim();
   const algDisplay = () => algHost.querySelector('[data-display]').textContent.trim();
@@ -173,7 +180,7 @@ try {
   {
     const bus2 = createBus();
     const b = mountBoth(bus2, { algebraHasBus: false });
-    await sleep(700);
+    await dealt(b.algHost);
     const store2 = createLinkStore();
     store2.addLink(linkDef, portsOf('alg-1').find((p) => p.id === 'answer'));
     const r = createLinkRunner({ rootBus: bus2, store: store2, portsOf }); r.start();

@@ -202,6 +202,7 @@ registerModule(
     if (calc.entry !== lastDisplay) {
       lastDisplay = calc.entry;
       ports?.emit('display', lastDisplay);
+      ctx.thing?.now({ note: lastDisplay === '0' ? '' : lastDisplay });   // held by a piece in a room: the room can show the answer
     }
     if (token === '=') {
       const n = calcValue(calc);

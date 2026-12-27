@@ -48,6 +48,7 @@
 //     matches (MATCHES), a 20 s request timeout (FETCH_TIMEOUT_MS), "old" after two missed refreshes
 //     (STALE_AFTER_REFRESHES).
 
+import { hourOptions, onClockHours } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { iconSvg } from '../weather_icons.js';
 import { reachTrouble, cantReachWords, cantReachWhy } from '../outside_reach.js';
@@ -147,7 +148,7 @@ export const windWords = (kmh, units) => (!Number.isFinite(kmh) ? ''
 export function forecastUrl({ lat, lon }, days = DEFAULTS.days) {
   const d = Math.min(Math.max(Math.round(Number(days)) || 1, 2), MAX_DAYS);   // at least 2, so 12 hours can cross midnight
   return `${OPEN_METEO_FORECAST}?latitude=${roundCoord(lat)}&longitude=${roundCoord(lon)}`
-    + '&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m'
+    + '&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,snow_depth'
     + '&hourly=temperature_2m,weather_code,precipitation_probability,is_day'
     + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
     + `&timezone=auto&forecast_days=${d}`;
@@ -165,7 +166,7 @@ export function normalizeForecast(json) {
   const t = num(cur?.temperature_2m);
   if (!cur || t == null || typeof cur.time !== 'string') throw new Error('weather: no current reading in the answer');
   const now = { time: cur.time, tempC: t, feelsC: num(cur.apparent_temperature), code: num(cur.weather_code),
-    isDay: cur.is_day !== 0, windKmh: num(cur.wind_speed_10m) };
+    isDay: cur.is_day !== 0, windKmh: num(cur.wind_speed_10m), snowM: num(cur.snow_depth) };
   const h = json.hourly || {};
   const hours = [];
   (Array.isArray(h.time) ? h.time : []).forEach((time, i) => {
@@ -185,11 +186,11 @@ const utcFromLocal = (s) => {   // 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:MM', read as a
   const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(String(s || ''));
   return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0))) : null;
 };
-/** "3 PM" (or "15" in a 24-hour locale), for a place-local time string. */
+/** "3 PM" (or "15"), as the clock is set (clock_hours.js), for a place-local time string. */
 export function hourLabel(time) {
   const d = utcFromLocal(time);
   if (!d) return '';
-  try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric', timeZone: 'UTC' }).format(d); }
+  try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric', ...hourOptions(), timeZone: 'UTC' }).format(d); }
   catch { return `${String(d.getUTCHours()).padStart(2, '0')}:00`; }
 }
 /** "Today", "Tomorrow", then the weekday. `long` for speech. */
@@ -206,7 +207,7 @@ export function sinceWords(ms, nowMs = Date.now()) {
   if (!ms) return '';
   const d = new Date(ms);
   let time;
-  try { time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(d); }
+  try { time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', ...hourOptions() }).format(d); }
   catch { time = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; }
   if (new Date(nowMs).toDateString() === d.toDateString()) return time;
   let day;
@@ -293,7 +294,7 @@ registerModule(
     let lastSpeech = null;
     let dead = false;
     let rootEl = null;
-    let offPlace = null;
+    let offPlace = null, offHours = null;
 
     const refreshMs = () => (REFRESH_OPTIONS.includes(Number(cfg.refreshMin)) ? Number(cfg.refreshMin) : DEFAULTS.refreshMin) * 60000;
     const clampInt = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(Math.max(n, lo), hi) : d; };
@@ -545,9 +546,13 @@ registerModule(
           bus.publish('weather/now', { icon: c.icon, words: c.words, temp: deg(n.tempC), stale: isStale(), at: g.at,
             spoken: spokenNow(g.model, units(), { place: p.kind === 'chosen' ? p.name : '' }),
             // (2026-12-24, What to wear: the numbers themselves, for a panel that works something out from them.)
+            // (row 2.781) `snowM`: how deep the snow lies there, in metres, for a scene's ground (seasons.js groundKind).
+            snowM: n.snowM ?? null,
             tempC: n.tempC, feelsC: n.feelsC, windKmh: n.windKmh, units: units(), ahead: aheadOf(g.model),
             code: n.code, isDay: n.isDay, lat: Number.isFinite(p.lat) ? p.lat : null, lon: Number.isFinite(p.lon) ? p.lon : null }, OWN);
         }
+        // Held by a piece in a room: its picture says it. Old weather is not the weather, so then it says nothing.
+        ctx.thing?.now(n && !isStale() ? { note: `${deg(n.tempC)} ${describeCode(n.code, n.isDay).words}` } : {});
       } catch { /* the room's window can wait */ }
     }
 
@@ -597,6 +602,7 @@ registerModule(
         applyState(state?.get?.());
         state?.subscribe?.((s) => { if (dead) return; applyState(s); carryOver(); onSettings(); });
         offPlace = myPlace?.subscribe(() => { if (dead) return; carryOver(); onSettings(); }) || null;
+        offHours = onClockHours(() => { if (!dead) render(); });   // the clock may load after this, or be changed
         bus.subscribe('weather/next', () => moveLit(1));
         bus.subscribe('weather/prev', () => moveLit(-1));
         bus.subscribe('weather/select', () => selectLit());
@@ -613,6 +619,7 @@ registerModule(
         dead = true;
         seq++;
         try { offPlace?.(); } catch { /* gone */ }
+        offHours?.();
         tickTimer = null;
         for (const id of [...liveTimers]) clearT(id);
         try { inflight?.abort(); } catch { /* gone */ }

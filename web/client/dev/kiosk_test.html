@@ -579,8 +579,8 @@ const toTab = (m, id) => {
       // (2026-12-25, DELIBERATELY: "Small clock and mirror over a full-screen game", on Display beside the small clock. One more of the old rows (83).)
       // (row 2.806, 2026-12-25, DELIBERATELY: "Hold-to-talk button on this device", off by default, on the Voice tab. One more of the old rows (84).)
       // (row 2.814, 2026-12-25, DELIBERATELY: "Your location: zip code or town" on People. One more of the old rows (85); the panel's lap is unchanged.)
-      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 17 stops (was every row: 85) ***',
-        lapStops.length === 17 && oldStops.length === 85 && oldStops.some((i) => i.id === 'set:myPlace') && lapStops.includes('set:instanceTheme') && oldStops.some((i) => i.id === 'ck:ckUrl') && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
+      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 17 stops, not every row of the menu ***',
+        lapStops.length === 17 && oldStops.length > lapStops.length && oldStops.some((i) => i.id === 'set:myPlace') && lapStops.includes('set:instanceTheme') && oldStops.some((i) => i.id === 'ck:ckUrl') && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
         && oldStops.some((i) => i.id === 'set:dndCalls') && oldStops.some((i) => i.id === 'set:dndRing')
         && oldStops.some((i) => i.id === 'set:dndPicture') /* the Do not disturb picture */
         && oldStops.some((i) => i.id === 'set:nightTheme') /* after dark, another theme */
@@ -610,6 +610,36 @@ const toTab = (m, id) => {
         && oldStops.some((i) => i.id === 'set:backupSource') /* backup source */ && oldStops.some((i) => i.id === 'set:pickUpVersions') && oldStops.some((i) => i.id === 'set:panelGap') && oldStops.some((i) => i.id === 'set:clockCorner') && lapStops.includes('subject-pick') && lapStops.includes('promote') && lapStops.includes('edit-panel')
         && lapStops.includes('set:autostart') && lapStops.includes('play-pause'),
         `lap ${lapStops.length}: ${lapStops.join(',')} | old ${oldStops.length}`);
+      // (2026-12-27, DELIBERATELY: the whole menu's rows are WALKED, not compared with a number kept here, 85 by then, which
+      // every new setting broke without anything being wrong. What the number stood for is asked outright: one lap of each
+      // tab lights each row a switch can use exactly once and comes back to where it began. The panel's lap keeps its
+      // number above: that is how many presses the way out costs. A row that goes missing is caught by its name, above.)
+      {
+        const reached = new Set();
+        const wrong = [];
+        for (const t of tabsNow) {
+          kiosk.menu.showTab(t.id);
+          kiosk.menu.focusRow('tabs');
+          const usable = kiosk.menu.visibleItems().filter((i) => i.kind === 'item' && !i.disabled).map((i) => i.id);
+          const lit = [];
+          for (let i = 0; i < usable.length; i += 1) { lit.push(kiosk.menu.focusId()); kiosk.menu.next(); }
+          for (const id of lit) reached.add(id);
+          if (kiosk.menu.focusId() !== 'tabs' || [...lit].sort().join() !== [...usable].sort().join()) {
+            wrong.push(`${t.id}: missed ${usable.filter((id) => !lit.includes(id)).join(',') || 'none'}, ended on ${kiosk.menu.focusId()}`);
+          }
+        }
+        const missed = kiosk.menu.items().filter((i) => i.kind === 'item' && !i.disabled && !reached.has(i.id)).map((i) => i.id);
+        check('*** one switch reaches every row it can use: a lap of each tab lights each one once ***',
+          wrong.length === 0 && missed.length === 0 && reached.size > lapStops.length,
+          `${reached.size} rows | ${wrong.join(' | ')} | never lit: ${missed.join(',')}`);
+        const dialRow = kiosk.menu.items().find((i) => i.id === 'set:dialPopup');
+        check('the Dial\'s menu row is on Devices, is reached by that walk, and says what it is and what it is set to',
+          dialRow?.tab === 'devices' && reached.has('set:dialPopup')
+            && dialRow.label === 'Show the Dial’s menu when the Dial is used (beta)' && /^For 6 seconds · for a dashboard with no Dial panel/.test(dialRow.hint || ''),
+          JSON.stringify(dialRow && [dialRow.tab, dialRow.label, dialRow.hint]));
+        kiosk.menu.showTab('module');
+        kiosk.menu.focusRow('tabs');
+      }
       {
         const us = kiosk.menu.items().filter((i) => i.id === 'person:start' || i.id === 'games-start-head');
         check('the person\'s "Usual starting level for games" is on the People tab, under "Games" (2026-10-06)',
@@ -725,6 +755,15 @@ const toTab = (m, id) => {
       kiosk.menu.openPage('who');
       check('the who row opens a page rather than applying a person per press',
         kiosk.menu.page() === 'who', String(kiosk.menu.page()));
+      // WITH ONE SWITCH (2026-12-27): the page handed back no moves, so a switch could only press Back.
+      const whoLit = () => root.querySelector('[data-page-body]')?.parentElement?.querySelector('.st-item.on');
+      check('*** the first person is lit, and a turn moves the light through the list to Back ***',
+        await settled(() => !!whoLit()?.dataset.person, 6000)
+          && (() => { const n = root.querySelectorAll('[data-page-body] [data-person]').length; for (let i = 0; i < n; i += 1) kiosk.menu.next(); return whoLit()?.hasAttribute('data-page-back'); })(),
+        whoLit()?.outerHTML);
+      kiosk.menu.select();
+      check('...and a press on Back goes back to the list', kiosk.menu.page() === null && kiosk.menu.isOpen());
+      kiosk.menu.openPage('who');
       kiosk.menu.back();
       check('and back returns to the list without closing the menu',
         kiosk.menu.page() === null && kiosk.menu.isOpen());
@@ -4909,7 +4948,7 @@ const toTab = (m, id) => {
       const bgRow = () => A()?.editSelection?.()?.fields?.find((f) => f.key === 'background') || null;
       check('*** the background is edited like a module: its card starts with Home’s list of backdrops ***',
         await settled(() => A()?.editing?.()?.id === 'scene:background' && !!bgRow(), 6000)
-          && bgRow().options.some((o) => /^Still: /.test(o.label)) && bgRow().options.some((o) => /^Rooms: /.test(o.label)),
+          && bgRow().options.some((o) => /^Still: /.test(o.label)) && bgRow().options.some((o) => /^Rooms and places: /.test(o.label)),
         JSON.stringify({ e: A()?.editing?.(), f: A()?.editSelection?.()?.fields?.map((f) => f.key) }));
       const roomId = bgRow()?.options?.find((o) => /^room:/.test(o.value))?.value;
       A().editSelection().set('background', roomId);

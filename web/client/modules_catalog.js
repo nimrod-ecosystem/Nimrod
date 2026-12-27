@@ -71,7 +71,10 @@ export const STARTER_MODULES = ['photos', 'youtube', 'wordforge', 'clock'];
 // being used. The first classification, with a reason for each, is Code's proposal for Mike to rule on
 // (Nimrod_Ecosystem docs/for_chat/live_beta_proposal_20261014.md). `dev/modules_catalog_test.html` fails when an
 // entry has no stage, so a new module has to be put in one on purpose.
-export const STAGES = Object.freeze(['live', 'beta']);
+// ALPHA (Mike, 2026-12-27, row 2.716): a third stage, for a module only the site's owner and the people they chose are shown.
+// It is left out of every list for everybody else (`isOffered`, below), and moved in and out from the Modules page (alpha.js),
+// or by the word here.
+export const STAGES = Object.freeze(['live', 'beta', 'alpha']);
 // *** EVERY MODULE IS BETA UNTIL MIKE SIGNS IT OFF (Mike, 2026-10-27, row 2.140). *** *"All the modules should really be
 // in the beta section for now. I haven't signed off on anything yet. We'll have to go through one by one."* So the first
 // classification above (Code's proposal) is withdrawn: every entry is 'beta', and an entry may say 'live' only when its
@@ -296,7 +299,8 @@ export const CATALOG = [
       + 'when speaking is hard: a set of care words, or just yes, no and "something else". It can '
       + 'be touched, or it can light the cards one at a time so somebody using a switch can '
       + 'answer. Switch boards from the row above the cards. It says the word out loud. During a call, '
-      + 'the person on the call gets the word too.',
+      + 'the person on the call gets the word too. On a board of your own, a card can ask one person in the family to come '
+      + '(beta); it is not a call for help.',
     // SAYS WHAT THE SHIPPED BOARD IS, rather than letting somebody assume it is a starter set
     // (D13). `aac_vocab.js` is explicit that the 16-word board was built for one person and has
     // no eat / drink / hungry / thirsty cards, "which for anybody else is a hole in the middle
@@ -335,7 +339,7 @@ export const CATALOG = [
       + 'clock, the calendar and the pictures stay bright enough to read. The furniture can hold the '
       + 'screen’s own controls. Every piece that does something carries a label, and a switch can '
       + 'step through them one at a time.',
-    note: 'Five rooms to start from, drawn with Claude Design. Movement can be slowed or stopped. '
+    note: 'Six rooms to start from, chosen in its settings. Movement can be slowed or stopped. '
       + 'It stops by itself if the device is set to reduce motion.',
   },
   // town (2026-10-12): Design's town. `touch`: left alone it is a picture of the town, and nothing waits on anybody.
@@ -556,8 +560,18 @@ export const CATALOG = [
     use: 'watch',
     lead: 'Verses, sayings, and discoveries from all over the world, one at a time, oldest first.',
     needs: 'Nothing. Sayings from outside the Bible show once each has been checked.',
-    why: 'Choose religion, science, art, or everything, choose whose, or find a word. Put Map of history, What else was happening, and a '
-      + 'Timeline beside it and they follow what you choose. “Through history” in the ready-made dashboards has all four.',
+    why: 'Choose religion, science, art, or everything, choose whose, or find a word. Put Choose from history, Map of history, What else was happening, '
+      + 'and a Timeline beside it and they follow what you choose. “Through history” in the ready-made dashboards has them all.',
+  },
+  {
+    type: 'history_choose',
+    stage: 'beta',
+    title: 'Choose from history',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Pick what comes up: science, music, religion, whose sayings, or a word to find. Or shuffle.',
+    needs: 'Nothing. Put it on the same dashboard as Through history, which shows what you choose.',
+    why: 'It starts on everything. Shuffle picks one at random, and can keep the subject, the part of the world, or the time the same.',
   },
   {
     type: 'history_map',
@@ -1087,10 +1101,11 @@ export const CATALOG = [
     title: 'Ask someone to come',
     group: 'practice',
     use: 'touch',
-    lead: 'A button for each person on this account.',
-    needs: 'Other people on this account.',
-    why: 'A press asks them, on their own screens, to come here when they have a minute: shown and said once, '
-      + 'held while their Do not disturb is on. A household message, not a way to call for help.',
+    lead: 'Press a name, and their screen asks them to come to you.',
+    needs: 'Somebody else on your account, with a screen of their own. Or somebody with their own login, once they turn it on.',
+    why: 'Instead of shouting up the stairs. Their screen shows and says “come here when you have a minute”, and their '
+      + 'answer (“On my way”) comes back to yours. It waits while their Do not disturb is on. It is a message around the '
+      + 'house, not a way to call for help.',
   },
   // 2026-12-01 (row 2.387, chat note HK 2): what is waiting for the screen's person, as a panel.
   {
@@ -1498,6 +1513,17 @@ export const CATALOG = [
     needs: 'Nothing, for the games that come with it. To have one written you need an AI of your own, any one you like. Your games are kept for you, and can be saved as files to give to somebody.',
     why: 'A game is a short list of rules like “when Star is pressed, add 1 to Stars”, and you can read all of them. Every game is checked before it is kept, '
       + 'and if something is wrong it says what, in plain words. A game can be played with one switch. Making one needs a keyboard.',
+  },
+  // row 2.837 (2026-12-27): a house in bricks that you can go into.
+  {
+    type: 'world_builder',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'A small house made of Nimrod bricks that opens up. Go in, walk from room to room, and decorate it any way you like.',
+    needs: 'Nothing. It starts with a house of two rooms that already has furniture in it. Models you made in the Brick Builder can go in too.',
+    why: 'Change the wallpaper and the floors, move anything, and add a sofa, a grandfather clock, or a boat made of bricks. Give a brick model any material, and hide its holes. '
+      + 'Undo takes back any step. It is the first piece of something bigger: moving walls, more places, and going up a level come later. All of it can be done with one switch.',
   },
   // row 2.767 (2026-12-24): from the game jam.
   {
@@ -1986,6 +2012,18 @@ export function stageOf(type, catalog = CATALOG) {
 }
 export const isBeta = (type, catalog = CATALOG) => stageOf(type, catalog) === 'beta';
 
+// WHAT THE SITE'S OWNER MOVED, AND WHETHER THIS LOGIN SEES ALPHA (alpha.js asks the server and calls `applyStages`). A move is
+// written onto the entry itself, so everything that reads an entry's `stage` is right without knowing there are moves.
+const CODE_STAGES = new Map(CATALOG.map((c) => [c.type, c.stage]));
+let seesAlpha = false;
+export function applyStages(stages = {}, { access = false } = {}) {
+  for (const c of CATALOG) c.stage = STAGES.includes(stages?.[c.type]) ? stages[c.type] : CODE_STAGES.get(c.type);
+  seesAlpha = access === true;
+}
+/** May this module be OFFERED here: listed, found by a search, suggested, opened by its name? A panel already on a dashboard is
+ *  not asked: it goes on working. Every list of modules asks this. */
+export const isOffered = (type, catalog = CATALOG) => seesAlpha || stageOf(type, catalog) !== 'alpha';
+
 // PAGES CAN BE BETA TOO. A page listed 'beta' here shows a small banner along its top (beta.js `mountBetaBanner`); a
 // page not listed is live. Moving a page to live is changing its word here (its banner script then does nothing).
 // The reason for each is in the proposal (see the top of this file's stage note).
@@ -2061,7 +2099,7 @@ export function coreReport(manifests = []) {
 /** The catalog entries for one group, in declared order. */
 export function groupItems(groupId, manifests = []) {
   const registered = new Set(manifests.map((m) => m && m.type).filter(Boolean));
-  return CATALOG.filter((c) => c.group === groupId && registered.has(c.type));
+  return CATALOG.filter((c) => c.group === groupId && registered.has(c.type) && isOffered(c.type));
 }
 
 /** The display name: the catalog's override, else the manifest's title, else the type. */

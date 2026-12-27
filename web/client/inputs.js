@@ -59,7 +59,7 @@ import { createInputBus, normalizeBinding, GATES, ROLES, EDGES } from './input.j
 import { normalizeRecord, INPUTS_KEY, RECORD_VERSION,
   exportBindings, parseBindingsImport } from './input_runtime.js';
 import { createVerbRouter } from './input_router.js';
-import { attachKeyboard, DEFAULT_BINDINGS, KEYBOARD_DEVICE } from './input_keyboard.js';
+import { attachKeyboard, DEFAULT_BINDINGS, KEYBOARD_DEVICE, KEY_SETS, keySetOf, withKeySet } from './input_keyboard.js';
 import { attachPointer, pointerLabel, POINTER_DEVICE, TOUCH_DEVICE } from './input_pointer.js';
 import { createGamepads, controlLabel, padDefaults, padName, isJoyCon } from './input_gamepad.js';
 import { speak } from './voice.js';
@@ -620,6 +620,7 @@ export function mountInputs(root, {
   }
 
   function renderBindings() {
+    renderKeySet();
     renderExport();   // every bindings change is a devices/gate change candidate too
     const host = el('[data-bindings]');
     if (!host) return;
@@ -711,6 +712,25 @@ export function mountInputs(root, {
         to type it into each row.</p>`;
   }
 
+  // (row 2.843) WHAT TYPES THESE KEYS. A browser cannot tell a switch box from a keyboard, so it is asked, here where the
+  // devices are. Shown for All devices and for the Keyboard, which is what such a box arrives as.
+  function renderKeySet() {
+    const host = el('[data-key-set]');
+    if (!host) return;
+    host.hidden = !!selectedDevice && selectedDevice !== KEYBOARD_DEVICE;
+    const now = keySetOf(record.bindings);
+    host.innerHTML = `
+      <h3>What sends Space and Enter? (beta)</h3>
+      <p class="h-hint">Many switch boxes type Space and Enter, and a browser cannot tell them from a keyboard. Pick what you have.</p>
+      <div class="i-devchips">${KEY_SETS.map((s) =>
+        `<button class="h-chip${s.id === now ? ' on' : ''}" data-key-set-id="${s.id}" aria-pressed="${s.id === now}">${esc(s.label)}</button>`).join('')}</div>
+      <p class="h-hint">${now === 'keyboard'
+        ? 'Now: Space is Pause or play, and Next while Step through is on. Enter chooses.'
+        : now ? 'Step through is on for this person’s screens, unless they chose Point and click.'
+          : 'Now: your own choice for Space or Enter, listed under Bindings.'}
+        To use any other key, press it under Bindings.</p>`;
+  }
+
   function renderGate() {
     const host = el('[data-gate]');
     if (!host) return;
@@ -757,6 +777,7 @@ export function mountInputs(root, {
         <div class="h-card-head"><h2>Devices</h2><span class="h-hint">set a switch's timing once,
           for every binding on it</span></div>
         <div data-device-picker></div>
+        <div data-key-set></div>
         <div class="i-devs" data-devices></div>
       </div>
 
@@ -1034,8 +1055,11 @@ export function mountInputs(root, {
     const b = record.bindings.find((x) => x.id === bid);
     if (!b) return;
     Object.assign(b, patch);
+    // A shipped row somebody pointed elsewhere is theirs now (input.js `own`).
+    if (('actionId' in patch || 'control' in patch) && String(b.id).startsWith('default/')) b.own = true;
     push();
     save();
+    renderKeySet();
   }
 
   on('click', (e) => {
@@ -1068,6 +1092,16 @@ export function mountInputs(root, {
     if (removeDev) {
       const device = removeDev.closest('[data-device]')?.dataset.device;
       if (device) removeDevice(device, removeDev);
+      return;
+    }
+
+    const keySet = e.target.closest('[data-key-set-id]');
+    if (keySet) {
+      const id = keySet.dataset.keySetId;
+      record.bindings = withKeySet(record.bindings, id).map((b, i) => normalizeBinding(b, `b${i + 1}`));
+      push(); save();
+      renderDevices(); renderBindings();
+      el(`[data-key-set-id="${id}"]`)?.focus();     // redrawn under them: keep their place
       return;
     }
 

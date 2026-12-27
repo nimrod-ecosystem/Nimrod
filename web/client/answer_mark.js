@@ -8,8 +8,8 @@
 //
 // So every answered option now carries a mark beside its colour: a ✓ or a ✗ that anybody can see,
 // hidden from a screen reader, plus a word that only a screen reader hears. The colour stays; it is
-// just no longer the only signal. The mark draws in the option's own text colour (currentColor),
-// which the theme suite already holds to 4.5:1 on both washes, so it needs no colour of its own.
+// just no longer the only signal. The mark draws in the theme's own right or wrong (--good, --bad:
+// sheet_colours.js) where the theme has them, else in the option's own text colour; the theme suite measures both.
 //
 // THE LOOK IS A PLACEHOLDER. Design was asked for the mark's look (NOTES_FOR_DESIGN.md item 30);
 // the glyphs and words here are the contract the suites check, and the drawing can change under
