@@ -58,6 +58,7 @@ const BRICK = 'brick:';
  *  boat in a room is a toy one. Bigger and Smaller change it from there. */
 const CELL_M = Object.freeze({ furniture: 0.15, building: 0.06, travel: 0.06, living: 0.08, own: 0.1 });
 
+const LIES = 0.02;       // a rug is made 8 mm up, or it and the floor would be in one place and flicker. Under 2 cm is left as it was made
 const known = (of) => (Object.prototype.hasOwnProperty.call(THINGS, of) ? THINGS[of] : null);
 export const isBrick = (of) => of.startsWith(BRICK);
 const modelOf = (of, row) => modelById(of.slice(BRICK.length), row);
@@ -141,7 +142,7 @@ export function createMaker({ row = () => null, five = () => PLAIN_FIVE } = {}) 
       if (!got) {
         const make = raw(t, model), b = boundsOf(make('x')), k = known(t.of), mid = (a) => -(b.lo[a] + b.hi[a]) / 2;
         // Things are made with their back or their middle at 0. Here every one turns about its own middle, and stands on the floor.
-        const off = k?.wall ? [mid(0), mid(1), 0] : [mid(0), -Math.max(0, b.lo[1]), mid(2)];
+        const off = k?.wall ? [mid(0), mid(1), 0] : [mid(0), b.lo[1] > LIES ? -b.lo[1] : 0, mid(2)];
         got = { size: b.hi.map((v, a) => v - b.lo[a]), node: (id) => node(id, { kids: [node('', { at: off, kids: [make(`${id}.it`)] })] }), light: k?.light ? { ...k.light, at: k.light.at.map((v, a) => v + off[a]) } : null };
         kept.set(key, got);
       }

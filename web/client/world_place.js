@@ -148,16 +148,45 @@ export function keepIn(place, room, t, box) {
   return { ...t, x: tidy(num(t.x, -mx, mx, 0)), z: tidy(num(t.z, -mz, mz, 0)), y: tidy(num(t.y, 0, Math.max(0, h - bh), 0)) };
 }
 
+/** How far a thing reaches from its middle, as it is turned: [x, z]. */
+function reach(t, box) {
+  const [w, , d] = box.map((v) => (v * t.size) / 2), a = (t.turn * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+  return [w * c + d * s, w * s + d * c];
+}
+/**
+ * A place on the floor for a new thing: the nearest to the room's middle where it stands in nothing else and in front of no door. The middle
+ * when there is none, or when it lies flat. `sizeOfThing(t)` gives a thing's box. Pure.
+ */
+export function openSpot(place, room, t, sizeOfThing, step = 0.25) {
+  const FLAT = 0.05, box = sizeOfThing(t);                 // metres: a rug, which things stand on
+  if (t.wall || box[1] * t.size < FLAT) return t;
+  const [w, , d] = sizeOf(place, room), [mx, mz] = reach(t, box), taken = [];
+  for (const o of place.rooms[room].things) {
+    if (o.wall || o.id === t.id) continue;
+    const b = sizeOfThing(o); if (b[1] * o.size >= FLAT) taken.push([o.x, o.z, ...reach(o, b)]);
+  }
+  for (const o of doorsOf(place, room)) {                  // a door as wide as it is, and as far into the room, to open and walk through
+    const { dx, dz } = WALL[o.wall], k = o.wide / 2;
+    taken.push([dx * (w / 2 - k) - dz * o.along, dz * (d / 2 - k) + dx * o.along, k, k]);
+  }
+  const spots = [];
+  for (let x = 0; x <= w / 2 - mx; x += step) for (let z = 0; z <= d / 2 - mz; z += step) spots.push([x, z], [-x, z], [x, -z], [-x, -z]);
+  spots.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  const free = spots.find(([x, z]) => taken.every(([ox, oz, rx, rz]) => Math.abs(x - ox) >= mx + rx || Math.abs(z - oz) >= mz + rz));
+  return free ? { ...t, x: tidy(free[0]), z: tidy(free[1]) } : t;
+}
+
 // ---- the model ----------------------------------------------------------------------------------------------------------------------
 const GROUND = 'theme1', WALL_COLOR = '#d9cfbb', DOOR = '#8a6040';       // the walls and doors are plain, so the rooms' own floors are what is seen
 /**
  * The place in bricks. A door is a real gap, with the wall's top row laid across it. `cut`: every wall but the two at the back is
- * one brick high, so the rooms can be seen; false for the whole of every wall. Pure.
+ * one brick high, so the rooms can be seen; false for the whole of every wall. `base` false leaves out the plates under it all, for a picture:
+ * they are hidden there, and a flat drawing shows their corners through the floor. Pure.
  */
-export function modelOf(place, { cut = true } = {}) {
+export function modelOf(place, { cut = true, base = true } = {}) {
   const map = mapRows(place.map), { w, d, is } = map, parts = [];
   const add = (part, x, z, cw, cl, h, colour) => parts.push({ id: `p${parts.length + 1}`, part, w: cw * GRID, l: cl * GRID, h, x: x * GRID, z: z * GRID, y: 0, rot: 0, colour });
-  basePlates(w, d, (x, z, cw, cl) => add('baseplate', x, z, cw, cl, 5, GROUND));
+  if (base) basePlates(w, d, (x, z, cw, cl) => add('baseplate', x, z, cw, cl, 5, GROUND));
   for (const [id, r] of Object.entries(place.rooms)) for (const q of cutRuns(map, id)) add('flat', q.x, q.z, q.w, q.d, 10, MATERIALS[r.floor].color);
   const rows = Math.max(2, Math.round(place.high / place.cell)), low = (x, z) => cut && x > 0 && z > 0;
   const lay = (test, h) => { for (const q of cutRuns({ w, d, is: (x, z) => (test(is(x, z), x, z) ? '#' : '.') }, '#')) add('brick', q.x, q.z, q.w, q.d, h, WALL_COLOR); };
@@ -165,7 +194,7 @@ export function modelOf(place, { cut = true } = {}) {
   lay((c, x, z) => c === '#' && !low(x, z), (rows - 1) * GRID);
   lay((c, x, z) => (c === '#' || c === 'D' || c === '>') && !low(x, z), GRID);
   // A door's own floor goes in last, in single squares: laid before the row above it, that row would come to rest one step up.
-  for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) if (is(x, z) === 'D' || is(x, z) === '>') parts.push({ id: `p${parts.length + 1}`, part: 'baseplate', w: GRID, l: GRID, h: 5, x: x * GRID, z: z * GRID, y: 5, rot: 0, colour: DOOR });
-  const doors = parts.filter((p) => p.y === 5), rest = parts.filter((p) => p.y !== 5);
-  return normalizeBuild({ id: newId(), name: place.name, floor: { w: w * GRID, d: d * GRID }, parts: [...settleOrder(rest), ...doors], dowels: { mode: 'practical' } });
+  const rest = settleOrder(parts), doors = [], y = base ? 5 : 0;
+  for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) if (is(x, z) === 'D' || is(x, z) === '>') doors.push({ id: `d${doors.length + 1}`, part: 'baseplate', w: GRID, l: GRID, h: 5, x: x * GRID, z: z * GRID, y, rot: 0, colour: DOOR });
+  return normalizeBuild({ id: newId(), name: place.name, floor: { w: w * GRID, d: d * GRID }, parts: [...rest, ...doors], dowels: { mode: 'practical' } });
 }

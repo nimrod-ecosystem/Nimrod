@@ -27,7 +27,7 @@ import { GRID, normalizeBuild, MAX_PARTS } from '../brick_builder.js';
 import { modelById, BUILD_PREFIX } from '../brick_models.js';
 import { MATERIALS, fovFor, node, part, box, bake } from '../scene3d.js';
 import { sofa, fridge, sink, floorLamp } from '../props3d.js';
-import { WALL, WALLS, SIZES, THINGS_MAX, starterHouse, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, keepIn, modelOf } from '../world_place.js';
+import { WALL, WALLS, SIZES, THINGS_MAX, starterHouse, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, keepIn, openSpot, modelOf } from '../world_place.js';
 import { THINGS, shelf, labelOf, canWear, forWall, brickNode, boundsOf, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS } from '../world_things.js';
 import { roomScene, poseOf, viewsOf, waysIn, pointAt, wallFrame } from '../world_room3d.js';
 import { TYPE, SURE_MS, STEP } from '../modules/world_builder.js';
@@ -102,6 +102,16 @@ try {
     check('a thing too big for the room stands in the middle', keepIn(house, 'a', { ...kept, x: 3 }, [50, 1, 50]).x === 0);
   }
 
+  {
+    const box = (t) => maker.get(t).size, add = (p, of) => { const r = addThing(p, 'a', of), t = openSpot(r.place, 'a', thingIn(r.place, 'a', r.id), box); return [changeThing(r.place, 'a', r.id, t), t]; };
+    let p = house; const at = [], bad = [];
+    for (const of of ['stool', 'brick:base-chair', 'smalltable', 'fridge']) { let t; [p, t] = add(p, of); at.push(t); if (J(keepIn(p, 'a', t, box(t))) !== J(t)) bad.push(of); }
+    const hit = (a, b) => { const [aw, , ad] = box(a), [bw, , bd] = box(b); return Math.abs(a.x - b.x) < (aw + bw) / 2 - 1e-6 && Math.abs(a.z - b.z) < (ad + bd) / 2 - 1e-6; };
+    check('*** new things go beside each other, not in each other, and inside the walls ***', !bad.length && at.every((a, i) => at.slice(i + 1).every((b) => !hit(a, b))) && !at.some((t) => hit(t, thingIn(house, 'a', 't2'))), J([bad, at]));
+    check('... and not in a doorway', at.every((t) => !(t.x > 1.5 && Math.abs(t.z) < 0.5)));
+    check('... and a rug goes in the middle, under things', (([, t]) => t.x === 0 && t.z === 0)(add(p, 'rug')));
+  }
+
   section('the house in bricks');
   for (const cut of [true, false]) {
     const m = modelOf(house, { cut }), again = normalizeBuild(m), top = Math.max(...m.parts.map((p) => p.y + p.h));
@@ -111,6 +121,8 @@ try {
     const doorCell = at(11, 4), front = at(4, 9);
     if (!cut) check('*** a door is a gap with the wall going over it ***', [doorCell, front].every((c) => c.at(-1).y === 165 && c.at(-2).y + c.at(-2).h <= 10), J([doorCell, front]));
     else check('*** with the walls cut away the door is an open gap ***', doorCell.at(-1).y + doorCell.at(-1).h <= 10, J(doorCell));
+    const bare = modelOf(house, { cut, base: false });
+    check('... and for a picture the same without the plates under it', !bare.parts.some((q) => q.part === 'baseplate' && q.w > GRID) && Math.max(...bare.parts.map((q) => q.y + q.h)) === top - 5 && J(normalizeBuild(bare).parts) === J(bare.parts));
     check('no two parts share a space', at(0, 0).every((p, i, l) => !i || p.y >= l[i - 1].y + l[i - 1].h) && at(5, 5).every((p, i, l) => !i || p.y >= l[i - 1].y + l[i - 1].h));
   }
 
@@ -119,11 +131,12 @@ try {
     const slow = [];
     for (const [of, t] of Object.entries(THINGS)) {
       const g = maker.get({ of, mat: '', look: '' }), n = g.node('t'), b = boundsOf(n);
-      const ok = g.size.every((v, i) => (i === 1 ? v >= 0 : v > 0.004) && v < 4) && Math.abs(b.lo[0] + b.hi[0]) < 0.01 && (t.wall ? Math.abs(b.lo[1] + b.hi[1]) < 0.01 : b.lo[1] < 0.02 && Math.abs(b.lo[2] + b.hi[2]) < 0.01);
+      const ok = g.size.every((v, i) => (i === 1 ? v >= 0 : v > 0.004) && v < 4) && Math.abs(b.lo[0] + b.hi[0]) < 0.01 && (t.wall ? Math.abs(b.lo[1] + b.hi[1]) < 0.01 : b.lo[1] >= -0.01 && b.lo[1] <= 0.02 && Math.abs(b.lo[2] + b.hi[2]) < 0.01);
       if (!ok) slow.push(`${of} ${J(g.size)} ${J(b)}`);
       if (t.wears) { try { bake((() => { const l = []; walk(maker.get({ of, mat: 'marble', look: '' }).node('u'), (q) => l.push(...q.parts)); return l; })()); } catch (e) { slow.push(`${of} in marble: ${e.message}`); } }
     }
     check('*** every thing is a sensible size, stands on the floor or hangs by its middle, and can wear another material ***', !slow.length, slow.join('\n'));
+    check('*** a rug is a little above the floor, so the two do not flicker ***', boundsOf(maker.get({ of: 'rug', mat: '', look: '' }).node('r')).lo[1] > 0.004);
     check('there is a sofa, a fridge and a sink to choose now', [sofa, fridge, sink, floorLamp].every((f) => boundsOf(f({ name: 'x' })).hi[1] > 0.5));
     check('a lamp gives light', !!maker.get({ of: 'floorlamp', mat: '', look: '' }).light && !maker.get({ of: 'sofa', mat: '', look: '' }).light);
     check('every look is a material there is, with a name', [...WALL_LOOKS, ...FLOOR_LOOKS, ...THING_LOOKS].every((l) => MATERIALS[l.id] && l.label));
@@ -204,8 +217,8 @@ try {
     press('panel:add'); press('add:sofa');
     const id = p().sel;
     check('something added is chosen, with its own buttons', thingIn(p().place, 'a', id)?.of === 'sofa' && !!has('done') && !has('panel:walls') && !!p().scene.node(id));
-    press('move:right'); press('move:right'); press('move:away'); let s = thingIn(saved(), 'a', id);
-    check('*** right is right, and farther is farther, as you see it ***', s.x === 2 * STEP && s.z === -STEP, J(s));
+    const s0 = thingIn(saved(), 'a', id); press('move:right'); press('move:right'); press('move:away'); let s = thingIn(saved(), 'a', id);
+    check('*** right is right, and farther is farther, as you see it ***', near([s.x - s0.x, s.z - s0.z], [2 * STEP, -STEP]), J([s0, s]));
     for (let i = 0; i < 40; i++) press('move:right');
     s = thingIn(saved(), 'a', id); const wide = maker.get(s).size[0];
     check('it stops at the wall, and says so', Math.abs(s.x + wide / 2 - 2.5) < 0.002 && /as far as it goes/.test(q('.wb-bar').textContent), J(s));

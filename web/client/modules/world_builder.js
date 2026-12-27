@@ -25,9 +25,9 @@ import { escapeHtml as esc } from '../card_face.js';
 import { createScene3d } from '../scene3d.js';
 import { createLook3d, PART_MS } from '../look_around3d.js';
 import { modelSvg, SHARED_KEY, BUILD_PREFIX } from '../brick_models.js';
-import { WALL, WALLS, SIZES, TURN_STEP, THINGS_MAX, starterHouse, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, keepIn, modelOf } from '../world_place.js';
+import { WALL, WALLS, SIZES, TURN_STEP, THINGS_MAX, starterHouse, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, keepIn, openSpot, modelOf } from '../world_place.js';
 import { shelf, labelOf, canWear, isBrick, forWall, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS } from '../world_things.js';
-import { roomScene, poseOf, viewsOf, waysIn, pointAt } from '../world_room3d.js';
+import { roomScene, lightFor, poseOf, viewsOf, waysIn, pointAt } from '../world_room3d.js';
 
 export const TYPE = 'world_builder';
 export const TITLE = 'World Builder';
@@ -94,7 +94,7 @@ registerModule(
     let side = 0, cut = true, sure = 0, note = '';
     let room = '', at = 'north';     // which room, and which way: a wall, or 'above'
     let sel = null, panel = '';      // the thing chosen; what the bar shows: '' | walls | floor | add | list | mat
-    let eye = null, scene = null, size = [1, 1, 1], going = null, drag = null, dragged = false;
+    let eye = null, scene = null, size = [1, 1, 1], lamp = null, going = null, drag = null, dragged = false;
     const views = {};
     let light = null, offLight = () => {}, shared = null, bricks = null;
     const offs = [];
@@ -127,7 +127,7 @@ registerModule(
 
     // ---- the model ----------------------------------------------------------------------------------------------------------------------
     function modelPage() {
-      return `<div class="wb-page"><div><h2>${esc(place.name)}</h2><p role="status">${esc(note)}</p></div><div class="wb-model">${modelSvg(modelOf(place, { cut }), { side, floor: true, sockets: false, title: `${place.name}, in bricks` })}</div>`
+      return `<div class="wb-page"><div><h2>${esc(place.name)}</h2><p role="status">${esc(note)}</p></div><div class="wb-model">${modelSvg(modelOf(place, { cut, base: false }), { side, floor: true, sockets: false, title: `${place.name}, in bricks` })}</div>`
         + `<div class="wb-row">${Object.entries(place.rooms).map(([id, r]) => btn(`enter:${id}`, `Go into: ${r.name}`, ' is-go')).join('')}`
         + `${btn('side', 'Turn it')}${btn('cut', cut ? 'Show the whole walls' : 'Cut the walls away')}${undo.length ? btn('undo', 'Undo') : ''}${btn('copy', 'Put a copy in the Brick Builder')}`
         + `${btn('fresh', sure > now() ? 'Press again to start over' : 'Start over')}</div></div>`;
@@ -142,8 +142,8 @@ registerModule(
         makeScene: (c, o) => (scene = (ctx.makeScene || createScene3d)(c, o)),
         onState(s) { if (!dead && el) for (const [k, v] of Object.entries(s)) el.dataset[k] = v ? '1' : '0'; } });
       const s = roomScene(place, room, maker);
-      size = s.size; Object.assign(views, viewsOf(size));
-      eye.build({ root: s.root, room: s.size, view: at, light: s.light, pose: ceiling() });
+      size = s.size; lamp = s.light; Object.assign(views, viewsOf(size));
+      eye.build({ root: s.root, room: s.size, view: at, light: lightFor(lamp, at), pose: ceiling() });
       eye.show({ view: at, pose: ceiling() });
     }
     /** The room as it is now, put into the picture that is there: no new canvas, so nothing flashes. */
@@ -151,13 +151,13 @@ registerModule(
       if (!eye?.on() || !scene) { lay(); return; }
       eye.settle();
       const s = roomScene(place, room, maker);
-      size = s.size; Object.assign(views, viewsOf(size));
+      size = s.size; lamp = s.light; Object.assign(views, viewsOf(size));
       try { scene.replace(s.root, s.size); } catch (err) { console.error('world builder: the room', err); return; }
       eye.put(ceiling()); scene.camera(views[at]);
-      eye.show({ view: at, pose: ceiling(), light: s.light }); eye.settle();
+      eye.show({ view: at, pose: ceiling(), light: lightFor(lamp, at) }); eye.settle();
     }
     /** Look another way in the same room. */
-    function turn(to) { at = to; bar(); eye.show({ view: at, pose: ceiling() }); }
+    function turn(to) { at = to; bar(); eye.show({ view: at, pose: ceiling(), light: lightFor(lamp, at) }); }
 
     const labels = () => {
       const seen = new Map(), all = place.rooms[room].things.map((t) => [t.id, labelOf(t.of, brickRow())]), count = new Map();
@@ -188,6 +188,12 @@ registerModule(
         if (box.children[i] !== b) box.insertBefore(b, box.children[i] || null);
       });
       for (const b of old.values()) b.remove();
+      // A name near the edge of the picture moves in, so all of it can be read.
+      for (const b of box.children) {
+        const s = b.firstChild; if (!on) { s.style.translate = ''; continue; }
+        const mid = b.offsetLeft + b.offsetWidth / 2, half = s.offsetWidth / 2 + 4, by = Math.max(half, Math.min(W - half, mid)) - mid;
+        s.style.translate = by ? `calc(-50% + ${by.toFixed(1)}px) -50%` : '';
+      }
       q('.wb-where').textContent = `${place.rooms[room].name}${on ? `: ${views[at].label.toLowerCase()}` : ''}`;
     }
 
@@ -271,7 +277,7 @@ registerModule(
       const t = thingIn(place, room, id); if (!t) return;
       sel = id; panel = ''; note = '';
       if (eye.on()) { eye.settle(); if (!eye.rectOf(id)) at = t.wall || 'above'; }       // chosen from the list, and behind you
-      bar(); eye.show({ view: at, pose: ceiling() });
+      bar(); eye.show({ view: at, pose: ceiling(), light: lightFor(lamp, at) });
     }
     /** The wall in front of you. With no picture nobody is looking anywhere, so left and right stay the same in every room. */
     const facing = () => (eye.on() && at !== 'above' ? at : 'north');
@@ -312,8 +318,8 @@ registerModule(
       add(of) {
         const wall = forWall(of), on = facing(), r = addThing(place, room, of, wall ? { wall: on, y: wall.up } : { turn: (WALL[on].turn + 360) % 360 });
         if (!r) { note = `A room holds ${THINGS_MAX} things, and this one is full.`; bar(); return; }
-        const t = thingIn(r.place, room, r.id);
-        change(changeThing(r.place, room, r.id, keepIn(r.place, room, t, maker.get(t).size)), wall ? 'It is on the wall. Move it where you like.' : 'It is in the middle of the room. Move it where you like.');
+        const t = openSpot(r.place, room, thingIn(r.place, room, r.id), (x) => maker.get(x).size);
+        change(changeThing(r.place, room, r.id, keepIn(r.place, room, t, maker.get(t).size)), wall ? 'It is on the wall. Move it where you like.' : 'It is in the room. Move it where you like.');
         sel = r.id; panel = ''; bar(); redo();
       },
       move(way) {

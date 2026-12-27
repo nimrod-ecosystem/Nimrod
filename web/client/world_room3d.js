@@ -36,8 +36,14 @@ export function roomScene(place, id, maker) {
       points.push({ at: [p.at[0] + x * Math.cos(a) + z * Math.sin(a), p.at[1] + y, p.at[2] - x * Math.sin(a) + z * Math.cos(a)], color: made.light.color, reach: made.light.reach });
     }
   }
-  // Daylight, near the escape rooms' "day", from just under the ceiling so its shadows fall in the room.
-  return { root: node('', { kids }), size, light: { sky: [0.5, 0.52, 0.56], ground: [0.26, 0.24, 0.21], main: { at: [0, size[1] - 0.1, 0.1], color: [2.8, 2.6, 2.3] }, points: points.slice(0, LIGHTS_MAX) } };
+  // Daylight, near the escape rooms' "day", from under the ceiling: far enough that it is not a bright spot on it.
+  return { root: node('', { kids }), size, light: { sky: [0.5, 0.52, 0.56], ground: [0.26, 0.24, 0.21], main: { at: [0, size[1] - 0.4, 0.1], color: [2.8, 2.6, 2.3] }, points: points.slice(0, LIGHTS_MAX) } };
+}
+/** The light for a view. From above, the lamp in the middle shines back off the floor into the eye, so there it is softer and the rest is lighter. */
+export function lightFor(light, view) {
+  if (view !== 'above') return light;
+  const more = (c, k) => c.map((v) => v * k);
+  return { ...light, sky: more(light.sky, 1.7), ground: more(light.ground, 1.7), main: { ...light.main, color: more(light.main.color, 0.45) } };
 }
 /** Where to stand: a view for each wall, seen from the other side of the room, and one from above. As look_around3d.js wants them. */
 export function viewsOf(size) {
