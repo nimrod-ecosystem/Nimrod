@@ -324,7 +324,10 @@ void main(){
  vec3 base;
  if(uUse>.5){ vec4 t=texture(uTex,vec2(vL.x/uSize.x+.5,.5-vL.y/uSize.y)); if(t.a<.02) discard; base=pow(t.rgb,vec3(2.2)); shine=.1; if(uBlend>.5){ o=vec4(t.rgb*uGlow,t.a); return; } }
  else { vec3 side=normalize(cross(dFdx(vL),dFdy(vL))); vec2 t; if(k>=100){ vec3 q=tileAt(k,vL,side,vX.y); t=q.xy; shine=clamp(shine*q.z*2.,0.,1.); } else t=pat(k,vL,side,vX.y); base=vX.w>3.5 ? vC*pow(tileAt(k+1,vL,side,vX.y),vec3(2.2)) : max(mix(vC,vD,t.x),0.);
-  if(t.y!=0.){ vec3 dx=dFdx(vP), dy=dFdy(vP); vec3 r1=cross(dy,N), r2=cross(N,dx); float det=dot(dx,r1); vec3 g=sign(det)*(dFdx(t.y)*r1+dFdy(t.y)*r2); float far=smoothstep(7.,1.,length(uEye-vP)); N=normalize(abs(det)*N-g*.006*far); } }
+#ifndef TOON
+  if(t.y!=0.){ vec3 dx=dFdx(vP), dy=dFdy(vP); vec3 r1=cross(dy,N), r2=cross(N,dx); float det=dot(dx,r1); vec3 g=sign(det)*(dFdx(t.y)*r1+dFdy(t.y)*r2); float far=smoothstep(7.,1.,length(uEye-vP)); N=normalize(abs(det)*N-g*.006*far); }
+#endif
+ }
  if(uBlend>.5){ float f=pow(abs(dot(N,V)),1.5); o=vec4(pow(base,vec3(.4545))*uGlow*f,1.); return; }
  if(glow&&uUse<.5){ o=vec4(pow(min(base*(.35+1.25*uGlow),1.),vec3(.4545)),1.); return; }
  // corners of the room are darker: how near this dot is to where two sides meet
@@ -334,11 +337,27 @@ void main(){
  if(vS.w>0.&&s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.){ sh=0.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) sh+=texture(uShade,vec3(s.xy+vec2(x,y)*1.3/1024.,s.z-.0012)); sh/=9.; }
  float nl=max(dot(N,L),0.); vec3 c=uSunC*sh/(1.+.10*d*d); dif+=c*nl; spec+=c*pow(max(dot(N,normalize(L+V)),0.),gl)*nl;
  for(int i=0;i<uLN;i++){ vec3 l=uLP[i].xyz-vP; float q=length(l); l/=q; float a=max(0.,1.-q/uLP[i].w); vec3 e=uLC[i]*a*a/(.25+q*q*.6); float w=max(dot(N,l)*.85+.15,0.); dif+=e*w; spec+=e*pow(max(dot(N,normalize(l+V)),0.),gl)*w; }
+#ifdef TOON
+ // flat steps of light, each about twice the one below, the same shade over a whole step; and one hard glint on a shiny thing
+ float y=max(dot(dif,vec3(.2126,.7152,.0722)),.001), q=exp2(floor(log2(y)/.95+.5)*.95); vec3 cel=base*mix(vec3(q),dif*q/y,.5);
+ if(shine>.3) cel+=mix(vec3(1.),base,metal?.5:0.)*step(.35,max(spec.r,max(spec.g,spec.b)))*.7;
+ cel=cel*(2.51*cel+.03)/(cel*(2.43*cel+.59)+.14); o=vec4(pow(clamp(cel,0.,1.),vec3(.4545)),1.); return;
+#endif
  vec3 r=reflect(-V,N); float fr=pow(1.-max(dot(N,V),0.),4.);
  vec3 col=metal? base*(env(r)*(.55+.6*shine)*ao+dif*.4)+spec*base*3.*shine : base*dif+spec*shine*.6+env(r)*shine*shine*(.05+.5*fr)*ao;
  if(uUse>.5) col+=base*max(uGlow-1.,0.);
  col=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);
  o=vec4(pow(clamp(col,0.,1.),vec3(.4545)),1.); }`;
+// Toon: the same program with its bumps and reflections left out, and an ink line. The line is the thing itself drawn once more, a
+// little fatter, and only its far side. Asked for when the scene is made, so a scene that is not toon carries none of it.
+const INK = 0.01;         // how fat: this part of half the picture's height, so 2 px on one 400 px high
+const TOON_FRAG = FRAG.replace('#version 300 es', '#version 300 es\n#define TOON');
+const INK_VERT = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; uniform mat4 uM, uVP; uniform float uFat; out vec3 vP, vN;
+void main(){ vec4 w=uM*vec4(aP,1.); vN=normalize(mat3(uM)*aN); vP=w.xyz; float far=(uVP*w).w; w.xyz+=vN*uFat*far; gl_Position=uVP*w; }`;
+const INK_FRAG = `#version 300 es
+precision highp float; in vec3 vP, vN; uniform vec3 uEye; out vec4 o;
+void main(){ if(dot(vN,uEye-vP)>0.) discard; o=vec4(.17,.11,.09,1.); }`;       // the village's ink, #2b1d16
 const SHADE_VERT = `#version 300 es
 layout(location=0) in vec3 aP; uniform mat4 uM, uSun; void main(){ gl_Position=uSun*uM*vec4(aP,1.); }`;
 const SHADE_FRAG = `#version 300 es
@@ -376,23 +395,24 @@ function finish(gl, prog) {
  * `onReady()`: the first time a computer draws this, its graphics driver takes seconds to make the drawing program (3 s measured on
  * an ordinary desktop, 2026-12-25). That goes on beside the page: `render` gives false until then, and `onReady` says it can
  * draw. Without `onReady`, or in a browser that cannot do it beside the page, the first `render` waits. `onFail(err)`: it cannot be made.
+ * `toon`: flat steps of light and an ink line, for the whole picture. Made so from the start: make another to change it.
  * `light`: like LIGHT. `dots`: at most this many canvas dots to a CSS px (2: a sharp screen without four times the work).
  */
-export function createScene3d(canvas, { root, light = {}, room = null, dots = 2, makeCanvas = null, onLost = null, onReady = null, onFail = null } = {}) {
+export function createScene3d(canvas, { root, light = {}, room = null, dots = 2, makeCanvas = null, onLost = null, onReady = null, onFail = null, toon = false } = {}) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' });
   if (!gl) return null;
   const doc = canvas.ownerDocument;
   const newCanvas = makeCanvas || (() => doc.createElement('canvas'));
   let lit = { ...LIGHT, ...light, main: { ...LIGHT.main, ...light.main } };
   let cam = { eye: [0, 1.5, 3], look: [0, 1.2, 0], fov: 50, wide: 0 }, vp = null, dead = false, gone = false;
-  let draw = null, shade = null, map = null, fbo = null, stack = null, layers = new Map(), list = [], byName = new Map(), quad = null;
+  let draw = null, shade = null, ink = null, map = null, fbo = null, stack = null, layers = new Map(), list = [], byName = new Map(), quad = null;
   let ready = false, wait = null;
   const beside = onReady ? gl.getExtension('KHR_parallel_shader_compile') : null;
   /** Can it draw yet? `now`: wait for it. */
   function made(now) {
     if (ready || gl.isContextLost()) return ready;
-    if (!now && beside && ![draw, shade].every((q) => gl.getProgramParameter(q.p, beside.COMPLETION_STATUS_KHR))) return false;
-    finish(gl, draw); finish(gl, shade);
+    if (!now && beside && ![draw, shade, ink].every((q) => !q || gl.getProgramParameter(q.p, beside.COMPLETION_STATUS_KHR))) return false;
+    finish(gl, draw); finish(gl, shade); if (ink) finish(gl, ink);
     return (ready = true);
   }
   function watch() {
@@ -440,7 +460,7 @@ export function createScene3d(canvas, { root, light = {}, room = null, dots = 2,
   }
   function build() {
     ready = false;
-    draw = program(gl, VERT, FRAG); shade = program(gl, SHADE_VERT, SHADE_FRAG);
+    draw = program(gl, VERT, toon ? TOON_FRAG : FRAG); shade = program(gl, SHADE_VERT, SHADE_FRAG); ink = toon ? program(gl, INK_VERT, INK_FRAG) : null;
     if (beside) watch(); else made(true);
     quad = null;
     map = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, map);
@@ -548,6 +568,12 @@ export function createScene3d(canvas, { root, light = {}, room = null, dots = 2,
       }
     };
     pass(false);
+    if (ink) {
+      gl.useProgram(ink.p); gl.uniformMatrix4fv(ink.at.uVP, false, vp); gl.uniform3fv(ink.at.uEye, cam.eye);
+      gl.uniform1f(ink.at.uFat, INK * Math.tan((fovFor(cam, canvas.clientWidth / Math.max(1, canvas.clientHeight)) * RAD) / 2));
+      for (const it of list) if (it.on && it.mesh && !it.src.blend) { gl.uniformMatrix4fv(ink.at.uM, false, it.world); gl.bindVertexArray(it.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, it.mesh.count); }
+      gl.useProgram(draw.p);
+    }
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
     pass(true);
     gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
@@ -616,7 +642,7 @@ export function createScene3d(canvas, { root, light = {}, room = null, dots = 2,
       clearTimeout(wait);
       canvas.removeEventListener('webglcontextlost', lost); canvas.removeEventListener('webglcontextrestored', back);
       empty();
-      gl.deleteTexture(map); gl.deleteFramebuffer(fbo); gl.deleteProgram(draw.p); gl.deleteProgram(shade.p);
+      gl.deleteTexture(map); gl.deleteFramebuffer(fbo); gl.deleteProgram(draw.p); gl.deleteProgram(shade.p); if (ink) gl.deleteProgram(ink.p);
       gl.getExtension('WEBGL_lose_context')?.loseContext();     // browsers keep only about 16 of these: give it back now
     },
   };

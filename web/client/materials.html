@@ -41,6 +41,7 @@
   <div class="row">
     <b>Look</b>
     <button type="button" class="n-btn" id="plain" aria-pressed="false">Pattern only, no bumps or shine</button>
+    <button type="button" class="n-btn" id="toon" aria-pressed="false">Toon shading in 3D</button>
     <label>Color <input type="color" id="color"></label>
     <button type="button" class="n-btn" id="own">Its own color</button>
   </div>
@@ -65,7 +66,7 @@ import { createScene3d, node, part, ball, box, lathe, sheet } from './scene3d.js
 applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
 
 const $ = (id) => document.getElementById(id);
-const now = { name: 'oak', level: DEFAULT_LEVEL, plain: false, color: null };
+const now = { name: 'oak', level: DEFAULT_LEVEL, plain: false, toon: false, color: null };
 const options = () => ({ level: now.level, color: now.color || undefined, bumps: !now.plain });
 const button = (into, words, press) => {
   const b = Object.assign(document.createElement('button'), { type: 'button', className: 'n-btn' });
@@ -92,6 +93,13 @@ for (const [press, box] of [['bring', 'files'], ['bringfolder', 'folder']]) {
   $(box).addEventListener('change', async () => { const chosen = [...$(box).files]; $(box).value = ''; await bring(chosen); });
 }
 $('plain').addEventListener('click', () => { now.plain = !now.plain; show(); });
+$('toon').addEventListener('click', () => {
+  now.toon = !now.toon; $('toon').setAttribute('aria-pressed', String(now.toon));
+  if (!three) return;
+  three.destroy(); three = null;                // toon or not is settled when a picture is made, and a canvas let go of can't be used again
+  const c = $('three').cloneNode(); $('three').replaceWith(c);
+  show();
+});
 $('color').addEventListener('input', () => { now.color = $('color').value; show(); });
 $('own').addEventListener('click', () => { now.color = null; show(); });
 
@@ -102,7 +110,7 @@ const things = (m) => node('', { kids: [
     part(ball(0.34, 40), m, [-0.95, 0.34, 0]), part(box(0.6, 0.6, 0.6, 0.02), m, [0, 0.3, 0], [0, 28, 0]),
     part(lathe([[0, 0], [0.2, 0], [0.3, 0.22], [0.28, 0.42], [0.13, 0.62], [0.17, 0.74], [0.13, 0.74]], 40), m, [0.95, 0, 0])] })] });
 const LIGHTS = { sky: [0.42, 0.44, 0.5], ground: [0.22, 0.2, 0.18], main: { at: [-1.2, 3, 1.8], look: [0, 0, 0], color: [2.6, 2.4, 2.1] } };
-let three = null, turn = 0;
+let three = null, turn = 0, watching = false;
 async function show() {
   const mine = ++turn, m = material(now.name, { color: now.color || undefined });
   for (const [k, b] of levels) b.setAttribute('aria-pressed', String(k === now.level));
@@ -115,8 +123,8 @@ async function show() {
   if (mine !== turn) return;                    // something else was pressed meanwhile
   if (three) three.replace(root);
   else {
-    three = createScene3d($('three'), { root, light: LIGHTS, onReady: () => three.render(), onLost: () => three.render() });
-    if (three) { three.camera({ eye: [0, 1.15, 2.5], look: [0, 0.32, 0], fov: 32, wide: 2.9 }); new ResizeObserver(() => three.render()).observe($('stage')); }
+    three = createScene3d($('three'), { root, light: LIGHTS, toon: now.toon, onReady: () => three?.render(), onLost: () => three?.render() });
+    if (three) { three.camera({ eye: [0, 1.15, 2.5], look: [0, 0.32, 0], fov: 32, wide: 2.9 }); watching ||= (new ResizeObserver(() => three?.render()).observe($('stage')), true); }
   }
   if (three) three.render();
   $('stage').hidden = !three;

@@ -159,6 +159,19 @@ const names = Object.keys(M.BUILDING);
       const green = dots(); let most = 0; for (let i = 0; i < green.length; i += 4) if (green[i + 1] > green[i] && green[i + 1] > green[i + 2]) most++;
       check('...and takes a picked one', most > (green.length / 4) * 0.8, most);
       s.destroy();
+      // Toon: a plain ball is a few flat shades, with ink around it.
+      const c2 = canvas.cloneNode(); canvas.replaceWith(c2);
+      const plainBall = await look(await M.material3d('matte', { level: 'flat', color: '#c03020' })), shades = (toon) => {
+        const c = toon ? c2 : c2.cloneNode(); if (!toon) document.body.append(c);
+        const t = createScene3d(c, { root: plainBall, toon }); t.camera({ eye: [0, 0, 1.6], look: [0, 0, 0], fov: 40 }); t.render();
+        const g = Object.assign(document.createElement('canvas'), { width: 240, height: 240 }).getContext('2d'); g.drawImage(c, 0, 0, 240, 240);
+        const d = g.getImageData(0, 0, 240, 240).data, seen = new Map(); let ink = 0;
+        for (let i = 0; i < d.length; i += 4) { const k = d[i] >> 2; seen.set(k, (seen.get(k) || 0) + 1); if (Math.abs(d[i] - 43) < 8 && Math.abs(d[i + 1] - 28) < 8 && Math.abs(d[i + 2] - 23) < 8) ink++; }
+        const err = c.getContext('webgl2').getError(); t.destroy(); c.remove();
+        return { kinds: [...seen.values()].filter((n) => n > 60).length, ink, err };
+      };
+      const usual = shades(false), toon = shades(true);
+      check('*** toon: a few flat shades and an ink line, and neither unless asked ***', toon.err === 0 && usual.err === 0 && toon.kinds < usual.kinds / 2 && toon.ink > 150 && usual.ink < 50, JSON.stringify({ usual, toon }));
     }
     canvas.remove();
 
@@ -177,6 +190,8 @@ const names = Object.keys(M.BUILDING);
     const chosen = new f.contentWindow.DataTransfer(); chosen.items.add(new f.contentWindow.File([zip], 'set.zip'));
     d.getElementById('files').files = chosen.files; d.getElementById('files').dispatchEvent(new f.contentWindow.Event('change'));
     check('...a zip brought in gets cards, and the first is shown', await until(() => /^mine-/.test(shown() || '')) && d.querySelectorAll('[data-material]').length === names.length + 2, d.getElementById('notes').textContent);
+    press('Toon');
+    check('...toon can be pressed', await until(() => d.getElementById('toon').getAttribute('aria-pressed') === 'true' && /^mine-/.test(shown())));
     const three = d.getElementById('three'), pen = d.getElementById('stage').hidden ? null : three.getContext('webgl2');
     if (pen) check('...and nothing went wrong in its 3D drawing', pen.getError() === 0); else skip('the page in 3D', 'this browser has no WebGL 2');
     f.remove();
