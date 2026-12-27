@@ -126,6 +126,8 @@ export function buildTheme(def, themes = THEMES) {
     v['--ok-surface'] = mix(bg, '#3f8f4f', dark ? 0.28 : 0.14);
     v['--bad-surface'] = mix(bg, '#b5473f', dark ? 0.28 : 0.12);
   }
+  // The made-from theme's right and wrong marks were chosen for its page: on another page or panel the words' own color is used.
+  if (d.colours['--bg'] || d.colours['--surface']) { v['--good'] = 'initial'; v['--bad'] = 'initial'; }
   const out = { label: d.label, vars: v, dark, custom: true, from: d.from };
   if (base.scene) out.scene = base.scene;
   return out;

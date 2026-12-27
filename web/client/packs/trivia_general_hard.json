@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "General trivia (hard)",
- "description": "122 hard questions about a broad mix of everyday knowledge that fits none of the other categories. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "146 hard questions about a broad mix of everyday knowledge that fits none of the other categories. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -2221,6 +2221,439 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Paper_clip",
     "title": "Paper clip, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At the Busó carnival in Mohács, Hungary, men in wooden masks and woolly cloaks burn a coffin on a bonfire. What does the coffin stand for?",
+   "answers": [
+    "Winter",
+    "Hunger",
+    "The plague",
+    "The old year"
+   ],
+   "correct": "Winter",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The six-day carnival in late February marks the end of winter. More than 500 of the masked figures arrive by rowboat on the Danube.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/00252",
+    "title": "Busó festivities at Mohács: masked end-of-winter carnival custom, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Slovakia's traditional craft of bending and weaving wire began in the 1700s as a sideline for laborers. What job did they do with the wire?",
+   "answers": [
+    "Fencing sheep pastures",
+    "Mending pots and dishes",
+    "Stringing instruments",
+    "Snaring rabbits and birds"
+   ],
+   "correct": "Mending pots and dishes",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "They repaired ceramics and cookware and sold simple wire tools. The wire is bent, bound, and interlaced by hand, with no welding or soldering.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/01478",
+    "title": "Drotárstvo, wire craft and art, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Every year on the Tuesday of Pentecost, thousands of people hop and dance through the town of Echternach in honor of Saint Willibrord. Which country is this in?",
+   "answers": [
+    "Austria",
+    "Denmark",
+    "Luxembourg",
+    "Liechtenstein"
+   ],
+   "correct": "Luxembourg",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The hopping procession has been documented since 1100. It starts in the courtyard of the abbey that Willibrord founded and ends in the basilica.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/00392",
+    "title": "Hopping procession of Echternach, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Japanese team behind the QR code put bold square marks in its corners to help scanners find it. Why did they choose that pattern?",
+   "answers": [
+    "It was the easiest to print",
+    "It matched the company logo",
+    "It resembled a Kanji character",
+    "It rarely appears in other printing"
+   ],
+   "correct": "It rarely appears in other printing",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The team studied fliers, magazines, and cardboard boxes to find the least used ratio of black to white. The letters QR stand for quick response.",
+   "source": {
+    "url": "https://www.qrcode.com/en/history/",
+    "title": "History of QR Code, DENSO WAVE"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Canada's one-dollar coin has carried a loon since 1987. What did the standard design on the dollar coin show before that?",
+   "answers": [
+    "Two people in a canoe",
+    "A schooner under sail",
+    "A caribou's head",
+    "A beaver on a rock"
+   ],
+   "correct": "Two people in a canoe",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Emanuel Hahn's design shows a voyageur and his Indigenous guide traveling by canoe. It first appeared in 1935.",
+   "source": {
+    "url": "https://www.mint.ca/en/discover/canadian-circulation/1-dollar",
+    "title": "1 dollar, Royal Canadian Mint"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Turning the knobs on an Etch A Sketch scrapes a line through a powder clinging to the back of the screen. What is the main ingredient of that powder?",
+   "answers": [
+    "Iron",
+    "Graphite",
+    "Aluminum",
+    "Charcoal"
+   ],
+   "correct": "Aluminum",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Static electricity holds aluminum dust and tiny plastic particles against the screen. Its French inventor, André Cassagnes, called the toy the magic screen.",
+   "source": {
+    "url": "https://www.museumofplay.org/toys/etch-a-sketch/",
+    "title": "Etch A Sketch, The Strong National Museum of Play"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "During the Alasita festival in La Paz, Bolivia, what do people buy and have blessed in the hope that their wishes will come true?",
+   "answers": [
+    "Knotted cords",
+    "Painted eggs",
+    "Beeswax candles",
+    "Miniature objects"
+   ],
+   "correct": "Miniature objects",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The festival begins on January 24 and is linked with Ekeko, the city's god of fertility. People also trade the miniatures to settle debts in a symbolic way.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/01182",
+    "title": "Ritual journeys in La Paz during Alasita, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the town of San, in Mali, villagers wade into the Sanké pond and fish together for about fifteen hours. What does this yearly event traditionally mark?",
+   "answers": [
+    "The start of the rainy season",
+    "The end of the millet harvest",
+    "The crowning of a new chief",
+    "The first new moon of the year"
+   ],
+   "correct": "The start of the rainy season",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The event also recalls the founding of the town. It ends with a masked dance in the public square by performers in hats decorated with cowrie shells and feathers.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/00289",
+    "title": "Sanké mon, collective fishing rite of the Sanké, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Teacher Eleanor Abbott invented the board game Candy Land in the 1940s. Which children did she want to entertain?",
+   "answers": [
+    "Evacuees from bombed cities",
+    "Children recovering from polio",
+    "Orphans of the Second World War",
+    "New immigrants learning English"
+   ],
+   "correct": "Children recovering from polio",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Abbott had polio herself. Friends urged her to send the game to Milton Bradley, which brought it out in 1949.",
+   "source": {
+    "url": "https://www.museumofplay.org/toys/candy-land/",
+    "title": "Candy Land, The Strong National Museum of Play"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Alfred Butts, the American who invented Scrabble, first called his game Lexiko and then Criss Cross Words. What was his profession?",
+   "answers": [
+    "Librarian",
+    "Journalist",
+    "Architect",
+    "Schoolteacher"
+   ],
+   "correct": "Architect",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Neither of the early names did much for sales. Each tile carries a point value, and players add up the values of the letters in the words they make.",
+   "source": {
+    "url": "https://www.museumofplay.org/toys/scrabble/",
+    "title": "Scrabble, The Strong National Museum of Play"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A General Electric chemist created the stuff later sold as Silly Putty during the Second World War. What was he hoping to replace?",
+   "answers": [
+    "Leather",
+    "Window glass",
+    "Silk",
+    "Rubber"
+   ],
+   "correct": "Rubber",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The United States was worried about its rubber supply. The putty was later sold for a dollar in plastic eggs, just in time for Easter.",
+   "source": {
+    "url": "https://www.museumofplay.org/toys/silly-putty/",
+    "title": "Silly Putty, The Strong National Museum of Play"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1950s, which product became the first toy ever to have its own television commercial?",
+   "answers": [
+    "Barbie",
+    "Mr. Potato Head",
+    "Hula Hoop",
+    "Tonka trucks"
+   ],
+   "correct": "Mr. Potato Head",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The first kits had plastic features to stick on, but no plastic potato. That was added in 1964.",
+   "source": {
+    "url": "https://www.museumofplay.org/toys/mr-potato-head/",
+    "title": "Mr. Potato Head, The Strong National Museum of Play"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Alice Binney made up the brand name Crayola by blending two words. What do the words mean?",
+   "answers": [
+    "Chalk and oily",
+    "Color and school",
+    "Pencil and bright",
+    "Wax and rainbow"
+   ],
+   "correct": "Chalk and oily",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The first part comes from craie, the French word for chalk, and the second from a word for oily. Before it sold school supplies, the Binney & Smith company was known for red barn paint.",
+   "source": {
+    "url": "https://www.museumofplay.org/toys/crayola-crayons/",
+    "title": "Crayola Crayons, The Strong National Museum of Play"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A giant festival with about 5,000 contributors is held in Vevey, Switzerland, only five times every hundred years. Whose work does it celebrate?",
+   "answers": [
+    "Clockmakers",
+    "Cheesemakers",
+    "Winegrowers",
+    "Mountain guides"
+   ],
+   "correct": "Winegrowers",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The festival lasts three weeks and awards prizes to the best winegrowers. Its volunteers spend several years getting ready.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/01201",
+    "title": "Winegrowers' Festival in Vevey, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The clocks in Swiss railway stations have a red second hand with a round end. What is it shaped like?",
+   "answers": [
+    "A steam engine's wheel",
+    "A conductor's ticket punch",
+    "An old railway lantern",
+    "A train dispatcher's baton"
+   ],
+   "correct": "A train dispatcher's baton",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Designer Hans Hilfiker added the hand in 1953. It circles the face in about 58.5 seconds, then waits at the top for a signal from the master clock.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Swiss_railway_clock",
+    "title": "Swiss railway clock, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the name of Botswana's currency, the pula, mean?",
+   "answers": [
+    "Rain",
+    "Cattle",
+    "Shade",
+    "Grain"
+   ],
+   "correct": "Rain",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Rain is scarce and precious in Botswana, so the word can also mean a blessing. It is the national motto too. The smaller unit, the thebe, takes its name from a word for shield.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Botswana_pula",
+    "title": "Botswana pula, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before it adopted the euro, Croatia used a currency called the kuna. The name recalls medieval trade in the skins of which animal?",
+   "answers": [
+    "The beaver",
+    "The marten",
+    "The otter",
+    "The fox"
+   ],
+   "correct": "The marten",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Marten skins were so valuable that they were used for paying taxes. The smaller coin, the lipa, was named after the linden tree.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Croatian_kuna",
+    "title": "Croatian kuna, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Vizcaya Bridge in Spain, opened in 1893, was the first of its kind. How does it get people across the river while leaving room for tall ships?",
+   "answers": [
+    "Its deck swings to one side",
+    "Its middle section lifts straight up",
+    "It carries them in a hanging gondola",
+    "Its two halves tilt up like a drawbridge"
+   ],
+   "correct": "It carries them in a hanging gondola",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "This type is called a transporter bridge. It suited places where long approach ramps up to a high bridge were not practical.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Transporter_bridge",
+    "title": "Transporter bridge, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Jakub Kryštof Rad invented the sugar cube in the Czech town of Dačice in the 1840s. What is said to have prompted him?",
+   "answers": [
+    "Ants kept getting into the sugar bowl",
+    "A new tax was charged on loose sugar",
+    "Café owners complained about waste",
+    "His wife got hurt cutting a sugarloaf"
+   ],
+   "correct": "His wife got hurt cutting a sugarloaf",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Sugar was then sold in hard, solid loaves that were difficult to break into even pieces. Rad received his patent in 1843, but the business failed.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sugar_cube",
+    "title": "Sugar cube, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What happens every 20 years to the main buildings of the Ise Shrine, one of the holiest Shinto sites in Japan?",
+   "answers": [
+    "They are rebuilt on the site next door",
+    "They are painted a different color",
+    "They are opened to the public for a day",
+    "They are covered in fresh gold leaf"
+   ],
+   "correct": "They are rebuilt on the site next door",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The shrine moves back and forth between two neighboring sites, and the old buildings are taken down. The custom helps pass building skills from one generation to the next.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ise_Shrine",
+    "title": "Ise Shrine, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The little man on East Berlin's pedestrian lights wears a jaunty hat. A photo of which politician in a straw hat is said to have inspired it?",
+   "answers": [
+    "Walter Ulbricht",
+    "Erich Honecker",
+    "Willy Brandt",
+    "Nikita Khrushchev"
+   ],
+   "correct": "Erich Honecker",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Traffic psychologist Karl Peglau proposed the figure in 1961. After German reunification it nearly vanished, but public protests brought it back.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ampelm%C3%A4nnchen",
+    "title": "Ampelmännchen, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is traditionally painted on the front of a luzzu, the bright wooden fishing boat of Malta, to protect the crew at sea?",
+   "answers": [
+    "A Maltese cross",
+    "A leaping dolphin",
+    "A pair of eyes",
+    "A rising sun"
+   ],
+   "correct": "A pair of eyes",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The custom may go back to the ancient Phoenicians. The eyes are often linked with the Egyptian gods Horus and Osiris.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Luzzu",
+    "title": "Luzzu, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Japanese wrapping cloth called a furoshiki has a name that points to one of its early uses. Which place does the name mention?",
+   "answers": [
+    "The market",
+    "The kitchen",
+    "The temple",
+    "The bath"
+   ],
+   "correct": "The bath",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The name literally means bath spread. Similar cloths had protected precious temple objects as far back as the 700s, under an older name.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Furoshiki",
+    "title": "Furoshiki, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In July 1935, which American city installed the world's first parking meter?",
+   "answers": [
+    "Oklahoma City",
+    "Los Angeles",
+    "Chicago",
+    "Detroit"
+   ],
+   "correct": "Oklahoma City",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Two engineering professors designed the machine, nicknamed the Black Maria. They had been asked to do it by a newspaper publisher, Carl Magee.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Parking_meter",
+    "title": "Parking meter, Wikipedia"
    },
    "ai_written": true
   }

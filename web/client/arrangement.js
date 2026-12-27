@@ -428,6 +428,8 @@ export function createArrangement({
   // Two repairs, and both are repairs rather than preferences:
   // The resolve-and-repair lives in layout.js, because the kiosk resolves a layout twice (boot
   // and screen swap) and view.js renders them too — one copy, or they drift.
+  // An ambient module is scenery, not a panel waiting for a place (`partition` below).
+  const spareOk = (m) => { try { return getManifest(m.type)?.mount !== 'ambient'; } catch { return true; } };
   // Called at boot and by a screen swap -- the same one line both used, so one copy.
   function resolve(savedLayout) {
     // Stage R: a PLACEMENT change that arrived before anything was mounted (the shell's boot gap,
@@ -437,7 +439,7 @@ export function createArrangement({
       if (layoutChange(savedLayout, lateLayout) === 'placement') savedLayout = lateLayout;
       lateLayout = undefined;
     }
-    layout = resolveLayout(savedLayout, profile.modules);
+    layout = resolveLayout(savedLayout, profile.modules, { spareOk });
   }
   let lateLayout;                           // see `applyPlaced`, before the first mount
 
@@ -601,7 +603,8 @@ export function createArrangement({
     await mountPlaced();
     // The room's ✎ corner: a room with nothing in it yet has no panel whose corners would draw it.
     try { ensureRoomCorner(); } catch { /* not load-bearing */ }
-    if (!slotRecs.length && !placedRecs.length) {
+    // (Row 2.824) A room that was drawn is not a screen with nothing on it.
+    if (!slotRecs.length && !placedRecs.length && (!roomScene || failedSlots.length)) {
       const empty = document.createElement('div');
       empty.setAttribute('data-empty', '');
       empty.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;'
@@ -1024,6 +1027,9 @@ export function createArrangement({
       // Row 2.37: the same objects (library shelf, weather window, close-ups) as the room module turns on.
       roomScene = mountRoomScene(host, scene.recipe || presetRecipe(scene.preset),
         { bus, ...rs.OBJECT_DEFAULTS, onBuilt: (api) => roomThings.sync(api), onLift: (e) => { if (roomThings.scene() === roomScene) roomThings.lift(e); }, ...(scene.options || {}), ...(flashLimit !== undefined ? { flashLimit } : {}) });
+      // What is behind the panels here, light or dark, when the place says so: kiosk.css keeps their words readable by it.
+      const behind = roomScene.recipe?.().behind;
+      if (behind) kioskEl.dataset.placeBehind = behind;
     } catch (err) {
       // A room that will not draw leaves the screen's own backdrop; the modules still mount (flat).
       console.error('arrangement: the room could not be drawn', err);
@@ -1286,6 +1292,7 @@ export function createArrangement({
     roomThings?.sync(null);
     try { roomScene?.destroy(); } catch { /* already gone */ }
     roomScene = null; roomFree = null; roomHost = null;
+    delete kioskEl?.dataset.placeBehind;
     for (const k of Object.keys(placedLayers)) { placedLayers[k].remove(); delete placedLayers[k]; }
     placedMounted = false;
   }
@@ -1350,7 +1357,7 @@ export function createArrangement({
   async function applyPlaced(next) {
     const none = { applied: false, moved: [], added: [], removed: [] };
     if (!profile) { lateLayout = next; return { ...none, applied: true, deferred: true }; }
-    const r = resolveLayout(next, profile.modules);
+    const r = resolveLayout(next, profile.modules, { spareOk });
     const cur = layout;
     // Refused when the SHAPE differs: no layout on either side, another preset, another scene. The
     // slots are not compared: the caller classified the saved values already (`layoutChange`), and the
@@ -2430,9 +2437,10 @@ export function createArrangement({
    */
   async function redrawRoom(nextRaw) {
     if (!layout || !profile) return false;
-    const r = resolveLayout(nextRaw, profile.modules);
+    const r = resolveLayout(nextRaw, profile.modules, { spareOk });
     if (!r || !isRoomScene(r.scene)) return false;
     const oldScene = roomScene, oldHost = roomHost;
+    delete kioskEl?.dataset.placeBehind;       // the next room says its own
     dropPieceSubs();
     detachRoomDrive();                      // the new room registers its own objects as it mounts (row 2.62 step 4)
     roomScene = null; roomFree = null; roomHost = null;
@@ -3005,7 +3013,7 @@ export function createArrangement({
     if (!dir && !grow) return;
     if (!roomHandles || typeof roomHandles.nudge !== 'function') {
       // (Edit step 4, 2026-11-26) A thing with no handles whose module moves it with its own buttons -- an AAC board's
-      // card ("◂ Move left", into the board editor's draft, which reaches the board only on "Use this board", Undo and
+      // card ("◂ Move left", into the board editor's draft, which reaches the board only on Save, Undo and
       // all): an arrow presses the button that way, through the selection (which finds the card again once redrawn).
       if (!dir) return;
       const way = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];

@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Ancient world trivia (hard)",
- "description": "111 hard questions about prehistory and the early civilizations: Mesopotamia, Egypt, the Indus, China, the Americas. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "136 hard questions about prehistory and the early civilizations: Mesopotamia, Egypt, the Indus, China, the Americas. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -2039,6 +2039,457 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Akrotiri_(prehistoric_city)",
     "title": "Akrotiri (prehistoric city) - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "One of the first sundials set up in ancient Rome never told the time there correctly. What was wrong with it?",
+   "answers": [
+    "It was made for a different latitude",
+    "It was set up facing the wrong way",
+    "It stood in the shadow of a temple",
+    "It had the wrong number of hours"
+   ],
+   "correct": "It was made for a different latitude",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "It was put on a column behind the speakers' platform in the Forum. Romans did not set up a more accurate one beside it until 99 years later.",
+   "source": {
+    "url": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/secondary/SMIGRA*/Horologium.html",
+    "title": "Horologium, Smith's Dictionary of Greek and Roman Antiquities (University of Chicago)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The eight-sided Tower of the Winds in Athens once had a bronze weather vane on top. Which figure from myth held the pointer?",
+   "answers": [
+    "A Triton",
+    "A Siren",
+    "A centaur",
+    "A Gorgon"
+   ],
+   "correct": "A Triton",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The figure turned on a pivot so that the wand in its hand pointed toward the wind that was blowing. The eight winds themselves were carved on the sides of the tower.",
+   "source": {
+    "url": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/secondary/SMIGRA*/Horologium.html",
+    "title": "Horologium, Smith's Dictionary of Greek and Roman Antiquities (University of Chicago)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Speeches in the law courts of ancient Athens were timed with a water clock. When did an official stop the water?",
+   "answers": [
+    "While documents were read out",
+    "While the crowd was shouting",
+    "While the speaker had a drink",
+    "While the jurors took an oath"
+   ],
+   "correct": "While documents were read out",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The water clock was called a clepsydra. The Romans later limited speeches in the same way, and more important cases were given more time.",
+   "source": {
+    "url": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/secondary/SMIGRA*/Horologium.html",
+    "title": "Horologium, Smith's Dictionary of Greek and Roman Antiquities (University of Chicago)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A small Babylonian clay tablet now at Yale shows a square with its diagonals drawn in. Which number does it give to remarkable accuracy?",
+   "answers": [
+    "The square root of two",
+    "The value of pi",
+    "The golden ratio",
+    "The cube root of two"
+   ],
+   "correct": "The square root of two",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The scribe multiplied the side of the square, 30, by this number to get the length of the diagonal. The tablet dates from between 1900 and 1600 BC.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/HistTopics/Babylonian_Pythagoras/",
+    "title": "Pythagoras's theorem in Babylonian mathematics, MacTutor (University of St Andrews)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ancient Egyptian scribes wrote nearly all fractions as sums of fractions with a one on top, such as a half or a fifth. Which fraction was allowed as an exception?",
+   "answers": [
+    "Two thirds",
+    "Two fifths",
+    "Four fifths",
+    "Five sixths"
+   ],
+   "correct": "Two thirds",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Anything else had to be split up without repeating a fraction. Two fifths, for example, could be written as a third plus a fifteenth.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/HistTopics/Egyptian_papyri/",
+    "title": "Mathematics in Egyptian Papyri, MacTutor (University of St Andrews)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to the Weilue, a Chinese text of the third century AD, what did the people of the Roman Empire do with silk they bought from China?",
+   "answers": [
+    "Unravel it and weave it again",
+    "Boil it to make writing sheets",
+    "Bury it with their dead rulers",
+    "Trade it to Persia for horses"
+   ],
+   "correct": "Unravel it and weave it again",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The text says they regularly made a profit by turning it into fine damask of their own. It calls the Roman Empire Da Qin.",
+   "source": {
+    "url": "https://depts.washington.edu/silkroad/texts/weilue/weilue.html",
+    "title": "The Peoples of the West from the Weilue (University of Washington Silk Road texts)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ancient Chinese writers said that Rome had always wanted to deal directly with China, but that one jealous power kept the two apart to protect its own profits. Which one?",
+   "answers": [
+    "Parthia",
+    "Armenia",
+    "Palmyra",
+    "Axum"
+   ],
+   "correct": "Parthia",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The Chinese called this power Anxi and the Roman Empire Da Qin. The Weilue says Anxi would not let the Romans pass through to China.",
+   "source": {
+    "url": "https://depts.washington.edu/silkroad/texts/weilue/weilue.html",
+    "title": "The Peoples of the West from the Weilue (University of Washington Silk Road texts)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "An ancient Greek guide for merchants credits a ship's pilot named Hippalus with an important discovery. What had he worked out?",
+   "answers": [
+    "How to cross the open sea to India",
+    "How to sail up the Nile past Aswan",
+    "How to find north by the Pole Star",
+    "How to sail right around Africa"
+   ],
+   "correct": "How to cross the open sea to India",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Earlier ships had crept along the coast. The guide, the Periplus of the Erythraean Sea, says that the southwest wind used for the crossing was named after him.",
+   "source": {
+    "url": "https://depts.washington.edu/silkroad/texts/periplus/periplus.html",
+    "title": "The Periplus of the Erythraean Sea (University of Washington Silk Road texts)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ancient Greek traders knew an island called Dioscorida, where Arabs, Indians, and Greeks lived side by side and a red resin dripped from the trees. What is it called today?",
+   "answers": [
+    "Socotra",
+    "Zanzibar",
+    "Bahrain",
+    "Sri Lanka"
+   ],
+   "correct": "Socotra",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The Periplus of the Erythraean Sea calls the red resin Indian cinnabar. It says the few settlers lived on the north coast and had come there to trade.",
+   "source": {
+    "url": "https://depts.washington.edu/silkroad/texts/periplus/periplus.html",
+    "title": "The Periplus of the Erythraean Sea (University of Washington Silk Road texts)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 326 BC, King Ambhi submitted to Alexander the Great, who went on to defeat Ambhi's neighbor Porus. Which city did Ambhi rule?",
+   "answers": [
+    "Taxila",
+    "Pataliputra",
+    "Ujjain",
+    "Mathura"
+   ],
+   "correct": "Taxila",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Greek writers simply called the king Taxiles, after his capital. The city, in what is now Pakistan, was a center of learning for centuries.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Taxila",
+    "title": "Taxila, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In ancient Rome, which way of drinking wine was looked down on as a habit of provincials and barbarians?",
+   "answers": [
+    "Without any water",
+    "Warmed over a fire",
+    "Sweetened with honey",
+    "Flavored with spices"
+   ],
+   "correct": "Without any water",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Romans typically mixed one part wine with two parts water. Some wine was even flavored with resin or sea water.",
+   "source": {
+    "url": "https://penelope.uchicago.edu/~grout/encyclopaedia_romana/wine/wine.html",
+    "title": "Wine and Rome, Encyclopaedia Romana (University of Chicago)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1907 Aurel Stein found a group of letters, now about 1,700 years old, in a ruined Chinese watchtower near Dunhuang. Which Silk Road trading people had written them?",
+   "answers": [
+    "The Sogdians",
+    "The Nabataeans",
+    "The Scythians",
+    "The Khotanese"
+   ],
+   "correct": "The Sogdians",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "These traders came from the region around Samarkand. One angry wife, stranded in Dunhuang, wrote that she would rather be married to a dog or a pig than to her husband.",
+   "source": {
+    "url": "https://depts.washington.edu/silkroad/texts/sogdlet.html",
+    "title": "The Sogdian Ancient Letters (University of Washington Silk Road texts)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Kushans, who ruled an empire from Central Asia into northern India, wrote their own language by borrowing an alphabet and adding one letter, called sho. Whose alphabet was it?",
+   "answers": [
+    "The Greeks'",
+    "The Romans'",
+    "The Phoenicians'",
+    "The Hebrews'"
+   ],
+   "correct": "The Greeks'",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The Kushans mixed cultures in other ways too. The gods shown on their coins came from Greek, Iranian, and Indian religions.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Kushan_Empire",
+    "title": "Kushan Empire, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The great ziggurat of Choga Zanbil stands in Iran, not Iraq. Which ancient people built it?",
+   "answers": [
+    "The Elamites",
+    "The Medes",
+    "The Kassites",
+    "The Parthians"
+   ],
+   "correct": "The Elamites",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "King Untash-Napirisha founded the city around it in the 13th century BC and named it after himself. The city was never quite finished.",
+   "source": {
+    "url": "https://www.livius.org/articles/place/dur-untas-choga-zanbil/",
+    "title": "Dur Untaš (Choga Zanbil), Livius.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The oldest known papyri with writing on them include the logbook of an Egyptian inspector named Merer. What was his crew carrying by boat to Giza?",
+   "answers": [
+    "Limestone blocks",
+    "Cedar logs",
+    "Granite columns",
+    "Copper chisels"
+   ],
+   "correct": "Limestone blocks",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The stone came from the quarries at Tura and was most likely meant for the outside of the Great Pyramid. The logbook turned up in 2013 at an old harbor on the Red Sea.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Diary_of_Merer",
+    "title": "Diary of Merer, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Heliodorus, an ambassador from a Greek king, put up a stone pillar in central India more than 2,000 years ago. Which god did he honor with it?",
+   "answers": [
+    "Vasudeva, or Krishna",
+    "Dionysus, or Bacchus",
+    "Mithra, or Mithras",
+    "Skanda, or Kartikeya"
+   ],
+   "correct": "Vasudeva, or Krishna",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The inscription calls him the god of gods. The pillar once carried a statue of Garuda, the bird that Vishnu rides.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Heliodorus_pillar",
+    "title": "Heliodorus pillar, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The tomb of Marquis Yi of Zeng, a Chinese ruler of the fifth century BC, held a huge set of bronze bells. What is special about each bell?",
+   "answers": [
+    "It can sound two different notes",
+    "It rings when the wind blows",
+    "It is cast in the shape of a bird",
+    "It has a clapper made of jade"
+   ],
+   "correct": "It can sound two different notes",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The note depends on whether the bell is struck at the center or at the side. Soldiers found the tomb by accident in 1977 while leveling a hill for a factory.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tomb_of_Marquis_Yi_of_Zeng",
+    "title": "Tomb of Marquis Yi of Zeng, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Eurysaces, probably a former slave, built himself a grand and very odd tomb that still stands in Rome. Its carvings and round openings celebrate his trade. What was he?",
+   "answers": [
+    "A baker",
+    "A potter",
+    "A wine seller",
+    "A wool dyer"
+   ],
+   "correct": "A baker",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "A carved band around the top shows the work step by step, from grinding grain to weighing loaves. The round openings may stand for kneading basins or grain measures.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tomb_of_Eurysaces_the_Baker",
+    "title": "Tomb of Eurysaces the Baker, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the sixth century BC, the engineer Eupalinos dug a tunnel about a kilometer long through a mountain to bring water to a Greek island's main city. Which island was it?",
+   "answers": [
+    "Samos",
+    "Naxos",
+    "Lesbos",
+    "Chios"
+   ],
+   "correct": "Samos",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Two crews dug toward each other from opposite ends and met inside the mountain. Herodotus admired the tunnel and named its engineer.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tunnel_of_Eupalinos",
+    "title": "Tunnel of Eupalinos, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to an old Sri Lankan chronicle, King Kashyapa moved his capital to the top of the giant rock of Sigiriya in the fifth century AD. What was he afraid of?",
+   "answers": [
+    "The return of his half-brother",
+    "A flood foretold by his priests",
+    "A plague in the old capital",
+    "An invasion fleet from China"
+   ],
+   "correct": "The return of his half-brother",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Kashyapa had seized the throne that should have gone to Moggallana. When Moggallana won it back, he made the rock a Buddhist monastery.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sigiriya",
+    "title": "Sigiriya, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Clay tablets left by Assyrian merchants at Kultepe, in Turkey, contain some of the oldest known traces of any Indo-European language. Which language is it?",
+   "answers": [
+    "Hittite",
+    "Sanskrit",
+    "Phrygian",
+    "Armenian"
+   ],
+   "correct": "Hittite",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "It survives there as names and borrowed words in texts written by the Assyrians. Their merchants had a trading quarter at the city for hundreds of years.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/K%C3%BCltepe",
+    "title": "Kültepe, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Lapita people, early settlers of the Pacific islands, got their modern name when archaeologists in New Caledonia misheard a local word. What did the word mean?",
+   "answers": [
+    "To dig a hole",
+    "To paddle a canoe",
+    "To break a pot",
+    "To light a fire"
+   ],
+   "correct": "To dig a hole",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The Lapita are known for pottery decorated with toothed stamps. More than 200 of their sites have been found, from Melanesia to Samoa.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lapita_culture",
+    "title": "Lapita culture, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1976 the archaeologist Zheng Zhenxiang uncovered the unlooted tomb of a Shang dynasty king's wife who had also led armies. Who was she?",
+   "answers": [
+    "Fu Hao",
+    "Da Ji",
+    "Bao Si",
+    "Xi Shi"
+   ],
+   "correct": "Fu Hao",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "She was one of the many wives of King Wu Ding, and she served as a high priestess as well as a general. Much of what is known about her comes from oracle bones.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fu_Hao",
+    "title": "Fu Hao, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A widowed queen of Egypt sent a letter to the Hittite king Suppiluliuma that astonished him. What did she ask for?",
+   "answers": [
+    "One of his sons to marry",
+    "An army to take her throne",
+    "A doctor to cure her child",
+    "A safe home in his capital"
+   ],
+   "correct": "One of his sons to marry",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Egypt was used to receiving foreign brides, not asking for foreign husbands. The king sent Prince Zannanza, who was killed, and fighting broke out again.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dakhamunzu",
+    "title": "Dakhamunzu, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The treasure most often called the oldest gold in the world, more than 6,000 years old, came from a cemetery found by an excavator operator in 1972. In which modern country is it?",
+   "answers": [
+    "Bulgaria",
+    "Georgia",
+    "Turkey",
+    "Egypt"
+   ],
+   "correct": "Bulgaria",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The graves are at Varna, on the Black Sea. One of them held more gold than has been found in all the rest of the world from that time.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Varna_Necropolis",
+    "title": "Varna Necropolis, Wikipedia"
    },
    "ai_written": true
   }

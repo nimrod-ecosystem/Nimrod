@@ -119,6 +119,7 @@ try {
   check('view auto by night is the night scene', viewFor('auto', 'night') === 'night');
   check('view auto by evening is fall', viewFor('auto', 'evening') === 'fall');
   check('view auto by day is cozy', viewFor('auto', 'day') === 'cozy');
+  check('outdoors: the season by day, the night sky at night', viewFor('outdoors', 'day', new Date(2026, 11, 26)) === 'winter' && viewFor('outdoors', 'evening', new Date(2026, 6, 1)) === 'summer' && viewFor('outdoors', 'night') === 'night');
   check('a named view stays itself', viewFor('winter', 'night') === 'winter');
 
   section('the maths: draw order, units, grow-to-fit');

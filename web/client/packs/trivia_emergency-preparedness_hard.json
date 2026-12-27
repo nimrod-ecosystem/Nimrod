@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Emergency preparedness trivia (hard)",
- "description": "71 hard questions about preparing for and getting through emergencies: storms, fire, earthquakes, floods, power cuts, first aid facts from official bodies; facts, not personal medical advice. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "115 hard questions about preparing for and getting through emergencies: storms, fire, earthquakes, floods, power cuts, first aid facts from official bodies; facts, not personal medical advice. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1291,6 +1291,799 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Hong_Kong_tropical_cyclone_warning_signals",
     "title": "Hong Kong tropical cyclone warning signals"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Japanese village of Fudai came through the 2011 tsunami almost unharmed, thanks to a project once mocked as a waste of public money. What had its former mayor pushed to have built?",
+   "answers": [
+    "A giant floodgate",
+    "A hilltop new town",
+    "A deep canal",
+    "An offshore reef"
+   ],
+   "correct": "A giant floodgate",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The gate is about 51 feet tall and was finished in 1984. After the tsunami, villagers gave thanks at the grave of the mayor, Kotoku Wamura.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fudai,_Iwate",
+    "title": "Fudai, Iwate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Wildland firefighters use a hand tool called a Pulaski, named after a forest ranger who saved his crew in the great Idaho fire of 1910. Which two tools does it combine?",
+   "answers": [
+    "An axe and an adze",
+    "A rake and a hoe",
+    "A shovel and a saw",
+    "A pick and a hammer"
+   ],
+   "correct": "An axe and an adze",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "One side of the head chops wood and the other digs soil. Ed Pulaski, an assistant ranger with the U.S. Forest Service, is credited with inventing it in 1911.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pulaski_(tool)",
+    "title": "Pulaski (tool)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In March 1989, a solar storm blacked out the Canadian province of Quebec for nine hours. Along with its very long power lines, what made Quebec's grid so vulnerable?",
+   "answers": [
+    "The solid rock beneath the province",
+    "The iron ore in its northern mines",
+    "The salt water in its wide river mouth",
+    "The deep snow lying on the ground"
+   ],
+   "correct": "The solid rock beneath the province",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Most of Quebec sits on a large rock shield that kept the current from flowing through the ground. It took the easier path along the power lines instead.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/March_1989_geomagnetic_storm",
+    "title": "March 1989 geomagnetic storm"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Water boiled in an emergency is safe but can taste flat. Besides pouring it back and forth between clean containers, what does the U.S. Environmental Protection Agency suggest to improve the taste?",
+   "answers": [
+    "Adding a pinch of salt",
+    "Adding a spoon of vinegar",
+    "Dropping in a clean copper coin",
+    "Boiling it a second time"
+   ],
+   "correct": "Adding a pinch of salt",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The agency suggests one pinch for each quart or liter of boiled water.",
+   "source": {
+    "url": "https://www.epa.gov/ground-water-and-drinking-water/emergency-disinfection-drinking-water",
+    "title": "Emergency Disinfection of Drinking Water, U.S. EPA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The U.S. National Weather Service issues a blizzard warning for strong winds with falling or blowing snow. What else must be expected for at least three hours?",
+   "answers": [
+    "Visibility under a quarter mile",
+    "Temperatures below zero",
+    "A foot or more of fresh snow",
+    "Ice building up on power lines"
+   ],
+   "correct": "Visibility under a quarter mile",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The wind must gust often to 35 miles an hour or more. Blowing snow counts, so the snow does not have to be falling at the time.",
+   "source": {
+    "url": "https://www.weather.gov/safety/winter-ww",
+    "title": "Winter Watches, Warnings and Advisories, National Weather Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Fires are sorted into lettered classes so that people pick the right extinguisher. Which kind of fire has its own class in the United States but no longer has one in Europe?",
+   "answers": [
+    "Electrical fires",
+    "Burning metals",
+    "Cooking oil fires",
+    "Flammable liquids"
+   ],
+   "correct": "Electrical fires",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The United States puts electrical fires in Class C. Cooking oils have a class in both systems, but it is K in the United States and F in Europe.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fire_class",
+    "title": "Fire class"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1948, two U.S. Air Force officers in Oklahoma issued the first official tornado forecast, and it came true. Why had the civilian Weather Bureau refused to issue such warnings?",
+   "answers": [
+    "It feared that the public would panic",
+    "It believed tornadoes were too rare",
+    "It had no way to reach rural homes",
+    "It lacked permission from Congress"
+   ],
+   "correct": "It feared that the public would panic",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The bureau also worried that false alarms would make people careless. Ernest Fawbush and Robert Miller made their forecast at Tinker Air Force Base, only five days after another tornado had hit it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/1948_Tinker_Air_Force_Base_tornadoes",
+    "title": "1948 Tinker Air Force Base tornadoes"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 2005, the Red Cross and Red Crescent Movement gained an extra neutral emblem called the red crystal. What does it look like?",
+   "answers": [
+    "A square frame standing on one corner",
+    "A six-pointed snowflake shape",
+    "A solid hexagon with a white center",
+    "A long triangle pointing upward"
+   ],
+   "correct": "A square frame standing on one corner",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The emblem is a red frame on a white ground. National societies can place their own symbol inside it when they use it in their own territory.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Emblems_of_the_International_Red_Cross_and_Red_Crescent_Movement",
+    "title": "Emblems of the International Red Cross and Red Crescent Movement"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At sea, you spot a boat flying a square flag with a ball, or something shaped like a ball, just above it. What is the boat telling you?",
+   "answers": [
+    "It is in distress",
+    "It has divers below",
+    "It is under quarantine",
+    "It is towing nets"
+   ],
+   "correct": "It is in distress",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The ball can be above or below the flag. Orange smoke and slowly raising and lowering outstretched arms are also recognized distress signals.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Distress_signal",
+    "title": "Distress signal"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Someone pulled from the snow has hypothermia, and you have reached a warm shelter. Which part of the body does the U.S. government's Ready campaign say to warm first?",
+   "answers": [
+    "The chest, neck, head, and groin",
+    "The hands, wrists, and forearms",
+    "The feet, ankles, and lower legs",
+    "The back, shoulders, and elbows"
+   ],
+   "correct": "The chest, neck, head, and groin",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The advice is to warm the center of the body first. The person should then be kept dry and wrapped in warm blankets, including the head and neck.",
+   "source": {
+    "url": "https://www.ready.gov/avalanche",
+    "title": "Avalanche, Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Your car is trapped in fast-moving floodwater, but no water is coming in. What does the U.S. government's Ready campaign tell you to do?",
+   "answers": [
+    "Stay inside the car",
+    "Climb out and swim",
+    "Wade to the nearest bank",
+    "Stand on the hood"
+   ],
+   "correct": "Stay inside the car",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "If water starts rising inside the car, the advice changes, and you should get onto the roof.",
+   "source": {
+    "url": "https://www.ready.gov/floods",
+    "title": "Floods, Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which piece of outdoor lightning advice does the U.S. National Weather Service now list as a myth, saying it does not make you any safer?",
+   "answers": [
+    "Crouching down low",
+    "Running to a hard-topped car",
+    "Staying away from trees",
+    "Heading for a large building"
+   ],
+   "correct": "Crouching down low",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The service says to run to a substantial building or a hard-topped vehicle instead. Sheltering under a tree is the second leading cause of lightning casualties.",
+   "source": {
+    "url": "https://www.weather.gov/safety/lightning-myths",
+    "title": "Lightning Myths, National Weather Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The heat index tells Americans how hot it feels when humidity is added to temperature. What conditions does the index assume you are in?",
+   "answers": [
+    "Shade with a light wind",
+    "Full sun with no wind",
+    "Full sun with a steady breeze",
+    "A closed room with no fan"
+   ],
+   "correct": "Shade with a light wind",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Being in full sunshine can raise the heat index by as much as 15 degrees Fahrenheit, so it may feel far hotter than the forecast suggests.",
+   "source": {
+    "url": "https://www.weather.gov/safety/heat-index",
+    "title": "Heat Index, National Weather Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You have been splashed with a dangerous chemical while wearing a pullover sweater. How does the U.S. government's Ready campaign say to take the sweater off?",
+   "answers": [
+    "Cut it off",
+    "Pull it off quickly",
+    "Soak it, then pull it off",
+    "Roll it up over your head"
+   ],
+   "correct": "Cut it off",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Clothing that normally comes off over the head should be cut away, so that the chemical does not touch the eyes, nose, and mouth.",
+   "source": {
+    "url": "https://www.ready.gov/chemical",
+    "title": "Chemicals and Hazardous Materials Incidents, Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A chemical cloud is drifting toward your house, and you are told to shelter indoors. What sort of room does the U.S. government's Ready campaign recommend?",
+   "answers": [
+    "An above-ground room with few openings",
+    "A basement room with no windows",
+    "An attached garage with the door shut",
+    "A top-floor room with a window open"
+   ],
+   "correct": "An above-ground room with few openings",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The campaign suggests an internal room, with all outside doors and windows closed and locked.",
+   "source": {
+    "url": "https://www.ready.gov/chemical",
+    "title": "Chemicals and Hazardous Materials Incidents, Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1975, officials evacuated the Chinese city of Haicheng hours before a major earthquake struck. What was the main basis for the warning?",
+   "answers": [
+    "A burst of smaller earthquakes",
+    "A sudden change in the tides",
+    "A series of strange lights",
+    "A sharp drop in air pressure"
+   ],
+   "correct": "A burst of smaller earthquakes",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Odd animal behavior and changes in groundwater were also reported. Scientists do not see Haicheng as a model for prediction, and later study called it a fluke.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/1975_Haicheng_earthquake",
+    "title": "1975 Haicheng earthquake"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tsunami warning stations known as DART pair a buoy with a unit on the deep ocean floor. What does the unit on the seafloor measure to spot a passing tsunami?",
+   "answers": [
+    "Water pressure",
+    "Water saltiness",
+    "Current direction",
+    "Sound from the shore"
+   ],
+   "correct": "Water pressure",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The pressure readings are converted into the height of the sea surface. The unit sends its data to the buoy by sound, and the buoy passes it on by satellite.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Deep-ocean_Assessment_and_Reporting_of_Tsunamis",
+    "title": "Deep-ocean Assessment and Reporting of Tsunamis"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before a volcano sent mudflows over the Colombian town of Armero in 1985, a newspaper printed a hazard map. What flaw led readers to think that the town was safe?",
+   "answers": [
+    "It had no key to explain its colors",
+    "It showed the volcano in the wrong place",
+    "It left the town's name off the map",
+    "It was printed with north at the bottom"
+   ],
+   "correct": "It had no key to explain its colors",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Armero was in the green zone, which people took to mean the safest area. Colombia later created a national disaster office and required cities to plan for disasters.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Armero_tragedy",
+    "title": "Armero tragedy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before the hurricane of 1900 devastated Galveston, Texas, some residents had called for a seawall. Which weather official had argued that the city did not need one?",
+   "answers": [
+    "Isaac Cline",
+    "Cleveland Abbe",
+    "Gordon Dunn",
+    "Grady Norton"
+   ],
+   "correct": "Isaac Cline",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "After the storm, engineers planned a seawall 10 miles long and raised the level of the city's Gulf shore.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/1900_Galveston_hurricane",
+    "title": "1900 Galveston hurricane"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Avalanches do not usually start on the very steepest mountainsides. On slopes of about what angle does the U.S. government's Ready campaign say they usually happen?",
+   "answers": [
+    "30 to 45 degrees",
+    "10 to 25 degrees",
+    "50 to 65 degrees",
+    "70 to 85 degrees"
+   ],
+   "correct": "30 to 45 degrees",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Avalanches can reach 60 to 80 miles an hour. Once the snow stops moving it hardens, and people are unable to dig themselves out.",
+   "source": {
+    "url": "https://www.ready.gov/avalanche",
+    "title": "Avalanche, Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Queensland weather forecaster Clement Wragge was an early pioneer of naming cyclones. Besides figures from Polynesian mythology, whose names did he give to storms?",
+   "answers": [
+    "Famous racehorses",
+    "Opera singers",
+    "Politicians",
+    "Outlaws"
+   ],
+   "correct": "Politicians",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "James Drake, Edmund Barton, and Alfred Deakin were among the politicians whose names he used. After Wragge retired, the naming of cyclones stopped for about sixty years.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Clement_Lindley_Wragge",
+    "title": "Clement Lindley Wragge"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the SODIS method, clear plastic bottles of water are left in strong sunlight for hours to kill germs. The water must not be too cloudy. What can you try to read through a full bottle to check?",
+   "answers": [
+    "The face of a wristwatch",
+    "A newspaper headline",
+    "The date on a coin",
+    "A page of a phone book"
+   ],
+   "correct": "A newspaper headline",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "If the headline letters cannot be read through the bottle, the water has to be filtered or treated first. In sunny weather the bottles need at least six hours, and when the sky is mostly cloudy they need two days.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Solar_water_disinfection",
+    "title": "Solar water disinfection"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "American emergency crews share a way of organizing themselves called the Incident Command System. Which disasters around 1970 led to its creation?",
+   "answers": [
+    "Hurricanes in Florida",
+    "Tornadoes in Oklahoma",
+    "Floods in Louisiana",
+    "Wildfires in California"
+   ],
+   "correct": "Wildfires in California",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Studies found that the problems often came from poor communication and management, not from a lack of equipment. The system gave different agencies one clear chain of command and shared terms.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Incident_Command_System",
+    "title": "Incident Command System"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1979, four countries began the Cospas-Sarsat system, which uses satellites to find people in distress. Three were Canada, France, and the United States. Which was the fourth?",
+   "answers": [
+    "The Soviet Union",
+    "West Germany",
+    "The United Kingdom",
+    "Japan"
+   ],
+   "correct": "The Soviet Union",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Cospas comes from a Russian phrase meaning a space system for finding vessels in distress. Its first rescue, in 1982, saved people from a small plane that crashed in British Columbia, Canada.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/International_Cospas-Sarsat_Programme",
+    "title": "International Cospas-Sarsat Programme"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Wellington region of New Zealand, blue lines are painted across some roads and footpaths. What do they tell people?",
+   "answers": [
+    "Where an earthquake fault lies buried",
+    "Where emergency water pipes run",
+    "Where the safe zone from a tsunami begins",
+    "Where rescue helicopters can land"
+   ],
+   "correct": "Where the safe zone from a tsunami begins",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The lines mark the farthest that the largest expected tsunami could reach. People are told to go on foot or by bicycle, because roads may be blocked by debris or traffic.",
+   "source": {
+    "url": "https://www.wremo.nz/hazards/tsunami/",
+    "title": "Tsunami, Wellington Region Emergency Management Office"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Around Lake Kivu in central Africa, people are wary of \"mazuku,\" a Swahili name meaning \"evil winds.\" What are mazuku?",
+   "answers": [
+    "Sudden squalls on the lake",
+    "Pools of carbon dioxide",
+    "Clouds of hot ash",
+    "Blinding dust storms"
+   ],
+   "correct": "Pools of carbon dioxide",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The gas seeps from volcanic ground and is heavier than air, so it gathers unseen in low places. It can become more concentrated on cool, calm nights.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mazuku",
+    "title": "Mazuku"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Japan's scale for earthquake shaking runs from 0 to 7, yet since 1996 it has had ten levels. How is that possible?",
+   "answers": [
+    "Levels 1 and 2 are each split in two",
+    "Levels 3 and 4 are each split in two",
+    "Levels 5 and 6 are each split in two",
+    "Levels 6 and 7 are each split in two"
+   ],
+   "correct": "Levels 5 and 6 are each split in two",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Levels 5 and 6 each have a lower and an upper half, while 7 stands alone at the top. The 1996 change also ended the use of human observers, leaving the ratings to instruments.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Japan_Meteorological_Agency_seismic_intensity_scale",
+    "title": "Japan Meteorological Agency seismic intensity scale"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Besides its general alarm, Switzerland has a special siren signal made of long, low tones. It tells people to leave the area at once. For whom is this signal meant?",
+   "answers": [
+    "People near nuclear plants",
+    "People below avalanche slopes",
+    "People near chemical factories",
+    "People living below dams"
+   ],
+   "correct": "People living below dams",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The flood alarm is a series of low tones lasting twenty seconds each, with ten seconds between them. The general alarm is a rising and falling tone that tells people to check the radio or the Alertswiss service.",
+   "source": {
+    "url": "https://www.babs.admin.ch/en/alarm-signals",
+    "title": "Alarm signals, Swiss Federal Office for Civil Protection"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After a disaster in Japan, people can dial 171 to leave or hear a voice message about someone's safety. What is used to find the right message?",
+   "answers": [
+    "The birthday of the missing person",
+    "A phone number in the disaster zone",
+    "The postal code of a local shelter",
+    "A family's official registration number"
+   ],
+   "correct": "A phone number in the disaster zone",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The phone number of a person in the disaster zone works as the key for both posting and checking messages. The service works on fixed lines, public phones, and some cell phones.",
+   "source": {
+    "url": "https://group.ntt/en/disaster/service/171.html",
+    "title": "Disaster Emergency Message Dial (171), NTT Group"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "International rules on cruise ship safety drills were changed after the Costa Concordia was wrecked in 2012. When must newly boarded passengers now have their emergency muster?",
+   "answers": [
+    "Before or right after the ship departs",
+    "Within 12 hours of the ship departing",
+    "Before the ship reaches its next port",
+    "By noon on the first full day at sea"
+   ],
+   "correct": "Before or right after the ship departs",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The older rule allowed the muster to take place as late as 24 hours after passengers came aboard. The change was adopted in 2013 and took effect at the start of 2015.",
+   "source": {
+    "url": "https://imo.org/en/MediaCentre/HotTopics/Pages/passengership-default.aspx",
+    "title": "Safety and environmental standards on passenger ships, International Maritime Organization"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The United Nations shipping agency says that a modern passenger ship should be \"its own best lifeboat.\" What idea is behind this phrase?",
+   "answers": [
+    "Cabins should float free if the ship sinks",
+    "Every crew member should be able to row",
+    "A damaged ship should be able to reach port",
+    "Lifeboats should be able to cross an ocean"
+   ],
+   "correct": "A damaged ship should be able to reach port",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The approach is known as \"safe return to port\" and applies to passenger ships built after July 1, 2010. It aims to make accidents less likely and to improve the chances of survival when they happen.",
+   "source": {
+    "url": "https://imo.org/en/MediaCentre/HotTopics/Pages/passengership-default.aspx",
+    "title": "Safety and environmental standards on passenger ships, International Maritime Organization"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Fire brigades in old Edo, now Tokyo, carried a tall decorated standard called a matoi and raised it beside a burning building. What was the main reason?",
+   "answers": [
+    "To show which way the wind was blowing",
+    "To claim the fire for their own brigade",
+    "To warn that the roof was about to fall",
+    "To ask the townspeople for more water"
+   ],
+   "correct": "To claim the fire for their own brigade",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Brigades used the matoi to claim priority at a fire. Their main method was to tear down the buildings beside the flames so that the fire had nowhere to go.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hikeshi",
+    "title": "Hikeshi"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After searching a damaged building, American rescue teams mark a large X on the outside and write notes around it. What do they record in the space below the X?",
+   "answers": [
+    "The name of the search team",
+    "The time the search ended",
+    "Extra notes on the structure",
+    "The victims who were found"
+   ],
+   "correct": "The victims who were found",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The time goes above the X, the team goes to the left, and further information about the building goes to the right. A single slash instead of an X means that a search is still going on.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Urban_search_and_rescue",
+    "title": "Urban search and rescue"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mongolian herders fear the \"dzud,\" a winter disaster that can kill great numbers of animals. It comes in several types named by color or material. What goes wrong in a \"black\" dzud?",
+   "answers": [
+    "Too little snow falls to drink",
+    "Deep snow buries the grass",
+    "Hard ice seals off the grass",
+    "Bitter winds stop the grazing"
+   ],
+   "correct": "Too little snow falls to drink",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Without snow, both the animals and the people run short of water, mostly in the Gobi Desert region. Deep snow is a white dzud, and ice formed by a thaw and a new freeze is an iron dzud.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dzud",
+    "title": "Dzud"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "During the Cold War, Britain's sirens would have given the public a \"four-minute warning\" of nuclear attack. In which local buildings was the equipment that set off the sirens kept?",
+   "answers": [
+    "Railway stations",
+    "Fire stations",
+    "Police stations",
+    "Town halls"
+   ],
+   "correct": "Police stations",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "About 250 control points in police stations could start some 7,000 powered sirens over ordinary phone lines. Rural areas also had about 11,000 sirens that were cranked by hand.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Four-minute_warning",
+    "title": "Four-minute warning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "American rescuers facing many injured people at once often use a sorting method called START, created in California in 1983. What do they do first?",
+   "answers": [
+    "Ask those in most pain to call out",
+    "Ask those who can walk to move away",
+    "Ask those with children to come first",
+    "Ask those with medical skill to help"
+   ],
+   "correct": "Ask those who can walk to move away",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "People who can walk to a chosen spot are tagged green, for minor injuries. That leaves rescuers free to check those who cannot move and tag them yellow, red, or black.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Simple_triage_and_rapid_treatment",
+    "title": "Simple triage and rapid treatment"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Italy's emergency plan for Mount Vesuvius \"twins\" each town in the red zone with a partner. What is each town twinned with?",
+   "answers": [
+    "An Italian region that will house its people",
+    "A nearby town that will share its shelters",
+    "A foreign city that will send its rescuers",
+    "An army base that will provide its trucks"
+   ],
+   "correct": "An Italian region that will house its people",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The people of Portici, for example, would be looked after in Piedmont, in the far northwest of Italy. The plan aims to empty the whole red zone within 72 hours.",
+   "source": {
+    "url": "https://www.protezionecivile.gov.it/en/approfondimento/national-civil-protection-plan-volcanic-risk-vesuvius/",
+    "title": "National civil protection plan for volcanic risk at Vesuvius, Italian Civil Protection Department"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Tohoku region of northern Japan, a well-known saying about surviving a tsunami is \"tsunami tendenko.\" What does it tell people to do?",
+   "answers": [
+    "Go to the tallest building in town",
+    "Follow the oldest person present",
+    "Take a boat out to deep water",
+    "Save yourself without waiting for others"
+   ],
+   "correct": "Save yourself without waiting for others",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The saying means that when a tsunami is on the way, people should run for their lives and pay no attention to anything or anyone else.",
+   "source": {
+    "url": "https://apjjf.org/2011/9/20/gregory-smits/3531/article",
+    "title": "Danger in the Lowground: Historical Context for the March 11, 2011 Tohoku Earthquake and Tsunami, The Asia-Pacific Journal: Japan Focus"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For years, the Netherlands tested its public warning sirens at noon on the first Monday of each month. Why were they kept silent if that Monday fell on May 4?",
+   "answers": [
+    "It is the king's birthday",
+    "It is a day for sitting school exams",
+    "It is the day of national remembrance",
+    "It is the start of the tulip festival"
+   ],
+   "correct": "It is the day of national remembrance",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The sirens were never tested on Remembrance Day or on public holidays. A siren that sounded repeatedly signaled a real emergency.",
+   "source": {
+    "url": "https://www.government.nl/faq/public-warning-sirens",
+    "title": "Public warning sirens, Government of the Netherlands"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Weather experts say a highway overpass is a dangerous place to shelter from a tornado, yet many Americans came to believe the opposite. What did the most to spread the myth?",
+   "answers": [
+    "A 1991 video filmed in Kansas",
+    "A 1970s manual for new drivers",
+    "A 1950s civil defense poster",
+    "A 1930s radio play set in Texas"
+   ],
+   "correct": "A 1991 video filmed in Kansas",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The widely seen video showed people surviving under a Kansas Turnpike overpass, but that tornado was weak. Climbing under a bridge puts people in faster winds and in the path of flying debris.",
+   "source": {
+    "url": "https://www.weather.gov/oun/safety-overpass",
+    "title": "Highway overpasses as tornado shelters, U.S. National Weather Service, Norman, Oklahoma"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Japanese city of Kagoshima lives with frequent ash from the volcano Sakurajima. What does the city give residents for free to help them deal with it?",
+   "answers": [
+    "Stiff brooms for sweeping it",
+    "Plastic bags for collecting it",
+    "Garden hoses for rinsing it",
+    "Roof covers for catching it"
+   ],
+   "correct": "Plastic bags for collecting it",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Road sweepers and sprinklers clean the streets, while residents gather the ash at home in special bags. The city has also held a yearly eruption drill for more than 50 years.",
+   "source": {
+    "url": "https://www.city.kagoshima.lg.jp/kikikanri/leadingcity/maincomponent1.html",
+    "title": "Kagoshima, a leading city in volcanic disaster prevention, City of Kagoshima"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 2018, officials promised the city of Huaraz, in the mountains of Peru, a system of sensors and sirens that could give people about 30 minutes to reach safety. What danger was it for?",
+   "answers": [
+    "Mud from an erupting volcano",
+    "Fire in the surrounding forest",
+    "Waste from a collapsing mine",
+    "Flooding from a glacial lake"
+   ],
+   "correct": "Flooding from a glacial lake",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "In 1941 an avalanche of ice fell into Lake Palcacocha and sent a flood into Huaraz that killed about a third of its people. Tubes were later installed to siphon water from the lake.",
+   "source": {
+    "url": "https://eos.org/features/the-dangers-of-glacial-lake-floods-pioneering-and-capitulation",
+    "title": "The Dangers of Glacial Lake Floods: Pioneering and Capitulation, Eos"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "American experts warn against a piece of safety advice known as the \"Triangle of Life,\" calling it misguided. What is the advice about?",
+   "answers": [
+    "Where to shelter in an earthquake",
+    "Where to stand in a lightning storm",
+    "How to arrange a signal fire",
+    "How to pack an emergency kit"
+   ],
+   "correct": "Where to shelter in an earthquake",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The idea grew out of observations after an earthquake in Turkey, and the U.S. Geological Survey says these do not apply to buildings in the United States. The advice is still to drop, cover, and hold on under a table or desk.",
+   "source": {
+    "url": "https://www.usgs.gov/faqs/what-triangle-life-and-it-legitimate",
+    "title": "What is the Triangle of Life and is it legitimate?, U.S. Geological Survey"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Icelandic village of Vik lies near Katla, a volcano beneath a glacier. Under the plan described by officials in 2017, where would villagers gather if it erupted?",
+   "answers": [
+    "At the harbor",
+    "At the lighthouse",
+    "At the church",
+    "At the airfield"
+   ],
+   "correct": "At the church",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The church is sheltered by the mountain. A text message would go to every cell phone connected to the regional network, and villagers would then alert their neighbors.",
+   "source": {
+    "url": "https://wtop.com/europe/2017/09/watching-katla-icelanders-plan-for-next-volcanic-eruption/",
+    "title": "Watching Katla: Icelanders plan for next volcanic eruption, Associated Press via WTOP"
    },
    "ai_written": true
   }

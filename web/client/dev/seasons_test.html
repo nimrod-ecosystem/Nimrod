@@ -34,7 +34,7 @@ import {
   FOLLOW_THEMES, SEASON_LOOKS, HOLIDAYS, HOLIDAY_IDS, hemisphereOf, seasonFor, holidayPrefs,
   resolveSeasonal, seasonalKey, comingUp, holidayWindow, seasonsNote, seasonsWhy,
   sunTimes, timeOfDay, weatherKind, skyLook, sceneTakesSky, SCENE_SKY, TINTS, FIXED_TIMES,
-  seasonContext, setSeasonContext,
+  seasonContext, setSeasonContext, snowLook, groundKind, sceneHasSeason, weatherChoiceDefault, SNOW_SCENES, SNOW_LIES_M,
 } from '../seasons.js';
 import { DIWALI_DATES, LUNAR_NEW_YEAR_DATES, easterSunday, thanksgiving, hanukkahNight, SCHEDULE_DEFAULTS } from '../theme_schedule.js';
 import { THEMES, listThemes, resolveThemeId, paintedTheme, paintedThemeId, isFollowTheme, applyTheme,
@@ -43,7 +43,7 @@ import { mountScene, setSceneSky, sceneSky, SCENES, SCENE_OVERLAYS, normalizeSky
   pageClockRunning, SCENE_PARTS, normalizeParts, setSceneParts, sceneParts, listenSceneParts, SCENE_INSTANCE } from '../livescene.js';
 import { NIGHT_THEME_FIELD, nightThemeFor } from '../sky.js';
 import { skyFrom, followSky, SKY_FIELD, HOLIDAY_FIELDS, HOLIDAYS_KEY, holidayKey, holidaysFrom, holidayDatesText,
-  holidayRowLabel, WEATHER_FRESH_MS, SKY_MODES } from '../sky.js';
+  holidayRowLabel, WEATHER_FRESH_MS, SKY_MODES, SCENE_WEATHER_KEYS, SNOW_GROUND_KEY, sceneWeatherKey, sceneWeatherFields, sceneWeatherFrom } from '../sky.js';
 import { previewOf } from '../choice_picker.js';
 import '../modules/weather.js';
 import { mountModule } from '../module.js';
@@ -321,7 +321,7 @@ try {
     let said = null;
     bus.subscribe('weather/now', (p) => { said = p; });
     const host = box();
-    const forecast = { current: { time: '2026-10-05T21:00', temperature_2m: 9, apparent_temperature: 7, weather_code: 63, is_day: 0, wind_speed_10m: 10 },
+    const forecast = { current: { time: '2026-10-05T21:00', temperature_2m: 9, apparent_temperature: 7, weather_code: 63, is_day: 0, wind_speed_10m: 10, snow_depth: 0.04 },
       hourly: { time: [] }, daily: { time: [] } };
     const st = { v: { place: '39.8, -89.6' }, get() { return this.v; }, set(p) { this.v = { ...this.v, ...p }; }, subscribe() { return () => {}; }, flush() {} };
     const inst = mountModule('weather', { mount: host, bus, state: st, events: null, user: 'u', profileId: 'p', personId: null,
@@ -333,6 +333,7 @@ try {
     check('*** the Weather panel publishes the code, is_day and the rounded place with weather/now (nothing new fetched) ***',
       said && said.code === 63 && said.isDay === false && said.lat === 39.8 && said.lon === -89.6 && said.icon === 'rain', J(said));
     const s = skyFrom(said, { now: said ? said.at : 0 });
+    check('...and how deep the snow lies: rain on 4 cm of snow is still snow on the ground', said?.snowM === 0.04 && s.ground === 'snow', J(said));
     check('and that reading becomes rain, at night, there', s.weather === 'rain' && s.lat === 39.8 && s.time === 'night', J(s));
     try { inst.destroy?.(); } catch { /* fine */ }
     host.remove();
@@ -547,6 +548,61 @@ try {
   }
 
   // =====================================================================
+  section('the season\'s weather or the real one, per theme, and the snow on the ground (row 2.781)');
+  {
+    const real = { weather: 'real', ground: 'season' };
+    check('*** where each starts is what it did before: Winter and Christmas snow, every other season follows the weather ***',
+      SNOW_SCENES.every((s) => weatherChoiceDefault(s) === 'season') && ['fall', 'spring', 'summer', 'halloween'].every((s) => weatherChoiceDefault(s) === 'real')
+      && J(sceneWeatherFrom({}).winter) === J({ weather: 'season', ground: 'season' }) && J(sceneWeatherFrom({ [SNOW_GROUND_KEY]: 'x' }).fall) === J({ weather: 'real' }));
+    check('*** Winter set to the real weather: rain falls and the snow stops; when it snows outside, its own flakes and no second snow ***',
+      J(skyLook('winter', { time: 'day', weather: 'rain' }, undefined, real)) === J({ overlays: ['rain'], tints: ['cloud'] })
+      && snowLook('winter', { weather: 'rain' }, real).falling === false && snowLook('winter', { weather: 'snow' }, real).falling === true
+      && skyLook('winter', { time: 'day', weather: 'snow' }, undefined, real).overlays.length === 0);
+    check('*** ...and the snow stays on the ground, being its own choice ***', snowLook('winter', { weather: 'clear', ground: 'bare' }, real).ground === 'snow');
+    check('no reading: Winter stays as it is drawn, whatever is chosen but "never"', J(snowLook('winter', null, { weather: 'real', ground: 'real' })) === J({ falling: true, ground: 'snow' })
+      && snowLook('winter', null, { ground: 'never' }).ground === 'bare');
+    check('the ground after real snow only: snow, frost or bare, as it is outside; "never" is never snow',
+      ['snow', 'frost', 'bare'].every((g) => snowLook('christmas', { weather: 'clear', ground: g }, { ground: 'real' }).ground === g
+        && snowLook('christmas', { weather: 'clear', ground: g }, { ground: 'never' }).ground === (g === 'frost' ? 'frost' : 'bare')));
+    check('*** Spring set to none: no rain on it; one theme\'s choice is not another\'s ***', J(skyLook('spring', { time: 'day', weather: 'rain' }, undefined, { weather: 'season' })) === J({ overlays: [], tints: [] })
+      && (() => { const f = sceneWeatherFrom({ weatherInSpring: 'season' }); return f.spring.weather === 'season' && f.summer.weather === 'real'; })());
+    check('...Fall set to none keeps its time of day', J(skyLook('fall', { time: 'night', weather: 'rain' }, undefined, { weather: 'season' })) === J({ overlays: [], tints: ['night'] }));
+    check('what lies on the ground: the measured depth; falling now counts; at or under freezing is frost; no depth says nothing',
+      groundKind({ code: 0, snowM: SNOW_LIES_M, tempC: 3 }) === 'snow' && groundKind({ code: 73, snowM: 0 }) === 'snow' && groundKind({ code: 0, snowM: 0, tempC: 0 }) === 'frost'
+      && groundKind({ code: 0, snowM: 0, tempC: 4 }) === 'bare' && groundKind({ code: 0, tempC: 4 }) === null && groundKind(null) === null);
+    check('a page\'s sky carries the ground only when it is known', J(normalizeSky({ weather: 'clear', ground: 'frost' })) === J({ time: null, weather: 'clear', ground: 'frost' })
+      && !('ground' in normalizeSky({ time: 'day', ground: 'mud' })));
+    const keys = (s, m) => sceneWeatherFields(s, m).map((f) => f.key);
+    check('*** the rows: the weather on a seasonal theme, the ground on Winter and Christmas, nothing anywhere else ***',
+      J(keys('winter')) === J([sceneWeatherKey('winter'), SNOW_GROUND_KEY]) && J(keys('spring')) === J(['weatherInSpring'])
+      && !keys('night').length && !keys('cozy').length && !keys(null).length && !sceneHasSeason('night'));
+    check('...with the wallpaper not following the weather, only the ground row is left', J(keys('winter', 'time')) === J([SNOW_GROUND_KEY]) && !keys('spring', 'off').length);
+    check('...every row\'s key is one the screen reads', Object.keys(SCENE_SKY).every((s) => keys(s).every((k) => SCENE_WEATHER_KEYS.includes(k))));
+
+    // As drawn, in the two scenes that snow.
+    const b = box();
+    const s = mountScene(b, { scene: 'winter' });
+    const count = (q) => b.querySelectorAll(q).length;
+    for (const id of SNOW_SCENES) {
+      s.set({ scene: id, sky: null, sceneSettings: null });
+      const all = count('.ng *'), flakes = count('.ng-seed');
+      s.set({ sky: { weather: 'clear', ground: 'bare' }, sceneSettings: { [id]: { weather: 'real', ground: 'season' } } });
+      check(`*** ${id}, the real weather, a clear day: no flakes, and every other piece is still there ***`, flakes === 26 && count('.ng-seed') === 0 && count('.ng *') === all - flakes, `${all} ${flakes} -> ${count('.ng *')}`);
+      const white = b.querySelector('.ng').innerHTML;
+      s.set({ sceneSettings: { [id]: { weather: 'real', ground: 'real' } } });
+      const bare = b.querySelector('.ng').innerHTML;
+      check(`...and bare ground after no real snow: another ground, and less snow lying about`, bare !== white && count('.ng *') < all - flakes && !/undefined|false|null/.test(b.querySelector('.ng').textContent));
+      s.set({ sky: { weather: 'clear', ground: 'frost' } });
+      check('...frost is a third ground', b.querySelector('.ng').innerHTML !== bare && count('.ng-seed') === 0);
+      s.set({ sky: { weather: 'rain', ground: 'snow' } });
+      check('...rain on lying snow: the rain falls, the ground is white again', count('.ng-rain') > 0 && count('.ng-seed') === 0);
+    }
+    s.set({ scene: 'winter', sky: null, sceneSettings: null, parts: { snow: 0 } });
+    check('a wired snow part at 0 is no snow, even in Winter (what SCENE_PARTS has always said)', count('.ng-seed') === 0);
+    s.destroy(); b.remove();
+  }
+
+  // =====================================================================
   section('the follower: a screen, its settings, the clock, the calm moment');
   {
     check('the sky row: one choice, plain words, default as argued', SKY_FIELD.default === 'both' && SKY_FIELD.kind === 'choice' && SKY_FIELD.options.length === 4
@@ -581,7 +637,7 @@ try {
     check('it starts with the clock: noon, no weather; the look showing is held at now', J(skies[skies.length - 1]) === J({ time: 'day', weather: null }) && timers.size === 1
       && seasonContext().at === clock.t && paintedThemeId('seasons') === 'fall');
     bus.publish('weather/now', { code: 71, icon: 'snow', isDay: true, lat: 51.5, lon: -0.1, at: clock.t });
-    check('*** the Weather panel\'s reading arrives: snow, and London\'s hemisphere and sun ***', J(skies[skies.length - 1]) === J({ time: 'day', weather: 'snow' })
+    check('*** the Weather panel\'s reading arrives: snow, and London\'s hemisphere and sun ***', J(skies[skies.length - 1]) === J({ time: 'day', weather: 'snow', ground: 'snow' })
       && seasonContext().lat === 51.5 && f.state.weather === 'snow');
     row = { ...row, skyFollow: 'off' };
     subs.forEach((fn) => fn(row));
@@ -785,6 +841,8 @@ try {
       && why.label === seasonsWhy(new Date(seasonContext().at ?? Date.now()), seasonContext()).reason && /^(Coming up|Tomorrow): /.test(why.hint), J(why));
     check('"Wallpaper follows the sky outside" is offered exactly when today\'s look answers to the sky',
       ids.includes('set:skyFollow') === sceneTakesSky(want.scene), `${want.id} ${want.scene}`);
+    check('...and beside it, this theme\'s own weather and ground rows (row 2.781)', sceneWeatherFields(want.scene).every((x) => ids.includes('set:' + x.key))
+      && ids.filter((i) => SCENE_WEATHER_KEYS.includes(i.slice(4))).length === sceneWeatherFields(want.scene).length, J(ids.filter((i) => /weather|snow/i.test(i))));
     const kls = () => root.querySelector('.kiosk > .ls');
     check('*** the screen wears today\'s look ***', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === want.vars['--bg']
       && (!want.scene || kls()?.dataset.scene === want.scene), `${want.id} / ${kls()?.dataset.scene}`);

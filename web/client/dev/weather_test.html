@@ -189,6 +189,7 @@ try {
       && /latitude=40\.7&/.test(fu) && /longitude=-74(&|$)/.test(fu), fu);
     check('...asks for now, hours and days, in the place’s own time zone', /current=/.test(fu) && /hourly=/.test(fu)
       && /daily=/.test(fu) && /timezone=auto/.test(fu));
+    check('...and how deep the snow lies now (row 2.781, for a scene’s ground)', /current=[^&]*snow_depth/.test(fu), fu);
     check('*** ...always metric, so a unit switch needs no new request ***', !/temperature_unit|wind_speed_unit/.test(fu));
     check('...at least two days, so hours can cross midnight', /forecast_days=2/.test(forecastUrl({ lat: 1, lon: 1 }, 1))
       && /forecast_days=5/.test(fu));

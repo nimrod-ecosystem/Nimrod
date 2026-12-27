@@ -150,7 +150,7 @@ const SETTINGS = [
     note: 'They come back into the game whenever the bar is put away.' },
   { key: 'sayAloud', label: 'Say what is lit, and each turn', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
   { key: 'letterPoints', label: 'What each letter is worth', kind: 'text', default: R.LETTER_POINTS_TEXT, level: 'advanced', maxLength: 160,
-    note: 'A letter, then its points. Q is the “Qu” card. A letter left out keeps its usual points.' },
+    note: 'A letter, then its points. Q is the plain Q, and QU the Q(u) card. A letter left out keeps its usual points.' },
 ];
 
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -165,6 +165,8 @@ export function wayWords({ words, left }) {
   const list = w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}` : w[0];
   return `${list}, throwing away ${left.map(R.faceLabel).join(', ')}`;
 }
+/** What you took, and what the card with two ways can do. */
+const tookWords = (f) => `You took ${R.faceLabel(f)}.${f === 'q' ? ` ${R.Q_RULE}` : ''}`;
 /** What one computer did on its turn: "The computer took a new card and threw away T." */
 export function turnWords({ name, took, threw, out }) {
   return `${name} took ${took ? `the ${R.faceLabel(took)}` : 'a new card'} and threw away ${R.faceLabel(threw)}${out ? ', and is out' : ''}.`;
@@ -231,7 +233,9 @@ registerModule(
     const friendly = () => g?.mode === 'friend';
     const gameNow = () => games.find((v) => v.id === friendId) || null;
     // Both of them count by the same points: the ones the game was started with.
-    const ptsNow = () => (friendly() && gameNow()?.points) || R.parsePoints(cfg.letterPoints);
+    // A game begun with the cards of before 2026-12-27 goes on with the points of before, unless this panel has its own.
+    const ptsNow = () => (friendly() && gameNow()?.points)
+      || R.parsePoints(g && !g.twoQ && cfg.letterPoints === R.LETTER_POINTS_TEXT ? R.FIRST_POINTS_TEXT : cfg.letterPoints);
     const env = () => ({ rand, pts: ptsNow(), soloCalls: cfg.soloCalls, countForMe: cfg.countForMe,
       everyday: vocab(1, 8), common: vocab(2, 8), vocabFor: (l) => { const v = R.LEVELS[l] || R.LEVELS.easy; return vocab(v.tier, v.longest, v.wide); } });
     const isWord = (w) => R.isWord(w, { two: cfg.two !== false, wordLevel: wordLevel.get() });
@@ -240,7 +244,7 @@ registerModule(
       if (!cfg.sayAloud || !text || !ctx.output?.say) return;
       try {
         if (lastSpeech && ctx.output.cancel) ctx.output.cancel(lastSpeech);
-        lastSpeech = ctx.output.say(text, { source: GAME });
+        lastSpeech = ctx.output.say(R.spoken(text), { source: GAME });
       } catch (err) { console.error('word_hands: say', err); }
     }
     function save() {
@@ -348,8 +352,8 @@ registerModule(
     function keepRound() {
       if (g?.phase !== 'counted' || g.kept === g.round) return;
       g.kept = g.round;
-      const now = Object.entries(ptsNow()), usual = R.parsePoints('');
-      const row = roundRow(g, { letterPoints: now.some(([f, n]) => usual[f] !== n) ? now.map(([f, n]) => f.toUpperCase() + n).join(' ') : '' });
+      const now = Object.entries(ptsNow()), first = R.parsePoints(R.FIRST_POINTS_TEXT);
+      const row = roundRow(g, { letterPoints: now.some(([f, n]) => first[f] !== n) ? R.pointsText(ptsNow()) : '' });
       lines = roundLines(rounds, row, Date.now());
       if (friendly() && rounds.some((r) => r.gid === row.gid && r.round === row.round)) return;      // another screen of theirs kept it
       const all = [...rounds.filter((r) => r.gid !== row.gid || r.round !== row.round), { ...row, at: Date.now() }];
@@ -568,7 +572,7 @@ registerModule(
       else if (!friendly()) return false;
       else if (key === 'deck' || key === 'pile') {
         const had = new Set(R.me(g).hand.map((c) => c.id));
-        send(() => turns.move(gameNow(), { do: 'take', source: key }), (v) => { const c = v.hand.find((x) => !had.has(x.id)); return c ? `You took ${R.faceLabel(c.f)}.` : ''; });
+        send(() => turns.move(gameNow(), { do: 'take', source: key }), (v) => { const c = v.hand.find((x) => !had.has(x.id)); return c ? tookWords(c.f) : ''; });
       } else if (key === 'out' || key.startsWith('t:')) {
         const id = key === 'out' ? R.loose(R.me(g))[0].id : Number(key.slice(2));
         if (g.phase !== 'play' || !R.loose(R.me(g)).some((c) => c.id === id)) return true;
@@ -676,7 +680,7 @@ registerModule(
       } else if (key === 'solo') start(0);
       else if (key === 'computer') start(Number(cfg.computers) || 1);
       else if (key === 'deck' || key === 'pile') {
-        if (R.take(g, key, rand)) { g.last = []; said = `You took ${R.faceLabel(R.me(g).hand.at(-1).f)}`; }
+        if (R.take(g, key, rand)) { g.last = []; said = tookWords(R.me(g).hand.at(-1).f); }
         else note = 'There are no new cards left.';
       } else if (key === 'outtop' || key === 'outnew') {
         if (R.outAtOnce(g, key === 'outtop' ? 'pile' : 'deck', env(), isWord)) said = afterTurn(); else note = 'There are no new cards left.';
@@ -787,7 +791,7 @@ registerModule(
       if (!g && friendId) return 'Getting your game.';
       if (!g && choosing) return 'Who will you play with? They can take their turns whenever they like.';
       if (hub && !g) return 'Your Word Hands stats.';
-      if (!g) return `Make words with all your cards to go out. The hands start at three cards and grow.${asksLevel() ? ' Pick your level too, and every game starts there.' : ''}`;
+      if (!g) return `Make words with all your cards to go out. The hands start at three cards and grow. ${R.Q_RULE} A plain Q is only a Q.${asksLevel() ? ' Pick your level too, and every game starts there.' : ''}`;
       if (g.phase === 'over') return endWords();
       if (g.phase === 'counted') return countedWords();
       if (throwing) return 'Which card will you throw away?';
@@ -796,7 +800,7 @@ registerModule(
       if (g.phase === 'take' && R.allLaid(g, isWord)) return 'Every card is in a word. You can go out without taking one.';
       if (g.phase === 'take') return `${boardOn() ? (g.out != null ? 'This is your last turn.' : '') : afterTurn()} Take a card.`.trim();
       if (R.canGoOut(g)) return 'Every card but one is in a word. You can go out!';
-      return R.me(g).words.length ? 'Press a word to pick it up again. Nothing is final until the round ends.' : 'Press or slide letters to spell a word, or throw a card away.';
+      return R.me(g).words.length ? 'Press a word to pick it up again. Nothing is final until the round ends.' : `Press or slide letters to spell a word, or throw a card away.${R.loose(R.me(g)).some((c) => c.f === 'q') ? ` ${R.Q_RULE}` : ''}`;
     }
 
     // The buttons that are not on the table (the cards, the piles and the + are): under the cards, or on the bar.
@@ -820,8 +824,10 @@ registerModule(
       return Math.ceil(n / 3);
     };
     function cardHtml(f, pts, { key = '', on = false, id = null } = {}) {
-      const attrs = `class="wh-card"${id == null ? '' : ` data-card="${id}"`}${on ? ' data-on="1"' : ''} aria-label="${R.faceLabel(f)}, ${plural(pts[f], 'point')}"`;
-      const inner = `<b>${R.faceLabel(f)}</b><i>${pts[f]}</i>`;
+      const attrs = `class="wh-card"${id == null ? '' : ` data-card="${id}"`}${on ? ' data-on="1"' : ''} aria-label="${R.spoken(R.faceLabel(f))}, ${plural(pts[f], 'point')}"`;
+      // Mike, 2026-12-27: "Have the U be in parentheses, and then maybe under parentheses like U optional". word_hands.css hides those
+      // words on a card too small for them; the line under the cards says it as well (Q_RULE).
+      const inner = `<b>${f === 'q' ? 'Q<small>(u)</small>' : R.faceLabel(f)}</b>${f === 'q' ? '<em>U optional</em>' : ''}<i>${pts[f]}</i>`;
       return key ? `<button type="button" ${attrs} data-key="${key}">${inner}</button>` : `<span ${attrs} role="img">${inner}</span>`;
     }
     function countedHtml() {
@@ -873,9 +879,9 @@ registerModule(
         + `${keys.has(key) ? '' : ' disabled'} aria-label="${esc(label)}">${cardsIn(ids)}${key[0] === 'w' ? '<i class="wh-up" aria-hidden="true">↩</i>' : ''}</button>`;
       const withMark = (ids, html) => { const mark = askMark(R.wordOf(p, ids)); return mark ? `<span class="wh-with">${html}${mark}</span>` : html; };
       const laid = p.words.map((ids, i) => withMark(ids, lay(`w:${i}`, ids, `${up(R.wordOf(p, ids))}, pick it up again`))).join('')
-        + (p.groups || []).map((ids, i) => withMark(ids, lay(`g:${i}`, ids, `A pile: ${R.cardsOf(p, ids).map((c) => R.faceLabel(c.f)).join(' ')}. Go on with these`, ' data-group'))).join('');
+        + (p.groups || []).map((ids, i) => withMark(ids, lay(`g:${i}`, ids, `A pile: ${R.spoken(R.cardsOf(p, ids).map((c) => R.faceLabel(c.f)).join(' '))}. Go on with these`, ' data-group'))).join('');
       const spelt = g.spelling.length ? withMark(g.spelling, `<span class="wh-word" data-spelling data-zone="s">${R.cardsOf(p, g.spelling).map((c) => `<button type="button" class="wh-letter" data-letter="${c.id}"`
-        + ` aria-label="Take ${R.faceLabel(c.f)} back">${cardHtml(c.f, pts, { id: c.id })}</button>`).join('')}</span>`) : '';
+        + ` aria-label="Take ${R.spoken(R.faceLabel(c.f))} back">${cardHtml(c.f, pts, { id: c.id })}</button>`).join('')}</span>`) : '';
       // An empty place for the next pile: a press starts one, and a card can be dropped there.
       const next = cfg.groups === false ? '' : `<button type="button" class="wh-word wh-next" data-zone="new" ${keys.has('aside') ? 'data-key="aside"' : 'disabled'}`
         + `${onKey === 'aside' ? ' data-on="1"' : ''} aria-label="New pile">+</button>`;

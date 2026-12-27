@@ -308,6 +308,9 @@ async def run_one(cdp, name):
     fails = await cdp.js(
         "JSON.stringify([...document.querySelectorAll('.fail')].map(e=>e.textContent.trim()))")
     fails = json.loads(fails) if isinstance(fails, str) else []
+    # What a page reports without failing (`.report`: theme_missing_test.html), printed after its line as "note".
+    said = await cdp.js("JSON.stringify([...document.querySelectorAll('.report')].map(e=>e.textContent.trimEnd()))")
+    said = json.loads(said) if isinstance(said, str) else []
 
     # *** "(no summary)" MEANT FOUR DIFFERENT THINGS, AND ONE OF THEM COST AN HOUR. ***
     #
@@ -346,7 +349,7 @@ async def run_one(cdp, name):
             'text': (text.strip() or '(no summary)') + detail,
             'passed': parsed[0] if parsed else 0,
             'failed': parsed[1] if parsed else -1,
-            'fails': fails}
+            'fails': fails, 'said': said}
 
 
 async def shoot(cdp, name, outdir, w, h):
@@ -474,6 +477,8 @@ async def main(names, shotdir=None):
         print(f"{flag}  {r['name']:<18} {r['text']}")
         for f in r['fails']:
             print(f"        {f}")
+        for s in r.get('said', []):
+            print(f"note    {s}")
     print(f"\n{len(results) - bad} of {len(results)} suites clean")
     if not lint_ok:
         print('and the bare-topic lint FAILED (see the top of this output) - exit 1')

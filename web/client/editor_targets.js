@@ -299,9 +299,15 @@ export function splitSelection(sel) {
   const keys = new Set(Array.isArray(sel.transformKeys) ? sel.transformKeys : []);
   const fields = Array.isArray(sel.fields) ? sel.fields : [];
   const tf = fields.filter((f) => keys.has(f.key));
+  const rest = () => (Array.isArray(sel.fields) ? sel.fields : []).filter((f) => !keys.has(f.key));
   return {
     transform: tf.length ? presentTransform({ ...sel, label: 'Transform', help: '', fields: tf, actions: [] }) : null,
-    settings: { ...sel, label: 'Settings', help: '', fields: fields.filter((f) => !keys.has(f.key)) },
+    settings: { ...sel, label: 'Settings', help: '', fields: rest(),
+      // A thing whose options change as it is used (edit_mode.js `redraws`): this half brings itself up to date from it.
+      ...(typeof sel.refresh === 'function' ? { refresh() {
+        sel.refresh();
+        this.fields = rest(); this.actions = sel.actions; this.suggest = sel.suggest; this.asking = sel.asking;
+      } } : {}) },
   };
 }
 
@@ -368,7 +374,7 @@ export function buildTree(arr, { placedModel = null, words = null, startOf = nul
     add({ id: nodeIdFor(rec.id), parent, depth, label: pagePart ? `Part ${pagePart} of the page: ${titleOf(rec)}` : titleOf(rec),
       kind: room ? 'room' : 'panel', panelId: rec.id, wholeId: whole ? whole.id : null, place, pagePart, parts: pagePart ? of : 0 });
     for (const t of targets) {
-      if (t.whole) continue;
+      if (t.whole || t.unlisted) continue;
       // (step 2: a thing with a Transform of its own -- a village's or Town's piece -- is a 'piece' like a room's; a
       // sign's words are a 'part'.)
       const piece = room || (Array.isArray(t.transformKeys) && t.transformKeys.length > 0);

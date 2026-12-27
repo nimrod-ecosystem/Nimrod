@@ -39,8 +39,10 @@ class MeaningsTest(unittest.TestCase):
     def test_how_many_of_the_games_words_have_one(self):
         words = W.game_words()
         have = sum(1 for w in words if w in WORDS or w in FORMS)
-        # 62% on 2026-12-23. A fall under 60 would mean a list or a source changed without the other being made again.
-        self.assertGreater(have / len(words), .6)
+        # 62% on 2026-12-23, and 48% since 2026-12-26, when about 38,500 rarer words came in that were picked by Wiktionary defining them
+        # (word_hands_list.py): their meanings are in meanings_wiktionary/, whose own test asks for 95% of all of them. A fall
+        # under 46 would mean a list or a source changed without the other being made again.
+        self.assertGreater(have / len(words), .46)
 
 
 if __name__ == '__main__':

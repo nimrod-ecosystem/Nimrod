@@ -699,6 +699,9 @@
 /* An empty slot is DRAWN, faintly. A hole has to look like a hole: the cards after it did not
    move, and a gap that rendered as nothing would look like the board had rearranged. */
 .ab-card.ab-empty{background:transparent;border-style:dashed;opacity:.28;cursor:default}
+/* ...except while the board is being edited, when it is a place to put a word and has to be seen. */
+.ab-card.ab-empty.ab-slot{opacity:1;cursor:pointer}
+.ab-plus{font-size:clamp(18px,calc(var(--u,1px) * 34),96px);line-height:1;color:var(--ab-ink)}
 /* The scan highlight. Thick and bright rather than a subtle tint - it is the only thing telling
    somebody which card their next press will choose. */
 .ab-card.ab-lit{border-color:var(--ab-lit);box-shadow:0 0 0 .8vmin rgba(143,174,99,.45);
@@ -1007,6 +1010,9 @@
    placeholder look: NOTES_FOR_DESIGN item 30. The word is for a screen reader only. Shared by
    lessons, trivia and Word Forge. */
 .ans-mark{display:inline-block;margin-inline-start:.45em;font-weight:800;line-height:1}
+/* The theme's own right and wrong (sheet_colours.js), or the option's words where a theme has none. */
+.ans-mark[data-mark="right"]{color:var(--good, currentColor)}
+.ans-mark[data-mark="wrong"]{color:var(--bad, currentColor)}
 .ans-mark-word{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .lessons .l-tq-said{margin:10px 0 4px;font-weight:600}
 .lessons .l-tq-src,.lessons .l-rq-src{margin:4px 0;padding:6px 10px;border-left:3px solid var(--accent);

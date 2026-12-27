@@ -438,7 +438,24 @@ function fakeState() {
     await until(() => sent.length === 1 && /Sent to/.test(panelEl.querySelector('[data-ch-said]').textContent));
     check('*** a press sends "come here" to that person, from the screen\'s person ***', sent[0][0] === 'b' && sent[0][1].kind === 'come-here'
       && sent[0][1].data.fromName === 'Sam' && /Sent to Robin\./.test(panelEl.querySelector('[data-ch-said]').textContent), J(sent));
+    check('*** what it is for, at a glance: the heading, and the very words they will get ***', panelEl.querySelector('h2').textContent === 'Ask someone to come'
+      && /Their screen shows and says “Sam: come here when you have a minute”\. Their answer comes back to your screen\./.test(panelEl.querySelector('[data-ch-lead]').textContent)
+      && !panelEl.querySelector('[data-ch-why="no-person"], [data-ch-real]'), panelEl.querySelector('[data-ch-lead]').textContent);
     P.destroy();
+    {
+      const NP = mountComeHere(panelEl, { people: async () => [{ id: 'b', name: 'Robin' }], send: async () => {} });
+      await NP.ready;
+      check('*** a screen set to nobody: one sentence saying so and where to set it, and it can still ask ***',
+        /not set to a person yet.*press the name on the bar/.test(panelEl.querySelector('[data-ch-why="no-person"]')?.textContent || '') && !!panelEl.querySelector('[data-ch-to="b"]'));
+      NP.destroy();
+      for (const links of [true, false]) {
+        const L = mountComeHere(panelEl, { people: async () => [], self: () => ({ id: 'a', name: 'Sam' }), send: async () => {}, links });
+        await L.ready;
+        check(links ? 'on a page, where to add somebody is a link' : '...and on a screen it is words (a link would open over the screen, with no way back)',
+          !!panelEl.querySelector('[data-ch-why="nobody"] a[href="/home.html?tab=screens"]') === links, panelEl.innerHTML.slice(-300));
+        L.destroy();
+      }
+    }
     const F = mountComeHere(panelEl, { people: async () => [{ id: 'b', name: 'Robin' }], self: () => ({ id: 'a', name: 'Sam' }),
       send: async () => { throw new Error('offline'); } });
     await F.ready;
@@ -449,7 +466,8 @@ function fakeState() {
     const A = mountComeHere(panelEl, { people: async () => [{ id: 'a', name: 'Sam' }], self: () => ({ id: 'a', name: 'Sam' }), send: async () => {} });
     await A.ready;
     check('nobody else on the account: it says so, and how to add people', /Nobody to ask yet: Sam is the only person/.test(panelEl.textContent)
-      && /Add a person on the settings page/.test(panelEl.textContent), panelEl.textContent);
+      && /Add a person on My dashboards/.test(panelEl.textContent)
+      && panelEl.querySelector('[data-ch-lead]').hidden, panelEl.textContent);
     A.destroy();
     // (chat note HK 3, "does nothing on the Pi") never silent.
     {
@@ -464,7 +482,7 @@ function fakeState() {
       check('*** who is not offered, and why, in plain words ***', /Not offered: Pat\. Their profile is on their own login/.test(panelEl.querySelector('[data-ch-why="away"]')?.textContent || ''));
       panelEl.querySelector('[data-ch-to="c"]').click();
       await until(() => /Sent to Lee/.test(panelEl.textContent));
-      check('*** sent to somebody with no screen: said, with what to do ***', /Sent to Lee\. Lee has no screen yet, so it shows nowhere for Lee: set a dashboard to them/.test(panelEl.querySelector('[data-ch-said]').textContent),
+      check('*** sent to somebody with no screen: said, with what to do ***', /Sent to Lee\. Lee has no screen yet, so it shows nowhere for Lee: make them a dashboard on My dashboards/.test(panelEl.querySelector('[data-ch-said]').textContent),
         panelEl.querySelector('[data-ch-said]').textContent);
       panelEl.querySelector('[data-ch-to="b"]').click();
       await until(() => /Sent to Robin/.test(panelEl.textContent));

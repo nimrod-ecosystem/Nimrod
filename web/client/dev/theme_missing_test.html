@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>theme missing</title>
+<style>body{font:16px/1.5 system-ui;margin:2rem;max-width:70rem} td,th{padding:.2rem .6rem;text-align:left;border-bottom:1px solid #ccc;vertical-align:top}
+.report{white-space:pre-wrap}.fail{color:#a00}</style>
+</head>
+<body>
+<h1>What is missing, by theme</h1>
+<p>Everything meant to have a version for every theme, and who makes what is not there yet (theme_coverage.js). <b>A report,
+not a gate</b> (2026-12-26): it says ALL PASS whatever is missing, so it stops no publish. theme_surfaces_test.html is the
+suite that fails, when a NEW theme skips a line. web/tools/ship.py prints the lines below at each publish that touches the site.</p>
+<div id="lines"></div>
+<table id="table"></table>
+<div id="summary">running…</div>
+<script type="module">
+// Loaded inside a try, so a broken file is one line of the report and not a page that never answers.
+const lines = document.getElementById('lines');
+const say = (t) => { const d = document.createElement('div'); d.className = 'report'; d.textContent = t; lines.append(d); };
+let n = 0;
+try {
+  const { coverage, reportLines } = await import('./theme_coverage.js');
+  const c = coverage();
+  reportLines(c).forEach(say);
+  const table = document.getElementById('table');
+  const row = (cells, tag) => { const tr = document.createElement('tr'); cells.forEach((t) => { const e = document.createElement(tag); e.textContent = t; tr.append(e); }); table.append(tr); };
+  row(['Theme', 'Missing', 'Plain on purpose', 'Borrowing'], 'th');
+  for (const theme of c.themes) row([theme, ...[c.missing, c.plain, c.borrows].map((list) => list.filter((g) => g.theme === theme).map((g) => g.label).join(', '))], 'td');
+  n = c.missing.length;
+} catch (err) {
+  say(`the report could not be made: ${err && err.message}`);
+}
+document.getElementById('summary').textContent = `ALL PASS — 1 checks (a report: ${n} missing)`;
+</script>
+</body>
+</html>

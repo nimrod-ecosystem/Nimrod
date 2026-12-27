@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Art trivia (easy)",
- "description": "100 easy questions about visual art: painters, sculptors, famous works, movements, techniques, museums. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "125 easy questions about visual art: painters, sculptors, famous works, movements, techniques, museums. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1825,6 +1825,458 @@
    "source": {
     "url": "http://www.haring.com/artist/",
     "title": "Keith Haring, The Keith Haring Foundation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does a trompe l'oeil painting set out to do?",
+   "answers": [
+    "Trick the eye",
+    "Tell a joke",
+    "Teach a lesson",
+    "Calm the mind"
+   ],
+   "correct": "Trick the eye",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The French phrase means to trick the eye. The viewer seems to be looking at the object itself and not at a painting of it.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/glossary/trompe-loeil",
+    "title": "Trompe-l'oeil, National Gallery Glossary"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which famous memorial in Washington, D.C., did Maya Lin first design as a class project while she was a student?",
+   "answers": [
+    "The Vietnam Veterans Memorial",
+    "The Thomas Jefferson Memorial",
+    "The National World War II Memorial",
+    "The Martin Luther King, Jr. Memorial"
+   ],
+   "correct": "The Vietnam Veterans Memorial",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "She entered the design competition without expecting to win. Her two walls of black granite let visitors see themselves reflected among the names.",
+   "source": {
+    "url": "https://www.mayalinstudio.com/memory-works/vietnam-veterans-memorial",
+    "title": "Vietnam Veterans Memorial, Maya Lin Studio"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Chicago's huge, mirror-like sculpture Cloud Gate is better known by what nickname?",
+   "answers": [
+    "The Bean",
+    "The Egg",
+    "The Pebble",
+    "The Bubble"
+   ],
+   "correct": "The Bean",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Chicagoans started using the nickname after seeing early drawings of its curved, oblong shape. The artist is Anish Kapoor.",
+   "source": {
+    "url": "https://www.choosechicago.com/articles/tours-and-attractions/the-bean-chicago/",
+    "title": "The Bean (Cloud Gate) in Chicago, Choose Chicago"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which liquid inspired the look of Anish Kapoor's shiny, curving sculpture Cloud Gate?",
+   "answers": [
+    "Mercury",
+    "Olive oil",
+    "Melted wax",
+    "Black ink"
+   ],
+   "correct": "Mercury",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The outside is made of 168 stainless steel plates, welded together so that no seams show.",
+   "source": {
+    "url": "https://www.choosechicago.com/articles/tours-and-attractions/the-bean-chicago/",
+    "title": "The Bean (Cloud Gate) in Chicago, Choose Chicago"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Winged Victory of Samothrace, an ancient Greek statue in the Louvre, stands on a base shaped like part of what?",
+   "answers": [
+    "A ship",
+    "A temple",
+    "A chariot",
+    "A mountain"
+   ],
+   "correct": "A ship",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "She stands on the prow, or front, of the ship. About 110 fragments were dug up on the island of Samothrace, but her head was never found.",
+   "source": {
+    "url": "https://www.louvre.fr/en/explore/the-palace/a-stairway-to-victory",
+    "title": "A Stairway to Victory, Louvre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which metal did Frank Gehry choose for the gleaming skin of the Guggenheim Museum in Bilbao, Spain?",
+   "answers": [
+    "Titanium",
+    "Copper",
+    "Silver",
+    "Bronze"
+   ],
+   "correct": "Titanium",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "About 33,000 extremely thin titanium sheets make up the outer skin. The building's design was so complex that it was worked out with software first made for the aerospace industry.",
+   "source": {
+    "url": "https://www.guggenheim-bilbao.eus/en/the-building/the-construction",
+    "title": "The Construction, Guggenheim Museum Bilbao"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The artist John James Audubon is famous for his life-size pictures of what?",
+   "answers": [
+    "Birds",
+    "Horses",
+    "Orchids",
+    "Butterflies"
+   ],
+   "correct": "Birds",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "His great work, The Birds of America, is a collection of 435 life-size prints. He was born in what is now Haiti.",
+   "source": {
+    "url": "https://www.audubon.org/content/john-james-audubon",
+    "title": "John James Audubon, National Audubon Society"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "King Ludwig II of Bavaria planned Neuschwanstein Castle as a worthy temple for a composer he adored. Who was the composer?",
+   "answers": [
+    "Richard Wagner",
+    "Johannes Brahms",
+    "Franz Schubert",
+    "Joseph Haydn"
+   ],
+   "correct": "Richard Wagner",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Ludwig described the site that way in a letter to Wagner. Since boyhood the king had identified with Lohengrin, the hero of a Wagner opera.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.neuschwanstein.de/englisch/idea/index.htm",
+    "title": "Neuschwanstein Castle: Idea and History, Bavarian Palace Administration"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was the famous Hollywood Sign in Los Angeles first put up to advertise?",
+   "answers": [
+    "A housing development",
+    "A new movie studio",
+    "A mountain railroad",
+    "A grand hotel"
+   ],
+   "correct": "A housing development",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "It originally read \"Hollywoodland\" and was meant to last just 18 months.",
+   "source": {
+    "url": "https://hollywoodsign.org/history-timeline/",
+    "title": "History Timeline, The Hollywood Sign"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The first part of the name Crayola comes from the French word for what?",
+   "answers": [
+    "Chalk",
+    "Color",
+    "Child",
+    "Rainbow"
+   ],
+   "correct": "Chalk",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Alice Binney, whose husband Edwin helped run the company, made up the name. The first box, in 1903, held eight crayons and cost five cents.",
+   "source": {
+    "url": "https://www.crayola.com/about-us/history",
+    "title": "Our History, Crayola"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before he was a famous Impressionist, Pierre-Auguste Renoir worked as a painter decorating what?",
+   "answers": [
+    "Porcelain",
+    "Carriages",
+    "Toy soldiers",
+    "Musical instruments"
+   ],
+   "correct": "Porcelain",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "He was born in Limoges, France, and later studied art in Paris. His pictures are known for showing pleasurable occasions.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/artists/pierre-auguste-renoir",
+    "title": "Pierre-Auguste Renoir, National Gallery"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Angkor Wat was originally built to honor a god of which religion?",
+   "answers": [
+    "Hinduism",
+    "Islam",
+    "Judaism",
+    "Shinto"
+   ],
+   "correct": "Hinduism",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "It was built as a spiritual home for the god Vishnu. Buddhism gradually took the place of Hinduism there in the 13th and 14th centuries.",
+   "source": {
+    "url": "https://www.nationalgeographic.com/travel/world-heritage/article/angkor",
+    "title": "Angkor, National Geographic"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these would you expect to see in a still life painting?",
+   "answers": [
+    "A bowl of fruit",
+    "A battle at sea",
+    "A royal wedding",
+    "A galloping horse"
+   ],
+   "correct": "A bowl of fruit",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "A still life shows objects that do not move, such as fruit, flowers, food, and everyday items. The name comes from the Dutch word stilleven.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/glossary/still-life",
+    "title": "Still Life, National Gallery Glossary"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Empire State Building is a famous example of which style of design?",
+   "answers": [
+    "Art Deco",
+    "Gothic",
+    "Baroque",
+    "Tudor"
+   ],
+   "correct": "Art Deco",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The 102-story skyscraper was built in a record-breaking one year and 45 days.",
+   "source": {
+    "url": "https://www.esbnyc.com/about/history",
+    "title": "History, Empire State Building"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Atomium, a giant landmark built for the 1958 World's Fair, stands in which European capital?",
+   "answers": [
+    "Brussels",
+    "Vienna",
+    "Lisbon",
+    "Helsinki"
+   ],
+   "correct": "Brussels",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "It was the centerpiece of the fair and was never meant to outlast it. It has since become a symbol of the city and of Belgium.",
+   "source": {
+    "url": "https://atomium.be/",
+    "title": "Atomium"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before he became a gentle-voiced painter on television, Bob Ross spent about twenty years in which career?",
+   "answers": [
+    "The Air Force",
+    "The post office",
+    "The fire department",
+    "The railroads"
+   ],
+   "correct": "The Air Force",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "He enlisted in 1961 and retired as a master sergeant in 1981. His show, The Joy of Painting, began two years later.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bob_Ross",
+    "title": "Bob Ross, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did the television painter Bob Ross first get his famous curly perm?",
+   "answers": [
+    "To save money",
+    "To win a bet",
+    "To hide a scar",
+    "To please his wife"
+   ],
+   "correct": "To save money",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "He came to dislike the hairstyle, but felt he could not change it because it was part of his company's logo.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bob_Ross",
+    "title": "Bob Ross, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which famous artist designed the logo for Chupa Chups lollipops in 1969?",
+   "answers": [
+    "Salvador Dalí",
+    "Andy Warhol",
+    "Joan Miró",
+    "Pablo Picasso"
+   ],
+   "correct": "Salvador Dalí",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The candy brand comes from Spain, like the Surrealist artist himself.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Chupa_Chups",
+    "title": "Chupa Chups, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to tradition, what will happen if you toss a coin into Rome's Trevi Fountain?",
+   "answers": [
+    "You will return to Rome",
+    "You will become wealthy",
+    "You will live to be 100",
+    "You will have many children"
+   ],
+   "correct": "You will return to Rome",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The coin should go from the right hand over the left shoulder, with your back to the water. The money is given to charity.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Trevi_Fountain",
+    "title": "Trevi Fountain, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do Tibetan Buddhist monks traditionally do with a detailed sand mandala once it is finished?",
+   "answers": [
+    "Sweep it up",
+    "Glue it down",
+    "Sell it",
+    "Bury it"
+   ],
+   "correct": "Sweep it up",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Destroying it is a reminder that nothing lasts. The sand is brushed into a pile and poured into running water.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mandala",
+    "title": "Mandala, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The craft of papier-mâché has a French name. What does it literally mean?",
+   "answers": [
+    "Chewed paper",
+    "Painted paper",
+    "Folded paper",
+    "Borrowed paper"
+   ],
+   "correct": "Chewed paper",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Waste paper is shredded and mixed with water and a binder, such as glue or starch, to make a pulp.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Papier-m%C3%A2ch%C3%A9",
+    "title": "Papier-mâché, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which part of the face is famously missing from the Great Sphinx of Giza?",
+   "answers": [
+    "The nose",
+    "The eyes",
+    "The ears",
+    "The mouth"
+   ],
+   "correct": "The nose",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "Nobody knows for certain how it was lost. The Sphinx was carved straight out of the limestone bedrock.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Great_Sphinx_of_Giza",
+    "title": "Great Sphinx of Giza, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The famous pictures of dogs playing poker include a series ordered in 1903 to advertise what?",
+   "answers": [
+    "Cigars",
+    "Dog food",
+    "Whiskey",
+    "Playing cards"
+   ],
+   "correct": "Cigars",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The American artist Cassius Marcellus Coolidge painted them. Other pictures of his show dogs dancing or playing baseball.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dogs_Playing_Poker",
+    "title": "Dogs Playing Poker, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Burj Al Arab, a luxury hotel on its own island in Dubai, was designed to look like what?",
+   "answers": [
+    "The sail of a boat",
+    "The hump of a camel",
+    "The leaf of a palm",
+    "The wing of a falcon"
+   ],
+   "correct": "The sail of a boat",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The boat is a dhow, a traditional vessel. A private bridge links the hotel's artificial island to the mainland.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Burj_Al_Arab",
+    "title": "Burj Al Arab, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which bird is the best-known model in origami, the art of folding paper?",
+   "answers": [
+    "Crane",
+    "Swallow",
+    "Parrot",
+    "Peacock"
+   ],
+   "correct": "Crane",
+   "difficulty": "easy",
+   "category": "Art",
+   "explain": "The word origami joins the Japanese words for fold and paper. A book about folding cranes was printed in Japan in 1797.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Origami",
+    "title": "Origami, Wikipedia"
    },
    "ai_written": true
   }

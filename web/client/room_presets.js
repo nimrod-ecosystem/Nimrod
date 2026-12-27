@@ -162,6 +162,57 @@ export const ROOM_PRESETS = {
   },
 };
 
+/* ---------- PLACES: a room, or somewhere outdoors, as a theme's place (row 2.832; Mike, 2026-12-26: "Should we just have the rooms
+   all merged into the themes?" and "like a live wallpaper ... with modules throughout"). The same recipes and the same renderer;
+   what differs is that what you see in one IS the clock, the weather, the pictures. A list of its own, so the six rooms above,
+   the dashboards that wear them and their cards in the Modules list are as they were: a place is chosen as a dashboard's
+   background (home_profile.js sceneChoices).
+     holds     the module a piece opens (room_things.js); `awake`: it runs from the start, so the piece can show it
+     shows     another piece's id: this piece's screen shows what that one is showing
+     backdrop  { kind: 'scene', scene }: a moving scene in place of the walls and floor, for outdoors
+     behind    'light' or 'dark': what is behind a panel here, so its words stay readable (kiosk.css) ---------- */
+export const ROOM_PLACES = {
+  livingPlace: {
+    label: 'Living room where things work (beta)',
+    recipe: {
+      shell: 'room', wall: { finish: 'sprig', color: '#e6dcc4', wainscot: '#8f9c7a' }, floor: { finish: 'boards', color: '#9a6a42' },
+      light: 'auto', view: 'outdoors', behind: 'light',
+      items: [
+        { id: 'window', kind: 'furniture', part: 'window', x: 36, y: 30, holds: 'weather', awake: true },
+        { id: 'rug', kind: 'furniture', part: 'rug', x: 50, y: 94 },
+        { id: 'bookshelf', kind: 'furniture', part: 'bookshelf', x: 79, y: 70 },
+        { id: 'sofa', kind: 'furniture', part: 'sofa', x: 46, y: 86 },
+        { id: 'table', kind: 'furniture', part: 'sideTable', x: 18, y: 88 },
+        { id: 'musicbox', kind: 'furniture', part: 'musicBox', x: 18, y: 75.5, ground: 88, scale: 0.75 },
+        { id: 'table2', kind: 'furniture', part: 'sideTable', x: 66, y: 88 },
+        { id: 'jar', kind: 'furniture', part: 'goodJar', x: 66, y: 75.5, ground: 88, scale: 0.8 },
+        { id: 'plant', kind: 'furniture', part: 'plant', x: 92, y: 96 },
+        { id: 'photos', kind: 'frame', x: 58, y: 24, frame: 'classic', width: 120, src: SAMPLE_1, holds: 'photos', awake: true, label: 'Photos' },
+        { id: 'clock', kind: 'clock', x: 72, y: 16, size: 76, holds: 'clock' },
+        { id: 'calendar', kind: 'calendar', x: 8, y: 40, width: 64, wall: 'left' },
+        { id: 'cat', kind: 'cat', x: 52, y: 72, ground: 86.5, pose: 'sleeping', size: 90 },
+      ],
+    },
+  },
+  streetPlace: {
+    label: 'Cyberpunk street where things work (beta)',
+    recipe: {
+      // 'day' is "no lighting on top": the street is drawn at night already.
+      shell: 'room', light: 'day', behind: 'dark', backdrop: { kind: 'scene', scene: 'cyberpunk' },
+      items: [
+        { id: 'billboard', kind: 'furniture', part: 'billboard', x: 50, y: 18, shows: 'pop' },
+        { id: 'sign', kind: 'furniture', part: 'weatherSign', x: 19, y: 34, awake: true },
+        { id: 'screen', kind: 'furniture', part: 'wallScreen', x: 81, y: 28, awake: true, label: 'Photos' },
+        { id: 'mail', kind: 'furniture', part: 'mailbox', x: 18, y: 92, awake: true },
+        { id: 'pop', kind: 'furniture', part: 'popMachine', x: 80, y: 94, label: 'Calculator' },
+        { id: 'cat', kind: 'cat', x: 36, y: 94, pose: 'sleeping', size: 90 },
+      ],
+    },
+  },
+};
+/** A room or a place by its name, or null. */
+export const roomPreset = (key) => (Object.hasOwn(ROOM_PRESETS, key) ? ROOM_PRESETS[key] : Object.hasOwn(ROOM_PLACES, key) ? ROOM_PLACES[key] : null);
+
 export const DEFAULT_PRESET = 'theRoom';
 
 /** [{value,label}] for a settings `choice`, in this file's order. */
@@ -170,8 +221,8 @@ export const listPresets = () => Object.entries(ROOM_PRESETS).map(([value, p]) =
 /** A deep copy of a preset's recipe (an unknown key gives the default), so nothing edits the table. */
 export function presetRecipe(key, defaults = NIMROD_DEFAULTS) {
   // The designer's own version of this room, when nimrod_defaults.js has one (Design's item 42.3); else the built-in.
-  const own = ROOM_PRESETS[key] ? defaultFor('rooms', [key], defaults) : null;
+  const own = roomPreset(key) ? defaultFor('rooms', [key], defaults) : null;
   if (own) return own;
-  const p = ROOM_PRESETS[key] || ROOM_PRESETS[DEFAULT_PRESET];
+  const p = roomPreset(key) || ROOM_PRESETS[DEFAULT_PRESET];
   return JSON.parse(JSON.stringify(p.recipe));
 }

@@ -413,8 +413,8 @@ export function pageCellStyle(height, empty = false) {
  * Lives here rather than in the kiosk because two callers already resolve layouts — the kiosk
  * at boot and again on a screen swap — and a third (`view.js`) renders them. One copy.
  */
-export function resolveLayout(saved, modules = []) {
-  if (!isArranged(saved)) return null;
+export function resolveLayout(saved, modules = [], { spareOk = null } = {}) {
+  if (!isArranged(saved) && !roomAlone(saved, modules, { spareOk })) return null;
   const l = normalizeLayout(saved, modules.map((m) => m.id));
   if (l.placed) l.placed = putHelperAway(l.placed, modules);
   const rawSlots = Array.isArray(saved && saved.slots) ? saved.slots : [];
@@ -424,7 +424,19 @@ export function resolveLayout(saved, modules = []) {
   for (let i = 0; i < l.slots.length && spare.length; i++) {
     if (!l.slots[i] && rawSlots[i]) l.slots[i] = spare.shift().id;
   }
-  return l.slots.some(Boolean) || (l.placed && l.placed.length) ? l : null;
+  return l.slots.some(Boolean) || (l.placed && l.placed.length) || roomAlone(l, modules, { spareOk }) ? l : null;
+}
+
+/**
+ * *** A ROOM WITH NO PANELS IN IT IS STILL A ROOM (row 2.824). *** Its own things open by themselves (room_things.js), so a
+ * dashboard can be only a room. True when the scene is a room and no module is waiting to be seen. WITH one waiting (on the
+ * dashboard, in no slot, not placed) it is false, and that module gets the one-at-a-time stage as before: a room must not hide
+ * a panel. The camera and the clock never wait (they are the corners'), nor does what `spareOk` refuses (`withPreset`). PURE.
+ */
+export function roomAlone(layout, modules = [], { spareOk = null } = {}) {
+  const kind = normalizeScene(layout && layout.scene)?.kind;
+  if (kind !== 'room' && kind !== 'room3d') return false;
+  return !(modules || []).some((m) => m && !isHud(m) && (typeof spareOk !== 'function' || spareOk(m) !== false));
 }
 
 /**

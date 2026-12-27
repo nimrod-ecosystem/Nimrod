@@ -15,7 +15,9 @@ import { mountModule, registerModule } from '../module.js';
 import { applyTheme } from '../theme.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { FURNITURE, FURNITURE_GROUPS, HOLDING_PIECES } from '../room_parts.js';
-import { presetRecipe } from '../room_presets.js';
+import { presetRecipe, ROOM_PLACES } from '../room_presets.js';
+import { sceneChoices, applyScene } from '../home_profile.js';
+import { sceneItems } from '../library.js';
 import { mountRoomScene, normalizeRole, applyRoomOptions, OBJECT_DEFAULTS } from '../room_scene.js';
 import { THINGS, heldBy, asThing, thingKey, holdsField, createRoomThings } from '../room_things.js';
 import { pieceFields, pieceValues, withPieceEdit } from '../room_edits.js';
@@ -144,6 +146,51 @@ try {
     inst.destroy(); check('closing the room leaves nothing', host.innerHTML === '');
   }
 
+  section('a place where things work: what a piece holds, it shows');
+  {
+    check('every place draws only pieces there are, holding modules there are, and what a screen shows is in the place', Object.values(ROOM_PLACES).every(({ recipe }) => recipe.items.every((it) =>
+      (it.kind !== 'furniture' || FURNITURE[it.part]) && (!heldBy(it, FURNITURE[it.part]) || THINGS[heldBy(it, FURNITURE[it.part])]) && (!it.shows || recipe.items.some((x) => x.id === it.shows)))));
+    check('the places are offered as backgrounds, and are not cards in the Modules list', Object.keys(ROOM_PLACES).every((k) => sceneChoices().some((c) => c.id === `room:${k}`) && !sceneItems().some((i) => i.id === `room:${k}`)));
+    check('a dashboard can wear one', applyScene(null, 'room:streetPlace').layout.scene.preset === 'streetPlace' && presetRecipe('streetPlace').backdrop.scene === 'cyberpunk');
+    const host = box(); const bus = createBus(); const { make } = rowsStore(); const inst = {};
+    const things = createRoomThings({ owner: 's', mount: async ({ id, key, type, thing }, el) => { const state = make(key); const i = mountModule(type, { mount: el, bus, state, personId: null, instanceId: key, thing }); i.init(); inst[id] = { i, el, thing }; return { instance: i, state }; } });
+    const recipe = presetRecipe('streetPlace');
+    recipe.items = recipe.items.filter((it) => ['billboard', 'pop', 'screen'].includes(it.id)).map((it) => (it.id === 'screen' ? { ...it, holds: 'thing_probe' } : it));
+    recipe.items.push({ id: 'pic', kind: 'frame', x: 20, y: 30, width: 100, holds: 'thing_probe', awake: true });
+    const scene = mountRoomScene(host, recipe, { bus, reducedMotion: true, liftReturnMs: 0, now: () => new Date(2026, 11, 26, 15, 5), onBuilt: (a) => things.sync(a), onLift: (e) => things.lift(e) });
+    const words = (id) => host.querySelector(`[data-screen-for="${id}"] b`)?.textContent || '';
+    check('outdoors, the moving scene is there in place of the walls, and stands still when asked', !!host.querySelector('.rs-outside .ls[data-scene="cyberpunk"].ls-still') && !host.querySelector('[data-wall]') && scene.recipe().behind === 'dark');
+    check('*** the billboard is the clock ***', /5/.test(words('billboard')) && /3|15/.test(words('billboard')), words('billboard'));
+    await until(() => inst.screen && inst.pic);
+    check('*** a piece that is awake starts with the room; another waits for a press ***', !!inst.screen && !!inst.pic && !inst.pop);
+    scene.press('pop'); await until(() => inst.pop && host.querySelector('.rs-lift [data-key="7"]'));
+    for (const k of ['7', '*', '6', '=']) host.querySelector(`.rs-lift [data-key="${CSS.escape(k)}"]`).click();
+    check('*** the answer from the pop machine is up on the billboard ***', words('billboard') === '42', words('billboard'));
+    scene.back(); scene.setOptions({ zoom: 1.2 });
+    check('...and still is when the place is drawn again', words('billboard') === '42');
+    scene.press('pop'); host.querySelector('.rs-lift [data-key="C"]').click(); scene.back();
+    check('cleared, it is the clock again', /5/.test(words('billboard')) && words('billboard') !== '42', words('billboard'));
+    inst.screen.thing.now({ picture: '/demo-media/files/garden.svg' }); inst.pic.thing.now({ picture: '/demo-media/files/garden.svg' });
+    check('*** a picture shows on the screen, and in the frame ***', !!host.querySelector('[data-screen-for="screen"] img.rs-now') && !!host.querySelector('[data-id="pic"] .rs-frame-window img.rs-now'));
+    inst.pic.thing.now({ picture: 'javascript:alert(1)' }); check('only a picture\'s address is taken', !host.querySelector('[data-id="pic"] img.rs-now'));
+    things.destroy(); scene.destroy(); check('closing the place leaves nothing', host.innerHTML === '');
+  }
+
+  section('on a screen held upright');
+  {
+    const host = box('phone'); const scene = mountRoomScene(host, presetRecipe('livingPlace'), { bus: createBus(), reducedMotion: true });
+    const pan = host.querySelector('.rs-pan'); await until(() => getComputedStyle(pan).overflowX === 'auto');
+    scene.fit();
+    check('*** the room is drawn at its own size, so its labels can be read, and moves sideways ***', scene.scale === 1 && pan.scrollWidth > pan.clientWidth * 2, `${scene.scale} ${pan.scrollWidth}/${pan.clientWidth}`);
+    check('it starts in the middle', Math.abs(pan.scrollLeft + pan.clientWidth / 2 - 480) < 3, String(pan.scrollLeft));
+    const inView = scene.scanTargets().map(() => { const r = scene.focusNext().getBoundingClientRect(), h = host.getBoundingClientRect(); const mid = r.left + r.width / 2; return mid >= h.left && mid <= h.right; });
+    check('*** a switch brings each thing onto the screen ***', inView.length > 4 && inView.every(Boolean), J(inView));
+    host.style.width = '960px'; host.style.height = '540px'; scene.fit();
+    check('turned on its side, all of it fits again', scene.scale === 1 && !pan.hasAttribute('data-wide') && pan.scrollLeft === 0);
+    host.style.width = '360px'; host.style.height = '240px'; scene.fit(); check('a small wide panel shows all of it, as before', Math.abs(scene.scale - 0.375) < 0.001);
+    scene.destroy();
+  }
+
   section('on a dashboard');
   {
     const root = box(); const el = (c) => { const d = document.createElement('div'); d.className = c; d.style.cssText = 'position:absolute;inset:0'; root.append(d); return d; };
@@ -157,13 +204,19 @@ try {
       mountInstance: async (def, h) => { made.push(def); const state = make(def.id); const instance = mountModule(def.type, { mount: h, bus, state, personId: null, instanceId: def.id, thing: def.thing, makeAudioContext: createFakeAudioContext }); instance.init(); return { ...def, el: h, instance, state, events: { destroy() {} } }; },
       destroyRec: (rec) => { if (rec) { gone.push(rec.id); rec.instance.destroy(); } } });
     arr.setProfile({ id: 'p1', name: 'P', modules: [{ id: 'panel1', type: 'thing_probe' }] });
-    // One ordinary panel as well: a dashboard with nothing placed on it has no layout, and so no room (layout.js resolveLayout).
+    // One ordinary panel as well; a dashboard that is only a room comes after.
     arr.resolve({ preset: 'full', slots: [null], scene: { kind: 'room', preset: 'kitchen' }, placed: [{ id: 'panel1', place: 'scene', x: 20, y: 40, surface: 'back', w: 16, h: 16 }] });
     arr.partition(); await arr.mountOverlays(); await arr.mountLayout();
     await until(() => made.length >= 3);
     check('a dashboard\'s room mounts its things too, each with a row of its own', made.some((d) => d.id === 'room-fridge--fridge_magnets') && made.every((d) => !!d.thing === (d.id !== 'panel1')), J(made.map((d) => d.id)));
     arr.roomScene().press('musicbox'); await until(() => made.some((d) => d.type === 'music_box'));
     check('...and opens the music box at a press', arr.roomScene().lifted() === 'musicbox' && !!root.querySelector('.rs-lift .mb'));
+    // Its last panel gone: only a room, and it is still a room (row 2.824).
+    arr.setProfile({ id: 'p1', name: 'P', modules: [] });
+    arr.resolve({ preset: 'full', slots: [null], scene: { kind: 'room', preset: 'kitchen' } });
+    await arr.applyModules(); await until(() => arr.roomScene()?.things?.().size === 4);
+    check('*** a dashboard that is only a room shows its room, and does not say it is empty ***', !!root.querySelector('.k-room .rs-item[data-id="fridge"]') && !root.querySelector('[data-empty]'));
+    check('...and a switch starts on something in it', arr.focusRing().length > 0);
     arr.destroy(); check('closing the dashboard closes them', J([...gone].sort()) === J(made.map((d) => d.id).sort()), J(gone));
   }
 

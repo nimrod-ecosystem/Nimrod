@@ -171,6 +171,9 @@ try {
     s.bus.publish('history/play', {}); go(60000); check('Play goes on at once', id() !== kept);
     s.state.set({ slideshow: false }); const last = id(); go(3600000); check('turned off, it stays', id() === last && bar());
     s.bus.publish('history/play', {}); go(60000); check('the bar’s Play starts one with the setting off', id() !== last);
+    s.state.set({ slideshow: true, slideOrder: 'time' }); h3.open(h3.items().at(-2).item.id); const line = [];
+    for (let i = 0; i < 4; i++) { line.push(id()); go(60000); }
+    check('*** in order, for a lesson: the next in time, and round to the first again ***', J(line) === J([...h3.items().slice(-2), ...h3.items().slice(0, 2)].map((x) => x.item.id)), J(line));
     s.h.destroy(); s.el.remove(); check('gone, no timer is left', !timers.size, timers.size);
   }
 

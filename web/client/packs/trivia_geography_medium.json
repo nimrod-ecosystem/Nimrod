@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Geography trivia (medium)",
- "description": "100 medium questions about countries, capitals, rivers, mountains, landmarks, maps. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "125 medium questions about countries, capitals, rivers, mountains, landmarks, maps. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1810,6 +1810,456 @@
    "source": {
     "url": "https://www.newworldencyclopedia.org/entry/Saint_Martin",
     "title": "Saint Martin, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The stars on the flag of Brazil are arranged to look like the sky above which city?",
+   "answers": [
+    "Brasília",
+    "Rio de Janeiro",
+    "São Paulo",
+    "Salvador"
+   ],
+   "correct": "Rio de Janeiro",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The flag has 27 stars, which stand for the states of Brazil and the Federal District.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_of_Brazil",
+    "title": "Flag of Brazil, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The flag of Barbados shows only the top of a trident, with its shaft broken off. What does the break stand for?",
+   "answers": [
+    "The end of colonial rule",
+    "The loss of a royal ship",
+    "A great hurricane",
+    "The end of piracy"
+   ],
+   "correct": "The end of colonial rule",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The trident came from the island's earlier colonial flag, where Britannia held it. The two blue bands on today's flag stand for the sea and the sky.",
+   "source": {
+    "url": "https://www.crwflags.com/fotw/flags/bb.html",
+    "title": "Barbados, Flags of the World"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which bird stands on one leg in the middle of the flag of Uganda?",
+   "answers": [
+    "Pink flamingo",
+    "Marabou stork",
+    "Crested crane",
+    "Sacred ibis"
+   ],
+   "correct": "Crested crane",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The crane was already used on Uganda's badge under British rule. The flag's black, yellow, and red stand for the people of Africa, sunshine, and brotherhood.",
+   "source": {
+    "url": "https://www.crwflags.com/fotw/flags/ug.html",
+    "title": "Uganda, Flags of the World"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The flag of Mozambique shows a hoe crossed with a rifle. What object lies behind them?",
+   "answers": [
+    "A shield",
+    "A drum",
+    "A fishing boat",
+    "An open book"
+   ],
+   "correct": "An open book",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The book stands for education, the hoe for production, and the rifle for defense.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_of_Mozambique",
+    "title": "Flag of Mozambique, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The people of which European country call it Shqipëria, a name linked to their word for eagle?",
+   "answers": [
+    "Albania",
+    "Estonia",
+    "Hungary",
+    "Slovenia"
+   ],
+   "correct": "Albania",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "A black eagle with two heads appears on the country's red flag. It was the family banner of the national hero Skanderbeg, who raised it in 1443.",
+   "source": {
+    "url": "https://www.crwflags.com/fotw/flags/al.html",
+    "title": "Albania, Flags of the World"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Cameroon got its name from Portuguese sailors, who named a river there after which creatures?",
+   "answers": [
+    "Crocodiles",
+    "Prawns",
+    "Parrots",
+    "Elephants"
+   ],
+   "correct": "Prawns",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The sailors arrived in 1472 and called the Wouri River Rio dos Camarões, or River of Prawns.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Cameroon",
+    "title": "Cameroon, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "By tradition, the tiny republic of San Marino was founded by a Christian refugee named Marinus. What was his trade?",
+   "answers": [
+    "Fisherman",
+    "Shepherd",
+    "Blacksmith",
+    "Stonemason"
+   ],
+   "correct": "Stonemason",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Marinus was fleeing persecution under the Roman emperor Diocletian. San Marino is completely surrounded by Italy and claims to be the world's oldest constitutional republic.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/San_Marino",
+    "title": "San Marino, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which West African country was called Dahomey until 1975?",
+   "answers": [
+    "Togo",
+    "Mali",
+    "Benin",
+    "Guinea"
+   ],
+   "correct": "Benin",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Its official capital is Porto-Novo, but the seat of government is in Cotonou, the largest city.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Benin",
+    "title": "Benin, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In parts of eastern China, the Yellow River flows several meters higher than the land around it. Why?",
+   "answers": [
+    "Silt has built up its bed",
+    "Earthquakes lifted its bed",
+    "It runs along an old lava flow",
+    "Its bed was raised for shipping"
+   ],
+   "correct": "Silt has built up its bed",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "At the city of Kaifeng, the river is about ten meters above the surrounding ground. It has flooded so often through history that it is also known as China's Sorrow.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Yellow_River",
+    "title": "Yellow River, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tanzania was formed when Tanganyika, on the African mainland, united with which island state?",
+   "answers": [
+    "Mauritius",
+    "Zanzibar",
+    "Comoros",
+    "Seychelles"
+   ],
+   "correct": "Zanzibar",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The islands are known for spices such as cloves, and they still have their own president and House of Representatives.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Zanzibar",
+    "title": "Zanzibar, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mount Ararat appears on the coat of arms of Armenia, but in which country does the mountain stand?",
+   "answers": [
+    "Iran",
+    "Georgia",
+    "Azerbaijan",
+    "Turkey"
+   ],
+   "correct": "Turkey",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The peak is about 32 kilometers from the Armenian border. The Book of Genesis says Noah's Ark came to rest on the mountains of Ararat.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Mount_Ararat",
+    "title": "Mount Ararat, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lake Volta, a huge lake created by a dam in the 1960s, is in which African country?",
+   "answers": [
+    "Ghana",
+    "Nigeria",
+    "Senegal",
+    "Cameroon"
+   ],
+   "correct": "Ghana",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The lake stretches across much of the eastern part of the country. It was made by a hydroelectric dam on the Volta River.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ghana",
+    "title": "Ghana, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which European capital was called Titograd, after the Yugoslav leader Tito, during the communist era?",
+   "answers": [
+    "Skopje",
+    "Sarajevo",
+    "Podgorica",
+    "Ljubljana"
+   ],
+   "correct": "Podgorica",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "It is the capital and largest city of Montenegro, a country whose name means black mountain.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Montenegro",
+    "title": "Montenegro, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Vietnamese legend, the many islands of Ha Long Bay were made from jewels spat out by which creatures?",
+   "answers": [
+    "Turtles",
+    "Dragons",
+    "Tigers",
+    "Phoenixes"
+   ],
+   "correct": "Dragons",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The gods were said to have sent a family of them to help defend the land from invaders. The islands are really made of limestone.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ha_Long_Bay",
+    "title": "Ha Long Bay, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "East Timor, in Southeast Asia, has two official languages. One is Tetum. Which European language is the other?",
+   "answers": [
+    "Portuguese",
+    "Spanish",
+    "Dutch",
+    "French"
+   ],
+   "correct": "Portuguese",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "East Timor was a colony of Portugal until the 1970s. Indonesian and English are also used there as working languages.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/East_Timor",
+    "title": "East Timor, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the Tonle Sap River in Cambodia do that very few rivers do?",
+   "answers": [
+    "It runs hot in winter",
+    "It vanishes underground",
+    "It flows uphill at night",
+    "It changes direction each year"
+   ],
+   "correct": "It changes direction each year",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "For about half the year, water from the Mekong pushes up the river into a great lake. When the Mekong drops, the lake drains back the other way, and a water festival marks the change.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tonlé_Sap",
+    "title": "Tonlé Sap, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Trulli are traditional stone huts in the Apulia region of southern Italy. What shape are their roofs?",
+   "answers": [
+    "Flat",
+    "Cone",
+    "Pyramid",
+    "Barrel"
+   ],
+   "correct": "Cone",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Trulli were traditionally built without mortar. One popular story says this let people take them apart quickly when tax inspectors were near.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Trullo",
+    "title": "Trullo, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What natural show over Lake Maracaibo in Venezuela can be seen so far away that it is compared to a lighthouse?",
+   "answers": [
+    "Glowing plankton",
+    "Burning gas vents",
+    "Lightning storms",
+    "An erupting volcano"
+   ],
+   "correct": "Lightning storms",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The storms form on 140 to 160 nights a year, near where the Catatumbo River enters the lake. They are even shown on the flag of the state of Zulia.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Catatumbo_lightning",
+    "title": "Catatumbo lightning, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Kolmanskop is a ghost town in Namibia where desert sand now fills the houses. What made the town rich?",
+   "answers": [
+    "Gold",
+    "Copper",
+    "Diamonds",
+    "Salt"
+   ],
+   "correct": "Diamonds",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The rush began after a railway worker found one while working in the area. Many people left after 1928, when a richer field was found farther south.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kolmanskop",
+    "title": "Kolmanskop, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the hills of Fujian, China, stand huge round buildings called tulou, with thick walls of packed earth. What were they built as?",
+   "answers": [
+    "Homes for whole communities",
+    "Storehouses for the tea harvest",
+    "Temples for mountain gods",
+    "Arenas for martial arts"
+   ],
+   "correct": "Homes for whole communities",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "A single tulou could house up to 800 people. With one main gate and gun holes on the top level, it also worked as a fort.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fujian_tulou",
+    "title": "Fujian tulou, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Russian city, cut off from the rest of Russia by other countries, was known as Königsberg until 1946?",
+   "answers": [
+    "Murmansk",
+    "Volgograd",
+    "Arkhangelsk",
+    "Kaliningrad"
+   ],
+   "correct": "Kaliningrad",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The city lies in a piece of Russia between Poland and Lithuania. It was renamed after the Bolshevik leader Mikhail Kalinin, who had no connection with the place.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kaliningrad",
+    "title": "Kaliningrad, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Palk Strait separates which two countries?",
+   "answers": [
+    "India and Sri Lanka",
+    "Iran and Oman",
+    "Malaysia and Indonesia",
+    "Japan and South Korea"
+   ],
+   "correct": "India and Sri Lanka",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "A chain of islands and shoals called Adam's Bridge, or Ram Setu, lies at one side of the strait. In the Hindu epic Ramayana, it is a bridge built by Rama's army.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Palk_Strait",
+    "title": "Palk Strait, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The gleaming white terraces of Pamukkale in Turkey were formed by what?",
+   "answers": [
+    "Drifting desert sand",
+    "Mineral hot springs",
+    "Ancient salt mining",
+    "Volcanic ash falls"
+   ],
+   "correct": "Mineral hot springs",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "Calcium carbonate settles out of the water as a soft gel, then hardens into rock. The Turkish name Pamukkale means cotton castle.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pamukkale",
+    "title": "Pamukkale, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Japanese mountain village of Shirakawa, what did families raise on the upper floors of their tall thatched houses?",
+   "answers": [
+    "Rabbits",
+    "Honeybees",
+    "Silkworms",
+    "Songbirds"
+   ],
+   "correct": "Silkworms",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "The space under the roof held trays of them, along with the mulberry leaves they eat. The steep roofs let rain and snow fall straight off.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Minka",
+    "title": "Minka, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Queen Emma Bridge joins two halves of Willemstad, the capital of Curaçao. What is unusual about it?",
+   "answers": [
+    "It is lined with houses",
+    "It floats on the water",
+    "It is carved from coral",
+    "It hangs from a cliff"
+   ],
+   "correct": "It floats on the water",
+   "difficulty": "medium",
+   "category": "Geography",
+   "explain": "It is a long pontoon bridge linking the districts of Punda and Otrobanda. Curaçao is an island in the southern Caribbean Sea.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Willemstad",
+    "title": "Willemstad, Wikipedia"
    },
    "ai_written": true
   }

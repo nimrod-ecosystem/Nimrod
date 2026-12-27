@@ -60,6 +60,10 @@
   -webkit-user-select: none; user-select: none;
 }
 .rs[data-motion="calm"]{ --rs-slow: 1.8; }
+/* Upright screens: the room is wider than the screen and moves sideways (room_scene.js fit). */
+.rs-pan{ position: absolute; inset: 0; overflow: hidden; }
+.rs-pan[data-wide]{ overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+[data-editing] .rs-pan[data-wide]{ touch-action: none; }     /* a finger moves the piece, not the room */
 .rs-stage{ position: absolute; left: 0; top: 0; width: 960px; height: 540px; transform-origin: 0 0; }
 .rs-layer{ position: absolute; inset: 0; }
 /* The veil, the glows and the interface layers never take a press; their children opt back in. */
@@ -68,7 +72,7 @@
 /* Edit mode (edit_mode.js): while the panel or the room is being edited, EVERY object can be pressed, so a
    plant or a rug can be chosen too. Outside edit mode an object with no role still takes no press. */
 [data-editing] .rs-item{ pointer-events: auto; }
-.rs-item.is-zoomed, .rs-obj-wrap.is-zoomed{ scale: var(--rs-zoom, 1); }
+.rs-item.is-zoomed, .rs-obj-wrap.is-zoomed, .rs-panes.is-zoomed, .rs-screens.is-zoomed{ scale: var(--rs-zoom, 1); }
 
 /* ---------- MOTION: all of it inside the guard (Design, rule 6). Durations are Design's. ---------- */
 .rm-flame, .rm-leaf{ transform-origin: 50% 100%; }
@@ -86,7 +90,7 @@
   .rs .rm-steam.b{ animation-delay: -3s; }
   /* the speaker pulses at most once every 1.4 s, fading out, never flashing */
   .rs .rs-react-ring{ animation: rsRing 1.4s ease-out infinite; }
-  .rs .rs-item, .rs .rs-obj-wrap{ transition: scale .15s ease-out; }
+  .rs .rs-item, .rs .rs-obj-wrap, .rs .rs-panes, .rs .rs-screens{ transition: scale .15s ease-out; }
   .rs .rm-door-leaf, .rs .rm-door-panel{ transition: transform .4s ease-out; }
   /* row 2.37: a close-up's camera (Design: 400 ms toward the object), and a petted animal's hop */
   .rs.rs-cam-move .rs-stage{ transition: transform calc(.4s * var(--rs-slow)) ease-in-out; }
@@ -189,6 +193,12 @@ img.rs-backdrop{ object-fit: fill; }
 .rs-lift.rs-lift-thing{ display: flex; flex-direction: column; overflow: hidden; }
 .rs-lift-thing .rs-lift-body{ flex: 0 1 auto; min-height: 0; }
 .rs-item[data-thing-on]{ filter: drop-shadow(0 0 10px var(--rs-react-glow)); }
+.rs-outside{ position: absolute; inset: 0; overflow: hidden; }
+/* What a thing is showing, on its piece: words on a screen, a picture on one or in a frame. A screen is lit, so its colours are its own. */
+.rs-screens, .rs-screen{ position: absolute; pointer-events: none; }
+.rs-screen{ display: grid; place-items: center; overflow: hidden; }
+.rs-screen > b{ color: #d9fbff; font-weight: 800; line-height: 1; white-space: nowrap; text-shadow: 0 0 10px rgba(45,226,230,.8); }
+.rs-now{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; }
 .rs-slips{ position: absolute; inset: 0; pointer-events: none; }
 .rs-slips i{ position: absolute; border-radius: 1px; background: #fbf3c4; box-shadow: 0 1px 2px rgba(0,0,0,.35); }
 .rs-slips i[data-tint="1"]{ background: #f6cfc4; } .rs-slips i[data-tint="2"]{ background: #cfe3ee; } .rs-slips i[data-tint="3"]{ background: #d5e8c8; }

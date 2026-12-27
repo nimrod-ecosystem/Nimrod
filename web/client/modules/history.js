@@ -21,8 +21,12 @@
 
 import { registerModule } from '../module.js';
 import { esc } from '../esc.js';
+<<<<<<< HEAD
 import { historyHub, shownLog, AREAS, TRADITIONS, areasOf, traditionOf, alsoThen, cleanChoice, shuffleOn, tellShuffle, SAME } from '../history_hub.js';
 import { SHELL_SHUFFLE_CHANGED } from '../shell_verbs.js';
+=======
+import { historyHub, shownLog, AREAS, TRADITIONS, areasOf, traditionOf, alsoThen, cleanChoice } from '../history_hub.js';
+>>>>>>> origin/main
 import { sharedResearch } from '../research_load.js';
 import { itemLine, whenKnownWords, placeWords } from '../research_index.js';
 import { createWordLevel } from '../word_filter.js';
@@ -116,6 +120,8 @@ export const HISTORY_SETTINGS = [
     options: [{ value: 15000, label: '15 seconds' }, { value: 30000, label: '30 seconds' }, { value: 60000, label: '1 minute' },
       { value: 2 * 60000, label: '2 minutes' }, { value: 5 * 60000, label: '5 minutes' }, { value: 15 * 60000, label: '15 minutes' }],
     note: 'A long one stays up until there has been time to read it.' },
+  { key: 'slideOrder', label: 'In what order', kind: 'choice', default: 'mixed', level: 'standard',
+    options: [{ value: 'mixed', label: 'Mixed up, and not the same ones again soon' }, { value: 'time', label: 'Oldest to newest, as for a lesson' }] },
   { key: 'readAloud', label: 'Read each one aloud', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Read it' },
   { key: 'showSource', label: 'Say where it came from', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
 ];
@@ -127,6 +133,8 @@ export const HISTORY_SETTINGS = [
  * holds it as long as Photos' does by default (30 minutes, argued there): a stray press never leaves a screen on one picture for good.
  */
 const PAUSE_MS = 30 * 60 * 1000;
+/** The next one in time, and after the last the first again. */
+const onward = (hub) => { const l = hub.items(), at = hub.where().at; return !!l.length && hub.open(l[at % l.length].item.id); };
 function createShow(p) {
   const { ctx, hub, mount } = p, setT = ctx.setTimer || ((fn, ms) => setTimeout(fn, ms)), clearT = ctx.clearTimer || ((id) => clearTimeout(id));
   const wait = createAfterWait({ setTimer: setT, clearTimer: clearT }), report = createPlayReporter(ctx.bus, ctx, { kind: 'slideshow' });
@@ -144,7 +152,7 @@ function createShow(p) {
     if (forId === it.id && wait.pending()) return;
     forId = it.id;
     const every = Number(p.row().slideMs);
-    wait.start({ cfg: { afterBeatMs: 0 }, text: cardWords(it), spoken, holdMs: every > 0 ? every : 30000, onDone: () => { if (!hub.shuffle()) { forId = null; sync(); } } });
+    wait.start({ cfg: { afterBeatMs: 0 }, text: cardWords(it), spoken, holdMs: every > 0 ? every : 30000, onDone: () => { if (!(p.row().slideOrder === 'time' ? onward(hub) : hub.shuffle())) { forId = null; sync(); } } });
   }
   function holdFor(ms) {
     free(); stop();
