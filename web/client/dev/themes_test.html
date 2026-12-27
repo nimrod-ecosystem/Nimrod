@@ -322,7 +322,7 @@ try {
     st.querySelector('[data-chp-pick="steampunk"]').click();
     check('a pick reaches the host, and is remembered on this device for "Recently used"', J(got) === J(['halloween', 'steampunk']) && J(recentThemes(store)) === J(['steampunk', 'halloween']));
     sortSel.value = 'recent'; sortSel.dispatchEvent(new Event('change', { bubbles: true }));
-    check('*** Recently used: the last picked first ***', J(p.__probe().shown.slice(0, 4)) === J([...PINS, 'steampunk', 'halloween']), J(p.__probe().shown.slice(0, 5)));
+    check('*** Recently used: the last picked first ***', J(p.__probe().shown.slice(0, PINS.length + 2)) === J([...PINS, 'steampunk', 'halloween']), J(p.__probe().shown.slice(0, 5)));
     check('the stills were not drawn again by any of it', p.__probe().stills === listThemes().length, p.__probe().stills);
     p.setValue('night');
     check('*** setValue marks another as chosen without drawing the list again ***', st.querySelector('[data-chp-pick="night"]').getAttribute('aria-pressed') === 'true'
@@ -675,9 +675,9 @@ try {
       const theme = () => kiosk.menu.items().find((it) => it.id === THEME_ROW_ID);
       check('...the Theme row names it, and does not say it is not one of the choices', !/not one of the choices/.test(`${theme()?.label} ${theme()?.hint}`)
         && /Automatic/.test(`${theme()?.label} ${theme()?.hint}`), J([theme()?.label, theme()?.hint]));
-      auto().run();
+      kiosk.menu.focusRow("set:themeAuto"); kiosk.menu.select();   // as a press does, so the menu is drawn again
       check('*** No keeps the theme it was showing ***', await settled(() => kiosk.shownTheme() === want.theme && auto()?.value === false, 3000), `${kiosk.shownTheme()} vs ${want.theme}`);
-      auto().run();
+      kiosk.menu.focusRow("set:themeAuto"); kiosk.menu.select();   // as a press does, so the menu is drawn again
       check('*** Yes again: automatic, and nothing saved under a second name ***', await settled(() => kiosk.shownTheme() === 'device' && auto()?.value === true, 3000), String(kiosk.shownTheme()));
       kiosk.menu.close();
     }

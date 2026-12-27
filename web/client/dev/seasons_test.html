@@ -228,7 +228,7 @@ try {
     check('*** the eleven holiday themes are in THEMES (so every theme check measures them) AND in the Theme list ***',
       holidayIds.length === 11 && holidayIds.every((id) => L.some((t) => t.id === id)), holidayIds.join());
     check('every real theme is listed first, in THEMES\' order, the default first; Spring and Summer among them',
-      J(L.slice(0, -2).map((t) => t.id)) === J(Object.keys(THEMES)) && L[0].id === 'default'
+      J(L.slice(0, -1).map((t) => t.id)) === J(Object.keys(THEMES)) && L[0].id === 'default'
       && L.some((t) => t.id === 'spring') && L.some((t) => t.id === 'summer'));
     check('*** every holiday in the schedule has a theme and a scene of that name ***',
       HOLIDAY_IDS.every((id) => THEMES[HOLIDAYS[id].scene]?.scene === HOLIDAYS[id].scene && SCENES[HOLIDAYS[id].scene]));
