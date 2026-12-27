@@ -121,6 +121,36 @@ jobs:
             - source-path: ./firmware/nimrod_sign
           enable-deltas-report: false
 
+  shared_device:
+    # (2026-12-27) The other programs built on the shared library (firmware/nimrod_device), so a change made for the Dial
+    # is compiled for every board it reaches. Boards and options as firmware/tools/release_firmware.py builds them.
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: core2_buttons, board: core2, sketch: dual_buttons, options: ''}
+          - {target: atoms3r_buttons, board: atoms3r, sketch: dual_buttons, options: ':FlashSize=8M,PartitionScheme=default_8MB'}
+          - {target: dial_buttons, board: dial, sketch: dual_buttons, options: ':FlashSize=8M,PartitionScheme=default_8MB'}
+          - {target: coreink, board: coreink, sketch: core_ink, options: ':PartitionScheme=huge_app'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: m5stack:esp32:m5stack_${{ matrix.board }}${{ matrix.options }}
+          platforms: |
+            - name: m5stack:esp32
+              source-url: https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          sketch-paths: |
+            - firmware/${{ matrix.sketch }}
+          libraries: |
+            - name: M5Unified
+            - name: M5GFX
+            - source-path: ./firmware/nimrod_device
+            - source-path: ./firmware/nimrod_units
+          enable-deltas-report: false
+
   protocol:
     # The wire format is the thing both ends copy from, so it is checked on every push
     # regardless of which board changed. No dependencies, no board, about a second.
