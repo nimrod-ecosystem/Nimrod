@@ -848,6 +848,7 @@ export function openSceneEditor(opts = {}) {
     drawTree();
     drawInspector(node, editing);
     try { insEl.scrollTop = insTop; treeEl.scrollTop = treeTop; } catch { /* not laid out */ }
+    keepInView();
     paint();
     if (focusKey) { const n = stops(true).find((b) => keyOf(b) === focusKey); try { n?.focus({ preventScroll: true }); } catch { /* gone */ } }
   }
@@ -1413,6 +1414,32 @@ export function openSceneEditor(opts = {}) {
   // here would take the button away before its row's listener saw it pressed (edit_mode.js renderOptions checks it is
   // still there). One pending at a time.
   let followTimer = null;
+  // *** THE THING BEING CHANGED STAYS IN VIEW ON A PHONE. *** On a narrow screen the toolbar, the list and the settings lie over
+  // most of the panel, and could cover the very card being typed on. So while a card or an empty slot of a board is chosen
+  // there, the list folds to one row (`data-se-part`, the CSS below) and the panel moves up or down until that card is in the
+  // space left between them. It goes back when something else is chosen, or the editor closes.
+  //   Only for things their module draws again as they change (edit_mode.js `redraws`): the rest have handles drawn over them,
+  //   which would be left behind. Only the CSS `translate`, so nothing is laid out again and no size changes.
+  let moved = null;           // { cell, y }: the panel moved, and how far
+  function putPanelBack() { if (moved) { moved.cell.style.translate = ''; moved = null; } }
+  function keepInView() {
+    const e = closed ? null : editingNow();
+    const sel = e?.target ? safe(() => arr.editSelection(), null) : null;
+    const part = !!sel?.refresh && sel.target?.id !== undefined && tree.nodes.get(nodeIdFor(e.id))?.wholeId !== e.target;
+    box.toggleAttribute('data-se-part', part);
+    const main = box.querySelector('.se-main');
+    if (!part || doc.defaultView?.getComputedStyle(main).flexDirection !== 'column') { putPanelBack(); return; }
+    const row = treeEl.querySelector('[aria-selected="true"]');
+    if (row && !treeEl.hidden) treeEl.scrollTop += row.getBoundingClientRect().top - treeEl.getBoundingClientRect().top - 6;
+    const el = (mountIn || doc).querySelector('[data-editing] [data-edit-selected]');
+    const cell = el?.closest('[data-editing]');
+    if (!cell) return;                                   // being drawn again: it stays where it is until it is there
+    if (moved && moved.cell !== cell) putPanelBack();
+    const gap = box.querySelector('.se-gap').getBoundingClientRect(), at = el.getBoundingClientRect();
+    const was = moved ? moved.y : 0;
+    const y = Math.round(shiftIntoView({ top: at.top - was, bottom: at.bottom - was }, gap));
+    if (y) { cell.style.translate = `0 ${y}px`; moved = { cell, y }; } else putPanelBack();
+  }
   /** The chosen thing's name and what it says, as they are now: an AAC board's Save turns its options into a question. */
   function freshHead() {
     const sel = editingNow() ? safe(() => arr.editSelection(), null) : null;
@@ -1438,6 +1465,7 @@ export function openSceneEditor(opts = {}) {
       drawBar(tree.nodes.get(selectedId) || null, editing);
       freshHead();
       refreshSiteDefault();      // (step 5) its count of changed rows, as they are now
+      keepInView();
       paint();
     }, 0);
   }
@@ -1486,10 +1514,13 @@ export function openSceneEditor(opts = {}) {
     try { offPlaced?.(); } catch { /* gone */ }
     try { placed?.close(); } catch { /* gone */ }
     addUndo = null;
+    putPanelBack();
+    (doc.defaultView || globalThis).removeEventListener?.('resize', keepInView);
     try { box.remove(); } catch { /* gone */ }
     try { onClose?.(reason); } catch (err) { console.error('editor: onClose', err); }
   }
 
+  (doc.defaultView || globalThis).addEventListener?.('resize', keepInView);      // a phone turned round
   // Already something chosen when it opened: chosen again, so this claims it (the in-panel card goes) and shows it.
   const was = editingNow();
   if (was) { try { arr.editSelect(was.target); } catch { /* gone */ } }
@@ -1541,6 +1572,8 @@ export function openSceneEditor(opts = {}) {
 //                 every phone, and a small tablet held upright. AGAINST: a 768px upright tablet keeps the two
 //                 columns with about 150px of view between them; the list can be put away (Hide the list) there.
 //   sheet 45%     FOR: more than half the view stays visible above it; AGAINST: a long list of rows scrolls inside it.
+//   folded list 58px  one 44px row with the list's own padding, while a board's card is being changed on a narrow screen: the
+//                 name of what is chosen still shows, and the rest scrolls. AGAINST: finding another row takes a scroll there.
 //   list band 30% the tree on a narrow screen: a few rows, scrolling; less than the sheet, which holds the rows to set.
 //   indent 16px   a level of the tree. FOR: four levels (dashboard, cell, panel, its part) stay inside 240px with room
 //                 for the name; AGAINST: a deeper tree (Town's places, step 2) will want less -- a token then, not now.
@@ -1554,6 +1587,12 @@ export function openSceneEditor(opts = {}) {
 //                 dashboard is not left ringed after; told from edit mode's rings (dashed, dotted, solid) by shape.
 // No ResizeObserver or animation frame: the layout is the browser's, from CSS alone.
 // =====================================================================================================
+/** How far to move something so it is inside `room` ({ top, bottom }, both): 0 when it is already. Too tall for it: its top shows. */
+export function shiftIntoView(at, room) {
+  if (at.top < room.top || at.bottom - at.top > room.bottom - room.top) return room.top - at.top;
+  return Math.min(0, room.bottom - at.bottom);
+}
+
 const CSS_ID = 'se-css';
 export function ensureSceneCss(doc = (typeof document !== 'undefined' ? document : null)) {
   if (!doc || doc.getElementById(CSS_ID)) return;
@@ -1594,6 +1633,8 @@ html[data-se-words-shown] [data-wording-changed]{outline:3px double var(--focus,
   .se-main{flex-direction:column}
   .se-tree{width:auto;max-height:30%}
   .se-ins{width:auto;max-height:45%}
+  .se[data-se-part] .se-tree{flex:none;height:58px;max-height:none}
+  .se[data-se-part] .se-why{max-height:2.8em;overflow:auto}
 }`;
   (doc.head || doc.documentElement).append(s);
 }
