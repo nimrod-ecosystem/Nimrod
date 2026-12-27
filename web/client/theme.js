@@ -306,6 +306,48 @@ export const THEMES = {
     },
   },
   ...liveThemes(BASE),
+  // CONCERT STAGE (row 2.841, 2026-12-27; beta). Mike: "make like a theme that's like a concert stage". It was a background only, under
+  // "Rooms and places", and Mike looked for it among the themes. Its colors are the stage's own (concert_stage.js): the dark hall, and the
+  // violet, amber and blue of its lights. Its deck and outfits are borrowed until they are drawn (dev/theme_surfaces_test.html ADDED_SINCE).
+  concert: {
+    label: 'Concert stage (beta) — a band under the lights',
+    dark: true,
+    scene: 'concert',
+    overlays: [],
+    vars: {
+      ...BASE,
+      '--bg': '#10131f',
+      '--text': '#e9e6f4',
+      '--text-soft': '#ccc8e0',
+      '--text-muted': '#aaa6c4',
+      '--border': '#8d7be0',
+      '--surface': '#191d2e',
+      '--surface-alt': '#22273c',
+      '--ok-surface': '#1a2e28',
+      '--bad-surface': '#351f2c',
+      '--text-strong': '#f6f4fd',
+      '--accent': '#a99aee',
+      '--link': '#8fb6f2',
+      '--on-dark': '#e9e6f4',
+      '--accent-warm': '#e8a34c',
+      '--accent-warm-deep': '#f0bd7c',
+      '--wallpaper-hue': '250',
+      // The board over the stage, when its surface is veil or clear: the scene's own tokens (livescene.js SCENES.concert).
+      '--board-bg': '#10131f',
+      '--board-card': '#191d2e',
+      '--board-text': '#e9e6f4',
+      '--board-border': '#8d7be0',
+      '--board-lit': '#e8a34c',
+      '--board-veil': 'rgba(11,14,24,.72)',
+      '--board-halo': '0 1px 2px rgba(0,0,0,.85), 0 0 6px rgba(0,0,0,.6)',
+      '--board-sym-yes': '#bfe0c4',
+      '--board-sym-no': '#e8c0c4',
+      '--board-sym-need': '#e8d6a0',
+      '--board-sym-hot': '#e8b394',
+      '--board-sym-cold': '#bfd6ee',
+      '--board-sym-love': '#d3c4ee',
+    },
+  },
   // Spring, Summer and a look for each holiday (Design's seasons-holidays handoff, 2026-10-05). The holiday
   // ones carry `group: 'holiday'`; since 2026-10-06 listThemes offers them too (see there). THEMES has them all, so
   // every check that walks THEMES measures them, and applyTheme can paint one when its day comes.

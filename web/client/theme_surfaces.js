@@ -81,6 +81,8 @@ export const siteThemes = {
   // Design's: the medieval deck, town and outfits all key off it. The lines it does not answer yet are named, one by
   // one, in dev/theme_surfaces_test.html ADDED_SINCE.
   medieval: 'medieval',
+  // (2026-12-27, row 2.841) Drawn by Code, so no Design id.
+  concert: null,
 };
 
 /* ---- Added by Code, 2026-10-12, from Design's characters handoff (Nimrod Design System16, handoff/characters). ----
