@@ -60,9 +60,15 @@
 <script type="module">
   import { applyTheme, getStoredTheme, resolveThemeId } from './theme.js';
   import { mountIntercomPage } from './intercom_page.js';
+  import { mountAccountPageSwitch } from './page_switch.js';
   applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
-  mountIntercomPage(document.getElementById('app'))
-    .then((page) => { window.__intercom = page; })
+  const app = document.getElementById('app');
+  mountIntercomPage(app)
+    .then((page) => {
+      window.__intercom = page;
+      // Not signed in, or no rooms: there is nothing on the page to press.
+      if (app.querySelector('[data-start]')) window.__switch = mountAccountPageSwitch({ app });
+    })
     .catch((err) => { console.error('intercom: failed to start', err); });
 </script>
 <!-- live and beta (2026-10-14): a small banner along the top while this page is beta (modules_catalog.js PAGE_STAGES). -->

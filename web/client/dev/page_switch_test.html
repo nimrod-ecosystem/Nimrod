@@ -150,6 +150,39 @@ try {
   check('gone, it takes no key', key(document, 'Enter') === false && !host.querySelector('.is-scan'));
   host.remove();
 
+  section('a small page: a new view, and a window over the page');
+  {
+    const box = document.createElement('div');
+    box.innerHTML = '<div data-v><button data-n="one">1</button><button data-n="open">Open</button><button data-n="three">3</button></div>';
+    document.body.append(box);
+    let view = 'a'; const got = [];
+    box.addEventListener('click', (e) => { const n = e.target.dataset?.n; if (n) got.push(n); });
+    const v = mountPageSwitch({ root: box, makeGamepads: null, view: () => view });
+    const on2 = () => box.querySelector('.is-scan')?.dataset.n || '';
+    document.activeElement?.blur?.(); key(document, 'Escape');
+    key(document, 'Enter'); key(document, ' ');
+    check('(setup) lit', on2() === 'open', on2());
+    const win = document.createElement('div'); win.dataset.walkOnly = ''; win.innerHTML = '<button data-n="w1">w1</button><button data-n="w2">w2</button>';
+    box.append(win); await sleep(20);
+    check('*** a window opens: the light goes out ***', on2() === '', on2());
+    got.length = 0; key(document, 'Enter');
+    check('*** the next press lights the first thing in it, and presses nothing ***', on2() === 'w1' && !got.length, `${on2()} ${got}`);
+    key(document, ' '); key(document, ' ');
+    check('*** and only what is in it is walked ***', on2() === 'w1', on2());
+    win.remove(); await sleep(20);
+    check('*** closed: the light is back on what opened it ***', on2() === 'open', on2());
+    box.querySelector('[data-v]').innerHTML = '<button data-n="x1">x1</button><button data-n="x2">x2</button>'; await sleep(20);
+    check('a redraw of the same view: the light is in the same place', on2() === 'x2', on2());
+    view = 'b'; box.querySelector('[data-v]').innerHTML = '<button data-n="y1">y1</button><button data-n="y2">y2</button>'; await sleep(20);
+    check('*** another view: the light goes out ***', on2() === '', on2());
+    box.querySelector('[data-v]').append(document.createElement('p')); await sleep(20);
+    check('...and stays out until a press, whatever else the page draws', on2() === '', on2());
+    got.length = 0; key(document, 'Enter');
+    check('*** a press left over from the old view presses nothing in the new one ***', on2() === 'y1' && !got.length, `${on2()} ${got}`);
+    v.destroy(); box.remove();
+    key(document, 'Escape');
+  }
+
   // ==========================================================================================================
   section('*** the settings page, new account, a box that sends Space and Enter and nothing else ***');
   const OWNER = 'page-switch-' + Math.floor(Math.random() * 1e9);

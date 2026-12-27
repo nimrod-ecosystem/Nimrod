@@ -18,15 +18,24 @@
 // A CLICK ON A CONTROL IS A CLICK, whatever a mouse button is bound to (input_pointer.js `ignore`; module_try.js has the bug
 // this avoids). A switch that arrives as a mouse click moves the light when the pointer is over nothing that can be pressed.
 //
+// A WHOLE NEW VIEW, OR A WINDOW OVER THE PAGE, PUTS THE LIGHT OUT (`view`, `[data-walk-only]`), and the next press only lights
+// the first thing there. Putting it in the same place, as after a small redraw, would be a trap: a call that ended as somebody
+// pressed Mute would leave that press on "Video call", and one press too many on "Video call" would land on "Hang up".
+//   AGAINST: for a moment nothing is lit. Any press lights it, and it presses nothing.
+//   A window closed gives the light back to what opened it. While one is open the light walks only what is in it.
+//
 // WHILE THE PAGE SENDS PRESSES TO ANOTHER SCREEN (`away`; the Remote tab's "Send what I press"), the walk stops and the moves
 // go on the page's bus, which that tab listens to.
 
 import { createBus } from './bus.js';
-import { mountInputRuntime } from './input_runtime.js';
+import { mountInputRuntime, INPUTS_KEY } from './input_runtime.js';
 import { DEFAULT_BINDINGS, isTyping } from './input_keyboard.js';
 import { switchWalks } from './input.js';
 import { VERBS, FOCUS_VERBS, verbTopic, PLAY_OR_NEXT_ACTION, PLAY_PAUSE_TOPIC } from './actions.js';
 import { POINTER_DEVICE, TOUCH_DEVICE, pointerControl } from './input_pointer.js';
+import { createState } from './state.js';
+import { createProfilesClient } from './profile.js';
+import { pickCurrent, readLastPerson } from './people.js';
 import { createControlWalk, walkStops, WALK_SELECTOR, WALK_SECTIONS } from './control_walk.js';
 import { CHOOSE_MODE_KEY, chooseModeFrom } from './settings_fields.js';
 
@@ -53,15 +62,17 @@ export const SWITCH_HINT = 'Using switches that send Space and Enter? Press Ente
  *   `leave`      a selector for the page's tabs: pressing one puts the light back on the row, one turn from the tab's own page
  *   `bus`        the page's bus: the moves go there while `away()` is true
  *   `makeState`  (personId) => a handle on that person's bindings row, or null for the shipped keys only
+ *   `view`       () => what the page is showing; when it changes the light goes out (above)
  *   `hint`       an element for `SWITCH_HINT`, shown while no switch is set up
  * Returns { setPerson, walking, current, runtime, destroy }.
  */
-export function mountPageSwitch({ root, skip = '', leave = null, bus = null, makeState = null, away = () => false, hint = null,
+export function mountPageSwitch({ root, skip = '', leave = null, bus = null, makeState = null, away = () => false, view = () => null, hint = null,
   target = window, makeGamepads = undefined } = {}) {
   const doc = root.ownerDocument;
   const own = createBus();
   const selector = skip ? WALK_SELECTOR.split(',').map((s) => `${s}:not(${skip})`).join(',') : WALK_SELECTOR;
-  const walk = createControlWalk(root, { selector, follow: false, sections: WALK_SECTIONS, leave });
+  function windowNow() { return [...root.querySelectorAll('[data-walk-only]')].pop() || null; }
+  const walk = createControlWalk(root, { selector, follow: false, sections: WALK_SECTIONS, leave, within: windowNow });
   root.setAttribute('data-page-walk', '');
 
   let walking = false;        // the light is on
@@ -101,7 +112,9 @@ export function mountPageSwitch({ root, skip = '', leave = null, bus = null, mak
       walking = walked = true;
       if (resume && walk.light(resume)) return;       // the first press lights, it does not press (control_walk.js)
     }
+    dark = false;
     walk[how]();
+    look();                  // the press may have drawn a text box in what was lit's place, and put the keyboard in it
     // Left with the light somewhere else, the browser's keyboard would still be in the text box.
     const at = active();
     if (at && isTyping(at) && at !== walk.current()) at.blur();
@@ -114,7 +127,19 @@ export function mountPageSwitch({ root, skip = '', leave = null, bus = null, mak
 
   // A PRESS OFTEN DRAWS ITS PART OF THE PAGE AGAIN, and the light went with it: seen in a browser, choosing what the box sends
   // left nothing lit until the next press. `select` on a light that is gone only puts it back in its place, it does not press.
-  const redrawn = new (doc.defaultView.MutationObserver)(() => { if (walking && !walk.current()) walk.select(); });
+  let shown = view(), over = windowNow(), back = null, dark = false;
+  function look() {
+    const v = view(), w = windowNow();
+    if (v === shown && w === over) { if (walking && !dark && !walk.current()) walk.select(); return; }
+    const closed = v === shown && !w;
+    if (v === shown && !over) back = walk.current() || resume;
+    shown = v; over = w;
+    if (closed && !walking) { resume = back; return; }
+    if (closed && walk.light(back)) { dark = false; return; }
+    resume = null;
+    if (walking) { walk.clear(); dark = true; }
+  }
+  const redrawn = new (doc.defaultView.MutationObserver)(look);
   redrawn.observe(root, { childList: true, subtree: true });
 
   const isControl = (e) => !!e.target?.closest?.(`${WALK_SELECTOR},label,[contenteditable]`);
@@ -184,4 +209,28 @@ export function mountPageSwitch({ root, skip = '', leave = null, bus = null, mak
       root.removeAttribute('data-page-walk');
     },
   };
+}
+
+/**
+ * The same for a page that is not about one person: call, and the pages beside it. The buttons are those of the person chosen in
+ * this browser on Home, else the login's first one, as on the settings page. Makes the hint too, as the first thing in `app`.
+ * The light goes past two things (PASSED):
+ *   a link that opens another tab: a switch has no way back from it;
+ *   the "beta" banner, as the settings page's own banner is: it is first on the page, so it, and not Stop, was what the next
+ *   press lit once a check-in had started (seen in a browser). AGAINST: a switch cannot put that banner away.
+ * Returns what mountPageSwitch does.
+ */
+export const PASSED = 'a[target="_blank"], .beta-banner *';
+export function mountAccountPageSwitch({ app, user = null, storage = undefined, root = app.ownerDocument.body, ...opts }) {
+  const profiles = createProfilesClient({ user });
+  const hint = app.ownerDocument.createElement('p');
+  hint.dataset.switchHint = ''; hint.hidden = true;
+  // As wide as the page under it: these pages are not all one width.
+  const main = app.querySelector('main');
+  if (main) hint.style.maxWidth = app.ownerDocument.defaultView.getComputedStyle(main).maxWidth;
+  app.prepend(hint);
+  const page = mountPageSwitch({ root, hint, skip: PASSED, view: () => app.dataset.view || '', makeState: (id) => createState({ url: profiles.personStateURL(id, INPUTS_KEY), user }), ...opts });
+  page.ready = profiles.people().then((list) => page.setPerson(pickCurrent(list, readLastPerson(storage))?.id))
+    .catch((err) => console.error('page switch: whose buttons', err));     // the shipped keys still work
+  return page;
 }

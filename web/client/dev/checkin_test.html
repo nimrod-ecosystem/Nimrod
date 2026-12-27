@@ -35,6 +35,8 @@ import {
   CHECKIN_ACTIONS, CHECKIN_DEFAULTS, CHECKIN_FIELDS, MEDIA_CHOICES, END_REASONS,
 } from '../checkin.js';
 import { mountCheckInPage } from '../checkin_page.js';
+import { mountPageSwitch } from '../page_switch.js';
+import { twoKeys } from './two_keys.js';
 import { connectDrive, SIGNAL_KINDS } from '../drive.js';
 import { createProfilesClient } from '../profile.js';
 import { createBus } from '../bus.js';
@@ -542,6 +544,23 @@ try {
     root.querySelector('[data-stop]').click();
     await flush();
     check('*** Stop: the screen\'s notice goes and its microphone is let go ***', !note.shown() && recv.sessions().length === 0 && /has ended/.test(root.textContent));
+
+    // The same with the two keys a switch box sends (page_switch.js, row 2.852).
+    const sw = mountPageSwitch({ root, makeGamepads: null, view: () => root.dataset.view || '' });
+    const { key, lit, reach, settled } = twoKeys();
+    await key('Enter');
+    check('by switch: Enter lights whose screen', lit()?.matches('[data-person]'), lit()?.outerHTML?.slice(0, 80));
+    check('*** by switch: "Check in quietly" can be reached ***', await reach('[data-start]'));
+    await key('Enter');
+    check('*** ...and checks in, with nothing lit in the new view ***', await settled(() => page.live() && note.shown()) && !lit());
+    await key('Enter');
+    check('*** a press too many ends nothing: it lights Stop ***', page.live() && lit()?.matches('[data-stop]'), lit()?.outerHTML?.slice(0, 80));
+    check('"Call now" can be reached', await reach('[data-call-now]'));
+    await reach('[data-stop]'); await key('Enter');
+    check('*** Stop ends it ***', await settled(() => !page.live() && !note.shown()) && !lit());
+    await key('Enter'); await sleep(50);
+    check('...and a press too many does not check in again', !page.live() && !!lit());
+    sw.destroy();
     page.destroy(); recv.destroy(); note.destroy();
   }
 
