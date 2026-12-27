@@ -314,7 +314,7 @@ a.inst.destroy();
 a = mount('a', PAT, { state: fakeState(JSON.parse(J(saved))) });
 await until(() => a.p().g);
 check('*** closed and opened again, the panel is back at the table ***', a.p().g?.mode === 'friend' && a.p().g.phase === 'take');
-check('...and nothing of the hand is on this device but how it lies', !J(saved.friends).includes('"f"') && saved.game === null, J(saved.friends));
+check('...and nothing of the hand is on this device but how it lies', !J(saved.friends).includes('"f":') && saved.game === null, J(saved.friends));
 a.click('end');
 check('ending asks once more', /Press again to end it for both/.test(a.el.textContent));
 a.click('end');

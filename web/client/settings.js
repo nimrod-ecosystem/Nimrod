@@ -2092,6 +2092,7 @@ export function mountSettings(root, {
     // Would a press on row `id` open the choice picker right now?
     opensList: (id) => opensList(items.find((it) => it.id === id) || allItems.find((it) => it.id === id)),
     // The open picker's own probe (a choice or a picture picker), or null.
+    pickerUnlight: () => picker?.unlight?.(),
     pickerProbe: () => (picker && typeof picker.__probe === 'function' ? picker.__probe() : null),
     // EVERY row (with tabs: every tab's, each tagged with its `tab`, after the rows above the tabs).
     // What the cursor walks right now is `visibleItems()`.

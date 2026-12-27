@@ -40,6 +40,10 @@
 [data-page-walk] .is-scan{outline:4px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px;
   scroll-margin:15vh 12px}   /* 15vh: brought in from the very edge of the window, so the ring shows whole and so does what is next */
 
+/* ...on a whole section (control_walk.js `sections`): dashed, because a press goes in and presses nothing. Important, over each
+   page's own ring, which is drawn whole. */
+.is-scan.is-walk-in{outline-style:dashed !important}
+
 /* A QUESTION IN PLACE (ask_in_place.js): its box and its row of buttons. Here since 2026-12-27 (it was home_tabs.css), because a
    drop-down's list opens on any page or panel with a walk (control_walk.js). In a row of controls the list takes a line of its own. */
 .aip{margin:8px 0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt)}
@@ -48,3 +52,10 @@
 .aip-row{display:flex;gap:8px;flex-wrap:wrap}
 .aip:where([data-ask-in-place="list"]){flex:1 1 100%;grid-column:1/-1;box-sizing:border-box;text-align:left;white-space:normal;color:var(--text)}
 .aip .n-btn{overflow-wrap:anywhere}
+
+/* How to start with a switch, at the top of a page that opens on its own (page_switch.js mountAccountPageSwitch, which sets its
+   width), and gone while a call, a check-in or a microphone is on. */
+#app > [data-switch-hint]{margin:0 auto 14px;color:var(--text-soft)}
+#app[data-view="live"] > [data-switch-hint]{display:none}
+/* The light on Stop, in the red bar of a check-in, an intercom or a phone microphone: the usual ring hardly showed on the red. */
+.pm-bar{--scan-ring:var(--on-accent-warm-deep)}

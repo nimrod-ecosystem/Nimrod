@@ -170,7 +170,8 @@ export const ROOM_PRESETS = {
      holds     the module a piece opens (room_things.js); `awake`: it runs from the start, so the piece can show it
      shows     another piece's id: this piece's screen shows what that one is showing
      backdrop  { kind: 'scene', scene }: a moving scene in place of the walls and floor, for outdoors
-     behind    'light' or 'dark': what is behind a panel here, so its words stay readable (kiosk.css) ---------- */
+     behind    'light' or 'dark': what is behind a panel here, so its words stay readable (kiosk.css)
+     startAt   which part an upright screen starts on, 0 to 1 across; its middle when left out ---------- */
 export const ROOM_PLACES = {
   livingPlace: {
     label: 'Living room where things work (beta)',
@@ -209,10 +210,11 @@ export const ROOM_PLACES = {
       ],
     },
   },
-  // (row 2.841) Nothing stands in it: its middle is left open for a panel, or for something real in front of the screen.
+  // (row 2.841) Nothing stands in it: its middle is left open for a panel, or for something real in front of the screen. An upright
+  // screen starts between the guitar and the drums (concert_stage.js BAND: 196 and 424 of 1600), so both are in view.
   concertPlace: {
     label: 'Concert stage (beta)',
-    recipe: { shell: 'room', light: 'day', behind: 'dark', backdrop: { kind: 'scene', scene: 'concert' }, items: [] },
+    recipe: { shell: 'room', light: 'day', behind: 'dark', backdrop: { kind: 'scene', scene: 'concert' }, startAt: 0.19, items: [] },
   },
 };
 /** A room or a place by its name, or null. */
