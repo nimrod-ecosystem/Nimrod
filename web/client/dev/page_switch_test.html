@@ -173,7 +173,22 @@ try {
   }
   key(D(), 'Enter');
   check('Enter lights the first tab', on()?.matches('[data-tab]'), say());
-  const toDevices = await reach((el) => el.matches('[data-tab="inputs"]'), 20);
+  // Adding a module: the one list on this page that alpha changes (home.js `offers`). Two switches get what the list has.
+  const adds = () => D().querySelector('select[data-pick]');
+  await until(() => adds());
+  const wasAdd = adds().value;
+  check('the list of modules to add can be reached', await reach((el) => el === adds()) > 0, say());
+  key(D(), 'Enter');
+  await until(() => D().querySelector('.aip button.is-scan'), 5000);
+  for (let i = 0; i < 4 && D().querySelector('.aip'); i++) {
+    const other = [...D().querySelectorAll('.aip button')].find((b) => !/^(Keep|Back to|Leave) /.test(b.textContent.trim()) && !b.matches('.is-scan'));
+    if (!await reach((el) => el === other, 60)) break;
+    key(D(), 'Enter');
+    await sleep(80);
+  }
+  check('*** and another module chosen in it, from the ones it offers ***', !D().querySelector('.aip') && adds().value !== wasAdd
+    && [...adds().options].some((o) => o.value === adds().value), `${wasAdd} -> ${adds().value}`);
+  const toDevices = await reach((el) => el.matches('[data-tab="inputs"]'));
   key(D(), 'Enter');
   check('*** the Devices tab opens ***', toDevices > 0 && await until(() => D().querySelector('[data-key-set-id="enter-next"]')), `${toDevices}`);
   await sleep(500);
