@@ -101,13 +101,13 @@ const CSS = `
 .talk-note{position:fixed;inset:0;pointer-events:none;z-index:${zVar('transport')};color:var(--text);font:400 1rem/1.4 system-ui,sans-serif}
 .talk-note[data-open]{z-index:${zVar('menus')}}      /* the button under an open menu, its window over everything */
 .talk-note [hidden]{display:none!important}
-.tn-open{position:absolute;bottom:max(96px,16%);pointer-events:auto;width:52px;height:52px;padding:0;border-radius:50%;border:2px solid var(--focus,currentColor);
+.tn-open{position:absolute;bottom:64px;pointer-events:auto;width:52px;height:52px;padding:0;border-radius:50%;border:2px solid var(--focus,currentColor);
   background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;opacity:.85}
 .tn-open:is(:hover,:focus-visible){opacity:1}.tn-open:focus-visible{outline:3px solid var(--focus,currentColor);outline-offset:2px}
 .tn-open svg{width:26px;height:26px;pointer-events:none}
 .talk-note[data-side="left"] .tn-open{left:${SIDE}}.talk-note[data-side="right"] .tn-open{right:${SIDE}}
 body:has(.hold-talk[data-side="left"]:not([hidden])) .talk-note[data-side="left"] .tn-open,
-body:has(.hold-talk[data-side="right"]:not([hidden])) .talk-note[data-side="right"] .tn-open{bottom:calc(max(96px,16%) + 76px)}
+body:has(.hold-talk[data-side="right"]:not([hidden])) .talk-note[data-side="right"] .tn-open{bottom:calc(max(96px,16%) + 76px)}      /* 64px: clear of the line of help along the bottom of a page */
 .tn-box{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:min(520px,calc(100% - 24px));
   max-height:calc(100% - 24px);overflow:auto;pointer-events:auto;padding:14px;border-radius:14px;border:1px solid var(--border);background:var(--surface);display:grid;gap:10px}
 .tn-box h2{margin:0;font-size:1.1rem}.tn-box h2 small{font-size:.8rem;font-weight:600;border:1px solid var(--border);border-radius:8px;padding:1px 7px}
@@ -146,10 +146,15 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
 
   // A page in full screen draws only what is inside the thing that fills it, so this goes there and back.
   const house = () => { const to = doc.fullscreenElement || doc.webkitFullscreenElement || doc.body; if (el.parentNode !== to) to.append(el); };
-  // A bar tucked away still counts (it comes back with a touch, as everything on it does); one that takes no room at all does not.
+  const fullNow = () => { house(); place(); };
+  // A bar tucked away still counts (it comes back with a touch, as everything on it does). One that takes no room does not, and nor
+  // does one scrolled out of sight (the Modules page on a phone has its bar a long way down) or outside what fills the screen.
   let sizes = null, drawing = false;
   const bars = () => [...doc.querySelectorAll(`[data-act="${COMMENT_ACT}"]`)].map((b) => b.closest('.k-controls,.tb-bar') || b.parentElement);
-  const onBar = () => bars().some((b) => b.getClientRects().length > 0);
+  const onBar = () => {
+    const full = doc.fullscreenElement || doc.webkitFullscreenElement;
+    return bars().some((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < view.innerHeight && (!full || full.contains(b)); });
+  };
   const place = () => {
     const p = notePlace(), bar = onBar();
     el.dataset.side = p === 'right' ? 'right' : 'left';
@@ -161,7 +166,7 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
     doc.documentElement.dataset[COMMENT_FLAG] = notePlace() === 'off' ? 'off' : 'on';
     for (const a of doc.querySelectorAll('[data-arrange]')) drawCommentButton(a);
     sizes?.disconnect();
-    if (view.ResizeObserver) { sizes = new view.ResizeObserver(place); for (const b of bars()) sizes.observe(b); }
+    if (view.IntersectionObserver) { sizes = new view.IntersectionObserver(place); for (const b of bars()) sizes.observe(b); }
     place();
   }
   const line = (t) => { $('line').textContent = t; };
@@ -236,7 +241,7 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
   for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel']) el.addEventListener(t, (e) => e.stopPropagation(), { ...o, passive: true });
   el.addEventListener('keydown', (e) => { if (box.hidden && e.key !== 'Enter' && e.key !== ' ') return; e.stopPropagation(); if (e.key === 'Escape' && !box.hidden) { e.preventDefault(); close(); } }, o);
   el.addEventListener('keyup', (e) => { if (!box.hidden) e.stopPropagation(); }, o);
-  for (const t of ['fullscreenchange', 'webkitfullscreenchange']) doc.addEventListener(t, house, o);
+  for (const t of ['fullscreenchange', 'webkitfullscreenchange']) doc.addEventListener(t, fullNow, o);
   doc.addEventListener('visibilitychange', () => { if (doc.hidden && rec) rec.stop(); }, o);
   for (const t of [NOTE_CHANGED, COMMENT_DRAWN]) view.addEventListener(t, () => { if (!drawing) { drawing = true; try { seeBars(); } finally { drawing = false; } } }, o);
   view.addEventListener(COMMENT_OPEN, open, o);

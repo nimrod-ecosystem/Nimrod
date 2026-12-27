@@ -150,6 +150,10 @@ try {
   check('no bar on show: the corner button is back', await until(() => !q(w, '.tn-open').hidden));
   b1.style.display = ''; b1.firstChild.style.display = '';
   await until(() => q(w, '.tn-open').hidden);
+  b1.style.marginTop = '9000px';
+  check('*** a bar scrolled out of sight does not count: the corner button shows ***', await until(() => !q(w, '.tn-open').hidden));
+  b1.style.marginTop = '';
+  check('...and it goes again with the bar in sight', await until(() => q(w, '.tn-open').hidden));
   setNotePlace('off');
   check('off on this device: off the bar too', onIt(b1).hidden && q(w, '.tn-open').hidden);
   setNotePlace('left'); w.destroy();
