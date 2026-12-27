@@ -155,7 +155,17 @@ try {
     const state = kept(() => own, (v) => { own = v; }, subs[0]), shared = kept(() => mine, (v) => { mine = v; }, subs[1]);
     const bus = createBus(), start = () => { const m = mountModule(TYPE, { mount: el, bus, personId: null, instanceId: 'm', clock: { now: () => t }, state, makeState: () => shared, reducedMotion: true, rand: seeded(21) }); m.init(); return m; };
     let m = start(); const p = () => m.impl.__probe(), q = (s) => el.querySelector(s), press = (a) => { const b = q(`[data-act="${a}"]`); if (!b) throw new Error(`no button ${a}`); if (b.disabled) throw new Error(`${a} cannot be pressed`); b.click(); };
-    const choose = (f, v) => { const x = q(`.em-form [data-f="${f}"]`); if (!x) throw new Error(`nothing called ${f}`); x.value = v; x.dispatchEvent(new Event(x.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
+    // As a person does: type in a box, or open the list and press one.
+    const listed = () => document.querySelector('.chp-dialog');
+    const choose = (f, v) => {
+      const x = q(`.em-form [data-f="${f}"]`), b = q(`.em-form [data-act="choose:${f}"]`);
+      if (x) { x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); return; }
+      if (!b) throw new Error(`nothing called ${f}`);
+      b.click();
+      const o = [...(listed()?.querySelectorAll('[data-chp-pick]') || [])].find((k) => k.dataset.chpPick === v);
+      if (!o) throw new Error(`${f} does not offer ${v}`);
+      o.click();
+    };
     check('it opens on a small room that works, and keeps nothing for being opened', p().checked.ok && p().d.pieces.length >= 4 && J(mine) === '{}');
     check('it is drawn in 3D here', await until(() => p().scene?.ready() && q('.em-wait').hidden));
     check('each wall has three places to press', el.querySelectorAll('.em-spot').length === 3 && [...el.querySelectorAll('.em-spot')].every((b) => b.getBoundingClientRect().width >= 48 && b.textContent));
@@ -163,6 +173,19 @@ try {
     check('an empty room is a way out, and can be tried', p().d.pieces.length === 1 && p().checked.ok && J(mine) === '{}');
     press('pick:p1'); choose('lock.kind', 'numbers');
     check('*** the way out gets number wheels: kept by itself, and it says nothing tells how yet ***', mine[ROOM_PREFIX + p().d.id]?.pieces[0].lock.kind === 'numbers' && /no clue for it/.test(q('.em-form').textContent));
+    q('[data-act="choose:lock.kind"]').focus(); press('choose:lock.kind');
+    check('a list opens over the page, with what is chosen marked', !!listed() && listed().querySelector('[aria-pressed="true"]')?.dataset.chpPick === 'numbers' && !q('.em select'));
+    {
+      const steps = p().undo, was = J(p().d);
+      bus.publish(`${TYPE}/next`); bus.publish(`${TYPE}/select`);
+      check('... a switch reaches it: the first stop keeps what it was, and shuts it', !listed() && J(p().d) === was && p().undo === steps && q('[data-act="choose:lock.kind"]') === document.activeElement);
+    }
+    {
+      Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => el });
+      press('choose:lock.kind'); const inside = el.contains(listed()); delete document.fullscreenElement;
+      listed()?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      check('... in full screen it opens inside what is drawn, and a press beside it shuts it', inside && !listed());
+    }
     press('help');
     check('"somewhere for me" puts a clue in the room', p().d.pieces.length === 2 && p().d.pieces[1].holds[0].for === 'p1' && !p().checked.advice.length, J(p().d));
     press('undo'); press('undo');

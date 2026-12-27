@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Literature trivia (medium)",
- "description": "50 medium questions about novels, plays, poems, authors, characters and literary history, from any country (no long quotations). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "122 medium questions about novels, plays, poems, authors, characters and literary history, from any country (no long quotations). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -911,6 +911,1305 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Half_of_a_Yellow_Sun",
     "title": "Half of a Yellow Sun, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the German epic the Nibelungenlied, Siegfried bathes in dragon's blood, which makes his skin almost impossible to wound. Why is one spot on his back left unprotected?",
+   "answers": [
+    "A leaf had landed on it",
+    "A friend's hand covered it",
+    "He was wearing a belt",
+    "The blood ran out too soon"
+   ],
+   "correct": "A leaf had landed on it",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The leaf fell from a linden tree while he was bathing. His enemy Hagen later tricked Siegfried's wife into marking the spot with a cross.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Nibelungenlied",
+    "title": "Nibelungenlied, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to legend, the Chinese poet Li Bai drowned after drinking too much and falling from his boat. What was he reaching for?",
+   "answers": [
+    "The reflection of the moon",
+    "A poem blown away by the wind",
+    "A golden fish in the water",
+    "A wine cup he had dropped"
+   ],
+   "correct": "The reflection of the moon",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Li Bai lived during the Tang Dynasty. The tale of his death has become a well-known parable in Chinese folklore.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Li_Bai",
+    "title": "Li Bai, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ancient Greek comedy The Clouds, by Aristophanes, pokes fun at the clever thinkers of Athens. Which real philosopher is its main target?",
+   "answers": [
+    "Socrates",
+    "Aristotle",
+    "Pythagoras",
+    "Epicurus"
+   ],
+   "correct": "Socrates",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The play makes fun of the sophists and the intellectual fashions of Athens in the late fifth century BC. It opens with a citizen moaning about the debts his son has run up.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Aristophanes",
+    "title": "Aristophanes, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Besides writing novels such as Lolita and Pale Fire, Vladimir Nabokov had a distinguished second career. What did he study?",
+   "answers": [
+    "Butterflies",
+    "Volcanoes",
+    "Ancient coins",
+    "Distant stars"
+   ],
+   "correct": "Butterflies",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He was a respected lepidopterist, a person who studies butterflies and moths. He also loved chess, and published a book that mixed poems with chess problems.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Vladimir_Nabokov",
+    "title": "Vladimir Nabokov, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Yiddish writer Isaac Bashevis Singer was asked if he had become a vegetarian for his health. Whose health did he say he did it for?",
+   "answers": [
+    "The chickens'",
+    "His wife's",
+    "The planet's",
+    "His doctor's"
+   ],
+   "correct": "The chickens'",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Singer was a vegetarian for the last 35 years of his life. The subject also appears in his fiction, including his short story The Slaughterer.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Isaac_Bashevis_Singer",
+    "title": "Isaac Bashevis Singer, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Russian writer Aleksandr Solzhenitsyn was arrested in 1945 and sent to the labor camps. What had he done?",
+   "answers": [
+    "Criticized Stalin in letters",
+    "Refused to join the army",
+    "Published a banned novel",
+    "Tried to flee to Finland"
+   ],
+   "correct": "Criticized Stalin in letters",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "His novel One Day in the Life of Ivan Denisovich came out in 1962 with the personal approval of the Soviet leader Nikita Khrushchev.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Alexander_Solzhenitsyn",
+    "title": "Alexander Solzhenitsyn, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "As a young man, Edgar Allan Poe wanted to get out of the military academy at West Point. How did he manage it?",
+   "answers": [
+    "He got himself court-martialed",
+    "He pretended to be going blind",
+    "He paid another man to replace him",
+    "He ran away to join a ship"
+   ],
+   "correct": "He got himself court-martialed",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He did it on purpose after his foster father disowned him. Fame as a writer did not make him rich, as he was paid only 9 dollars for his poem The Raven.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Edgar_Allan_Poe",
+    "title": "Edgar Allan Poe, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Jules Verne's gloomy novel Paris in the Twentieth Century was not published until 1994. Where had the manuscript been found?",
+   "answers": [
+    "In a safe",
+    "Under a floor",
+    "In a piano",
+    "Inside a clock"
+   ],
+   "correct": "In a safe",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "His great-grandson discovered it in 1989. Verne's publisher had feared that its pessimism would harm his career, and told him to wait 20 years.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Jules_Verne",
+    "title": "Jules Verne, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Candide, Voltaire makes fun of the idea that all is for the best in this world. Which real disaster of his own time did he use to make the point?",
+   "answers": [
+    "The Lisbon earthquake",
+    "The Great Fire of London",
+    "The eruption that buried Pompeii",
+    "The sinking of the Mary Rose"
+   ],
+   "correct": "The Lisbon earthquake",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "His target was the cheerful philosophy of Leibniz, which Candide learns from his tutor Pangloss. The book ends by advising people to cultivate their own garden.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Voltaire",
+    "title": "Voltaire, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the medieval French poem The Song of Roland, Roland's small force is badly outnumbered. What does his friend Oliver urge him to do?",
+   "answers": [
+    "Blow his horn for help",
+    "Surrender his famous sword",
+    "Hide his men in a cave",
+    "Light a fire on the hill"
+   ],
+   "correct": "Blow his horn for help",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Roland's code of honor makes him refuse at first. When he finally sounds the horn, he hopes only that Charlemagne will return to avenge and bury the dead.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/The_Song_of_Roland",
+    "title": "The Song of Roland, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ten of Emily Dickinson's poems are known to have been printed while she was alive. What did they all have in common?",
+   "answers": [
+    "They did not carry her name",
+    "They appeared only in England",
+    "They were all about the sea",
+    "They were paid for by her father"
+   ],
+   "correct": "They did not carry her name",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Scholars believe that she did not give permission for any of them to be published.",
+   "source": {
+    "url": "https://www.emilydickinsonmuseum.org/emily-dickinson/poetry/the-poet-at-work/publications-in-dickinsons-lifetime/",
+    "title": "Publications in Dickinson's Lifetime, Emily Dickinson Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The poet Walt Whitman lost his job as a government clerk in Washington. What had his boss, the Secretary of the Interior, found out?",
+   "answers": [
+    "That he wrote Leaves of Grass",
+    "That he had never finished school",
+    "That he was selling state secrets",
+    "That he slept at his desk"
+   ],
+   "correct": "That he wrote Leaves of Grass",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Whitman had gone to Washington in 1862 to care for his wounded brother, and stayed to work in the hospitals.",
+   "source": {
+    "url": "https://poets.org/poet/walt-whitman",
+    "title": "Walt Whitman, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Virginia Woolf said that one author's work was the only writing she had ever been jealous of. Which short story writer, born in New Zealand, was it?",
+   "answers": [
+    "Katherine Mansfield",
+    "Sylvia Ashton-Warner",
+    "Eleanor Catton",
+    "Janet Frame"
+   ],
+   "correct": "Katherine Mansfield",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Mansfield was born in Wellington and became a leading modernist writer of short fiction. She and Woolf became friends during the First World War.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Katherine_Mansfield",
+    "title": "Katherine Mansfield, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 19th-century French novelist George Sand, born Aurore Dupin, shocked people by what she did in public in Paris. What was it?",
+   "answers": [
+    "She wore men's clothes",
+    "She rode an elephant",
+    "She fought duels",
+    "She preached sermons"
+   ],
+   "correct": "She wore men's clothes",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Men's clothes were cheaper and sturdier than a noblewoman's dress, and let her move more freely around the city. She also had a long romance with the composer Chopin.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/George_Sand",
+    "title": "George Sand, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Aladdin is one of the best-known tales linked to the Arabian Nights. In which country does the story say that he lives?",
+   "answers": [
+    "China",
+    "Egypt",
+    "Persia",
+    "Morocco"
+   ],
+   "correct": "China",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The tale was not in the original Arabic manuscripts. The French translator Antoine Galland added it after hearing it from a Syrian storyteller, Hanna Diyab.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Aladdin",
+    "title": "Aladdin, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Henrik Ibsen's play An Enemy of the People, a doctor is hated by his town for telling the truth. What has he discovered?",
+   "answers": [
+    "The water at the spa is polluted",
+    "The mayor has stolen the taxes",
+    "The new bridge is about to fall",
+    "The town's hero was a coward"
+   ],
+   "correct": "The water at the spa is polluted",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Much of the pollution comes from a tannery owned by the doctor's own father-in-law. The mayor who tries to silence him is Peter Stockmann.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/An_Enemy_of_the_People",
+    "title": "An Enemy of the People, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Kalidasa's ancient Indian play Shakuntala, a curse makes a king forget his bride until he sees the ring he gave her. Where does the lost ring turn up?",
+   "answers": [
+    "Inside a fish",
+    "In a bird's nest",
+    "Under a temple",
+    "Around a tree root"
+   ],
+   "correct": "Inside a fish",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The ring slips off Shakuntala's hand as she dips it in the water. A fisherman finds it, and it is brought to the king's court.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Shakuntala_(play)",
+    "title": "Shakuntala (play), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "John Steinbeck had to redo about two months of work on his novel Of Mice and Men. What had happened to the manuscript?",
+   "answers": [
+    "His puppy chewed it up",
+    "He left it on a train",
+    "It was lost in a flood",
+    "His maid burned it"
+   ],
+   "correct": "His puppy chewed it up",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Steinbeck wrote in a 1936 letter that the dog had made confetti of about half of the book. The title comes from a poem by Robert Burns.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Of_Mice_and_Men",
+    "title": "Of Mice and Men, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a comic story by the Russian writer Nikolai Gogol, a barber finds something very odd in his breakfast loaf. What is it?",
+   "answers": [
+    "A customer's nose",
+    "A general's medal",
+    "A talking mouse",
+    "A dead man's letter"
+   ],
+   "correct": "A customer's nose",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The nose is soon riding around St. Petersburg in a carriage. When its owner confronts it, he finds that it now holds a higher rank than he does.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Nose_(Gogol_short_story)",
+    "title": "The Nose (Gogol short story), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What sound is heard from offstage at the end of Anton Chekhov's play The Cherry Orchard?",
+   "answers": [
+    "Axes cutting down trees",
+    "Church bells ringing",
+    "A train pulling away",
+    "A single gunshot"
+   ],
+   "correct": "Axes cutting down trees",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The estate has been bought by Lopakhin, whose grandfather was a serf. Chekhov meant the play as a comedy, and disliked its first staging as a tragedy.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Cherry_Orchard",
+    "title": "The Cherry Orchard, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Italo Calvino's novel The Baron in the Trees, a boy climbs a tree and vows never to come down. What had he just refused to do?",
+   "answers": [
+    "Eat snail soup",
+    "Marry his cousin",
+    "Become a priest",
+    "Cut his long hair"
+   ],
+   "correct": "Eat snail soup",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Cosimo keeps his word for the rest of his life. As a sick old man he grabs on to a passing hot-air balloon and drifts away.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Baron_in_the_Trees",
+    "title": "The Baron in the Trees, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Thomas Mann's novel The Magic Mountain, Hans Castorp visits his cousin at a Swiss sanatorium, planning to stay for three weeks. How long does he remain?",
+   "answers": [
+    "Seven years",
+    "Seven weeks",
+    "Seven months",
+    "Seventy years"
+   ],
+   "correct": "Seven years",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The sanatorium is at Davos, high in the Alps. His cousin is there to be treated for tuberculosis, and Hans is soon persuaded that he is ill himself.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Magic_Mountain",
+    "title": "The Magic Mountain, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Umberto Eco's mystery The Name of the Rose, a monk will do anything to hide a lost book by Aristotle. What dangerous subject does it praise?",
+   "answers": [
+    "Laughter",
+    "Magic",
+    "Wealth",
+    "Democracy"
+   ],
+   "correct": "Laughter",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The monk, Jorge, sees laughter as a threat to God's order. He has put poison on the pages, so that readers who lick their fingers to turn them will die.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Name_of_the_Rose",
+    "title": "The Name of the Rose, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "West African storytellers called griots have handed down the epic of the hero Sundiata for centuries. Which empire did he found?",
+   "answers": [
+    "The Mali Empire",
+    "The Zulu Empire",
+    "The Ashanti Empire",
+    "The Ethiopian Empire"
+   ],
+   "correct": "The Mali Empire",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "In the epic, Sundiata cannot walk as a child. An iron rod breaks when he tries to pull himself up, but the branch of a special tree does the job.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Epic_of_Sundiata",
+    "title": "Epic of Sundiata, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Years before he wrote Don Quixote, Miguel de Cervantes was captured by pirates and held for ransom in Algiers. Why did they ask such a high price for him?",
+   "answers": [
+    "He carried letters from important people",
+    "He claimed to be a cousin of the king",
+    "He was wearing a stolen officer's coat",
+    "He was already a famous playwright"
+   ],
+   "correct": "He carried letters from important people",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The letters of recommendation made him look like a valuable prisoner. He spent five years in captivity, and all of his escape attempts failed.",
+   "source": {
+    "url": "https://worldhistoryedu.com/how-miguel-de-cervantes/",
+    "title": "How Miguel de Cervantes was captured and sold into slavery by Barbary Pirates"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The French playwright Molière collapsed while acting in one of his own comedies in 1673, and died soon afterward. What sort of character was he playing?",
+   "answers": [
+    "A man who imagines he is sick",
+    "A miser who hides his money",
+    "A priest who tells lies",
+    "A doctor who hates patients"
+   ],
+   "correct": "A man who imagines he is sick",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He was playing Argan, the hypochondriac in The Imaginary Invalid. He had a coughing fit on stage but insisted on carrying on to the end of the show.",
+   "source": {
+    "url": "https://interestingliterature.com/2016/08/five-fascinating-facts-about-moliere/",
+    "title": "Five Fascinating Facts about Molière"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Sholem Aleichem wrote the Yiddish stories that inspired Fiddler on the Roof. What is his pen name in everyday speech?",
+   "answers": [
+    "A blessing over bread",
+    "A greeting",
+    "A wedding toast",
+    "A word for milkman"
+   ],
+   "correct": "A greeting",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "It means \"Peace be upon you\" and is used much like hello. He is said to have taken the name to hide from his father that he was writing in Yiddish.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/sholem-aleichem-hot-topic/",
+    "title": "Sholem Aleichem"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Beaumarchais wrote the French comedies The Barber of Seville and The Marriage of Figaro. How did he help the American Revolution?",
+   "answers": [
+    "He designed uniforms for George Washington's officers",
+    "He translated the Declaration of Independence",
+    "He sent supplies through a fake company",
+    "He commanded a warship at Yorktown"
+   ],
+   "correct": "He sent supplies through a fake company",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The French government wanted to help without being seen to do so. The goods went through a shell company called Roderigue Hortalez.",
+   "source": {
+    "url": "https://uncommonwealth.lva.virginia.gov/blog/2022/07/20/guns-ships-and-petitions-for-payment/",
+    "title": "Guns, Ships, and Petitions for Payment"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the ancient Epic of Gilgamesh, the hero finds a plant that can make him young again. How does he lose it?",
+   "answers": [
+    "A river washes it away",
+    "A snake steals it",
+    "A goddess burns it",
+    "A beggar eats it"
+   ],
+   "correct": "A snake steals it",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Gilgamesh holds the key to eternal youth only briefly before a passing snake takes it. The poem is about 4,000 years old.",
+   "source": {
+    "url": "https://theconversation.com/guide-to-the-classics-the-epic-of-gilgamesh-73444",
+    "title": "Guide to the classics: the Epic of Gilgamesh"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1933 the Nazis burned the books of Erich Kästner, the author of Emil and the Detectives. Where was Kästner at the time?",
+   "answers": [
+    "Hiding in a Swiss village",
+    "Sailing to New York",
+    "There in the crowd, watching",
+    "Locked in a Berlin jail"
+   ],
+   "correct": "There in the crowd, watching",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He went to the Berlin book burning and saw his own works thrown into the fire. Emil and the Detectives, his popular children's book, was the one title spared.",
+   "source": {
+    "url": "https://encyclopedia.ushmm.org/content/en/article/erich-kastner",
+    "title": "Erich Kästner"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Besides writing novels, Anthony Trollope worked for the British Post Office. Which familiar sight did he recommend trying out on the island of Jersey?",
+   "answers": [
+    "Mail carriers on bicycles",
+    "Postage stamps with pictures",
+    "Numbers on front doors",
+    "Mailboxes in the street"
+   ],
+   "correct": "Mailboxes in the street",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The Channel Islands had pillar boxes before mainland Britain did. The boxes were first painted green and did not turn the familiar red until 1874.",
+   "source": {
+    "url": "https://trollopesociety.org/trollope/post-office-career/pillar-boxes",
+    "title": "Pillar boxes"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The real Cyrano de Bergerac wrote a tale about traveling to the Moon, published in 1657. What does the hero strap to his body in his first attempt to fly there?",
+   "answers": [
+    "Bottles of dew",
+    "Wings of wax",
+    "Bags of hot air",
+    "A team of geese"
+   ],
+   "correct": "Bottles of dew",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The idea was that the dew would rise as it evaporated and lift him up. It got him only as far as Canada, so he tried again with firecrackers.",
+   "source": {
+    "url": "https://www.lindahall.org/about/news/scientist-of-the-day/cyrano-de-bergerac",
+    "title": "Scientist of the Day: Cyrano de Bergerac"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Frogs, a comedy by the ancient Greek writer Aristophanes, the god Dionysus travels to the underworld. Whom does he set out to bring back?",
+   "answers": [
+    "A lost bride",
+    "A dead playwright",
+    "A murdered king",
+    "A famous general"
+   ],
+   "correct": "A dead playwright",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Dionysus thinks the theater in Athens is in decline, so he goes to fetch Euripides. He ends up judging a contest between Euripides and Aeschylus.",
+   "source": {
+    "url": "https://www.gutenberg.org/ebooks/7998",
+    "title": "The Frogs by Aristophanes"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Aeschylus was one of the greatest playwrights of ancient Greece, but the words on his tomb did not mention his plays. What did they praise instead?",
+   "answers": [
+    "His gifts to the temples",
+    "His skill as an athlete",
+    "His service as a soldier",
+    "His wisdom as a judge"
+   ],
+   "correct": "His service as a soldier",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The epitaph praises his part in the Battle of Marathon. He is thought to have written about ninety plays, but only seven survive.",
+   "source": {
+    "url": "https://interestingliterature.com/2016/05/five-fascinating-facts-about-aeschylus/",
+    "title": "Five Fascinating Facts about Aeschylus"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The American poet Wallace Stevens had a successful career in business and composed poems on his way to the office. What kind of company did he work for?",
+   "answers": [
+    "A railroad",
+    "A steel maker",
+    "A department store",
+    "An insurance company"
+   ],
+   "correct": "An insurance company",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He joined the Hartford Accident and Indemnity Company in Connecticut in 1916, and became a vice president in 1934.",
+   "source": {
+    "url": "https://poets.org/poet/wallace-stevens",
+    "title": "Wallace Stevens"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Edith Wharton is famous for novels such as The Age of Innocence. What was her first major book about?",
+   "answers": [
+    "Rules for polite dinner parties",
+    "The design of houses",
+    "Travels by car in Italy",
+    "Growing roses"
+   ],
+   "correct": "The design of houses",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "She wrote The Decoration of Houses with the designer Ogden Codman, Jr., and it sold surprisingly well. She later planned her own estate, The Mount, in Massachusetts.",
+   "source": {
+    "url": "https://www.edithwharton.org/discover/edith-wharton/",
+    "title": "Edith Wharton"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dashiell Hammett created the tough investigator Sam Spade. Which earlier job gave Hammett material for his crime stories?",
+   "answers": [
+    "Prison guard",
+    "Crime reporter",
+    "Private detective",
+    "Courtroom lawyer"
+   ],
+   "correct": "Private detective",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He began working on and off for the Pinkerton detective agency in 1915. His first novel used much of what he had seen there.",
+   "source": {
+    "url": "https://www.pbs.org/wnet/americanmasters/dashiell-hammett-about-dashiell-hammett/625/",
+    "title": "Dashiell Hammett: About Dashiell Hammett"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The poet Rubén Darío helped begin the modernist movement in Spanish American writing with his 1888 book Azul. In which country was he born?",
+   "answers": [
+    "Nicaragua",
+    "Uruguay",
+    "Venezuela",
+    "Cuba"
+   ],
+   "correct": "Nicaragua",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He was born Félix Rubén García Sarmiento in the town of Metapa in 1867. He later served as the Colombian consul in Buenos Aires.",
+   "source": {
+    "url": "https://poets.org/poet/ruben-dario",
+    "title": "Rubén Darío"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1976 Astrid Lindgren, the Swedish author of Pippi Longstocking, published a satirical fairy tale that shook the government. What was she complaining about?",
+   "answers": [
+    "The closing of village schools",
+    "Her enormous tax bill",
+    "A ban on comic books",
+    "The cost of paper"
+   ],
+   "correct": "Her enormous tax bill",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "New rules meant she faced a tax rate of 102 percent on extra income. The story is often said to have helped end the ruling party's 40 years in power.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pomperipossa_in_Monismania",
+    "title": "Pomperipossa in Monismania"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Goethe's play Faust, the devil Mephistopheles follows the scholar home in disguise. What does he look like?",
+   "answers": [
+    "A black cat",
+    "A lame beggar",
+    "A traveling monk",
+    "A stray poodle"
+   ],
+   "correct": "A stray poodle",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Once inside the study, the dog turns into Mephistopheles. Faust then makes his famous bargain, in which the devil serves him in life and he serves the devil afterward.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Goethe%27s_Faust",
+    "title": "Goethe's Faust"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ray Bradbury wrote the first version of Fahrenheit 451 in the basement of a university library. What did he have to pay for by the half hour?",
+   "answers": [
+    "A typewriter",
+    "A desk lamp",
+    "A private room",
+    "A parking space"
+   ],
+   "correct": "A typewriter",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The rented typewriters at the library in Los Angeles cost ten cents for half an hour. He finished the first draft in nine days.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fahrenheit_451",
+    "title": "Fahrenheit 451"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before she wrote To Kill a Mockingbird, Harper Lee was working for an airline in New York. What did friends give her one Christmas that changed her life?",
+   "answers": [
+    "A cabin beside a quiet lake in Alabama",
+    "A meeting with a famous publisher",
+    "A year's pay so she could write",
+    "A new electric typewriter"
+   ],
+   "correct": "A year's pay so she could write",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Their note told her she had one year off from her job to write whatever she pleased. She had been an airline reservation agent, writing in her spare time.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Harper_Lee",
+    "title": "Harper Lee"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Milan Kundera's first novel, a Czech student is thrown out of college and the Communist Party. What did he do to deserve it?",
+   "answers": [
+    "He refused to sing an anthem",
+    "He made a joke on a postcard",
+    "He listened to foreign radio",
+    "He sold a banned painting"
+   ],
+   "correct": "He made a joke on a postcard",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The novel is called The Joke. Ludvik writes \"Long live Trotsky!\" on a card to shock his girlfriend, but the authorities intercept it and do not find it funny.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/literature-and-writing/joke-milan-kundera",
+    "title": "The Joke by Milan Kundera"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Momo, a novel by Michael Ende, the author of The Neverending Story, sinister men in gray trick people out of something precious. What do they steal?",
+   "answers": [
+    "Their names",
+    "Their dreams",
+    "Their time",
+    "Their voices"
+   ],
+   "correct": "Their time",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "People think they are saving time, but it is really lost to them. The girl who stands up to the men in gray has a special gift for listening.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Momo_(novel)",
+    "title": "Momo (novel)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Bertolt Brecht's play The Caucasian Chalk Circle, two women must pull a child out of a circle to prove who is the mother. How does Grusha win?",
+   "answers": [
+    "She pulls much harder than her rival",
+    "She rubs out the chalk line",
+    "She asks the child to choose",
+    "She refuses to pull"
+   ],
+   "correct": "She refuses to pull",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The judge decides that the true mother is the one who loves the boy too much to hurt him. Brecht took the idea from a 14th-century Chinese play.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Caucasian_Chalk_Circle",
+    "title": "The Caucasian Chalk Circle"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Banjo Paterson's poem The Man from Snowy River is one of Australia's favorites. What are the riders in the poem chasing?",
+   "answers": [
+    "A runaway colt",
+    "A gang of outlaws",
+    "A herd of cattle",
+    "A pack of dingoes"
+   ],
+   "correct": "A runaway colt",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The colt of a prizewinning racehorse has joined the wild horses in the mountains. The poem's words have been printed in tiny letters on Australia's ten-dollar note.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Man_from_Snowy_River_(poem)",
+    "title": "The Man from Snowy River (poem)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Chinese classic Romance of the Three Kingdoms, Liu Bei, Guan Yu, and Zhang Fei meet in a peach garden. What do they do there?",
+   "answers": [
+    "Divide China into three",
+    "Swear to be brothers",
+    "Fight a three-way duel",
+    "Bury a magic sword"
+   ],
+   "correct": "Swear to be brothers",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The Oath of the Peach Garden binds the three men together for the rest of their lives. The novel was written in the 14th century by Luo Guanzhong.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Oath_of_the_Peach_Garden",
+    "title": "Oath of the Peach Garden"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Too Loud a Solitude, a short novel by the Czech writer Bohumil Hrabal, a man in a Prague cellar rescues books and takes them home. What is his job?",
+   "answers": [
+    "Repairing old bindings",
+    "Guarding a secret archive",
+    "Crushing waste paper",
+    "Printing newspapers"
+   ],
+   "correct": "Crushing waste paper",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Haňťa runs a press that turns paper and banned books into bales. Over thirty-five years he has filled his home with more than two tons of books he saved.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Too_Loud_a_Solitude",
+    "title": "Too Loud a Solitude"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Thomas More's Utopia, the people of the ideal island look down on gold. What do they make out of it?",
+   "answers": [
+    "Fishing weights",
+    "Chamber pots",
+    "Roof tiles",
+    "Doorstops"
+   ],
+   "correct": "Chamber pots",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The Utopians also use gold for the chains of their slaves. When foreign ambassadors arrive covered in gold, people find them ridiculous.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/2130/2130-h/2130-h.htm",
+    "title": "Utopia, by Thomas More (Project Gutenberg)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Robert Louis Stevenson, the author of Treasure Island, was expected to join the family profession. What were his family known for building in Scotland?",
+   "answers": [
+    "Whisky distilleries",
+    "Railroad bridges",
+    "Lighthouses",
+    "Sailing ships"
+   ],
+   "correct": "Lighthouses",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Stevenson began studying engineering at Edinburgh University, then switched to law as a compromise. He qualified but did not practice.",
+   "source": {
+    "url": "https://robert-louis-stevenson.org/life/",
+    "title": "Life, Robert Louis Stevenson website"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The French poet Arthur Rimbaud wrote all of his poetry in about five years and then gave it up. What did he do later in life?",
+   "answers": [
+    "He became a monk in Italy",
+    "He taught school in Canada",
+    "He joined a circus in Russia",
+    "He worked as a trader in Africa"
+   ],
+   "correct": "He worked as a trader in Africa",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Rimbaud had stopped writing poems by about 1875. He spent the last twenty years of his life working abroad.",
+   "source": {
+    "url": "https://poets.org/poet/arthur-rimbaud",
+    "title": "Arthur Rimbaud, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Nathaniel Hawthorne, who wrote The Scarlet Letter, had an ancestor named John Hathorne. What part did this man play in American history?",
+   "answers": [
+    "He was a judge at the Salem witch trials",
+    "He was the captain of the Mayflower",
+    "He was a signer of the Declaration of Independence",
+    "He was a leader of the Boston Tea Party"
+   ],
+   "correct": "He was a judge at the Salem witch trials",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The family name was spelled Hathorne. The author added the letter W when he was in his early twenties.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Nathaniel_Hawthorne",
+    "title": "Nathaniel Hawthorne, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In O. Henry's Christmas story The Gift of the Magi, a poor young wife wants to buy her husband a chain for his watch. What does she sell to pay for it?",
+   "answers": [
+    "Her wedding ring",
+    "Her piano",
+    "Her long hair",
+    "Her winter coat"
+   ],
+   "correct": "Her long hair",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Meanwhile her husband has sold his watch to buy her a set of jeweled combs. Each gift is now useless.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/O._Henry",
+    "title": "O. Henry, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these famous novelists wrote his books in English even though it was only his third language?",
+   "answers": [
+    "Thomas Hardy",
+    "E. M. Forster",
+    "Henry James",
+    "Joseph Conrad"
+   ],
+   "correct": "Joseph Conrad",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Conrad was raised in Poland and went to sea at 17. He learned English partly by reading a London newspaper.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Joseph_Conrad",
+    "title": "Joseph Conrad, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Pearl S. Buck, the American author of The Good Earth, grew up in China. What had taken her parents there?",
+   "answers": [
+    "They were missionaries",
+    "They were silk merchants",
+    "They were diplomats",
+    "They were archaeologists"
+   ],
+   "correct": "They were missionaries",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "She learned Chinese as a child. In 1938 she became the first American woman to win the Nobel Prize in Literature.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Pearl_S._Buck",
+    "title": "Pearl S. Buck, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before he became famous for novels such as Tess of the d'Urbervilles, what profession did Thomas Hardy train for?",
+   "answers": [
+    "Pharmacist",
+    "Architect",
+    "Lawyer",
+    "Surgeon"
+   ],
+   "correct": "Architect",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Hardy was apprenticed to a local architect at the age of 16. He trained in Dorchester before moving to London.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Thomas_Hardy",
+    "title": "Thomas Hardy, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Readers of the American novelist William Faulkner soon come across the name Yoknapatawpha. What is it?",
+   "answers": [
+    "A cotton plantation",
+    "A river steamboat",
+    "An invented county",
+    "A haunted mansion"
+   ],
+   "correct": "An invented county",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Faulkner based it on Lafayette County in Mississippi. He set many of his novels and short stories there.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/William_Faulkner",
+    "title": "William Faulkner, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Pilgrim's Progress, by the English preacher John Bunyan, is one of the most famous religious stories in English. Where was he when he began writing it?",
+   "answers": [
+    "On a ship",
+    "In a monastery",
+    "In a hospital",
+    "In prison"
+   ],
+   "correct": "In prison",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Bunyan was locked up because he refused to stop preaching without a license. By trade he was a tinker, like his father.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/John_Bunyan",
+    "title": "John Bunyan, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Russian poet Alexander Pushkin had a remarkable great-grandfather, Ibrahim Gannibal. How had he come to Russia?",
+   "answers": [
+    "He was taken from Africa as a child",
+    "He was shipwrecked on a voyage from Spain",
+    "He was a French soldier captured in battle",
+    "He was an Italian painter hired by the tsar"
+   ],
+   "correct": "He was taken from Africa as a child",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Gannibal was an Abyssinian who was abducted when he was young and ended up in Russia. He was the grandfather of Pushkin's mother.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Alexander_Pushkin",
+    "title": "Alexander Pushkin, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The author of The Jungle Book was born in India, and his parents gave him the unusual name Rudyard. What was Rudyard Kipling named after?",
+   "answers": [
+    "A ship",
+    "A lake",
+    "A racehorse",
+    "A hotel"
+   ],
+   "correct": "A lake",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "His parents had courted at Rudyard Lake in Staffordshire, England. Kipling himself was born in Bombay.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Rudyard_Kipling",
+    "title": "Rudyard Kipling, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1818 the novelist Sir Walter Scott, author of Ivanhoe, rediscovered something that had been sealed away at Edinburgh Castle for over a century. What was it?",
+   "answers": [
+    "The diary of Mary, Queen of Scots",
+    "The sword of William Wallace",
+    "The crown jewels of Scotland",
+    "The tomb of Robert the Bruce"
+   ],
+   "correct": "The crown jewels of Scotland",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Known as the Honours of Scotland, they had been locked in a chest in 1707. A mysterious silver wand was found with them.",
+   "source": {
+    "url": "https://www.edinburghcastle.scot/see-and-do/highlights/honours-of-scotland",
+    "title": "The Honours of Scotland, Edinburgh Castle"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Robert Frost is loved for his poems about the farms and woods of New England. In which city was he actually born?",
+   "answers": [
+    "New Orleans",
+    "Chicago",
+    "Denver",
+    "San Francisco"
+   ],
+   "correct": "San Francisco",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Frost was born there in 1874, after his parents had moved from Pennsylvania. He later recited a poem at the inauguration of President Kennedy.",
+   "source": {
+    "url": "https://poets.org/poet/robert-frost",
+    "title": "Robert Frost, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Aphra Behn was one of the first Englishwomen to earn her living as a writer. What had King Charles II sent her to Antwerp to do in the 1660s?",
+   "answers": [
+    "Work as a spy",
+    "Buy paintings",
+    "Teach his children",
+    "Arrange a marriage"
+   ],
+   "correct": "Work as a spy",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The king was slow to pay her, and she ended up in a debtors' prison. Her code name is said to have been Astrea.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Aphra_Behn",
+    "title": "Aphra Behn, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The French novelist Honoré de Balzac could write for up to 15 hours a day. What did he famously consume in huge amounts to keep going?",
+   "answers": [
+    "Raw eggs",
+    "Black coffee",
+    "Dark chocolate",
+    "Red wine"
+   ],
+   "correct": "Black coffee",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Balzac also kept up a busy social life. He let the same characters return from one novel to another, starting with Le Père Goriot.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Honore_de_Balzac",
+    "title": "Honoré de Balzac, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Patrick Süskind's novel Perfume, Grenouille has an astonishing sense of smell. What does he discover is strange about himself?",
+   "answers": [
+    "He cannot taste any food",
+    "He cannot see any colors",
+    "He has no smell of his own",
+    "He has no memory of faces"
+   ],
+   "correct": "He has no smell of his own",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "He realizes this after spending seven years in a cave. The story begins in Paris, where he is born at a fish market in 1738.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Perfume_(novel)",
+    "title": "Perfume (novel), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a 1941 story by the Austrian writer Stefan Zweig, a man held alone by the Gestapo keeps his sanity by studying a book. What is the book about?",
+   "answers": [
+    "Astronomy",
+    "Card tricks",
+    "Bird songs",
+    "Chess games"
+   ],
+   "correct": "Chess games",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The story is known in English as The Royal Game. It takes place on a passenger liner sailing from New York to Buenos Aires.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Royal_Game",
+    "title": "The Royal Game, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The family in The Swiss Family Robinson is not actually named Robinson. Why is the name in the title?",
+   "answers": [
+    "It is a nod to Robinson Crusoe",
+    "It is the name of their ship",
+    "It is the name of their island",
+    "It is a tribute to the publisher"
+   ],
+   "correct": "It is a nod to Robinson Crusoe",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "The book never tells us the family's last name. Its Swiss author, Johann David Wyss, wrote it to teach his four sons about family values and self-reliance.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Swiss_Family_Robinson",
+    "title": "The Swiss Family Robinson, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Baron Munchausen, the hero of a famous book of tall tales, claims that he once saved himself from drowning in a swamp. How did he do it?",
+   "answers": [
+    "By drinking all the water",
+    "By pulling himself up by his own hair",
+    "By riding away on a crocodile",
+    "By turning himself into a frog"
+   ],
+   "correct": "By pulling himself up by his own hair",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "In another tale he rides on a cannonball. There was a real baron of that name, and he was furious about the book.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Baron_Munchausen",
+    "title": "Baron Munchausen, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "George du Maurier's novel Trilby gave us the word Svengali, for someone who has a sinister power over another person. In the book, what does Svengali use hypnosis to turn Trilby into?",
+   "answers": [
+    "A master thief",
+    "A chess champion",
+    "A great singer",
+    "A fortune teller"
+   ],
+   "correct": "A great singer",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Without his power, Trilby cannot sing in tune. The trilby hat is named after one worn in the stage version.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Trilby_(novel)",
+    "title": "Trilby (novel), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Platero and I is a much-loved Spanish book by the poet Juan Ramón Jiménez. Who or what is Platero?",
+   "answers": [
+    "A blind beggar",
+    "A street dog",
+    "A wooden boat",
+    "A small donkey"
+   ],
+   "correct": "A small donkey",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Platero is described as small, soft, and hairy. His name is related to the Spanish word for silver.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Platero_and_I",
+    "title": "Platero and I, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Tin Drum, by the German novelist Günter Grass, what does young Oskar decide that he will never do?",
+   "answers": [
+    "Grow up",
+    "Speak",
+    "Laugh",
+    "Sleep"
+   ],
+   "correct": "Grow up",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "Oskar makes up his mind after hearing that he is meant to become a grocer. He also has a shriek that can shatter glass.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Tin_Drum",
+    "title": "The Tin Drum, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The German writer Karl May thrilled generations of readers with his tales of the Apache chief Winnetou. What did he falsely claim about the stories?",
+   "answers": [
+    "That a chief had dictated them to him",
+    "That he had lived the adventures himself",
+    "That he had found them in an old trunk",
+    "That his grandfather had written them"
+   ],
+   "correct": "That he had lived the adventures himself",
+   "difficulty": "medium",
+   "category": "Literature",
+   "explain": "For a time May insisted that he was known in the West as Old Shatterhand, one of his own heroes. In 1908 he spent six weeks in North America.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Karl_May",
+    "title": "Karl May, Wikipedia"
    },
    "ai_written": true
   }

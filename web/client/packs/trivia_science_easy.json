@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Science trivia (easy)",
- "description": "100 easy questions about physics, chemistry, biology, astronomy, the human body, inventions. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "122 easy questions about physics, chemistry, biology, astronomy, the human body, inventions. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1820,6 +1820,402 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Litmus",
     "title": "Wikipedia: Litmus"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What makes a kernel of popcorn burst open when it is heated?",
+   "answers": [
+    "Water inside it turns to steam",
+    "Oil inside it catches fire",
+    "Sugar inside it melts and boils",
+    "Air outside it presses inward"
+   ],
+   "correct": "Water inside it turns to steam",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The tough hull holds the steam in like a tiny pressure cooker until it finally gives way.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Popcorn",
+    "title": "Popcorn"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these can be about five times hotter than the surface of the Sun?",
+   "answers": [
+    "Air heated by a lightning bolt",
+    "Lava pouring from a volcano",
+    "Molten steel in a furnace",
+    "The flame of a welding torch"
+   ],
+   "correct": "Air heated by a lightning bolt",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Lightning can heat the air it passes through to about 50,000 degrees Fahrenheit.",
+   "source": {
+    "url": "https://www.weather.gov/safety/lightning-temperature",
+    "title": "How Hot Is Lightning?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "We add a leap day to the calendar because a trip around the Sun takes longer than 365 days. About how much longer?",
+   "answers": [
+    "A quarter of a day",
+    "Half a day",
+    "One whole day",
+    "Ten minutes"
+   ],
+   "correct": "A quarter of a day",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Earth takes about 365.25 days to go around the Sun, so the leftover quarters add up to a day about every four years.",
+   "source": {
+    "url": "https://spaceplace.nasa.gov/leap-year/en/",
+    "title": "What Is a Leap Year?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The International Space Station circles the Earth very quickly. About how many sunrises does it pass through in 24 hours?",
+   "answers": [
+    "16",
+    "2",
+    "5",
+    "48"
+   ],
+   "correct": "16",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The station travels at about five miles per second and goes around the Earth about every 90 minutes.",
+   "source": {
+    "url": "https://www.nasa.gov/international-space-station/space-station-facts-and-figures/",
+    "title": "Space Station Facts and Figures"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What kind of aircraft made the first powered, controlled flight on Mars?",
+   "answers": [
+    "A helicopter",
+    "An airship",
+    "A jet plane",
+    "A propeller plane"
+   ],
+   "correct": "A helicopter",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "NASA's Ingenuity made 72 flights, although the air on Mars is less than 1 percent as dense as the air on Earth.",
+   "source": {
+    "url": "https://science.nasa.gov/mission/mars-2020-perseverance/ingenuity-mars-helicopter/",
+    "title": "Ingenuity Mars Helicopter"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The asteroid linked to the end of the dinosaurs left a huge crater, now mostly buried. In which country is it centered?",
+   "answers": [
+    "Mexico",
+    "Australia",
+    "South Africa",
+    "Mongolia"
+   ],
+   "correct": "Mexico",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The Chicxulub crater is centered on the Yucatán Peninsula. The extinction happened about 66 million years ago.",
+   "source": {
+    "url": "https://www.nhm.ac.uk/discover/how-an-asteroid-caused-extinction-of-dinosaurs.html",
+    "title": "How an asteroid ended the age of the dinosaurs"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the most common type of color blindness, which two colors are hard to tell apart?",
+   "answers": [
+    "Red and green",
+    "Blue and yellow",
+    "Black and white",
+    "Orange and blue"
+   ],
+   "correct": "Red and green",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Men are much more likely than women to have it, and most people who have it were born with it.",
+   "source": {
+    "url": "https://www.nei.nih.gov/learn-about-eye-health/eye-conditions-and-diseases/color-blindness",
+    "title": "Color Blindness"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which metal is mixed with iron to make stainless steel resist rust?",
+   "answers": [
+    "Chromium",
+    "Copper",
+    "Lead",
+    "Silver"
+   ],
+   "correct": "Chromium",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Chromium reacts with oxygen to form a very thin protective layer, which can repair itself if it is scratched.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Stainless_steel",
+    "title": "Stainless steel"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "High above us, the ozone layer blocks most of something harmful that comes from the Sun. What is it?",
+   "answers": [
+    "Ultraviolet light",
+    "Radio waves",
+    "Infrared heat",
+    "Visible light"
+   ],
+   "correct": "Ultraviolet light",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The layer was being destroyed by chemicals called CFCs, once used in refrigerators, air conditioners, and spray cans.",
+   "source": {
+    "url": "https://scied.ucar.edu/learning-zone/atmosphere/ozone-layer",
+    "title": "The Ozone Layer"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bananas are very slightly radioactive. Which nutrient in them is the reason?",
+   "answers": [
+    "Potassium",
+    "Magnesium",
+    "Vitamin C",
+    "Fiber"
+   ],
+   "correct": "Potassium",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "A small fraction of all potassium is naturally radioactive. Brazil nuts contain it too, along with a little radium.",
+   "source": {
+    "url": "https://www.epa.gov/radtown/natural-radioactivity-food",
+    "title": "Natural Radioactivity in Food"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The device known as Archimedes' screw is still used in many parts of the world. What is it?",
+   "answers": [
+    "A pump",
+    "A drill",
+    "A clock",
+    "A wine press"
+   ],
+   "correct": "A pump",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Archimedes came from Syracuse in Sicily, and he is said to have invented the device on a visit to Egypt.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Archimedes/",
+    "title": "Archimedes"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did the Cassini spacecraft end its long mission to Saturn?",
+   "answers": [
+    "It was steered into the planet",
+    "It was flown back to Earth",
+    "It was parked on a moon",
+    "It was sent out to the stars"
+   ],
+   "correct": "It was steered into the planet",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Cassini was almost out of fuel, and plunging it into Saturn kept the planet's moons uncontaminated for future exploration.",
+   "source": {
+    "url": "https://science.nasa.gov/mission/cassini/",
+    "title": "Cassini"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The first computer mouse was built in California in 1964. What was its case made of?",
+   "answers": [
+    "Wood",
+    "Glass",
+    "Rubber",
+    "Leather"
+   ],
+   "correct": "Wood",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Douglas Engelbart is named as the inventor on the patent, and the engineer Bill English built the first prototype.",
+   "source": {
+    "url": "https://www.sri.com/hoi/computer-mouse-and-interactive-computing/",
+    "title": "The computer mouse and interactive computing"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Your brain makes the hormone melatonin, which helps with the timing of sleep. What prompts the brain to make it?",
+   "answers": [
+    "Darkness",
+    "Hunger",
+    "Exercise",
+    "Loud noise"
+   ],
+   "correct": "Darkness",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Being exposed to light at night can block the brain from making melatonin.",
+   "source": {
+    "url": "https://www.nccih.nih.gov/health/melatonin-what-you-need-to-know",
+    "title": "Melatonin: What You Need To Know"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1947 a team working on a Harvard computer wrote in their logbook that they had found an actual \"bug\". What was it?",
+   "answers": [
+    "A moth",
+    "A spider",
+    "A beetle",
+    "An ant"
+   ],
+   "correct": "A moth",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The moth was caught between relay contacts in the Harvard Mark II computer.",
+   "source": {
+    "url": "https://www.computerhistory.org/tdih/september/9/",
+    "title": "This Day in History: September 9"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why does food seem to lose its flavor when you have a bad cold?",
+   "answers": [
+    "Its smell cannot reach your nose",
+    "Your taste buds fall asleep",
+    "Your mouth becomes too warm",
+    "Your tongue swells slightly"
+   ],
+   "correct": "Its smell cannot reach your nose",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Flavor is a mixture of taste and smell. Most people who think they have a taste disorder really have a problem with smell.",
+   "source": {
+    "url": "https://www.nidcd.nih.gov/health/taste-disorders",
+    "title": "Taste Disorders"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why do we always see the same side of the Moon from Earth?",
+   "answers": [
+    "It spins once for each orbit",
+    "It does not spin at all",
+    "Its far side is always in the dark",
+    "Its orbit is a perfect circle"
+   ],
+   "correct": "It spins once for each orbit",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The two motions match, so the same half always faces us. The Moon is also moving away from Earth by about an inch a year.",
+   "source": {
+    "url": "https://science.nasa.gov/moon/facts/",
+    "title": "Moon Facts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The number pi is what you get when you divide the distance around a circle by what?",
+   "answers": [
+    "The distance across it",
+    "The area inside it",
+    "The number of degrees in it",
+    "The square of its radius"
+   ],
+   "correct": "The distance across it",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The answer is the same for every circle. The Welsh mathematician William Jones was the first to use the symbol with this meaning, in 1706.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/HistTopics/Pi_through_the_ages/",
+    "title": "Pi through the ages"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In June 1974, a UPC bar code was used commercially for the first time, to scan an item in a store. What was the item?",
+   "answers": [
+    "A pack of chewing gum",
+    "A can of tomato soup",
+    "A box of corn flakes",
+    "A bottle of ketchup"
+   ],
+   "correct": "A pack of chewing gum",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "It was a 10-pack of Wrigley's Juicy Fruit. The idea for bar codes was inspired by Morse code and first sketched in beach sand.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Barcode",
+    "title": "Barcode"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why do a cat's eyes shine when light hits them in the dark?",
+   "answers": [
+    "A layer behind the retina reflects it",
+    "Tears on the surface scatter it",
+    "The pupils give off their own light",
+    "The eyelids bounce it forward"
+   ],
+   "correct": "A layer behind the retina reflects it",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "The layer sends light back through the retina, which helps the cat see when it is dim. Humans do not have one.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tapetum_lucidum",
+    "title": "Tapetum lucidum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Goose bumps are not much use to people, but the same reflex helps furry animals. How does it help them in the cold?",
+   "answers": [
+    "Raised hairs trap warm air",
+    "Raised hairs shed the snow",
+    "Tight skin burns more fat",
+    "Tight skin keeps out water"
+   ],
+   "correct": "Raised hairs trap warm air",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "A tiny muscle at the base of each hair pulls it upright. Raised fur can also make an angry or frightened animal look bigger.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Goose_bumps",
+    "title": "Goose bumps"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The \"lead\" in a pencil has never contained any lead. What is it mostly made of?",
+   "answers": [
+    "Graphite and clay",
+    "Charcoal and wax",
+    "Iron and chalk",
+    "Soot and glue"
+   ],
+   "correct": "Graphite and clay",
+   "difficulty": "easy",
+   "category": "Science",
+   "explain": "Graphite was once believed to be a kind of lead, and the name stuck.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pencil",
+    "title": "Pencil"
    },
    "ai_written": true
   }

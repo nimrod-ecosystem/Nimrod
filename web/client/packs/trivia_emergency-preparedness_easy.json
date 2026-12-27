@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Emergency preparedness trivia (easy)",
- "description": "73 questions drawn only from Nimrod's fact-checked course Practical emergency preparedness at home; each cites a page the course cites. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "121 questions drawn only from Nimrod's fact-checked course Practical emergency preparedness at home; each cites a page the course cites. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Practical emergency preparedness at home (Nimrod course) and the pages it cites",
   "kind": "ai-written-from-checked-course"
@@ -1324,6 +1324,870 @@
    "source": {
     "url": "https://www.weather.gov/safety/winter-during",
     "title": "During a Winter Storm | National Weather Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 2018, twelve boys and their assistant coach were trapped in a flooded cave in Thailand, and divers brought them out. What kind of team were they?",
+   "answers": [
+    "A soccer team",
+    "A rowing team",
+    "A swimming team",
+    "A volleyball team"
+   ],
+   "correct": "A soccer team",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The boys, aged 11 to 16, belonged to a junior team called the Wild Boars. They had gone into the cave after practice when heavy rain blocked the way out.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tham_Luang_cave_rescue",
+    "title": "Tham Luang cave rescue"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 2010, 33 Chilean miners were winched to safety after 69 days underground. What were they given to protect them as they came to the surface?",
+   "answers": [
+    "Earplugs",
+    "Sunglasses",
+    "Snow boots",
+    "Parachutes"
+   ],
+   "correct": "Sunglasses",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "After so long in the dark, their eyes needed protection from sudden sunlight. The men were raised one at a time in a specially built capsule.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/2010_Copiap%C3%B3_mining_accident",
+    "title": "2010 Copiapó mining accident"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Many airports, gyms, and offices keep an emergency device called an AED on the wall. Which part of the body is it made to help?",
+   "answers": [
+    "The lungs",
+    "The stomach",
+    "The heart",
+    "The eyes"
+   ],
+   "correct": "The heart",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "AED stands for automated external defibrillator. It is designed so that people without training can use it, and an electronic voice guides them through each step.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Automated_external_defibrillator",
+    "title": "Automated external defibrillator"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to a famous but unproven story, which animal started the Great Chicago Fire of 1871 by kicking over a lantern?",
+   "answers": [
+    "A horse",
+    "A goat",
+    "A mule",
+    "A cow"
+   ],
+   "correct": "A cow",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The story blamed a cow in the O'Leary family's barn. The Chicago city council formally cleared the O'Learys in 1997.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Great_Chicago_Fire",
+    "title": "Great Chicago Fire"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A giant steel ball weighing 660 metric tons hangs near the top of the Taipei 101 skyscraper in Taiwan. What does it do?",
+   "answers": [
+    "Reduces swaying in strong winds",
+    "Stores water for fighting fires",
+    "Generates power during blackouts",
+    "Sounds a warning of earthquakes"
+   ],
+   "correct": "Reduces swaying in strong winds",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The ball acts as a pendulum and moves to offset the motion of the building. It became so popular with visitors that it was given its own cartoon mascot, the Damper Baby.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Taipei_101",
+    "title": "Taipei 101"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On Australian beaches, lifesavers put up flags to mark the patrolled area where people should swim. What colors are those flags?",
+   "answers": [
+    "Blue and white",
+    "Red and yellow",
+    "Green and black",
+    "Pink and orange"
+   ],
+   "correct": "Red and yellow",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Swimmers are encouraged to stay between the flags. Lifesavers on patrol wear cloth caps in the same two colors.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Surf_lifesaving",
+    "title": "Surf lifesaving"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Britain and Ireland's main lifeboat charity, the RNLI, has rescued people at sea since 1824. Who are most of its lifeboat crews?",
+   "answers": [
+    "Navy sailors",
+    "Police officers",
+    "Unpaid volunteers",
+    "Hired fishermen"
+   ],
+   "correct": "Unpaid volunteers",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The initials stand for Royal National Lifeboat Institution. Much of its money comes from gifts that people leave in their wills.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Royal_National_Lifeboat_Institution",
+    "title": "Royal National Lifeboat Institution"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How does a fire blanket put out a small fire?",
+   "answers": [
+    "It soaks the fire with water",
+    "It sprays the fire with foam",
+    "It blows the flames sideways",
+    "It cuts off the fire's oxygen"
+   ],
+   "correct": "It cuts off the fire's oxygen",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The blanket has to be sealed closely against a solid surface around the fire. Small ones for the home are usually made of glass fiber.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fire_blanket",
+    "title": "Fire blanket"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1974, Cyclone Tracy destroyed most of the Australian city of Darwin. On which holiday did it strike?",
+   "answers": [
+    "Christmas Day",
+    "Easter Sunday",
+    "Australia Day",
+    "Halloween"
+   ],
+   "correct": "Christmas Day",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "More than 70 percent of the city's buildings were destroyed. Over 25,000 people were evacuated by air, and Darwin was rebuilt to stricter standards.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cyclone_Tracy",
+    "title": "Cyclone Tracy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You see a flash of lightning and count the seconds until you hear the thunder. About how many seconds stand for each mile between you and the lightning?",
+   "answers": [
+    "1",
+    "5",
+    "20",
+    "60"
+   ],
+   "correct": "5",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Sound takes about five seconds to travel a mile, so you divide your count by five. Thunder can be heard only about 10 miles from the strike.",
+   "source": {
+    "url": "https://www.weather.gov/safety/lightning-science-thunder",
+    "title": "Understanding Lightning: Thunder"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which kind of ice on a lake is the strongest, according to Minnesota's Department of Natural Resources?",
+   "answers": [
+    "Old, white ice",
+    "Gray, slushy ice",
+    "New, clear ice",
+    "Ice under deep snow"
+   ],
+   "correct": "New, clear ice",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "White ice is only about half as strong as new, clear ice. The department says to double its thickness guidelines when traveling on white ice.",
+   "source": {
+    "url": "https://dnr.state.mn.us/safety/ice/ice-formations-conditions.html",
+    "title": "Ice formations and conditions"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to the U.S. Fire Administration, which everyday activity is by far the leading cause of home fires?",
+   "answers": [
+    "Ironing",
+    "Smoking",
+    "Laundry",
+    "Cooking"
+   ],
+   "correct": "Cooking",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Cooking is also the leading cause of injuries from home fires. The advice is to stand by your pan, and to turn the burner off if you leave the kitchen.",
+   "source": {
+    "url": "https://www.usfa.fema.gov/prevention/home-fires/prevent-fires/cooking/",
+    "title": "Cooking Fire Safety"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When you cook on a stove, which way does the U.S. Fire Administration say to turn the pot handles?",
+   "answers": [
+    "Toward the back of the stove",
+    "Toward the front of the stove",
+    "Over the edge of the counter",
+    "Over the nearest hot burner"
+   ],
+   "correct": "Toward the back of the stove",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "With the handles turned toward the back, no one can bump them or pull the pots over.",
+   "source": {
+    "url": "https://www.usfa.fema.gov/prevention/home-fires/prevent-fires/cooking/",
+    "title": "Cooking Fire Safety"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A storm surge can flood a coast during a hurricane. What is the main cause of the surge?",
+   "answers": [
+    "Rain filling up the sea",
+    "Wind pushing water ashore",
+    "Lightning heating the waves",
+    "Rivers flowing backward"
+   ],
+   "correct": "Wind pushing water ashore",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "A storm surge is the rise in seawater caused only by the storm. When the normal tide is added to it, the total is called the storm tide.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/stormsurge-stormtide.html",
+    "title": "What is the difference between storm surge and storm tide?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The U.S. government's Ready campaign suggests packing a picture of you together with your pet in its emergency kit. What is the picture for?",
+   "answers": [
+    "To calm the pet in a shelter",
+    "To get a discount on pet food",
+    "To help prove the pet is yours",
+    "To show how large the pet is"
+   ],
+   "correct": "To help prove the pet is yours",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The picture can help document ownership if you and your pet are separated in an emergency. The campaign also advises having pets microchipped.",
+   "source": {
+    "url": "https://www.ready.gov/pets",
+    "title": "Prepare Your Pets for Disasters"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After a power outage, you are not sure whether some food is still safe. How does the U.S. government's rhyming advice end: \"When in doubt...\"?",
+   "answers": [
+    "\"Check it out\"",
+    "\"Ask about\"",
+    "\"Cook it stout\"",
+    "\"Throw it out\""
+   ],
+   "correct": "\"Throw it out\"",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The Ready campaign says to throw away food that has been at 40 degrees Fahrenheit or higher for two hours or more.",
+   "source": {
+    "url": "https://www.ready.gov/power-outages",
+    "title": "Power Outages"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The power goes out, and your freezer is full. If it stays shut, about how long will it keep its temperature?",
+   "answers": [
+    "Two days",
+    "Two hours",
+    "Two weeks",
+    "Two months"
+   ],
+   "correct": "Two days",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The U.S. government's Ready campaign gives a figure of about 48 hours for a full freezer.",
+   "source": {
+    "url": "https://www.ready.gov/power-outages",
+    "title": "Power Outages"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The U.S. government's Ready campaign warns people not to overdo it when shoveling snow. Which danger is it trying to reduce?",
+   "answers": [
+    "Snow blindness",
+    "Heart attacks",
+    "Food poisoning",
+    "Hearing loss"
+   ],
+   "correct": "Heart attacks",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The campaign says to avoid overexertion both when shoveling snow and when walking in it. It also says to limit your time outside, and to wear layers of warm clothing if you do go out.",
+   "source": {
+    "url": "https://www.ready.gov/winter-weather",
+    "title": "Winter Weather"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You are outdoors in a city when an earthquake begins. Where does the U.S. Geological Survey say to go?",
+   "answers": [
+    "Up against a tall building",
+    "Beneath a brick chimney",
+    "Into an open area",
+    "Under a power line"
+   ],
+   "correct": "Into an open area",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The aim is to get away from buildings, power lines, and chimneys. People who are already indoors are told not to rush outside while the building is shaking.",
+   "source": {
+    "url": "https://www.usgs.gov/faqs/what-should-i-do-during-earthquake",
+    "title": "What should I do DURING an earthquake?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why does the U.S. government's Ready campaign suggest that people in wildfire country keep an N95 mask at home?",
+   "answers": [
+    "To keep out pollen",
+    "To block the heat",
+    "To hide from animals",
+    "To avoid breathing smoke"
+   ],
+   "correct": "To avoid breathing smoke",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The campaign also recommends a respirator when cleaning up after a fire, and wetting the debris so there is less dust to breathe.",
+   "source": {
+    "url": "https://www.ready.gov/wildfires",
+    "title": "Wildfires"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The wind has been howling in a hurricane, and then it suddenly turns almost calm. What is probably passing over you?",
+   "answers": [
+    "The eye",
+    "The tail",
+    "The edge",
+    "The root"
+   ],
+   "correct": "The eye",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The eye is usually 20 to 40 miles across. The lull is dangerous because violent winds soon return from the opposite direction.",
+   "source": {
+    "url": "https://www.noaa.gov/jetstream/tropical/tropical-cyclone-introduction/tropical-cyclone-structure",
+    "title": "Tropical Cyclone Structure"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to the U.S. National Park Service, what causes most wildland fires in the United States?",
+   "answers": [
+    "Lightning",
+    "People",
+    "Volcanoes",
+    "Meteorites"
+   ],
+   "correct": "People",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Figures from 2000 to 2017 put the human share at nearly 85 percent. Unattended campfires, burning debris, and dropped cigarettes are among the causes.",
+   "source": {
+    "url": "https://www.nps.gov/articles/wildfire-causes-and-evaluation.htm",
+    "title": "Wildfire Causes and Evaluations"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What kind of clothing does the U.S. government's Ready campaign recommend in extreme heat?",
+   "answers": [
+    "Tight and dark-colored",
+    "Thick and dark-colored",
+    "Tight and light-colored",
+    "Loose and light-colored"
+   ],
+   "correct": "Loose and light-colored",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The clothes should be lightweight too. The campaign also suggests covering windows with drapes or shades to keep the heat out.",
+   "source": {
+    "url": "https://www.ready.gov/heat",
+    "title": "Extreme Heat"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You are trapped in a room by a house fire and have called for help. What does the U.S. government's Ready campaign say to signal with at the window?",
+   "answers": [
+    "A light-colored cloth",
+    "A lit candle",
+    "A dark-colored blanket",
+    "A metal cooking pot"
+   ],
+   "correct": "A light-colored cloth",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "A flashlight will also do. The campaign says to close the door and cover the cracks around it with cloth or tape to keep the smoke out.",
+   "source": {
+    "url": "https://www.ready.gov/home-fires",
+    "title": "Home Fires"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The U.S. government's Ready campaign suggests keeping something from the pet supply shelf in your car in winter, to help tires grip. What is it?",
+   "answers": [
+    "Birdseed",
+    "Cat litter",
+    "Dog biscuits",
+    "Fish gravel cleaner"
+   ],
+   "correct": "Cat litter",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Cat litter or sand under the wheels gives better traction. The same car kit list includes jumper cables, an ice scraper, a blanket, and a map.",
+   "source": {
+    "url": "https://www.ready.gov/car",
+    "title": "Car Safety | Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which feature of a car does the U.S. government's Ready campaign tell drivers to switch off on icy or snowy roads?",
+   "answers": [
+    "Cruise control",
+    "Power steering",
+    "The rear defroster",
+    "The headlights"
+   ],
+   "correct": "Cruise control",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The campaign gives this advice for slippery, icy, or snowy roads. If the car becomes hard to control, it says to pull over, stop, and set the parking brake.",
+   "source": {
+    "url": "https://www.ready.gov/car",
+    "title": "Car Safety | Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You are driving into thick fog. Why does the U.S. National Weather Service tell you not to use your high beams?",
+   "answers": [
+    "They drain the battery",
+    "They warm the fog",
+    "They cause glare",
+    "They turn off the brake lights"
+   ],
+   "correct": "They cause glare",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The glare makes it harder to see what is ahead. Low beams are the better choice, and they also mean that your taillights are on for drivers behind you.",
+   "source": {
+    "url": "https://www.weather.gov/safety/fog-driving",
+    "title": "Driving in Fog | National Weather Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You have fallen through the ice on a frozen lake. Which way does Minnesota's Department of Natural Resources say to turn to climb out?",
+   "answers": [
+    "Toward the middle of the lake",
+    "Toward the darkest ice",
+    "Toward the bright sun",
+    "Toward the way you came"
+   ],
+   "correct": "Toward the way you came",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The ice you just walked across is probably the strongest nearby. The department also says to keep your winter clothes on, because they can trap air that helps you float.",
+   "source": {
+    "url": "https://www.dnr.state.mn.us/safety/ice/survival.html",
+    "title": "What to Do If You Fall Through the Ice | Minnesota DNR"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You have just pulled yourself out of a hole in lake ice. How does Minnesota's Department of Natural Resources say to move away from it?",
+   "answers": [
+    "By running",
+    "By rolling",
+    "By hopping",
+    "By walking on tiptoe"
+   ],
+   "correct": "By rolling",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Lying flat and rolling spreads your weight over more of the ice. That makes it less likely that you will break through again.",
+   "source": {
+    "url": "https://www.dnr.state.mn.us/safety/ice/survival.html",
+    "title": "What to Do If You Fall Through the Ice | Minnesota DNR"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "To keep a group of hikers safely together, who does the U.S. National Park Service say should set the pace?",
+   "answers": [
+    "The slowest hiker",
+    "The oldest hiker",
+    "The tallest hiker",
+    "The most experienced hiker"
+   ],
+   "correct": "The slowest hiker",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Keeping that person near the front helps the group stay together. The Park Service also tells hikers to set a turnaround time and stick to it.",
+   "source": {
+    "url": "https://www.nps.gov/articles/hiking-safety.htm",
+    "title": "Hike Smart | U.S. National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Many people were taught to stand in a certain spot during an earthquake, but experts now say it is no stronger than the rest of a modern house. Which spot is it?",
+   "answers": [
+    "A bathtub",
+    "A closet",
+    "A doorway",
+    "A staircase"
+   ],
+   "correct": "A doorway",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Doorways could be safer in old adobe houses and some older wooden ones. In a modern home a doorway will not shield you from falling objects, which are the main cause of injuries.",
+   "source": {
+    "url": "https://www.earthquakecountry.org/dropcoverholdon/",
+    "title": "Drop, Cover, and Hold On | Earthquake Country Alliance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which kind of damage do most American homeowners insurance policies leave out, so that people often need a separate policy for it?",
+   "answers": [
+    "Fire",
+    "Lightning",
+    "Theft",
+    "Flood"
+   ],
+   "correct": "Flood",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "It pays to plan ahead. A policy from the National Flood Insurance Program typically takes 30 days to go into effect.",
+   "source": {
+    "url": "https://www.fema.gov/flood-insurance",
+    "title": "Flood Insurance | FEMA.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You must boil tap water to make it safe in an emergency, and you live near sea level. For at least how long should it stay at a rolling boil, according to the U.S. Environmental Protection Agency?",
+   "answers": [
+    "10 seconds",
+    "1 minute",
+    "15 minutes",
+    "30 minutes"
+   ],
+   "correct": "1 minute",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "High in the mountains, above 5,000 feet, the advice is to boil it for three minutes instead.",
+   "source": {
+    "url": "https://www.epa.gov/ground-water-and-drinking-water/emergency-disinfection-drinking-water",
+    "title": "Emergency Disinfection of Drinking Water | US EPA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The taps have run dry after a disaster. Which part of a home does the U.S. Environmental Protection Agency suggest draining as a source of emergency water?",
+   "answers": [
+    "The hot water tank",
+    "The dehumidifier",
+    "The toilet bowl",
+    "The air conditioner"
+   ],
+   "correct": "The hot water tank",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Melted ice cubes and water left in the pipes are other sources close at hand. The agency's page explains how to disinfect water before you drink it.",
+   "source": {
+    "url": "https://www.epa.gov/ground-water-and-drinking-water/emergency-disinfection-drinking-water",
+    "title": "Emergency Disinfection of Drinking Water | US EPA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How far from anything that can burn does the U.S. Fire Administration say a lit candle should be kept, at the very least?",
+   "answers": [
+    "One inch",
+    "Three inches",
+    "One foot",
+    "Ten feet"
+   ],
+   "correct": "One foot",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The agency also says to blow candles out when you leave the room or go to bed. It suggests battery-operated candles as a safer choice.",
+   "source": {
+    "url": "https://www.usfa.fema.gov/prevention/home-fires/prevent-fires/candle/",
+    "title": "Candle Fire Safety | U.S. Fire Administration"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "To help prevent a house fire, where does the U.S. government's Ready campaign say you should not run an electrical cord?",
+   "answers": [
+    "Along a wall",
+    "Beside a bookcase",
+    "Across a desktop",
+    "Under a rug"
+   ],
+   "correct": "Under a rug",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The campaign gives the same warning about running cords under furniture. It also says to store matches and lighters where children cannot see or reach them.",
+   "source": {
+    "url": "https://www.ready.gov/home-fires",
+    "title": "Home Fires | Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The official Atlantic hurricane season ends on the last day of November. On the first day of which month does it begin?",
+   "answers": [
+    "March",
+    "June",
+    "August",
+    "September"
+   ],
+   "correct": "June",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The season in the eastern Pacific starts a little earlier, on May 15. Both seasons end on November 30.",
+   "source": {
+    "url": "https://www.ready.gov/hurricanes",
+    "title": "Hurricanes | Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "People who have lived through a tornado often compare its roar to which of these?",
+   "answers": [
+    "A freight train",
+    "A church organ",
+    "A barking dog",
+    "A ringing bell"
+   ],
+   "correct": "A freight train",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Others say it sounds like a jet engine. In the United States, tornadoes are most frequent on the central plains, mainly in spring and summer.",
+   "source": {
+    "url": "https://www.nssl.noaa.gov/education/svrwx101/tornadoes/faq/",
+    "title": "Severe Weather 101: Tornado FAQ | NOAA National Severe Storms Laboratory"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A car is parked in the hot sun. What does the U.S. National Weather Service say about leaving its windows slightly open?",
+   "answers": [
+    "It keeps the car cool for an hour",
+    "It halves the heating rate",
+    "It works only in dark cars",
+    "It makes little difference"
+   ],
+   "correct": "It makes little difference",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "In one demonstration, a car went from a safe temperature to over 94 degrees Fahrenheit in just over two minutes. Children and pets should never be left locked in a car.",
+   "source": {
+    "url": "https://www.weather.gov/safety/heat-children-pets",
+    "title": "Children, Pets and Vehicles | National Weather Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the U.S. National Weather Service issues a red flag warning, which danger is it telling people about?",
+   "answers": [
+    "Rough surf",
+    "Wildfire",
+    "Heavy snow",
+    "Thick fog"
+   ],
+   "correct": "Wildfire",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The warning means that conditions are ideal for fires to start and spread fast. Drought, very dry air, and strong winds are typical reasons for one.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Red_flag_warning",
+    "title": "Red flag warning | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Oxygen masks drop down on an airplane, and the passenger beside you needs help with one. What are you told to do first?",
+   "answers": [
+    "Put on your own mask",
+    "Call a flight attendant",
+    "Unfasten your seat belt",
+    "Share one mask between you"
+   ],
+   "correct": "Put on your own mask",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "Without oxygen you could faint before you finish helping. With your own mask on, you can take care of the other person.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pre-flight_safety_demonstration",
+    "title": "Pre-flight safety demonstration | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "An airplane has come down on water, and you have put on your life vest. When are you supposed to inflate it?",
+   "answers": [
+    "As soon as it is on",
+    "When the crew stands up",
+    "After leaving the plane",
+    "Before unbuckling your belt"
+   ],
+   "correct": "After leaving the plane",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "An inflated vest could trap a person inside a flooded cabin. Waiting also helps everyone to get out faster.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pre-flight_safety_demonstration",
+    "title": "Pre-flight safety demonstration | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Some homes in the American Midwest have a storm cellar, an underground shelter close to the house. What is it mainly meant to protect people from?",
+   "answers": [
+    "Blizzards",
+    "Dust storms",
+    "Lightning",
+    "Tornadoes"
+   ],
+   "correct": "Tornadoes",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The door is usually set at an angle, so that debris can blow over it without blocking the way out. The cellar is near the house, but not so near that the house could fall on the door.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Storm_cellar",
+    "title": "Storm cellar | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The power is out and the house is getting cold. Which of these does the U.S. government's Ready campaign say you should never use to heat your home?",
+   "answers": [
+    "A wool blanket",
+    "A gas oven",
+    "A sleeping bag",
+    "A winter coat"
+   ],
+   "correct": "A gas oven",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The warning covers gas stovetops as well as ovens. If the cold becomes extreme, the campaign suggests going to a place in the community that still has power.",
+   "source": {
+    "url": "https://www.ready.gov/power-outages",
+    "title": "Power Outages | Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In some places, fire hydrants have a tall pole or flag attached to them. What is it for?",
+   "answers": [
+    "Finding them in deep snow",
+    "Measuring the water pressure",
+    "Keeping birds from landing",
+    "Showing the wind direction"
+   ],
+   "correct": "Finding them in deep snow",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The marker shows firefighters where to dig. In Britain, Japan, and Spain, many hydrants are out of sight all year, under a heavy metal cover in the ground.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fire_hydrant",
+    "title": "Fire hydrant | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A river is rising and neighbors are filling sandbags. How full should each bag be to make the best barrier?",
+   "answers": [
+    "Barely covered at the bottom",
+    "About one quarter full",
+    "About half to two-thirds full",
+    "Packed right to the top"
+   ],
+   "correct": "About half to two-thirds full",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "A bag that is too full will not settle and seal against the ones around it. Each layer is offset by half a bag, and every bag is tamped flat.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sandbag",
+    "title": "Sandbag | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Some emergency radios have a small handle on the side that you turn. What does turning it do?",
+   "answers": [
+    "Raises the antenna",
+    "Changes the station",
+    "Sounds a loud siren",
+    "Makes electricity"
+   ],
+   "correct": "Makes electricity",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The handle drives a small generator, and in some radios that charges a battery inside. It makes the radio useful in an emergency, when the power may be out.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Windup_radio",
+    "title": "Human power | Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 2018, which country sent every household a booklet called \"If Crisis or War Comes,\" with tips such as storing tortillas and sardines?",
+   "answers": [
+    "Portugal",
+    "Sweden",
+    "Ireland",
+    "Greece"
+   ],
+   "correct": "Sweden",
+   "difficulty": "easy",
+   "category": "Emergency preparedness",
+   "explain": "The 20-page booklet went to 4.8 million homes. Its other ideas for the emergency cupboard included oat milk, tins of Bolognese sauce, and salmon balls.",
+   "source": {
+    "url": "https://theweek.com/93765/what-s-inside-sweden-s-prepare-for-war-survival-manual",
+    "title": "What's inside Sweden's 'prepare for war' survival manual? | The Week"
    },
    "ai_written": true
   }

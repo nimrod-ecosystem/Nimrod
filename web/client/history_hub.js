@@ -18,6 +18,8 @@
 
 import { find, extentOf, itemLine, placeWords } from './research_index.js';
 import { matchesQuery } from './sort_filter.js';
+import { pick } from './rng.js';
+import { panelPlays } from './plays.js';
 
 export const AREAS = Object.freeze([
   { id: 'all', label: 'Everything' }, { id: 'sayings', label: 'Religion and philosophy' }, { id: 'religion', label: 'Religion' },
@@ -77,13 +79,33 @@ export function alsoThen(all, item, { nowYear = new Date().getFullYear(), max = 
   return near.filter((x) => { const g = group(x.item); if (had.has(g)) return false; had.add(g); return true; }).slice(0, max).sort(byDate);
 }
 
-/** The day's own: one with a date and a place when there is one, so every panel has something to show. PURE. */
+/** Those to open on: with a date and a place when there are any, so every panel has something to show. PURE. */
+export function openers(list) {
+  const full = list.filter((x) => x.e && x.item.place), dated = full.length ? full : list.filter((x) => x.e);
+  return dated.length ? dated : list;
+}
+/** The day's own. PURE. */
 export function dayPick(list, day) {
-  const full = list.filter((x) => x.e && x.item.place), some = full.length ? full : list.filter((x) => x.e).length ? list.filter((x) => x.e) : list;
+  const some = openers(list);
   return some.length ? some[((day % some.length) + some.length) % some.length].item.id : null;
 }
 
-export function createHistoryHub() {
+// SOMETHING NEW EACH TIME IT OPENS (Mike, 2026-12-26: "I just reloaded ... and it started out with the same quote it gave me the first
+// time ... It should be doing that so it's giving you a different thing each time"). It opened on the day's own, the same all day on purpose;
+// that is a choice now ("When it opens"). The draw is the one Photos and YouTube use (rng.js), from the same record of what was shown (plays.js).
+// ONE RECORD FOR A DASHBOARD'S PANELS, and ON THIS DEVICE ONLY: no `history` or `events` is handed on, so it is copied nowhere, because
+// whose sayings somebody reads can say what they believe.
+export const SHOWN_SOURCE = 'history';
+export const shownLog = (ctx = {}) => panelPlays({ plays: ctx.plays, playsPanel: ctx.profileId ? `history-${ctx.profileId}` : '', profileId: ctx.profileId }, SHOWN_SOURCE);
+
+export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) {
+  let log = null, opens = 'new', noted = null;
+  /** One of `ids`, by the shared draw: the least shown and the longest ago first, and never the last few. */
+  function draw(ids) {
+    const stats = log?.stats() || {};
+    return pick(ids, stats, { now: clock(), rand, recent: Object.keys(stats).filter((id) => ids.includes(id)).sort((p, q) => stats[p].last - stats[q].last) });
+  }
+  const note = () => { if (sel && sel !== noted) { noted = sel; log?.played(sel); } };
   let index = null, status = 'none', words = null, choice = cleanChoice(), sel = null, opened = false, day = 0, all = null, list = null;
   const subs = new Set();
   const tell = () => { for (const fn of [...subs]) { try { fn(hub); } catch (err) { console.error('history hub', err); } } };
@@ -96,15 +118,24 @@ export function createHistoryHub() {
     if (l.some((x) => x.item.id === sel)) return;
     const was = pool().find((x) => x.item.id === sel);
     const dated = opened && was?.e ? l.filter((x) => x.e) : [];
-    sel = dated.length ? dated.reduce((p, x) => (Math.abs(x.e.a - was.e.a) < Math.abs(p.e.a - was.e.a) ? x : p)).item.id : dayPick(l, day);
+    sel = dated.length ? dated.reduce((p, x) => (Math.abs(x.e.a - was.e.a) < Math.abs(p.e.a - was.e.a) ? x : p)).item.id : opens === 'day' ? dayPick(l, day) : draw(openers(l).map((x) => x.item.id));
+    note();
   }
   const hub = {
     /** Read the index, once a page. `today`: a count of days, for the day's own. */
-    start(getIndex, today = 0) {
-      if (status === 'loading' || status === 'ready') return;
-      status = 'loading'; day = today;
-      Promise.resolve().then(getIndex).then((ix) => { index = ix; status = 'ready'; all = list = null; settle(); tell(); },
+    start(getIndex, today = 0, shown = null) {
+      if (status === 'loading' || status === 'ready') { shown?.destroy(); return; }
+      status = 'loading'; day = today; log = shown;
+      // The record first: opened without it, the last one shown could come straight back. One that cannot be read holds nothing up.
+      Promise.all([Promise.resolve().then(getIndex), Promise.resolve(shown?.ready).catch(() => {})]).then(([ix]) => { index = ix; status = 'ready'; all = list = null; settle(); tell(); },
         (err) => { console.warn('history hub: the index', err); status = 'failed'; tell(); });
+    },
+    /** What it opens on: 'new', or 'day' for the day's own. Changed before anybody has opened one, it is drawn again. */
+    setOpens(how) {
+      const to = how === 'day' ? 'day' : 'new';
+      if (to === opens) return;
+      opens = to;
+      if (index && !opened) { sel = null; settle(); tell(); }
     },
     /** The screen's "Words the games may use". */
     setWords(level) { if (level === words) return; words = level; all = list = null; if (index) { settle(); tell(); } },
@@ -118,7 +149,7 @@ export function createHistoryHub() {
     open(id) { if (id === sel || !pool().some((x) => x.item.id === id)) return false;
       // Something from the notes may be outside the choice: the choice opens up to everything, or the timeline and map could not show it.
       if (!chosen().some((x) => x.item.id === id)) { choice = cleanChoice(); list = null; }
-      sel = id; opened = true; tell(); return true; },
+      sel = id; opened = true; note(); tell(); return true; },
     step(d) { const l = chosen(), i = l.findIndex((x) => x.item.id === sel), to = l[i + d]; return !!to && hub.open(to.item.id); },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
     status: () => status, choice: () => choice, items: chosen, all: pool,

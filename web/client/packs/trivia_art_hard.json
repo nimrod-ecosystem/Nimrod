@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Art trivia (hard)",
- "description": "123 hard questions about visual art: painters, sculptors, famous works, movements, techniques, museums. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "147 hard questions about visual art: painters, sculptors, famous works, movements, techniques, museums. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -2261,6 +2261,440 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Arpillera",
     "title": "Arpillera, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1968 the Japanese artist Nobuo Sekine helped launch the Mono-ha movement with a tower of packed dirt almost nine feet high. What was next to it?",
+   "answers": [
+    "A mirror of the same height",
+    "A hole of the same shape",
+    "A pool of black oil",
+    "A tower of glass sheets"
+   ],
+   "correct": "A hole of the same shape",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The name Mono-ha means School of Things. A journalist coined it as a mild insult, because the work looked rough and unskilled.",
+   "source": {
+    "url": "https://www.tate.org.uk/art/art-terms/m/mono-ha",
+    "title": "Mono-ha, Tate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Grünewald painted the Isenheim Altarpiece for a monastery whose monks cared for the sick. What was the main illness they treated?",
+   "answers": [
+    "Poisoning from moldy rye",
+    "Leprosy caught on crusades",
+    "Blindness from cataracts",
+    "Lung disease from mining"
+   ],
+   "correct": "Poisoning from moldy rye",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The illness was called Saint Anthony's fire, and it came from ergot, a fungus that grows on rye. The altarpiece was made between 1512 and 1516 for monks of the Antonite order.",
+   "source": {
+    "url": "https://www.musee-unterlinden.com/en/oeuvres/the-isenheim-altarpiece/",
+    "title": "The Isenheim Altarpiece, Musée Unterlinden"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Japanese painter Kazuo Shiraga, a member of the Gutai group, hung a rope from the ceiling of his studio. What was it for?",
+   "answers": [
+    "Swinging buckets that dripped paint",
+    "Hoisting wet canvases up to dry",
+    "Lowering himself to sign his work",
+    "Holding on while painting with his feet"
+   ],
+   "correct": "Holding on while painting with his feet",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Shiraga laid his canvas on the floor and slid through the oil paint, using the rope to keep from falling. He later became a Buddhist priest.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kazuo_Shiraga",
+    "title": "Kazuo Shiraga, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Geoffrey Bawa designed Sri Lanka's Parliament building, but architecture was his second career. What was his first?",
+   "answers": [
+    "Medicine",
+    "Law",
+    "Banking",
+    "Journalism"
+   ],
+   "correct": "Law",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Bawa qualified as a barrister and worked for a law firm in Colombo. Trying to make a garden on an old rubber estate showed him how much he had to learn, so he trained in architecture.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Geoffrey_Bawa",
+    "title": "Geoffrey Bawa, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Paolo Uccello painted The Battle of San Romano for the Salimbeni family of Florence. How did it come to belong to Lorenzo de' Medici?",
+   "answers": [
+    "He won it in a wager",
+    "He accepted it as a wedding gift",
+    "He had it taken by force",
+    "He bought it from the artist's heirs"
+   ],
+   "correct": "He had it taken by force",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Lorenzo had the work removed from the Salimbeni town house, probably in 1484. Its three panels now belong to museums in London, Paris, and Florence.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/paolo-uccello-the-battle-of-san-romano",
+    "title": "The Battle of San Romano, National Gallery, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1932 the Swedish abstract painter Hilma af Klint marked some of her notebooks with an X. What did the mark mean?",
+   "answers": [
+    "Keep closed until 20 years after her death",
+    "Burn without reading when she died",
+    "Dictated by a spirit during a séance",
+    "Copied from paintings already sold"
+   ],
+   "correct": "Keep closed until 20 years after her death",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "She believed the world was not yet ready for the message of her work. Earlier she had belonged to a group called The Five, which held séances and recorded messages from spirits.",
+   "source": {
+    "url": "https://hilmaafklint.se/about-hilma-af-klint/",
+    "title": "About Hilma af Klint, Hilma af Klint Foundation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Pierre Bonnard and Édouard Vuillard belonged to a group of young painters in Paris called the Nabis. What does the group's name mean?",
+   "answers": [
+    "Rebels",
+    "Dreamers",
+    "Brothers",
+    "Prophets"
+   ],
+   "correct": "Prophets",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The name comes from the Hebrew word for prophet. The poet Henri Cazalis chose it because the group hoped to give painting new life, as the prophets had done for Israel.",
+   "source": {
+    "url": "https://www.tate.org.uk/art/art-terms/n/nabis",
+    "title": "Nabis, Tate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A legend says the Japanese ink painter Sesshū, tied to a post as a boy in a temple, drew an animal with his own tears. Which animal was it?",
+   "answers": [
+    "A crane",
+    "A mouse",
+    "A tiger",
+    "A carp"
+   ],
+   "correct": "A mouse",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "In the story, the mouse came to life and chewed through the ropes to free him. As a grown man, Sesshū traveled to China in 1467 and studied painting there.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sessh%C5%AB_T%C5%8Dy%C5%8D",
+    "title": "Sesshū Tōyō, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Joaquín Torres-García of Uruguay, the founder of Universal Constructivism, also designed something that he sold through a company in New York. What was it?",
+   "answers": [
+    "Wallpaper",
+    "Playing cards",
+    "Toys",
+    "Neckties"
+   ],
+   "correct": "Toys",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "He believed that toys could teach children about color and form, and he had already exhibited some in Barcelona. As a young man he also designed stained glass for Antoni Gaudí.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Joaqu%C3%ADn_Torres-Garc%C3%ADa",
+    "title": "Joaquín Torres-García, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Carlo Crivelli's Annunciation, a local bishop saint named Emidius kneels in the street beside the angel Gabriel. What is he holding?",
+   "answers": [
+    "A model of his city",
+    "A key to the city gate",
+    "A basket of white doves",
+    "A scroll from the pope"
+   ],
+   "correct": "A model of his city",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The city is Ascoli in Italy, which was ruled by the pope but had just been granted a degree of self-government. The news arrived on the feast of the Annunciation, so the painting celebrates both events.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/carlo-crivelli-the-annunciation-with-saint-emidius",
+    "title": "The Annunciation, with Saint Emidius, National Gallery, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Joseph Wright of Derby painted a group of people watching a scientific experiment on a bird in a glass vessel. What kind of bird did he choose?",
+   "answers": [
+    "A white dove",
+    "A skylark",
+    "A barn owl",
+    "A cockatoo"
+   ],
+   "correct": "A cockatoo",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The white cockatoo was a rare creature at the time. Wright set the scene at night in a grand house and lit it with a single hidden candle.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/joseph-wright-of-derby-an-experiment-on-a-bird-in-the-air-pump",
+    "title": "An Experiment on a Bird in the Air Pump, National Gallery, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Pietro Longhi painted people in carnival masks looking at a famous animal on show in Venice in the 1750s. What animal was it?",
+   "answers": [
+    "An elephant",
+    "A rhinoceros",
+    "A giraffe",
+    "A polar bear"
+   ],
+   "correct": "A rhinoceros",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "She was known as Miss Clara, and she had toured Europe with great success. In the painting she quietly munches hay, and her horn is missing.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/pietro-longhi-exhibition-of-a-rhinoceros-at-venice",
+    "title": "Exhibition of a Rhinoceros at Venice, National Gallery, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Élisabeth Vigée Le Brun based the pose of her Self Portrait in a Straw Hat on a portrait she had admired in Antwerp. Who painted that portrait?",
+   "answers": [
+    "Anthony van Dyck",
+    "Frans Hals",
+    "Peter Paul Rubens",
+    "Jacob Jordaens"
+   ],
+   "correct": "Peter Paul Rubens",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The portrait is thought to show Susanna Lunden. Vigée Le Brun gave her own version a twist by holding a palette and brushes, the tools of her profession.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/elisabeth-louise-vigee-le-brun-self-portrait-in-a-straw-hat",
+    "title": "Self Portrait in a Straw Hat, National Gallery, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1925 the Surrealist Max Ernst began making pictures by rubbing a pencil over paper, a technique called frottage. What surface gave him the idea?",
+   "answers": [
+    "A worn wooden floor",
+    "A carved gravestone",
+    "A cracked plaster wall",
+    "A woven straw chair"
+   ],
+   "correct": "A worn wooden floor",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Years of scrubbing had made the grain of the boards stand out, and Ernst saw strange images in it. The rubbings became mysterious forests with birdlike creatures.",
+   "source": {
+    "url": "https://www.tate.org.uk/art/art-terms/f/frottage",
+    "title": "Frottage, Tate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1959 Lygia Clark and Lygia Pape were part of the Neo-Concrete movement, which wanted more feeling and color in geometric art. In which country did it begin?",
+   "answers": [
+    "Portugal",
+    "Argentina",
+    "Venezuela",
+    "Brazil"
+   ],
+   "correct": "Brazil",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The group broke away from Brazil's concrete art movement because it found the older group too rigid. Hélio Oiticica joined in 1960.",
+   "source": {
+    "url": "https://www.tate.org.uk/art/art-terms/n/neo-concrete",
+    "title": "Neo-concrete, Tate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which pair of Russian artists, partners in life as well as in work, invented the abstract style called Rayonism in 1912?",
+   "answers": [
+    "Varvara Stepanova and Alexander Rodchenko",
+    "Natalia Goncharova and Mikhail Larionov",
+    "Lyubov Popova and Vladimir Tatlin",
+    "Olga Rozanova and Kazimir Malevich"
+   ],
+   "correct": "Natalia Goncharova and Mikhail Larionov",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Rayonism was based on the effect of light on landscapes and city views. Larionov's painting Nocturne was inspired by dusk in Odessa.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.tate.org.uk/art/art-terms/r/rayonism",
+    "title": "Rayonism, Tate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A mezzotint begins with a metal plate that has been roughened all over with a toothed tool. How does the artist then create the picture?",
+   "answers": [
+    "By cutting deep lines for the shadows",
+    "By brushing acid over the dark areas",
+    "By smoothing the areas that should be light",
+    "By gluing on grains of colored resin"
+   ],
+   "correct": "By smoothing the areas that should be light",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The roughened plate would print solid black, so the artist works from dark to light. The method was popular in 18th-century England for copying painted portraits.",
+   "source": {
+    "url": "https://www.tate.org.uk/art/art-terms/m/mezzotint",
+    "title": "Mezzotint, Tate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Giovanni Battista Moroni painted a stylish 16th-century tailor at his work table. Which detail of his clothing hints at his social standing?",
+   "answers": [
+    "A belt loop for a sword",
+    "A chain from a guild",
+    "A pair of silver spurs",
+    "A collar trimmed with fur"
+   ],
+   "correct": "A belt loop for a sword",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The tailor looks up with his shears in his hand, as if we have just interrupted him. Such a lively portrait was very unusual for its time.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/giovanni-battista-moroni-the-tailor-il-tagliapanni",
+    "title": "The Tailor, National Gallery, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The great Ottoman architect Sinan designed hundreds of buildings. Which of his mosques did he himself consider his best work?",
+   "answers": [
+    "The Süleymaniye in Istanbul",
+    "The Şehzade in Istanbul",
+    "The Rüstem Pasha in Istanbul",
+    "The Selimiye in Edirne"
+   ],
+   "correct": "The Selimiye in Edirne",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Sinan was proud that its dome could rival that of the Hagia Sophia. He even claimed that his was both higher and wider.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Selimiye_Mosque,_Edirne",
+    "title": "Selimiye Mosque, Edirne, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1940s the Egyptian architect Hassan Fathy built the village of New Gourna, near Luxor. Why did the government want to move people there from their old homes?",
+   "answers": [
+    "To make way for a new dam",
+    "To stop the looting of tombs",
+    "To clear land for an airport",
+    "To escape the yearly floods"
+   ],
+   "correct": "To stop the looting of tombs",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The old village stood among ancient tombs, and Fathy said that poverty drove the villagers to rob them. His design joined traditional materials and methods with modern ideas.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/New_Gourna",
+    "title": "New Gourna, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Indian painter Nandalal Bose, a pupil of Abanindranath Tagore, was asked to decorate the original manuscript of which work?",
+   "answers": [
+    "The Constitution of India",
+    "The Indian national anthem",
+    "Gandhi's autobiography",
+    "Tagore's Gitanjali"
+   ],
+   "correct": "The Constitution of India",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Bose worked on the manuscript with his pupil Rammanohar. He also made a famous black and white print of Gandhi walking with a staff.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nandalal_Bose",
+    "title": "Nandalal Bose, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Lumière brothers' Autochrome, sold from 1907, was an early way to take color photographs. Its glass plates were covered with tiny dyed grains of what?",
+   "answers": [
+    "Beach sand",
+    "Rice flour",
+    "Potato starch",
+    "Ground glass"
+   ],
+   "correct": "Potato starch",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The grains were dyed red-orange, green, and blue-violet, and they worked as tiny color filters. The brothers patented the process in 1903.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Autochrome_Lumi%C3%A8re",
+    "title": "Autochrome Lumière, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Alvar Aalto thought about every detail of patients' rooms at the Paimio Sanatorium in Finland. What was special about the washbasins he designed?",
+   "answers": [
+    "They folded into the wall",
+    "They could be used from bed",
+    "They were made of birch",
+    "They made almost no noise"
+   ],
+   "correct": "They made almost no noise",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Two patients usually shared a room, and Aalto did not want one to disturb the other while washing. He also had the ceilings painted a restful grayish green to avoid glare.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Paimio_Sanatorium",
+    "title": "Paimio Sanatorium, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Seydou Keïta became famous for stylish studio portraits of the people of Bamako, in Mali. Which trade did he work in before photography took over?",
+   "answers": [
+    "Tailoring",
+    "Carpentry",
+    "Barbering",
+    "Printing"
+   ],
+   "correct": "Carpentry",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Keïta's father and uncle were furniture makers. He opened his first studio in 1948 at the family house, and he became known for his boldly patterned backdrops.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Seydou_Ke%C3%AFta_(photographer)",
+    "title": "Seydou Keïta (photographer), Wikipedia"
    },
    "ai_written": true
   }

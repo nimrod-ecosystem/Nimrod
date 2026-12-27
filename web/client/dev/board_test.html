@@ -560,6 +560,54 @@ try {
   }
 
   // =====================================================================================
+  section('*** the scan follows "Step through", unless somebody has said on or off ***');
+  {
+    const board = (row, mode, extra = {}) => {
+      const host = document.createElement('div');
+      host.style.cssText = 'position:relative;width:460px;height:520px';
+      document.body.append(host);
+      const r = { clock: fakeClock(), bus: createBus(), said: [], who: { mode }, st: fakeState({ boardId: 'yesno', stepMs: 15000, ...row }) };
+      r.inst = mountModule('board', { mount: host, bus: r.bus, events: fakeEvents(), state: r.st, output: { say: (t) => r.said.push(t) },
+        chooseMode: () => r.who.mode, setTimer: r.clock.setTimer, clearTimer: r.clock.clearTimer, now: r.clock.now, ...extra });
+      r.inst.init();
+      r.p = () => r.inst.impl.__probe();
+      r.end = () => { r.inst.destroy(); host.remove(); };
+      return r;
+    };
+    let r = board({}, 'step');
+    check('*** nothing saved, and the screen steps through: the board scans ***', r.p().scanning === true);
+    r.bus.publish('board/next');
+    check('*** ...and Next moves it, Select says it ***', r.p().lit === 1 && (r.bus.publish('board/select'), r.said.join() === 'No'), JSON.stringify([r.p().lit, r.said]));
+    r.end();
+    r = board({}, 'point');
+    check('pointing and clicking: it does not scan', r.p().scanning === false);
+    r.who.mode = 'step';
+    r.bus.publish('board/select');
+    check('*** "Step through" turned on later: the first press only starts the light ***', r.p().scanning === true && r.said.length === 0, JSON.stringify(r.said));
+    r.bus.publish('board/select');
+    check('...and the next one chooses', r.said.join() === 'Yes', JSON.stringify(r.said));
+    r.who.mode = 'point';
+    r.clock.advance(2500);
+    check('turned off again, it stops by itself', r.p().scanning === false);
+    r.who.mode = 'step';
+    r.clock.advance(2500);
+    check('*** ...and it starts by itself, with nothing pressed (a person\'s setup can load after the board) ***', r.p().scanning === true);
+    r.end();
+    for (const [saved, mode, want] of [[false, 'step', false], ['off', 'step', false], [true, 'point', true], ['on', 'point', true]]) {
+      r = board({ scan: saved }, mode);
+      r.clock.advance(2500); r.bus.publish('board/next');
+      check(`a saved ${JSON.stringify(saved)} stands when the screen is set to "${mode}"`, r.p().scanning === want);
+      r.end();
+    }
+    r = board({}, undefined, { chooseMode: undefined });
+    check('a page that cannot say how somebody chooses: no scan, as before', r.p().scanning === false);
+    r.end();
+    const { normalizeField, fieldValue } = await import('../settings_fields.js');
+    const f = normalizeField(getManifest('board').settings.find((x) => x.key === 'scan'));
+    check('the menu shows an old on or off as on or off', fieldValue(f, { scan: true }) === 'on' && fieldValue(f, { scan: false }) === 'off' && fieldValue(f, {}) === 'auto');
+  }
+
+  // =====================================================================================
   section('*** scanning it with one switch ***');
   {
     const host = document.getElementById('host');
@@ -659,6 +707,21 @@ try {
     check('a word is added into the first empty slot', a.at === 2 && a.board.cells[2]?.word === 'New word');
     const full = normalizeBoard({ id: 'f', cols: 1, rows: 1, cells: [{ id: 'z', word: 'Hi' }] });
     check('a full board says so instead of growing', D.addCell(full).at === -1 && /full/.test(D.addCell(full).note));
+    check('a word goes into the slot asked for', D.addCell(b0, 4, 'Tea').board.cells[4]?.word === 'Tea' && !D.addCell(b0, 4, 'Tea').board.cells[2]);
+    const row0 = { boardId: 'custom', board: { ...b0, name: 'Mine' } };
+    check('*** a board saved before there could be several reads as it was ***', D.ownBoards(row0).length === 1 && D.ownBoards(row0)[0].key === 'custom'
+      && D.ownBoards(row0)[0].board.cells[0].word === 'Yes');
+    const put = D.putBoard(row0, null, { ...b0, name: 'Second' });
+    check('...and a second one goes beside it', !put.patch.board && put.patch.moreBoards.length === 1 && put.key === `own:${put.patch.moreBoards[0].id}`);
+    const step = (draft, o) => D.saveStep({ draft, ...o });
+    const mine = { ...b0, name: 'Mine' };
+    check('*** what Save does: nothing, rename, ask, name, new, taken ***', [step(mine, { saved: mine }), step({ ...mine, name: 'X' }, { saved: mine }),
+      step(D.setCell(mine, 2, { word: 'Hi' }), { saved: mine }), step(D.setCell(mine, 2, { word: 'Hi' }), { builtIn: mine }), step(mine),
+      step({ ...mine, name: 'x' }, { saved: mine, names: ['X'] }), step({ ...mine, cells: [] })].join() === 'nothing,rename,ask,name,new,taken,empty');
+    const { suggestSymbols } = await import('../aac_symbols.js');
+    check('symbols for a word: a plural, an ending, another word for it, a phrase', suggestSymbols('drinks')[0] === 'drink' && suggestSymbols('stopped')[0] === 'stop'
+      && suggestSymbols('Mum')[0] === 'mom' && suggestSymbols('I want a drink').join() === 'drink,want', suggestSymbols('I want a drink').join());
+    check('...and none for a word we have no drawing of', suggestSymbols('Tuesday').length === 0 && suggestSymbols('').length === 0);
     const u = D.createUndo(3);
     u.push(b0); u.push(b1);
     check('undo gives back the board before, newest first', u.back()?.cells[0] === null && u.back()?.cells[0]?.word === 'Yes' && u.back() === null);
@@ -746,8 +809,18 @@ try {
     host.dataset.editing = '1';
     inst.impl.editTargets();
     check('...and opening it again carries on from that draft', inst.impl.__draft()?.draft?.cells?.[0]?.word === 'Yes please');
-    inst.impl.editTargets().at(-1).actions.find((a) => a.id === 'use').run();
-    check('*** "Use this board" makes it the board ***', st.get().board.cells[0].word === 'Yes please' && st.get().boardDraft === null
+    const whole = () => inst.impl.editTargets().at(-1);
+    const press = (id) => whole().actions.find((a) => a.id === id).run();
+    press('save');
+    check('*** Save after changing cards asks first, naming the board it would replace: Continue, Save as, Cancel ***',
+      whole().asking === true && /save over your board “Mine”/.test(whole().help)
+      && whole().actions.map((a) => a.label).join() === 'Continue,Save as…,Cancel' && st.get().board.cells[0].word === 'Yes', whole().help);
+    check('...and Cancel is where Save was, so a second press by accident changes nothing', whole().actions.find((a) => a.at === 'save')?.id === 'cancel');
+    press('cancel');
+    check('Cancel changes nothing and keeps the draft', !whole().asking && st.get().board.cells[0].word === 'Yes'
+      && inst.impl.__draft().draft.cells[0].word === 'Yes please');
+    press('save'); press('over');
+    check('*** Continue saves over it ***', st.get().board.cells[0].word === 'Yes please' && st.get().boardDraft === null
       && st.get().boardId === 'custom');
     delete host.dataset.editing;
     bus.publish('edit/ended', { id: 'b-1' });
@@ -763,15 +836,63 @@ try {
     await sleep(5);
     host.dataset.editing = '1';
     inst.impl.editTargets();
-    check('*** editing a built-in board says first that it makes your own copy, in place of your own board ***',
-      inst.impl.__draft()?.fromBuiltIn === true && /in place of your own board “Mine”/.test(inst.impl.__draft().note), inst.impl.__draft()?.note);
+    check('*** editing a built-in board says first that it stays as it is, and that yours is a board of your own ***',
+      inst.impl.__draft()?.fromBuiltIn === true && /stays as it is/.test(inst.impl.__draft().note), inst.impl.__draft()?.note);
+    inst.impl.editTargets()[0].set({ word: 'Changed' });
+    press('save');
+    check('*** Save on a built-in board asks for a name, and has ready ones ***', whole().asking === true && whole().fields[0].key === 'asName'
+      && whole().actions.some((a) => a.id === 'as-0'), JSON.stringify(whole().actions.map((a) => a.label)));
+    whole().set({ asName: 'mine' });
+    press('as-typed');
+    check('...a name one of their boards has is refused, in words', whole().asking === true && /already have a board called/.test(whole().help));
+    whole().set({ asName: 'Kitchen' });
+    press('as-typed');
+    check('*** ...and it is a new board beside theirs: their own board is untouched ***', st.get().board.name === 'Mine'
+      && st.get().board.cells[0].word === 'Yes please' && st.get().moreBoards?.length === 1 && st.get().moreBoards[0].name === 'Kitchen'
+      && st.get().moreBoards[0].cells[0].word === 'Changed' && st.get().boardId === `own:${st.get().moreBoards[0].id}`, JSON.stringify(st.get().boardId));
+    whole().set({ name: 'Kitchen words' });
+    press('save');
+    check('*** only the name changed: Save renames it at once, with no question and no second board ***', !whole().asking
+      && st.get().moreBoards.length === 1 && st.get().moreBoards[0].name === 'Kitchen words' && st.get().moreBoards[0].cells[0].word === 'Changed');
+    whole().set({ name: 'Mine' });
+    press('save');
+    check('...but not to a name another of their boards has', st.get().moreBoards[0].name === 'Kitchen words' && /already have/.test(whole().help));
+    press('throw');
+    press('save-as');
+    press('as-0');
+    check('*** Save as leaves the board as it was and makes another ***', st.get().moreBoards.length === 2
+      && st.get().moreBoards[0].name === 'Kitchen words' && st.get().moreBoards[1].name === 'Kitchen words (copy)', JSON.stringify(st.get().moreBoards.map((b) => b.name)));
+    check('every one of them is offered where boards are chosen', ['custom', ...st.get().moreBoards.map((b) => `own:${b.id}`)]
+      .every((v) => inst.impl.settingsChoices().boardId.some((o) => o.value === v)));
     delete host.dataset.editing;
     bus.publish('edit/ended', { id: 'b-1' });
     inst.impl.menuItems().find((x) => x.id === 'board-new').run();
     host.dataset.editing = '1';
     inst.impl.editTargets();
+    check('while editing, an empty slot is drawn to be pressed', host.querySelectorAll('.ab-slot:not(:disabled)').length
+      === inst.impl.editTargets().filter((t) => /^slot-/.test(t.id)).length && host.querySelectorAll('.ab-slot').length > 0);
     check('*** "Make a new board": the draft starts empty, and the board on the screen is untouched until it is used ***',
       inst.impl.__draft()?.of === null && inst.impl.__draft().draft.cells.filter(Boolean).length === 0 && st.get().board.cells[0].word === 'Yes please');
+    const slot = (i) => inst.impl.editTargets().find((t) => t.id === `slot-${i}`);
+    check('an empty slot says where it is, and stays out of the editor\'s list', /row 1, column 2/.test(slot(1)?.label) && slot(1).unlisted === true, slot(1)?.label);
+    const four = slot(4);
+    four.set({ word: 'Tea' });
+    check('*** a word typed into a slot goes in THAT slot, not the first empty one ***', inst.impl.__draft().draft.cells[4]?.word === 'Tea'
+      && !inst.impl.__draft().draft.cells[0]);
+    check('...and the new card is what is chosen next', four.becomes() === `card-${inst.impl.__draft().draft.cells[4].id}`);
+    whole().set({ slot: '2' });
+    const got = press('add');
+    check('*** "Where a new word goes" sets the slot for Add a word (the way in for a switch) ***',
+      inst.impl.__draft().draft.cells[2]?.word === 'New word' && got?.select === `card-${inst.impl.__draft().draft.cells[2].id}`);
+    const tea = () => inst.impl.editTargets().find((t) => t.label === 'Tea');
+    const offers = tea().suggest.for('Tea');
+    check('*** a symbol we have is suggested for the word, drawn ready to see ***', offers[0]?.id === 'drink' && /<(svg|img)/.test(offers[0].art), JSON.stringify(offers.map((o) => o.id)));
+    check('...and is not put on the card until it is chosen', inst.impl.__draft().draft.cells[4].symbol === null);
+    tea().suggest.pick('drink', 'Tea');
+    check('...chosen, it is the card\'s symbol, by name, so it changes with the theme', inst.impl.__draft().draft.cells[4].symbol === 'drink');
+    slot(3).suggest.pick('help', 'Help me');
+    check('...and from an empty slot, the word and its symbol together', inst.impl.__draft().draft.cells[3]?.word === 'Help me'
+      && inst.impl.__draft().draft.cells[3]?.symbol === 'help');
     delete host.dataset.editing;
     bus.publish('edit/ended', { id: 'b-1' });
     sub?.();

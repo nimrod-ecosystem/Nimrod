@@ -42,7 +42,7 @@ export function friendGame(v, lay = null) {
 export function friendRound(v, i) {
   const r = v.rounds[i];
   return { ...base(v), round: i, phase: 'counted', pile: [], out: r.out,
-    results: r.hands.map((h) => ({ words: h.words.map((w) => R.spell(w)), left: h.left, points: h.points })),
+    results: r.hands.map((h) => { const words = h.words.map((w) => R.spell(w)); return { words, left: h.left, points: h.points, ...R.plainQ(words, h.words) }; }),
     players: r.hands.map((h, k) => ({ name: k ? nameOf(v) : YOU, computer: false, hand: [], words: [], groups: [], total: h.total, turns: 0, did: didOf(r.did[k]) })) };
 }
 
@@ -58,8 +58,8 @@ export function layFor(g, thrown, { common, pts, countForMe = true }) {
   const hand = p.hand.filter((c) => c.id !== thrown);
   const worth = (lists) => lists.flat().reduce((n, id) => n + (pts[hand.find((c) => c.id === id).f] || 0), 0);
   const spare = hand.slice();
-  const best = R.bestWords(hand.map((c) => c.f), common, pts).words
-    .map((w) => (R.facesOf(w) || []).map((f) => spare.splice(spare.findIndex((c) => c.f === f), 1)[0].id));
+  const best = R.bestWords(hand.map((c) => c.f), common, pts).cards
+    .map((faces) => faces.map((f) => spare.splice(spare.findIndex((c) => c.f === f), 1)[0].id));
   return worth(best) > worth(mine) ? best : mine;
 }
 

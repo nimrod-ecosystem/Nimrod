@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Mythology trivia (medium)",
- "description": "100 medium questions about myths and legends from cultures around the world. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "125 medium questions about myths and legends from cultures around the world. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1830,6 +1830,456 @@
    "source": {
     "url": "https://www.theoi.com/Ther/Khimaira.html",
     "title": "Chimera, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, Cadmus killed a dragon and planted its teeth in the ground. What sprang up from them?",
+   "answers": [
+    "Armed warriors",
+    "Poisonous vines",
+    "Hissing snakes",
+    "Marble columns"
+   ],
+   "correct": "Armed warriors",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Most of the warriors killed one another, and only five survived. Cadmus had planted the teeth on the advice of Athena.",
+   "source": {
+    "url": "https://www.theoi.com/Ther/DrakonIsmenios.html",
+    "title": "Ismenian Dragon, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Proteus, the shape-shifting old man of the sea in Greek myth, looked after a herd belonging to Poseidon. Which animals were in it?",
+   "answers": [
+    "Seals",
+    "Dolphins",
+    "Sea turtles",
+    "White horses"
+   ],
+   "correct": "Seals",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Proteus could see the future, but he shared it only with someone who caught him and held on while he changed shape. Menelaus managed it on his way home from Troy.",
+   "source": {
+    "url": "https://www.theoi.com/Pontios/Proteus.html",
+    "title": "Proteus, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Greek goddess Hestia was called both the oldest and the youngest child of Cronus, who swallowed his children. How could she be both?",
+   "answers": [
+    "She went in first and came out last",
+    "She was born again as a mortal baby",
+    "She slept inside him without growing older",
+    "She traded birthdays with her brother Zeus"
+   ],
+   "correct": "She went in first and came out last",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Hestia was the firstborn, so she was the first to be swallowed and the last to be brought back up. She was the goddess of the hearth and the home.",
+   "source": {
+    "url": "https://www.theoi.com/Ouranios/Hestia.html",
+    "title": "Hestia, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "One of the labors of Heracles was to drive away the birds of Lake Stymphalus. How did he get them out of the thick woods?",
+   "answers": [
+    "He made a loud noise with a bronze rattle",
+    "He set fire to the trees around the lake",
+    "He left out a trail of grain soaked in wine",
+    "He sent in a trained eagle lent by Zeus"
+   ],
+   "correct": "He made a loud noise with a bronze rattle",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Athena gave him the noisemaker, which came from the smith god Hephaestus. The birds were said to be able to shoot out their feathers like arrows.",
+   "source": {
+    "url": "https://www.theoi.com/Ther/OrnithesStymphalides.html",
+    "title": "Stymphalian Birds, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When handsome Adonis was killed by a wild boar, Aphrodite made a red flower grow from his blood. Which flower was it?",
+   "answers": [
+    "Anemone",
+    "Hyacinth",
+    "Carnation",
+    "Tulip"
+   ],
+   "correct": "Anemone",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The Roman poet Ovid tells the story. Several other plants in Greek myth, including the crocus and the cypress, also began as young men loved by the gods.",
+   "source": {
+    "url": "https://www.theoi.com/Flora1.html",
+    "title": "Plants and Flowers of Greek Myth, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, Zeus finally trapped the hundred-headed monster Typhon by placing a mountain on top of him. Which mountain?",
+   "answers": [
+    "Mount Etna",
+    "Mount Vesuvius",
+    "Mount Olympus",
+    "Mount Ararat"
+   ],
+   "correct": "Mount Etna",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Etna is the great volcano of Sicily. Typhon was so frightening that most of the gods had fled to Egypt and disguised themselves as animals.",
+   "source": {
+    "url": "https://www.theoi.com/Gigante/Typhoeus.html",
+    "title": "Typhoeus, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ram-headed Egyptian god Khnum was said to have made human beings. Which piece of craft equipment did he use?",
+   "answers": [
+    "A potter's wheel",
+    "A weaver's loom",
+    "A blacksmith's forge",
+    "A carpenter's lathe"
+   ],
+   "correct": "A potter's wheel",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "In one creation myth, Khnum molded everything on his wheel, including the other gods. He was also linked with the source of the Nile.",
+   "source": {
+    "url": "https://ancientegyptonline.co.uk/khnum/",
+    "title": "Khnum, Ancient Egypt Online"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Heqet, an Egyptian goddess of childbirth, took the form of an animal that stood for fertility and new life. Which animal?",
+   "answers": [
+    "A frog",
+    "A rabbit",
+    "A goose",
+    "A mouse"
+   ],
+   "correct": "A frog",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Heqet was shown either as a frog or as a woman with a frog's head.",
+   "source": {
+    "url": "https://ancientegyptonline.co.uk/heqet/",
+    "title": "Heqet, Ancient Egypt Online"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Egyptian afterlife, a dead person's heart was weighed against the feather of the goddess Ma'at. Which bird did the feather come from?",
+   "answers": [
+    "An ostrich",
+    "A vulture",
+    "A falcon",
+    "An ibis"
+   ],
+   "correct": "An ostrich",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Ma'at stood for truth, balance, and justice, and the scales stood for fairness.",
+   "source": {
+    "url": "https://ancientegyptonline.co.uk/maat/",
+    "title": "Ma'at, Ancient Egypt Online"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the creation story of the Haudenosaunee, or Iroquois, Sky Woman falls toward a world covered in water. What was the land then built on?",
+   "answers": [
+    "A turtle's back",
+    "A whale's tail",
+    "A beaver's dam",
+    "An eagle's nest"
+   ],
+   "correct": "A turtle's back",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The water animals patted a little earth onto the turtle's back, and it grew into North America. A muskrat had given its life to bring that earth up from the bottom.",
+   "source": {
+    "url": "https://www.oneidaindiannation.org/the-haudenosaunee-creation-story/",
+    "title": "The Haudenosaunee Creation Story, Oneida Indian Nation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a Japanese tale, a man insists that his mysterious wife take a hot bath, not knowing she is a yuki-onna. What does he later find in the tub?",
+   "answers": [
+    "Melting icicles",
+    "White feathers",
+    "A sleeping fox",
+    "Fish scales"
+   ],
+   "correct": "Melting icicles",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "A yuki-onna is a snow spirit with a body as cold as ice. In other stories she freezes travelers caught in mountain snowstorms.",
+   "source": {
+    "url": "https://yokai.com/yukionna/",
+    "title": "Yuki onna, Yokai.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did the Japanese storm god Susanoo get the better of the giant serpent Orochi before attacking it?",
+   "answers": [
+    "He got it drunk on sake",
+    "He sang it a lullaby",
+    "He blinded it with a mirror",
+    "He froze the river it lived in"
+   ],
+   "correct": "He got it drunk on sake",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The serpent drank a tub of sake and fell asleep. When Susanoo cut it up, he found a famous sword inside its tail.",
+   "source": {
+    "url": "https://mythopedia.com/topics/susanoo",
+    "title": "Susanoo, Mythopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In European folklore, why did people scatter poppy seeds on the grave of a suspected vampire?",
+   "answers": [
+    "It would have to stop and count them",
+    "It would be put to sleep by the smell",
+    "It would be burned if it stepped on them",
+    "It would eat them and forget about blood"
+   ],
+   "correct": "It would have to stop and count them",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The counting was supposed to keep the vampire busy all night. Slavic stories said the same about grain and even sawdust.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Vampire",
+    "title": "Vampire, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Hindu myth, the river goddess Ganga came down from heaven with enough force to wash the earth away. How did Shiva soften her fall?",
+   "answers": [
+    "He caught her in his hair",
+    "He drank half of the water",
+    "He split a mountain in two",
+    "He spread out a tiger skin"
+   ],
+   "correct": "He caught her in his hair",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Shiva then let the water out in small streams. A king named Bhagiratha had prayed to him for help.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ganges",
+    "title": "Ganges, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Greek underworld, Tantalus stood in a pool of water beneath trees full of fruit. What was his punishment?",
+   "answers": [
+    "He could never reach either one",
+    "He had to count every single fruit",
+    "He had to empty the pool with a sieve",
+    "He was turned into one of the trees"
+   ],
+   "correct": "He could never reach either one",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "He stayed hungry and thirsty with food and drink right beside him. In another version, a stone hung forever above his head.",
+   "source": {
+    "url": "https://mythopedia.com/topics/tantalus",
+    "title": "Tantalus, Mythopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Japanese folklore, a tsukumogami is an everyday object, such as an umbrella or a sandal, that has come to life. What was said to bring it to life?",
+   "answers": [
+    "Reaching 100 years of age",
+    "Being struck by lightning",
+    "Being left out in moonlight",
+    "Belonging to a murderer"
+   ],
+   "correct": "Reaching 100 years of age",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "People were said to throw out old tools during the yearly housecleaning, before they could reach their hundredth year.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tsukumogami",
+    "title": "Tsukumogami, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a Japanese tale, the fisherman Urashima Taro visits a palace under the sea and is given a box he must never open. What happens when he opens it at home?",
+   "answers": [
+    "He suddenly becomes an old man",
+    "He is turned into a sea turtle",
+    "His whole village is flooded",
+    "He loses the power of speech"
+   ],
+   "correct": "He suddenly becomes an old man",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "White smoke pours out of the box. His short visit under the sea had really lasted 300 years, and it all began when he rescued a turtle.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Urashima_Tar%C5%8D",
+    "title": "Urashima Tarō, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Yue Lao, the old man under the moon in Chinese legend, ties couples who are destined to marry together. What does he use?",
+   "answers": [
+    "A red cord",
+    "A gold chain",
+    "A lotus stem",
+    "A white ribbon"
+   ],
+   "correct": "A red cord",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "He ties the feet of the future husband and wife, and after that nothing can prevent their marriage. The story is behind the idea of the red thread of fate.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Yue_Lao",
+    "title": "Yue Lao, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Statues of the haetae, a scaly, lion-like creature of Korean legend, were placed at palaces. Which disaster was it believed to guard against?",
+   "answers": [
+    "Fire",
+    "Flood",
+    "Famine",
+    "Earthquake"
+   ],
+   "correct": "Fire",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The haetae is described with a horn on its forehead and a bell at its neck. A related Chinese beast was said to ram the guilty and spare the innocent.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Haetae",
+    "title": "Haetae, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The phrase \"halcyon days\" comes from the Greek myth of Alcyone, who was turned into a bird. Which bird is the halcyon?",
+   "answers": [
+    "The kingfisher",
+    "The nightingale",
+    "The swallow",
+    "The albatross"
+   ],
+   "correct": "The kingfisher",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Her father Aeolus held back the winds around the winter solstice so that she could nest safely on the beach.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Alcyone_and_Ceyx",
+    "title": "Alcyone and Ceyx, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In French legend, Melusine married a nobleman who promised never to look at her on Saturdays. What was she hiding?",
+   "answers": [
+    "She was a serpent from the waist down",
+    "She was an old woman until sunset",
+    "She had no shadow and no reflection",
+    "She had the wings and claws of an owl"
+   ],
+   "correct": "She was a serpent from the waist down",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Her husband peeked while she was bathing, and in the end she flew away as a dragon. The noble house of Lusignan claimed to be descended from her.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Melusine",
+    "title": "Melusine, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the birdman contest of Easter Island, held in honor of the god Makemake, men swam to a small island. What did they race to bring back?",
+   "answers": [
+    "The season's first tern egg",
+    "A feather from a frigate bird",
+    "A live chick from a cliff nest",
+    "The largest shell on the beach"
+   ],
+   "correct": "The season's first tern egg",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The swimmers competed for important men who waited on shore. The winning sponsor became the birdman and lived in seclusion for a year.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tangata_manu",
+    "title": "Tangata manu, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to legend, how did the sacred Golden Stool of the Asante people of Ghana first arrive?",
+   "answers": [
+    "It came down from the sky",
+    "It rose out of a deep lake",
+    "It was dug up by an elephant",
+    "It was carved from a lion's tooth"
+   ],
+   "correct": "It came down from the sky",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The priest Okomfo Anokye called it down for the first Asante king, Osei Tutu. It is believed to hold the spirit of the whole nation, and it must never touch the ground.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Golden_Stool",
+    "title": "Golden Stool, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Inuit stories, seals and other sea mammals were created from part of the sea goddess Sedna. Which part?",
+   "answers": [
+    "Her fingers",
+    "Her tears",
+    "Her hair",
+    "Her teeth"
+   ],
+   "correct": "Her fingers",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "Without fingers, Sedna cannot look after her own hair. When she is angry and holds back the animals, a shaman may visit her to brush and braid it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sedna_(mythology)",
+    "title": "Sedna (mythology), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a Scandinavian folktale, a household spirit called a nisse flies into a rage over his yearly bowl of porridge. What did he think was missing?",
+   "answers": [
+    "The butter",
+    "The honey",
+    "The spoon",
+    "The salt"
+   ],
+   "correct": "The butter",
+   "difficulty": "medium",
+   "category": "Mythology",
+   "explain": "The farmer had put the butter underneath the porridge. When the nisse found it at the bottom of the bowl, he was sorry and set about making up for the harm he had done.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nisse_(folklore)",
+    "title": "Nisse (folklore), Wikipedia"
    },
    "ai_written": true
   }

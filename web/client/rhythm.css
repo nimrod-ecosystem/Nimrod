@@ -3,7 +3,8 @@
    *** THE TILES ARE THE ROOM'S FLOOR TILES, LATER. *** Every colour is a custom property with a
    fallback, and the literal appears only on the declaration line (check_hardcoded_colors.py counts a
    declaration as the right place). The hooks a room or a theme sets:
-     --floor-tile       a tile at rest     (fallback: the room's default floorboard brown, room_parts.js)
+     --floor-tile       a tile at rest     (fallback: the theme's own four in turn, --floor-tile-1..4 from sheet_colours.js,
+                                            then the room's default floorboard brown, room_parts.js)
      --floor-tile-lit   a lit tile         (fallback: the theme's highlight)
      --floor-grout      between the tiles  (fallback: nothing, so the panel shows through; row 2.170)
    A lit tile is never told apart by colour alone: it also carries a big dot, and a hit writes
@@ -33,6 +34,10 @@
   touch-action:manipulation}
 .rh-tile{position:relative;flex:1 1 0;max-width:min(30cqw, 70cqh);aspect-ratio:1;border-radius:8px;
   background:var(--rh-tile);border:3px solid var(--rh-edge);display:grid;place-items:center;overflow:hidden}
+.rh-tile:nth-child(4n+1){--rh-tile:var(--floor-tile, var(--floor-tile-1, #9a6a42))}
+.rh-tile:nth-child(4n+2){--rh-tile:var(--floor-tile, var(--floor-tile-2, #9a6a42))}
+.rh-tile:nth-child(4n+3){--rh-tile:var(--floor-tile, var(--floor-tile-3, #9a6a42))}
+.rh-tile:nth-child(4n+4){--rh-tile:var(--floor-tile, var(--floor-tile-4, #9a6a42))}
 .rh-tile[data-lit="1"]{background:var(--rh-lit);border-color:var(--rh-ink);border-width:6px}
 .rh-dot{width:34%;aspect-ratio:1;border-radius:50%;background:var(--rh-ink);opacity:0}
 .rh-tile[data-lit="1"] .rh-dot{opacity:1}

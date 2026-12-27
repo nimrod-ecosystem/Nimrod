@@ -40,7 +40,7 @@ import { dataHub, emptyWords, tableWords, uncheckedWords } from '../data_hub.js'
 import { numWords, rangeWord } from '../data_table.js';
 // (2026-12-26, row 2.714) OR WHAT "THROUGH HISTORY" HAS CHOSEN: the line then shows those, the one open there is the one chosen here, and
 // choosing here opens it there (history_hub.js). The card is left to that panel; this one keeps a line of it.
-import { historyHub } from '../history_hub.js';
+import { historyHub, shownLog } from '../history_hub.js';
 
 export const TL_TYPE = 'timeline';
 // A verse only when chosen here, as in Did you know: never in "Facts, quotes and words" (row 2.714).
@@ -464,7 +464,7 @@ registerModule(
           onChoose: (e) => { ports?.emit('year', whenYear(e.item.when.from)); ports?.emit('item', e.item.kind === 'data' ? e.item.line : itemLine(e.item)); } });
         // The chosen data changes when the Data manager's ticks do: the line follows (only when it shows data).
         offHub = (ctx.dataHub || dataHub()).subscribe(() => { if (tlConfig(state.get?.() || {}).source !== 'research') panel?.refresh(); });
-        const follow = () => { if (tlConfig(state.get?.() || {}).source === 'history') { past.start(sharedResearch, dayNumber(new Date())); panel?.refresh(); } };
+        const follow = () => { if (tlConfig(state.get?.() || {}).source === 'history') { if (past.status() !== 'ready' && past.status() !== 'loading') past.start(sharedResearch, dayNumber(new Date()), shownLog(ctx)); panel?.refresh(); } };
         offPast = past.subscribe(follow);
         follow();
         ports.on('goto', (y) => panel?.goYear(y));

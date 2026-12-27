@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Film and TV trivia (easy)",
- "description": "100 easy questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "125 easy questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1851,6 +1851,457 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Some_Like_It_Hot",
     "title": "Some Like It Hot"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the sitcom Cheers, bar owner Sam Malone used to be a professional player of which sport?",
+   "answers": [
+    "Baseball",
+    "Football",
+    "Basketball",
+    "Ice hockey"
+   ],
+   "correct": "Baseball",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Sam was a former pitcher for the Boston Red Sox. It was the waitress Carla who had a weakness for hockey players.",
+   "source": {
+    "url": "https://interviews.televisionacademy.com/shows/cheers",
+    "title": "Cheers, Television Academy Interviews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which city do the four friends in The Golden Girls share a house?",
+   "answers": [
+    "San Diego",
+    "Phoenix",
+    "Miami",
+    "New Orleans"
+   ],
+   "correct": "Miami",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The house belongs to Blanche, a widow. It was one of the first shows about older women coming together as a circle of friends.",
+   "source": {
+    "url": "https://interviews.televisionacademy.com/shows/golden-girls-the",
+    "title": "The Golden Girls, Television Academy Interviews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the drama series Dallas, what business made the Ewing family rich?",
+   "answers": [
+    "Banking",
+    "Oil",
+    "Railroads",
+    "Newspapers"
+   ],
+   "correct": "Oil",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The family firm was Ewing Oil, and the Ewings all lived together on a ranch called Southfork.",
+   "source": {
+    "url": "https://interviews.televisionacademy.com/shows/dallas",
+    "title": "Dallas, Television Academy Interviews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Dr. Frasier Crane leaves Boston for his own series, Frasier, which city does he move to?",
+   "answers": [
+    "Seattle",
+    "Chicago",
+    "Denver",
+    "San Francisco"
+   ],
+   "correct": "Seattle",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Seattle is his hometown. He hosts a radio show there and shares his home with his father, a retired police officer, and a dog named Eddie.",
+   "source": {
+    "url": "https://interviews.televisionacademy.com/shows/frasier",
+    "title": "Frasier, Television Academy Interviews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the sitcom Bewitched, how does Samantha usually work her magic?",
+   "answers": [
+    "By snapping her fingers",
+    "By waving a wand",
+    "By blinking her eyes",
+    "By twitching her nose"
+   ],
+   "correct": "By twitching her nose",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Samantha, played by Elizabeth Montgomery, is a witch married to a mortal who works in advertising.",
+   "source": {
+    "url": "https://interviews.televisionacademy.com/shows/bewitched",
+    "title": "Bewitched, Television Academy Interviews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the sitcom Happy Days, producer Garry Marshall had to negotiate with the network before Fonzie could wear what?",
+   "answers": [
+    "A leather jacket",
+    "A cowboy hat",
+    "A gold earring",
+    "A pair of sunglasses"
+   ],
+   "correct": "A leather jacket",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The biker look became part of his appeal. Fonzie was fifth-billed at first, but Henry Winkler had risen to top billing by 1980.",
+   "source": {
+    "url": "https://interviews.televisionacademy.com/shows/happy-days",
+    "title": "Happy Days, Television Academy Interviews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On the quiz show Jeopardy!, what must contestants remember to do when they respond?",
+   "answers": [
+    "Spell out the last word",
+    "Phrase it as a question",
+    "Repeat the clue first",
+    "Name their opponent"
+   ],
+   "correct": "Phrase it as a question",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The show gives the answers and the players supply the questions. Merv Griffin created it, and it first aired in 1964.",
+   "source": {
+    "url": "https://interviews.televisionacademy.com/shows/jeopardy",
+    "title": "Jeopardy!, Television Academy Interviews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The X-Files, which organization do Mulder and Scully work for?",
+   "answers": [
+    "The CIA",
+    "NASA",
+    "The FBI",
+    "Interpol"
+   ],
+   "correct": "The FBI",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Mulder firmly believes in the paranormal, while Scully, who trained in medicine, always looks for a logical explanation.",
+   "source": {
+    "url": "https://interviews.televisionacademy.com/shows/x-files-the",
+    "title": "The X-Files, Television Academy Interviews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the sitcom I Love Lucy, what does Lucy's husband, Ricky Ricardo, do for a living?",
+   "answers": [
+    "He practices law",
+    "He sells used cars",
+    "He drives a taxi",
+    "He leads a band"
+   ],
+   "correct": "He leads a band",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Ricky leads the orchestra at the Tropicana nightclub, and Lucy longs to get into show business herself.",
+   "source": {
+    "url": "https://interviews.televisionacademy.com/shows/i-love-lucy",
+    "title": "I Love Lucy, Television Academy Interviews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Pixar film Luca, two boys enjoy a summer on the Italian Riviera while hiding a secret. What are they really?",
+   "answers": [
+    "Sea monsters",
+    "Runaway princes",
+    "Time travelers",
+    "Friendly ghosts"
+   ],
+   "correct": "Sea monsters",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "They come from a world just below the surface of the water, close to a beautiful seaside town.",
+   "source": {
+    "url": "https://www.pixar.com/luca",
+    "title": "Luca, Pixar Animation Studios"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Pixar film Coco, what has young Miguel's family banned for generations?",
+   "answers": [
+    "Dancing",
+    "Music",
+    "Painting",
+    "Travel"
+   ],
+   "correct": "Music",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The ban is hard on Miguel, who dreams of becoming a great musician. His story takes him to the magical land of his ancestors.",
+   "source": {
+    "url": "https://www.pixar.com/coco",
+    "title": "Coco, Pixar Animation Studios"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 2015 Pixar film Inside Out shows the emotions inside a girl's mind as characters. Which of these is not one of them?",
+   "answers": [
+    "Joy",
+    "Disgust",
+    "Pride",
+    "Anger"
+   ],
+   "correct": "Pride",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The five are Joy, Fear, Anger, Disgust, and Sadness. They guide a girl named Riley, who has to move from the Midwest to San Francisco.",
+   "source": {
+    "url": "https://www.pixar.com/inside-out",
+    "title": "Inside Out, Pixar Animation Studios"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the New Zealand film The Piano, what is unusual about Ada, the main character played by Holly Hunter?",
+   "answers": [
+    "She cannot read",
+    "She does not speak",
+    "She cannot see",
+    "She never sleeps"
+   ],
+   "correct": "She does not speak",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Ada has been mute since she was six. Holly Hunter won an Academy Award for the part, and so did Anna Paquin, who played her daughter.",
+   "source": {
+    "url": "https://www.nzonscreen.com/title/the-piano-1993",
+    "title": "The Piano, NZ On Screen"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The New Zealand comedy film What We Do in the Shadows follows housemates who argue over chores. What are they?",
+   "answers": [
+    "Vampires",
+    "Zombies",
+    "Wizards",
+    "Burglars"
+   ],
+   "correct": "Vampires",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The film is made like a documentary. The vampires also have trouble getting into bars in Wellington and clash with werewolves.",
+   "source": {
+    "url": "https://www.nzonscreen.com/title/what-we-do-in-the-shadows-2014",
+    "title": "What We Do in the Shadows, NZ On Screen"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the original Star Trek series, Mr. Spock is half Vulcan. What is his other half?",
+   "answers": [
+    "Klingon",
+    "Android",
+    "Romulan",
+    "Human"
+   ],
+   "correct": "Human",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Spock was played by Leonard Nimoy. He serves aboard the starship Enterprise with Captain Kirk and Dr. McCoy.",
+   "source": {
+    "url": "https://interviews.televisionacademy.com/shows/star-trek",
+    "title": "Star Trek, Television Academy Interviews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What breed of dog is Lassie, the loyal heroine of films and television?",
+   "answers": [
+    "Irish Setter",
+    "Rough Collie",
+    "Golden Retriever",
+    "German Shepherd"
+   ],
+   "correct": "Rough Collie",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Lassie was created by the English author Eric Knight. In the 1943 film Lassie Come Home, she was played by a dog named Pal.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lassie",
+    "title": "Lassie, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a famous scene from the silent comedy Safety Last!, what does Harold Lloyd dangle from, high above the street?",
+   "answers": [
+    "A hot-air balloon",
+    "A bridge",
+    "A clock",
+    "A crane"
+   ],
+   "correct": "A clock",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The film came out in 1923. In the story, he is climbing the outside of a building twelve stories high.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Safety_Last!",
+    "title": "Safety Last!, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The reality show Big Brother takes its name from a character in which novel?",
+   "answers": [
+    "Brave New World",
+    "Lord of the Flies",
+    "Fahrenheit 451",
+    "Nineteen Eighty-Four"
+   ],
+   "correct": "Nineteen Eighty-Four",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "George Orwell's novel is about people who are always being watched. The show began in the Netherlands in 1999.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Big_Brother_(franchise)",
+    "title": "Big Brother (franchise), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the original 1963 comedy The Pink Panther, what is the Pink Panther?",
+   "answers": [
+    "A diamond",
+    "A nightclub",
+    "A racehorse",
+    "A yacht"
+   ],
+   "correct": "A diamond",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The huge pink stone has a tiny flaw that looks like a leaping panther. Peter Sellers played Inspector Clouseau.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Pink_Panther_(1963_film)",
+    "title": "The Pink Panther (1963 film), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Lion King, the motto \"hakuna matata\" means \"no worries\" in which language?",
+   "answers": [
+    "Zulu",
+    "Swahili",
+    "Arabic",
+    "Somali"
+   ],
+   "correct": "Swahili",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Simba lives by the motto with Timon, a meerkat, and Pumbaa, a warthog. Elton John and Tim Rice wrote the film's songs.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Lion_King",
+    "title": "The Lion King, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Italian film Cinema Paradiso, a boy makes friends with Alfredo, who works at the local movie theater. What is Alfredo's job?",
+   "answers": [
+    "Ticket seller",
+    "Piano player",
+    "Projectionist",
+    "Doorman"
+   ],
+   "correct": "Projectionist",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The priest who owns the theater has romantic kisses cut from the films. Alfredo later joins the missing kisses together on a single reel.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cinema_Paradiso",
+    "title": "Cinema Paradiso, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the film Chariots of Fire, why does the runner Eric Liddell refuse to take part in his Olympic heat?",
+   "answers": [
+    "It falls on a Sunday",
+    "He has hurt his foot",
+    "He dislikes his coach",
+    "It is raining too hard"
+   ],
+   "correct": "It falls on a Sunday",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "He runs in the 400 meters on another day instead and wins gold. The film is set around the 1924 Games in Paris.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Chariots_of_Fire",
+    "title": "Chariots of Fire, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the first episode of the French series Lupin, a thief plans to steal a necklace from the Louvre. Which queen is it said to have belonged to?",
+   "answers": [
+    "Catherine the Great",
+    "Mary, Queen of Scots",
+    "Queen Victoria",
+    "Marie Antoinette"
+   ],
+   "correct": "Marie Antoinette",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Omar Sy plays the thief, Assane Diop. He takes his inspiration from Arsène Lupin, a master thief in stories by Maurice Leblanc.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lupin_(French_TV_series)",
+    "title": "Lupin (French TV series), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Pingu, a clay penguin from Switzerland, is understood by viewers all over the world. What language does he speak?",
+   "answers": [
+    "Swiss German",
+    "A made-up one",
+    "Esperanto",
+    "Simple French"
+   ],
+   "correct": "A made-up one",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The invented penguin language is known as Penguinese or Pinguish. Pingu's father is a postman who delivers the mail by motorized sled.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pingu",
+    "title": "Pingu, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the film Breakfast at Tiffany's, what does Holly Golightly call her pet cat?",
+   "answers": [
+    "Tiffany",
+    "Duchess",
+    "Cat",
+    "Moon"
+   ],
+   "correct": "Cat",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "The cat has no proper name, and Holly declares that it does not belong to anybody. The film is based on a novella by Truman Capote.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Breakfast_at_Tiffany%27s_(film)",
+    "title": "Breakfast at Tiffany's (film), Wikipedia"
    },
    "ai_written": true
   }

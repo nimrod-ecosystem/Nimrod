@@ -599,5 +599,6 @@ export function openPictureDialog(opts = {}) {
   // A click on the dim area outside the box is a Cancel: a dialog nobody can click away reads as a crash.
   wrap.addEventListener('mousedown', (e) => { if (e.target === wrap) { close(); opts.onCancel?.(); } });
   box.focus?.();
+  wrap.ppSwitch = api;      // next / prev / select / back, for a host whose switch has to reach it (editor.js)
   return { ...api, close };
 }

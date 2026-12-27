@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Nature trivia (easy)",
- "description": "99 easy questions about animals, plants, weather, ecosystems. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "124 easy questions about animals, plants, weather, ecosystems. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1790,6 +1790,456 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Scarabaeus_sacer",
     "title": "Scarabaeus sacer, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What decides whether a baby sea turtle hatches as a male or a female?",
+   "answers": [
+    "The warmth of the nest",
+    "The age of the mother",
+    "The phase of the moon",
+    "The depth of the sea"
+   ],
+   "correct": "The warmth of the nest",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Cooler eggs hatch as males and warmer eggs hatch as females. The same kind of thing happens in alligators and crocodiles.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/temperature-dependent.html",
+    "title": "What causes a sea turtle to be born male or female? (NOAA)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the Virginia opossum famous for doing when it feels threatened?",
+   "answers": [
+    "Pretending to be dead",
+    "Changing its fur color",
+    "Puffing up like a ball",
+    "Shedding its long tail"
+   ],
+   "correct": "Pretending to be dead",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "It is mostly young opossums that play dead. Adults are more likely to bare their teeth, hiss, screech, or run away.",
+   "source": {
+    "url": "https://nationalzoo.si.edu/animals/virginia-opossum",
+    "title": "Virginia opossum (Smithsonian's National Zoo)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does a walrus use its hundreds of sensitive whiskers for?",
+   "answers": [
+    "Finding food on the seafloor",
+    "Cleaning the ice off its tusks",
+    "Judging the speed of the wind",
+    "Keeping its face warm in winter"
+   ],
+   "correct": "Finding food on the seafloor",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Walruses feel along the bottom for clams, snails, and worms. They then suck the food in, using the tongue to make the suction.",
+   "source": {
+    "url": "https://www.adfg.alaska.gov/index.cfm?adfg=walrus.main",
+    "title": "Walrus species profile (Alaska Department of Fish and Game)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "North Americans call it a moose. What is the same animal called in Europe?",
+   "answers": [
+    "Elk",
+    "Reindeer",
+    "Red deer",
+    "Bison"
+   ],
+   "correct": "Elk",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The moose is the largest member of the deer family. Only the males carry antlers.",
+   "source": {
+    "url": "https://www.adfg.alaska.gov/index.cfm?adfg=moose.main",
+    "title": "Moose species profile (Alaska Department of Fish and Game)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The tulip's name is thought to come from a Turkish word for which item of clothing?",
+   "answers": [
+    "Turban",
+    "Slipper",
+    "Sash",
+    "Cloak"
+   ],
+   "correct": "Turban",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "People may have seen a likeness between the shape of the flower and a turban. Wild tulips were originally found in a band from Southern Europe to Central Asia.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tulip",
+    "title": "Tulip (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bald eagles will eat many things, but which food is their staple?",
+   "answers": [
+    "Fish",
+    "Mice",
+    "Snakes",
+    "Songbirds"
+   ],
+   "correct": "Fish",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "They also take waterfowl, turtles, and rabbits, and they will steal a meal that another animal has caught.",
+   "source": {
+    "url": "https://www.fws.gov/species/bald-eagle-haliaeetus-leucocephalus",
+    "title": "Bald Eagle (U.S. Fish and Wildlife Service)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A newborn giant panda is surprisingly tiny. About how big is it?",
+   "answers": [
+    "A stick of butter",
+    "A loaf of bread",
+    "A bowling ball",
+    "A large watermelon"
+   ],
+   "correct": "A stick of butter",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "A newborn cub weighs only 3 to 5 ounces. It is also pink, hairless, and blind.",
+   "source": {
+    "url": "https://nationalzoo.si.edu/animals/giant-panda",
+    "title": "Giant panda (Smithsonian's National Zoo)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On which island did Europeans first come across the dodo in the late 1500s?",
+   "answers": [
+    "Mauritius",
+    "Madagascar",
+    "Sri Lanka",
+    "Tasmania"
+   ],
+   "correct": "Mauritius",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Mauritius lies in the Indian Ocean. The last confirmed sighting of a dodo was in 1662, less than a century after that first meeting.",
+   "source": {
+    "url": "https://www.oumnh.ox.ac.uk/the-oxford-dodo",
+    "title": "The Oxford Dodo (Oxford University Museum of Natural History)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where does most of the salt in the sea come from?",
+   "answers": [
+    "Rocks on land",
+    "Melting icebergs",
+    "Decaying seaweed",
+    "Dust from space"
+   ],
+   "correct": "Rocks on land",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Rain slowly wears down rock, and rivers carry the dissolved minerals to the sea. Vents in the seafloor add some more.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/whysalty.html",
+    "title": "Why is the ocean salty? (NOAA)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Igneous rocks form when hot, molten rock cools and hardens. Their name comes from the Latin word for what?",
+   "answers": [
+    "Fire",
+    "Stone",
+    "Mountain",
+    "Darkness"
+   ],
+   "correct": "Fire",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Igneous is one of the three main classes of rock. The other two are sedimentary and metamorphic.",
+   "source": {
+    "url": "https://www.usgs.gov/faqs/what-difference-between-a-rock-and-a-mineral",
+    "title": "What is the difference between a rock and a mineral? (U.S. Geological Survey)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What happens once a year to the long, showy feathers of a peacock's train?",
+   "answers": [
+    "They drop out",
+    "They turn white",
+    "They double in length",
+    "They lose their eyespots"
+   ],
+   "correct": "They drop out",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The male needs a fine train to win over females. Strictly speaking, only the male is a peacock, and the female is a peahen.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/peafowl",
+    "title": "Peafowl (San Diego Zoo)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why do rhinos like to roll in mud?",
+   "answers": [
+    "To guard against sunburn and insect bites",
+    "To hide their scent from hungry lions",
+    "To mark the borders of their territory",
+    "To soften their horns for sharpening"
+   ],
+   "correct": "To guard against sunburn and insect bites",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The mud also helps them keep cool. When there is no mud about, a roll in the dust gives protection too.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/rhinoceros",
+    "title": "Rhinoceros (San Diego Zoo)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Tasmanian devil can hunt, but what does it mainly eat?",
+   "answers": [
+    "Animals already dead",
+    "Roots and tree bark",
+    "Ants and termites",
+    "Fish from rivers"
+   ],
+   "correct": "Animals already dead",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "By clearing up whatever is lying around, these scavengers help keep their habitat clean. They are marsupials, and the young ride in a pouch.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/tasmanian-devil",
+    "title": "Tasmanian devil (San Diego Zoo)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where do Atlantic puffins usually lay their single egg?",
+   "answers": [
+    "In a burrow",
+    "In a treetop",
+    "On a floating raft",
+    "On a bare sandbank"
+   ],
+   "correct": "In a burrow",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Puffins dig their burrows in clifftop colonies, and the young are called pufflings. Iceland is home to more than half of all Atlantic puffins.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Atlantic_puffin",
+    "title": "Atlantic puffin (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where do the pods of a peanut plant develop?",
+   "answers": [
+    "Under the ground",
+    "High on a tree trunk",
+    "Along a climbing vine",
+    "Beneath floating leaves"
+   ],
+   "correct": "Under the ground",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "After flowering, the plant pushes a stalk called a peg down into the soil, and the pod grows there. The peanut is a legume and not a true nut.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Peanut",
+    "title": "Peanut (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Clownfish live safely among the stinging tentacles of which sea animals?",
+   "answers": [
+    "Sea anemones",
+    "Sea cucumbers",
+    "Giant clams",
+    "Horseshoe crabs"
+   ],
+   "correct": "Sea anemones",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "A coating of mucus is thought to keep the clownfish from being stung. The fish and the anemone both benefit from living together.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Clownfish",
+    "title": "Clownfish (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The dandelion gets its name from the French for \"lion's tooth.\" Which part of the plant looks like teeth?",
+   "answers": [
+    "The leaves",
+    "The petals",
+    "The roots",
+    "The seeds"
+   ],
+   "correct": "The leaves",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The leaves have coarse, jagged edges. The seeds are better known for drifting away on tiny parachutes.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Taraxacum",
+    "title": "Taraxacum (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "During the Dutch tulip craze of the 1630s, flowers with streaked petals were highly prized. What caused the streaks?",
+   "answers": [
+    "A virus",
+    "Salty soil",
+    "A late frost",
+    "Colored dye"
+   ],
+   "correct": "A virus",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The tulip breaking virus infected the bulbs and was spread by aphids. The craze is often called the first recorded speculative bubble.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tulip",
+    "title": "Tulip (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which small rodents of the far north are wrongly believed to leap off cliffs together on purpose?",
+   "answers": [
+    "Lemmings",
+    "Chipmunks",
+    "Hamsters",
+    "Gophers"
+   ],
+   "correct": "Lemmings",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "A 1958 Disney film, White Wilderness, helped spread the myth with faked footage. Lemmings do sometimes die while migrating, but not by choice.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lemming",
+    "title": "Lemming (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Chocolate comes from the cacao tree, Theobroma cacao. What does \"Theobroma\" mean in Greek?",
+   "answers": [
+    "Food of the gods",
+    "Gift of the sun",
+    "Drink of the kings",
+    "Seed of happiness"
+   ],
+   "correct": "Food of the gods",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The tree is native to the tropics of the Americas. Its flowers grow straight from the trunk and are pollinated by tiny flies.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Theobroma_cacao",
+    "title": "Theobroma cacao (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "One kind of penguin lives in the Galápagos Islands, right by the equator. What makes that possible?",
+   "answers": [
+    "Cool ocean currents",
+    "Snow on the volcanoes",
+    "Deep freshwater lakes",
+    "Thick, shady rainforest"
+   ],
+   "correct": "Cool ocean currents",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The Humboldt and Cromwell Currents bring cool water and plenty of food. This is the only penguin found north of the equator.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gal%C3%A1pagos_penguin",
+    "title": "Galápagos penguin (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these countries has no native hedgehogs?",
+   "answers": [
+    "Australia",
+    "Germany",
+    "China",
+    "Kenya"
+   ],
+   "correct": "Australia",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "There are no living hedgehogs native to the Americas either. The name joins \"hedge,\" where the animal is often found, with \"hog,\" for its piglike snout.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hedgehog",
+    "title": "Hedgehog (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Most geckos have no eyelids, so they cannot blink. How do they clean their eyes?",
+   "answers": [
+    "They lick them",
+    "They wipe them on leaves",
+    "They rub them with a foot",
+    "They dip them in water"
+   ],
+   "correct": "They lick them",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "A gecko's tongue clears away dust and dirt. Its name is an imitation of the call that some geckos make.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gecko",
+    "title": "Gecko (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which country is pink Himalayan salt mined?",
+   "answers": [
+    "Pakistan",
+    "Nepal",
+    "Bhutan",
+    "Mongolia"
+   ],
+   "correct": "Pakistan",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "Most of it comes from the Khewra Salt Mine in the Punjab region. Traces of other minerals give the salt its pink color.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Himalayan_salt",
+    "title": "Himalayan salt (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word \"rhinoceros\" comes from two Greek words. What do they mean?",
+   "answers": [
+    "Nose and horn",
+    "Thick and skin",
+    "Gray and giant",
+    "River and bull"
+   ],
+   "correct": "Nose and horn",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "The horn is made of keratin, the same material as human hair and fingernails. Five species of rhino survive, two in Africa and three in Asia.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/rhinoceros",
+    "title": "Rhinoceros (San Diego Zoo)"
    },
    "ai_written": true
   }

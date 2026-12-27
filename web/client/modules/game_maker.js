@@ -49,10 +49,8 @@ const CSS = `
 .gm h2{margin:0;font-size:1.3em}.gm h3{margin:1.1em 0 .4em;font-size:1.05em}.gm p{margin:.4em 0}
 .gm-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .gm-soft{color:var(--text-soft,var(--text));font-size:.95em}
-.gm button{font:inherit;color:var(--text);cursor:pointer;touch-action:manipulation}
-.gm-btn{min-height:48px;padding:8px 14px;border-radius:12px;border:2px solid var(--border);background:var(--surface)}
-.gm-main{border-color:var(--accent);font-weight:700}
-.gm button:focus-visible,.gm :is(input,textarea):focus-visible{outline:3px solid var(--focus,currentColor);outline-offset:2px}
+.gm button{touch-action:manipulation}   /* how a button looks is buttons.css's (n-btn) */
+.gm :is(input,textarea):focus-visible{outline:3px solid var(--focus,currentColor);outline-offset:2px}
 .gm .is-scan{outline:max(4px,1cqmin) solid var(--scan-ring,var(--focus,currentColor));outline-offset:3px}
 .gm-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))}
 .gm-list li{padding:12px;border:1px solid var(--border);border-radius:12px}
@@ -73,13 +71,13 @@ const CSS = `
 .gm-words{margin:0;text-align:center;font-size:clamp(18px,5cqmin,42px);line-height:1.3;overflow-wrap:anywhere}
 .gm-stage > .gm-picture{align-self:center;height:clamp(72px,28cqmin,260px);min-height:44px;flex-shrink:1;aspect-ratio:1}.gm-picture svg,.gm-press svg{display:block;width:100%;height:100%}
 .gm-buttons{flex:1 0 auto;display:grid;gap:clamp(8px,2cqmin,20px);grid-template-columns:repeat(auto-fit,minmax(min(100%,max(120px,24cqw)),1fr));grid-auto-rows:minmax(72px,1fr)}
-.gm-press{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3em;min-height:72px;padding:10px;border:3px solid var(--accent);border-radius:clamp(12px,3cqmin,28px);background:var(--surface)}
+.gm-press{--btn-edge:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3em;padding:10px;border-radius:clamp(12px,3cqmin,28px)}
 .gm-press .ab-sym{width:clamp(44px,17cqmin,150px);aspect-ratio:1}.gm-press .ab-word{font-weight:700;font-size:clamp(17px,4.4cqmin,38px);line-height:1.2;overflow-wrap:anywhere}
 .gm-over{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
-.gm-over .gm-btn{min-height:max(56px,11cqmin);padding:0 clamp(16px,4cqmin,40px);font-size:clamp(17px,4.4cqmin,38px)}
+.gm-over button{padding:clamp(12px,2.5cqmin,28px) clamp(16px,4cqmin,40px);font-size:clamp(17px,4.4cqmin,38px)}
 .gm-hear{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 `;
-const btn = (act, label, main = false) => `<button type="button" class="gm-btn${main ? ' gm-main' : ''}" data-act="${esc(act)}">${esc(label)}</button>`;
+const btn = (act, label, main = false) => `<button type="button" class="n-btn${main ? ' is-go' : ''}" data-act="${esc(act)}">${esc(label)}</button>`;
 const list = (items, cls) => (items.length ? `<ul class="${cls}">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
 const FIELD_LABELS = { words: 'Words', seconds: 'Seconds', start: 'Starts at', picture: 'Picture' };
 
