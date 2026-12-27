@@ -24,6 +24,7 @@ import { mountInputRuntime, normalizeRecord, INPUTS_KEY, RECORD_VERSION,
   exportBindings, parseBindingsImport, BINDINGS_EXPORT_SCHEMA } from '../input_runtime.js';
 import { createBus } from '../bus.js';
 import { verbTopic, MODULE_VERBS, verbTarget } from '../actions.js';
+import { hintWords, takeBack, createBoxExit } from '../box_exit.js';
 import { DEFAULT_BINDINGS, KEYBOARD_DEVICE, KEY_SETS, keySetOf, withKeySet } from '../input_keyboard.js';
 import { createGamepads, padDefaults, padName, controlLabel, controllerOf, splitPair, isJoyCon } from '../input_gamepad.js';
 import { switchWalks } from '../input.js';
@@ -554,8 +555,11 @@ section('Space for a switch box: Next while stepping through (row 2.843)');
   check('Step through: Space is Next, once, and does not pause', did(' ') === 'next');
   check('Step through: Enter still chooses', did('Enter') === 'select');
   check('what the screen says Space does agrees', rt.input.activeAt(KEYBOARD_DEVICE, 'key: ')[0].actionId === verbTopic('next'));
+  const click = () => field.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  click();
   const typed = press(' ', field);
-  check('in a text box Space is a space', heard.splice(0).length === 0 && !typed.defaultPrevented);
+  // Changed on purpose with "a text box is not a trap": the keys above were a switch's, so somebody clicks in the box first.
+  check('in a text box somebody clicked, Space is a space', heard.splice(0).length === 0 && !typed.defaultPrevented);
 
   saved([SP('default/play-pause', 'shell/play-pause')]);
   check('a setup saved before this, Space untouched: Next while stepping', did(' ') === 'next');
@@ -573,7 +577,89 @@ section('Space for a switch box: Next while stepping through (row 2.843)');
   check('an ordinary keyboard does not', !switchWalks(DEFAULT_BINDINGS));
   saved(withKeySet(DEFAULT_BINDINGS, 'enter-next'));
   check('the other way round', did('Enter') === 'next' && did(' ') === 'select');
+
+  // *** A TEXT BOX IS NOT A TRAP ***
+  let boxHeard = 0;
+  field.addEventListener('keydown', (e) => { boxHeard++; e.stopPropagation(); });     // a box that keeps its keys, as the chat's does
+  saved(withKeySet(DEFAULT_BINDINGS, 'space-next'));
+  did('Enter');                                                       // the switch pressed the box...
+  const out1 = press(' ', field);
+  check('a switch that opened a text box moves on from it, and types nothing', heard.splice(0).join() === 'next' && out1.defaultPrevented && boxHeard === 0);
+  check('...and goes on moving while the keyboard is still there', did(' ', field) === 'next' && did('Enter', field) === 'select');
+  const again = new KeyboardEvent('keydown', { key: ' ', repeat: true, bubbles: true, cancelable: true });
+  field.dispatchEvent(again);
+  check('a held switch does not fill the box with spaces', again.defaultPrevented && heard.length === 0);
+  const h = press('h', field);
+  const sp = press(' ', field);
+  check('a helper types a letter: it and the Space after it are typed', !h.defaultPrevented && !sp.defaultPrevented && heard.length === 0);
+  check('...and so is Enter', !press('Enter', field).defaultPrevented && heard.length === 0);
+  did(' '); click();
+  check('a click in the box is somebody about to write', !press(' ', field).defaultPrevented && heard.length === 0);
+  saved(DEFAULT_BINDINGS);
+  did('Enter');
+  check('an ordinary keyboard, Point and click: Enter opens a box and Space types in it', !press(' ', field).defaultPrevented && heard.length === 0);
+  step = true;
+  did('Enter');
+  check('the same keys while stepping are a switch\'s', did(' ', field) === 'next');
+  check('...but M, which opens the menu, is typed', !press('m', field).defaultPrevented && heard.length === 0);
+
+  // *** A HELPER LEFT THE KEYBOARD IN THE BOX: the same switch key three times ***
+  step = false;
+  saved(withKeySet(DEFAULT_BINDINGS, 'space-next'));
+  const area = el.appendChild(document.createElement('textarea'));
+  let drafts = 0;
+  area.addEventListener('input', () => drafts++);
+  const hint = () => document.querySelector('[data-box-hint]');
+  // A made-up press types nothing by itself, so this types what the browser would.
+  const type = (key, box = area) => {
+    const e = press(key, box);
+    if (!e.defaultPrevented) box.setRangeText(key === 'Enter' ? '\n' : key, box.selectionStart, box.selectionEnd, 'end');
+    return e;
+  };
+  const start = (text) => { area.focus(); area.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); area.value = text; area.setSelectionRange(text.length, text.length); };
+  start('hello');
+  type(' ');
+  check('the first Space is typed, with no hint yet', area.value === 'hello ' && !hint() && heard.length === 0);
+  type(' ');
+  check('the second is typed, and a hint says one more', area.value === 'hello  ' && hint()?.textContent === hintWords(' ', 1));
+  type(' ');
+  check('the third moves on, the two spaces are taken back, and the hint goes', heard.splice(0).join() === 'next' && area.value === 'hello' && drafts === 1 && !hint());
+  type(' ');
+  check('...and the next one moves on at once', heard.splice(0).join() === 'next' && area.value === 'hello');
+  start('');
+  for (const k of 'a b  c d ') type(k);
+  check('ordinary words, two spaces in a row among them, are only typed', area.value === 'a b  c d ' && heard.length === 0 && !hint());
+  type('Enter'); type(' '); type('Enter');
+  check('Enter, Space, Enter is not three of the same', heard.length === 0);
+  start('one two'); area.setSelectionRange(3, 3);
+  type('Enter'); type('Enter'); type('Enter');
+  check('Enter three times chooses, and the words are whole again in the middle too', heard.splice(0).join() === 'select' && area.value === 'one two' && area.selectionStart === 3);
+  start('x'); type(' '); type(' '); area.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+  check('the keyboard leaving the box ends the count and the hint', !hint());
+  saved(DEFAULT_BINDINGS);
+  start('x'); type(' '); type(' '); type(' ');
+  check('an ordinary keyboard, Point and click: three spaces are three spaces', area.value === 'x   ' && heard.length === 0 && !hint());
+  step = true;
+  start('x'); for (let i = 0; i < 4; i++) check(`an arrow is somebody moving through their words (${i + 1})`, !press('ArrowDown', area).defaultPrevented && heard.length === 0);
   rt.destroy(); el.remove();
+}
+{
+  // The hint after one press waits for quiet; a held key is one press and all of it is taken back.
+  const box = document.body.appendChild(document.createElement('textarea'));
+  let due = null, said = [];
+  const x = createBoxExit({ show: (_el, w) => { said.push(w); return () => said.push('gone'); }, setTimer: (fn) => { due = fn; return 1; }, clearTimer: () => { due = null; } });
+  x.press(box, ' '); box.value = ' ';
+  check('one press: the hint is waiting, not showing', !!due && said.length === 0);
+  due();
+  check('...and then says two more', said.join() === hintWords(' ', 2) && /2 more times/.test(said[0]));
+  x.held(box, ' '); box.value = '  ';
+  x.press(box, ' '); box.value = '   ';
+  check('a key held through the first press: the third still leaves, and all of it goes', x.press(box, ' ') === true && box.value === '');
+  x.press(box, ' '); x.clear();
+  check('another key first: no hint is left waiting', due === null);
+  box.value = '';
+  check('a box that did something else with the presses is left alone', takeBack(box, { value: 'sent words', start: 10, end: 10 }, '\n', 2) === false && box.value === '');
+  box.remove();
 }
 {
   for (const s of KEY_SETS) {
