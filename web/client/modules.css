@@ -147,6 +147,13 @@
      not be reached at all. A floor of one answer (the 58px touch target and its gap) keeps one in view and the rest a scroll
      away; the panel itself scrolls past the question, as the host contract says. */
   .tv .tv-opts{min-height:68px}
+  /* A PICTURE GIVES WAY NEXT (2026-12-27: with a picture, the question and answers went up to 97px past a 420x300 panel). The
+     answers shrink first (the 1000), down to that floor; then the picture, whole, never cropped, to 72px: smaller than that
+     and there is nothing to see in it, so past it the panel scrolls. */
+  .tv .tv-opts{flex-shrink:1000}
+  .tv .tv-pic{flex:0 1 auto;min-height:72px}
+  .tv .tv-pic img{flex:0 1 auto;min-height:0}
+  .tv .tv-credit{flex:none}
   /* The bank is the same shape wearing different clothes: heading and help at the top, the
      paste area in the middle, validation output underneath. So the TEXTAREA is its body, and it
      takes whatever room is left rather than demanding a fixed 300px — which alone overflowed a
@@ -1482,7 +1489,7 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
 .tv-q { margin: 0 0 14px; font-size: 1.35rem; line-height: 1.25; overflow-wrap: anywhere; }   /* a 45-letter word breaks, not the panel */
 /* A LONG QUESTION IN A SHORT PANEL (2026-12-27): the longest took up to 35px more than a 420x300 panel has, above its one row of
    answers. Smaller words for those only (trivia.js LONG_QUESTION): a short question stays large, for somebody who needs it large. */
-@container cell (max-height: 300px){ .tv-q[data-long] { margin-bottom: 8px; font-size: 1.1rem; } }
+@container cell (max-height: 300px){ .tv-q[data-long], .tv-pic ~ .tv-q { margin-bottom: 8px; font-size: 1.1rem; } }
 /* A QUESTION'S PICTURE (row 2.175, modules/trivia.js pictureHtml): as large as fits with the question and answers still
    on the panel, never cropped (contain). 45% of the panel's height at most: the question and four answers need the rest
    at the panel sizes the suites measure; a setting if a screen needs more. Its credit small, under it. */

@@ -68,6 +68,14 @@ def options(manifest, report) -> list[dict]:
     return out
 
 
+def name_of(manifest, report) -> str:
+    """The plain name of the program a controller runs, the one the "Add a device" page calls it by; "" when the list has
+    no such program. Asked of the whole list, not of `options`: most programs cannot be updated over Wi-Fi yet, and the
+    Devices page then showed the program's file name ("dial_wifi"). PURE."""
+    target = report.get("target") if isinstance(report, dict) else None
+    return next((t.get("label") or "" for t in (manifest or {}).get("targets", []) if target and t.get("id") == target), "")
+
+
 def offer(manifest, report, want: str) -> dict | None:
     """What to tell the controller to install: the signed update and its address, or None. `want`: the program a person
     chose. None too when it already runs exactly that. PURE."""

@@ -108,7 +108,7 @@ try {
   section('the room editor');
   {
     const cab = { id: 'c', kind: 'furniture', part: 'cabinet', x: 50, y: 80 }, mb = { id: 'm', kind: 'furniture', part: 'musicBox', x: 50, y: 80 }, r = { shell: 'flat', items: [cab, mb] };
-    check('every piece has "What it holds"; a cat does not', pieceFields(cab).at(-1).key === 'holds' && !pieceFields({ kind: 'cat', x: 1, y: 1 }).some((f) => f.key === 'holds') && holdsField().options.length === Object.keys(THINGS).length + 1);
+    check('every piece has "What it holds"; a cat does not', pieceFields(cab).at(-1).key === 'holds' && !pieceFields({ kind: 'cat', x: 1, y: 1 }).some((f) => f.key === 'holds') && holdsField().options.length === Object.values(THINGS).filter((t) => t.offered !== false).length + 1);
     check('it shows what is in it now', pieceValues(cab).holds === '' && pieceValues(mb).holds === 'music_box');
     const a = withPieceEdit(r, 'c', { holds: 'weather' }), b = withPieceEdit(a, 'c', { holds: '' }), c = withPieceEdit(r, 'm', { holds: '' }), d = withPieceEdit(c, 'm', { holds: 'music_box' });
     check('put in, taken out, and back to what the piece came with', a.items[0].holds === 'weather' && !('holds' in b.items[0]) && c.items[1].holds === '' && !('holds' in d.items[1]));
@@ -209,6 +209,12 @@ try {
     check('turned on its side, all of it fits again', scene.scale === 1 && !pan.hasAttribute('data-wide') && pan.scrollLeft === 0);
     host.style.width = '360px'; host.style.height = '240px'; scene.fit(); check('a small wide panel shows all of it, as before', Math.abs(scene.scale - 0.375) < 0.001);
     scene.destroy();
+    // The concert stage's middle is left empty, so it says where to start: with players in view (2026-12-27).
+    const front = box('phone'); const sc = mountRoomScene(front, presetRecipe('concertPlace'), { bus: createBus(), reducedMotion: true });
+    await until(() => front.querySelector('.cs-player')); sc.fit();
+    const seen = [...front.querySelectorAll('.cs-player')].filter((el) => { const p = el.getBoundingClientRect(), f = front.getBoundingClientRect(), m = p.left + p.width / 2; return m > f.left && m < f.right; }).map((el) => el.dataset.player);
+    check('*** upright, the concert stage starts with players in view, not on its empty middle ***', J(seen) === J(['guitar', 'drums']), J(seen));
+    sc.destroy();
     // The first light of a page is lit before the page has its size (seen on a phone: the door was lit, and off the screen).
     const early = box('phone'); early.style.display = 'none';
     const s2 = mountRoomScene(early, presetRecipe('livingPlace'), { bus: createBus(), reducedMotion: true });

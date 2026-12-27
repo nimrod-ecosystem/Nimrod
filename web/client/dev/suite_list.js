@@ -225,6 +225,7 @@ export const SUITES = [
   // row 2.786 (2026-12-25): Escape room, and the puzzle format it reads.
   'escape_quest',
   'escape_maker',
+  'puzzle_lock',
   // row 2.825 (2026-12-26): Game Maker, its file, its pieces, and the games that come with it.
   'game_maker',
   // row 2.837 (2026-12-27): World Builder, the house as data, and what goes in it.

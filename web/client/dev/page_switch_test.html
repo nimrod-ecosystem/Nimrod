@@ -150,6 +150,39 @@ try {
   check('gone, it takes no key', key(document, 'Enter') === false && !host.querySelector('.is-scan'));
   host.remove();
 
+  section('a small page: a new view, and a window over the page');
+  {
+    const box = document.createElement('div');
+    box.innerHTML = '<div data-v><button data-n="one">1</button><button data-n="open">Open</button><button data-n="three">3</button></div>';
+    document.body.append(box);
+    let view = 'a'; const got = [];
+    box.addEventListener('click', (e) => { const n = e.target.dataset?.n; if (n) got.push(n); });
+    const v = mountPageSwitch({ root: box, makeGamepads: null, view: () => view });
+    const on2 = () => box.querySelector('.is-scan')?.dataset.n || '';
+    document.activeElement?.blur?.(); key(document, 'Escape');
+    key(document, 'Enter'); key(document, ' ');
+    check('(setup) lit', on2() === 'open', on2());
+    const win = document.createElement('div'); win.dataset.walkOnly = ''; win.innerHTML = '<button data-n="w1">w1</button><button data-n="w2">w2</button>';
+    box.append(win); await sleep(20);
+    check('*** a window opens: the light goes out ***', on2() === '', on2());
+    got.length = 0; key(document, 'Enter');
+    check('*** the next press lights the first thing in it, and presses nothing ***', on2() === 'w1' && !got.length, `${on2()} ${got}`);
+    key(document, ' '); key(document, ' ');
+    check('*** and only what is in it is walked ***', on2() === 'w1', on2());
+    win.remove(); await sleep(20);
+    check('*** closed: the light is back on what opened it ***', on2() === 'open', on2());
+    box.querySelector('[data-v]').innerHTML = '<button data-n="x1">x1</button><button data-n="x2">x2</button>'; await sleep(20);
+    check('a redraw of the same view: the light is in the same place', on2() === 'x2', on2());
+    view = 'b'; box.querySelector('[data-v]').innerHTML = '<button data-n="y1">y1</button><button data-n="y2">y2</button>'; await sleep(20);
+    check('*** another view: the light goes out ***', on2() === '', on2());
+    box.querySelector('[data-v]').append(document.createElement('p')); await sleep(20);
+    check('...and stays out until a press, whatever else the page draws', on2() === '', on2());
+    got.length = 0; key(document, 'Enter');
+    check('*** a press left over from the old view presses nothing in the new one ***', on2() === 'y1' && !got.length, `${on2()} ${got}`);
+    v.destroy(); box.remove();
+    key(document, 'Escape');
+  }
+
   // ==========================================================================================================
   section('*** the settings page, new account, a box that sends Space and Enter and nothing else ***');
   const OWNER = 'page-switch-' + Math.floor(Math.random() * 1e9);
@@ -161,42 +194,47 @@ try {
   const on = () => D().querySelector('.is-scan');
   const say = () => (on()?.getAttribute('aria-label') || on()?.textContent || '').trim().slice(0, 60);
   check('the page draws, and says how to start', await until(() => D().querySelector('[data-switch-hint]:not([hidden])') && D().querySelector('[data-tab="inputs"]')));
-  /** Space until `want` is lit. The page redraws as it loads, so the count is a limit on getting lost, not an expectation. */
+  /** Turn until what `want()` gives is lit, going into a section that holds it. The number of presses, or 0. The page redraws as
+   *  it loads, so the limit is on getting lost, not an expectation. */
+  let go = 'Enter', turn = ' ';
   async function reach(want, limit = 300) {
     for (let i = 0; i < limit; i++) {
-      const el = on();
-      if (el && want(el)) return i + 1;
-      key(D(), ' ');
+      const el = on(), it = want();
+      if (el && it && el === it) return i + 1;
+      key(D(), el && it && el.contains(it) ? go : turn);
       if (i % 20 === 19) await sleep(20);
     }
     return 0;
   }
   key(D(), 'Enter');
-  check('Enter lights the first tab', on()?.matches('[data-tab]'), say());
+  check('Enter lights the row of tabs, whole', !!on()?.querySelector('[data-tab]') && !on().matches('[data-tab]'), say());
   // Adding a module: the one list on this page that alpha changes (home.js `offers`). Two switches get what the list has.
   const adds = () => D().querySelector('select[data-pick]');
   await until(() => adds());
   const wasAdd = adds().value;
-  check('the list of modules to add can be reached', await reach((el) => el === adds()) > 0, say());
+  check('the list of modules to add can be reached', await reach(() => adds()) > 0, say());
   key(D(), 'Enter');
   await until(() => D().querySelector('.aip button.is-scan'), 5000);
   for (let i = 0; i < 4 && D().querySelector('.aip'); i++) {
     const other = [...D().querySelectorAll('.aip button')].find((b) => !/^(Keep|Back to|Leave) /.test(b.textContent.trim()) && !b.matches('.is-scan'));
-    if (!await reach((el) => el === other, 60)) break;
+    if (!await reach(() => other, 60)) break;
     key(D(), 'Enter');
     await sleep(80);
   }
   check('*** and another module chosen in it, from the ones it offers ***', !D().querySelector('.aip') && adds().value !== wasAdd
     && [...adds().options].some((o) => o.value === adds().value), `${wasAdd} -> ${adds().value}`);
-  const toDevices = await reach((el) => el.matches('[data-tab="inputs"]'));
+  const toDevices = await reach(() => D().querySelector('[data-tab="inputs"]'));
   key(D(), 'Enter');
   check('*** the Devices tab opens ***', toDevices > 0 && await until(() => D().querySelector('[data-key-set-id="enter-next"]')), `${toDevices}`);
   await sleep(500);
-  const toSet = await reach((el) => el.matches('[data-key-set-id="enter-next"]'));
+  check('*** a tab pressed: the light is on the row again, one turn from the page ***', !!on()?.querySelector('[data-tab]'), say());
+  const toSet = await reach(() => D().querySelector('[data-key-set-id="enter-next"]'));
+  // One at a time this was 20 turns from the tab (2026-12-27, counted in a browser), and grows with everything put above it.
+  check('...in fewer presses than one at a time', toSet > 0 && toSet - 1 < 20, String(toSet));
   check('*** and "Enter is Next, Space chooses" can be reached ***', toSet > 0, say());
   key(D(), 'Enter');
   await sleep(50);
-  check('*** the list is drawn again, and the light is still in its place ***', !!on() && !!on().closest('[data-key-set-id], .i-devchips'), say());
+  check('*** the list is drawn again, and the light is still in its place ***', !!on() && !!on().closest('.i-devchips, [data-walk-section]'), say());
   check('it is chosen', await until(() => D().querySelector('[data-key-set-id="enter-next"]')?.getAttribute('aria-pressed') === 'true', 5000));
 
   const api = createProfilesClient({ user: OWNER });
@@ -208,24 +246,21 @@ try {
   check('*** and Enter is Next here now ***', !!on() && on() !== before, say());
 
   // Enter is Next and Space chooses from here on.
-  async function reach2(want, limit = 400) {
-    for (let i = 0; i < limit; i++) { const el = on(); if (el && want(el)) return true; key(D(), 'Enter'); if (i % 20 === 19) await sleep(20); }
-    return false;
-  }
+  go = ' '; turn = 'Enter';
   const pick = () => D().querySelector('select[data-new-action]');
   const wasAction = pick().value;
-  check('what a new button does: the drop-down can be reached', await reach2((el) => el.matches('select[data-new-action]')), say());
+  check('what a new button does: the drop-down can be reached', await reach(() => pick()) > 0, say());
   key(D(), ' ');
   await until(() => D().querySelector('.aip button.is-scan'), 5000);
   // A long list is asked in parts: choose the first thing that is not the way out, until the list is done.
   for (let i = 0; i < 4 && D().querySelector('.aip'); i++) {
     const other = [...D().querySelectorAll('.aip button')].find((b) => !/^(Keep|Back to|Leave) /.test(b.textContent.trim()) && !b.matches('.is-scan'));
-    if (!await reach2((el) => el === other, 60)) break;
+    if (!await reach(() => other, 60)) break;
     key(D(), ' ');
     await sleep(80);
   }
   check('*** and changed with two switches ***', !D().querySelector('.aip') && pick().value !== wasAction, `${wasAction} -> ${pick().value}`);
-  check('"Press a control" can be reached', await reach2((el) => el.matches('button[data-add]')), say());
+  check('"Press a control" can be reached', await reach(() => D().querySelector('button[data-add]')) > 0, say());
   key(D(), ' ');
   await sleep(80);
   const litWas = on();

@@ -413,6 +413,7 @@ with drive_ws("pat", robin, "screen") as P, drive_ws("pat", robin, "screen") as 
     check("*** ...and the database holds exactly what it held before: nothing was stored ***", snapshot() == db_before)
 
     M.send_text(J({"type": "follow", "on": False}))
+    drain(M)                      # M's own message is read before P is asked (2026-12-27: without this, P was sometimes asked first)
     got, _ = drain(P)
     check("unfollowing is announced too", presence(got) and presence(got)["followers"] == 0, str(got))
     drain(M)

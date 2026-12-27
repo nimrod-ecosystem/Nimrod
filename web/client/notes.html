@@ -50,9 +50,16 @@
 <script type="module">
   import { applyTheme, getStoredTheme, resolveThemeId } from './theme.js';
   import { mountNotesPage } from './notes_page.js';
+  import { mountAccountPageSwitch } from './page_switch.js';
   applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
-  window.__notes = { ready: mountNotesPage(document.getElementById('app'))
-    .then((page) => { window.__notes.page = page; return page; })
+  const app = document.getElementById('app');
+  window.__notes = { ready: mountNotesPage(app)
+    .then((page) => {
+      window.__notes.page = page;
+      // Not signed in, or the notes could not be read: there is nothing on the page to press.
+      if (app.dataset.view === 'notes') window.__switch = mountAccountPageSwitch({ app });
+      return page;
+    })
     .catch((err) => { console.error('notes: failed to start', err); }) };
 </script>
 <!-- live and beta (2026-10-14): a small banner along the top while this page is beta (modules_catalog.js PAGE_STAGES). -->
