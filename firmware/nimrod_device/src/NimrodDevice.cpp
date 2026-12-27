@@ -340,10 +340,10 @@ static void setupPortal() {
   ESP.restart();
 }
 
-static bool joinWiFi() {
+static bool joinWiFi(const char *how = "Joining") {
   WiFi.mode(WIFI_STA);
   if (WiFi.status() != WL_CONNECTED) WiFi.begin(ssid.c_str(), pass.c_str());
-  face("Wi-Fi", "Joining", ssid);
+  face("Wi-Fi", how, ssid);
   uint32_t t0 = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < JOIN_MS && !wantsOut()) delay(200);
   return WiFi.status() == WL_CONNECTED;
@@ -355,8 +355,8 @@ static bool joinWiFi() {
 // network really is gone, and the setup page still comes up after it.
 static bool joinSaved() {
   for (int i = 0; i < JOIN_TRIES; i++) {
-    if (i) { WiFi.disconnect(false); delay(200); face("Wi-Fi", "Joining again", ssid); }
-    if (joinWiFi()) return true;
+    if (i) { WiFi.disconnect(false); delay(200); }
+    if (joinWiFi(i ? "Joining again" : "Joining")) return true;   // (the face is joinWiFi's, so it says which try)
     if (wantsOut()) return false;
     Serial.printf("nimrod: Wi-Fi join %d of %d did not connect (status %d)\n", i + 1, JOIN_TRIES, (int)WiFi.status());
   }

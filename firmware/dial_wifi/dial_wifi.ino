@@ -193,9 +193,13 @@ void setup() {
   const bool backToCursor = usbmouse::wayOut(heldAtStart);
   signview::begin();   // first, so the sign is lit through the Wi-Fi and pairing steps too
   if (backToCursor) {
-    nimrod::face("Joystick", "Screen's cursor again", "Let go: carry on", "Keep holding: forget Wi-Fi");
+    // The countdown to forget the Wi-Fi runs only after a real power-up (nimrod::begin ignores a hold after a restart).
+    const bool powerUp = esp_reset_reason() != ESP_RST_SW;
+    nimrod::face("Joystick", "Screen's cursor again", "Let go: carry on", powerUp ? "Keep holding: forget Wi-Fi" : "");
     delay(1500);
   }
+  usbmouse::giveBack();   // as the screen's cursor: the USB back to the serial port, if a USB mouse had it
+                          // (before nimrod::begin's Serial.begin; usb_mouse.h, ORDER AT START)
   nimrod::Config dev{ "Nimrod Dial", "Nimrod Dial setup", "https://nimrodecosystem.com", heldAtStart };
   dev.stillHeld = []() { M5Dial.update(); return M5Dial.BtnA.isPressed(); };   // the start-up hold counts down first
   nimrod::begin(dev);   // its Serial.begin() comes before the USB mouse's USB.begin() (usb_mouse.h, ORDER AT START)

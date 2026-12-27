@@ -364,7 +364,7 @@ void settings(int32_t &knobAt, int32_t stepsPerClick) {
         }
         if (item == I_JOY && joyPick != usbmouse::chosen) {
           nimrod::face("Joystick", joyPick ? "USB mouse" : "Screen's cursor", "Restarting...",
-                       joyPick ? "Hold the knob as it starts: undo" : "");
+                       joyPick ? "Hold the knob as it starts: undo" : "No USB port? Unplug, plug in");
           usbmouse::choose(joyPick);   // kept, the button let go, and a restart
         }
         if (item == I_CLOCK || item == I_ZONE) { timeStarted = false; startClock(); }
