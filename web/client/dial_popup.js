@@ -27,7 +27,7 @@ export const DIAL_POPUP_CHOICES = Object.freeze(['off', '6', '12', '20']);
 export const DEFAULT_DIAL_POPUP = '6';
 export const CHECK_MS = 500;
 export const DIAL_POPUP_FIELD = Object.freeze({
-  key: DIAL_POPUP_KEY, label: 'Show the Dial’s menu when the Dial is used', kind: 'choice', level: 'standard',
+  key: DIAL_POPUP_KEY, label: 'Show the Dial’s menu when the Dial is used (beta)', kind: 'choice', level: 'standard',
   default: DEFAULT_DIAL_POPUP,
   options: Object.freeze([
     Object.freeze({ value: '6', label: 'For 6 seconds' }),
@@ -35,7 +35,8 @@ export const DIAL_POPUP_FIELD = Object.freeze({
     Object.freeze({ value: '20', label: 'For 20 seconds' }),
     Object.freeze({ value: 'off', label: 'Don’t show it' }),
   ]),
-  note: 'Beta: still being tweaked. For a dashboard with no Dial panel. It stays away during a call or a game.',
+  // `status`, not `note`: a choice row says its value and its status, and a note on one is never shown.
+  status: 'for a dashboard with no Dial panel; it stays away during a call or a game',
 });
 
 /** How long the menu stays, in ms; 0 is never. Anything unknown is the default. PURE. */
