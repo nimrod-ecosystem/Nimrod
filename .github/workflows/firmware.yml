@@ -133,6 +133,9 @@ jobs:
           - {target: dial_wifi, board: dial, sketch: dial_wifi, options: ':FlashSize=8M,PartitionScheme=default_8MB'}
           - {target: atoms3r_buttons, board: atoms3r, sketch: dual_buttons, options: ':FlashSize=8M,PartitionScheme=default_8MB'}
           - {target: core2_buttons, board: core2, sketch: dual_buttons, options: ''}
+          # Two of the programs that fail on purpose (release_firmware.py TRIES), so they build when they are needed.
+          - {target: try_stuck, board: core2, sketch: dual_buttons, options: '', try: '-DNIMROD_TRY=3'}
+          - {target: try_later, board: core2, sketch: dual_buttons, options: '', try: '-DNIMROD_TRY=4'}
     steps:
       - uses: actions/checkout@v4
       - uses: arduino/compile-sketches@v1
@@ -154,7 +157,7 @@ jobs:
             - source-path: ./firmware/nimrod_sign
           cli-compile-flags: |
             - --build-property
-            - compiler.cpp.extra_flags=-DNIMROD_BOARD=${{ matrix.board }} -DNIMROD_TARGET=${{ matrix.target }} -DNIMROD_VERSION=0.0.1
+            - compiler.cpp.extra_flags=-DNIMROD_BOARD=${{ matrix.board }} -DNIMROD_TARGET=${{ matrix.target }} -DNIMROD_VERSION=0.0.1 ${{ matrix.try }}
           enable-deltas-report: false
 
   ticket:

@@ -21,6 +21,9 @@
 //
 // NOT TRIED ON A DEVICE YET (2026-12-27).
 //
+// PROGRAMS THAT FAIL ON PURPOSE (NIMROD_TRY, release_firmware.py TRIES): 1 works, 2 crashes as it starts, 3 hangs as it
+// starts, 4 is kept and then crashes every TRY_CRASH_MS. For one device at the desk, with shorter waits.
+//
 // THE NUMBERS (Rule 1, argued):
 //   CHECK_MS 5 min       how long somebody may wait after pressing Update. Shorter costs a handshake each time, from every
 //                        controller, all day, for something pressed a few times a year.
@@ -51,12 +54,19 @@ namespace nimrod {
 static const char *const BOARD = NIMROD_AS_TEXT(NIMROD_BOARD);
 static const char *const TARGET = NIMROD_AS_TEXT(NIMROD_TARGET);
 static const char *const VERSION = NIMROD_AS_TEXT(NIMROD_VERSION);
+#ifdef NIMROD_TRY   // (somebody is watching: the same steps, sooner)
+static const uint32_t CHECK_MS = 20000;
+static const uint32_t TRIAL_MS = 2UL * 60UL * 1000UL;
+static const uint32_t QUIET_MS = 5000;
+static const uint32_t TRY_CRASH_MS = 20000;
+#else
 static const uint32_t CHECK_MS = 5UL * 60UL * 1000UL;
+static const uint32_t TRIAL_MS = 10UL * 60UL * 1000UL;
+static const uint32_t QUIET_MS = 30000;
+#endif
 static const uint32_t CHECK_MAX_MS = 60UL * 60UL * 1000UL;
 static const uint32_t FIRST_MS = 15000;
 static const uint32_t TRIAL_AGAIN_MS = 30000;
-static const uint32_t TRIAL_MS = 10UL * 60UL * 1000UL;
-static const uint32_t QUIET_MS = 30000;
 static const uint32_t STALL_MS = 15000;
 static const uint32_t CRASHES_MAX = 5;
 static const uint32_t STEADY_MS = 5UL * 60UL * 1000UL;
@@ -105,6 +115,13 @@ void updateBegin() {
     a.name = "trial";
     if (esp_timer_create(&a, &timer) == ESP_OK) esp_timer_start_once(timer, (uint64_t)TRIAL_MS * 1000);
   }
+  Serial.printf("update: %s %s%s, slot %lu, crashes in a row %lu%s%s\n", TARGET, VERSION, onTrial ? " (on trial)" : "",
+                (unsigned long)slotSize(), (unsigned long)crashes, failed.length() ? ", did not work: " : "", failed.c_str());
+#if defined(NIMROD_TRY) && NIMROD_TRY == 2
+  face("Test program", "Crashing on purpose"); delay(3000); abort();
+#elif defined(NIMROD_TRY) && NIMROD_TRY == 3
+  face("Test program", "Stuck on purpose", "Goes back by itself", "in 2 minutes"); while (true) delay(1000);
+#endif
 }
 }  // namespace inside
 
@@ -205,6 +222,9 @@ bool serveUpdate(void (*installing)(bool)) {
   const uint32_t now = millis();
   if (!steady && now - startedAt >= STEADY_MS) { steady = true; crashes = 0; }
   if (phase == ANSWERED) { heard(); phase = REST; }
+#if defined(NIMROD_TRY) && NIMROD_TRY == 4
+  if (!onTrial && now - startedAt >= TRY_CRASH_MS) { face("Test program", "Crashing on purpose"); delay(1000); abort(); }
+#endif
   if (phase != REST || !hasKey() || !online()) return false;
   if (offered.target.length() && !onTrial && (int32_t)(now - installAt) >= 0) {
     if (inside::lastPressAt() && now - inside::lastPressAt() < QUIET_MS) return false;
@@ -213,6 +233,8 @@ bool serveUpdate(void (*installing)(bool)) {
     if (installing) installing(true);
     face("Updating", "Leave it on, please", "0%");
     const Result r = download(o);
+    Serial.printf("update: %s %s: %s; least free heap ever %lu\n", o.target.c_str(), o.version.c_str(),
+                  r == DONE ? "installed" : r == BAD ? "not right" : "cut off", (unsigned long)ESP.getMinFreeHeap());
     if (r == DONE) {
       face("Updated", "Starting again");
       delay(1000);

@@ -78,6 +78,21 @@ check("the board is read from the build's own name", {t["id"]: rf.board_of(t) fo
       and {t["id"]: rf.board_of(t) for t in rf.TARGETS}["core2_buttons"] == "core2")
 check("*** a program with no Wi-Fi in it is not marked as updating over Wi-Fi ***",
       not any(t.get("updates") for t in rf.TARGETS if t.get("wifi") is False))
+check("a program that updates is told what it is, and any other is not",
+      rf.own_name_flags(next(t for t in rf.TARGETS if t["id"] == "dial_wifi"), "0.4.0")
+      == " -DNIMROD_BOARD=dial -DNIMROD_TARGET=dial_wifi -DNIMROD_VERSION=0.4.0"
+      and rf.own_name_flags(next(t for t in rf.TARGETS if t["id"] == "coreink"), "0.4.0") == "")
+_real = {"chips": {t["chip"] for t in rf.TARGETS}, "boards": {rf.board_of(t) for t in rf.TARGETS}}
+check("*** the test programs carry no real chip's name (the install page) or board's (every other controller) ***",
+      all(t["chip"] not in _real["chips"] and rf.board_of(t) not in _real["boards"] for t in rf.TRIES + [rf.TRY_START]))
+_T = {"id": "try_good", "label": "x", "chip": "try", "board": "core2try", "parts": [{"path": "try_good/app.bin", "bytes": 9, "sha256": "ab" * 32}]}
+_T["update"] = sf.sign_target(KEY, _T, "0.0.2")
+_F = rf.broken(_T)
+check("*** the forged test program does not check out, and the good one still does ***",
+      not sf.verify_update(PUB, _F["update"]) and sf.verify_update(PUB, _T["update"]))
+_ON = {"board": "core2try", "target": "try_start", "version": "0.0.1", "slot": 6553600, "failed": ""}
+check("only the desk Core2 is offered them", len(du.options({"targets": [_T, _F]}, _ON)) == 2
+      and du.options({"targets": [_T, _F]}, {**_ON, "board": "core2"}) == [])
 
 section("what a controller says (pure)")
 R = {"board": "dial", "target": "dial_wifi", "version": "0.3.7", "slot": 3342336, "failed": ""}

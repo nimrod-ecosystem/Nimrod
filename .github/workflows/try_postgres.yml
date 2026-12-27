@@ -1,10 +1,10 @@
-# ONLY FOR THE wifi-updates BRANCH: the device-key table's two new columns on a real Postgres, forward and back
+# ONLY FOR THE wifi-updates TEST BRANCHES: the device-key table's two new columns on a real Postgres, forward and back
 # (web/server/try_postgres.py). The database is started for this run and thrown away with it. Take this file out before
 # the branch joins main.
 name: try the new columns on Postgres
 on:
   push:
-    branches: [wifi-updates]
+    branches: [wifi-updates, wifi-updates-device]
 permissions:
   contents: read
 jobs:
