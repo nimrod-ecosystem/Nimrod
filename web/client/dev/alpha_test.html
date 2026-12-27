@@ -56,9 +56,10 @@ const KEPT = 'nimrod.stages';
 const wasKept = localStorage.getItem(KEPT);
 
 // The stand-in server: what it knows, and what it was asked.
-const site = { stages: {}, access: false, manage: false, fixed: ['clock'], asked: [], down: false };
+const site = { as: null, stages: {}, access: false, manage: false, fixed: ['clock'], asked: [], down: false };
 const fake = async (url, opts = {}) => {
   if (site.down) throw new TypeError('offline');
+  site.as = opts.headers?.['X-Dev-User'] ?? null;
   site.asked.push([opts.method || 'GET', url, opts.body ? JSON.parse(opts.body) : null]);
   const m = /^\/api\/alpha\/modules\/(\w+)$/.exec(url);
   if (m && !site.manage) return new Response(J({ detail: 'Only the site’s owner can do that.' }), { status: 403 });
@@ -163,6 +164,12 @@ try {
   section('giving somebody access');
   const g = await giveAlpha('p 1', true, { fetchImpl: fake });
   check('it asks the server for that one card', g.ok && J(site.asked.at(-1)) === J(['PUT', '/api/people/p%201/alpha', { on: true }]), J(site.asked.at(-1)));
+
+  section('a panel that was not told who is looking asks as the page did');
+  await loadAlpha({ user: 'pat-test', fetchImpl: fake });
+  check('the page says who', site.as === 'pat-test', String(site.as));
+  await load();
+  check('*** the next one asks as the same login ***', site.as === 'pat-test', String(site.as));
 
   section('every list of modules in the site asks isOffered');
   check('every group still lists something', GROUPS.some((gr) => groupItems(gr.id, listManifests()).length));
