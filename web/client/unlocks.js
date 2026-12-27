@@ -115,7 +115,7 @@ import { POINTS_DISCLAIMER } from './nimrod_guide_data.js';
 import { createPointsLedger, pointsEvents, pointsValue, currencyOf, fmtPoints, planSpend,
          DEFAULT_CURRENCIES, REWARD_TYPE, EXCHANGE_TYPE } from './points.js';
 import { PROFILE_SETTINGS_KEY } from './lessons.js';
-import { CATALOG } from './modules_catalog.js';
+import { CATALOG, isOffered } from './modules_catalog.js';
 import { createScoreSource } from './score_source.js';
 import { UNLOCKABLES, unlockableOf, unlockableKeys, EARNED_KEY, earnedKeys, withPlayed, withFree } from './unlockables.js';
 import { REVIEW_POINT_DEFAULTS, REVIEW_POINT_CHOICES, REVIEW_POINT_ROWS, reviewPointPrefs } from './review_points.js';
@@ -752,7 +752,8 @@ export function gameSettingsHTML(snap, { armed = null, catalog = CATALOG } = {})
   const unlocked = s.unlocked || new Set();
   const pool = unlockPool(flags, prefs);
   const opt = (pairs, cur) => pairs.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('');
-  const locked = [...lockableItems(catalog), ...unlockableKeys()].map((it) => lockState(it, { flags, prefs, balances, unlocked })).filter((st) => st.locked);
+  // (alpha.js) A module this login is not shown is not something to earn.
+  const locked = [...lockableItems(catalog.filter((c) => isOffered(c.type, catalog))), ...unlockableKeys()].map((it) => lockState(it, { flags, prefs, balances, unlocked })).filter((st) => st.locked);
   const pts = pool ? pool.label : 'points';
   const rows = !pool ? '<p class="st-hint" style="display:block">The game is off (sandbox): nothing is locked.</p>'
     : !locked.length ? '<p class="st-hint" style="display:block">Everything is unlocked.</p>'

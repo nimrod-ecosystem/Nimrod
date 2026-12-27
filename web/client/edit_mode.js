@@ -64,8 +64,7 @@ import { getManifest } from './module.js';
 import { fieldsFor, normalizeField, fieldItems, fieldValue, stepValue, displayValue, showsAtLevel } from './settings_fields.js';
 import { explainModule, selectionAt, explain } from './cat_help.js';
 import { cornerShowCss } from './panel_corners.js';   // corner on hover (2026-10-09): when the ✎ corner shows
-import { stageOf } from './modules_catalog.js';      // live and beta (2026-10-14): the Beta tag beside Done
-import { BETA_WORDS } from './beta.js';
+import { stageWords } from './alpha.js';      // live, beta and alpha: the tag beside Done
 import { OWN_FLAG, SAVE_AS_KEY, setupFields } from './shared_settings.js';  // row 2.189: where a panel's settings are kept, said and changed here
 import { wordsElementAt, recordChange, showWordsInPlace, norm, LINE_MAX } from './wording_edit.js';   // the site's words (note FC 2)
 
@@ -805,12 +804,13 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
     bar.querySelector('button').setAttribute('aria-label', `Done editing ${rec.title || rec.type}`);
     // LIVE AND BETA (2026-10-14): a beta module says so while it is being edited, beside Done, and only then.
     try {
-      if (stageOf(rec.type) === 'beta') {
+      const sw = stageWords(rec.type);       // beta's words, or alpha's (alpha.js)
+      if (sw) {
         const tag = doc.createElement('span');
         tag.className = 'em-beta';
         tag.dataset.emBeta = '';
-        tag.textContent = BETA_WORDS.badge;
-        tag.title = BETA_WORDS.detail;
+        tag.textContent = sw.badge;
+        tag.title = sw.detail;
         bar.append(tag);
       }
     } catch { /* the bar without it */ }

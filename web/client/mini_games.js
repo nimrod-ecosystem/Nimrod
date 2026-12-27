@@ -17,6 +17,7 @@
 // that can be played for a round, which is a fact about the code, so it is kept apart: a game joins it with its `roundOf` line.
 
 import { JAM_GAMES } from './jam_games.js';
+import { isOffered } from './modules_catalog.js';
 
 /** How long a round is: about as long as three questions, so a turn is the same wait whatever somebody picked. */
 export const ROUND_MS = 60000;
@@ -61,10 +62,12 @@ export const MINI_GAMES = Object.freeze([
   m({ type: 'lighthouse', settings: Object.freeze({ nightPoints: 0 }) }),
   m({ type: 'quick_change', settings: Object.freeze({ autostart: true }) }),
 ].map((g) => Object.freeze({ ...g, title: g.title || JAM_GAMES.find((j) => j.type === g.type)?.title || g.type })));
+/** The pool without the games in alpha, unless that would leave none (alpha.js). */
+const offeredGames = () => { const g = MINI_GAMES.filter((x) => isOffered(x.type)); return g.length ? g : MINI_GAMES; };
 export const miniGame = (type) => MINI_GAMES.find((g) => g.type === type) || null;
 
 /** One of the pool, and not the one just played when there is another. PURE given `rand`. */
-export function pickMiniGame({ rand = Math.random, last = null, games = MINI_GAMES } = {}) {
+export function pickMiniGame({ rand = Math.random, last = null, games = offeredGames() } = {}) {
   const from = games.length > 1 ? games.filter((g) => g.type !== last) : games;
   return from[Math.min(from.length - 1, Math.floor(rand() * from.length))] || null;
 }

@@ -62,6 +62,7 @@ import { createProfilesClient, ensureProfile } from './profile.js';
 import { cachedFetch } from './cache.js';
 import { setDeviceKey, getDeviceKey, authHeaders } from './auth.js';
 import { mountKiosk } from './kiosk.js';
+import { loadAlpha } from './alpha.js';
 import {
   createLocalBackend, createLocalMediaSources, seedStarterScreen,
 } from './local_store.js';
@@ -84,6 +85,7 @@ const LAST_USER = 'nimrod:lastUser';
 // stored device key satisfies /api/me. 401 => signed out; a network error => offline
 // (boot from cache using the last signed-in user so a server blip doesn't blank her).
 async function whoami() {
+  loadAlpha({ user: params.get('user') });     // which modules are in alpha: the lists read it, and nothing here waits for it
   try {
     const r = await fetch('/api/me', { headers: authHeaders(params.get('user')) });
     if (r.status === 401) return { state: 'anon' };

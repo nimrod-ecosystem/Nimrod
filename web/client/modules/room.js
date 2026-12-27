@@ -51,7 +51,7 @@
 //   zoom on focus stays this module's "Grow what the cursor is on" (off by default); the screen-wide
 //                 version for panels is `../zoom_focus.js`.
 
-import { registerModule, listManifests } from '../module.js';
+import { registerModule, offeredManifests } from '../module.js';
 import { normalizeField, fieldValue } from '../settings_fields.js';
 import { mountRoomScene, RENDER_DEFAULTS, OBJECT_DEFAULTS, DEFAULT_BOOKS, MAX_BOOKS, moduleLabel, CLOSEUP_PARTS } from '../room_scene.js';
 import { listPresets, presetRecipe, DEFAULT_PRESET } from '../room_presets.js';
@@ -232,7 +232,7 @@ export const SETTINGS = [
 /** "Photos, weather, AAC board" -> module types, matched by type or by title. Unknown names dropped. */
 export function booksFromList(text = '', manifests = null) {
   let all = manifests;
-  if (!all) { try { all = listManifests(); } catch { all = []; } }
+  if (!all) { try { all = offeredManifests(); } catch { all = []; } }
   const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
   const out = [];
   for (const raw of String(text || '').split(',')) {

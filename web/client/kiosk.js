@@ -270,7 +270,8 @@ import { mountHoldToTalk, holdFields, holdOptionsFrom, canHoldToTalk, HOLD_WORDS
 import { fieldsFor, fieldItems, normalizeField, CHOOSE_MODE_FIELD, CHOOSE_MODE_KEY, chooseModeOf, chooseModeFrom, showsAtLevel, keepFields } from './settings_fields.js';
 // LIVE AND BETA (2026-10-14): the person's "Beta things" row, and a beta panel says so in its own settings.
 import { BETA_FIELD, BETA_KEY, BETA_WORDS, betaShowOf } from './beta.js';
-import { stageOf, CATALOG as MODULE_CATALOG } from './modules_catalog.js';
+import { isOffered, CATALOG as MODULE_CATALOG } from './modules_catalog.js';
+import { stageWords } from './alpha.js';
 // The person's usual starting level for question games, on the People tab (2026-10-06, adaptive_play.js openUsualStart).
 import { openUsualStart } from './adaptive_play.js';
 import { personStartField } from './person_start.js';
@@ -297,7 +298,7 @@ import { browserVoiceMaker, browserHasVoiceTyping, browserVoiceLabel } from './n
 import { createHealthWatch } from './health.js';
 import { nextAction, applied, cleared, chooseFallback, DEFAULT_POLICY,
          RECOVERY_SETTINGS } from './recovery.js';
-import { listManifests } from './module.js';
+import { listManifests, offeredManifests } from './module.js';
 // (row 2.422) The screen's Dial brain, and the person's scenes it walks.
 import { createDialHost } from './dial_host.js';
 import { createButtonsHost } from './buttons_host.js';   // (rows 2.413, 2.424) Yes / No / Other
@@ -6253,7 +6254,9 @@ export async function mountKiosk(root, {
   const QUICK_SWAP_KEY = 'quickSwaps';
   const QUICK_SWAP_FIELD_KEY = 'quickSwapWith';
   const quickSwapOptions = () => (MODULE_CATALOG || [])
-    .filter((c) => c && c.type && getManifest(c.type) && c.type !== 'library')
+    // In alpha (alpha.js): only for a login that is shown those, or where it is already a panel's pair.
+    .filter((c) => c && c.type && getManifest(c.type) && c.type !== 'library'
+      && (isOffered(c.type) || Object.values(quickSwaps()).includes(c.type)))
     .map((c) => ({ value: c.type, label: c.title || getManifest(c.type)?.title || c.type }))
     .sort((a, b) => a.label.localeCompare(b.label));
   function quickSwaps() { try { const q = (layoutDoc().get?.() || {})[QUICK_SWAP_KEY]; return q && typeof q === 'object' && !Array.isArray(q) ? q : {}; } catch { return {}; } }
@@ -9051,9 +9054,10 @@ export async function mountKiosk(root, {
       // LIVE AND BETA (2026-10-14): a beta panel says so HERE, in its own settings (and in edit mode), never on the
       // panel while it is used. A row that says, not a control: it costs a switch nothing to pass.
       try {
-        if (stageOf(rec.type) === 'beta') {
+        const sw = stageWords(rec.type);     // beta's words, or alpha's (alpha.js)
+        if (sw) {
           items.unshift({ kind: 'item', id: 'beta-note', disabled: true, ...MENU_TAB.module(0),
-            label: BETA_WORDS.panel, hint: BETA_WORDS.panelHint });
+            label: sw.panel, hint: sw.panelHint });
         }
       } catch { /* the rows without it */ }
       // *** "FOLLOWING: EVERY <MODULE> PANEL" (2026-10-02; the module level, `withTypeLayer`). *** Only where
@@ -10537,7 +10541,7 @@ export async function mountKiosk(root, {
   function fallbackFor(faultType) {
     const onScreen = new Set([arr.stageRec()?.type, ...arr.slotRecs.map((r) => r.type),
       ...(arr.placedRecs || []).map((r) => r.type)].filter(Boolean));
-    return chooseFallback(recoveryCfg().fallbacks, listManifests(),
+    return chooseFallback(recoveryCfg().fallbacks, offeredManifests(),
                           { exclude: [faultType, ...onScreen] });
   }
 
