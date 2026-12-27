@@ -27,6 +27,8 @@ LIB = os.path.join(ROOT, 'firmware', 'nimrod_device')
 # The shared driver for the units on a Dial's port (keyboard, joystick, Byte Button; 2026-12-21). Offered to every
 # build; a sketch that does not include it does not compile it.
 UNITS = os.path.join(ROOT, 'firmware', 'nimrod_units')
+# The Puzzle sign (a row of Puzzle units on a Dial's Port B; 2026-12-26), offered the same way.
+SIGN = os.path.join(ROOT, 'firmware', 'nimrod_sign')
 S3 = 'FlashSize=8M,PartitionScheme=default_8MB'
 # (2026-12-27) `updates: True` marks a program that carries the Wi-Fi updater, once it does (none yet): only those are
 # signed, so only those are ever offered over Wi-Fi. `board` is the end of its fqbn (board_of), part of what is signed.
@@ -106,7 +108,8 @@ def leaks(data):
 def build(cli, config, t, work):
     bp = os.path.join(work, t['id'])
     flags = prefix_map_flags()
-    cmd = [cli, '--config-file', config, 'compile', '-b', t['fqbn'], '--library', LIB, '--library', UNITS, '--build-path', bp,
+    cmd = [cli, '--config-file', config, 'compile', '-b', t['fqbn'], '--library', LIB, '--library', UNITS, '--library', SIGN,
+           '--build-path', bp,
            '--build-property', f'compiler.c.extra_flags={flags}', '--build-property', f'compiler.cpp.extra_flags={flags}']
     if t['options']:
         cmd += ['--board-options', t['options']]

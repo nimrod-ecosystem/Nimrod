@@ -69,9 +69,15 @@ void forgetPairing();                 // forget the key and whose screens, and s
 bool canSpeak();
 bool say(const char *word, uint8_t volume);
 const String &personName();
+String personId();   // (2026-12-27) whose screens, as the site's person id (the sign asks for its status); a copy,
+                     // safe from another task (the ids are changed under a lock, below in the .cpp)
 // (2026-12-09) Any other request to the site with the device's key (POST with a JSON body, or GET). The HTTP status, or
 // -2 with no key yet, -3 with no Wi-Fi, another negative number when nothing reached the site.
 int call(const char *method, const String &path, const String &json, String &answer, uint32_t waitMs = 8000);
+// (2026-12-27) A GET on a SECOND connection of its own, for one task of the sketch's that is not the loop (the Dial's
+// sign asking for its person's status): `call` and `press` share one connection, and only one task may use each. The
+// same answers as `call`. Its own connection costs one more TLS session of memory, held while it is open.
+int callAside(const String &path, String &answer, uint32_t waitMs = 5000);
 bool hasKey();                        // the site gave it a key (pairing's first half), whoever's screens it presses for
 // The face: a title and up to three lines, centred.
 void face(const String &title, const String &l1 = "", const String &l2 = "", const String &l3 = "");
