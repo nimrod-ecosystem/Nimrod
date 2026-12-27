@@ -22,6 +22,7 @@ export const SUITES = [
   // 2026-12-24: thirteen suites that were on disk and never added here, found by suite_list_test.
   'ccda', 'data_dashboard', 'device_targets', 'fullscreen', 'lesson_tutor', 'push_notices', 'routine', 'scene_behind', 'shader',
   'status_light', 'light_cues', 'todo', 'todo_md', 'unit_host',
+  'materials',    // row 2.834: what a thing is made of, on an element, in a drawing, and in 3D
   'verse_more',   // row 2.714: more about the verse of the day
   'alpha',   // row 2.716: modules only some logins are shown
   'score_pass',   // row 2.727: game scores passed between two connected people
@@ -192,6 +193,8 @@ export const SUITES = [
   // 2026-10-10: Design's playing cards for every theme (playing_cards.js, card_deck.js), and Design's theme checklist:
   // every theme in theme.js answers every required line, or is named on that line's known-gap list.
   'playing_cards', 'theme_surfaces', 'theme_missing',
+  // row 2.830 (2026-12-27): Design's roadside, in every theme's own kind (roadside.js, roadside_art.js).
+  'roadside',
   // 2026-10-12: Design's characters handoff (character_kit.js, theme_kits.js, town.js): every theme draws, nothing in a
   // drawing reaches outside it, the avatar's full-body character, each world's furniture in the room builder.
   'characters',
@@ -367,6 +370,8 @@ export const SUITES = [
   // 2026-10-12: talk with the town and a free-form adventure (story_ai.js, stubbed model; the Adventure module), and the
   // seam for a voice program on this computer (local_voice.js, a stub program).
   'story_ai', 'adventure', 'local_voice',
+  // 2026-12-27: how a lesson's line is said when that is not how it is written (say_aloud.js: math signs, letter marks, years).
+  'say_aloud',
   // row 2.210 (2026-11-05): the shared groups of settings a module can take, each checked by the settings audit.
   'setting_kits',
   // Design's symbol packs for the talk board (2026-11-03; added here late - suite_list caught it on 2026-11-05).

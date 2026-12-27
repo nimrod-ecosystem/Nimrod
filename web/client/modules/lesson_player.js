@@ -801,7 +801,8 @@ function lessonsModule(ctx) {
           const spk = four ? classCast(cfg).speakers[role] : 0;
           const debate = role === 'technical' || role === 'philosophical';
           const clipVoice = four && debate ? null : voiceSlot(who);
-          const data = { ...(clipVoice ? { clipVoice } : {}), ...(voice ? { voice } : {}),
+          // readAs: said the way it should sound, x² as "x squared" (say_aloud.js); the words on the page stay as written.
+          const data = { readAs: 'lesson', ...(clipVoice ? { clipVoice } : {}), ...(voice ? { voice } : {}),
             ...(spk > 0 ? { localVoice: CLASS_VOICE_MODEL, localSpeaker: spk } : {}) };
           const r = speech.say(text, { source: 'lesson', data });
           speechId = r.id;
@@ -1261,7 +1262,7 @@ function lessonsModule(ctx) {
       render();
       if (!formWalk?.current()) mount.querySelector('[data-lt-field="question"]')?.focus?.({ preventScroll: true });   // asked by switch: the light stays, and the keyboard is not taken
       if (cfg.speak !== false) {
-        try { tutorSpeech = speech.say(r.text, { source: 'lesson' }).id; } catch (e) { console.error('lesson: say the answer', e); }
+        try { tutorSpeech = speech.say(r.text, { source: 'lesson', data: { readAs: 'lesson' } }).id; } catch (e) { console.error('lesson: say the answer', e); }
       }
     }
     function tutorAct(name) {

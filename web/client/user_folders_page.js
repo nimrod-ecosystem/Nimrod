@@ -31,7 +31,7 @@
 //     folder. Stored by family name, per device (user_fonts.js), and applied at once (theme.js
 //     `refreshUserFont`). A family not loaded here shows the theme's font behind it - never blank.
 //   * "Colour look": None (the default) and each .cube found, then a switch for each place it applies
-//     (photos, video, wallpaper). The device-level grade lut.js already reads; a change shows on what is
+//     (photos, video, wallpaper, scenes). The device-level grade lut.js already reads; a change shows on what is
 //     on screen at once (`refreshGrade`); a look whose file is gone goes back to None, quietly.
 //   * Fonts load as soon as the page opens and after any folder change here - not at the next start.
 // These two rows are ordinary choices with no browser dialog behind them, so unlike the folder buttons
@@ -235,7 +235,8 @@ export async function scanFolder(kind, dir) {
 export const THEME_FONT = '';          // the "theme's own" option: no user font in front
 export const NO_LOOK = '';
 const KEPT_LOOK = '\u0000kept';         // a look in force whose file cannot be listed right now
-export const TARGET_WORDS = Object.freeze({ photos: 'Use the look on photos', video: 'Use the look on videos', wallpaper: 'Use the look on the wallpaper' });
+export const TARGET_WORDS = Object.freeze({ photos: 'Use the look on photos', video: 'Use the look on videos', wallpaper: 'Use the look on the wallpaper',
+  scenes: 'Use the look on shaders, scenes, and 3D rooms' });
 
 /**
  * `{ font: { value, options, failed }, look: { value, options, grade, fit } }`. `lutFiles` are the .cube

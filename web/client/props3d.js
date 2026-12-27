@@ -26,12 +26,56 @@ export function roomShell({ size = [5, 2.9, 5], walls = 'plaster', floor = 'floo
   if (beams) for (let x = -w / 2 + 0.6; x < w / 2; x += 1.25) parts.push(part(box(0.18, 0.2, d, 0.02), beams, [x, h - 0.1, 0]));
   return node('room', { parts, noRect: true });
 }
-/** A door in its frame. `<name>.leaf` swings on its left edge, `<name>.beyond` is the light behind it. */
+// The shapes are Smudge's (Claude Design's window and door, 2026-12-26), made in 3D (row 2.837).
+export const DOOR_SHAPES = Object.freeze(['panel', 'arch', 'glass', 'round']);
+/** Each window shape: how big it is made, and its panes across and up. */
+export const WINDOW_SHAPES = Object.freeze({ square: { w: 1.2, h: 1.3, panes: [2, 2] }, arch: { w: 1.2, h: 1.5, panes: [2, 2] }, round: { w: 1.2, h: 1.2, panes: [2, 2] }, tall: { w: 0.7, h: 1.6, panes: [2, 3] } });
+/** An outline with a round top, from its right foot over to its left one, `h` high; `out` bigger all round but at the foot, which is at `foot`. */
+const roundTop = (w, h, out = 0, foot = 0, n = 20) => [[w / 2 + out, foot], ...circle(w / 2 + out, n * 2, 0, 0, h - w / 2).slice(0, n + 1), [-w / 2 - out, foot]];
+const slid = (outline, x, y = 0) => outline.map(([a, b]) => [a + x, b + y]);
+/** A door that is not the paneled one: its leaf from the hinge, its frame, and the light behind it, as parts. */
+function shapedDoor(shape, w, h, m, f, inner, beyond) {
+  const mid = w / 2, square = shape === 'glass', rect = (rw, rh) => [[rw / 2, 0], [rw / 2, rh], [-rw / 2, rh], [-rw / 2, 0]], body = square ? rect(w, h) : roundTop(w, h), leaf = [];
+  const add = (outline, deep, mat, z, y = 0, holes = []) => leaf.push(part(slab(slid(outline, mid, y), deep, holes), mat, [0, 0, z]));
+  const raised = (outline, small, y) => { add(outline, 0.03, m, 0.03, y); add(small, 0.03, inner, 0.034, y + 0.05); };
+  if (square) {                                            // glass in the top half, with a bar each way
+    const gw = w * 0.72, gh = h * 0.36, y = h * 0.57;
+    add(body, 0.06, m, 0, 0, [slid(rect(gw, gh), mid, y)]);
+    leaf.push(part(box(gw, gh, 0.012, 0), 'glass', [mid, y + gh / 2, 0]), part(box(0.035, gh, 0.05, 0.006), m, [mid, y + gh / 2, 0]), part(box(gw, 0.035, 0.05, 0.006), m, [mid, y + gh / 2, 0]));
+    raised(rect(gw, h * 0.36), rect(gw - 0.1, h * 0.36 - 0.1), h * 0.12);
+  } else if (shape === 'arch') {
+    add(body, 0.06, m, 0);
+    raised(rect(w * 0.72, h * 0.3), rect(w * 0.72 - 0.1, h * 0.3 - 0.1), h * 0.09);
+    raised(roundTop(w * 0.72, h * 0.47), roundTop(w * 0.72 - 0.1, h * 0.47 - 0.1), h * 0.45);
+  } else {                                                 // planks, a small round window, and the knob in the middle, as on a door in a hill
+    const r = w * 0.14, y = h - w / 2, pane = circle(r, 28, 0, mid, y);
+    add(body, 0.06, m, 0, 0, [pane]);
+    for (const x of [0.25, 0.5, 0.75]) {
+      const top = y + Math.sqrt(0.25 - (x - 0.5) ** 2) * w;
+      for (const [a, b] of x === 0.5 ? [[0, y - r], [y + r, top]] : [[0, top]]) leaf.push(part(box(0.012, b - a - 0.02, 0.004, 0), 'soot', [w * x, (a + b) / 2, 0.031]));
+    }
+    leaf.push(part(slab(pane, 0.012), 'glass', [0, 0, 0]), part(ring(r, 0.016, 32, 8), 'brass', [mid, y, 0.03], [90, 0, 0]));
+  }
+  const [kx, ky] = shape === 'round' ? [mid, h * 0.4] : [w - 0.05, 1.02];
+  leaf.push(part(ball(0.032, 18), 'brass', [kx, ky, 0.09]), part(rod(0.012, 0.07), 'brass', [kx, ky, 0.02], [90, 0, 0]));
+  if (shape !== 'round') leaf.push(part(box(0.055, 0.2, 0.012, 0.004), 'brass', [kx, ky - 0.02, 0.034]));
+  for (const y of [0.35, square ? h - 0.3 : h - w / 2 - 0.05]) leaf.push(part(box(0.16, 0.05, 0.01, 0.003), 'iron', [0.08, y, 0.036]));
+  const over = square ? rect(w + 0.24, h + 0.12) : roundTop(w, h, 0.12);
+  return { leaf, frame: [part(slab([...over, ...[...body].reverse()], 0.16), f, [0, 0, 0.06])], light: part(slab(body, 0.002), beyond, [0, 0, 0.011]) };
+}
+/**
+ * A door in its frame. `<name>.leaf` swings on its left edge, `<name>.beyond` is the light behind it. `shape`: DOOR_SHAPES; the round one is
+ * lower than the rest. `panels`: what its panels are made of, when that is not what its frame is.
+ */
 export function door(o = {}) {
-  const w = o.w || 0.95, h = o.h || 2.1, m = o.material || 'oak', f = o.frame || 'walnut', leaf = [];
+  const w = o.w || 0.95, h = o.h || 2.1, m = o.material || 'oak', f = o.frame || 'walnut', inner = o.panels || f, leaf = [];
+  if (o.shape && o.shape !== 'panel' && DOOR_SHAPES.includes(o.shape)) {
+    const d = shapedDoor(o.shape, w, o.shape === 'round' ? h * 0.78 : h, m, f, inner, o.beyond || 'lamplight');
+    return node(o.name, { ...place(o), parts: d.frame, kids: [node(`${o.name}.beyond`, { show: false, parts: [d.light] }), node(`${o.name}.leaf`, { at: [-w / 2, 0, 0.05], parts: d.leaf })] });
+  }
   leaf.push(part(box(w, h, 0.06, 0.006), m, [w / 2, h / 2, 0]));
   for (const [y, tall] of [[0.52, 0.72], [1.48, 0.86]]) for (const x of [0.27, 0.73]) {
-    leaf.push(part(box(w * 0.34, tall, 0.03, 0.014), m, [w * x, y, 0.03]), part(box(w * 0.26, tall - 0.1, 0.03, 0.014), f, [w * x, y, 0.034]));
+    leaf.push(part(box(w * 0.34, tall, 0.03, 0.014), m, [w * x, y, 0.03]), part(box(w * 0.26, tall - 0.1, 0.03, 0.014), inner, [w * x, y, 0.034]));
   }
   leaf.push(part(ball(0.032, 18), 'brass', [w - 0.05, 1.02, 0.09]), part(rod(0.012, 0.07), 'brass', [w - 0.05, 1.02, 0.02], [90, 0, 0]), part(box(0.055, 0.2, 0.012, 0.004), 'brass', [w - 0.05, 1.0, 0.034]));
   for (const y of [0.35, 1.75]) leaf.push(part(box(0.16, 0.05, 0.01, 0.003), 'iron', [0.08, y, 0.036]));
@@ -42,17 +86,29 @@ export function door(o = {}) {
     node(`${o.name}.leaf`, { at: [-w / 2, 0, 0.05], parts: leaf }),
   ] });
 }
-/** A window. `draw(ctx, w, h)` paints what is outside. Curtains when `curtains` names a cloth. */
+/** A window. `draw(ctx, w, h)` paints what is outside. Curtains when `curtains` names a cloth. `shape`: one of WINDOW_SHAPES. */
 export function windowed(o = {}) {
-  const w = o.w || 1.2, h = o.h || 1.3, f = o.frame || 'cream', drop = o.drop ?? 0.3, parts = [];      // drop: how far the curtains hang below it
-  for (const x of [-w / 2, 0, w / 2]) parts.push(part(box(x ? 0.08 : 0.035, h, 0.08, 0.01), f, [x, 0, 0.04]));
-  for (const y of [-h / 2, 0, h / 2]) parts.push(part(box(w + 0.08, y ? 0.08 : 0.035, 0.08, 0.01), f, [0, y, 0.04]));
-  parts.push(part(box(w + (o.curtains ? 0.12 : 0.3), 0.05, 0.2, 0.012), f, [0, -h / 2 - 0.05, 0.1]));
+  const shape = Object.hasOwn(WINDOW_SHAPES, o.shape || '') ? o.shape : 'square', as = WINDOW_SHAPES[shape], [across, up] = as.panes;
+  const w = o.w || as.w, h = o.h || as.h, f = o.frame || 'cream', drop = o.drop ?? 0.3, parts = [];      // drop: how far the curtains hang below it
+  const curve = { arch: (out) => slid(roundTop(w, h, out, -out), 0, -h / 2), round: (out) => circle(w / 2 + out, 40) }[shape];
+  // A bar reaches to the frame, which on a curve is nearer: how high and how low at `x`, and how wide at `y`.
+  const half = (v) => Math.sqrt(Math.max(0, (w / 2) ** 2 - v * v)), spring = h / 2 - w / 2;
+  const top = (x) => (curve ? (shape === 'arch' ? spring : 0) + half(x) : h / 2), low = (x) => (shape === 'round' ? -half(x) : -h / 2);
+  const wide = (y) => 2 * half(shape === 'round' ? y : shape === 'arch' ? Math.max(0, y - spring) : 0);
+  if (curve) parts.push(part(slab(curve(0.04), 0.08, [curve(-0.04)]), f, [0, 0, 0.04]));
+  const bars = (n) => Array.from({ length: curve ? n - 1 : n + 1 }, (_, i) => (curve ? i + 1 : i)).map((i) => [i / n - 0.5, !curve && (i === 0 || i === n)]);      // the outside ones are the frame of a square one
+  for (const [k, edge] of bars(across)) parts.push(part(box(edge ? 0.08 : 0.035, top(k * w) - low(k * w), 0.08, 0.01), f, [k * w, (top(k * w) + low(k * w)) / 2, 0.04]));
+  for (const [k, edge] of bars(up)) parts.push(part(box(wide(k * h) + (curve ? 0 : 0.08), edge ? 0.08 : 0.035, 0.08, 0.01), f, [0, k * h, 0.04]));
+  if (shape !== 'round') parts.push(part(box(w + (o.curtains ? 0.12 : 0.3), 0.05, 0.2, 0.012), f, [0, -h / 2 - 0.05, 0.1]));
   if (o.curtains) {
     parts.push(part(rod(0.015, w + 0.94), 'brass', [-(w + 0.94) / 2, h / 2 + 0.14, 0.08], [0, 0, -90]));
     for (const s of [-1, 1]) for (let i = 0; i < 5; i++) parts.push(part(rod(0.05, h + 0.15 + drop, 10, 0.035), o.curtains, [s * (w / 2 + 0.12 + i * 0.068), -h / 2 - drop, 0.07 + (i % 2) * 0.02]));
   }
-  return node(o.name, { ...place(o), parts, pictures: [{ w, h, at: [0, 0, 0.012], draw: o.draw || (() => {}), glow: o.glow ?? 1.6, px: 512 }] });
+  // What is outside is painted inside the frame's curve only: a dot that is not painted is not there.
+  const seen = o.draw || (() => {}), view = !curve ? seen : (g, W, H) => {
+    g.save(); g.beginPath(); for (const [x, y] of curve(0)) g.lineTo((x / w + 0.5) * W, (0.5 - y / h) * H); g.closePath(); g.clip(); seen(g, W, H); g.restore();
+  };
+  return node(o.name, { ...place(o), parts, pictures: [{ w, h, at: [0, 0, 0.012], draw: view, glow: o.glow ?? 1.6, px: 512 }] });
 }
 /** A rug, flat on the floor, drawn: rings of colour with a border. */
 export function rug(o = {}) {

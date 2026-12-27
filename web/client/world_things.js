@@ -11,23 +11,18 @@ import { part, node, box, rod, bake, place, mul, MATERIALS } from './scene3d.js'
 import { GRID, worldBoxes, worldSockets, jointsOf } from './brick_builder.js';
 import { modelsFor, modelById } from './brick_models.js';
 import { brickColoursFor } from './brick_colours.js';
+import { material, material3d } from './materials.js';
+import { drawOutside, skyOf } from './window_view.js';
 
 const PLAIN_FIVE = Object.freeze(brickColoursFor('default').map((c) => c.hex));
 
-const sky = (g, w, h) => {
-  const a = g.createLinearGradient(0, 0, 0, h);
-  a.addColorStop(0, '#7fb4dd'); a.addColorStop(0.62, '#dcecf3'); a.addColorStop(0.63, '#7fa663'); a.addColorStop(1, '#5c8a48');
-  g.fillStyle = a; g.fillRect(0, 0, w, h);
-  g.fillStyle = 'rgba(255,255,255,.85)';
-  for (const [x, y, r] of [[0.25, 0.2, 0.06], [0.33, 0.18, 0.08], [0.41, 0.21, 0.055], [0.72, 0.36, 0.05], [0.79, 0.35, 0.06]]) { g.beginPath(); g.ellipse(x * w, y * h, r * w * 1.3, r * w * 0.8, 0, 0, Math.PI * 2); g.fill(); }
-};
 const boats = (g, w, h) => {
   g.fillStyle = '#cfe3ea'; g.fillRect(0, 0, w, h); g.fillStyle = '#4c86a0'; g.fillRect(0, h * 0.6, w, h * 0.4);
   P.emblem(g, 'sun', w * 0.78, h * 0.26, h * 0.13, '#e0a93c'); P.emblem(g, 'boat', w * 0.36, h * 0.52, h * 0.27, '#8c2f2f');
 };
 /**
  * name -> { label, group, wall?, up?, wears?, light?, make(o) }. `wears`: what props3d.js calls the thing's main material, when it can
- * change. `up`: how high the middle of a thing for a wall starts. `light`: the light it gives, from the thing's own place.
+ * change. `own(t, sky, wear)`: what else is that thing's to choose. `up`: how high the middle of a thing for a wall starts. `light`: the light it gives, from the thing's own place.
  */
 export const THINGS = Object.freeze({
   sofa: { label: 'Sofa', group: 'Seats', wears: 'cloth', make: P.sofa },
@@ -49,7 +44,8 @@ export const THINGS = Object.freeze({
   globe: { label: 'Globe', group: 'Small things', make: P.globe },
   lantern: { label: 'Lantern', group: 'Small things', wears: 'material', light: { at: [0, 0.2, 0], color: [0.7, 0.45, 0.2], reach: 2.5 }, make: (o) => P.lantern({ lit: true, ...o }) },
   candle: { label: 'Candle', group: 'Small things', light: { at: [0, 0.25, 0], color: [0.5, 0.32, 0.14], reach: 2 }, make: (o) => P.candle({ lit: true, ...o }) },
-  window: { label: 'Window', group: 'For a wall', wall: true, up: 1.45, make: (o) => P.windowed({ curtains: 'linen', draw: sky, ...o }) },
+  window: { label: 'Window', group: 'For a wall', wall: true, up: 1.45, wears: 'frame', make: P.windowed,
+    own: (t, sky, wear) => ({ shape: t.shape, curtains: t.cloth === 'none' ? '' : wear(t.cloth) || 'linen', draw: (g, w, h) => drawOutside(g, w, h, skyOf(t.view || '', sky)) }) },
   picture: { label: 'Picture', group: 'For a wall', wall: true, up: 1.6, wears: 'material', make: (o) => P.framed({ draw: boats, ...o }) },
   wallclock: { label: 'Wall clock', group: 'For a wall', wall: true, up: 1.8, wears: 'material', make: P.wallClock },
 });
@@ -124,20 +120,33 @@ export function boundsOf(top) {
 
 /**
  * A maker of things that remembers what it has measured, since measuring one means building it. `row()` the person's Brick builder row,
- * `five()` the theme's five brick colors as #rrggbb. `get(t)` -> { node(id), size: [wide, high, deep] at size 1, light }.
+ * `five()` the theme's five brick colors as #rrggbb, `sky()` the one outside now (sky.js skyFrom).
+ * `get(t)` -> { node(id), size: [wide, high, deep] at size 1, light }. `wear(name)` -> a material for a part. One whose pattern is a picture is
+ * a plain color until the picture is made, and then `later()` is called: make the room again.
  */
-export function createMaker({ row = () => null, five = () => PLAIN_FIVE } = {}) {
-  const kept = new Map();
+export function createMaker({ row = () => null, five = () => PLAIN_FIVE, sky = () => null, later = () => {} } = {}) {
+  const kept = new Map(), worn = new Map();
+  function wear(name) {
+    if (!name) return undefined;
+    if (OWN.has(name)) return name;
+    if (!worn.has(name)) {
+      const m = material(name);
+      worn.set(name, { color: m.color, two: m.color, shine: m.shine, metal: m.metal, glow: m.glow || 0 });
+      material3d(name).then((look) => { worn.set(name, look); if (look.tile) { kept.clear(); later(); } }).catch((err) => console.error('world things: a material', err));
+    }
+    return worn.get(name);
+  }
   function raw(t, model) {
-    if (model) return () => brickNode(model.build, { cell: CELL_M[model.kind] || CELL_M.own, mat: t.mat, smooth: t.look === 'smooth', five: five() });
+    if (model) return () => brickNode(model.build, { cell: CELL_M[model.kind] || CELL_M.own, mat: wear(t.mat), smooth: t.look === 'smooth', five: five() });
     const k = known(t.of);
     if (!k) return (name) => node(name, { parts: [part(box(0.3, 0.3, 0.3, 0.01), 'linen', [0, 0.15, 0])] });      // a model that was deleted: a plain box, to take away
-    return (name) => k.make({ name, ...(t.mat && k.wears ? { [k.wears]: t.mat } : {}) });
+    return (name) => k.make({ name, ...(t.mat && k.wears ? { [k.wears]: wear(t.mat) } : {}), ...(k.own ? k.own(t, sky(), wear) : {}) });
   }
   return {
+    wear,
     get(t) {
       const found = isBrick(t.of) ? modelOf(t.of, row()) : null, model = found?.build?.parts.length ? found : null;
-      const key = [t.of, t.mat, t.look, model?.build.updated || 0, !!model, model ? five() : ''].join('|');
+      const key = [t.of, t.mat, t.look, model?.build.updated || 0, !!model, model ? five() : '', ...(known(t.of)?.own ? [t.shape, t.cloth, t.view, t.view ? '' : JSON.stringify(sky())] : [])].join('|');
       let got = kept.get(key);
       if (!got) {
         const make = raw(t, model), b = boundsOf(make('x')), k = known(t.of), mid = (a) => -(b.lo[a] + b.hi[a]) / 2;
@@ -151,12 +160,21 @@ export function createMaker({ row = () => null, five = () => PLAIN_FIVE } = {}) 
   };
 }
 
-// ---- materials: names a person reads, for the names scene3d.js has. materials.js (row 2.834) answers for the same names. --------------------
-const named = (list) => Object.freeze(list.map(([id, label]) => Object.freeze({ id, label, color: MATERIALS[id].color })));
+// ---- materials: names a person reads, for the one shared list (materials.js, row 2.834) --------------------------------------------------------
+// The names scene3d.js draws by itself stay as it draws them. FOR materials.js's pictures of oak, steel and fur: more to see in them. AGAINST:
+// the furniture's own oak is scene3d.js's, so one word would be two colors in one room. `paper` there is a page; here it is the craft one.
+const OWN = new Set(Object.keys(MATERIALS).filter((k) => k !== 'paper'));
+const named = (list) => Object.freeze(list.map(([id, label]) => Object.freeze({ id, label, color: material(id).color })));
+const words = (list) => Object.freeze(list.map(([id, label]) => Object.freeze({ id, label })));
+const CRAFT = [['paper', 'Construction paper'], ['cardboard', 'Cardboard'], ['felt', 'Felt']];
 export const WALL_LOOKS = named([['greenwall', 'Green wallpaper'], ['bluewall', 'Blue wallpaper'], ['plaster', 'Plaster'], ['white', 'White paint'], ['cream', 'Cream paint'], ['panelling', 'Wood panels'],
-  ['brick', 'Brick'], ['stone', 'Stone'], ['yellow', 'Yellow paint'], ['pink', 'Pink paint'], ['green', 'Green paint'], ['blue', 'Blue paint'], ['purple', 'Purple paint']]);
+  ['brick', 'Brick'], ['stone', 'Stone'], ['yellow', 'Yellow paint'], ['pink', 'Pink paint'], ['green', 'Green paint'], ['blue', 'Blue paint'], ['purple', 'Purple paint'], ...CRAFT]);
 export const FLOOR_LOOKS = named([['floorboards', 'Floorboards'], ['oak', 'Oak'], ['pine', 'Pine'], ['walnut', 'Walnut'], ['stone', 'Stone'], ['marble', 'Marble'], ['brick', 'Brick'], ['linen', 'Beige carpet'],
-  ['redcloth', 'Red carpet'], ['bluecloth', 'Blue carpet'], ['greencloth', 'Green carpet']]);
+  ['redcloth', 'Red carpet'], ['bluecloth', 'Blue carpet'], ['greencloth', 'Green carpet'], ['carpet', 'Looped carpet'], ['gravel', 'Gravel'], ...CRAFT]);
 export const THING_LOOKS = named([['oak', 'Oak'], ['pine', 'Pine'], ['walnut', 'Walnut'], ['white', 'White'], ['black', 'Black'], ['red', 'Red'], ['orange', 'Orange'], ['yellow', 'Yellow'], ['green', 'Green'], ['blue', 'Blue'],
   ['purple', 'Purple'], ['pink', 'Pink'], ['steel', 'Steel'], ['brass', 'Brass'], ['copper', 'Copper'], ['stone', 'Stone'], ['marble', 'Marble'], ['clay', 'Clay'], ['leather', 'Leather'], ['linen', 'Linen'], ['redcloth', 'Red cloth'],
-  ['bluecloth', 'Blue cloth'], ['greencloth', 'Green cloth'], ['fur', 'Fur']]);
+  ['bluecloth', 'Blue cloth'], ['greencloth', 'Green cloth'], ['fur', 'Fur'],
+  ['iron', 'Iron'], ['plastic', 'Plastic'], ['ice', 'Ice'], ['neon', 'Neon'], ['gravel', 'Gravel'], ...CRAFT, ['foil', 'Foil'], ['buttons', 'Buttons'], ['yarn', 'Knitted yarn']]);
+export const CLOTH_LOOKS = named([['linen', 'Linen'], ['redcloth', 'Red'], ['bluecloth', 'Blue'], ['greencloth', 'Green'], ['white', 'White'], ['yellow', 'Yellow'], ['pink', 'Pink'], ['fabric', 'Woven blue'], ['felt', 'Felt'], ['yarn', 'Knitted']]);
+export const DOOR_LOOKS = words([['panel', 'Paneled'], ['arch', 'Arched'], ['glass', 'Glass'], ['round', 'Low and round']]);
+export const WINDOW_LOOKS = words([['square', 'Square'], ['arch', 'Arched'], ['round', 'Round'], ['tall', 'Tall']]);

@@ -14,6 +14,7 @@
 import { registerModule } from '../module.js';
 import { mountScene, listScenes, listOverlays } from '../livescene.js';
 import { followWeather } from '../live_weather.js';
+import { applyGrade } from '../lut.js';
 import { flashLimit } from '../flash_limit.js';
 import { OVERLAY_FIELDS } from './overlays.js';
 
@@ -75,6 +76,7 @@ registerModule(
         cfg = { ...DEFAULTS, ...(state?.get?.() || {}) };
         syncLive();
         scene = mountScene(mount, opts());
+        applyGrade(mount.firstElementChild, 'scenes');
         state?.subscribe?.(() => {
           cfg = { ...DEFAULTS, ...(state.get() || {}) };
           syncLive();

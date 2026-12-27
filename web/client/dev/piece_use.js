@@ -76,6 +76,7 @@ const SEEN = {
   catOutfit: { files: ['cat_kit.js', 'cast.js', 'artwork.js'], rooms: has((i) => i.kind === 'cat') },
   dndPicture: { screen: true },
   town: { files: ['town.js', 'town_scene.js'], rooms: (r) => r.from !== 'starting room' },
+  roadside: { files: ['roadside_art.js'] },                               // nothing draws it yet (2026-12-27)
   kit: { files: ['theme_kits.js', 'room_parts.js', 'room_scene.js'], rooms: has((i) => KIT_PIECES.includes(i.part) && FURNITURE[i.part].world !== 'any') },   // an 'any' piece needs no new version
 };
 export const SEEN_LINES = Object.keys(SEEN);
