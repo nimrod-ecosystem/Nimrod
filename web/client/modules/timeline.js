@@ -28,7 +28,7 @@
 
 import { registerModule } from '../module.js';
 import { find, itemLine, whenYear, whenWords, extentOf, RESEARCH_KINDS } from '../research_index.js';
-import { sharedResearch } from '../research_load.js';
+import { sharedResearch, sharedWeights } from '../research_load.js';
 import { createWordLevel } from '../word_filter.js';
 import { createPorts } from '../ports.js';
 import { cardHtml, cardWords, dayNumber } from './didyouknow.js';
@@ -56,7 +56,7 @@ const DOT_ROOM = 0.03;
 
 export const TL_SOURCES = Object.freeze(['auto', 'research', 'data', 'both', 'history']);
 export const TL_DEFAULTS = Object.freeze({ show: 'all', timeline: '', topics: '', scale: 'auto', onlyChecked: true,
-  readAloud: false, showSource: true, source: 'auto', familiar: true });
+  readAloud: false, showSource: true, source: 'auto', familiar: true, crowd: 'highlights' });
 
 export const TL_SETTINGS = [
   { key: 'source', label: 'What it shows', kind: 'choice', default: 'auto', level: 'essential',
@@ -77,6 +77,9 @@ export const TL_SETTINGS = [
     note: 'Choose for me: more room for recent times when the dates span more than 10,000 years.' },
   { key: 'familiar', label: 'Landmarks and periods under the line', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No',
     note: 'Small pictures of things most people know, like the Great Pyramid or the Empire State Building, and names of periods. They show when there is room.' },
+  { key: 'crowd', label: 'When there is not room for all of them', kind: 'choice', default: 'highlights', level: 'standard',
+    options: [{ value: 'highlights', label: 'The best known first, and more as you zoom in' }, { value: 'all', label: 'All of them, one over another' }],
+    note: 'Best known: how many languages have a Wikipedia article about it. That leans to Europe, to recent times, and to famous things, so subjects and parts of the world take turns.' },
   { key: 'readAloud', label: 'Read each one aloud', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Read it' },
   { key: 'showSource', label: 'Say where it came from', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
   { key: 'onlyChecked', label: 'Only checked facts and quotes', default: true, level: 'advanced', onLabel: 'Yes', offLabel: 'No',
@@ -99,7 +102,7 @@ export function tlConfig(s = {}) {
   if (!TL_SOURCES.includes(c.source)) c.source = 'auto';
   c.timeline = typeof c.timeline === 'string' ? c.timeline.trim().toLowerCase() : '';
   c.topics = typeof c.topics === 'string' ? c.topics : '';
-  c.onlyChecked = c.onlyChecked !== false; c.readAloud = c.readAloud === true; c.showSource = c.showSource !== false; c.familiar = c.familiar !== false;
+  c.onlyChecked = c.onlyChecked !== false; c.readAloud = c.readAloud === true; c.showSource = c.showSource !== false; c.familiar = c.familiar !== false; c.crowd = c.crowd === 'all' ? 'all' : 'highlights';
   return c;
 }
 
@@ -207,12 +210,44 @@ export function viewAt(full, zoom, center) {
   return { lo, hi: lo + w };
 }
 
+// HIGHLIGHTS FIRST (Mike, 2026-12-26: a year with many things in it should show highlights when zoomed out, by "something open and
+// explainable", and more as you zoom in). How many is not a number anybody picked: it is as many as fit the rows without one covering
+// another, best first, so zooming in makes room for more.
+// THE ORDER. By count alone (research_load.js `weigher`), Europe's famous things would fill the line, so they take turns: the best of each
+// subject in each part of the world, then each one's second best, and so on. A part of the world is a block of 30 degrees by 60 (Europe west
+// of the Urals is about one): an item has a point on the map and no country. At a tie, the one whose date is known more exactly.
+const EXACT = ['day', 'month', 'year', 'decade', 'century', 'millennium'];
+const partOf = ({ topic, kind, tradition, place: p }) => [tradition || topic || kind, p ? [Math.floor(p.lat / 30), Math.floor((p.lon + 30) / 60)] : ''].join('|');
+/** Which entries to draw, as a Set of their indexes: as many as fit, best first, and always the open one (`keep`). PURE. */
+export function highlights(entries, scale, view, { weigh = () => 0, keep = -1 } = {}) {
+  const span = view.hi - view.lo || 1, exact = (e) => { const k = EXACT.indexOf(e.item.when?.precision); return k < 0 ? EXACT.length : k; };
+  const best = entries.map((e, i) => ({ i, e, n: weigh(e.item), a: (scale.t(e.a) - view.lo) / span, b: (scale.t(e.b) - view.lo) / span }))
+    .filter((x) => x.b >= 0 && x.a <= 1).sort((p, q) => q.n - p.n || exact(p.e) - exact(q.e) || p.i - q.i);
+  const had = new Map();
+  for (const x of best) {
+    const part = partOf(x.e.item), a = Math.max(0, x.a), b = Math.min(1, x.b);
+    x.turn = had.get(part) || 0; had.set(part, x.turn + 1);
+    // The room it takes, as `layout` gives it.
+    [x.from, x.to] = b - a >= BAR_MIN ? [a, b + DOT_ROOM / 3] : [(a + b) / 2, (a + b) / 2 + DOT_ROOM];
+  }
+  best.sort((p, q) => (q.i === keep) - (p.i === keep) || p.turn - q.turn);
+  const got = [];
+  for (const x of best) {
+    const by = got.filter((y) => y.from < x.to && x.from < y.to);
+    // The most rows in use at once anywhere along it: that changes only where one starts.
+    const rows = Math.max(0, ...[x, ...by].map((s) => Math.max(s.from, x.from)).map((at) => by.filter((y) => y.from <= at && at < y.to).length));
+    if (rows < TL_LANES) got.push(x);
+  }
+  return new Set(got.map((x) => x.i));
+}
+
 /** The marks: each entry in view as `{ i, x0, x1, lane, shape, fuzzy }`, x in 0..1 of the line. PURE. */
-export function layout(entries, scale, view) {
+export function layout(entries, scale, view, only = null) {
   const span = view.hi - view.lo || 1;
   const ends = [];
   const out = [];
   entries.forEach((e, i) => {
+    if (only && !only.has(i)) return;
     const x0 = (scale.t(e.a) - view.lo) / span;
     const x1 = (scale.t(e.b) - view.lo) / span;
     if (x1 < 0 || x0 > 1) return;
@@ -300,12 +335,12 @@ const pct = (x) => `${(x * 100).toFixed(3)}%`;
  * `state` is `{ get, set }` (its settings, and `sel`, `zoom` and `center`); `onChoose(entry)` hears each new choice.
  */
 export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose = () => {}, now = () => new Date(),
-  wordsAllowed = () => null, getData = () => dataHub().view(), getHistory = historyHub } = {}) {
+  wordsAllowed = () => null, getData = () => dataHub().view(), getHistory = historyHub, getWeights = sharedWeights } = {}) {
   let index = null;
   let entries = [];
   let scale = scaleOf('even', 0);
   let full = { lo: 0, hi: 1 };
-  let torn = false;
+  let torn = false, weigh = () => 0;
   let drawnAt = 0;   // how wide the panel was when it was last drawn
   const cfg = () => tlConfig(state?.get?.() || {});
   const nowYear = () => { const d = now(); return d.getFullYear() + d.getMonth() / 12; };
@@ -356,7 +391,8 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       return;
     }
     const v = view();
-    const marks = layout(entries, scale, v);
+    const only = c.crowd === 'all' ? null : highlights(entries, scale, v, { weigh, keep: i });
+    const marks = layout(entries, scale, v, only), inView = only ? layout(entries, scale, v).length : 0;
     const lanes = Math.max(1, ...marks.map((m) => m.lane + 1));
     // Centred on its year, except within a tenth of an end, where half a label would hang off a phone-sized panel. (It was the first
     // and last label wherever they stood, which pushed "400 BC" onto "200 BC".)
@@ -380,6 +416,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     if (srcNow() === 'data') { try { unchecked = uncheckedWords(getData()); } catch { unchecked = ''; } }
     mount.innerHTML = `<div class="tl" data-tl data-tl-scale="${scale.kind}">
       <div class="tl-line" data-tl-line style="--lanes:${lanes}"><div class="tl-axis"></div>${dots}<div class="tl-rule">${rule}</div></div>
+      ${only && marks.length < inView ? `<p class="tl-unit" data-tl-more>Showing ${marks.length} of ${inView}. Zoom in for more.</p>` : ''}
       ${under}
       ${unchecked ? `<p class="tl-unit" data-tl-unchecked>${esc(unchecked)}</p>` : ''}
       ${scale.kind === 'recent' ? '<p class="tl-unit" data-tl-unit>Years ago</p>' : ''}
@@ -427,6 +464,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     if (mark) { choose(entries.findIndex((e) => e.item.id === mark.getAttribute('data-tl-id')), { follow: false }); return; }
     const b = ev.target?.closest?.('[data-tl-act]');
     if (!b || b.disabled) return;
+    past()?.touch();
     const act = b.getAttribute('data-tl-act');
     if (act === 'next') choose(selIndex() + 1); else if (act === 'prev') choose(selIndex() - 1);
     else if (act === 'in') zoomBy(1); else if (act === 'out') zoomBy(-1); else if (act === 'say') sayNow();
@@ -437,6 +475,8 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     if (torn) return; index = ix; recompute(); render();
     const i = selIndex(); if (i >= 0) { try { onChoose(entries[i]); } catch { /* a listener's problem */ } }
   }, () => { if (torn) return; index = { items: [] }; recompute(); render(); });
+  // Drawn again only when some were left out, or the count could not have changed which.
+  Promise.resolve().then(getWeights).then((w) => { if (torn || typeof w !== 'function') return; weigh = w; if (mount?.querySelector?.('[data-tl-more]')) render(); }, () => {});
   return {
     next: () => choose(selIndex() + 1), prev: () => choose(selIndex() - 1), say: sayNow, zoomIn: () => zoomBy(1),
     zoomOut: () => zoomBy(-1), goYear,

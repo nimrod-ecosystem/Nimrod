@@ -41,7 +41,7 @@ class Check(unittest.TestCase):
         self.assertEqual(C.unknown_keywords(C.load_schema()), [])
 
     def test_every_site_pack_passes(self):
-        files = sorted(p for p in C.PACKS.glob('*.json') if p.name != 'index.json')
+        files = sorted(p for p in C.PACKS.glob('*.json') if p.name not in C.NOT_PACKS)
         self.assertTrue(files)
         bad = {k: v['errors'][:3] for k, v in C.check_packs(files).items() if v['errors']}
         self.assertEqual(bad, {})

@@ -19,7 +19,8 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { extentOf, datedItems, scaleOf, chooseScale, fullView, viewAt, layout, ticks, yearLabel, agoLabel, tlConfig,
+import { weigher } from '../research_load.js';
+import { highlights, extentOf, datedItems, scaleOf, chooseScale, fullView, viewAt, layout, ticks, yearLabel, agoLabel, tlConfig,
   mountTimeline, TL_TYPE, TL_SETTINGS, TL_PORTS, TL_LANES, TL_AUTO_LOG_YEARS, TL_TICKS_MAX } from '../modules/timeline.js';
 import { readPack, buildIndex, cleanWhen, RESEARCH_SCHEMA } from '../research_index.js';
 import { getManifest } from '../module.js';
@@ -101,6 +102,22 @@ try {
   const crowd = Array.from({ length: 12 }, (_, i) => ({ item: { id: `c${i}`, when: cleanWhen({ from: String(1900 + i) }) }, a: 1900 + i, b: 1901 + i }));
   const cm = layout(crowd, ev, { lo: 1890, hi: 1930 });
   check(`*** close dates take other rows, never more than ${TL_LANES} ***`, new Set(cm.map((x) => x.lane)).size > 1 && cm.every((x) => x.lane < TL_LANES));
+  {
+    // Forty in one year from Europe's science, the best known last, and one little-known thing from another subject and another place.
+    const y = (id, year, more = {}) => ({ item: { id, topic: 'science', place: { lat: 48, lon: 2 }, when: cleanWhen({ from: String(year) }), ...more }, a: year, b: year + 1 });
+    const many = [...Array.from({ length: 40 }, (_, k) => y(`s${k}`, 1900)), y('far', 1900, { topic: 'music', place: { lat: -30, lon: 140 } }), y('later', 1990)];
+    const weigh = (it) => (it.id === 'far' ? 1 : it.id === 'later' ? 5 : 10 + Number(it.id.slice(1)));
+    const wide = { lo: 1800, hi: 2000 }, got = [...highlights(many, ev, wide, { weigh })].map((k) => many[k].item.id);
+    check('*** as many as fit, the best known first, and another subject from another place gets its turn ***', J(got.sort()) === J(['far', 'later', 's36', 's37', 's38', 's39'].sort()), J(got));
+    const kept = [...highlights(many, ev, wide, { weigh, keep: 0 })].map((k) => many[k].item.id);
+    check('the open one is always there', kept.includes('s0') && kept.length === 6, J(kept));
+    const drawn = layout(many, ev, wide, highlights(many, ev, wide, { weigh }));
+    check('...none over another', new Set(drawn.filter((k) => many[k.i].a === 1900).map((k) => k.lane)).size === TL_LANES);
+    const spread = Array.from({ length: 60 }, (_, k) => y(`s${k}`, 1900 + k)), n = (v) => highlights(spread, ev, v, { weigh }).size;
+    check('*** closer in, more of the same stretch ***', n({ lo: 1700, hi: 2000 }) < 60 && n({ lo: 1900, hi: 1960 }) === 60, J([n({ lo: 1700, hi: 2000 }), n({ lo: 1900, hi: 1960 })]));
+    const w = weigher({ middle: 21, items: { a: 100, b: 3 }, moved: { a: [5, 'why'] } });
+    check('moved by hand wins, and one with no count is the middle one', J(['a', 'b', 'c'].map((id) => w({ id }))) === J([5, 3, 21]) && weigher(null)({ id: 'a' }) === 0);
+  }
   check('things outside the view are not drawn', layout(all, ev, { lo: 1900, hi: 1930 }).every((x) => ['f5', 'w1'].includes(all[x.i].item.id)));
 
   section('the ruler');
