@@ -10,13 +10,16 @@
 // TO ADD ONE: a row here, a drawing in modules/puzzle_lock.js, a piece in room_parts.js, and a line in unlockables.js. Puzzles
 // solved before that are already counted (modules/escape_room.js reports every one), so nobody has to solve one twice.
 import { QUEST_FORMAT, startQuest, press as pressQuest } from './escape_quest.js';
+import { SCALES, hzOf } from './music_box.js';
 
 const BOOKS = [['red', '#a8342b'], ['blue', '#2f5f9e'], ['green', '#3d7a4b'], ['yellow', '#d9b23a'], ['purple', '#6a4590'], ['white', '#f4f2ec']];
-const TAKE = 4;                                          // as many books as in the escape room, so it is the puzzle they solved
+const TAKE = 4;                                          // as many as in the escape rooms, so it is the puzzle they solved
+const KEYS = SCALES.plain.map((l) => (l === 'c' ? 'high C' : l));      // the music room's piano has the same eight
 const HOURS = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
 const PAST = ["o'clock", 'quarter past', 'half past', 'quarter to'];
 const timeWords = ([h, m]) => (m === 0 ? `${HOURS[h]} ${PAST[0]}` : `${PAST[m]} ${HOURS[m === 3 ? (h + 1) % 12 : h]}`);
 const whole = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
+const inOrder = (n) => (a) => a.length === TAKE && new Set(a).size === TAKE && a.every((v) => whole(v, n));
 
 export const KEPT = Object.freeze({
   books: Object.freeze({
@@ -25,7 +28,7 @@ export const KEPT = Object.freeze({
       inputs: BOOKS.map(([c]) => ({ id: c, label: `The ${c} book`, word: c })) },
     quiet: 'A shelf of books.', set: 'Press four books, in the order that will open it.', solved: 'Something clicks behind the books.',
     blank: [],
-    good: (a) => a.length === TAKE && new Set(a).size === TAKE && a.every((v) => whole(v, BOOKS.length)),
+    good: inOrder(BOOKS.length),
     words: (a) => a.map((v) => BOOKS[v][0]).join(', '),
     first: (a) => `The ${BOOKS[a[0]][0]} book comes first.`,
   }),
@@ -39,12 +42,24 @@ export const KEPT = Object.freeze({
     words: timeWords,
     first: (a) => `The big hand points to ${['12', '3', '6', '9'][a[1]]}.`,
   }),
+  // NOBODY HAS TO HEAR IT: every key has its letter on it, stays down while it is part of the tune, and its letter is said in words.
+  piano: Object.freeze({
+    label: 'Piano', piece: 'secretPiano', room: 'The music room', keys: KEYS,
+    puzzle: { kind: 'order', take: TAKE, next: 'The note rings, and the key stays down.', again: 'That was not the next note. The keys come up again.',
+      inputs: KEYS.map((l, i) => ({ id: `k${i}`, label: `The key ${l}`, word: l })) },
+    say: (i) => `${KEYS[i]}. `, tone: (i) => hzOf('plain', i) / 2,                        // as low as the one in the music room
+    quiet: 'A piano. The lid is up.', set: 'Play four different notes, in the order that will open it.', solved: 'The four notes ring together, and something clicks inside.',
+    blank: [],
+    good: inOrder(KEYS.length),
+    words: (a) => a.map((v) => KEYS[v]).join(', '),
+    first: (a) => `The tune starts on ${KEYS[a[0]]}.`,
+  }),
 });
 export const keptOf = (id) => (Object.hasOwn(KEPT, id) ? KEPT[id] : null);
 export const goodAnswer = (id, a) => Array.isArray(a) && !!keptOf(id)?.good(a);
 
-// How much may be tried before help is offered. Books: three wrong goes. The clock has no wrong go, so once round with each hand.
-export const HINT_AFTER = Object.freeze({ books: 3, clock: 16 });
+// How much may be tried before help is offered. Books and piano: three wrong goes. The clock has no wrong go, so once round with each hand.
+export const HINT_AFTER = Object.freeze({ books: 3, clock: 16, piano: 3 });
 
 /** One go at a kept puzzle with this answer: { press(input), state(), solved(), stuck(), hint() }. No drawing, no clock. */
 export function createGo(id, answer) {

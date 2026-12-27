@@ -30,7 +30,7 @@ import { startPuzzle, turnBy, facing, isRight, rightCount, inputOf } from '../pu
 import { ROOMS, roomById, FULL_ROOMS, fullRoom, MINE } from '../escape_rooms.js';
 import { SHARED_KEY, roomToPlay } from '../escape_mine.js';
 import { createUnlockGate } from '../unlocks.js';
-import { countOf } from '../unlockables.js';
+import { countOf, earnedKeys, itemsFrom } from '../unlockables.js';
 
 export const GAME = 'escape_room';
 export const TITLE = 'Escape room';
@@ -287,6 +287,7 @@ registerModule(
           options: () => ({ easy: cfg.easyUse, names: cfg.names, still: still() }), settled: () => relight(),
           keep: (g) => { state?.set?.({ kept: { ...state.get?.()?.kept, [slotOf(id)]: g } }); if (g && fullRoom(id)) count(id, g.solved); } });
         for (const r of FULL_ROOMS) count(r.id, state?.get?.()?.kept?.[r.id]?.solved);
+        count('', [], true);
         three.foot.prepend(root.querySelector('.er-bar'));      // what happened is said over the picture, by what you carry
         three.carry(carried);
         walk?.destroy();
@@ -295,10 +296,11 @@ registerModule(
       } catch (err) { console.error(`${GAME}: ${id}`, err); line = 'This room could not be opened just now. Another one can be picked in Settings.'; }
       after();
     }
-    /** Puzzles solved in one of our rooms, counted once each on the person. What that earns is said until the next press. */
-    function count(where, solved) {
+    /** Puzzles solved in one of our rooms, counted once each on the person. What that earns is said until the next press.
+     *  `look`: look also for something made to be earned since they solved its puzzle. */
+    function count(where, solved, look = false) {
       const fresh = (Array.isArray(solved) ? solved : []).map((p) => `${where}.${p}`).filter((k) => !counted.has(k));
-      if (!fresh.length || typeof ctx.makeState !== 'function' || typeof ctx.makeEvents !== 'function') return;
+      if (!(fresh.length || look) || typeof ctx.makeState !== 'function' || typeof ctx.makeEvents !== 'function') return;
       for (const k of fresh) counted.add(k);
       const failed = (err) => { for (const k of fresh) counted.delete(k); console.error(`${GAME}: unlocks`, err); };
       try {
@@ -306,7 +308,8 @@ registerModule(
       } catch (err) { failed(err); return; }
       counting = (counting || gate.load()).then(async () => {
         const add = fresh.filter((k) => !countOf(gate.earnedRow(), GAME, k));
-        if (dead || !add.length) return;
+        const row = gate.earnedRow(), due = look && itemsFrom(GAME).some((x) => !earnedKeys(row).has(x.key) && countOf(row, GAME, x.count) >= x.need);
+        if (dead || !(add.length || due)) return;
         const got = await gate.played(GAME, Object.fromEntries(add.map((k) => [k, 1])));
         if (dead || !got.length) return;
         const words = `You unlocked: ${got.map((x) => `${x.label}, ${x.what}`).join('. ')}. `;
