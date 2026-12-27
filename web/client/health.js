@@ -114,6 +114,7 @@ export const HEALTH_EXPECT = {
   switchboard: { idle: true },   // game jam: with nobody pressing, the board rests
   escape_room: { idle: true },   // row 2.786: a puzzle waits for as long as it takes
   brick_adventure: { idle: true },   // row 2.803: an adventure waits for as long as it takes
+  puzzle_lock: { idle: true },   // row 2.838: a shelf of books, still until somebody presses one
   escape_maker: { idle: true },  // row 2.786: a room nobody is building is a room, not a stall
   game_maker: { idle: true },    // row 2.825: a list of games waits for as long as it takes, and a game nobody plays rests
   world_builder: { idle: true },   // row 2.837: a house nobody is changing is a house, not a stall

@@ -36,7 +36,8 @@ const overlaps = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a
 (async () => {
   try {
     // THE FACTS
-    const drawn = Object.keys(FURNITURE).filter((id) => !FURNITURE[id].svg);
+    // Not a piece that opens a module: a made-up room is not given one, least of all one with a secret in it.
+    const drawn = Object.keys(FURNITURE).filter((id) => !FURNITURE[id].svg && !FURNITURE[id].holds);
     const missing = drawn.filter((id) => !ROOM_FACTS[id]);
     check('*** every drawn room piece has its facts ***', missing.length === 0, J(missing));
     const COLS = ['real_size', 'sits_on', 'against', 'rooms', 'goes_with', 'clearance', 'count', 'faces'];

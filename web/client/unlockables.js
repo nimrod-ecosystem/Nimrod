@@ -37,9 +37,15 @@ export const UNLOCKABLES = Object.freeze({
   // Brick Adventure. Any ending: they are all good ones.
   'furniture:hillBell': item({ label: 'Hill bell', line: 'adventure', what: 'for a room',
     earn: { game: 'brick_adventure', count: 'endings', need: 1, how: 'reach an ending in Brick Adventure' } }),
+  // The escape rooms: solve a puzzle and it is yours to use (kept_puzzles.js). The game counts every puzzle, as '<room>.<puzzle>',
+  // so one given a line here later is earned by whoever has solved it already, at the next puzzle they solve.
+  'furniture:secretShelf': item({ label: 'Bookshelf with a secret', line: 'escape', what: 'for a room',
+    earn: { game: 'escape_room', count: 'clockmaker.books', need: 1, how: 'open the shelf of boats in the escape room "The clockmaker\'s study"' } }),
+  'furniture:secretClock': item({ label: 'Grandfather clock with a secret', line: 'escape', what: 'for a room',
+    earn: { game: 'escape_room', count: 'clockmaker.hour', need: 1, how: 'set the tall clock in the escape room "The clockmaker\'s study"' } }),
 });
 /** Whose line an item is in: a character who said yes to having one (proposal_characters_20261224.md), or a game of its own. */
-export const LINES = Object.freeze({ relay: 'Relay', party: 'Brick Road', adventure: 'Brick Adventure' });
+export const LINES = Object.freeze({ relay: 'Relay', party: 'Brick Road', adventure: 'Brick Adventure', escape: 'Escape room' });
 
 export const unlockableOf = (key) => (Object.prototype.hasOwnProperty.call(UNLOCKABLES, key) ? UNLOCKABLES[key] : null);
 export const unlockableKeys = () => Object.keys(UNLOCKABLES);
