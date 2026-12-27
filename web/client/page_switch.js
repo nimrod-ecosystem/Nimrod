@@ -111,6 +111,11 @@ export function mountPageSwitch({ root, skip = '', bus = null, makeState = null,
     if (MOVES[id]) move(MOVES[id]);
   }));
 
+  // A PRESS OFTEN DRAWS ITS PART OF THE PAGE AGAIN, and the light went with it: seen in a browser, choosing what the box sends
+  // left nothing lit until the next press. `select` on a light that is gone only puts it back in its place, it does not press.
+  const redrawn = new (doc.defaultView.MutationObserver)(() => { if (walking && !walk.current()) walk.select(); });
+  redrawn.observe(root, { childList: true, subtree: true });
+
   const isControl = (e) => !!e.target?.closest?.(`${WALK_SELECTOR},label,[contenteditable]`);
   runtime = mountInputRuntime({ bus: own, modules: () => [], maps: {}, fallback: DEFAULT_BINDINGS, target,
     ignore: isControl, keyHears: hears, stepping: () => walking || walked || stepMode(), ...(makeGamepads === undefined ? {} : { makeGamepads }) });
@@ -167,6 +172,7 @@ export function mountPageSwitch({ root, skip = '', bus = null, makeState = null,
     runtime,
     destroy() {
       gone = true;
+      redrawn.disconnect();
       offs.forEach((off) => { try { off(); } catch { /* gone */ } });
       try { offHandle?.(); } catch { /* gone */ }
       target.removeEventListener('keydown', onKey, true);

@@ -180,6 +180,8 @@ try {
   const toSet = await reach((el) => el.matches('[data-key-set-id="enter-next"]'));
   check('*** and "Enter is Next, Space chooses" can be reached ***', toSet > 0, say());
   key(D(), 'Enter');
+  await sleep(50);
+  check('*** the list is drawn again, and the light is still in its place ***', !!on() && !!on().closest('[data-key-set-id], .i-devchips'), say());
   check('it is chosen', await until(() => D().querySelector('[data-key-set-id="enter-next"]')?.getAttribute('aria-pressed') === 'true', 5000));
 
   const api = createProfilesClient({ user: OWNER });

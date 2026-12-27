@@ -72,6 +72,7 @@
   .s-nav{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;max-width:100%;min-width:0;overscroll-behavior-x:contain}
   .s-nav > li{flex:none}
   .s-navb{width:auto;white-space:nowrap}
+  [data-page-walk] .s-nav{padding:7px}   /* the row scrolls, which cuts off a ring drawn outside a tab: room for it (2 + 4, and 1) */
   .s-out{margin:0;padding:0 6px 0 0;border-bottom:0;border-right:1px solid var(--border,GrayText)}
   .s-foot{margin-top:0;flex-direction:row;flex-wrap:wrap;gap:4px 12px;align-items:center;flex-basis:100%;padding:0}
   .s-email{display:none}
