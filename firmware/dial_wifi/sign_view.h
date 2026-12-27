@@ -63,6 +63,9 @@
 //   SIGN_BACKOFF_MAX_MS 60000  the longest wait between tries while the site does not answer: a site back up is seen
 //                       within a minute, and a site that is down is not asked twelve times a minute for nothing.
 //   SIGN_ASK_WAIT_MS 5000  how long one question may wait: on its own task it holds up nothing but the next question.
+//   HEAP_REPORT_MS 600000  (2026-12-27, for 0.3.8's hour on Mike's Dial) how often the free-memory line is printed again
+//                       after the first: one line at start shows the memory then, not memory slowly running down with two
+//                       TLS sessions open. Ten minutes is about six readings in an hour, and almost nothing on the cable.
 #pragma once
 #include <FastLED.h>
 #include <NimrodSign.h>
@@ -81,6 +84,7 @@ const uint32_t SIGN_POLL_MS = 5000;
 const uint32_t SIGN_STALE_MS = 30000;
 const uint32_t SIGN_BACKOFF_MAX_MS = 60000;
 const uint32_t SIGN_ASK_WAIT_MS = 5000;
+const uint32_t HEAP_REPORT_MS = 600000;
 const char *const DND_WORDS = "DO NOT DISTURB";
 const int MESSAGE_MAX = 60;
 
@@ -191,6 +195,7 @@ void startClock() {
 // The site's word, asked by a task of its own (core 0, its own connection), never from the loop.
 void askTask(void *) {
   uint32_t wait = SIGN_POLL_MS;
+  uint32_t toldAt = 0;
   bool told = false;
   for (;;) {
     if (!on || !notices || !nimrod::online() || !nimrod::personId().length()) {
@@ -201,13 +206,15 @@ void askTask(void *) {
     String ans;
     const String path = "/api/device/sign/" + nimrod::personId() + (notices == 2 ? "?who=person" : "?who=anyone");
     const int code = nimrod::callAside(path, ans, SIGN_ASK_WAIT_MS);
-    // The free memory with both connections open, said once on the USB serial line after the site's first answer of
-    // any kind (a 404 too, before the site has the address): two TLS sessions on a board with no PSRAM is the one cost
-    // of asking on a connection of its own, and it has not been measured yet.
-    if (!told && code > 0) {
+    // The free memory with both connections open, on the USB serial line: first after the site's first answer of any
+    // kind (a 404 too), then every HEAP_REPORT_MS. Two TLS sessions on a board with no PSRAM is the one cost of asking on
+    // a connection of its own; "least ever" is the number that shows a slow leak. Only the memory numbers: nothing about
+    // the Wi-Fi, the account or the answer.
+    if (code > 0 && (!told || millis() - toldAt >= HEAP_REPORT_MS)) {
       told = true;
-      Serial.printf("sign: the site answered %d; free heap %u, least ever %u, largest block %u\n", code, ESP.getFreeHeap(),
-                    ESP.getMinFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+      toldAt = millis();
+      Serial.printf("sign: free heap %u, least ever %u, largest block %u\n", ESP.getFreeHeap(), ESP.getMinFreeHeap(),
+                    heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
     }
     if (code == 200) {
       answeredAt = millis();   // the time first, then the status: drawTask must never see a new status with an old time
