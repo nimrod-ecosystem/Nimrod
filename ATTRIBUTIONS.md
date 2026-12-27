@@ -282,6 +282,19 @@ The food safety advice and temperatures (`web/client/recipe.js`) are from the U.
 
 ---
 
+## Realistic materials - wood, metal, gravel and others
+
+`web/client/design-assets/materials/*.webp`
+
+| | |
+|---|---|
+| **What** | Six surfaces, each one small gray file (pattern, height, shine) that `web/client/materials.js` puts its own colors on |
+| **Source** | [ambientCG](https://ambientcg.com/), by Lennart Demes: [Plaster001](https://ambientcg.com/view?id=Plaster001) (matte), [Wood049](https://ambientcg.com/view?id=Wood049) (oak), [Metal009](https://ambientcg.com/view?id=Metal009) (steel), [Gravel022](https://ambientcg.com/view?id=Gravel022) (gravel), [Carpet016](https://ambientcg.com/view?id=Carpet016) (carpet). [Poly Haven](https://polyhaven.com/): [Curly Teddy Natural](https://polyhaven.com/a/curly_teddy_natural) (fur). All fetched 2026-12-26 at 1K |
+| **License** | CC0 for both libraries ([ambientCG's](https://docs.ambientcg.com/license/), [Poly Haven's](https://polyhaven.com/license)): no credit is required, and it is given here anyway |
+| **Made by** | `web/tools/make_material_photo.py`, with `--bumps 0.4` for matte and `--bumps 0.15` for steel. The drawn versions of the same six are this project's own code |
+
+---
+
 ## Fonts, libraries, symbols
 
 The board's symbols (`web/client/aac_symbols.js`) are **drawn in-repo**, not taken from a symbol

@@ -6,7 +6,8 @@
 // you can place whatever object wherever you want"; "when you go into the house, you can set the wallpaper and change it".
 //
 // WHAT IS HERE: a starter house, doors that open, everything in the rooms can be changed, and a FLOOR PLAN where walls move, rooms are added and
-// taken away, and doors are put in (../world_plan.js). NOT HERE YET: more places, and going up a level (../world_place.js says what is kept
+// taken away, and doors are put in (../world_plan.js). A door and a window have a shape and a material, and a window looks out on the real
+// sky: the time of day, and the weather when a Weather panel is on the screen (sky.js, ../window_view.js). NOT HERE YET: more places, and going up a level (../world_place.js says what is kept
 // ready for them).
 //
 // CHECKED FIRST (register.py --find world / house / room / level / furniture): nothing here built a place and went into it. What it stands on:
@@ -26,10 +27,12 @@ import { escapeHtml as esc } from '../card_face.js';
 import { createScene3d } from '../scene3d.js';
 import { createLook3d, PART_MS } from '../look_around3d.js';
 import { modelSvg, SHARED_KEY, BUILD_PREFIX } from '../brick_models.js';
-import { WALL, WALLS, SIZES, TURN_STEP, THINGS_MAX, starterHouse, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, keepIn, openSpot, modelOf } from '../world_place.js';
+import { WALL, WALLS, SIZES, TURN_STEP, THINGS_MAX, starterHouse, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
 import { planOf, doorKey, joins, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, nameRoom, ROOM_NAMES } from '../world_plan.js';
-import { MATERIALS } from '../scene3d.js';
-import { shelf, labelOf, canWear, isBrick, forWall, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS } from '../world_things.js';
+import { material } from '../materials.js';
+import { skyFrom, SKY_TICK_MS } from '../sky.js';
+import { WINDOW_VIEWS } from '../window_view.js';
+import { shelf, labelOf, canWear, isBrick, forWall, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS, CLOTH_LOOKS, DOOR_LOOKS, WINDOW_LOOKS } from '../world_things.js';
 import { roomScene, lightFor, poseOf, viewsOf, waysIn, pointAt } from '../world_room3d.js';
 
 export const TYPE = 'world_builder';
@@ -88,11 +91,11 @@ const CSS = `
 .wb-dot{display:inline-block;width:1.3em;height:1.3em;margin-right:.5em;border-radius:50%;border:1px solid var(--border);vertical-align:-.3em}
 `;
 const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${esc(label)}</button>`;
-const pick = (act, looks, now) => looks.map((l) => `<button type="button" class="n-btn" data-act="${esc(`${act}:${l.id}`)}" aria-pressed="${l.id === now}"><span class="wb-dot" style="background:${l.color}"></span>${esc(l.label)}${l.id === now ? ' ✓' : ''}</button>`).join('');
+const pick = (act, looks, now) => looks.map((l) => `<button type="button" class="n-btn" data-act="${esc(`${act}:${l.id}`)}" aria-pressed="${l.id === now}">${l.color ? `<span class="wb-dot" style="background:${l.color}"></span>` : ''}${esc(l.label)}${l.id === now ? ' ✓' : ''}</button>`).join('');
 
 registerModule(
   { type: TYPE, title: TITLE, core: 'new', dependsOn: 'local', importance: 'optional',
-    description: 'a small house made of Nimrod bricks that opens up: go in, walk through its doors from room to room, change the wallpaper and the floors, '
+    description: 'a small house made of Nimrod bricks that opens up: go in, walk through its doors from room to room, change the wallpaper, the floors, the doors, and the windows, '
       + 'and put furniture anywhere, from the site’s own things or from models built out of bricks',
     settings: SETTINGS },
   (ctx) => {
@@ -107,7 +110,7 @@ registerModule(
     let frame = null;                // the part of the plan that is seen, held still while something is dragged
     let side = 0, cut = true, sure = 0, note = '';
     let room = '', at = 'north';     // which room, and which way: a wall, or 'above'
-    let sel = null, panel = '';      // the thing chosen; what the bar shows: '' | walls | floor | add | list | mat
+    let sel = null, panel = '';      // the thing chosen, or a door's id; what the bar shows: '' | walls | floor | add | list | one of OF_ONE
     let eye = null, scene = null, size = [1, 1, 1], lamp = null, going = null, drag = null, dragged = false;
     const views = {};
     let light = null, offLight = () => {}, shared = null, bricks = null;
@@ -121,7 +124,23 @@ registerModule(
       const css = win.getComputedStyle(el), c = [1, 2, 3, 4, 5].map((n) => css.getPropertyValue(`--brick-${n}`).trim());
       return c.every((x) => /^#[0-9a-f]{6}$/i.test(x)) ? c : undefined;       // undefined: the site's own five
     };
-    const maker = createMaker({ row: brickRow, five });
+    // The sky outside, for a window that looks out on it. A room that a finger is changing, or that is being left, is made again after that.
+    let reading = null, sky = null, ticking = null, late = false;
+    const again3d = () => { if (dead || page !== 'in') return; if (drag || going != null) late = true; else { late = false; redo(); } };
+    const maker = createMaker({ row: brickRow, five, sky: () => sky, later: again3d });
+    function lookOut() {
+      const { time, weather, ground = null } = skyFrom(reading, { now: now() }), next = { time, weather, ground };
+      if (JSON.stringify(next) === JSON.stringify(sky)) return;
+      sky = next;
+      if (page === 'in' && place.rooms[room].things.some((t) => t.of === 'window' && !t.view)) again3d();
+    }
+    /** Once a minute, and only while somebody is inside. */
+    function watchSky(on) {
+      if (ticking != null) { clearT(ticking); ticking = null; }
+      if (!on || dead) return;
+      if (!doc.hidden) lookOut();
+      ticking = setT(() => { ticking = null; watchSky(page === 'in'); }, SKY_TICK_MS);
+    }
     function load() {
       const kept = read(shared || state).home, got = kept && readPlace(kept.place);
       if (kept && !got) console.error('world builder: the kept house could not be read, so the starter house is shown. The kept one is left as it is until something is changed.');
@@ -170,7 +189,7 @@ registerModule(
       const rect = (x, z, w, d, fill, more = '') => `<rect x="${r1(x)}" y="${r1(z)}" width="${r1(w)}" height="${r1(d)}" fill="${fill}"${more}/>`;
       const svg = sheet.querySelector('svg'); svg.setAttribute('viewBox', `${f.x} ${f.z} ${f.w} ${f.d}`);
       svg.innerHTML = all.map(([, r]) => rect(r.x - 1, r.z - 1, r.w + 2, r.d + 2, 'currentColor')).join('')
-        + all.map(([id, r]) => rect(r.x, r.z, r.w, r.d, MATERIALS[place.rooms[id].floor].color)).join('')
+        + all.map(([id, r]) => rect(r.x, r.z, r.w, r.d, material(place.rooms[id].floor).color)).join('')
         + plan.doors.map((d) => (d.along === 'x' ? rect(d.x, d.z, d.n, 1, '#e8c27a') : rect(d.x, d.z, 1, d.n, '#e8c27a'))).join('')
         // What stands in a room is drawn faintly, to see what a wall or a door will come to. Under a finger it is left out: it has not moved yet.
         + (drag ? '' : all.map(([id, r]) => place.rooms[id].things.filter((t) => !t.wall).map((t) => {
@@ -204,7 +223,7 @@ registerModule(
       const say = (w = '') => `<p role="status">${esc([w, note].filter(Boolean).join(' '))}</p>`, plan = planOf(place), back = btn('undo', 'Undo', gone0());
       if (panel === 'names' && mark?.room) return say(`What is this room?`) + row(btn('close', '◀ Back', ' is-go'), ...ROOM_NAMES.map((n) => btn(`named:${n}`, n === nameOf(mark.room) ? `${n} ✓` : n, ` aria-pressed="${n === nameOf(mark.room)}"`)));
       const door = mark?.door && plan.doors.find((d) => doorKey(d) === mark.door);
-      if (door) return say(`${gateWord(plan, door)}.`) + row(btn('unmark', 'Done', ' is-go'), ...(door.along === 'x' ? [btn('slide:-1', '← Left'), btn('slide:1', 'Right →')] : [btn('slide:-1', '↑ Up'), btn('slide:1', '↓ Down')]), btn('nodoor', 'Take the door away'), back);
+      if (door) return say(`${gateWord(plan, door)}.`) + row(btn('unmark', 'Done', ' is-go'), ...(door.along === 'x' ? [btn('slide:-1', '← Left'), btn('slide:1', 'Right →')] : [btn('slide:-1', '↑ Up'), btn('slide:1', '↓ Down')]), btn('doorlook', 'Change its look'), btn('nodoor', 'Take the door away'), back);
       if (mark?.wall) return say(`${nameOf(mark.room)}: ${SIDE[mark.wall].toLowerCase()}.`) + row(btn(`room:${mark.room}`, '◀ Back', ' is-go'), btn('shift:1', 'Move it out'), btn('shift:-1', 'Move it in'), btn('newdoor', 'Put a door here'), btn('newroom', 'Add a room here'), back);
       if (mark?.room) return say(`${nameOf(mark.room)}. Choose one of its walls to move it, or to add a door or a room.`)
         + row(btn('unmark', 'Done', ' is-go'), ...WALLS.map((w) => btn(`wall:${w}`, SIDE[w])), btn('panel:names', 'Name this room'), btn(`enter:${mark.room}`, 'Go inside'), btn('noroom', 'Take this room away', Object.keys(plan.rooms).length < 2 ? ' disabled' : ''), back);
@@ -259,6 +278,8 @@ registerModule(
       for (const [, l] of all) count.set(l, (count.get(l) || 0) + 1);
       return new Map(all.map(([id, l]) => { if (count.get(l) < 2) return [id, l]; seen.set(l, (seen.get(l) || 0) + 1); return [id, `${l} ${seen.get(l)}`]; }));
     };
+    const OF_ONE = ['shape', 'mat', 'frame', 'view', 'cloth'];        // what the bar shows that belongs to the thing or the door that is chosen
+    const gateOf = (id) => (id && doorsOf(place, room).find((d) => d.id === id)) || null;
     const doorWord = (d) => (d.to ? `Door to: ${place.rooms[d.to].name}` : d.wall === 'south' ? 'Front door' : 'Door outside');
     /** The buttons over the picture, each on its thing. */
     function lay() {
@@ -294,24 +315,30 @@ registerModule(
 
     // ---- inside: the buttons under it ---------------------------------------------------------------------------------------------------------
     function barHtml() {
-      const r = place.rooms[room], t = sel && thingIn(place, room, sel), say = `<p role="status">${esc(note)}</p>`;
+      const r = place.rooms[room], t = sel && thingIn(place, room, sel), gate = t ? null : gateOf(sel), one = t || gate, say = `<p role="status">${esc(note)}</p>`;
       const on = !!eye?.on(), look = on ? [btn('above', at === 'above' ? 'Stand up in the room' : 'Look from above')] : [];
       if (panel === 'walls') return say + row(btn('close', '◀ Done', ' is-go'), pick('walls', WALL_LOOKS, r.walls));
       if (panel === 'floor') return say + row(btn('close', '◀ Done', ' is-go'), pick('floor', FLOOR_LOOKS, r.floor));
-      if (panel === 'mat' && t) return say + row(btn('close', '◀ Done', ' is-go'), btn('mat:', isBrick(t.of) ? 'Its own colors' : 'As it came', ` aria-pressed="${!t.mat}"`), pick('mat', THING_LOOKS, t.mat));
+      const came = (act, on, words = 'As it came') => btn(`${act}:`, words, ` aria-pressed="${on}"`), shut = btn('close', '◀ Done', ' is-go');
+      if (panel === 'mat' && one) return say + row(shut, came('mat', !one.mat, t && isBrick(t.of) ? 'Its own colors' : undefined), pick('mat', THING_LOOKS, one.mat));
+      if (panel === 'frame' && gate) return say + row(shut, came('frame', !gate.frame), pick('frame', THING_LOOKS, gate.frame));
+      if (panel === 'shape' && one) return say + row(shut, pick('shape', gate ? DOOR_LOOKS : WINDOW_LOOKS, one.shape || 'square'));
+      if (panel === 'view' && t) return say + row(shut, pick('view', WINDOW_VIEWS, t.view || ''));
+      if (panel === 'cloth' && t) return say + row(shut, pick('cloth', [{ id: 'none', label: 'No curtains' }, ...CLOTH_LOOKS], t.cloth || 'linen'));
       if (panel === 'add') return say + row(btn('close', '◀ Back', ' is-go')) + shelf(brickRow()).map((g) => `<h3>${esc(g.group)}</h3>${row(...g.items.map((i) => btn(`add:${i.of}`, i.label)))}`).join('');
-      if (panel === 'list') { const names = labels(); return say + row(btn('close', '◀ Back', ' is-go'), ...r.things.map((x) => btn(`thing:${x.id}`, names.get(x.id)))); }
+      if (panel === 'list') { const names = labels(); return say + row(btn('close', '◀ Back', ' is-go'), ...r.things.map((x) => btn(`thing:${x.id}`, names.get(x.id))), ...doorsOf(place, room).map((d) => btn(`dress:${d.id}`, `Change the look of: ${doorWord(d)}`))); }
+      if (gate) return `<p role="status">${esc(doorWord(gate))}. ${esc(note)}</p>` + row(btn('done', 'Done', ' is-go'), btn('panel:shape', 'Shape'), btn('panel:mat', 'Material'), btn('panel:frame', 'Frame'), btn('undo', 'Undo', gone0()), ...look);
       if (t) {
         const i = SIZES.indexOf(t.size), gone = (yes) => (yes ? ' disabled' : '');
         return `<p role="status">${esc(labels().get(sel))}. ${esc(note)}</p>` + row(btn('done', 'Done', ' is-go'), btn('move:left', '← Left'), btn('move:right', 'Right →'),
           ...(t.wall ? [btn('move:up', 'Up'), btn('move:down', 'Down'), btn('nextwall', 'To the next wall')]
             : [btn('move:away', '↑ Farther'), btn('move:near', '↓ Closer'), btn('spin', 'Turn it'), btn('move:up', 'Raise it'), btn('move:down', 'Lower it', gone(!t.y))]),
           btn('bigger', 'Bigger', gone(i >= SIZES.length - 1)), btn('smaller', 'Smaller', gone(i <= 0)),
-          ...(canWear(t) ? [btn('panel:mat', 'Material')] : []), ...(isBrick(t.of) ? [btn('smooth', t.look ? 'Show the bricks' : 'Smooth, no holes')] : []),
+          ...(canWear(t) ? [btn('panel:mat', 'Material')] : []), ...(t.of === 'window' ? [btn('panel:shape', 'Shape'), btn('panel:view', 'What is outside'), btn('panel:cloth', 'Curtains')] : []), ...(isBrick(t.of) ? [btn('smooth', t.look ? 'Show the bricks' : 'Smooth, no holes')] : []),
           btn('take', 'Take it away'), btn('undo', 'Undo', gone(!undo.length)), ...look);
       }
       return say + row(...(on && at !== 'above' ? [btn('look:left', '◀ Look left'), btn('look:right', 'Look right ▶')] : []), ...look, btn('panel:walls', 'Wallpaper'), btn('panel:floor', 'Floor'),
-        btn('panel:add', 'Add something'), btn('panel:list', 'Things in this room'), btn('undo', 'Undo', gone0()), btn('model', 'Back to the model'));
+        btn('panel:add', 'Add something'), btn('panel:list', 'Things and doors here'), btn('undo', 'Undo', gone0()), btn('model', 'Back to the model'));
     }
     const gone0 = () => (undo.length ? '' : ' disabled');
     let barWas = '';
@@ -330,6 +357,7 @@ registerModule(
     }
     function draw() {
       if (dead || !el) return;
+      watchSky(page === 'in');
       if (page === 'model') {
         const had = doc.activeElement?.closest?.('[data-act]'), act = had && el.contains(had) ? had.dataset.act : null, lit = light.current()?.dataset.act;
         eye?.destroy(); eye = scene = null;
@@ -376,6 +404,17 @@ registerModule(
       sel = id; panel = ''; note = '';
       if (eye.on()) { eye.settle(); if (!eye.rectOf(id)) at = t.wall || 'above'; }       // chosen from the list, and behind you
       bar(); eye.show({ view: at, pose: ceiling(), light: lightFor(lamp, at) });
+    }
+    /** The chosen door with something about its look changed. It is one door, so the room on the other side sees it too. */
+    function dress(more) {
+      const d = gateOf(sel); if (!d || Object.entries(more).every(([k, v]) => d[k] === v)) return;
+      change(changeDoor(place, sel, more)); bar(); redo();
+    }
+    /** A window's own choices. The one it has already changes nothing. */
+    function reshape(more) {
+      const t = thingIn(place, room, sel); if (t?.of !== 'window') return;
+      const is = { shape: t.shape || 'square', view: t.view || '', cloth: t.cloth || 'linen' };
+      if (Object.entries(more).some(([k, v]) => is[k] !== v)) alter(more);
     }
     /** The wall in front of you. With no picture nobody is looking anywhere, so left and right stay the same in every room. */
     const facing = () => (eye.on() && at !== 'above' ? at : 'north');
@@ -425,7 +464,7 @@ registerModule(
         if (page === 'plan') { keepMark(); bar(); layPlan(); return; }
         if (!place.rooms[room]) { leave(); return; }
         if (was.room !== room && place.rooms[was.room]) { room = was.room; sel = null; panel = ''; }
-        if (sel && !thingIn(place, room, sel)) { sel = null; if (panel === 'mat') panel = ''; }
+        if (sel && !thingIn(place, room, sel) && !gateOf(sel)) { sel = null; if (OF_ONE.includes(panel)) panel = ''; }
         bar(); redo();
       },
       look(way) { note = ''; turn(views[at][way] || 'north'); },
@@ -437,7 +476,17 @@ registerModule(
       thing: choose,
       walls(m) { change(paintRoom(place, room, 'walls', m)); bar(); redo(); },
       floor(m) { change(paintRoom(place, room, 'floor', m)); bar(); redo(); },
-      mat(m) { if (thingIn(place, room, sel)?.mat !== (m || '')) alter({ mat: m || '' }); },
+      mat(m) { if (gateOf(sel)) dress({ mat: m || '' }); else if (thingIn(place, room, sel)?.mat !== (m || '')) alter({ mat: m || '' }); },
+      frame(m) { dress({ frame: m || '' }); },
+      shape(s) { if (gateOf(sel)) dress({ shape: s }); else reshape({ shape: s }); },
+      view(v) { reshape({ view: v || '' }); },
+      cloth(c) { reshape({ cloth: c }); },
+      dress(id) { const d = gateOf(id); if (!d) return; sel = id; panel = ''; note = ''; if (at !== 'above') at = d.wall; bar(); eye.show({ view: at, pose: ceiling(), light: lightFor(lamp, at) }); lay(); },
+      doorlook() {
+        const plan = planOf(place), d = mark?.door && plan.doors.find((x) => doorKey(x) === mark.door); if (!d) return;
+        const id = joins(plan, d)[0], key = `door_${mark.door}`;
+        enter(id, doorsOf(place, id).find((x) => x.id === key).wall); DO.dress(key);
+      },
       add(of) {
         const wall = forWall(of), on = facing(), r = addThing(place, room, of, wall ? { wall: on, y: wall.up } : { turn: (WALL[on].turn + 360) % 360 });
         if (!r) { note = `A room holds ${THINGS_MAX} things, and this one is full.`; bar(); return; }
@@ -524,6 +573,7 @@ registerModule(
     function onUp(e) {
       if (!drag || e.pointerId !== drag.by) return;
       const d = drag; drag = null;
+      if (late) win.setTimeout(again3d, 0);         // a picture came while the finger was down
       if (!d.on) return;
       dragged = e.type === 'pointerup';           // the click that comes with letting go is not a press
       win.setTimeout(() => { dragged = false; }, 0);
@@ -551,6 +601,9 @@ registerModule(
         light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), setTimer: setT, clearTimer: clearT });
         offLight = bindWalk(bus, TYPE, light);
         load(); draw();
+        const told = bus?.subscribe?.('weather/now', (p) => { if (!p || typeof p !== 'object') return; reading = { ...p, at: Number.isFinite(p.at) ? p.at : now() }; if (page === 'in') lookOut(); });
+        if (typeof told === 'function') offs.push(told);
+        try { bus?.publish?.('weather/ask', {}); } catch { /* no Weather panel here: the time of day is enough */ }
         const sub = (h, fn) => { const off = h?.subscribe?.(fn); if (typeof off === 'function') offs.push(off); };
         // Changed on another device: shown when nobody is inside. Inside, what this person is doing wins.
         const again = () => { if (dead || page !== 'model') return; if ((Number(read(shared || state).home?.updated) || 0) > updated) { load(); undo = []; draw(); } };
@@ -560,16 +613,16 @@ registerModule(
         if (typeof off === 'function') offs.push(off);
       },
       onResize() {},                  // look_around3d.js watches its own size
-      onHide() { stopGoing(); drag = null; light?.sleep(); if (page === 'in') redo(); else layPlan(); },
-      onShow() {},
+      onHide() { stopGoing(); watchSky(false); drag = null; light?.sleep(); if (page === 'in') redo(); else layPlan(); },
+      onShow() { if (page === 'in') watchSky(true); },
       destroy() {
-        dead = true; stopGoing();
+        dead = true; stopGoing(); watchSky(false);
         offLight(); light?.destroy(); eye?.destroy(); eye = scene = null;
         for (const off of offs) { try { off(); } catch { /* gone */ } }
         try { shared?.flush?.(); } catch { /* gone */ }
         mount.innerHTML = '';
       },
-      __probe: () => ({ page, room, at, sel, mark, panel, note, place, undo: undo.length, going: going != null, cut, side, on3d: !!eye?.on(), scene, views, size }),
+      __probe: () => ({ page, room, at, sel, mark, panel, note, place, undo: undo.length, going: going != null, cut, side, sky, on3d: !!eye?.on(), scene, views, size }),
     };
   },
 );

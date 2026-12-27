@@ -147,6 +147,8 @@ try {
   }
   check(`the jar draws at most ${DRAWN_MAX} notes, and its label counts them all`, (jarSvg(500).match(/gj-slip/g) || []).length === DRAWN_MAX && jarSvg(500).includes('>500<') && !jarSvg(0).includes('gj-label'));
 
+  check('the newest slip is the one that drops in, and the drawing is whole', (() => { const d = new DOMParser().parseFromString(jarSvg(3, { dropped: true }).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '), 'image/svg+xml'); const all = [...d.querySelectorAll('.gj-heap')]; return !d.querySelector('parsererror') && all.length === 3 && all[2].parentNode.getAttribute('class') === 'gj-new' && !jarSvg(3).includes('gj-new'); })());
+
   section('it fits');
   for (const size of [[960, 540], [375, 700], [375, 480], [1280, 720], [480, 320]]) {
     const longest = 'We drove out to the lake with everybody in one car and sang the whole way there and the whole way back, and nobody knew the words. '.repeat(2);

@@ -204,7 +204,7 @@ export const ROOM_PLACES = {
         { id: 'billboard', kind: 'furniture', part: 'billboard', x: 50, y: 18, shows: 'pop' },
         { id: 'sign', kind: 'furniture', part: 'weatherSign', x: 19, y: 34, awake: true },
         { id: 'screen', kind: 'furniture', part: 'wallScreen', x: 81, y: 28, awake: true, label: 'Photos' },
-        { id: 'mail', kind: 'furniture', part: 'mailbox', x: 18, y: 92, awake: true },
+        { id: 'mail', kind: 'furniture', part: 'mailbox', x: 18, y: 92, awake: true, theme: 'cyberpunk' },
         { id: 'pop', kind: 'furniture', part: 'popMachine', x: 80, y: 94, label: 'Calculator' },
         { id: 'cat', kind: 'cat', x: 36, y: 94, pose: 'sleeping', size: 90 },
       ],

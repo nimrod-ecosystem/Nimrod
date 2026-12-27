@@ -21,12 +21,12 @@ export function poseOf(size, t) {
 /** The room as a scene: { root, size, light }. `maker` is world_things.js createMaker's. */
 export function roomScene(place, id, maker) {
   const size = sizeOf(place, id), r = place.rooms[id];
-  const shell = roomShell({ size, walls: Object.fromEntries(WALLS.map((w) => [w, r.walls])), floor: r.floor, ceiling: 'white', skirting: 'white' });
+  const shell = roomShell({ size, walls: Object.fromEntries(WALLS.map((w) => [w, maker.wear(r.walls)])), floor: maker.wear(r.floor), ceiling: 'white', skirting: 'white' });
   const [floor, ceiling, ...rest] = shell.parts;         // the ceiling is a thing of its own, so it can be lifted off to look down
   const kids = [node('shell', { parts: [floor, ...rest], noRect: true }), node('ceiling', { parts: [ceiling], noRect: true, noShadow: true })], points = [];
   for (const d of doorsOf(place, id)) {
-    const f = wallFrame(size, d.wall);
-    kids.push(door({ name: d.id, w: d.wide - 0.05, h: Math.min(2.05, size[1] - 0.3), at: [f.foot[0] + f.right[0] * d.along, 0, f.foot[2] + f.right[2] * d.along], turn: [0, f.turn, 0] }));
+    const f = wallFrame(size, d.wall), mat = maker.wear(d.mat);        // in a material somebody chose, its panels are the same one
+    kids.push(door({ name: d.id, shape: d.shape, material: mat, panels: mat, frame: maker.wear(d.frame), w: d.wide - 0.05, h: Math.min(2.05, size[1] - 0.3), at: [f.foot[0] + f.right[0] * d.along, 0, f.foot[2] + f.right[2] * d.along], turn: [0, f.turn, 0] }));
   }
   for (const t of r.things) {
     const made = maker.get(t), p = poseOf(size, t);

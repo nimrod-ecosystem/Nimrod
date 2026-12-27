@@ -35,6 +35,8 @@ import { scanField, whenScanning } from '../walk_light.js';
 import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD, normalize } from '../input_speech.js';
 import { readList, TODO_DEFAULT_LIST } from '../todo_folder.js';
 import { parseTodo, allTasks, sortForShowing } from '../todo_md.js';
+import { MAGNETS } from '../jam_objects.js';
+import { seasonOf, seasonContext } from '../seasons.js';
 import { KINDS, KIND_NAMES, SETS, SET_IDS, dealTray, ownWords, surpriseLine, sentence, readKept } from '../fridge_magnets_words.js';
 
 export const TYPE = 'fridge_magnets';
@@ -59,7 +61,17 @@ export function notesFor(text, which = 'due', now = new Date()) {
     .map((t) => ({ text: t.text, late: !!(t.due && t.due < day) }));
 }
 
-export const DEFAULTS = Object.freeze({ set: 'mix', notes: 'due', list: '', across: 'auto', longest: 12, sayWords: 'auto', sayLine: 'auto', mine: '', shown: 3, switchWalk: 'rows', listenMs: LISTEN_MS });
+export const DEFAULTS = Object.freeze({ set: 'mix', notes: 'due', list: '', across: 'auto', longest: 12, sayWords: 'auto', sayLine: 'auto', mine: '', shown: 3, switchWalk: 'rows', listenMs: LISTEN_MS, pictures: 'mix' });
+
+const inGroup = (...groups) => Object.keys(MAGNETS).filter((k) => groups.includes(MAGNETS[k].group));
+// The seasons' group also has a heart and a pumpkin: the heart goes with every season, the pumpkin with fall.
+const IN_SEASON = { spring: ['flower', 'heart'], summer: ['sun', 'heart'], fall: ['leaf', 'pumpkin', 'heart'], winter: ['snowflake', 'heart'] };
+/** Which picture magnets are on the door, by the setting. PURE. */
+export function picturesFor(which, date = new Date(), hemisphere = 'north') {
+  if (which === 'none') return [];
+  if (which === 'season') return IN_SEASON[seasonOf(date, hemisphere)];
+  return which === 'mix' ? inGroup('fruit', 'animals', 'faces') : inGroup(which);
+}
 export const SETTINGS = [
   { key: 'set', label: 'Which words', kind: 'choice', default: DEFAULTS.set, level: 'essential',
     options: [{ value: 'mix', label: 'All of them, mixed' }, ...SET_IDS.map((id) => ({ value: id, label: SETS[id].label }))] },
@@ -84,6 +96,9 @@ export const SETTINGS = [
     options: [{ value: 0, label: 'No' }, { value: 30000, label: 'For 30 seconds after I use it' }, { value: LISTEN_MS, label: 'For 2 minutes after I use it' },
       { value: 600000, label: 'For 10 minutes after I use it' }],
     note: 'Only when this screen’s microphone is on. Other sound is quieter while it listens.' },
+  { key: 'pictures', label: 'Picture magnets', kind: 'choice', default: DEFAULTS.pictures, level: 'standard',
+    options: [{ value: 'mix', label: 'Fruit and animals' }, { value: 'fruit', label: 'Fruit' }, { value: 'animals', label: 'Animals' }, { value: 'season', label: 'For the season' }, { value: 'none', label: 'None' }],
+    note: 'They hold up the reminders, and are on the door when it is empty.' },
   { key: 'switchWalk', label: 'How a switch moves', kind: 'choice', default: DEFAULTS.switchWalk, level: 'standard',
     options: [{ value: 'rows', label: 'To a row, then along it' }, { value: 'keys', label: 'Through every word in order' }] },
 ];
@@ -131,6 +146,8 @@ const CSS = `
 .fm-notes{display:flex;flex-wrap:wrap;gap:max(6px,1.1cqmin);justify-content:center;margin:0;padding:0;list-style:none}
 .fm-note{max-width:100%;padding:.35em .6em;background:var(--surface);color:var(--text);border:1px solid var(--border);border-top:max(4px,1cqmin) solid var(--accent);
   overflow-wrap:anywhere;font:600 clamp(14px,2.8cqmin,28px)/1.2 var(--font)}
+.fm-pic{display:inline-block;width:clamp(22px,6cqmin,56px);aspect-ratio:1;vertical-align:middle;margin-inline-end:.3em}
+.fm-pics{text-align:center}
 .fm-line{justify-content:center;min-height:9cqmin}
 .fm-mag{display:inline-block;padding:.22em .5em;background:var(--surface);color:var(--text);border:max(1px,.3cqmin) solid var(--border);
   border-radius:.22em;box-shadow:0 .12em 0 var(--border);transform:rotate(var(--lean,0deg));font:800 clamp(16px,6cqmin,64px)/1.1 var(--font)}
@@ -302,11 +319,13 @@ registerModule(
       // With no line being made, the newest kept one is on the door, so a panel left alone is something to read.
       // In a room (room_things.js): paper on the picture of the fridge, and how many in its name. Never what they say.
       ctx.thing?.now({ count: notes.length, note: notes.length ? `${notes.length} to do` : '' });
+      const pics = picturesFor(cfg.pictures, ctx.now ? new Date(ctx.now()) : new Date(), Number(seasonContext().lat) < 0 ? 'south' : 'north');
+      const pic = (n) => (pics.length ? `<svg class="fm-pic" viewBox="0 0 60 60" aria-hidden="true" focusable="false">${MAGNETS[pics[n % pics.length]].svg}</svg>` : '');
       const more = notes.length - DOOR_NOTES;
-      const papers = !notes.length ? '' : `<ul class="fm-notes" aria-label="To do">${notes.slice(0, DOOR_NOTES).map((x) => `<li class="fm-note">${x.late ? 'Late: ' : ''}${esc(x.text)}</li>`).join('')}${more > 0 ? `<li class="fm-note">and ${more} more</li>` : ''}</ul>`;
+      const papers = !notes.length ? '' : `<ul class="fm-notes" aria-label="To do">${notes.slice(0, DOOR_NOTES).map((x, n) => `<li class="fm-note">${pic(n)}${x.late ? 'Late: ' : ''}${esc(x.text)}</li>`).join('')}${more > 0 ? `<li class="fm-note">and ${more} more</li>` : ''}</ul>`;
       const door = line.length ? magnets(line, 'data-line') : kept.length
         ? `<p class="fm-empty" data-small>${esc(note || 'Kept on the door')}</p>${magnets(kept.at(-1).words, 'data-newest')}`
-        : `<p class="fm-empty">${esc(note || 'Pick some words, or let the fridge surprise you.')}</p>`;
+        : `<p class="fm-empty">${esc(note || 'Pick some words, or let the fridge surprise you.')}</p>${pics.length && !notes.length ? `<div class="fm-pics">${[0, 1, 2].slice(0, pics.length).map(pic).join('')}</div>` : ''}`;
       const scroll = mount.querySelector('.fm-rows')?.scrollTop || 0;
       mount.innerHTML = `<div class="fm"><div class="fm-in"><div class="fm-door" data-door>${papers}${door}
         <span class="fm-say" role="status">${esc(line.length ? note : '')}</span></div><div class="fm-rows">${drawn}</div></div></div>`;

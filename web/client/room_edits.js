@@ -91,6 +91,8 @@ export function pieceOf(recipe, id) {
   return i >= 0 ? r.items[i] : null;
 }
 
+const stylesOf = (it) => (it.kind === 'furniture' && Object.hasOwn(FURNITURE, it.part) ? FURNITURE[it.part].styles : null);
+
 /** A piece's rows, as settings_fields.js fields (edit mode draws them; the switch menu walks them). `shell`: the room's
  * (shellOf), for a wall thing's "Which wall". */
 export function pieceFields(it, shell = ROOM_SHELLS.room) {
@@ -121,6 +123,7 @@ export function pieceFields(it, shell = ROOM_SHELLS.room) {
   out.push({ key: 'facing', label: 'Facing', kind: 'choice', level: 'essential', default: 'drawn',
     options: [{ value: 'drawn', label: 'As drawn' }, { value: 'turned', label: 'Turned round' }] });
   // (row 2.808) A module in the piece (room_things.js). Any drawn piece may hold one; a cat and a brick model do not.
+  if (stylesOf(it)) out.push({ key: 'style', label: 'Which kind', kind: 'choice', level: 'essential', default: '', options: stylesOf(it) });
   if (it.kind === 'furniture') out.push(holdsField(FURNITURE[it.part]?.holds || ''));
   return out;
 }
@@ -128,6 +131,7 @@ export function pieceFields(it, shell = ROOM_SHELLS.room) {
 export function pieceValues(it) {
   if (!isEditablePiece(it)) return {};
   return { x: Number(it.x) || 0, y: Number(it.y) || 0, size: Number(it.scale) || 1, rotate: Number(it.rot ?? it.rotate) || 0, facing: it.flip ? 'turned' : 'drawn',
+    ...(stylesOf(it) ? { style: it.style || '' } : {}),
     ...(it.kind === 'furniture' ? { holds: heldBy(it, FURNITURE[it.part]) || '' } : {}),
     ...(standsOnFloor(it) ? {} : { wall: it.wall === 'left' || it.wall === 'right' ? it.wall : 'back' }) };
 }
@@ -170,6 +174,7 @@ export function withPieceEdit(recipe, id, patch = {}) {
     const made = FURNITURE[it.part]?.holds || '', next = heldBy({ holds: patch.holds }) || '';
     if (next === made) delete it.holds; else it.holds = next;
   }
+  if ('style' in patch && stylesOf(it)?.some((s) => s.value === patch.style)) { if (patch.style) it.style = patch.style; else delete it.style; }
   if ('facing' in patch) { if (patch.facing === 'turned') it.flip = true; else delete it.flip; }
   // Kept as `rot` (Design's village format: x, y = the foot, scale, rot, flip; README 2026-10-25), in -180..180.
   if (isTurnable(it) && 'rotate' in patch && Number.isFinite(Number(patch.rotate))) {
