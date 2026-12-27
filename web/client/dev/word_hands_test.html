@@ -109,15 +109,23 @@ try {
   section('the cards and the scores');
   {
     const all = Object.values(R.DECK).reduce((a, b) => a + b, 0);
-    check('26 kinds of card, 104 in all', Object.keys(R.DECK).length === 26 && all === 104, String(all));
+    check('27 kinds of card, 106 in all: two Q(u) and one plain Q', Object.keys(R.DECK).length === 27 && all === 106 && R.DECK.q === 2 && R.DECK.Q === 1, String(all));
     check('enough for four hands of ten, the pile and a draw', all > 4 * 11 + 1);
-    check('the usual letter scores: E 1, K 5, Q 10, Z 10', PTS.e === 1 && PTS.k === 5 && PTS.q === 10 && PTS.z === 10 && Object.keys(PTS).length === 26);
+    check('the usual letter scores: E 1, K 5, Q 10, Z 10', PTS.e === 1 && PTS.k === 5 && PTS.q === 10 && PTS.z === 10 && Object.keys(PTS).length === 27);
     const usual = R.parsePoints('');
-    check('*** a new game: V 8, C 5, G 3 and U 2, and every other letter as it was ***', J(usual) === J({ ...PTS, v: 8, c: 5, g: 3, u: 2 }), J(usual));
+    check('*** a new game: V 8, C 5, G 3 and U 2, and every other letter as it was ***', J(usual) === J({ ...PTS, v: 8, c: 5, g: 3, u: 2, Q: 12, q: 7 }), J(usual));
     const mine = R.parsePoints('E3, k:7 rubbish!! Z');
     check('a changed table changes those letters and no others', mine.e === 3 && mine.k === 7 && mine.z === 10 && mine.a === 1, J(mine));
-    check('Q is the Qu card: QUIT is three cards, and spells back', faces('quit').join() === 'q,i,t' && R.spell(faces('quit')) === 'quit' && R.faceLabel('q') === 'Qu');
-    check('a word with a q and no u cannot be made', R.facesOf('qat') === null);
+    check('Q is the Qu card: QUIT is three cards, and spells back', faces('quit').join() === 'q,i,t' && R.spell(faces('quit')) === 'quit' && R.faceLabel('q') === 'Q(u)');
+    check('a word with a q and no u is not one for Q(u) read as Qu', R.facesOf('qat') === null);
+    check('*** QUIT is Q(u) I T or Q U I T, and QAT takes either Q ***', J(R.waysOf('quit').map((w) => w.join(''))) === J(['qit', 'Quit']) && J(R.waysOf('qat').map((w) => w.join(''))) === J(['qat', 'Qat'])
+      && R.spell([...'Quit']) === 'quit' && R.spell([...'quit']) === 'quit');
+    check('*** the points read and write both Qs, and older text with one Q means that one ***', J(R.parsePoints(R.pointsText(usual))) === J(usual) && R.parsePoints('Q9').q === 9 && R.parsePoints('Q(u) 5, Q 11').q === 5 && R.parsePoints('Q(u) 5, Q 11').Q === 11);
+    check('a voice says it in words', R.spoken('Throw away Q(u)') === 'Throw away Q with an optional U');
+    const hand = R.bestWords([...'Quitx'], common, PTS, { leave: 1 });
+    check('*** a plain Q beside a U is seen by the computer and the hints ***', hand?.words.join() === 'quit' && hand.cards[0].join('') === 'Quit' && hand.left.join() === 'x', J(hand));
+    const old = R.newGame({}); delete old.twoQ; R.nextRound(old);
+    check('*** a game begun before is dealt the cards it began with ***', old.deck.length + old.pile.length + old.players[0].hand.length === 104 && ![...old.deck, ...old.pile, ...old.players[0].hand].some((c) => c.f === 'Q'));
   }
 
   section('which words count');
@@ -134,10 +142,10 @@ try {
   section('*** the best way to lay a hand, against a second search that tries every split ***');
   {
     // The oracle: no memory, no letter order. Try each word that fits, or stop; keep the best that leaves what is asked.
-    const minus = (fs, w) => { const r = fs.slice(); for (const f of faces(w)) { const i = r.indexOf(f); if (i < 0) return null; r.splice(i, 1); } return r; };
+    const minus = (fs, cards) => { const r = fs.slice(); for (const f of cards) { const i = r.indexOf(f); if (i < 0) return null; r.splice(i, 1); } return r; };
     const plain = (fs, words, leave) => {
       let best = leave == null || fs.length === leave ? 0 : -1;
-      for (const w of words) { const r = minus(fs, w); if (r) { const v = plain(r, words, leave); if (v >= 0) best = Math.max(best, v + sum(faces(w))); } }
+      for (const w of words) { const r = minus(fs, w); if (r) { const v = plain(r, words, leave); if (v >= 0) best = Math.max(best, v + sum(w)); } }
       return best;
     };
     const rand = mulberry32(11);
@@ -145,13 +153,13 @@ try {
     let bad = [], outs = 0;
     for (let i = 0; i < 150; i++) {
       const hand = Array.from({ length: 4 + (i % 4) }, () => bag[Math.floor(rand() * bag.length)]);
-      const words = common.map((v) => v.word).filter((w) => minus(hand, w));
+      const words = common.map((v) => v.faces).filter((w) => minus(hand, w));
       for (const leave of [null, 1]) {
         const got = R.bestWords(hand, common, PTS, { leave });
         const want = plain(hand, words, leave);
         if (leave === 1 && want >= 0) outs++;
         if ((got ? got.value : -1) !== want) bad.push(`${hand.join('')}/${leave}: ${J(got)} want ${want}`);
-        if (got && [...got.words.flatMap(faces), ...got.left].sort().join() !== hand.slice().sort().join()) bad.push(`cards: ${hand.join('')} ${J(got)}`);
+        if (got && [...got.cards.flat(), ...got.left].sort().join() !== hand.slice().sort().join()) bad.push(`cards: ${hand.join('')} ${J(got)}`);
         if (got && leave === 1 && got.left.length !== 1) bad.push(`left ${J(got)}`);
       }
     }
@@ -206,7 +214,7 @@ try {
     const own = R.newGame({ rand: mulberry32(1) });
     R.take(own, 'deck'); give(own, 'dogcatzv'); lay(own, 'dog'); own.phase = 'take'; R.stopRound(own, env({ countForMe: false }));
     check('counting only what was set down: DOG 5, less C A T Z V', own.results[0].words.join() === 'dog' && own.results[0].points === 0);
-    check('the words for it', wayWords({ words: ['cat', 'dog'], left: ['q'] }) === 'CAT and DOG, throwing away Qu');
+    check('the words for it', wayWords({ words: ['cat', 'dog'], left: ['q'] }) === 'CAT and DOG, throwing away Q(u)');
   }
 
   section('*** against the computer ***');
@@ -863,7 +871,7 @@ try {
     const card = t.host.querySelector('.wh-card[data-card="1000"]');
     for (const k of ['c:1000', 'c:1001', 'word']) t.go(k);
     check('*** the Q card is a plain Q too: QI is laid as a word ***', R.me(t.probe().g).words.length === 1 && R.wordOf(R.me(t.probe().g), R.me(t.probe().g).words[0]) === 'qi', t.line());
-    check('...and it says so', !card || card.querySelector('b').textContent === 'Q(u)', card?.textContent);
+    check('...and it says so', !card || (card.querySelector('b').textContent === 'Q(u)' && card.querySelector('em').textContent === 'U optional' && /optional U/.test(card.getAttribute('aria-label'))), card?.outerHTML);
     t.inst.destroy();
   }
 

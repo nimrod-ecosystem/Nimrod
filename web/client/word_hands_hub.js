@@ -77,7 +77,7 @@ export function pickRounds(rows, view, now) {
 }
 
 /** A word's letters as its cards: "qu" is one card. */
-const facesIn = (w) => [...w.replace(/qu/g, '1')].map((c) => (c === '1' ? 'q' : c));
+const facesIn = (w, plain) => (plain ? [...w].map((c) => (c === 'q' ? 'Q' : c)) : [...w.replace(/qu/g, '1')].map((c) => (c === '1' ? 'q' : c)));
 const tally = (list) => { const m = new Map(); for (const x of list) m.set(x, (m.get(x) || 0) + 1); return m; };
 const ranked = (m) => [...m].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
 const mean = (ns) => ns.reduce((a, b) => a + b, 0) / ns.length;
@@ -108,7 +108,7 @@ export function hubModel(all, view, { now = Date.now(), level } = {}) {
     const pts = parsePoints(r.letterPoints || FIRST_POINTS_TEXT);
     for (const w of wordsIn(r)) {
       let sum = 0;
-      for (const f of facesIn(w)) { const l = letters.get(f) || { n: 0, points: 0 }; l.n += 1; l.points += pts[f] || 0; sum += pts[f] || 0; letters.set(f, l); }
+      for (const f of facesIn(w, Array.isArray(r.plainQ) && r.plainQ.includes(w))) { const l = letters.get(f) || { n: 0, points: 0 }; l.n += 1; l.points += pts[f] || 0; sum += pts[f] || 0; letters.set(f, l); }
       worth.set(w, Math.max(worth.get(w) || 0, sum));
       for (let i = 0; i + 1 < w.length; i += 1) pairs.push(w.slice(i, i + 2));
     }

@@ -37,7 +37,10 @@ KEEP_DAYS = 30
 # The same cards and hand sizes as client/word_hands.js (DECK, FIRST_HAND, LAST_HAND), which argues them.
 # test_turn_games.py reads that file and fails when the two differ.
 DECK = {"a": 9, "b": 2, "c": 3, "d": 4, "e": 12, "f": 2, "g": 3, "h": 3, "i": 8, "j": 1, "k": 2, "l": 5, "m": 3,
-        "n": 6, "o": 8, "p": 3, "q": 1, "r": 6, "s": 5, "t": 6, "u": 4, "v": 1, "w": 2, "x": 1, "y": 3, "z": 1}
+        "n": 6, "o": 8, "p": 3, "q": 2, "Q": 1, "r": 6, "s": 5, "t": 6, "u": 4, "v": 1, "w": 2, "x": 1, "y": 3, "z": 1}
+# The cards until 2026-12-27, with one Q(u) and no plain Q. A game whose points have no plain Q goes on with these: one begun
+# before, or begun from a page that was open before.
+FIRST_DECK = {f: 1 if f == "q" else n for f, n in DECK.items() if f != "Q"}
 FIRST_HAND = 3
 LAST_HAND = 10
 POINTS_MAX = 99            # two digits, as the page's own "what each letter is worth" reads (word_hands.js readPoints)
@@ -52,8 +55,8 @@ class Refused(ValueError):
 
 
 def clean_points(raw) -> dict:
-    """What each letter is worth, from the page of whoever started the game: all 26, each 0 to POINTS_MAX."""
-    if not isinstance(raw, dict) or set(raw) != set(DECK):
+    """What each letter is worth, from the page of whoever started the game: every one, each 0 to POINTS_MAX."""
+    if not isinstance(raw, dict) or set(raw) not in (set(DECK), set(FIRST_DECK)):
         raise Refused("The letters' points did not arrive. Try again.")
     out = {}
     for f, v in raw.items():
@@ -76,7 +79,7 @@ def new_game(*, points, last_hand=LAST_HAND, rand: random.Random) -> dict:
 def _deal(g: dict, rand: random.Random) -> None:
     """The next hand, one card bigger. The two take it in turns to go first: going first is a small advantage."""
     g["round"] += 1
-    faces = [f for f, n in DECK.items() for _ in range(n)]
+    faces = [f for f, n in (DECK if "Q" in g["points"] else FIRST_DECK).items() for _ in range(n)]
     rand.shuffle(faces)
     # Numbered AFTER the shuffle, so a card's number says nothing about its letter.
     deck = [{"id": i, "f": f} for i, f in enumerate(faces)]
