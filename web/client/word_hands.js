@@ -212,7 +212,9 @@ export function bestWords(faces, vocab, pts, { leave = null } = {}) {
 
 // ---- the game: plain data, so it can be saved as it is ------------------------------------------
 // { mode, level, sizes, round, players: [{ name, computer, hand: [{ id, f }], words: [[id]], groups: [[id]], total, turns, did }],
-//   deck, pile, turn, phase: 'take' | 'play' | 'counted' | 'over', spelling: [id], out, called, last, results }
+//   deck, pile, turn, phase: 'take' | 'play' | 'counted' | 'over', spelling: [id], out, called, last, results, tries }
+// tries: this round's turns as they stood, [{ turn, hand, top, took, got }], for word_hands_ways.js: the cards held before one was taken, the
+// face-up card, whether that was taken, and the card that came. Hands are strings of faces, so a long round is still small to save.
 // Every move below changes the game it is given and says whether it did.
 //
 // THE PERSON'S CARDS CAN BE MOVED AT ANY TIME BEFORE THE COUNT (row 2.720, Mike 2026-12-22): `words` are set down, `groups` are cards
@@ -247,7 +249,7 @@ export function nextRound(g, rand = Math.random) {
   g.deck = shuffle(Object.entries(deckOf(g)).flatMap(([f, n]) => Array.from({ length: n }, () => ({ id: id++, f }))), rand);
   for (const p of g.players) { p.hand = g.deck.splice(0, g.sizes[g.round]); p.words = []; p.groups = []; p.turns = 0; p.did = null; }
   g.pile = [g.deck.pop()];
-  Object.assign(g, { turn: 0, phase: 'take', spelling: [], out: null, called: null, last: [], results: null });
+  Object.assign(g, { turn: 0, phase: 'take', spelling: [], out: null, called: null, last: [], results: null, tries: [] });
   return true;
 }
 
@@ -267,10 +269,15 @@ function draw(g, p, from, rand) {
   return true;
 }
 
+/** A turn as it stands before its card is taken (`tries`). */
+export const tryOf = (g) => ({ turn: me(g).turns, hand: me(g).hand.map((c) => c.f).join(''), top: topOf(g)?.f || null });
+
 /** Take a card: 'deck' or 'pile'. */
 export function take(g, from, rand = Math.random) {
   const top = topOf(g);
+  const now = tryOf(g);
   if (g.phase !== 'take' || !draw(g, me(g), from, rand)) return false;
+  (g.tries ||= []).push({ ...now, took: from === 'pile', got: me(g).hand.at(-1).f });
   me(g).did = { took: from === 'pile' ? top.f : null };
   g.phase = 'play';
   return true;
@@ -427,6 +434,7 @@ function discard(g, p, id) {
 /** On your own: stop the round here and count it. The way on when no words will come. */
 export function stopRound(g, env) {
   if (g.mode !== 'solo' || g.phase !== 'take') return false;
+  (g.tries ||= []).push({ ...tryOf(g), took: false, got: null });      // the face-up card could still have been taken
   count(g, env);
   return true;
 }

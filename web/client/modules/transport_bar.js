@@ -264,7 +264,7 @@ registerModule(
           return el;
         };
         for (const it of gameBar.items) {
-          add(it.key, it.label, it.on, () => say?.publish(SHELL_GAME_BAR_PRESS, { id: gameBar?.id, key: it.key, from: 'transport_bar' }));
+          add(it.key, it.label, it.on, () => say?.publish(SHELL_GAME_BAR_PRESS, { id: gameBar?.id, key: it.key, from: 'transport_bar' })).disabled = !!it.off;
         }
         if (!callState) {
           const m = add('more', moreOpen ? '◂ Less' : 'More ▸', false, () => { moreOpen = !moreOpen; draw(); });

@@ -403,6 +403,7 @@
   .tb-bar[data-game="folded"],.tb-bar[data-game="open"]{padding:6px 8px}
   /* 44px, a fingertip: these are the game's own buttons, pressed every turn, not a bar somebody visits now and then. */
   .tb-actions.tb-game button{min-height:44px;font-size:.95rem;font-weight:700;border-color:rgba(255,255,255,.5);color:#f3f7f4}
+  .tb-actions.tb-game button:disabled{opacity:.6;font-weight:400;border-style:dashed;cursor:default}
   .tb-actions.tb-game button[data-lit="1"]{outline:4px solid #f3f7f4;outline-offset:2px}
   .tb-actions.tb-game button[data-lit="1"]::before{content:"\25B8\00a0"}
   .view > .v-dock-left,.view > .v-dock-right{position:absolute;top:0;bottom:0;width:min(420px,60%);

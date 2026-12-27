@@ -213,11 +213,11 @@ const play = async (s) => {
   if (s.p().g.phase === 'counted') { s.click('go'); await wait(0); return; }
   if (s.p().g.phase === 'take') {
     // Every card in words already? Then out in one press, with no card taken first.
-    const mine = R.me(s.p().g).hand, all = R.bestWords(mine.map((c) => c.f), common, pts).words;
-    if (s.p().g.out == null && all.join('').length === mine.map((c) => c.f).join('').length) {
+    const mine = R.me(s.p().g).hand, all = R.bestWords(mine.map((c) => c.f), common, pts).cards;
+    if (s.p().g.out == null && all.flat().length === mine.length) {
       while (R.me(s.p().g).words.length || s.p().g.spelling.length) s.bus.publish('word_hands/back', {});
       for (const w of all) {
-        for (const f of R.facesOf(w)) s.click(`c:${R.loose(R.me(s.p().g)).find((c) => c.f === f && !s.p().g.spelling.includes(c.id)).id}`);
+        for (const f of w) s.click(`c:${R.loose(R.me(s.p().g)).find((c) => c.f === f && !s.p().g.spelling.includes(c.id)).id}`);
         s.click('word');
       }
       if (s.p().items[0] === 'outtop') {
@@ -232,19 +232,22 @@ const play = async (s) => {
   const hand = R.me(s.p().g).hand;
   const best = R.bestWords(hand.map((c) => c.f), common, pts, { leave: 1 });
   while (R.me(s.p().g).words.length || s.p().g.spelling.length) s.bus.publish('word_hands/back', {});
-  for (const w of best?.words || []) {
-    for (const f of R.facesOf(w)) s.click(`c:${R.loose(R.me(s.p().g)).find((c) => c.f === f && !s.p().g.spelling.includes(c.id)).id}`);
+  for (const w of best?.cards || []) {
+    for (const f of w) s.click(`c:${R.loose(R.me(s.p().g)).find((c) => c.f === f && !s.p().g.spelling.includes(c.id)).id}`);
     s.click('word');
   }
   if (s.p().items.includes('out')) s.click('out');
   else { s.click('throw'); s.click(s.p().items.find((k) => k.startsWith('t:'))); }
   await until(() => s.p().g.phase !== 'play');
 };
-let sawRound = 0, both = 0;
+let sawRound = 0, both = 0, triesKept = 0;
 for (let i = 0; i < 400 && !(a.p().g?.phase === 'over' && b.p().g?.phase === 'over'); i++) {
   for (const s of [a, b]) {
     if (s.p().g.phase === 'counted') {
       sawRound += 1;
+      // Each house keeps its own turns for the ways out: every one, in order, with a card come each time.
+      const { g } = s.p(), size = g.sizes[g.round];
+      if (g.tries?.length && g.tries.every((t, k) => t.turn === k && t.hand.length === size && t.got)) triesKept += 1;
       if (sawRound === 1) check('*** a counted round shows both hands, and the next is there when you press ***', /This round/.test(s.el.textContent) && s.p().items[0] === 'go' && s.el.querySelectorAll('.wh-table tbody tr').length === 2, s.el.textContent);
     }
     if (['take', 'play', 'counted'].includes(s.p().g.phase)) await play(s);
@@ -252,6 +255,7 @@ for (let i = 0; i < 400 && !(a.p().g?.phase === 'over' && b.p().g?.phase === 'ov
   if (![a, b].some((s) => ['take', 'play', 'counted'].includes(s.p().g.phase))) { both += 1; await wait(100); }      // nobody can press: the site's news is on its way
 }
 check('three rounds, looked at by each', sawRound === 6, String(sawRound));
+check('*** each one’s own turns were kept for the ways they could have gone out ***', triesKept === 6, String(triesKept));
 check('*** the game ends for both, and the totals are the same two numbers ***', a.p().g.phase === 'over' && b.p().g.phase === 'over'
   && a.p().g.players[0].total === b.p().g.players[1].total && a.p().g.players[1].total === b.p().g.players[0].total, J([a.p().g.phase, b.p().g.phase]));
 check('*** each round is in each person’s results once, as “with somebody” ***', a.kept.length === 3 && b.kept.length === 3 && a.kept.every((e) => e.data.way === 'friend') && a.kept[2].data.end === true, J(a.kept.map((e) => e.data)));
