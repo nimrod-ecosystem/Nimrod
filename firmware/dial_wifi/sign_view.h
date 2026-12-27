@@ -201,10 +201,15 @@ void askTask(void *) {
     String ans;
     const String path = "/api/device/sign/" + nimrod::personId() + (notices == 2 ? "?who=person" : "?who=anyone");
     const int code = nimrod::callAside(path, ans, SIGN_ASK_WAIT_MS);
+    // The free memory with both connections open, said once on the USB serial line after the site's first answer of
+    // any kind (a 404 too, before the site has the address): two TLS sessions on a board with no PSRAM is the one cost
+    // of asking on a connection of its own, and it has not been measured yet.
+    if (!told && code > 0) {
+      told = true;
+      Serial.printf("sign: the site answered %d; free heap %u, least ever %u, largest block %u\n", code, ESP.getFreeHeap(),
+                    ESP.getMinFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+    }
     if (code == 200) {
-      // The free memory with both connections open, said once on the USB serial line: two TLS sessions on a board
-      // with no PSRAM is the one cost of asking on a connection of its own, and it has not been measured yet.
-      if (!told) told = true, Serial.printf("sign: asked the site; free heap %u, least ever %u\n", ESP.getFreeHeap(), ESP.getMinFreeHeap());
       answeredAt = millis();   // the time first, then the status: drawTask must never see a new status with an old time
       status = ans.indexOf("\"dnd\"") >= 0 ? 1 : 0; wait = SIGN_POLL_MS;
     }

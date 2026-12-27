@@ -782,6 +782,10 @@ class ScreenTargets:
 
     def left(self, conn) -> None:
         self._who.pop(id(conn), None)
+
+    def who(self, conn):
+        """(device id, name) for a screen that said which it is, else None (2026-12-27, the press's `to`)."""
+        return self._who.get(id(conn))
         self._used.pop(id(conn), None)
 
     def listing(self, screens) -> list[dict]:

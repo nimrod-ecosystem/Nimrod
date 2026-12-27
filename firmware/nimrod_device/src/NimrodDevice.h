@@ -27,6 +27,11 @@ struct Config {
   const char *setupSsid;    // its own network while it is being set up ("Nimrod Dial setup")
   const char *defaultBase;  // the site
   bool forgetWifi;          // the sketch saw the "forget everything" hold at start-up
+  // (2026-12-27) While the start-up hold goes on: is it still held? Given, the hold only forgets after FORGET_HOLD_MS more
+  // with a countdown on the face, and letting go keeps everything. Not given, a hold forgets at once, as before.
+  // Either way it is ignored after a software restart (an update, the setup page's own restart): a knob being used
+  // as the device restarts is not somebody asking to forget.
+  bool (*stillHeld)() = nullptr;
   // Told to the site's "Add a device" page (Improv's device information). A release says its own (NIMROD_VERSION, from
   // firmware/tools/release_firmware.py, 2026-12-27); a build by hand says this.
 #ifdef NIMROD_VERSION
@@ -40,6 +45,7 @@ struct Config {
 struct Sent {
   int http;      // the status code, or a negative number when nothing reached the site
   int screens;   // how many screens heard it (200 only)
+  String to;     // (2026-12-27) which: the one screen's name, "a screen with no name", or "2 screens" (200 only)
 };
 
 // True when the person wants out of a setup step (the sketch's own "back": a button held, say).
