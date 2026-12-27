@@ -164,6 +164,9 @@ export function mountInputRuntime({
   moduleNow = () => '',
   // (row 2.843) Does the person step through choices now (input.js `meaningOf`)?
   stepping = () => false,
+  // (row 2.852) `(device, control) => may the keyboard act on this key now?`, for a page where the browser needs its own keys
+  // back (page_switch.js). Absent: every bound key, as on a dashboard.
+  keyHears = null,
 } = {}) {
   if (!bus) throw new Error('mountInputRuntime: a bus is required');
 
@@ -214,7 +217,10 @@ export function mountInputRuntime({
 
   const detach = [];
   if (attachDevices && target) {
-    detach.push(attachKeyboard(input, { target }));
+    const keys = typeof keyHears !== 'function' ? input : { ...input,
+      hasBinding: (d, c) => input.hasBinding(d, c) && keyHears(d, c),
+      switchKey: (d, c) => input.switchKey(d, c) && keyHears(d, c) };
+    detach.push(attachKeyboard(keys, { target }));
     // The mouse reports WHERE as well as which button, so a tracker added later is a second
     // producer of the same thing rather than a second path.
     detach.push(attachPointer(input, { target, aim, ignore }));

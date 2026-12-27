@@ -75,6 +75,9 @@ export async function mountHome(root, { email = '', profiles, manifests = [], on
                                        // settings sidebar (2026-10-08): the tab to open on, so a sidebar tab on
                                        // Home or Modules (/home.html?tab=inputs) lands on that tab. Unknown: Dashboards.
                                        startTab = null,
+                                       // (row 2.852) The page's own switch walk (page_switch.js): who it is for, now and at each
+                                       // change; and the Devices tab hears a press only while binding one, as in a dashboard.
+                                       onPerson = null, screenOwnsInput = false,
                                        navigate = (url) => {
                                          // A dev `?user=` rides along (a signed-in browser's cookie needs nothing).
                                          const u = new URLSearchParams(location.search).get('user');
@@ -131,7 +134,7 @@ export async function mountHome(root, { email = '', profiles, manifests = [], on
   // mount, as before (a person switch mounts the tab again).
   const mount = mountTab || ((id, host) => mountHomeTab(id, host, {
     profiles, manifests, onOpen, makeSettings, makeState, makeEvents, user, bus, makePersonState,
-    makeUserState, makeUserEvents, personId, personName, isSignedIn,
+    makeUserState, makeUserEvents, personId, personName, isSignedIn, screenOwnsInput,
   }));
 
   async function show(id) {
@@ -163,12 +166,14 @@ export async function mountHome(root, { email = '', profiles, manifests = [], on
       personId = (person && person.id) || '';
       personName = (person && person.name) || '';
       trialFollow();
+      onPerson?.(personId);
       if (panel) show(active);      // whoever is on screen is now showing the wrong person
     },
   });
   await people.refresh({ notify: false });
   personId = (people.current() || {}).id || '';
   personName = (people.current() || {}).name || '';
+  onPerson?.(personId);
 
   // ---- TRY IT AS SOMEONE NEW (try_new.js) ------------------------------------------------------------------
   // Here because this is where the account's people are: the sidebar's "Try it as someone new" makes (or resumes)
