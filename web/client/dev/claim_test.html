@@ -670,6 +670,41 @@ try {
   }
 
   // ============================================================================================
+  section('*** ALPHA ACCESS (row 2.716): on a connected login’s card, for the site’s owner only ***');
+  {
+    // Nobody here is the site's owner, so the server says nothing about it. The owner's answers are a stand-in's, on top
+    // of the real ones (web/server/test_alpha_stage.py has the rules).
+    const real = window.fetch;
+    const bN = pageBox(1500);
+    const iN = await mountPeople(A, pat.id, bN);
+    await until(() => cardIn(bN)('Jamie')?.querySelector('[data-pp-act="ai-share"]'), 10000);
+    check('*** nobody else is shown the switch ***', !!cardIn(bN)('Jamie') && !bN.querySelector('[data-pp-act="alpha"]'));
+    iN.destroy(); bN.remove();
+    let on = false; const puts = [];
+    window.fetch = async (url, opts = {}) => {
+      if (/\/api\/people\/[^/]+\/alpha$/.test(String(url))) { on = JSON.parse(opts.body).on; puts.push(on); return new Response(J({ alpha: on })); }
+      const r = await real(url, opts);
+      if (!/\/api\/people(\?|$)/.test(String(url)) || (opts.method && opts.method !== 'GET') || !r.ok) return r;
+      const d = await r.json();
+      for (const p of d.people) if (p.linked) p.alpha = on;
+      return new Response(J(d), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    };
+    try {
+      const bO = pageBox(1500);
+      const iO = await mountPeople(A, pat.id, bO);
+      const sw = () => cardIn(bO)('Jamie')?.querySelector('[data-pp-act="alpha"]');
+      check('the owner is: off to start with', await until(() => /Alpha modules: off/.test(sw()?.textContent || ''), 10000), sw()?.textContent);
+      check('nobody without their own login has it', !cardIn(bO)('Robin')?.querySelector('[data-pp-act="alpha"]'));
+      sw().click();
+      check('*** one press gives it, and the card says it gives nothing else ***', await until(() => /Alpha modules: on/.test(sw()?.textContent || ''), 8000)
+        && J(puts) === '[true]' && /nothing else/.test(cardIn(bO)('Jamie').textContent), cardIn(bO)('Jamie')?.textContent);
+      sw().click();
+      check('...and one takes it back', await until(() => /Alpha modules: off/.test(sw()?.textContent || ''), 8000) && J(puts) === '[true,false]');
+      iO.destroy(); bO.remove();
+    } finally { window.fetch = real; }
+  }
+
+  // ============================================================================================
   section('*** LET THEM USE MY AI (beta): off, a window with two switches, saved only on Save ***');
   {
     const bA = pageBox(1500);

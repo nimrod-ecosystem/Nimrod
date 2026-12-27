@@ -36,7 +36,8 @@ import { PHRASES, ROUTES, SPEECH_DEFAULTS, NOTE_PHRASES, FIX_PHRASES, ASK_WORD, 
 import { STOP_PHRASES as GAME_STOP } from './quiz_flow.js';
 import { STOP_PHRASES as MUSIC_STOP, DEFAULT_STARTERS as MUSIC_STARTERS } from './music_favourites.js';
 import { PREBUILT_ROUTES, NAV_ROUTES, DEFAULT_GO_STARTERS } from './dashboards.js';
-import { CATALOG } from './modules_catalog.js';
+import { CATALOG, isOffered } from './modules_catalog.js';
+import { loadAlpha } from './alpha.js';
 import { getManifest } from './module.js';
 
 const VERB_NAMES = {
@@ -57,7 +58,9 @@ const isGame = (r) => /\/play$/.test(r.topic || '');
 
 async function moduleVoices() {
   const rows = [];
+  await loadAlpha();
   for (const entry of CATALOG) {
+    if (!isOffered(entry.type)) continue;
     try { await import(`./modules/${entry.type}.js`); } catch { continue; }
     const voice = getManifest(entry.type)?.voice;
     if (!voice || typeof voice !== 'object') continue;

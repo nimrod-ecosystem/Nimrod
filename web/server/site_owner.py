@@ -74,7 +74,7 @@ def owner_status(request, user: str | None, environ=None) -> tuple:
         if not listed:
             return None, NONE_SET
         if via_device_key(request):
-            person = _person_signed_in(request)
+            person = person_signed_in(request)
             if not person:
                 return None, SCREEN_KEY
             return (person, OWNER) if person in listed else (None, NOT_LISTED)
@@ -90,7 +90,7 @@ def is_site_owner(request, user: str | None, environ=None) -> bool:
     return owner_status(request, user, environ)[0] is not None
 
 
-def _person_signed_in(request) -> str | None:
+def person_signed_in(request) -> str | None:
     """The account signed in on this browser (its session), whatever a screen's key says."""
     try:
         sess = request.session.get("user")

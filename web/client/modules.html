@@ -777,10 +777,11 @@ import { mountVersionChip } from './version_watch.js';
 mountVersionChip();
 import { listManifests, getManifest } from './module.js';
 import { matchesQuery } from './sort_filter.js';
-import { GROUPS, USE, groupItems, reconcile, titleFor, stageOf } from './modules_catalog.js';
+import { GROUPS, USE, groupItems, reconcile, titleFor } from './modules_catalog.js';
 import { inJam, jamWords } from './jam_games.js';
 // LIVE AND BETA (2026-10-14, beta.js): live first in every list here, beta in its own group, hideable per person.
 import { BETA_WORDS, FEEDBACK_HREF, createBetaChoice, hiddenWords, splitStages } from './beta.js';
+import { loadAlpha, stageWords } from './alpha.js';
 import { INPUTS_KEY } from './input_runtime.js';
 // Importing the modules is what REGISTERS them. This page reads the same registry the home
 // page and the kiosk read, so it cannot describe a build that is not the one running.
@@ -1144,9 +1145,16 @@ document.getElementById('legend').innerHTML = Object.entries(USE).map(([k, v]) =
 // the copy that was on the cards is now the DETAIL PANE, shown for whichever row is selected,
 // and there is one stage big enough to be worth looking at.
 const ITEMS = [];
-for (const g of GROUPS) {
-  for (const m of groupItems(g.id, manifests)) ITEMS.push({ ...m, group: g });
+function fillItems() {
+  ITEMS.length = 0;
+  for (const g of GROUPS) {
+    for (const m of groupItems(g.id, manifests)) ITEMS.push({ ...m, group: g });
+  }
 }
+fillItems();
+// ALPHA (alpha.js): filled again once the server has said which modules are in alpha and whether this login is shown them. The
+// start at the bottom of this page waits for it, so a link to one opens it only for somebody who is.
+const alphaKnown = loadAlpha({ user: new URLSearchParams(location.search).get('user') }).then((ok) => { if (ok) { fillItems(); renderList(); } });
 // LIVE AND BETA (2026-10-14, beta.js): "Beta things", the person's own once Home has read their row (bootHome), this
 // browser's for a visitor. Read at every draw.
 let betaChoice = createBetaChoice();
@@ -1259,7 +1267,7 @@ function renderList() {
           aria-current="${m.type === selected}">
           <span class="dot ${esc(m.use)}" title="${esc(USE[m.use].label)}"></span>
           <span class="nm">${esc(titleFor(m, manifests))}</span>
-          ${m.stage === 'beta' ? `<span class="vb opt" data-beta title="${esc(BETA_WORDS.detail)}">${esc(BETA_WORDS.badge)}</span>` : ''}
+          ${m.stage !== 'live' ? `<span class="vb opt" data-beta title="${esc(stageWords(m.type)?.detail)}">${esc(stageWords(m.type)?.badge)}</span>` : ''}
           ${v ? `<span class="vb v-${esc(v)}">${esc(VERDICTS[v])}</span>` : ''}
         </button>`;
   };
@@ -1309,9 +1317,9 @@ function renderDetail(m, isLive, mode) {
   const page = from && from !== m.type ? ITEMS.find((c) => c.type === from) : null;
   detailEl.innerHTML = `${page ? `<p data-back-to><a href="/modules.html?m=${encodeURIComponent(page.type)}">\u25C2 ${esc(titleFor(page, manifests))}</a></p>` : ''}
     <h2>${esc(titleFor(m, manifests))}
-      <span class="pill ${esc(m.use)}">${esc(USE[m.use].label)}</span>${m.stage === 'beta'
-        ? ` <span class="pill opt" data-beta-pill>${esc(BETA_WORDS.badge)}</span>` : ''}</h2>
-    ${m.stage === 'beta' ? `<p class="note" data-beta-note>${esc(BETA_WORDS.detail)}</p>` : ''}
+      <span class="pill ${esc(m.use)}">${esc(USE[m.use].label)}</span>${m.stage !== 'live'
+        ? ` <span class="pill opt" data-beta-pill>${esc(stageWords(m.type)?.badge)}</span>` : ''}</h2>
+    ${m.stage !== 'live' ? `<p class="note" data-beta-note>${esc(stageWords(m.type)?.detail)}</p>` : ''}
     <p class="lead">${esc(m.lead)}</p>
     <p class="why">${esc(m.why)}</p>
     ${m.note ? `<p class="note">${esc(m.note)}</p>` : ''}
@@ -3013,8 +3021,9 @@ function moduleButtons(attr, { except = null, disabled = false } = {}) {
   const { live, beta } = splitStages(ITEMS.filter((m) => m.type !== except));
   const btn = (m) => {
     const k = mark(m.type, titleFor(m, manifests));
-    const label = m.stage === 'beta' ? `${k.label} · ${BETA_WORDS.badge}` : k.label;
-    return ebtn(`${attr}="${esc(m.type)}"`, esc(label), { disabled, hint: k.hint || (m.stage === 'beta' ? BETA_WORDS.detail : '') });
+    const sw = stageWords(m.type);
+    const label = sw ? `${k.label} · ${sw.badge}` : k.label;
+    return ebtn(`${attr}="${esc(m.type)}"`, esc(label), { disabled, hint: k.hint || (sw ? sw.detail : '') });
   };
   const groups = GROUPS.map((g) => {
     const xs = live.filter((m) => m.group.id === g.id);
@@ -3093,7 +3102,7 @@ function paintTray(live, list, t) {
   const placed = !!(t && HP.whereIs(HOME.layoutNow, t.id)?.kind === 'placed');
   const model = HP.changeTrayModel({ thing: t, placed, count: list.length, locked: lockedNow(t) });
   const head = t ? `Change: ${esc(thingTitle(t))} <small>(${list.findIndex((x) => x.id === t.id) + 1} of ${list.length})</small>${
-    t.type && stageOf(t.type) === 'beta' ? ` <small data-beta>· ${esc(BETA_WORDS.badge)}</small>` : ''}` : 'Choose a thing';
+    t.type && stageWords(t.type) ? ` <small data-beta>· ${esc(stageWords(t.type).badge)}</small>` : ''}` : 'Choose a thing';
   const btns = model.filter((b) => b.act !== 'close').map((b) => ebtn(
     `data-edit-change="${b.act}"${b.d != null ? ` data-d="${esc(Array.isArray(b.d) ? b.d.join(',') : b.d)}"` : ''}`,
     esc(b.label), { disabled: b.disabled, cls: b.warn ? 'warn' : '', hint: b.hint }));
@@ -3867,6 +3876,7 @@ window.__home.infoLine = () => infoLine;
 Promise.allSettled([
   loadEmbedding().catch((err) => { console.error('modules: embedded kiosk unavailable', err); }),
   signedIn,
+  alphaKnown,
 ]).then(async () => {
   // HOME'S FIRST PAINT (2026-10-13): the page is veiled until this says how the load ended (`__homeBoot`, in the
   // <head>). Absent (the audit, `?all=1`), there is no veil to lift.
