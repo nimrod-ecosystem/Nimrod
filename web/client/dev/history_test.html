@@ -132,7 +132,7 @@ try {
   section('shuffle, and what it keeps the same');
   {
     const at1 = (id) => all.find((x) => x.item.id === id).item;
-    check('Rome to Aluvihare is about 7,300 km', Math.abs(kmApart(at1('stoic').place, at1('plum').place) - 7300) < 300, kmApart(at1('stoic').place, at1('plum').place));
+    check('Rome to Aluvihare is about 7,645 km', Math.abs(kmApart(at1('stoic').place, at1('plum').place) - 7645) < 10, kmApart(at1('stoic').place, at1('plum').place));
     const like = (id, same) => J(ids(likeIt(all, at1(id), same)));
     check('*** the same subject, the same area, the same time, and any of them together ***', like('gear', { subject: true }) === '[]' && like('stoic', { place: true }) === J(['bible', 'stoic2'])
       && like('song', { time: true }) === '[]' && like('stoic', { subject: true, place: true }) === J(['stoic2']) && !like('stoic', { time: true }).includes('song'), J([like('stoic', { place: true }), like('stoic', { subject: true, place: true })]));
@@ -270,12 +270,13 @@ try {
     const swap = d.querySelector('.k-swapc');
     check('*** it starts on the chooser, with a button at its top for the map ***', !!d.querySelector('.k-cell[data-kind="history_choose"]') && /Map of history/.test(swap?.title || '') && d.querySelectorAll('.k-swapc').length === 1, swap?.title);
     swap?.click();
-    await until(() => d.querySelector('.k-cell[data-kind="history_map"] canvas') && /Choose from history/.test(d.querySelector('.k-swapc')?.title || ''));
+    await until(() => d.querySelector('.k-cell[data-has-swap] canvas') && /Choose from history/.test(d.querySelector('.k-swapc')?.title || ''));
     check('...which shows the map there, and a button back to the chooser', /Choose from history/.test(d.querySelector('.k-swapc')?.title || ''), d.querySelector('.k-swapc')?.title);
     const go = [...d.querySelectorAll('[data-act="shuffle"]')].find((b) => b.getClientRects().length || !b.hidden);
     check('Shuffle is on the bar, with the three things it can keep the same', !!go && !go.hidden && [...go.parentElement.querySelectorAll('[data-act^="shufflekeep"]')].filter((b) => !b.hidden).map((b) => b.textContent).join() === 'Same subject,Same area,Same time',
       J([...d.querySelectorAll('[data-act^="shuffle"]')].map((b) => [b.textContent, b.hidden])));
-    const world = d.querySelector('.k-cell[data-kind="history_map"]'), pic = world?.querySelector('canvas')?.getBoundingClientRect(), box = world?.getBoundingClientRect();
+    // By its swap button: a swapped panel's cell keeps the name (data-kind) of what it held first.
+    const world = d.querySelector('.k-cell[data-has-swap]'), pic = world?.querySelector('canvas')?.getBoundingClientRect(), box = world?.getBoundingClientRect();
     const low = world?.querySelector('[data-hs-low] button')?.getBoundingClientRect();
     check('*** the map fills its whole panel, and its buttons are over it ***', !!pic && Math.abs(pic.width - box.width) <= 4 && Math.abs(pic.height - box.height) <= 4
       && low.top > pic.top && low.bottom <= pic.bottom + 1, J([pic, box, low]));
@@ -296,7 +297,7 @@ try {
   check('a press on Later goes on, and Later stays lit for the next press', hub.current().id === 'bible' && p.el.querySelector('.is-scan')?.dataset.hsAct === 'next', hub.current().id);
   p.press('say'); check('Read it says the words', /Words of bible/.test(said.at(-1) || ''), said.at(-1));
   for (const x of [p, m, n]) {
-    const small = [...x.el.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height < 44);
+    const small = [...x.el.querySelectorAll('button')].filter((b) => !b.hidden && b.getBoundingClientRect().height < 44);
     check('buttons big enough, and inside the panel', !small.length && (x.el.querySelector('.dyk-bar')?.getBoundingClientRect().bottom ?? 0) <= x.el.getBoundingClientRect().bottom + 1, small.map((b) => b.textContent).join());
   }
 
