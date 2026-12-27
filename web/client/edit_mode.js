@@ -275,7 +275,7 @@ export function selectionFor(rec, target = null, { pressed = null } = {}) {
     actions: [...(Array.isArray(target?.actions) ? target.actions : []), ...keptAction]
       .filter((a) => a && a.id && a.label && (typeof a.run === 'function' || (typeof a.href === 'string' && /^(\/|https?:)/.test(a.href))))
       .map((a) => ({ id: String(a.id), label: String(a.label),
-        ...(typeof a.run === 'function' ? { run: a.run } : { href: a.href }), note: a.note ? String(a.note) : '', at: String(a.at || a.id) })),
+        ...(typeof a.run === 'function' ? { run: a.run } : { href: a.href }), note: a.note ? String(a.note) : '', ...(a.at ? { at: String(a.at) } : {}) })),
     values: () => { try { return read() || {}; } catch { return {}; } },
     set: (key, value) => { try { write({ [key]: value }); return true; } catch (err) { console.error('edit mode: set', err); return false; } },
     // (row 2.145 step 5, 2026-10-31) Several keys in ONE write: "Put back the site default" writes a setting and the key
