@@ -560,6 +560,54 @@ try {
   }
 
   // =====================================================================================
+  section('*** the scan follows "Step through", unless somebody has said on or off ***');
+  {
+    const board = (row, mode, extra = {}) => {
+      const host = document.createElement('div');
+      host.style.cssText = 'position:relative;width:460px;height:520px';
+      document.body.append(host);
+      const r = { clock: fakeClock(), bus: createBus(), said: [], who: { mode }, st: fakeState({ boardId: 'yesno', stepMs: 15000, ...row }) };
+      r.inst = mountModule('board', { mount: host, bus: r.bus, events: fakeEvents(), state: r.st, output: { say: (t) => r.said.push(t) },
+        chooseMode: () => r.who.mode, setTimer: r.clock.setTimer, clearTimer: r.clock.clearTimer, now: r.clock.now, ...extra });
+      r.inst.init();
+      r.p = () => r.inst.impl.__probe();
+      r.end = () => { r.inst.destroy(); host.remove(); };
+      return r;
+    };
+    let r = board({}, 'step');
+    check('*** nothing saved, and the screen steps through: the board scans ***', r.p().scanning === true);
+    r.bus.publish('board/next');
+    check('*** ...and Next moves it, Select says it ***', r.p().lit === 1 && (r.bus.publish('board/select'), r.said.join() === 'No'), JSON.stringify([r.p().lit, r.said]));
+    r.end();
+    r = board({}, 'point');
+    check('pointing and clicking: it does not scan', r.p().scanning === false);
+    r.who.mode = 'step';
+    r.bus.publish('board/select');
+    check('*** "Step through" turned on later: the first press only starts the light ***', r.p().scanning === true && r.said.length === 0, JSON.stringify(r.said));
+    r.bus.publish('board/select');
+    check('...and the next one chooses', r.said.join() === 'Yes', JSON.stringify(r.said));
+    r.who.mode = 'point';
+    r.clock.advance(2500);
+    check('turned off again, it stops by itself', r.p().scanning === false);
+    r.who.mode = 'step';
+    r.clock.advance(2500);
+    check('*** ...and it starts by itself, with nothing pressed (a person\'s setup can load after the board) ***', r.p().scanning === true);
+    r.end();
+    for (const [saved, mode, want] of [[false, 'step', false], ['off', 'step', false], [true, 'point', true], ['on', 'point', true]]) {
+      r = board({ scan: saved }, mode);
+      r.clock.advance(2500); r.bus.publish('board/next');
+      check(`a saved ${JSON.stringify(saved)} stands when the screen is set to "${mode}"`, r.p().scanning === want);
+      r.end();
+    }
+    r = board({}, undefined, { chooseMode: undefined });
+    check('a page that cannot say how somebody chooses: no scan, as before', r.p().scanning === false);
+    r.end();
+    const { normalizeField, fieldValue } = await import('../settings_fields.js');
+    const f = normalizeField(getManifest('board').settings.find((x) => x.key === 'scan'));
+    check('the menu shows an old on or off as on or off', fieldValue(f, { scan: true }) === 'on' && fieldValue(f, { scan: false }) === 'off' && fieldValue(f, {}) === 'auto');
+  }
+
+  // =====================================================================================
   section('*** scanning it with one switch ***');
   {
     const host = document.getElementById('host');
