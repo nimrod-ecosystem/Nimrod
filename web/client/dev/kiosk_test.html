@@ -725,6 +725,15 @@ const toTab = (m, id) => {
       kiosk.menu.openPage('who');
       check('the who row opens a page rather than applying a person per press',
         kiosk.menu.page() === 'who', String(kiosk.menu.page()));
+      // WITH ONE SWITCH (2026-12-27): the page handed back no moves, so a switch could only press Back.
+      const whoLit = () => root.querySelector('[data-page-body]')?.parentElement?.querySelector('.st-item.on');
+      check('*** the first person is lit, and a turn moves the light through the list to Back ***',
+        await settled(() => !!whoLit()?.dataset.person, 6000)
+          && (() => { const n = root.querySelectorAll('[data-page-body] [data-person]').length; for (let i = 0; i < n; i += 1) kiosk.menu.next(); return whoLit()?.hasAttribute('data-page-back'); })(),
+        whoLit()?.outerHTML);
+      kiosk.menu.select();
+      check('...and a press on Back goes back to the list', kiosk.menu.page() === null && kiosk.menu.isOpen());
+      kiosk.menu.openPage('who');
       kiosk.menu.back();
       check('and back returns to the list without closing the menu',
         kiosk.menu.page() === null && kiosk.menu.isOpen());

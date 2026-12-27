@@ -1,0 +1,383 @@
+// bring_setup.js -- A SETUP MADE BEFORE SIGNING IN, INTO THE ACCOUNT (2026-12-27).
+//
+// "Sign in to keep it" was on the page and nothing kept it: local_store.js's setup stayed in the browser, and the account
+// opened on a new starter dashboard. (`clearLocalData` there said "the keep this path later"; this is that path.)
+//
+//   AN ACCOUNT WITH NO DASHBOARDS: the setup is brought in before a starter is made. Nobody is asked; there is nothing to
+//     choose between. A person's setting the account does have wins.
+//   AN ACCOUNT WITH DASHBOARDS: asked, and until somebody answers nothing is moved and the page works as it did. "Keep both"
+//     puts this device's dashboards beside the account's. The account's switch and voice settings change only for "use this
+//     device's". No dashboard of the account's is removed here.
+//   THE COPY IN THE BROWSER STAYS, and is remembered as brought, so it is not brought twice, or into the next person's
+//     account on a shared computer. (AGAINST: signed out again, this browser still shows the old copy, and a change made
+//     there to a dashboard already brought does not follow. A dashboard made there later is offered.)
+//
+// WHAT GOES: the dashboards, their modules and settings, each person's settings, and the points, lessons, unlocks and
+// contests (BRING_STREAMS). WHAT DOES NOT: what played and game results. The site does not keep those unless somebody chose
+// it (storage_line.py), so they stay on this device and are filed under the new dashboards there (`carryResults`).
+//   POINTS arrive added up, one entry a kind: the account's log dates an entry when it arrives, so a year of points would
+//   otherwise be hundreds of entries all dated today. The total is right. "Points today" is too high on the day of the move.
+//
+// IF IT STOPS HALF WAY (offline, the account full, the tab closed), what was made so far is taken back out and it is tried
+// again on the next visit. `moving` in the browser's record names exactly what was made; nothing else is touched.
+
+import { exportLocalSetup, STARTER_SCHEDULE, personScope } from './local_store.js';
+import { STARTER_MODULES } from './modules_catalog.js';
+import { STARTER_SCREEN_NAME } from './profile.js';
+import { POINTS_STREAM, POINTS_KIND } from './points.js';
+import { LESSONS_STREAM } from './lessons.js';
+import { UNLOCKS_STREAM } from './unlocks.js';
+import { CONTESTS_STREAM } from './contests.js';
+import { idbPlayStore, PLAYS_DB } from './plays.js';
+import { HISTORY_DB } from './history_place.js';
+import { TRIAL_KEY } from './try_new.js';
+import { authHeaders } from './auth.js';
+
+export const BRING_KEY = 'nimrod:bring-setup';   // localStorage: { moved: [dashboard ids], kept: { user: [ids] }, moving }
+export const BRING_STREAMS = Object.freeze([POINTS_STREAM, LESSONS_STREAM, UNLOCKS_STREAM, CONTESTS_STREAM]);
+// How long one request may take before the move counts as stopped: the page is waiting on it. A default, not measured.
+export const BRING_WAIT_MS = 20000;
+const POINT_FIELDS = ['type', 'source', 'currency', 'from', 'to', 'rate', 'mult', 'subject'];   // db.py ROLLUP_FIELDS
+const TAGS_EACH = 200;            // tags on one added-up entry: under the server's 16 KB an entry (storage_line.py)
+
+const has = (o) => !!o && typeof o === 'object' && Object.keys(o).length > 0;
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// ---------- what this browser has (pure) ----------
+
+/** The starter dashboard exactly as it was made for them (local_store.js `seedStarterScreen`): nobody's setup. */
+export function untouchedStarter(profile, state) {
+  if (!profile || profile.name !== STARTER_SCREEN_NAME) return false;
+  const mods = profile.modules || [];
+  if (!same(mods.map((m) => m.type), [...STARTER_MODULES])) return false;
+  const slots = mods.map((m) => m.id);
+  return state.filter((r) => r.scope === profile.id && has(r.data)).every((r) => {
+    if (r.key === 'settings') return same(r.data, { kiosk: { layout: { preset: 'quad', slots } } });
+    return mods.find((m) => m.id === r.key)?.type === 'youtube' && same(r.data, { schedule: STARTER_SCHEDULE });
+  });
+}
+
+/** What of this browser's setup is still to bring, or null. `seen`: dashboards already brought, or turned down. */
+export function setupToBring(all, seen = []) {
+  const profiles = (all?.profiles || []).filter((p) => p && p.id && !seen.includes(p.id));
+  if (!profiles.length) return null;
+  const state = all.state || [];
+  const people = all.people || [];
+  const hasPersonSettings = people.some((p) => state.some((r) => r.scope === personScope(p.id) && r.key !== TRIAL_KEY && has(r.data)));
+  if (!hasPersonSettings && profiles.every((p) => untouchedStarter(p, state))) return null;
+  return { profiles, state, people, events: all.events || [], hasPersonSettings };
+}
+
+/** Many points entries as one a kind, keeping every tag ("was this already paid" reads them). The same sums as db.py. */
+export function addUpPoints(events) {
+  const groups = new Map();
+  const rest = [];
+  for (const e of events || []) {
+    const d = e?.data || {};
+    if (e?.kind !== POINTS_KIND) { if (e?.kind) rest.push({ kind: e.kind, data: d }); continue; }
+    const amount = Number(d.amount);
+    if (!Number.isFinite(amount)) continue;
+    const k = JSON.stringify([amount < 0, ...POINT_FIELDS.map((f) => d[f] ?? null)]);
+    let g = groups.get(k);
+    if (!g) {
+      g = { amount: 0, minutes: 0, tags: new Set(), data: Object.fromEntries(POINT_FIELDS.filter((f) => d[f] != null).map((f) => [f, d[f]])) };
+      groups.set(k, g);
+    }
+    g.amount += amount;
+    g.minutes += Math.max(0, Number(d.minutes) || 0);
+    for (const t of Array.isArray(d.tags) ? d.tags : []) g.tags.add(String(t));
+  }
+  const out = [];
+  for (const g of groups.values()) {
+    const tags = [...g.tags];
+    out.push({ kind: POINTS_KIND, data: { ...g.data, amount: g.amount, note: 'from before you signed in',
+      ...(g.minutes ? { minutes: g.minutes } : {}), tags: tags.slice(0, TAGS_EACH) } });
+    // More tags than one entry holds: entries worth nothing that only carry the rest.
+    for (let i = TAGS_EACH; i < tags.length; i += TAGS_EACH) {
+      out.push({ kind: POINTS_KIND, data: { ...g.data, amount: 0, tags: tags.slice(i, i + TAGS_EACH) } });
+    }
+  }
+  return [...out, ...rest];
+}
+
+/** Every old id written anywhere in `value` (as a value, inside one, or as a key) made the new one. */
+export function swapIds(value, ids) {
+  const old = [...ids.keys()].filter(Boolean);
+  if (!old.length || value == null) return value;
+  const re = new RegExp(old.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+  return JSON.parse(JSON.stringify(value).replace(re, (m) => ids.get(m)));
+}
+
+/** "“My screen”", "“My screen” and 2 more" */
+export function setupWords(setup) {
+  const n = setup.profiles.length;
+  return `“${setup.profiles[0].name}”${n > 1 ? ` and ${n - 1} more` : ''}`;
+}
+
+/** The choices, in the order they are offered. */
+export function bringChoices(setup) {
+  return [
+    { id: 'both', label: 'Keep both', hint: 'puts this device’s dashboards in your account, beside the ones there' },
+    ...(setup.hasPersonSettings ? [{ id: 'device', label: 'Keep both, and use this device’s settings',
+      hint: 'the switch, voice and other settings made here replace the ones in your account' }] : []),
+    { id: 'account', label: 'Keep only my account’s', hint: 'nothing is moved. This device keeps its copy' },
+  ];
+}
+
+// ---------- the browser's record ----------
+function readMark(storage) {
+  let m = null;
+  try { m = JSON.parse(storage?.getItem(BRING_KEY) || 'null'); } catch { m = null; }
+  return { moved: Array.isArray(m?.moved) ? m.moved : [], kept: has(m?.kept) ? m.kept : {}, moving: m?.moving || null };
+}
+// Throws when the browser will not keep it: a move that cannot be remembered would be made again on every visit.
+const writeMark = (storage, mark) => storage.setItem(BRING_KEY, JSON.stringify(mark));
+
+// ---------- the move ----------
+const refused = (status) => Object.assign(new Error(`the account did not take it (${status})`), { status });
+
+function createSender({ user, fetchImpl, waitMs }) {
+  return async (url, { method = 'GET', body = null } = {}) => {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), waitMs);
+    try {
+      const res = await fetchImpl(url, { method, signal: stop.signal,
+        headers: { ...authHeaders(user), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        ...(body ? { body: JSON.stringify(body) } : {}) });
+      return { status: res.status, ok: res.ok, json: await res.json().catch(() => null) };
+    } finally { clearTimeout(timer); }
+  };
+}
+
+// A row the site's rules refuse (a picture inside it, too big) stays here and the rest goes on. Anything else stops the move.
+const RULED_OUT = new Set([400, 413, 422]);
+
+/**
+ * Save `make(what the account has)` as one row, made again if it changed meanwhile. Resolves { url, had }: what the
+ * account had before; or null when nothing was written.
+ */
+async function putRow(send, url, make) {
+  for (let i = 0; i < 3; i += 1) {
+    const now = await send(url);
+    if (!now.ok) { if (RULED_OUT.has(now.status)) return null; throw refused(now.status); }
+    const had = now.json?.data || {};
+    const next = make(had);
+    if (same(next, had)) return null;
+    const put = await send(url, { method: 'PUT', body: { data: next, base_version: now.json?.version || 0 } });
+    if (put.ok) return { url, had };
+    if (put.status !== 409) { if (RULED_OUT.has(put.status)) return null; throw refused(put.status); }
+  }
+  throw refused(409);
+}
+
+/** Take back out exactly what a move made: any setting it wrote over, its dashboards, its people. */
+async function undo({ profiles, send, made }) {
+  for (const r of [...(made.rows || [])].reverse()) await putRow(send, r.url, () => r.had);
+  const there = new Set((await profiles.list()).map((p) => p.id));
+  for (const id of made.dashboards || []) if (there.has(id)) await profiles.remove(id);
+  const people = new Set((await profiles.people()).map((p) => p.id));
+  for (const id of made.people || []) if (people.has(id)) await profiles.removePerson(id);
+}
+
+/** Game results and what played are this device's own: the same records, filed under the new dashboards too. */
+export async function carryResults(ids, personOf, stores) {
+  let n = 0;
+  for (const store of stores) {
+    for (const rec of await store.all()) {
+      const key = swapIds(rec.k, ids);
+      if (key === rec.k || !(rec.rows?.length || has(rec.counts))) continue;
+      const who = personOf.get([...personOf.keys()].find((id) => String(rec.k).includes(id)));
+      // `sent` starts again: how far the old record was copied somewhere says nothing about this one.
+      await store.update(key, (r) => (r.rows?.length ? r : { ...swapIds(rec, ids), k: key, sent: {}, ...(who ? { who } : {}) }));
+      n += 1;
+    }
+  }
+  return n;
+}
+
+const norm = (s) => String(s || '').trim().toLowerCase();
+
+async function moveSetup({ setup, mode, profiles, send, journal }) {
+  const ids = new Map();
+  const made = { dashboards: [], people: [], rows: [] };
+  // PEOPLE. The first here is the account's first ("you" on both sides); anybody else is matched by name, or added.
+  const theirs = await profiles.people();
+  if (!theirs.length) throw new Error('the account has nobody on it');
+  const added = new Set();
+  for (const [i, p] of setup.people.entries()) {
+    let to = i === 0 ? theirs[0] : theirs.find((x, n) => n > 0 && norm(x.name) === norm(p.name));
+    if (!to) {
+      to = await profiles.addPerson(p.name);
+      made.people.push(to.id); added.add(to.id); journal(made);
+    }
+    ids.set(p.id, to.id);
+  }
+  // DASHBOARDS, then their modules: every new id has to be known before a setting that names one is written.
+  const personOf = new Map();
+  for (const p of setup.profiles) {
+    const who = ids.get(p.person_id) || theirs[0].id;
+    const d = await profiles.create(p.name, who);
+    made.dashboards.push(d.id); journal(made);
+    ids.set(p.id, d.id); personOf.set(p.id, who);
+    for (const m of [...(p.modules || [])].sort((a, b) => a.position - b.position)) {
+      const n = await profiles.addModule(d.id, m.type);
+      ids.set(m.id, n.id); personOf.set(m.id, who);
+    }
+  }
+  // SETTINGS OF THE DASHBOARDS.
+  const brought = new Set(setup.profiles.map((p) => p.id));
+  for (const r of setup.state) {
+    if (!brought.has(r.scope) || !has(r.data)) continue;
+    await putRow(send, profiles.stateURL(ids.get(r.scope), encodeURIComponent(swapIds(r.key, ids))), () => swapIds(r.data, ids));
+  }
+  // POINTS, LESSONS, UNLOCKS AND CONTESTS, of the dashboards and the people.
+  const peopleAt = new Map(setup.people.map((p) => [personScope(p.id), p.id]));
+  for (const s of setup.events) {
+    if (!BRING_STREAMS.includes(s.stream) || !s.events?.length) continue;
+    const url = brought.has(s.scope) ? profiles.eventsURL(ids.get(s.scope), s.stream)
+      : peopleAt.has(s.scope) ? profiles.personEventsURL(ids.get(peopleAt.get(s.scope)), s.stream) : null;
+    if (!url) continue;
+    for (const e of addUpPoints(s.events)) {
+      const res = await send(url, { method: 'POST', body: { kind: e.kind, data: swapIds(e.data, ids) } });
+      if (!res.ok && !RULED_OUT.has(res.status)) throw refused(res.status);
+    }
+  }
+  // EACH PERSON'S OWN SETTINGS, last: the one step that can write over something of the account's, and only for 'device'.
+  for (const r of setup.state) {
+    const from = peopleAt.get(r.scope);
+    if (!from || r.key === TRIAL_KEY || !has(r.data)) continue;
+    const to = ids.get(from);
+    if (mode === 'both' && !added.has(to)) continue;
+    const data = swapIds(r.data, ids);
+    const was = await putRow(send, profiles.personStateURL(to, encodeURIComponent(swapIds(r.key, ids))),
+      (had) => (mode === 'device' ? { ...had, ...data } : { ...data, ...had }));
+    if (was) { made.rows.push(was); journal(made); }
+  }
+  return { ids, personOf };
+}
+
+/**
+ * One visit's look at it. `check()` once, before anything makes a starter dashboard. Resolves
+ *   { state: 'none' }                  nothing here to bring (or it could not be looked at: never in the way)
+ *   { state: 'moved', words }          an account with no dashboards: it is in
+ *   { state: 'ask', words, choices }   an account that has some: `choose(id)` with one of `choices`
+ *   { state: 'failed', words }         it stopped half way and was taken back out; tried again next visit
+ * `choose(id)` resolves { state: 'moved' | 'kept' | 'failed', words }.
+ */
+export function createBringSetup({ user, profiles, storage = globalThis.localStorage, readLocal = exportLocalSetup,
+  fetchImpl = (...a) => fetch(...a), waitMs = BRING_WAIT_MS, locks = globalThis.navigator?.locks,
+  results = () => [idbPlayStore({ name: PLAYS_DB }), idbPlayStore({ name: HISTORY_DB })] } = {}) {
+  const send = createSender({ user, fetchImpl, waitMs });
+  const STOPPED = 'Your setup from this device could not be moved into your account just now. It is still here. It will be tried again next time.';
+  let setup = null;
+  // One tab at a time: a second would take the first one's unfinished move for a stopped one.
+  const alone = (fn) => (locks?.request ? locks.request(BRING_KEY, fn) : fn());
+
+  async function pending() {
+    const mark = readMark(storage);
+    return setupToBring(await readLocal(), [...mark.moved, ...(mark.kept[user] || [])]);
+  }
+
+  async function clean() {
+    const mark = readMark(storage);
+    if (!mark.moving || mark.moving.user !== user) return;
+    await undo({ profiles, send, made: mark.moving });
+    writeMark(storage, { ...mark, moving: null });
+  }
+
+  async function bring(mode) {
+    const mark = readMark(storage);
+    const journal = (made) => writeMark(storage, { ...mark, moving: { user, ...made } });
+    let done;
+    try {
+      journal({ dashboards: [], people: [], rows: [] });
+      done = await moveSetup({ setup, mode, profiles, send, journal });
+      writeMark(storage, { ...mark, moved: [...mark.moved, ...setup.profiles.map((p) => p.id)], moving: null });
+    } catch (err) {
+      console.error('bring setup', err);
+      try { await clean(); } catch (e) { console.error('bring setup: taking it back out', e); }   // still in `moving`: next visit
+      return { state: 'failed', words: err?.status === 507
+        ? 'Your account is full, so your setup from this device was not moved. It is still here.' : STOPPED };
+    }
+    try { await carryResults(done.ids, done.personOf, results()); } catch (err) { console.error('bring setup: results on this device', err); }
+    return { state: 'moved', words: `${setupWords(setup)} from this device ${setup.profiles.length > 1 ? 'are' : 'is'} in your account now.` };
+  }
+
+  return {
+    check: () => alone(async () => {
+      try {
+        await clean();
+        setup = await pending();
+        if (!setup) return { state: 'none' };
+        if (!(await profiles.list()).length) return await bring('new');
+        return { state: 'ask', choices: bringChoices(setup),
+          words: `Before you signed in, you set up ${setupWords(setup)} on this device. Your account has dashboards too. Which do you want to keep?` };
+      } catch (err) { console.error('bring setup: looking', err); return { state: 'none' }; }
+    }),
+    choose: (id) => alone(async () => {
+      setup = await pending();                       // another tab may have answered
+      if (!setup) return { state: 'kept', words: 'This was already answered in another tab.' };
+      if (id !== 'account') return bring(id);
+      const mark = readMark(storage);
+      writeMark(storage, { ...mark, kept: { ...mark.kept, [user]: [...(mark.kept[user] || []), ...setup.profiles.map((p) => p.id)] } });
+      return { state: 'kept', words: 'Your account stays as it is.' };
+    }),
+  };
+}
+
+/**
+ * The question, as a bar on a page. "Ask me later" puts it away until the next visit; nothing waits on an answer.
+ * `onDone(result)` after an answer; `onClose()` when it goes for any reason. Returns { choose(id), later(), open() }.
+ */
+export function mountBringBar(el, { ask, choose, onDone = null, onClose = null } = {}) {
+  const doc = el.ownerDocument;
+  let open = true;
+  let busy = false;
+  const bar = doc.createElement('div');
+  bar.className = 'bring';
+  bar.dataset.bring = '';
+  bar.setAttribute('role', 'region');
+  bar.setAttribute('aria-label', 'Your setup from before you signed in');
+  const words = doc.createElement('p');
+  words.className = 'bring-words';
+  words.setAttribute('role', 'status');
+  words.textContent = ask.words;
+  const row = doc.createElement('div');
+  row.className = 'bring-row';
+  function close() {
+    if (!open || busy) return;
+    open = false;
+    bar.remove();
+    onClose?.();
+  }
+  async function answer(id) {
+    if (busy || !open) return null;
+    busy = true;
+    for (const b of row.children) b.disabled = true;
+    words.textContent = id === 'account' ? 'Saving your answer…' : 'Moving your setup into your account…';
+    let got;
+    try { got = await choose(id); }
+    catch (err) { console.error('bring setup', err); got = { state: 'failed', words: 'That did not work. Your account was not changed.' }; }
+    busy = false;
+    if (got.state === 'failed') {
+      words.textContent = got.words;
+      for (const b of row.children) b.disabled = false;
+      return got;
+    }
+    close();
+    onDone?.(got);
+    return got;
+  }
+  const button = (label, hint, press) => {
+    const b = doc.createElement('button');
+    b.type = 'button'; b.className = 'n-btn'; b.textContent = label; b.title = hint;
+    b.addEventListener('click', press);
+    row.append(b);
+    return b;
+  };
+  for (const c of ask.choices) button(c.label, c.hint, () => answer(c.id)).dataset.bringPick = c.id;
+  button('Ask me later', 'nothing is moved. You are asked again on your next visit', close).dataset.bringLater = '';
+  bar.append(words, row);
+  el.append(bar);
+  return { choose: answer, later: close, open: () => open };
+}
