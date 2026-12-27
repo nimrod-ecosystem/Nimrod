@@ -2124,12 +2124,14 @@ html[data-live-scene] body{background:transparent}
   /* trivia */ .tv-count,.tv-credit,.tv-src,.tv-explain,.tv-answer-src,.tv-contested,.tv-review,.tv-empty,.tv-fmt,
   /* quests, charts, timeline */ .q-sub,.q-hours-row,.q-subjects,.q-src,.q-empty,.q-curs,.q-ex-head,.q-ex-why,.q-inflation,.pc-note,.pc-empty,.pc-said,.tl-data-note,.tl-empty,
   /* people, profile, devices, your data, settings, Nimrod */ .pp-sub,.pp-note,.pf-kind,.pf-note,.pf-status,.dv-lead,.dv-lede,.dv-state,.dv-note,.dv-empty,.di-hint,.dm-hint,.spg-note,.ng-where,.ng-status,
-  /* weather, clock */ .wx-place,.wx-temp,.wx-detail,.wx-msg-body,.wx-credit,.cd-label,.w-more,.w-none,.clock-note,
+  /* weather, clock */ .wx-place,.wx-temp,.wx-words,.wx-detail,.wx-msg-body,.wx-credit,.cd-label,.w-more,.w-none,.clock-note,
   /* progress, to-do, music, solitaire */ .g-flabel,.g-k,.g-h,.g-note,.g-flat,.g-src,.g-empty,.td-say,.td-meta,.td-slots,.mu-hint,.mu-empty,.sol-stats,
   /* words and puzzles */ .wf-top,.wf-credit,.wf-muted,.wf-kind,.s-foot,.al-top,.wg-soft,.wg-foot,.wg-count,.wb-meaning,.wb-bonus,.wh-span,.cw-name,.cw-credit,
-  /* the rest */ .kk-note,.kk-empty,.lc-sub,.lc-hint,.ia-sub,.ia-hint,.ia-empty,.wn-day,.wn-where,.slp-date,.slp-note,.wl-hint,.bc-muted,.rl-meta,.rl-note,.rl-empty,.hc-state,.hc-note,.nf-empty,.rb-soft,.gm-soft,.wtw-note,.wtw-why){
+  /* the rest */ .kk-note,.kk-empty,.lc-sub,.lc-hint,.ia-sub,.ia-hint,.ia-empty,.wn-day,.wn-where,.slp-date,.slp-note,.wl-hint,.bc-muted,.rl-meta,.rl-note,.rl-empty,.hc-state,.hc-note,.nf-empty,.rb-soft,.gm-soft,.wtw-note,.wtw-why,
+  /* (2026-12-27) WORDS IN A BUTTON WITH NO BACKGROUND, any size: a browser gives a button `text-shadow:none`, so the panel's halo never
+     reaches them. "Partly cloudy" had nothing round it. */ .wf-idk,.wf-contest,.al-idk,.tv-levelbtn,.tv-contest,.tv-review-btn,.wh-read){
   color:var(--text);opacity:1;font-weight:600;text-shadow:var(--words-edge-own,var(--panel-halo))}
 :is(.k-stage .k-mod[data-panel-surface="clear"],
-  .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(.dyk-head,.wx-temp){font-weight:800}
+  .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(.dyk-head,.wx-temp,.wx-words){font-weight:800}
 :is(.k-stage .k-mod[data-panel-surface="clear"],
   .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) .wx-temp{text-shadow:var(--words-edge-number,var(--panel-halo))}
