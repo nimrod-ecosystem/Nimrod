@@ -73,8 +73,14 @@ inline void loadLayout(Preferences &p) {
   orderSet = p.getUChar("order", 0) % 2;
   zigzagSet = p.getUChar("zigzag", 0) % 2;
 }
+// Only what differs from what is kept (or, with nothing kept, from the default) is written. Both sketches save every
+// setting on the way out of their menus, so writing all three each time pinned whatever was showing, the old default
+// included, and a better default (DEFAULT_TURN, above) could then never reach that host. Caught 2026-12-26 by the
+// "light tiles" session: a Dial that had only visited its sign settings kept Turn 0 for good.
 inline void saveLayout(Preferences &p) {
-  p.putUChar("turn", turnSet); p.putUChar("order", orderSet); p.putUChar("zigzag", zigzagSet);
+  if (turnSet != p.getUChar("turn", DEFAULT_TURN) % 8) p.putUChar("turn", turnSet);
+  if (orderSet != p.getUChar("order", 0) % 2) p.putUChar("order", orderSet);
+  if (zigzagSet != p.getUChar("zigzag", 0) % 2) p.putUChar("zigzag", zigzagSet);
 }
 
 // ---------- sign (X, Y) to the LED's place on the chain ----------
@@ -162,6 +168,9 @@ inline void begin(uint8_t pin, uint8_t brightness) {
   }
   FastLED.setMaxPowerInVoltsAndMilliamps(5, MAX_MILLIAMPS);
   FastLED.setBrightness(brightness);
+  // One dark frame now, so the RMT channel (and its interrupt) is made on the caller's core, not on whichever core first
+  // draws (2026-12-26: a sign drawn from a task beside the Wi-Fi flashed random colours; see dial_wifi/sign_view.h).
+  FastLED.clear(true);
 }
 
 }  // namespace nsign

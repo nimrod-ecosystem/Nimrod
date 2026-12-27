@@ -1,23 +1,48 @@
 // sign_view.h - THE PUZZLE SIGN ON THE DIAL ON WI-FI (2026-12-26). Mike: "I'd like the sign, you know, the puzzle pieces
 // to work as a scrolling sign. I'd like to see that." The row of four Puzzle units plugged into Port B scrolls a message
-// and shows the time between passes, while the knob and the units on Port A go on driving the person's screens.
+// (and the time between passes, when somebody turns the clock on), while the knob and the units on Port A go on
+// driving the person's screens.
 // The sign itself (the LEDs, the layout, the text, the power cap) is firmware/nimrod_sign, the same one the Puzzle board
 // draws, and its settings are kept under the same names, so the layout picked by eye on one is kept by the other.
 //
-// IT RUNS ON THE OTHER CORE. Every press here is an HTTPS request that can take a few seconds; on the same core the sign
-// would stop dead each time. So the drawing is a task of its own on core 0, and the sketch's loop (core 1) only changes
-// what it shows: plain numbers, and the message under a mutex.
+// IT IS A TASK OF ITS OWN. Every press here is an HTTPS request that can take a few seconds; drawn from the sketch's loop
+// the sign would stop dead each time. So the drawing is a task, and the loop only changes what it shows: plain numbers,
+// and the message under a mutex. CORRECTED 2026-12-26: the task first ran on core 0, beside the Wi-Fi, and Mike saw
+// "random colors flash". FastLED (3.10.3) sends the LEDs through the RMT, without DMA on this chip, from a small buffer
+// an interrupt must refill within microseconds; the interrupt sits on the core that made the channel, and a busy Wi-Fi
+// on that core can make it late, so wrong bits go out (the light-tiles session's reading of FastLED's source; not
+// measured). Now the channel is made by setup() on core 1 (nsign::begin shows one dark frame) and the task runs there
+// too, above the loop's priority: the loop's HTTPS waits on the network, so the sign still gets its turns. If flashes
+// come back, the next steps are a bigger RMT buffer (LED_STRIP_RMT_DEFAULT_MEM_BLOCK_SYMBOLS_MULTIPLIER, a compiler
+// flag) or FastLED's SPI driver, which has DMA.
 //
 // ITS SETTINGS: hold the knob in SIGN_HOLD_MS (the face says when to let go), then turn to an item and press; in an item
 // turn to change it and press to keep it. "Done", or SETTINGS_IDLE_MS untouched, goes back.
 //   Sign         on or off. On by default: with nothing on Port B the data wire goes nowhere, and somebody who plugs a
 //                sign in should not have to find a menu first.
+//   Site status  Anyone (the default), This person, or Not shown. Mike, 2026-12-26: "if there's a notification, like you
+//                can go to Do Not Disturb or whatever and scroll that instead." The Dial asks the site
+//                (GET /api/device/sign/<person>?who=..., web/server/sign_status.py) every SIGN_POLL_MS; while a Do not
+//                disturb is on (anybody's on the account, as the screens show it, or only this person's), the sign
+//                scrolls DO NOT DISTURB in one steady colour instead of the message, which comes back when it ends.
+//                Anyone or This person is not ruled by Mike yet (asked 2026-12-27): Anyone keeps the sign agreeing with
+//                the screen beside it. "signnote" 1 (the first build's "Shown") is Anyone, 2 This person, 0 off.
+//                THE ASKING IS A TASK OF ITS OWN on core 0, on a second connection (nimrod::callAside): asked from the
+//                loop, a slow answer held up the knob, so a press let go during it was read as a hold (Back), and with
+//                the site down the knob was dead most of the time (the light-tiles session's reading, 2026-12-27).
+//                After a failure it waits longer each time (SIGN_POLL_MS doubling, up to SIGN_BACKOFF_MAX_MS).
+//                Only the kind of thing, never a name: anybody in the room can read a sign. A call and an emergency are
+//                not on the site yet, so not here yet. The sign is an extra place a status shows, never the only one.
 //   Cable side   the plain choice for a row of units on their sides: the cable going in at the left (the default,
 //                Mike's row) or at the right. It sets Turn and Order together (nsign::setCableSide).
 //   Turn, Order, Zigzag   the layout for any other build, by eye: the sign shows 1 2 3 4 while any of these four is
 //                chosen, which must stand up and read left to right.
 //   Brightness   5, 10, 20 or 30% (default 10%, M5Stack's advice).
-//   Clock        12-hour, 24-hour or off. The time comes from the internet (NTP) once the Wi-Fi is on.
+//   Clock        off, 12-hour or 24-hour. OFF BY DEFAULT (Mike, 2026-12-26: "I don't know that I necessarily want the
+//                time on it. You know, maybe that's an option, but I would just have it scroll whatever you type").
+//                Kept under a new name, "signclock", so every Dial starts at off: the first build saved its clock
+//                style on every visit to the menu, so Mike's would otherwise keep a 12-hour clock he never chose.
+//                The time comes from the internet (NTP) once the Wi-Fi is on.
 //   Time zone    a short list (TIME_ZONES), default Eastern: the account this was built for. A person elsewhere picks
 //                theirs once; the site does not yet tell a device its person's zone (the next step, so it is set once).
 //   Message      typed on the keyboard (the CardKB2 on Port A) while this item is open: Enter keeps it, Esc leaves it.
@@ -29,7 +54,15 @@
 //                       neither is hit by a slow hand; the face says when it is reached.
 //   SETTINGS_IDLE_MS 30000  as the Puzzle board's: a menu is never left open by itself.
 //   SCROLL_SPEED 10 LEDs a second, CLOCK_SHOW_MS 5000: the Puzzle board's own, already watched on the units.
-//   FRAME_MS 25         40 frames a second: smooth at that speed, and little of core 0 taken from the Wi-Fi.
+//   FRAME_MS 25         40 frames a second: smooth at that speed, and most of core 1 left to the loop.
+//   SIGN_PRIORITY 2     one above the loop's (1), so a frame is drawn on time; it sleeps between frames.
+//   SIGN_POLL_MS 5000   how often the site is asked: a status shows within about five seconds of being turned on, and
+//                       twelve small requests a minute is well inside what one device may send.
+//   SIGN_STALE_MS 30000 with no answer for this long (the Wi-Fi gone, the site down), a status is dropped rather than
+//                       left showing: an old DO NOT DISTURB is worse than none.
+//   SIGN_BACKOFF_MAX_MS 60000  the longest wait between tries while the site does not answer: a site back up is seen
+//                       within a minute, and a site that is down is not asked twelve times a minute for nothing.
+//   SIGN_ASK_WAIT_MS 5000  how long one question may wait: on its own task it holds up nothing but the next question.
 #pragma once
 #include <FastLED.h>
 #include <NimrodSign.h>
@@ -43,6 +76,12 @@ const uint32_t SETTINGS_IDLE_MS = 30000;
 const float SCROLL_SPEED = 10;
 const uint32_t CLOCK_SHOW_MS = 5000;
 const uint32_t FRAME_MS = 25;
+const UBaseType_t SIGN_PRIORITY = 2;
+const uint32_t SIGN_POLL_MS = 5000;
+const uint32_t SIGN_STALE_MS = 30000;
+const uint32_t SIGN_BACKOFF_MAX_MS = 60000;
+const uint32_t SIGN_ASK_WAIT_MS = 5000;
+const char *const DND_WORDS = "DO NOT DISTURB";
 const int MESSAGE_MAX = 60;
 
 struct Zone { const char *name, *posix; };
@@ -54,37 +93,41 @@ const Zone TIME_ZONES[] = {
   {"Central Europe", "CET-1CEST,M3.5.0,M10.5.0/3"}, {"UTC", "UTC0"},
 };
 const int ZONE_COUNT = sizeof(TIME_ZONES) / sizeof(TIME_ZONES[0]);
-const char *const CLOCK_NAMES[] = {"12-hour", "24-hour", "Off"};
+const char *const CLOCK_NAMES[] = {"Off", "12-hour", "24-hour"};
 
 Preferences prefs;
 // What the sign shows. Set by the loop, read by the drawing task: single bytes, so no lock is needed for them.
-volatile uint8_t on = 1, brightIdx = 1, clockStyle = 0, zoneIdx = 0, wireSet = 0;
+volatile uint8_t on = 1, notices = 1, brightIdx = 1, clockStyle = 0, zoneIdx = 0, wireSet = 0;
 volatile bool test = false;          // the layout test (1 2 3 4) instead of the message
+volatile uint8_t status = 0;         // the site's word for the person: 0 none, 1 Do not disturb
+volatile uint32_t answeredAt = 0;    // when the site last answered (askTask); drawTask drops a status older than SIGN_STALE_MS
 volatile bool typingNow = false;     // the message being typed: its last few letters, still
 SemaphoreHandle_t textLock;
 String message = nsign::DEFAULT_MESSAGE, typed;
 bool timeStarted = false;
 
+// Written only when it differs from what is kept (or the default), as nsign::saveLayout: saving everything on the way out
+// pinned values nobody chose, so a better default could never reach them.
+void keep(const char *key, uint8_t v, uint8_t dflt) { if (prefs.getUChar(key, dflt) != v) prefs.putUChar(key, v); }
 void saveAll() {
   nsign::saveLayout(prefs);
-  prefs.putUChar("signon", on); prefs.putUChar("bright", brightIdx); prefs.putUChar("clock24", clockStyle == 1);
-  prefs.putUChar("clockoff", clockStyle == 2); prefs.putUChar("tz", zoneIdx);
+  keep("signon", on, 1); keep("signnote", notices, 1); keep("bright", brightIdx, 1); keep("signclock", clockStyle, 0); keep("tz", zoneIdx, 0);
 }
 
-bool clockReady(struct tm &t) { return clockStyle != 2 && getLocalTime(&t, 0) && t.tm_year + 1900 >= 2025; }
+bool clockReady(struct tm &t) { return clockStyle != 0 && getLocalTime(&t, 0) && t.tm_year + 1900 >= 2025; }
 String clockText(const struct tm &t) {
   int h = t.tm_hour;
-  if (clockStyle == 0) { h %= 12; if (!h) h = 12; }
+  if (clockStyle == 1) { h %= 12; if (!h) h = 12; }
   char b[8];
-  snprintf(b, sizeof b, clockStyle == 1 ? "%02d:%02d" : "%d:%02d", h, t.tm_min);
+  snprintf(b, sizeof b, clockStyle == 2 ? "%02d:%02d" : "%d:%02d", h, t.tm_min);
   return String(b);
 }
 
-// ---- the drawing task (core 0) ----
+// ---- the drawing task (core 1, above the loop) ----
 void drawTask(void *) {
   bool showingClock = false, wasOff = false;
   uint32_t clockUntil = 0, last = millis();
-  uint8_t hue = 0, brightShown = 255;
+  uint8_t hue = 0, brightShown = 255, statusShown = 0;
   String msg, tail;
   for (;;) {
     uint32_t now = millis();
@@ -92,6 +135,9 @@ void drawTask(void *) {
     if (dt > 0.1f) dt = 0.1f;
     last = now;
     if (brightShown != brightIdx) { brightShown = brightIdx; FastLED.setBrightness(nsign::BRIGHT_LEVELS[brightShown % 4]); }
+    // Here, so a backoff cannot keep it up longer. Signed, so an answeredAt set on the other core a moment after this
+    // millis() reads as "just now", not as fifty days ago.
+    if (status && (int32_t)(millis() - answeredAt) > (int32_t)SIGN_STALE_MS) status = 0;
     nsign::clearFb();
     if (!on) {
       if (!wasOff) { nsign::showFb(); wasOff = true; }   // dark once, then left alone
@@ -112,11 +158,18 @@ void drawTask(void *) {
       nsign::drawText(0, 0, false, CRGB(255, 200, 80));
       if ((now / 400) % 2) for (int y = 0; y < nsign::SH; y++) nsign::spx(min(nsign::textW + 1, nsign::SW - 1), y, CRGB(80, 80, 80));
       nsign::scrollPos = nsign::SW;
+    } else if (status && notices) {   // (status is cleared when notices go off, below)
+      // A status from the site, in place of the message: one steady colour (no rainbow, no blinking), from the right.
+      if (statusShown != status) { statusShown = status; nsign::scrollPos = nsign::SW; showingClock = false; }
+      nsign::setText(DND_WORDS);
+      nsign::scrollStep(dt, SCROLL_SPEED);
+      nsign::drawText(lroundf(nsign::scrollPos), 0, false, CRGB(255, 140, 0));
     } else if (showingClock && clockReady(t)) {
       nsign::setText(clockText(t));
       nsign::drawText((nsign::SW - nsign::textW) / 2, 0, false, CRGB::White);
       if (now >= clockUntil) { showingClock = false; nsign::scrollPos = nsign::SW; }
     } else {
+      if (statusShown) { statusShown = 0; nsign::scrollPos = nsign::SW; }   // the message comes back from the right
       showingClock = false;
       nsign::setText(msg);
       bool done = nsign::scrollStep(dt, SCROLL_SPEED);
@@ -130,33 +183,67 @@ void drawTask(void *) {
 }
 
 void startClock() {
-  if (timeStarted || clockStyle == 2) return;
+  if (timeStarted || clockStyle == 0) return;
   configTzTime(TIME_ZONES[zoneIdx % ZONE_COUNT].posix, "pool.ntp.org", "time.google.com");
   timeStarted = true;
+}
+
+// The site's word, asked by a task of its own (core 0, its own connection), never from the loop.
+void askTask(void *) {
+  uint32_t wait = SIGN_POLL_MS;
+  bool told = false;
+  for (;;) {
+    if (!on || !notices || !nimrod::online() || !nimrod::personId().length()) {
+      status = 0; wait = SIGN_POLL_MS;
+      vTaskDelay(pdMS_TO_TICKS(1000));
+      continue;
+    }
+    String ans;
+    const String path = "/api/device/sign/" + nimrod::personId() + (notices == 2 ? "?who=person" : "?who=anyone");
+    const int code = nimrod::callAside(path, ans, SIGN_ASK_WAIT_MS);
+    // The free memory with both connections open, said once on the USB serial line after the site's first answer of
+    // any kind (a 404 too, before the site has the address): two TLS sessions on a board with no PSRAM is the one cost
+    // of asking on a connection of its own, and it has not been measured yet.
+    if (!told && code > 0) {
+      told = true;
+      Serial.printf("sign: the site answered %d; free heap %u, least ever %u, largest block %u\n", code, ESP.getFreeHeap(),
+                    ESP.getMinFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+    }
+    if (code == 200) {
+      answeredAt = millis();   // the time first, then the status: drawTask must never see a new status with an old time
+      status = ans.indexOf("\"dnd\"") >= 0 ? 1 : 0; wait = SIGN_POLL_MS;
+    }
+    else if (code == 403 || code == 404) { answeredAt = millis(); status = 0; wait = SIGN_POLL_MS; }   // not ours, or not on the site yet
+    else wait = min(wait * 2, SIGN_BACKOFF_MAX_MS);
+    vTaskDelay(pdMS_TO_TICKS(wait));
+  }
 }
 
 void begin() {
   prefs.begin("puzzleboard", false);   // the Puzzle board's names (firmware/puzzle_board), so the layout carries over
   nsign::loadLayout(prefs);
   on = prefs.getUChar("signon", 1) % 2;
+  notices = prefs.getUChar("signnote", 1) % 3;
   brightIdx = prefs.getUChar("bright", 1) % 4;
-  clockStyle = prefs.getUChar("clockoff", 0) ? 2 : (prefs.getUChar("clock24", 0) ? 1 : 0);
+  clockStyle = prefs.getUChar("signclock", 0) % 3;
   zoneIdx = prefs.getUChar("tz", 0) % ZONE_COUNT;
   wireSet = prefs.getUChar("wire", 0) % nsign::WIRE_COUNT;
   message = prefs.getString("message", nsign::DEFAULT_MESSAGE);
   textLock = xSemaphoreCreateMutex();
   nsign::begin(nsign::LED_PINS[wireSet], nsign::BRIGHT_LEVELS[brightIdx]);
-  xTaskCreatePinnedToCore(drawTask, "sign", 6144, nullptr, 1, nullptr, 0);
+  xTaskCreatePinnedToCore(drawTask, "sign", 6144, nullptr, SIGN_PRIORITY, nullptr, 1);
+  xTaskCreatePinnedToCore(askTask, "signask", 12288, nullptr, 1, nullptr, 0);   // a TLS handshake wants a deep stack
 }
 
 // ---- the settings, on the Dial's own screen (core 1, the sketch's loop waits here) ----
-enum Item { I_ON, I_CABLE, I_TURN, I_ORDER, I_ZIGZAG, I_BRIGHT, I_CLOCK, I_ZONE, I_MESSAGE, I_WIRE, I_DONE, ITEM_COUNT };
-const char *const ITEM_NAMES[] = {"Sign", "Cable side", "Turn", "Order", "Zigzag", "Brightness", "Clock", "Time zone", "Message",
+enum Item { I_ON, I_NOTICES, I_CABLE, I_TURN, I_ORDER, I_ZIGZAG, I_BRIGHT, I_CLOCK, I_ZONE, I_MESSAGE, I_WIRE, I_DONE, ITEM_COUNT };
+const char *const ITEM_NAMES[] = {"Sign", "Site status", "Cable side", "Turn", "Order", "Zigzag", "Brightness", "Clock", "Time zone", "Message",
                                   "LED wire", "Done"};
 
 String valueOf(int it, uint8_t wirePick) {
   switch (it) {
     case I_ON: return on ? "On" : "Off";
+    case I_NOTICES: return notices == 1 ? "Anyone's" : notices == 2 ? "This person's" : "Not shown";
     case I_CABLE: return nsign::CABLE_NAMES[nsign::cableSide()];
     case I_TURN: return String(nsign::turnSet + 1) + " of 8";
     case I_ORDER: return nsign::orderSet ? "Reversed" : "Normal";
@@ -174,6 +261,7 @@ void change(int it, int d, uint8_t &wirePick) {
   auto step = [d](int v, int n) { return (uint8_t)(((v + d) % n + n) % n); };
   switch (it) {
     case I_ON: on ^= 1; break;
+    case I_NOTICES: notices = step(notices, 3); break;
     case I_CABLE: nsign::setCableSide(nsign::cableSide() == 0 ? 1 : 0); break;
     case I_TURN: nsign::turnSet = step(nsign::turnSet, 8); break;
     case I_ORDER: nsign::orderSet ^= 1; break;
