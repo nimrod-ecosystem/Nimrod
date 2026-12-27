@@ -1,12 +1,20 @@
 // sign_view.h - THE PUZZLE SIGN ON THE DIAL ON WI-FI (2026-12-26). Mike: "I'd like the sign, you know, the puzzle pieces
 // to work as a scrolling sign. I'd like to see that." The row of four Puzzle units plugged into Port B scrolls a message
-// and shows the time between passes, while the knob and the units on Port A go on driving the person's screens.
+// (and the time between passes, when somebody turns the clock on), while the knob and the units on Port A go on
+// driving the person's screens.
 // The sign itself (the LEDs, the layout, the text, the power cap) is firmware/nimrod_sign, the same one the Puzzle board
 // draws, and its settings are kept under the same names, so the layout picked by eye on one is kept by the other.
 //
-// IT RUNS ON THE OTHER CORE. Every press here is an HTTPS request that can take a few seconds; on the same core the sign
-// would stop dead each time. So the drawing is a task of its own on core 0, and the sketch's loop (core 1) only changes
-// what it shows: plain numbers, and the message under a mutex.
+// IT IS A TASK OF ITS OWN. Every press here is an HTTPS request that can take a few seconds; drawn from the sketch's loop
+// the sign would stop dead each time. So the drawing is a task, and the loop only changes what it shows: plain numbers,
+// and the message under a mutex. CORRECTED 2026-12-26: the task first ran on core 0, beside the Wi-Fi, and Mike saw
+// "random colors flash". FastLED (3.10.3) sends the LEDs through the RMT, without DMA on this chip, from a small buffer
+// an interrupt must refill within microseconds; the interrupt sits on the core that made the channel, and a busy Wi-Fi
+// on that core can make it late, so wrong bits go out (the light-tiles session's reading of FastLED's source; not
+// measured). Now the channel is made by setup() on core 1 (nsign::begin shows one dark frame) and the task runs there
+// too, above the loop's priority: the loop's HTTPS waits on the network, so the sign still gets its turns. If flashes
+// come back, the next steps are a bigger RMT buffer (LED_STRIP_RMT_DEFAULT_MEM_BLOCK_SYMBOLS_MULTIPLIER, a compiler
+// flag) or FastLED's SPI driver, which has DMA.
 //
 // ITS SETTINGS: hold the knob in SIGN_HOLD_MS (the face says when to let go), then turn to an item and press; in an item
 // turn to change it and press to keep it. "Done", or SETTINGS_IDLE_MS untouched, goes back.
@@ -17,7 +25,11 @@
 //   Turn, Order, Zigzag   the layout for any other build, by eye: the sign shows 1 2 3 4 while any of these four is
 //                chosen, which must stand up and read left to right.
 //   Brightness   5, 10, 20 or 30% (default 10%, M5Stack's advice).
-//   Clock        12-hour, 24-hour or off. The time comes from the internet (NTP) once the Wi-Fi is on.
+//   Clock        off, 12-hour or 24-hour. OFF BY DEFAULT (Mike, 2026-12-26: "I don't know that I necessarily want the
+//                time on it. You know, maybe that's an option, but I would just have it scroll whatever you type").
+//                Kept under a new name, "signclock", so every Dial starts at off: the first build saved its clock
+//                style on every visit to the menu, so Mike's would otherwise keep a 12-hour clock he never chose.
+//                The time comes from the internet (NTP) once the Wi-Fi is on.
 //   Time zone    a short list (TIME_ZONES), default Eastern: the account this was built for. A person elsewhere picks
 //                theirs once; the site does not yet tell a device its person's zone (the next step, so it is set once).
 //   Message      typed on the keyboard (the CardKB2 on Port A) while this item is open: Enter keeps it, Esc leaves it.
@@ -29,7 +41,8 @@
 //                       neither is hit by a slow hand; the face says when it is reached.
 //   SETTINGS_IDLE_MS 30000  as the Puzzle board's: a menu is never left open by itself.
 //   SCROLL_SPEED 10 LEDs a second, CLOCK_SHOW_MS 5000: the Puzzle board's own, already watched on the units.
-//   FRAME_MS 25         40 frames a second: smooth at that speed, and little of core 0 taken from the Wi-Fi.
+//   FRAME_MS 25         40 frames a second: smooth at that speed, and most of core 1 left to the loop.
+//   SIGN_PRIORITY 2     one above the loop's (1), so a frame is drawn on time; it sleeps between frames.
 #pragma once
 #include <FastLED.h>
 #include <NimrodSign.h>
@@ -43,6 +56,7 @@ const uint32_t SETTINGS_IDLE_MS = 30000;
 const float SCROLL_SPEED = 10;
 const uint32_t CLOCK_SHOW_MS = 5000;
 const uint32_t FRAME_MS = 25;
+const UBaseType_t SIGN_PRIORITY = 2;
 const int MESSAGE_MAX = 60;
 
 struct Zone { const char *name, *posix; };
@@ -54,7 +68,7 @@ const Zone TIME_ZONES[] = {
   {"Central Europe", "CET-1CEST,M3.5.0,M10.5.0/3"}, {"UTC", "UTC0"},
 };
 const int ZONE_COUNT = sizeof(TIME_ZONES) / sizeof(TIME_ZONES[0]);
-const char *const CLOCK_NAMES[] = {"12-hour", "24-hour", "Off"};
+const char *const CLOCK_NAMES[] = {"Off", "12-hour", "24-hour"};
 
 Preferences prefs;
 // What the sign shows. Set by the loop, read by the drawing task: single bytes, so no lock is needed for them.
@@ -65,22 +79,24 @@ SemaphoreHandle_t textLock;
 String message = nsign::DEFAULT_MESSAGE, typed;
 bool timeStarted = false;
 
+// Written only when it differs from what is kept (or the default), as nsign::saveLayout: saving everything on the way out
+// pinned values nobody chose, so a better default could never reach them.
+void keep(const char *key, uint8_t v, uint8_t dflt) { if (prefs.getUChar(key, dflt) != v) prefs.putUChar(key, v); }
 void saveAll() {
   nsign::saveLayout(prefs);
-  prefs.putUChar("signon", on); prefs.putUChar("bright", brightIdx); prefs.putUChar("clock24", clockStyle == 1);
-  prefs.putUChar("clockoff", clockStyle == 2); prefs.putUChar("tz", zoneIdx);
+  keep("signon", on, 1); keep("bright", brightIdx, 1); keep("signclock", clockStyle, 0); keep("tz", zoneIdx, 0);
 }
 
-bool clockReady(struct tm &t) { return clockStyle != 2 && getLocalTime(&t, 0) && t.tm_year + 1900 >= 2025; }
+bool clockReady(struct tm &t) { return clockStyle != 0 && getLocalTime(&t, 0) && t.tm_year + 1900 >= 2025; }
 String clockText(const struct tm &t) {
   int h = t.tm_hour;
-  if (clockStyle == 0) { h %= 12; if (!h) h = 12; }
+  if (clockStyle == 1) { h %= 12; if (!h) h = 12; }
   char b[8];
-  snprintf(b, sizeof b, clockStyle == 1 ? "%02d:%02d" : "%d:%02d", h, t.tm_min);
+  snprintf(b, sizeof b, clockStyle == 2 ? "%02d:%02d" : "%d:%02d", h, t.tm_min);
   return String(b);
 }
 
-// ---- the drawing task (core 0) ----
+// ---- the drawing task (core 1, above the loop) ----
 void drawTask(void *) {
   bool showingClock = false, wasOff = false;
   uint32_t clockUntil = 0, last = millis();
@@ -130,7 +146,7 @@ void drawTask(void *) {
 }
 
 void startClock() {
-  if (timeStarted || clockStyle == 2) return;
+  if (timeStarted || clockStyle == 0) return;
   configTzTime(TIME_ZONES[zoneIdx % ZONE_COUNT].posix, "pool.ntp.org", "time.google.com");
   timeStarted = true;
 }
@@ -140,13 +156,13 @@ void begin() {
   nsign::loadLayout(prefs);
   on = prefs.getUChar("signon", 1) % 2;
   brightIdx = prefs.getUChar("bright", 1) % 4;
-  clockStyle = prefs.getUChar("clockoff", 0) ? 2 : (prefs.getUChar("clock24", 0) ? 1 : 0);
+  clockStyle = prefs.getUChar("signclock", 0) % 3;
   zoneIdx = prefs.getUChar("tz", 0) % ZONE_COUNT;
   wireSet = prefs.getUChar("wire", 0) % nsign::WIRE_COUNT;
   message = prefs.getString("message", nsign::DEFAULT_MESSAGE);
   textLock = xSemaphoreCreateMutex();
   nsign::begin(nsign::LED_PINS[wireSet], nsign::BRIGHT_LEVELS[brightIdx]);
-  xTaskCreatePinnedToCore(drawTask, "sign", 6144, nullptr, 1, nullptr, 0);
+  xTaskCreatePinnedToCore(drawTask, "sign", 6144, nullptr, SIGN_PRIORITY, nullptr, 1);
 }
 
 // ---- the settings, on the Dial's own screen (core 1, the sketch's loop waits here) ----
