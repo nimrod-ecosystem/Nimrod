@@ -28,7 +28,9 @@ import { verbsFor } from '../actions.js';
 import { CATALOG } from '../modules_catalog.js';
 import { readPack, buildIndex, RESEARCH_SCHEMA } from '../research_index.js';
 import { loadResearch } from '../research_load.js';
-import { createHistoryHub, areasOf, traditionOf, choose, historyItems, alsoThen, dayPick, cleanChoice, likeIt, kmApart, shuffleOn, AREAS, TRADITIONS, ALSO_MAX } from '../history_hub.js';
+import { createPlays, memoryPlayStore } from '../plays.js';
+import { mulberry32 } from '../rng.js';
+import { createHistoryHub, openers, shownLog, areasOf, traditionOf, choose, historyItems, alsoThen, dayPick, cleanChoice, likeIt, kmApart, shuffleOn, AREAS, TRADITIONS, ALSO_MAX } from '../history_hub.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -132,10 +134,11 @@ try {
     const like = (id, same) => J(ids(likeIt(all, at1(id), same)));
     check('*** the same subject, the same area, the same time, and any of them together ***', like('gear', { subject: true }) === '[]' && like('stoic', { place: true }) === J(['bible', 'stoic2'])
       && like('song', { time: true }) === '[]' && like('stoic', { subject: true, place: true }) === J(['stoic2']) && !like('stoic', { time: true }).includes('song'), J([like('stoic', { place: true }), like('stoic', { subject: true, place: true })]));
-    const h2 = createHistoryHub({ rand: () => 0 }); h2.start(getIndex, 0); await until(() => h2.status() === 'ready');
-    const n2 = h2.items().length, seen = [h2.current().id];
-    for (let i = 1; i < n2; i++) { h2.shuffle(); seen.push(h2.current().id); }
-    check('none comes twice until all have come', new Set(seen).size === n2, J(seen));
+    let t2 = 1e12;
+    const h2 = createHistoryHub({ rand: mulberry32(5), clock: () => (t2 += 1000) }); h2.start(getIndex, 0); await until(() => h2.status() === 'ready');
+    const seen = [h2.current().id];
+    for (let i = 0; i < 20; i++) { h2.shuffle(); seen.push(h2.current().id); }
+    check('*** the shared randomizer: none of the last four comes back, and all of them come up ***', seen.every((id, i) => !seen.slice(Math.max(0, i - 3), i).includes(id)) && new Set(seen).size === h2.items().length, J(seen));
     h2.open('stoic'); h2.setSame({ place: true, nonsense: true });
     const near = []; for (let i = 0; i < 4; i++) { h2.shuffle(); near.push(h2.current().id); }
     check('*** it stays near the one that was open when it was turned on ***', J(h2.same()) === J({ place: true }) && near.every((x) => ['stoic', 'bible', 'stoic2'].includes(x)), J(near));
@@ -236,6 +239,21 @@ try {
   for (const x of [p, m, n]) {
     const small = [...x.el.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height < 44);
     check('buttons big enough, and inside the panel', !small.length && (x.el.querySelector('.dyk-bar')?.getBoundingClientRect().bottom ?? 0) <= x.el.getBoundingClientRect().bottom + 1, small.map((b) => b.textContent).join());
+  }
+
+  {
+    // Opened, closed, and opened again: a new hub each time, as a reload makes one, and the one record this device keeps.
+    const store = memoryPlayStore(); let t0 = 1e12;
+    const visit = async (area, how) => {
+      const h = createHistoryHub({ clock: () => t0 }), log = shownLog({ profileId: 'screen1', plays: createPlays({ store, now: () => t0 }) });
+      h.set({ area }); h.setOpens(how); h.start(getIndex, 7, log); await until(() => h.status() === 'ready');
+      await new Promise((r) => setTimeout(r, 20)); t0 += 1000; const id = h.current().id; log.destroy(); return id;
+    };
+    const came = []; for (let i = 0; i < 8; i++) came.push(await visit('sayings', 'new'));
+    check('*** opened again, it is never on the one it was on the last time ***', came.every((id, i) => !i || id !== came[i - 1]) && new Set(came).size > 2, J(came));
+    check('...always one with a date and a place, when there is one', came.every((id) => openers(all).some((x) => x.item.id === id)));
+    const days = [await visit('sayings', 'day'), await visit('sayings', 'day')];
+    check('the day’s own, when that is chosen, is the same all day', days[0] === days[1] && days[0] === dayPick(choose(all, { area: 'sayings' }), 7), J(days));
   }
 
   const fresh = createHistoryHub(); fresh.start(getIndex, 0); await until(() => fresh.status() === 'ready');
