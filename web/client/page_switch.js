@@ -27,7 +27,7 @@ import { DEFAULT_BINDINGS, isTyping } from './input_keyboard.js';
 import { switchWalks } from './input.js';
 import { VERBS, FOCUS_VERBS, verbTopic, PLAY_OR_NEXT_ACTION, PLAY_PAUSE_TOPIC } from './actions.js';
 import { POINTER_DEVICE, TOUCH_DEVICE, pointerControl } from './input_pointer.js';
-import { createControlWalk, walkStops, WALK_SELECTOR } from './control_walk.js';
+import { createControlWalk, walkStops, WALK_SELECTOR, WALK_SECTIONS } from './control_walk.js';
 import { CHOOSE_MODE_KEY, chooseModeFrom } from './settings_fields.js';
 
 // What each move does here. A page is one panel, so "Next panel" is Next: somebody whose switch is set to it still gets on.
@@ -50,17 +50,18 @@ export const SWITCH_HINT = 'Using switches that send Space and Enter? Press Ente
 /**
  *   `root`       what the light walks
  *   `skip`       a selector for controls the light goes past
+ *   `leave`      a selector for the page's tabs: pressing one puts the light back on the row, one turn from the tab's own page
  *   `bus`        the page's bus: the moves go there while `away()` is true
  *   `makeState`  (personId) => a handle on that person's bindings row, or null for the shipped keys only
  *   `hint`       an element for `SWITCH_HINT`, shown while no switch is set up
  * Returns { setPerson, walking, current, runtime, destroy }.
  */
-export function mountPageSwitch({ root, skip = '', bus = null, makeState = null, away = () => false, hint = null,
+export function mountPageSwitch({ root, skip = '', leave = null, bus = null, makeState = null, away = () => false, hint = null,
   target = window, makeGamepads = undefined } = {}) {
   const doc = root.ownerDocument;
   const own = createBus();
   const selector = skip ? WALK_SELECTOR.split(',').map((s) => `${s}:not(${skip})`).join(',') : WALK_SELECTOR;
-  const walk = createControlWalk(root, { selector, follow: false });
+  const walk = createControlWalk(root, { selector, follow: false, sections: WALK_SECTIONS, leave });
   root.setAttribute('data-page-walk', '');
 
   let walking = false;        // the light is on

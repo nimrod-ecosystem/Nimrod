@@ -526,7 +526,7 @@ export function mountInputs(root, {
     const chip = (id, label, on) =>
       `<button class="h-chip${on ? ' on' : ''}" data-device-chip="${esc(id)}">${esc(label)}</button>`;
     host.innerHTML = `
-      <div class="i-devchips">
+      <div class="i-devchips" data-walk-section>
         ${chip('', 'All devices', selectedDevice === null)}
         ${known.map((d) => chip(d, deviceRecord(d)?.label || deviceName(d), selectedDevice === d)).join('')}
         <button class="h-chip i-add-device" data-add-device-toggle>+ Add a device</button>
@@ -722,7 +722,7 @@ export function mountInputs(root, {
     host.innerHTML = `
       <h3>What sends Space and Enter? (beta)</h3>
       <p class="h-hint">Many switch boxes type Space and Enter, and a browser cannot tell them from a keyboard. Pick what you have.</p>
-      <div class="i-devchips">${KEY_SETS.map((s) =>
+      <div class="i-devchips" data-walk-section>${KEY_SETS.map((s) =>
         `<button class="h-chip${s.id === now ? ' on' : ''}" data-key-set-id="${s.id}" aria-pressed="${s.id === now}">${esc(s.label)}</button>`).join('')}</div>
       <p class="h-hint">${now === 'keyboard'
         ? 'Now: Space is Pause or play, and Next while Step through is on. Enter chooses.'
