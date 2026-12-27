@@ -45,9 +45,12 @@
 //   HOLD_MS 600     a press that long is Back, as dial_keyboard's HOLD_MS (its argument stands).
 //   FORGET_MS 8000  long enough that nobody does it by leaning on the knob, short enough that somebody told to does not
 //                   give up first.
-//   JOY_GAP_MS 120  the least time between two joystick sends: about 8 a second, inside the site's 20 a second for one
-//                   person's screens (drive.py PressRate) with room left for the knob and the keys. Each send is one
-//                   HTTPS request, so a faster stick would only queue.
+//   JOY_GAP_MS 120  the least time between two joystick moves handed over: about 8 a second, inside the site's 20 a
+//                   second for one person's screens (drive.py PressRate) with room left for the knob and the keys. A
+//                   move not yet sent is replaced by the newer one (sender.h), so a slow answer is never a queue.
+//   WIFI_SLEEP false (2026-12-27) the radio's power saving, off: with it on (the board package's default on the S3) the
+//                   radio sleeps between the router's beacons, and each answer can wait a beacon or more. The Dial is on
+//                   USB power; on its battery, power saving would make it last longer, and costs only the lag.
 //   JOY_AGAIN_MS 400  a held push is sent again this often, because the screen stops the cursor when it hears nothing
 //                   for a second (cursor_drive.js GLIDE_STALE_MS): a lost request, or the Wi-Fi gone, must not leave
 //                   the cursor sailing on by itself.
@@ -57,11 +60,13 @@
 #include <NimrodDevice.h>
 #include <NimrodUnits.h>
 #include "sign_view.h"   // the Puzzle sign on Port B (firmware/nimrod_sign)
+#include "sender.h"      // the words, sent from a task of their own (2026-12-27: the stick lagged)
 
 const uint32_t HOLD_MS = 600;
 const uint32_t FORGET_MS = 8000;
 const int32_t STEPS_PER_CLICK = 4;     // 16 clicks, 64 pulses a turn (M5Stack's M5Dial table), as dial_keyboard
 const int8_t TURN = 1;                 // -1 if clockwise sends prev
+const bool WIFI_SLEEP = false;
 
 int32_t lastCount = 0;
 uint32_t downAt = 0;
@@ -105,13 +110,11 @@ void ready() {
   lastJoy = units::now.joy; lastKb = units::now.kb; lastBb = units::now.bb;
 }
 
-void send(const char *word) { nimrod::showSent(String(word), nimrod::press("dial", word)); }
+// The knob's own words: what the site answered is always said on the face.
+void send(const char *word) { sender::post("dial", word, String(word), true, 8000); }
 
 // A unit's press: said on the face only when it did not arrive (a joystick would otherwise redraw it eight times a second).
-void sendUnit(const char *device, const char *word, const String &said) {
-  nimrod::Sent s = nimrod::press(device, word, 3000);
-  if (s.http != 200 || s.screens == 0) nimrod::showSent(said, s);
-}
+void sendUnit(const char *device, const char *word, const String &said) { sender::post(device, word, said, false, 3000); }
 
 // ---- the keyboard ----
 void keyboard() {
@@ -145,7 +148,7 @@ void joystick() {
     char w[16];
     snprintf(w, sizeof w, "move_%d_%d", x, y);
     sentX = x; sentY = y; joySentAt = t;
-    sendUnit("joystick", w, "Stick");
+    sender::setMove(w);   // the newest replaces one not yet sent
   }
 }
 
@@ -171,6 +174,7 @@ void byteButton() {
 void setup() {
   auto cfg = M5.config();
   M5Dial.begin(cfg, true, false);
+  WiFi.setSleep(WIFI_SLEEP);   // kept by the board package and applied each time the radio starts
   M5Dial.update();
   signview::begin();   // first, so the sign is lit through the Wi-Fi and pairing steps too
   nimrod::Config dev{ "Nimrod Dial", "Nimrod Dial setup", "https://nimrodecosystem.com", M5Dial.BtnA.isPressed() };
@@ -178,6 +182,7 @@ void setup() {
   nimrod::begin(dev);
   nimrod::ensureReady(chooseByKnob);
   signview::startClock();
+  sender::begin();
   // Port A (M5Unified's "external" I2C). Left alone if this board has none.
   const int sda = M5.getPin(m5::pin_name_t::ex_i2c_sda), scl = M5.getPin(m5::pin_name_t::ex_i2c_scl);
   unitsHere = sda >= 0 && scl >= 0 && M5.Ex_I2C.begin();
@@ -188,6 +193,7 @@ void setup() {
 
 void loop() {
   M5Dial.update();
+  sender::showHeard();   // what the site answered the words sent so far
   // The site's "Add a device" page, over the USB cable: another network, or pairing again (2026-12-21; before this
   // only the phone setup network could set it up).
   if (nimrod::serveUsb(chooseByKnob, nullptr)) { ready(); return; }

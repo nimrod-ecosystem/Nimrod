@@ -13,6 +13,11 @@
 //                         minute; long enough that a phone joining the setup network has time to do it.
 //   FORGET_HOLD_MS 5 s    (2026-12-27) how much longer the start-up hold must last, with a countdown, before Wi-Fi and
 //                         pairing are forgotten. A press as it starts was enough before, and a knob in use is pressed.
+//   ASIDE_FLOOR 40000     (2026-12-27) bytes: callAside's connection is kept open only while the largest free block of
+//                         memory is at least this, so the press connection always has room for a handshake of its own
+//                         (mbedTLS takes its 16 KB receive buffer and the handshake's working memory in one go). Below
+//                         it, the aside connection is closed after each question, as every connection was before. A
+//                         guess until the Dial's free-memory line has been read with both connections open.
 
 #include "NimrodDevice.h"
 #include <M5Unified.h>
@@ -22,6 +27,7 @@
 #include <NetworkClientSecure.h>
 #include <HTTPClient.h>
 #include <Preferences.h>
+#include <esp_heap_caps.h>
 #include "NimrodVoice.h"
 
 // The core is built with the full default certificate bundle (CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL).
@@ -36,6 +42,7 @@ static const uint32_t JOIN_MS = 20000;
 static const uint32_t SETUP_MS = 600000;
 static const uint32_t RETRY_MS = 60000;
 static const uint32_t FORGET_HOLD_MS = 5000;
+static const uint32_t ASIDE_FLOOR = 40000;
 static const int MAX_PEOPLE = 8;
 
 static Preferences prefs;
@@ -129,10 +136,26 @@ static String htmlEsc(const String &s) {
 }
 
 // ---- the site ---------------------------------------------------------------------------------------------------------
-static int requestOn(NetworkClientSecure &client, const String &site, const String &devKey, const char *method,
-                     const String &path, const String &json, String &answer, bool withKey, uint32_t waitMs) {
-  HTTPClient http;
-  http.setReuse(true);          // the connection stays open between presses: most of what a socket would save
+// (2026-12-27) ONE HTTPClient PER CONNECTION, KEPT FOR AS LONG AS THE PROGRAM RUNS. Each request made its own before,
+// and ~HTTPClient() stops the connection (HTTPClient.cpp, board package 3.3.10), so setReuse did nothing and every
+// press was a whole TLS handshake: the Dial's joystick cursor followed a couple of seconds late (Mike, 2026-12-27; the
+// light-tiles session found the cause). Kept, the next request goes out on the open connection (HTTPClient::connect
+// reuses a connected client), and a closed one is opened again as before.
+static HTTPClient httpMain, httpAside;
+// The main connection (`tls`) is used by the loop (pairing, the USB page, `call`) and, on the Dial, by its sending task
+// (`press`): one at a time. Recursive, so a request made while a caller already holds it cannot lock itself out.
+static SemaphoreHandle_t mainLock = nullptr;
+static Timing timing{0, 0, 0, 0};   // the main connection's, since the last takeTiming
+
+// A request on a kept connection that finds it closed by the far end fails before anything is sent: connect() fails
+// (-1) or the headers cannot be written (-2). Only then is it sent once more, on a new connection. Anything later (-3
+// and on: headers went, the answer did not come) may have reached the site, and a "next" sent twice moves twice.
+static bool neverWent(int code) { return code == HTTPC_ERROR_CONNECTION_REFUSED || code == HTTPC_ERROR_SEND_HEADER_FAILED; }
+
+static int requestOnce(HTTPClient &http, NetworkClientSecure &client, const String &site, const String &devKey,
+                       const char *method, const String &path, const String &json, String &answer, bool withKey,
+                       uint32_t waitMs) {
+  http.setReuse(true);
   http.setTimeout(waitMs);
   http.setConnectTimeout(waitMs);
   if (!http.begin(client, site + path)) return -1;
@@ -141,12 +164,43 @@ static int requestOn(NetworkClientSecure &client, const String &site, const Stri
   if (strcmp(method, "POST") == 0) { http.addHeader("Content-Type", "application/json"); code = http.POST(json); }
   else code = http.GET();
   answer = code > 0 ? http.getString() : "";
-  http.end();
+  http.end();   // with reuse, and the site not asking to close, this leaves the connection open (it clears the headers)
+  return code;
+}
+// `wasOpen`: set when the request went out on a connection kept from before (the timing figures count them).
+static int requestOn(HTTPClient &http, NetworkClientSecure &client, const String &site, const String &devKey,
+                     const char *method, const String &path, const String &json, String &answer, bool withKey,
+                     uint32_t waitMs, bool *wasOpen = nullptr) {
+  const bool open = client.connected();
+  int code = requestOnce(http, client, site, devKey, method, path, json, answer, withKey, waitMs);
+  if (open && neverWent(code)) {
+    client.stop();
+    code = requestOnce(http, client, site, devKey, method, path, json, answer, withKey, waitMs);
+    if (wasOpen) *wasOpen = false;
+  } else if (wasOpen) *wasOpen = open;
   return code;
 }
 static int request(const char *method, const String &path, const String &json, String &answer, bool withKey,
                    uint32_t waitMs = 8000) {
-  return requestOn(tls, base, key, method, path, json, answer, withKey, waitMs);
+  if (mainLock) xSemaphoreTakeRecursive(mainLock, portMAX_DELAY);
+  const uint32_t t0 = millis();
+  bool open = false;
+  // Copies: on the Dial this runs on its sending task, while the loop's pairing can change them (idLock, above).
+  const int code = requestOn(httpMain, tls, copyId(base), copyId(key), method, path, json, answer, withKey, waitMs, &open);
+  const uint32_t took = millis() - t0;
+  timing.requests++;
+  if (open) timing.reused++;
+  timing.totalMs += took;
+  if (took > timing.longestMs) timing.longestMs = took;
+  if (mainLock) xSemaphoreGiveRecursive(mainLock);
+  return code;
+}
+bool takeTiming(Timing &t) {
+  if (mainLock) xSemaphoreTakeRecursive(mainLock, portMAX_DELAY);
+  t = timing;
+  timing = Timing{0, 0, 0, 0};
+  if (mainLock) xSemaphoreGiveRecursive(mainLock);
+  return t.requests > 0;
 }
 
 // ---- 1. Wi-Fi, from a phone ---------------------------------------------------------------------------------------------
@@ -508,6 +562,7 @@ void begin(const Config &cfg) {
   ssid = prefs.getString("ssid", "");
   pass = prefs.getString("pass", "");
   if (!idLock) idLock = xSemaphoreCreateMutex();
+  if (!mainLock) mainLock = xSemaphoreCreateRecursiveMutex();
   setId(base, prefs.getString("base", cfg.defaultBase));
   setId(key, prefs.getString("key", ""));
   setId(person, prefs.getString("person", ""));
@@ -595,7 +650,7 @@ bool say(const char *word, uint8_t volume) {
 Sent press(const char *device, const char *word, uint32_t waitMs) {
   String ans;
   Sent s{0, 0};
-  s.http = request("POST", "/api/device/press/" + person,
+  s.http = request("POST", "/api/device/press/" + copyId(person),   // a copy: the Dial presses from a task of its own
                    String("{\"device\":\"") + device + "\",\"word\":\"" + word + "\"}", ans, true, waitMs);
   if (s.http == 200) {
     int at = ans.indexOf("\"screens\"");
@@ -625,7 +680,9 @@ int callAside(const String &path, String &answer, uint32_t waitMs) {
   const String site = copyId(base), devKey = copyId(key);
   if (!devKey.length()) return -2;
   if (WiFi.status() != WL_CONNECTED) return -3;
-  return requestOn(tlsAside, site, devKey, "GET", path, "", answer, true, waitMs);
+  const int code = requestOn(httpAside, tlsAside, site, devKey, "GET", path, "", answer, true, waitMs);
+  if (heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < ASIDE_FLOOR) tlsAside.stop();   // room for the presses first
+  return code;
 }
 bool hasKey() { return key.length() > 0; }
 
