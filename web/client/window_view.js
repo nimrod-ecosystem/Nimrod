@@ -20,7 +20,7 @@ const SKY = { dawn: ['#8fa9d0', '#f6cfae'], day: ['#7fb4dd', '#dcecf3'], dusk: [
 const LAND = { dawn: 0.8, day: 1, dusk: 0.62, night: 0.28 };                       // how much of its color the ground keeps in that light
 const GRAY = { cloudy: 0.6, rain: 0.75, storm: 0.95, fog: 0.8, snow: 0.7 };        // how far the sky goes to gray
 // A window glows, so a pale gray comes out white and hides the rain (seen in a browser, 2026-12-27): wet weather is a darker gray, over darker hills.
-const WET = { rain: ['#6f7a85', 0.62], storm: ['#4d5661', 0.48] };
+const WET = { rain: ['#6f7a85', 0.55], storm: ['#4d5661', 0.48] };
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 const mix = (a, b, t) => `#${rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
 const spread = (i, k) => (i * k) % 1;                                              // the same places every time, and no two in a row beside each other
@@ -38,7 +38,7 @@ export function drawOutside(g, w, h, { time, weather, ground } = {}) {
     disc(x, y, r, c);
   }
   if (!dark || gray) {
-    const puff = gray ? mix('#ffffff', dark ? '#1b2233' : '#6f7880', weather === 'storm' ? 0.85 : weather === 'snow' ? 0.35 : 0.6) : t === 'day' ? '#ffffff' : '#f8dcc6';
+    const puff = gray ? mix('#ffffff', dark ? '#1b2233' : WET[weather] ? wet : '#6f7880', WET[weather] ? 0.88 : weather === 'snow' ? 0.35 : 0.6) : t === 'day' ? '#ffffff' : '#f8dcc6';
     const all = [[0.25, 0.2, 0.06], [0.33, 0.18, 0.08], [0.41, 0.21, 0.055], [0.62, 0.36, 0.05], [0.69, 0.35, 0.06]];
     if (gray) all.push([0.05, 0.1, 0.13], [0.25, 0.06, 0.15], [0.5, 0.09, 0.14], [0.72, 0.06, 0.16], [0.93, 0.1, 0.14]);
     g.globalAlpha = 0.85; for (const [x, y, r] of all) disc(x, y, r, puff, 1.6); g.globalAlpha = 1;
