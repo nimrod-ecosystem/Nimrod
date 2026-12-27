@@ -25,6 +25,7 @@ running</b>. The server's own rules are tested in <code>test_turn_games.py</code
 <div id="c" class="live" style="width:480px"></div>
 
 <script type="module">
+import { POLL_MS } from '../site_feed.js';
 import '../modules/word_hands.js';
 import '../modules/people.js';
 import { mountModule } from '../module.js';
@@ -44,6 +45,13 @@ function check(name, cond, detail = '') {
   d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
   out.append(d);
 }
+// A throw stops this page before its summary, and a run then waits twenty minutes for it: say so at once.
+function stopped(why) {
+  check('the page ran to the end', false, `it stopped: ${why}`);
+  const sum = document.getElementById('summary'); sum.textContent = `${failed} FAILED / ${passed} passed`; sum.className = 'fail';
+}
+addEventListener('error', (e) => stopped(e.message));
+addEventListener('unhandledrejection', (e) => stopped(e.reason?.message || e.reason));
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
 const J = JSON.stringify;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -124,10 +132,13 @@ section('*** starting a game with somebody in another house ***');
 let a = mount('a', PAT), b = mount('b', SAM);
 await until(() => a.p().items.length > 2 && b.p().items.length > 2);
 check('each opening page offers the other, by name', a.el.textContent.includes('Play with Sam') && b.el.textContent.includes('Play with Pat'), a.el.textContent);
+// Both live lines first (2026-12-27). News sent while one is still connecting is read by the next poll, eight seconds on
+// (site_feed.js POLL_MS), and a slow machine on GitHub was still connecting: this waited seven, then pressed nothing.
+check('(setup) both houses hear the site', await until(() => news(PAT).up() && news(SAM).up(), 20000));
 a.click(`p:${me[SAM]}`);
 await until(() => a.p().g);
 check('Pat starts, and plays first', a.p().g?.mode === 'friend' && a.p().g.phase === 'take' && a.p().g.players[1].name === 'Sam');
-const start = await until(() => b.p().items.find((k) => k.startsWith('v:')), 7000);
+const start = await until(() => b.p().items.find((k) => k.startsWith('v:')), POLL_MS + 4000);
 check('*** Sam’s opening page shows it by itself ***', start && /Your game with Pat: waiting for them/.test(b.el.textContent), b.el.textContent);
 b.click(start);
 check('Sam opens it: Pat’s turn, and Sam’s cards can be moved', b.p().g.phase === 'wait' && /It is Pat’s turn/.test(text(b)) && b.p().items.some((k) => k.startsWith('c:')) && !b.p().items.includes('deck'));
