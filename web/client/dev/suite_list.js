@@ -490,6 +490,7 @@ export const SUITES = [
   'voice_lock',
   // 2026-12-09 (note HY 2, row 2.469): who Home and the Modules page are for, chosen in the sidebar.
   'person_switch',
+  'bring_setup',   // (row 2.844) a setup made before signing in, into the account
   'show_on_device',
   'screen_sent',
   // 2026-12-10 (note IB 1, row 2.481): Do not disturb and notifications on Home, the Modules page and the library.

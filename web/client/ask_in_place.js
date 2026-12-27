@@ -13,7 +13,7 @@
 //
 //   confirmInPlace(button, { lines, yes, no, danger }) -> Promise<boolean>
 //   promptInPlace(button, { label, value, save, cancel, maxLength }) -> Promise<string|null>   (trimmed; null: cancelled)
-//   pickInPlace(button, { label, options, cancel }) -> Promise<number|null>   (which of a few; null: none of them)
+//   pickInPlace(button, { label, options, cancel, cls }) -> Promise<number|null>   (which of a few; null: none of them)
 //
 // Pressing the same button again while its question is open answers nothing and keeps the one question (never two).
 
@@ -104,7 +104,7 @@ export function promptInPlace(anchor, { label = '', value = '', save = 'Save', c
 }
 
 /** "Which Springfield?" with a button for each, in place. Resolves which one was pressed, null for none of them. */
-export function pickInPlace(anchor, { label = '', options = [], cancel = 'None of these' } = {}) {
+export function pickInPlace(anchor, { label = '', options = [], cancel = 'None of these', cls = 'h-btn' } = {}) {
   if (!anchor || !options.length) return Promise.resolve(null);
   const was = OPEN.get(anchor);
   if (was) return was.promise;
@@ -122,7 +122,7 @@ export function pickInPlace(anchor, { label = '', options = [], cancel = 'None o
   const promise = new Promise((resolve) => {
     [...options, cancel].forEach((words, i) => {
       const b = doc.createElement('button');
-      b.type = 'button'; b.className = 'h-btn'; b.textContent = words;
+      b.type = 'button'; b.className = cls; b.textContent = words;
       if (i < options.length) b.dataset.aipPick = String(i); else b.dataset.aipCancel = '';
       b.addEventListener('click', (e) => { e.stopPropagation(); finish(anchor, box); resolve(i < options.length ? i : null); });
       btns.append(b, ' ');

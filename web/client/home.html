@@ -95,6 +95,7 @@ import { createEvents } from './events.js';
 import { createPush } from './push.js';
 import { createBus } from './bus.js';
 import { createLocalBackend, seedStarterScreen } from './local_store.js';
+import { createBringSetup, mountBringBar } from './bring_setup.js';
 import { authHeaders, isAuthError } from './auth.js';
 import { listManifests } from './module.js';
 import { mountHome } from './home.js';
@@ -329,6 +330,18 @@ applyTheme(document.documentElement, DEFAULT_THEME);
     if (!signedIn) { localBanner(); await seedStarterScreen(backend.profiles); }
 
     const profiles = signedIn ? createProfilesClient({ user: me.user }) : backend.profiles;
+    // "Sign in to keep it" (bring_setup.js): before anything below makes a starter dashboard for an empty account.
+    if (signedIn && me.screen !== true) {
+      const bring = createBringSetup({ user: me.user, profiles });
+      const got = await bring.check();
+      const top = document.getElementById('banner');
+      if (got.state === 'ask') mountBringBar(top, { ask: got, choose: bring.choose, onDone: (r) => { if (r.state === 'moved') location.reload(); } });
+      else if (got.words) {
+        const p = document.createElement('p');
+        p.className = 'bring'; p.setAttribute('role', 'status'); p.textContent = got.words;
+        top.append(p);
+      }
+    }
     if (signedIn) {
       resolveTheme(profiles, me.user)
         .then((theme) => { if (theme) applyTheme(document.documentElement, theme); })

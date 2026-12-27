@@ -233,6 +233,7 @@ import { loadDeviceFonts } from './user_fonts.js';
 import { userFoldersPage, USER_FOLDER_ITEMS, USER_FOLDERS_PAGE, createDeviceLookRows } from './user_folders_page.js';
 // Where a person's history is kept (row 2.58, 2026-10-07): the host every player and game reaches as `ctx.history`,
 // and its page on the People tab.
+import { createControlWalk } from './control_walk.js';
 import { createHistoryHost, folderSink, serverSink, deviceSweep,   // deviceSweep: history to the drive
   agentSink, nimrodFolder, localAgentBases, deviceTag } from './history_place.js';   // agent history (2026-10-08)
 import { createMediaSourcesClient } from './media_sources.js';                   // agent history: finds the agent
@@ -5148,6 +5149,13 @@ export async function mountKiosk(root, {
   // pick from and no way to save a pick, so the row is not offered rather than offered and
   // broken.
   const canPickPerson = () => !!(profiles.people && profiles.moveToPerson);
+  // ON A PAGE (2026-12-27): a dashboard shown inside Home cannot be handed to somebody (`moveToPerson` is withheld there),
+  // but who the PAGE is for can change, as in the sidebar. `host.people()`: { list, personId, pick(id) }, or null.
+  const pagePeople = () => {
+    if (!hostPage || typeof hostPage.people !== 'function') return null;
+    try { const p = hostPage.people(); return p && (p.list || []).length > 1 ? p : null; }
+    catch (err) { console.error('kiosk: host people', err); return null; }
+  };
 
   // THE PERSON BUTTON, BOTH BARS (ruling 34; transport_bar.js argues the row). Offered where the menu's "who" page can be: not on a
   // preview, not with no people to pick from, not on a locked screen (LOCK_PAGE_DROPS), and only once the lookup has an answer, so it
@@ -8703,6 +8711,11 @@ export async function mountKiosk(root, {
     // The row under the who heading. It says what is true and, where the account has people
     // to choose between, opens the picker. Then the person's Voice section (voiceItems, above).
     whoItems: () => [...((() => {
+      const onPage = pagePeople();
+      if (onPage) {
+        const now = onPage.list.find((p) => p.id === onPage.personId);
+        return [{ kind: 'item', id: 'who-pick', page: 'who', label: 'Someone else is using this page', hint: `now: ${now?.name || '…'}` }];
+      }
       if (!canPickPerson()) {
         // Nothing to pick from and nowhere to save it. Say which, rather than showing a
         // control that cannot do what it says — the rule `settings_fields.js` states for
@@ -9280,14 +9293,22 @@ export async function mountKiosk(root, {
         };
       },
       get who() {
+        const onPage = pagePeople();
         return {
-          title: 'Who this screen is for',
+          title: onPage ? 'Who this page is for' : 'Who this screen is for',
+          // THE FOUR MOVES REACH THE LIST (2026-12-27). This page handed none back, so a switch that opened it could only
+          // press Back: the people were for a finger. The one walk (control_walk.js) goes over them and Back, lit the way
+          // the menu lights its rows. A press while the list is still loading lights Back and does not press it.
           render(el) {
+            const box = el.parentElement || el;
+            for (const b of box.querySelectorAll('.st-item.on')) b.classList.remove('on');
+            const walk = createControlWalk(box, { lit: 'on' });
             el.innerHTML = '<div class="st-hint">Loading…</div>';
             // The list is fetched here rather than at boot: it is a moderator action nobody
             // takes at the bedside, and a screen must not wait on it to come up.
-            Promise.resolve(peopleList || profiles.people()).then((list) => {
+            Promise.resolve(onPage ? onPage.list : peopleList || profiles.people()).then((list) => {
               peopleList = list || [];
+              const current = onPage ? onPage.personId : personId;
               if (!peopleList.length) {
                 el.innerHTML = '<div class="st-hint">No people on this account yet. '
                   + 'Add one on the home page.</div>';
@@ -9300,12 +9321,13 @@ export async function mountKiosk(root, {
               const av = whoAvatars();
               const face = (id) => (av ? avatarHtml(av.get(id), { personId: id }) : '');
               el.innerHTML = peopleList.map((who) => {
-                const on = personId && who.id === personId;
+                const on = current && who.id === current;
                 return `<button class="st-item" type="button" data-person="${esc(who.id)}">
                   <span class="st-label"><span data-avatar-slot>${face(who.id)}</span>${esc(who.name)}</span>
-                  ${on ? '<span class="st-hint">this screen is theirs</span>' : ''}
+                  ${on ? `<span class="st-hint">this ${onPage ? 'page' : 'screen'} is theirs</span>` : ''}
                 </button>`;
               }).join('');
+              if (el.isConnected) walk.light(el.querySelector('[data-person]'));
               // A face that arrives (or changes) later rewrites ONLY that person's slot; a picture that
               // will not decode falls back (bindErrors). Both let go when this page is gone - the next
               // change after the menu closes finds the page detached and unsubscribes, and closing the
@@ -9324,8 +9346,8 @@ export async function mountKiosk(root, {
               el.querySelectorAll('[data-person]').forEach((b) => {
                 b.addEventListener('click', async () => {
                   const id = b.dataset.person;
-                  if (id === personId) return;
-                  const note = el.querySelector('.st-hint') || el;
+                  if (id === current) return;
+                  if (onPage) { menu.close(); onPage.pick(id); return; }
                   try {
                     await profiles.moveToPerson(profileId, id);
                     personId = id;
@@ -9346,6 +9368,7 @@ export async function mountKiosk(root, {
             }).catch((err) => {
               el.innerHTML = `<div class="st-hint">could not load the list: ${esc(err.message || err)}</div>`;
             });
+            return walk;
           },
         };
       },
