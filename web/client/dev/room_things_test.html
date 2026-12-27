@@ -181,14 +181,22 @@ try {
     const host = box('phone'); const scene = mountRoomScene(host, presetRecipe('livingPlace'), { bus: createBus(), reducedMotion: true });
     const pan = host.querySelector('.rs-pan'); await until(() => getComputedStyle(pan).overflowX === 'auto');
     scene.fit();
-    check('*** the room is drawn at its own size, so its labels can be read, and moves sideways ***', scene.scale === 1 && pan.scrollWidth > pan.clientWidth * 2, `${scene.scale} ${pan.scrollWidth}/${pan.clientWidth}`);
-    check('it starts in the middle', Math.abs(pan.scrollLeft + pan.clientWidth / 2 - 480) < 3, String(pan.scrollLeft));
+    check('*** the room is as tall as the screen, so its labels can be read, and moves sideways ***', Math.abs(scene.scale - 640 / 540) < 0.001 && pan.scrollWidth > pan.clientWidth * 2, `${scene.scale} ${pan.scrollWidth}/${pan.clientWidth}`);
+    check('it starts in the middle', Math.abs(pan.scrollLeft + pan.clientWidth / 2 - 480 * scene.scale) < 3, String(pan.scrollLeft));
     const inView = scene.scanTargets().map(() => { const r = scene.focusNext().getBoundingClientRect(), h = host.getBoundingClientRect(); const mid = r.left + r.width / 2; return mid >= h.left && mid <= h.right; });
     check('*** a switch brings each thing onto the screen ***', inView.length > 4 && inView.every(Boolean), J(inView));
+    host.style.width = '120px'; scene.fit(); check('a very narrow strip keeps the room at its own size', scene.scale === 1, String(scene.scale));
     host.style.width = '960px'; host.style.height = '540px'; scene.fit();
     check('turned on its side, all of it fits again', scene.scale === 1 && !pan.hasAttribute('data-wide') && pan.scrollLeft === 0);
     host.style.width = '360px'; host.style.height = '240px'; scene.fit(); check('a small wide panel shows all of it, as before', Math.abs(scene.scale - 0.375) < 0.001);
     scene.destroy();
+    // The first light of a page is lit before the page has its size (seen on a phone: the door was lit, and off the screen).
+    const early = box('phone'); early.style.display = 'none';
+    const s2 = mountRoomScene(early, presetRecipe('livingPlace'), { bus: createBus(), reducedMotion: true });
+    const first = s2.scanTargets().find((el) => el.closest('[data-id="musicbox"]')); s2.focusTarget(first); early.style.display = ''; s2.fit();
+    const r = first.getBoundingClientRect(), h = early.getBoundingClientRect();
+    check('*** what is lit before the room has its size is on the screen once it does ***', r.left + r.width / 2 >= h.left && r.left + r.width / 2 <= h.right, `${r.left}..${r.right} in ${h.left}..${h.right}`);
+    s2.destroy();
   }
 
   section('on a dashboard');
