@@ -24,6 +24,7 @@ import { createControlWalk, bindWalk } from '../control_walk.js';
 import { SPEECH_OPEN_TOPIC } from '../input_speech.js';
 import { sortFilter, searchBoxHTML, selectHTML, ensureSortFilterCss } from '../sort_filter.js';
 import { makerOf, makersIn, makerHTML, makerWords, MAKER_CSS } from '../makers.js';
+import { isOffered } from '../modules_catalog.js';
 import { JAM_GAMES, VOTES_KEY, RESULTS_URL, keptOf, withVote, countWords, byRound } from '../jam_games.js';
 
 export const GAME_JAM_TYPE = 'game_jam';
@@ -59,7 +60,7 @@ registerModule(
     description: 'small new things to try, each made by a different AI' },
   (ctx) => {
     const { mount, bus } = ctx;
-    const games = Array.isArray(ctx.jamGames) ? ctx.jamGames : JAM_GAMES;     // `jamGames`: a suite's own list
+    const games = Array.isArray(ctx.jamGames) ? ctx.jamGames : JAM_GAMES.filter((g) => isOffered(g.type));     // `jamGames`: a suite's own list
     const doc = mount.ownerDocument;
     const goTo = ctx.navigate || ((url) => { doc.defaultView.location.href = url; });
     // WHO IS VOTING. The screen's person; or, tried on the Modules page or Home, the person the page says is looking (kiosk.js

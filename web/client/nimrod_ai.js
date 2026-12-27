@@ -436,7 +436,8 @@ export function registerAIAction(spec) {
     throw new Error('registerAIAction: { name, check, describe, run } are required');
   }
   if (BUILTIN_ACTIONS.some((b) => b.name === spec.name)) throw new Error(`registerAIAction: "${spec.name}" is built in`);
-  const s = Object.freeze({ args: '', help: '', ...spec });
+  // Copied as written, so a `help` that is a getter is read each time (library.js: the modules this login is shown).
+  const s = Object.freeze(Object.defineProperties({ args: '', help: '' }, Object.getOwnPropertyDescriptors(spec)));
   extraActions.set(s.name, s);
   return () => { if (extraActions.get(s.name) === s) extraActions.delete(s.name); };
 }

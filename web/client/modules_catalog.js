@@ -71,7 +71,10 @@ export const STARTER_MODULES = ['photos', 'youtube', 'wordforge', 'clock'];
 // being used. The first classification, with a reason for each, is Code's proposal for Mike to rule on
 // (Nimrod_Ecosystem docs/for_chat/live_beta_proposal_20261014.md). `dev/modules_catalog_test.html` fails when an
 // entry has no stage, so a new module has to be put in one on purpose.
-export const STAGES = Object.freeze(['live', 'beta']);
+// ALPHA (Mike, 2026-12-27, row 2.716): a third stage, for a module only the site's owner and the people they chose are shown.
+// It is left out of every list for everybody else (`isOffered`, below), and moved in and out from the Modules page (alpha.js),
+// or by the word here.
+export const STAGES = Object.freeze(['live', 'beta', 'alpha']);
 // *** EVERY MODULE IS BETA UNTIL MIKE SIGNS IT OFF (Mike, 2026-10-27, row 2.140). *** *"All the modules should really be
 // in the beta section for now. I haven't signed off on anything yet. We'll have to go through one by one."* So the first
 // classification above (Code's proposal) is withdrawn: every entry is 'beta', and an entry may say 'live' only when its
@@ -1088,7 +1091,7 @@ export const CATALOG = [
     group: 'practice',
     use: 'touch',
     lead: 'Press a name, and their screen asks them to come to you.',
-    needs: 'Somebody else on your account, with a screen of their own.',
+    needs: 'Somebody else on your account, with a screen of their own. Or somebody with their own login, once they turn it on.',
     why: 'Instead of shouting up the stairs. Their screen shows and says “come here when you have a minute”, and their '
       + 'answer (“On my way”) comes back to yours. It waits while their Do not disturb is on. It is a message around the '
       + 'house, not a way to call for help.',
@@ -1987,6 +1990,18 @@ export function stageOf(type, catalog = CATALOG) {
 }
 export const isBeta = (type, catalog = CATALOG) => stageOf(type, catalog) === 'beta';
 
+// WHAT THE SITE'S OWNER MOVED, AND WHETHER THIS LOGIN SEES ALPHA (alpha.js asks the server and calls `applyStages`). A move is
+// written onto the entry itself, so everything that reads an entry's `stage` is right without knowing there are moves.
+const CODE_STAGES = new Map(CATALOG.map((c) => [c.type, c.stage]));
+let seesAlpha = false;
+export function applyStages(stages = {}, { access = false } = {}) {
+  for (const c of CATALOG) c.stage = STAGES.includes(stages?.[c.type]) ? stages[c.type] : CODE_STAGES.get(c.type);
+  seesAlpha = access === true;
+}
+/** May this module be OFFERED here: listed, found by a search, suggested, opened by its name? A panel already on a dashboard is
+ *  not asked: it goes on working. Every list of modules asks this. */
+export const isOffered = (type, catalog = CATALOG) => seesAlpha || stageOf(type, catalog) !== 'alpha';
+
 // PAGES CAN BE BETA TOO. A page listed 'beta' here shows a small banner along its top (beta.js `mountBetaBanner`); a
 // page not listed is live. Moving a page to live is changing its word here (its banner script then does nothing).
 // The reason for each is in the proposal (see the top of this file's stage note).
@@ -2062,7 +2077,7 @@ export function coreReport(manifests = []) {
 /** The catalog entries for one group, in declared order. */
 export function groupItems(groupId, manifests = []) {
   const registered = new Set(manifests.map((m) => m && m.type).filter(Boolean));
-  return CATALOG.filter((c) => c.group === groupId && registered.has(c.type));
+  return CATALOG.filter((c) => c.group === groupId && registered.has(c.type) && isOffered(c.type));
 }
 
 /** The display name: the catalog's override, else the manifest's title, else the type. */

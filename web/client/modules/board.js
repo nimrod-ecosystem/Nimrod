@@ -87,7 +87,7 @@ import { mountBoardEditor, blankBoard } from '../board_editor.js';
 import { openPrint } from '../board_print_handoff.js';   // (row 2.300) print the board
 import { draftOf, setCell as draftSetCell, setGrid as draftSetGrid, moveCell as draftMove, addCell as draftAdd,
   removeCell as draftRemove, createUndo, MAX_DIM as DRAFT_MAX_DIM,
-  emptySlots, ownBoards, putBoard, saveStep, sameName, freeName, boardNames } from '../board_draft.js';
+  emptySlots, ownBoards, putBoard, saveStep, sameName, freeName, boardNames, overWords, dropBoard, undropBoard } from '../board_draft.js';
 import { SYMBOL_NAMES, symbolLabel, suggestSymbols } from '../aac_symbols.js';
 import { openSoundDialog } from '../sound_dialog.js';
 import { speak as speakDefault } from '../voice.js';
@@ -2066,15 +2066,22 @@ registerModule(
     function writeBoard(key, made) {
       const was = state?.get?.() || {};
       const put = putBoard(was, key, made);
-      const next = { ...was, ...put.patch, boardId: put.key, boardDraft: null };
+      writeRow({ ...put.patch, boardId: put.key, boardDraft: null });
+      return put.key;
+    }
+    /** Every change to somebody's boards goes through here: written once, and the sounds nothing uses any more taken away.
+     *  A deleted board keeps its sounds while it can still be put back. */
+    function writeRow(patch) {
+      const was = state?.get?.() || {};
+      const next = { ...was, ...patch };
       try {
-        const used = new Set(ownBoards(next).flatMap((x) => [...soundFilesOf(x.board)]));
-        const had = [...ownBoards(was).map((x) => x.board), was.boardDraft].flatMap((b) => [...soundFilesOf(b)]);
+        const all = (row) => [...ownBoards(row).map((x) => x.board), row.deletedBoard?.board];
+        const used = new Set([...all(next), next.boardDraft].flatMap((b) => [...soundFilesOf(b)]));
+        const had = [...all(was), was.boardDraft].flatMap((b) => [...soundFilesOf(b)]);
         for (const f of new Set(had)) if (!used.has(f)) soundsNow()?.remove?.(f);
       } catch (err) { console.error('board: tidying sounds', err); }
       try { state?.set?.(next); } catch (err) { console.error('board: could not save the board', err); }
-      cfg = { ...cfg, ...put.patch, boardId: put.key };
-      return put.key;
+      cfg = { ...cfg, ...patch };
     }
     /** The draft is saved: still editing, carry on from the board just saved, with a fresh history. */
     function saveDraft(key, name, note) {
@@ -2084,20 +2091,29 @@ registerModule(
       drafting = newDraft(at, ownAt(at) || made, note);
       applyConfig();
     }
+    /** A name nothing has, and ready ones to press, for a copy of the board at `key`. */
+    const nameOffer = (name, key) => ({ value: freeName(name, [...ownNames(), ...(isBuiltIn(key) ? [boardFor(key).name] : [])]),
+      names: boardNames(name, ownNames()) });
+    const nameTaken = (n) => (!n ? 'Type a name, or choose one below.'
+      : ownNames().some((x) => sameName(x, n)) ? `You already have a board called “${n}”. Choose another name.` : '');
+    const stepFor = (b, key) => {
+      const saved = key && !isBuiltIn(key) ? ownAt(key) : null;
+      return saveStep({ draft: b, saved, builtIn: isBuiltIn(key) ? boardFor(key) : null, names: ownNames(saved ? key : null) });
+    };
+    const renameTaken = (name) => `You already have a board called “${name}”. Give this one another name, then press Save.`;
     function askName() {
       drafting.ask = 'name';
       drafting.note = '';
-      drafting.asName = freeName(drafting.draft.name, [...ownNames(), ...(drafting.fromBuiltIn ? [boardFor(drafting.key).name] : [])]);
+      drafting.asName = nameOffer(drafting.draft.name, drafting.key).value;
     }
     function pressSave() {
       if (!drafting || cfg.locked) return;
       const d = drafting.draft;
-      const saved = drafting.key && !drafting.fromBuiltIn ? ownAt(drafting.key) : null;
-      const step = saveStep({ draft: d, saved, builtIn: drafting.fromBuiltIn ? boardFor(drafting.key) : null, names: ownNames(saved ? drafting.key : null) });
+      const step = stepFor(d, drafting.key);
       drafting.ask = null;
       if (step === 'empty') drafting.note = 'There are no words on this board yet. Add one, then save.';
       else if (step === 'nothing') drafting.note = 'Nothing has changed since this board was saved.';
-      else if (step === 'taken') drafting.note = `You already have a board called “${d.name}”. Give this one another name, then press Save.`;
+      else if (step === 'taken') drafting.note = renameTaken(d.name);
       else if (step === 'ask') { drafting.ask = 'over'; drafting.note = ''; }
       else if (step === 'name') askName();
       else if (step === 'rename') { saveDraft(drafting.key, d.name, `Renamed. This board is now called “${d.name}”.`); return; }
@@ -2113,12 +2129,35 @@ registerModule(
     function saveAsName(name) {
       if (!drafting || cfg.locked) return;
       const n = String(name || '').trim();
-      if (!n || ownNames().some((x) => sameName(x, n))) {
-        drafting.note = n ? `You already have a board called “${n}”. Choose another name.` : 'Type a name, or choose one below.';
+      const why = nameTaken(n);
+      if (why) {
+        drafting.note = why;
         applyConfig();
         return;
       }
       saveDraft(null, n, `Saved as “${n}”.`);
+    }
+
+    // *** DELETE A BOARD OF YOUR OWN. *** Asked first, and the last one deleted can be put back. Boards belong to the panel
+    // (its own row), so only this panel changes, on every screen that shows it; another dashboard's board is not touched.
+    function deleteBoard() {
+      if (!drafting || cfg.locked) return;
+      const was = state?.get?.() || {};
+      const gone = dropBoard(was, drafting.key);
+      if (!gone) return;
+      closeSoundDialog();
+      writeRow({ ...gone.patch, ...(draftIsHere(was.boardDraft) ? { boardDraft: null } : {}) });
+      const now = boardFor(gone.next);
+      drafting = newDraft(gone.next, now, `“${gone.board.name}” is deleted. This panel now shows “${now.name}”.`);
+      applyConfig();
+    }
+    function putBackBoard() {
+      if (!drafting || cfg.locked) return;
+      const back = undropBoard(state?.get?.() || {});
+      if (!back) return;
+      writeRow(back.patch);
+      drafting = newDraft(back.key, boardFor(back.key), `“${back.name}” is back.`);
+      applyConfig();
     }
 
     function throwDraft() {
@@ -2273,17 +2312,25 @@ registerModule(
       const slotNow = empty.includes(drafting.slot) ? drafting.slot : empty[0];
       const grid = el('[data-grid]');
       const whole = { id: 'board', label: d.name || 'This board', el: grid, whole: true, redraws: true, keepsTyping: true };
-      const cancel = { id: 'cancel', at: 'save', label: 'Cancel', run: () => { drafting.ask = null; drafting.note = ''; applyConfig(); } };
+      const cancel = { id: 'cancel', at: drafting.ask === 'delete' ? 'delete' : 'save', label: 'Cancel', run: () => { drafting.ask = null; drafting.note = ''; applyConfig(); } };
       // Cancel takes the pressed button's place, so a second press by accident changes nothing.
       if (drafting.ask === 'over') {
         const was = ownAt(drafting.key)?.name || 'Your board';
         out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {},
-          help: `This will save over your board “${was}”.${sameName(was, d.name) ? '' : ` It will be called “${d.name}”.`} To keep “${was}” as it is, choose Save as.`,
+          help: overWords(was, d.name),
           actions: [
             { id: 'over', label: 'Continue', run: () => { saveDraft(drafting.key, d.name, `Saved. “${d.name}” is ready to use.`); } },
             { id: 'save-as', label: 'Save as…', run: () => { pressSaveAs(); } },
             cancel,
           ] });
+        return out;
+      }
+      if (drafting.ask === 'delete') {
+        const gone = dropBoard(state?.get?.() || {}, drafting.key);
+        out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {},
+          help: `Delete your board “${gone?.board.name || d.name}”? This panel will show “${boardFor(gone?.next).name}” instead. You can put it back until you delete another one.`
+            + (stepFor(d, drafting.key) === 'nothing' ? '' : ' Changes you have not saved are not kept.'),
+          actions: [{ id: 'delete-yes', at: 'put-back', label: 'Delete it', run: () => { deleteBoard(); } }, cancel] });
         return out;
       }
       if (drafting.ask === 'name') {
@@ -2337,6 +2384,9 @@ registerModule(
           { id: 'save', label: 'Save', run: () => { pressSave(); } },
           { id: 'save-as', label: 'Save as…', note: 'Makes another board, and leaves this one as it was.', run: () => { pressSaveAs(); } },
           { id: 'throw', label: 'Throw away these changes', note: 'Goes back to the board as it was last saved.', run: () => { throwDraft(); } },
+          ...(!drafting.fromBuiltIn && ownAt(drafting.key) ? [{ id: 'delete', label: 'Delete this board…', run: () => { drafting.ask = 'delete'; applyConfig(); } }] : []),
+          ...(state?.get?.()?.deletedBoard?.board ? [{ id: 'put-back', label: `Put back “${state.get().deletedBoard.board.name || 'the deleted board'}”`,
+            run: () => { putBackBoard(); } }] : []),
         ],
       });
       return out;
@@ -2384,11 +2434,19 @@ registerModule(
           saveSetting('boardDraft', { ...draftBoard, __of: which === 'new' ? null : board.id, __key: key });
           closeEditor();
         },
-        onSave: (made) => {
+        // The same Save as the editor's (`saveStep`): the form draws the question, and this says what it is.
+        beforeSave: (b, { saveAs = false } = {}) => {
+          const step = saveAs ? 'name' : stepFor(b, key);
+          if (step === 'ask') return { ask: 'over', help: overWords(ownAt(key).name, b.name) };
+          if (step === 'taken') return { note: renameTaken(b.name) };
+          if (step === 'name') return { ask: 'name', help: 'What should the new board be called? Type a name, or choose one.', ...nameOffer(b.name, key), taken: nameTaken };
+          return null;
+        },
+        onSave: (made, { asNew = false } = {}) => {
           closeEditor();
           // One write, because it is one decision: the board somebody just made, and the choice to be looking at it. A new
           // one goes beside the boards they have (`writeBoard`), with a number after its name when that name is taken.
-          const over = key && !isBuiltIn(key) ? key : null;
+          const over = key && !isBuiltIn(key) && !asNew ? key : null;
           writeBoard(over, over ? made : { ...made, name: freeName(made.name, ownNames()) });
           applyConfig();
         },

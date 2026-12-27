@@ -23,6 +23,7 @@ import {
   LIBRARY_TYPE, LIBRARY_TITLE, LIBRARY_SETTINGS, LIBRARY_DEFAULTS, libraryItems, mountLibrary,
   registerLibraryAIActions, CATEGORY_IDS, USE_FILTERS,
 } from '../library.js';
+import { loadAlpha } from '../alpha.js';
 
 export const LIBRARY_VERB_TOPICS = Object.freeze(Object.fromEntries(
   ['next', 'prev', 'select', 'back', 'up', 'down', 'left', 'right'].map((v) => [v, `library/${v}`]),
@@ -75,7 +76,9 @@ registerModule(
         }
         const ready = gate ? gate.load().catch(() => null) : Promise.resolve(null);
         lib = mountLibrary(mount, {
-          items: () => libraryItems(),
+          // What this panel was before it was switched stays there to go back to, even if it has gone to alpha since.
+          items: () => libraryItems({ keep: [host?.target?.base].filter(Boolean) }),
+          user: ctx.user || null,
           host, gate, say,
           // The person's "How you choose things" (6fd7575): "step through" scans the library by rows.
           chooseMode: () => (typeof ctx.chooseMode === 'function' ? ctx.chooseMode() : ctx.chooseMode),
@@ -90,6 +93,8 @@ registerModule(
           prefs: libraryPrefsFrom(values()),
           onPrefs: (patch) => { try { ctx.state?.set?.(patch); } catch (err) { console.error('library: save', err); } },
         });
+        // Asked each time the list opens: a screen can be up for days, and a module may have gone to alpha or come back since.
+        loadAlpha({ user: ctx.user || null }).then((ok) => { if (ok && !torn) lib?.refresh(); });
         try { gate?.startPolling?.(); } catch { /* offline */ }
         try { offState = ctx.state?.subscribe?.((v) => { lib?.setPrefs(libraryPrefsFrom(v)); }) || null; } catch { offState = null; }
         for (const [verb, topic] of Object.entries(LIBRARY_VERB_TOPICS)) {

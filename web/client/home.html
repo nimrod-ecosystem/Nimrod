@@ -101,6 +101,7 @@ import { listManifests } from './module.js';
 import { mountHome } from './home.js';
 import { mountPageSwitch } from './page_switch.js';
 import { INPUTS_KEY } from './input_runtime.js';
+import { loadAlpha } from './alpha.js';
 
 // Importing a module registers it, which is what puts it in the "Add module" picker.
 // This list IS the catalog a person can choose from.
@@ -379,6 +380,7 @@ applyTheme(document.documentElement, DEFAULT_THEME);
       makeState: (pid) => makePersonState(pid, INPUTS_KEY),
       away: () => !!document.querySelector('[data-forward]')?.checked,
     });
+    await loadAlpha({ user: signedIn ? me.user : null });     // which modules are in alpha: the lists to add from read it
     await mountHome(root, {
       onPerson: pageSwitch.setPerson,
       screenOwnsInput: true,

@@ -436,7 +436,7 @@ import { pickCurrent, readLastPerson } from './people.js';
 import { applyTheme, getStoredTheme, resolveThemeId, mountThemePicker, holdPageTheme } from './theme.js';
 import { mountSiteSide, mountPersonSwitch } from './site_nav.js';
 // LIVE AND BETA (2026-10-14, beta.js): the person's "Beta things" (signed in), else this browser's.
-import { stageOf } from './modules_catalog.js';
+import { loadAlpha, stageWords } from './alpha.js';
 import { BETA_WORDS, FEEDBACK_HREF, createBetaChoice } from './beta.js';
 import { INPUTS_KEY } from './input_runtime.js';
 
@@ -460,6 +460,7 @@ const signedIn = (async () => {
     if (r.ok) { const me = await r.json(); user = me.user || null; userEmail = me.email || ''; siteOwner = me.site_owner === true; }
   } catch { /* offline: the signed-out page is still a working page */ }
 })();
+const alphaKnown = loadAlpha({ user: devUser });   // which modules are in alpha, and whether this login is shown them
 
 // The screen the module is looked up on: the person picked on My dashboards (people.js), their first screen.
 // Read only; nothing is made until somebody presses "Add it to my screen".
@@ -540,15 +541,15 @@ function noteFor(item, live) {
 }
 function paintHead(item, live) {
   const u = item.use && USE[item.use] ? USE[item.use].label : '';
-  const beta = item.stage === 'beta' || (item.type && stageOf(item.type) === 'beta');
+  const sw = item.type ? stageWords(item.type) : item.stage === 'beta' ? BETA_WORDS : null;
   $('try-head').innerHTML = `<h2>${esc(item.title)}${u ? ` <span class="pill">${esc(u)}</span>` : ''}${
-    beta ? ` <span class="pill" data-beta-pill title="${esc(BETA_WORDS.detail)}">${esc(BETA_WORDS.badge)}</span>` : ''}</h2>
+    sw ? ` <span class="pill" data-beta-pill title="${esc(sw.detail)}">${esc(sw.badge)}</span>` : ''}</h2>
     <p>${esc(item.lead || '')}</p>
     <details class="mp-about"><summary>More about ${esc(item.title)}</summary>
       ${item.use && USE[item.use] ? `<p>${esc(`${USE[item.use].label}. ${USE[item.use].hint}`)}</p>` : ''}
       ${item.why ? `<p>${esc(item.why)}</p>` : ''}${item.needs ? `<p>What it needs: ${esc(item.needs)}</p>` : ''}
       ${item.note ? `<p>${esc(item.note)}</p>` : ''}
-      ${beta ? `<p>${esc(BETA_WORDS.detail)} <a href="${esc(FEEDBACK_HREF)}" target="_blank" rel="noopener">${esc(BETA_WORDS.feedback)}</a></p>` : ''}
+      ${sw ? `<p>${esc(sw.detail)} <a href="${esc(FEEDBACK_HREF)}" target="_blank" rel="noopener">${esc(BETA_WORDS.feedback)}</a></p>` : ''}
     </details>`;
   $('stagenote').textContent = noteFor(item, live);
   const add = $('add-btn');
@@ -680,6 +681,7 @@ $('add-btn').addEventListener('click', async () => {
 
 // ---- start ------------------------------------------------------------------------------------------------
 const wanted = qs.get('m');
+await alphaKnown;     // so a link to a module in alpha opens it only for somebody who is shown it
 const firstType = (() => {
   if (wanted && itemFor(wanted)) return wanted;
   for (const g of GROUPS) { const m = groupItems(g.id, manifests).find((c) => itemFor(c.type)); if (m) return m.type; }

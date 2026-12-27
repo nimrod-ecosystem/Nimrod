@@ -148,18 +148,31 @@ export function coverage() {
   return { missing, plain, borrows, lines: rows.map((r) => ({ id: r.id, label: r.label })), themes };
 }
 
-/** The report in lines short enough to read at a publish: by owner, then by piece. */
-export function reportLines(c = coverage()) {
+/**
+ * The report in lines short enough to read at a publish: by owner, then by piece. With `use` (piece_use.js) the pieces most
+ * places use come first, each with where it is seen (Mike, 2026-12-26: "by how often things get used, we can determine the
+ * priority of making it"); without it, in Design's order.
+ */
+export function reportLines(c = coverage(), use = null) {
   const name = (ids) => (ids.length === c.themes.length ? 'every theme' : ids.join(', '));
   const by = (list, label) => name(list.filter((g) => g.label === label).map((g) => g.theme));
   const out = [`${c.missing.length} missing, over ${c.lines.length} things that change with ${c.themes.length} themes`];
+  const score = (label) => use?.lines[c.lines.find((l) => l.label === label)?.id]?.score || 0;
+  const seen = (label) => {
+    const u = use?.lines[c.lines.find((l) => l.label === label)?.id];
+    if (!u) return '';
+    const parts = [['dashboards', 'starter dashboard'], ['modules', 'module'], ['rooms', 'room']].filter(([k]) => u[k]).map(([k, w]) => `${u[k]} ${w}${u[k] === 1 ? '' : 's'}`);
+    return ` (${parts.join(', ') || 'seen nowhere yet'})`;
+  };
   const group = (head, list) => {
     if (!list.length) return;
     out.push(`${head}: ${list.length}`);
-    for (const label of new Set(list.map((g) => g.label))) out.push(`  ${label}: ${by(list, label)}`);
+    // Array.sort keeps the order of equals, so a tie stays in Design's order.
+    for (const label of [...new Set(list.map((g) => g.label))].sort((a, b) => score(b) - score(a))) out.push(`  ${label}${seen(label)}: ${by(list, label)}`);
   };
-  for (const owner of new Set(c.missing.map((g) => g.owner))) group(`${owner} to make`, c.missing.filter((g) => g.owner === owner));
+  for (const owner of new Set(c.missing.map((g) => g.owner))) group(`${owner} to make${use ? ', the most used first' : ''}`, c.missing.filter((g) => g.owner === owner));
   group('Plain on purpose', c.plain);
   group('Borrowing, which is allowed', c.borrows);
+  if (use) out.push(`Pieces of a room, by how many of the site's ${use.of.rooms} rooms have one: ${use.pieces.map(([k, n]) => `${k} ${n}`).join(', ')}`);
   return out;
 }

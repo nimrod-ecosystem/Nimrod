@@ -34,6 +34,7 @@ import { confirmInPlace, promptInPlace } from './ask_in_place.js';
 import { readTrialRecord, startTrial, startOver, backToMe, removeTrial, syncTrial, mountTrialBar } from './try_new.js';
 import { localScopeRows, clearLocalScope } from './local_store.js';
 import { exampleCards } from './dashboards.js';
+import { isOffered } from './modules_catalog.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -753,6 +754,7 @@ export async function mountScreens(root, {
   profiles, manifests = [], onOpen = null, makeSettings = null, personId = '', makePersonState = null,
 } = {}) {
   const catalog = moduleCatalog(manifests);
+  const offers = catalog.filter((m) => isOffered(m.type));     // to add; `catalog` also names what is already there (alpha.js)
   // (Mike, 2026-12-13) Kept for the whole account (the usual) or for each person: dashboards_scope.js argues it.
   let people = [];
   const scope = openDashboardsScope({
@@ -832,7 +834,7 @@ export async function mountScreens(root, {
         <div class="h-chips">${chips}</div>
         <div class="h-add">
           <select data-pick="${esc(p.id)}" aria-label="module to add">
-            ${catalog.map((m) => `<option value="${esc(m.type)}" title="${esc(m.description || '')}">${esc(m.title || m.type)}</option>`).join('')}
+            ${offers.map((m) => `<option value="${esc(m.type)}" title="${esc(m.description || '')}">${esc(m.title || m.type)}</option>`).join('')}
           </select>
           <button class="h-btn" data-add="${esc(p.id)}">Add module</button>
           ${mods.length ? '' : '<span class="h-hint">a dashboard needs at least one module before it can open</span>'}
@@ -842,7 +844,7 @@ export async function mountScreens(root, {
              none of them mean anything to somebody deciding whether this helps their mother.
              The descriptions were already declared in every module manifest and were read by
              NOTHING. This is that data, on screen, next to the decision it informs. -->
-        <p class="h-modwhat" data-modwhat="${esc(p.id)}">${esc(catalog[0]?.description || '')}</p>
+        <p class="h-modwhat" data-modwhat="${esc(p.id)}">${esc(offers[0]?.description || '')}</p>
         <!-- The description answers "what is this"; it cannot answer "what does it LOOK like",
              which is the other half of deciding whether it helps your mother.
 

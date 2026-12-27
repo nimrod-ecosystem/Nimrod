@@ -94,6 +94,10 @@ CAPABILITIES = (
     "share_dashboards",   # ...and their dashboards, the same way. Only while `set_up` is there (seats.py)
     # --- one for each game that shares scores (score_pass.py, row 2.727). NOT `see_progress`: that covers therapy scores.
     *score_pass.CAPABILITIES,
+    # --- "come here when you have a minute", to somebody with their own login (come_asks.py, row 2.831) ----------------
+    "come_ask",           # may ask them to come. Off until their own login says so
+    "come_ask_wanted",    # a parent or guardian asked to look after that. Allows nothing by itself
+    "come_ask_kept",      # ...and their login said yes: it stays on until the parent or guardian ends it
 )
 
 # *** `push_rotation` WAS CALLED `add_media`, AND THE RENAME IS THE POINT ***
