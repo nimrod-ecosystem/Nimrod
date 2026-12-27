@@ -22,6 +22,8 @@
 // IT COSTS NOTHING WHILE NOTHING HAPPENS: there is no loop in here. A game asks for a drawing when something changed. While
 // something is moving it may ask for `render({ rough: true })`: fewer dots, so a small computer keeps up, then one sharp one.
 
+import { applyGrade } from './lut.js';
+
 // ---- small maths ------------------------------------------------------------------------------------------------------
 const RAD = Math.PI / 180;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -401,6 +403,7 @@ function finish(gl, prog) {
 export function createScene3d(canvas, { root, light = {}, room = null, dots = 2, makeCanvas = null, onLost = null, onReady = null, onFail = null, toon = false } = {}) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' });
   if (!gl) return null;
+  applyGrade(canvas, 'scenes');            // somebody's own color look (lut.js): off by default, untouched when off
   const doc = canvas.ownerDocument;
   const newCanvas = makeCanvas || (() => doc.createElement('canvas'));
   let lit = { ...LIGHT, ...light, main: { ...LIGHT.main, ...light.main } };

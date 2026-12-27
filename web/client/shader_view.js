@@ -19,6 +19,8 @@
 // PURE where it can be (the source wrapping, the flash count, the light of a colour): the suites check those without a
 // graphics card. The drawing itself needs a browser with WebGL.
 
+import { applyGrade, gradeDots } from './lut.js';
+
 export const SHADER_FPS = Object.freeze([15, 30, 60]);
 export const SHADER_SCALES = Object.freeze([0.5, 0.75, 1]);
 export const SHADER_SPEEDS = Object.freeze([0.25, 0.5, 1, 2]);
@@ -163,6 +165,7 @@ export function createShaderView(canvas, { source = SHADER_PRESETS[DEFAULT_PRESE
     tell('error', words);
     return { ok: false, words, setSource() {}, start() {}, stop() {}, destroy() {}, probe: () => ({ ...last }) };
   }
+  applyGrade(canvas, 'scenes');
   let prog = null, uni = {}, buf = null, fbo = null, tex = null, raf = 0, dead = false, lost = false;
   let t = 0, prevMs = 0, lastDraw = 0, frame = 0, slow = 1, flashes = 0;
   const counter = flashCounter();
@@ -234,7 +237,7 @@ export function createShaderView(canvas, { source = SHADER_PRESETS[DEFAULT_PRESE
     drawAt(PROBE_SIZE, PROBE_SIZE, 0);
     gl.readPixels(0, 0, PROBE_SIZE, PROBE_SIZE, gl.RGBA, gl.UNSIGNED_BYTE, px);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    flashes = counter.push(ms, partsLight(px));
+    flashes = counter.push(ms, partsLight(gradeDots(canvas, px)));     // as they are seen, in the color look if there is one
     const limit = Number(flashLimit());
     if (!(Number.isFinite(limit) && flashes > limit)) return;
     if (slow / 2 >= SLOWEST) {
