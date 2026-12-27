@@ -1521,7 +1521,7 @@ export const CATALOG = [
     title: 'Hidden behind a puzzle',
     group: 'comfort',
     use: 'touch',
-    lead: 'Hide another module behind a bookshelf or a grandfather clock. Only the right books, or the right time, opens it.',
+    lead: 'Hide another module behind a bookshelf, a grandfather clock, or a piano. Only the right books, the right time, or the right tune opens it.',
     needs: 'Nothing. You choose what it hides and what the answer is.',
     why: 'In a room it looks like ordinary furniture. Every part of it works with one switch, and it can help you remember the answer. '
       + 'It is for fun, not security: anybody who can open the settings can get in.',

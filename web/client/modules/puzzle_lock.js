@@ -13,10 +13,13 @@
 //   * PUT BACK, IT IS SHUT, AND WHAT WAS INSIDE IS TAKEN DOWN. Other things in a room go on when they are put back; one that is hidden
 //     and still playing would give itself away. It also starts shut after a reload.
 //   * IT TELLS THE ROOM NOTHING: no words, no glow, no picture, so the shelf stays a shelf.
+//   * THE PIANO SOUNDS ONLY WHEN A KEY IS PRESSED, and can be silent (`sounds`): its letters, its keys and its words are enough.
 //   * WHAT IS INSIDE KEEPS ITS OWN ROW, named after this panel, so hiding something else and coming back finds it as it was.
 import { registerModule, getManifest } from '../module.js';
 import { esc } from '../quiz_flow.js';
 import { bindWalk, createControlWalk } from '../control_walk.js';
+import { createGameTones } from '../game_tones.js';
+import { followPanelSpeaker } from '../speakers.js';
 import { mountChoicePicker } from '../choice_picker.js';
 import { CATALOG } from '../modules_catalog.js';
 import { createUnlockGate, moduleItem } from '../unlocks.js';
@@ -29,11 +32,13 @@ export const TITLE = 'Hidden behind a puzzle';
 export const DEFAULTS = Object.freeze({
   skip: false,      // off: the puzzle is the point. On is the way back in for somebody who forgot the answer
   hints: true,      // on: it is somebody's own thing, and a forgotten answer is likelier than a snoop
+  sounds: true,     // on: a piano that makes no sound looks broken
 });
 const SETTINGS = [
   { key: 'skip', label: 'The puzzle', default: DEFAULTS.skip, level: 'essential', onLabel: 'Off. One press opens it', offLabel: 'On. It has to be solved',
     note: 'If you forgot the answer, turn the puzzle off here, open it, and choose a new one.' },
   { key: 'hints', label: 'Help after a few wrong tries', default: DEFAULTS.hints, level: 'standard', onLabel: 'A button for a hint, then the answer', offLabel: 'None' },
+  { key: 'sounds', label: 'The piano sounds', default: DEFAULTS.sounds, level: 'standard', onLabel: 'Yes, when a key is pressed', offLabel: 'No. It shows and says each note' },
 ];
 
 // Not offered: what a screen is run with (hiding it could hide the way back), and this one, which could hold itself.
@@ -63,6 +68,12 @@ const CSS = `
 .pl-book span{writing-mode:vertical-rl;padding:.5em .1em;border-radius:4px;background:#fffdf5;color:#1d1a16}
 .pl-book[aria-pressed="true"]{translate:0 -9%;box-shadow:0 .5em .7em #0009}
 .pl-book:focus-visible,.pl-book.is-scan{outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:3px}
+.pl-keys{position:relative;display:flex;width:min(100%,220cqh);height:min(100%,46cqw);padding:10px 0 0;border-radius:6px 6px 0 0;background:#2b1c12}
+.pl-key{flex:1 1 0;min-width:44px;height:100%;padding:0 0 .5em;display:flex;align-items:flex-end;justify-content:center;border:1px solid #6b6558;border-radius:0 0 6px 6px;background:#fffdf5;color:#1d1a16;cursor:pointer;touch-action:manipulation;font:700 clamp(14px,4cqmin,26px)/1.1 var(--font)}
+.pl-key[aria-pressed="true"]{background:#d9c48f;box-shadow:inset 0 .4em .5em #0006;padding-bottom:.15em;text-decoration:underline;text-underline-offset:.2em}
+.pl-key:focus-visible,.pl-key.is-scan{outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:-5px}
+.pl-black{position:absolute;top:10px;width:7%;height:52%;translate:-50% 0;border-radius:0 0 4px 4px;background:#1d1a16;pointer-events:none}
+@container (max-width:400px){.pl-keys{width:calc(100% + 1rem);margin-inline:-.5rem}}
 .pl-pic svg{width:100%;height:100%;min-height:0}
 .pl-in{position:relative;min-height:0;overflow:hidden}
 `;
@@ -74,6 +85,10 @@ export function drawing(id, state) {
     return `<div class="pl-shelf" role="group" aria-label="Books">${KEPT.books.colors.map(([c, hex], i) => `<button type="button" class="pl-book" style="--book:${hex}" data-act="turn:${c}"`
       + ` aria-pressed="${state.includes(i)}" aria-label="The ${c} book"><span aria-hidden="true">${c}</span></button>`).join('')}</div>`;
   }
+  if (id === 'piano') {
+    return `<div class="pl-keys" role="group" aria-label="Piano keys">${KEPT.piano.keys.map((l, i) => `<button type="button" class="pl-key" data-act="turn:k${i}" aria-pressed="${state.includes(i)}" aria-label="The key ${l}">`
+      + `<span aria-hidden="true">${l === 'high C' ? "C'" : l}</span></button>`).join('')}${[1, 2, 4, 5, 6].map((n) => `<i class="pl-black" style="left:${n * 12.5}%" aria-hidden="true"></i>`).join('')}</div>`;
+  }
   const [h, m] = state, hand = (deg, len, w) => `<path d="M0 6V-${len}" transform="rotate(${deg})" stroke="#241a14" stroke-width="${w}" stroke-linecap="round"/>`;
   return `<svg viewBox="-60 -62 120 124" role="img" aria-label="The clock says ${esc(KEPT.clock.words(state))}"><circle r="57" fill="#6b4427"/><circle r="50" fill="#f6efdc" stroke="#b98b45" stroke-width="3"/>`
     + Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6; return `<text x="${(Math.sin(a) * 40).toFixed(1)}" y="${(4 - Math.cos(a) * 40).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#241a14">${i || 12}</text>`; }).join('')
@@ -83,11 +98,11 @@ const knobs = (id) => (id === 'clock' ? btn('turn:hour', 'Turn the hour') + btn(
 
 registerModule(
   { type: TYPE, title: TITLE, core: 'new', dependsOn: 'local', importance: 'optional', settings: SETTINGS,
-    description: 'Hide another module behind a bookshelf or a grandfather clock. It opens when the books are pressed in your order, or the hands are set to your time.' },
+    description: 'Hide another module behind a bookshelf, a grandfather clock, or a piano. It opens when the books are pressed in your order, the hands are set to your time, or your tune is played.' },
   (ctx) => {
     const { mount, bus, state } = ctx, doc = mount.ownerDocument;
     let cfg = { ...DEFAULTS }, row = {}, view = 'shut', go = null, made = [], picked = '', line = '', wasOpen = false, choosing = false;
-    let root = null, walk = null, unbind = null, list = null, gate = null, inside = null, turn = 0, dead = false;
+    let root = null, walk = null, unbind = null, list = null, gate = null, inside = null, turn = 0, dead = false, tones = null, offSpeaker = null;
 
     // ---- what is kept: { puzzle, what, answer, answerFor }. In a room the piece says which puzzle it is.
     const piecePuzzle = () => (keptOf(FURNITURE[ctx.thing?.part]?.puzzle) ? FURNITURE[ctx.thing.part].puzzle : '');
@@ -131,19 +146,32 @@ registerModule(
       }
     }
 
+    /** The note of a key, where the puzzle has notes. Made at the first one: most of these never make a sound. */
+    function ring(id, i) {
+      const hz = cfg.sounds ? KEPT[id].tone?.(i) : 0;
+      if (!hz) return;
+      if (!tones) {
+        tones = createGameTones({ audio: ctx.audio || null, audioId: `${TYPE}:${ctx.instanceId || 'x'}`, volume: 0.5, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) });
+        tones.setActive(true);
+        offSpeaker = followPanelSpeaker(state, () => [tones]);
+      }
+      tones.resume?.();
+      tones.tone(hz, 900, { level: 0.6 });
+    }
+
     // ---- what is pressed. Each one draws what it changed.
     const DO = {
       begin: change,
       puzzle(id) { if (locked(`furniture:${KEPT[id].piece}`).locked) return; keep({ puzzle: id }); choosing = true; view = 'what'; draw(); },
       free(id) { gate?.unlockFree(`furniture:${KEPT[id].piece}`).then(() => { if (!dead && view === 'pick') draw(); }, (err) => console.error(`${TYPE}: unlock`, err)); },
       turn(input) {
-        const id = puzzleId();
+        const id = puzzleId(), { kind, inputs } = KEPT[id].puzzle, i = inputs.findIndex((x) => x.id === input);
+        ring(id, i);
         if (view === 'answer') {
-          const { kind, inputs } = KEPT[id].puzzle, i = inputs.findIndex((x) => x.id === input);
           if (kind === 'order') made = made.includes(i) ? made.filter((x) => x !== i) : goodAnswer(id, made) ? made : [...made, i];
           else made = made.map((v, k) => (k === i ? (v + 1) % inputs[k].faces.length : v));
         } else {
-          line = go.press(input).say;
+          line = (KEPT[id].say?.(i) || '') + go.press(input).say;
           if (go.solved()) { open(); return; }
         }
         draw();
@@ -171,7 +199,7 @@ registerModule(
         return s.locked ? `<p>${esc(k.label)}: solve it in the escape room "${esc(k.room)}" to use it here.${s.canFree ? ` ${btn(`free:${id}`, 'Unlock it free')}` : ''}</p>`
           : `<p>${btn(`puzzle:${id}`, k.label)}</p>`; }).join('')}${isSet() ? btn('cancel', 'Leave it as it was') : ''}<p>${esc(FUN)}</p>`,
       what: () => `<div data-list></div><p>${esc(FUN)}</p>${isSet() ? '' : btn('cancel', 'Not now')}`,
-      answer: (id) => `<p class="pl-say" role="status">${esc(KEPT[id].set)}${made.length && id === 'books' ? ` ${esc(KEPT.books.words(made))}` : ''}</p><div class="pl-pic">${drawing(id, made)}</div>`
+      answer: (id) => `<p class="pl-say" role="status">${esc(KEPT[id].set)}${made.length && KEPT[id].puzzle.kind === 'order' ? ` ${esc(KEPT[id].words(made))}.` : ''}</p><div class="pl-pic">${drawing(id, made)}</div>`
         + `<div class="pl-row">${knobs(id)}${btn('use', 'Use this', goodAnswer(id, made) ? '' : ' disabled')}${btn('cancel', 'Not now')}</div>`,
       shut: (id) => `<p class="pl-say" role="status">${esc(line || KEPT[id].quiet)}</p><div class="pl-pic">${drawing(id, go.state())}</div>`
         + `<div class="pl-row">${knobs(id)}${cfg.skip ? btn('open', 'Open it') : ''}${cfg.hints && go.stuck() ? btn('hint', 'Help me remember') : ''}</div>`,
@@ -231,7 +259,7 @@ registerModule(
       destroy() {
         takeDown();
         dead = true;
-        list?.destroy(); unbind?.(); walk?.destroy(); gate?.destroy();
+        list?.destroy(); unbind?.(); walk?.destroy(); gate?.destroy(); offSpeaker?.(); tones?.destroy();
         root?.removeEventListener('click', onClick);
         mount.innerHTML = '';
       },
