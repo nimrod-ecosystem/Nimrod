@@ -15,7 +15,7 @@ import { mountModule, registerModule } from '../module.js';
 import { applyTheme, themeOn } from '../theme.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { FURNITURE, FURNITURE_GROUPS, HOLDING_PIECES } from '../room_parts.js';
-import { presetRecipe, ROOM_PLACES } from '../room_presets.js';
+import { presetRecipe, listPresets, ROOM_PLACES } from '../room_presets.js';
 import { sceneChoices, applyScene } from '../home_profile.js';
 import { libraryItems } from '../library.js';
 import { mountRoomScene, normalizeRole, applyRoomOptions, OBJECT_DEFAULTS } from '../room_scene.js';
@@ -267,6 +267,17 @@ try {
     await arr.applyModules(); await until(() => arr.roomScene()?.things?.().size === 4);
     check('*** a dashboard that is only a room shows its room, and does not say it is empty ***', !!root.querySelector('.k-room .rs-item[data-id="fridge"]') && !root.querySelector('[data-empty]'));
     check('...and a switch starts on something in it', arr.focusRing().length > 0);
+    // The rooms have no cards of their own on the Modules page now (row 2.832): a dashboard saved with one still opens it.
+    const bad = [];
+    for (const { value } of listPresets()) {
+      arr.setProfile({ id: 'p1', name: 'P', modules: [] });
+      arr.resolve({ preset: 'full', slots: [null], scene: { kind: 'room', preset: value } });
+      await arr.applyModules();
+      const want = presetRecipe(value).items.map((i) => i.id).filter(Boolean);
+      await until(() => want.every((id) => root.querySelector(`.k-room .rs-item[data-id="${id}"]`)));
+      if (!want.length || !want.every((id) => root.querySelector(`.k-room .rs-item[data-id="${id}"]`)) || root.querySelector('[data-empty]')) bad.push(value);
+    }
+    check('*** a saved dashboard opens with every one of the starting rooms ***', listPresets().length >= 6 && bad.length === 0, bad.join());
     arr.destroy(); check('closing the dashboard closes them', J([...gone].sort()) === J(made.map((d) => d.id).sort()), J(gone));
   }
 
