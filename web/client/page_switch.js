@@ -213,14 +213,16 @@ export function mountPageSwitch({ root, skip = '', leave = null, bus = null, mak
 /**
  * The same for a page that is not about one person: call, and the pages beside it. The buttons are those of the person chosen in
  * this browser on Home, else the login's first one, as on the settings page. Makes the hint too, as the first thing in `app`.
+ * The light goes past a link that opens another tab: a switch has no way back from it.
  * Returns what mountPageSwitch does.
  */
+export const OTHER_TAB = 'a[target="_blank"]';
 export function mountAccountPageSwitch({ app, user = null, storage = undefined, root = app.ownerDocument.body, ...opts }) {
   const profiles = createProfilesClient({ user });
   const hint = app.ownerDocument.createElement('p');
   hint.dataset.switchHint = ''; hint.hidden = true;
   app.prepend(hint);
-  const page = mountPageSwitch({ root, hint, makeState: (id) => createState({ url: profiles.personStateURL(id, INPUTS_KEY), user }), ...opts });
+  const page = mountPageSwitch({ root, hint, skip: OTHER_TAB, view: () => app.dataset.view || '', makeState: (id) => createState({ url: profiles.personStateURL(id, INPUTS_KEY), user }), ...opts });
   page.ready = profiles.people().then((list) => page.setPerson(pickCurrent(list, readLastPerson(storage))?.id))
     .catch((err) => console.error('page switch: whose buttons', err));     // the shipped keys still work
   return page;

@@ -974,9 +974,9 @@ try {
     check('Enter lights the first thing: who to call', lit()?.matches('[data-person]'), lit()?.outerHTML?.slice(0, 80));
     const first = lit(), seen = [];
     for (let i = 0; i < 60; i++) { seen.push(lit()); await key(' '); if (lit() === first) break; }
-    check('*** once round reaches both calls and the microphones, and no link that leaves ***', lit() === first
-      && ['[data-start="video"]', '[data-start="audio"]', '[data-mic-test]', '[data-words-mode]'].every((s) => seen.some((e) => e?.matches(s)))
-      && !seen.some((e) => e?.matches('a[href]')), seen.map((e) => e?.textContent.trim().slice(0, 20)).join(' | '));
+    check('*** once round reaches both calls, the microphones and the intercom, and no page of words ***', lit() === first
+      && ['[data-start="video"]', '[data-start="audio"]', '[data-mic-test]', '[data-words-mode]', '[data-intercom-link]'].every((s) => seen.some((e) => e?.matches(s)))
+      && !seen.some((e) => e?.matches('[data-how], [data-how-up-front]')), seen.map((e) => e?.textContent.trim().slice(0, 20)).join(' | '));
     await key('Enter');
     const sam = () => [...document.querySelectorAll('.aip button')].find((b) => b.textContent.trim() === 'Sam');
     await settled(() => !!sam());
