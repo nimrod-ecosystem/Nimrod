@@ -29,7 +29,7 @@
 // is a tile beside the first (up to 3 others on video, 5 with sound only - call_group.js MESH_MAX_OTHERS). When the
 // first screen leaves and others stay, the call carries on. With an older site (no group messages on the socket),
 // nothing here changes: the page places one call, exactly as before.
-import { OTHER_TAB } from './page_switch.js';
+import { PASSED } from './page_switch.js';
 import { connectDrive } from './drive.js';
 import { authHeaders, isAuthError, httpError } from './auth.js';
 import { createCallTransport, newCallSession } from './call_transport.js';
@@ -209,7 +209,7 @@ export const WORDS_HOLD_MAX_MS = 8000;
  *   HOW TO SET UP a private network, and the banner's link, are pages of words with no way back by switch.
  *   A GAME BESIDE THE VIDEO is a page of its own in a frame, and a switch cannot play in it. "Not now" and "Close" are reached.
  */
-export const callSwitch = (root) => ({ skip: `${OTHER_TAB}, [data-how], [data-how-up-front], [data-game-ask], [data-game-join]`, view: () => root.dataset.view || '' });
+export const callSwitch = (root) => ({ skip: `${PASSED}, [data-how], [data-how-up-front], [data-game-ask], [data-game-join]`, view: () => root.dataset.view || '' });
 
 export async function mountCallPage(root, {
   fetchImpl = (typeof fetch !== 'undefined' ? fetch.bind(globalThis) : null),

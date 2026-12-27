@@ -114,6 +114,7 @@ export function mountPageSwitch({ root, skip = '', leave = null, bus = null, mak
     }
     dark = false;
     walk[how]();
+    look();                  // the press may have drawn a text box in what was lit's place, and put the keyboard in it
     // Left with the light somewhere else, the browser's keyboard would still be in the text box.
     const at = active();
     if (at && isTyping(at) && at !== walk.current()) at.blur();
@@ -213,16 +214,22 @@ export function mountPageSwitch({ root, skip = '', leave = null, bus = null, mak
 /**
  * The same for a page that is not about one person: call, and the pages beside it. The buttons are those of the person chosen in
  * this browser on Home, else the login's first one, as on the settings page. Makes the hint too, as the first thing in `app`.
- * The light goes past a link that opens another tab: a switch has no way back from it.
+ * The light goes past two things (PASSED):
+ *   a link that opens another tab: a switch has no way back from it;
+ *   the "beta" banner, as the settings page's own banner is: it is first on the page, so it, and not Stop, was what the next
+ *   press lit once a check-in had started (seen in a browser). AGAINST: a switch cannot put that banner away.
  * Returns what mountPageSwitch does.
  */
-export const OTHER_TAB = 'a[target="_blank"]';
+export const PASSED = 'a[target="_blank"], .beta-banner *';
 export function mountAccountPageSwitch({ app, user = null, storage = undefined, root = app.ownerDocument.body, ...opts }) {
   const profiles = createProfilesClient({ user });
   const hint = app.ownerDocument.createElement('p');
   hint.dataset.switchHint = ''; hint.hidden = true;
+  // As wide as the page under it: these pages are not all one width.
+  const main = app.querySelector('main');
+  if (main) hint.style.maxWidth = app.ownerDocument.defaultView.getComputedStyle(main).maxWidth;
   app.prepend(hint);
-  const page = mountPageSwitch({ root, hint, skip: OTHER_TAB, view: () => app.dataset.view || '', makeState: (id) => createState({ url: profiles.personStateURL(id, INPUTS_KEY), user }), ...opts });
+  const page = mountPageSwitch({ root, hint, skip: PASSED, view: () => app.dataset.view || '', makeState: (id) => createState({ url: profiles.personStateURL(id, INPUTS_KEY), user }), ...opts });
   page.ready = profiles.people().then((list) => page.setPerson(pickCurrent(list, readLastPerson(storage))?.id))
     .catch((err) => console.error('page switch: whose buttons', err));     // the shipped keys still work
   return page;

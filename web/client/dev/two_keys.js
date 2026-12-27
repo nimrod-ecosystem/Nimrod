@@ -12,13 +12,13 @@ export function twoKeys(doc = document) {
     await rest(5);                       // the page draws again, and the light is put back, after the press
   };
   const lit = () => doc.querySelector('.is-scan');
-  /** Turn until `what` (a selector, or a function giving the element) is lit, going into a section that holds it. */
+  /** With nothing lit, Enter starts (page_switch.js). Turn until `what` (a selector, or a function giving the element) is lit, going into a section that holds it. */
   const reach = async (what) => {
     const find = typeof what === 'function' ? what : () => doc.querySelector(what);
     for (let i = 0; i < 80; i++) {       // the limit is on getting lost, not on how long a page may be
       const l = lit(), w = find();
       if (l && l === w) return true;
-      await key(l && w && l.contains(w) ? 'Enter' : ' ');
+      await key(!l || (w && l.contains(w)) ? 'Enter' : ' ');
     }
     return false;
   };

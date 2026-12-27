@@ -32,7 +32,7 @@ import {
   mountCallPage, endText, CALLER_GIVE_UP_MS, CALLER_END_TEXT, CALL_MODES, CONNECT_MS, PRESENCE_MS,
   GAME_ASK_WAIT_MS, GAME_NOTE_MS, GAME_ASK_GAME, CALL_GAMES, iceWords, callSwitch,
 } from '../call_page.js';
-import { mountPageSwitch, mountAccountPageSwitch, SWITCH_HINT } from '../page_switch.js';
+import { mountPageSwitch, mountAccountPageSwitch, SWITCH_HINT, PASSED } from '../page_switch.js';
 import { CALL_BLOCKED_TEXT, CALL_UP_FRONT, privateNetworkHTML, PRIVATE_NETWORK_URL } from '../private_network.js';
 import { createCallTransport, CALL_PURPOSE, CALL_CLAIM_MS, GATHER_TIMEOUT_MS, ANSWER_CONNECT_MS } from '../call_transport.js';
 import { SIGNAL_KINDS, connectDrive } from '../drive.js';
@@ -1094,11 +1094,14 @@ try {
   {
     const html = await (await fetch('../call.html')).text();
     check('the page mounts the switch moves, and only when there is somebody to call', /page\.people\(\)\.length\) window\.__callSwitch = mountAccountPageSwitch\(\{ app, \.\.\.callSwitch\(app\) \}\)/.test(html));
-    const app = document.createElement('div'); app.innerHTML = '<main><button>Call</button></main>'; document.body.append(app);
+    const app = document.createElement('div'); app.innerHTML = '<div class="beta-banner"><button>x</button></div><main><button data-b>Call</button></main>'; document.body.append(app);
     const sw = mountAccountPageSwitch({ app, root: app, user: 'call-switch-' + Math.floor(Math.random() * 1e9), storage: null, makeGamepads: null });
     await sw.ready;
     check('*** a login’s own buttons are read, and with none set up the page says how to start ***', app.firstElementChild.matches('[data-switch-hint]:not([hidden])')
       && app.firstElementChild.textContent === SWITCH_HINT && sw.runtime.input.listBindings().length > 0);
+    document.activeElement?.blur?.();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    check('*** the first press lights the page’s own first button, not the beta banner’s ***', !!PASSED && app.querySelector('.is-scan')?.matches('[data-b]'), app.querySelector('.is-scan')?.outerHTML);
     sw.destroy(); app.remove();
   }
 

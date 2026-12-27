@@ -53,7 +53,9 @@
 .aip:where([data-ask-in-place="list"]){flex:1 1 100%;grid-column:1/-1;box-sizing:border-box;text-align:left;white-space:normal;color:var(--text)}
 .aip .n-btn{overflow-wrap:anywhere}
 
-/* How to start with a switch, at the top of a page that opens on its own (page_switch.js mountAccountPageSwitch): as wide as those
-   pages are, and gone while a call, a check-in or a microphone is on. */
-#app > [data-switch-hint]{max-width:640px;margin:0 auto 14px;color:var(--text-soft)}
+/* How to start with a switch, at the top of a page that opens on its own (page_switch.js mountAccountPageSwitch, which sets its
+   width), and gone while a call, a check-in or a microphone is on. */
+#app > [data-switch-hint]{margin:0 auto 14px;color:var(--text-soft)}
 #app[data-view="live"] > [data-switch-hint]{display:none}
+/* The light on Stop, in the red bar of a check-in, an intercom or a phone microphone: the usual ring hardly showed on the red. */
+.pm-bar{--scan-ring:var(--on-accent-warm-deep)}
