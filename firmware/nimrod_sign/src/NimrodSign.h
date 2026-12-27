@@ -6,9 +6,17 @@
 //
 // THE SIGN is SW x SH LEDs, X 0..31 left to right, Y 0..7 top to bottom, drawn into `fb` and sent by showFb().
 // THE HARDWARE (M5Stack's pages, read 2026-12-20): a Puzzle unit has no chip, only 64 WS2812E LEDs, data in on the
-// YELLOW wire of Grove IN and on through Grove OUT. The order of the 64 is not published, so it is three settings picked
-// by eye (Turn, Order, Zigzag) with drawUnitNumbers(): 1 2 3 4, one per unit, which must stand up and read left to right.
+// YELLOW wire of Grove IN and on through Grove OUT. CORRECTED 2026-12-26: the order IS drawn, in the "LED arrangement
+// order" picture on docs.m5stack.com/en/unit/Unit-Puzzle (the page has no words for it; another session read the
+// picture): rows left to right, 0-7 then 8-15, no zigzag, IN at the top edge and OUT at the bottom. How the row of units
+// is laid still decides which way is up, so the layout stays a setting: CABLE SIDE first (cableSide(), below), and Turn,
+// Order and Zigzag for any other build, checked with drawUnitNumbers(): 1 2 3 4, one per unit, standing up, left to right.
 // They are kept under the "puzzleboard" Preferences names, so a host flashed from one firmware to the other keeps them.
+//
+// THE DEFAULT LAYOUT, DEFAULT_TURN 1 (2026-12-26): units on their sides in one row, the cable going in at the LEFT. That
+// is Mike's row (his photo of "11:12" with Turn at the old default, 0, matched Turn 1 and nothing else, by a model of
+// ledIndex() and the font), and the picture above says it is how a row joined IN to OUT lies. A layout somebody saved
+// still wins; only a host that never chose one changes.
 //
 // NUMBERS FIXED HERE, ARGUED (Rule 1):
 //   * MAX_MILLIAMPS 500, A SAFETY LIMIT, NOT A PREFERENCE. FastLED dims any frame that would draw more. 256 LEDs at full
@@ -42,11 +50,26 @@ static const int WIRE_COUNT = sizeof(LED_PINS);
 
 inline CRGB leds[N];
 inline CRGB fb[SW][SH];   // always in sign coordinates
-inline uint8_t turnSet = 0, orderSet = 0, zigzagSet = 0;
+static const uint8_t DEFAULT_TURN = 1;
+inline uint8_t turnSet = DEFAULT_TURN, orderSet = 0, zigzagSet = 0;
 
-// The three layout settings, from the shared names (a host that never chose them gets 0, 0, 0).
+// CABLE SIDE: the two ways a row of units on their sides is laid, each as Turn and Order together. Left (Turn 1, Order 0)
+// is matched to a photo of Mike's row; Right (Turn 3, Order 1) is worked out from M5Stack's picture, not yet seen lit.
+// 0 left, 1 right, 2 neither (somebody set Turn, Order or Zigzag by hand).
+static const char *const CABLE_NAMES[] = {"Cable at the left", "Cable at the right", "Other (set below)"};
+inline int cableSide() {
+  if (zigzagSet == 0 && turnSet == 1 && orderSet == 0) return 0;
+  if (zigzagSet == 0 && turnSet == 3 && orderSet == 1) return 1;
+  return 2;
+}
+inline void setCableSide(int side) {
+  zigzagSet = 0;
+  if (side == 1) { turnSet = 3; orderSet = 1; } else { turnSet = 1; orderSet = 0; }
+}
+
+// The three layout settings, from the shared names (a host that never chose them gets the default above).
 inline void loadLayout(Preferences &p) {
-  turnSet = p.getUChar("turn", 0) % 8;
+  turnSet = p.getUChar("turn", DEFAULT_TURN) % 8;
   orderSet = p.getUChar("order", 0) % 2;
   zigzagSet = p.getUChar("zigzag", 0) % 2;
 }
