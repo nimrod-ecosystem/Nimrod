@@ -28,6 +28,7 @@ import { modelById, BUILD_PREFIX } from '../brick_models.js';
 import { MATERIALS, fovFor, node, part, box, bake } from '../scene3d.js';
 import { sofa, fridge, sink, floorLamp } from '../props3d.js';
 import { WALL, WALLS, SIZES, THINGS_MAX, starterHouse, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, keepIn, openSpot, modelOf } from '../world_place.js';
+import { planOf, doorKey, joins, moveWall, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, ROOM_NAMES } from '../world_plan.js';
 import { THINGS, shelf, labelOf, canWear, forWall, brickNode, boundsOf, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS } from '../world_things.js';
 import { roomScene, poseOf, viewsOf, waysIn, pointAt, wallFrame } from '../world_room3d.js';
 import { TYPE, SURE_MS, STEP } from '../modules/world_builder.js';
@@ -110,6 +111,62 @@ try {
     check('*** new things go beside each other, not in each other, and inside the walls ***', !bad.length && at.every((a, i) => at.slice(i + 1).every((b) => !hit(a, b))) && !at.some((t) => hit(t, thingIn(house, 'a', 't2'))), J([bad, at]));
     check('... and not in a doorway', at.every((t) => !(t.x > 1.5 && Math.abs(t.z) < 0.5)));
     check('... and a rug goes in the middle, under things', (([, t]) => t.x === 0 && t.z === 0)(add(p, 'rug')));
+  }
+
+  section('the floor plan');
+  {
+    const box = (t) => maker.get(t).size, plan = planOf(house), made = (p) => withPlan(house, p, box), at = (pl, room, id) => { const r = planOf(pl).rooms[room], t = thingIn(pl, room, id); return [(r.x + r.w / 2) * pl.cell + t.x, (r.z + r.d / 2) * pl.cell + t.z]; };
+    check('the starter house as a plan: two rooms and two doors', J(plan.rooms) === J({ a: { x: 1, z: 1, w: 10, d: 8 }, b: { x: 12, z: 1, w: 8, d: 8 } }) && plan.doors.length === 2 && J(plan.doors.map((d) => joins(plan, d))) === J([['a', 'b'], ['a', 'out']]), J(plan));
+    const same = made(plan);
+    check('*** put back unchanged, it is the same house to the letter ***', same.place.map === house.map && sorted(same.place.rooms) === sorted(house.rooms) && same.x === 0 && same.z === 0, same.place.map);
+    const mid = made(moveWall(house, plan, 'a', 'east', 2)).place;
+    check('*** the wall between two rooms moves: one gets bigger, the other smaller, and the door goes with it ***', J([sizeOf(mid, 'a')[0], sizeOf(mid, 'b')[0]]) === '[6,3]' && doorsOf(mid, 'a').find((d) => d.wall === 'east')?.to === 'b' && doorsOf(mid, 'b')[0].to === 'a', mid.map);
+    check('... it is the same wall from the other side', J(moveWall(house, plan, 'b', 'west', -2)) === J(moveWall(house, plan, 'a', 'east', 2)));
+    check('what stands in the room is where it was in the house', near(at(mid, 'a', 't1'), at(house, 'a', 't1')) && near(at(mid, 'a', 't3'), at(house, 'a', 't3')), J([at(mid, 'a', 't1'), at(house, 'a', 't1')]));
+    check('... and what stood against the wall went with it', near(at(mid, 'a', 't4'), [at(house, 'a', 't4')[0] + 1, at(house, 'a', 't4')[1]]), J([at(mid, 'a', 't4'), at(house, 'a', 't4')]));
+    const out = made(moveWall(house, plan, 'a', 'west', 2));
+    check('an outside wall moves out, and the map starts further along', sizeOf(out.place, 'a')[0] === 6 && out.x === -2 && J(sizeOf(out.place, 'b')) === J(sizeOf(house, 'b')), J(out));
+    check('*** a wall stops where a room would be too small to stand in ***', pushWall(house, plan, 'a', 'east', 99).by === 4 && pushWall(house, plan, 'b', 'east', -99).by === -4 && moveWall(house, plan, 'a', 'east', 5) === null, J([pushWall(house, plan, 'a', 'east', 99).by, pushWall(house, plan, 'b', 'east', -99).by]));
+    const d1 = addDoor(house, plan, 'b', 'east');
+    check('a new door goes in the middle of a wall, and leads outside', d1 && J(joins(d1.plan, d1.door)) === '["b","out"]' && d1.door.x === 20 && d1.door.z === 4, J(d1?.door));
+    const d2 = addDoor(house, plan, 'b', 'east', null, box), w1 = made(d2.plan).place, win = thingIn(w1, 'b', 't5'), gate = doorsOf(w1, 'b').find((d) => d.wall === 'east');
+    check('*** with a window there, it goes beside it, and the two are clear of each other ***', d2.door.z !== 4 && Math.abs(win.along - gate.along) >= (box(win)[0] + gate.wide) / 2 - 0.06 && J(keepIn(w1, 'b', win, box(win))) === J(win), J([win, gate]));
+    let one = d1.plan, n = 0; for (let x; (x = addDoor(house, one, 'b', 'east')) && n < 20; n++) one = x.plan;
+    check('doors in one wall never run together, and it fills up', n >= 1 && n < 4 && planOf(made(one).place).doors.length === one.doors.length, `${n} ${made(one).place.map}`);
+    const s = slideDoor(plan, '11_4', -1, { press: true });
+    check('a door slides along its wall, and stops at the end', s.door.z === 3 && slideDoor(plan, '11_4', -99).door.z === 1 && slideDoor(slideDoor(plan, '11_4', -99).plan, '11_1', -1, { press: true }) === null, J(s));
+    check('... and one taken away is wall again', !made(dropDoor(plan, '11_4')).place.map.includes('D'));
+    const more = addRoom(house, plan, 'a', 'north'), big = made(more.plan).place;
+    check('*** a room added at the back is as long as the wall, has a door to it, a name, and nothing in it ***', more.id === 'c' && J(sizeOf(big, 'c')) === '[5,2.5,3]' && doorsOf(big, 'c').some((d) => d.to === 'a') && doorsOf(big, 'a').some((d) => d.to === 'c') && big.rooms.c.name === 'Kitchen' && !big.rooms.c.things.length, big.map);
+    check('... and the space beside it is outside, not wall', big.map.split('\n')[0].endsWith('.'), big.map);
+    const L = modelOf(big, { cut: false });
+    check('... in bricks too, and nothing falls', L.parts.length < MAX_PARTS && J(normalizeBuild(L).parts) === J(L.parts), L.parts.length);
+    const front = addRoom(house, plan, 'a', 'south');
+    check('the front door leads into a room put there', front && joins(front.plan, front.plan.doors.find((d) => String(joins(front.plan, d)) === `a,${front.id}`)) && made(front.plan).place, J(front));
+    check('between two rooms there is no space for another', addRoom(house, plan, 'a', 'east') === null);
+    const less = made(dropRoom(plan, 'b')).place;
+    check('*** a room taken away takes its doors, and the last one stays ***', J(Object.keys(less.rooms)) === '["a"]' && planOf(less).doors.length === 1 && !less.map.includes('D') && dropRoom(planOf(less), 'a') === null, less.map);
+    check('all that leaves the old house as it was', J(house) === J(starterHouse()));
+  }
+  {
+    // Three hundred changes by a hand that does not care (a fixed seed, so a failure is the same every time). After each the house is a whole one.
+    let seed = 20261227; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * n); }, box = (t) => maker.get(t).size;
+    let pl = house, done = 0; const bad = [], kinds = new Set();
+    for (let i = 0; i < 300 && !bad.length; i++) {
+      const plan = planOf(pl), ids = Object.keys(plan.rooms), id = ids[rnd(ids.length)], wall = WALLS[rnd(4)], door = plan.doors[rnd(plan.doors.length || 1)], k = rnd(10);
+      const next = k < 5 ? pushWall(pl, plan, id, wall, rnd(9) - 4).plan : k < 6 ? addDoor(pl, plan, id, wall, null, box)?.plan : k < 7 ? door && slideDoor(plan, doorKey(door), rnd(9) - 4)?.plan : k < 9 ? addRoom(pl, plan, id, wall, box)?.plan : ids.length > 3 ? dropRoom(plan, id) : null;
+      const got = next && withPlan(pl, next, box); if (!got) continue;
+      const p2 = got.place, back = planOf(p2), read = readPlace(p2);
+      done++; kinds.add(k);
+      if (!read || read.map !== p2.map) bad.push('not a house');
+      if (back.doors.length !== next.doors.length || back.doors.some((d) => !joins(back, d))) bad.push(`doors ${J(next.doors)} ${J(back.doors)}`);
+      if (J(Object.entries(back.rooms).map(([r, q]) => [r, q.w, q.d])) !== J(Object.entries(next.rooms).sort(([a], [b]) => (a < b ? -1 : 1)).map(([r, q]) => [r, q.w, q.d]))) bad.push('rooms');
+      for (const r of Object.keys(p2.rooms)) for (const d of doorsOf(p2, r)) if (d.to && !doorsOf(p2, d.to).some((o) => o.id === d.id && o.to === r)) bad.push(`door ${r} ${J(d)}`);
+      for (const r of Object.keys(p2.rooms)) for (const t of p2.rooms[r].things) { const u = keepIn(p2, r, t, box(t)); if (Math.abs((u.x ?? u.along) - (t.x ?? t.along)) > 0.002 || Math.abs((u.z ?? 0) - (t.z ?? 0)) > 0.002) bad.push(`${t.of} outside ${r}`); }
+      if (bad.length) bad.push(`step ${i} kind ${k}`, pl.map, p2.map);
+      pl = p2;
+    }
+    check('*** after three hundred changes at random every house was whole: doors lead both ways, and everything is inside ***', !bad.length && done > 80 && kinds.size > 5, `${done} done ${bad.join('\n')}`);
   }
 
   section('the house in bricks');
@@ -268,6 +325,36 @@ try {
     m.destroy();
   }
 
+  section('the floor plan, with a finger');
+  {
+    rows = { world_builder: kept(), brick_builder: kept() }; start(); press('plan');
+    const spot = (act) => all('.wb-spot').find((b) => b.dataset.act === act), ev = (type, el, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 9, clientX: x, clientY: y, button: 0 }));
+    const drag = (act, dx, dy, end = 'pointerup') => { const b = spot(act), r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; ev('pointerdown', b, x, y); ev('pointermove', b, x + dx / 2, y + dy / 2); ev('pointermove', b, x + dx, y + dy); ev(end, b, x + dx, y + dy); };
+    check('the plan has its rooms and doors to press, by name', p().page === 'plan' && spot('room:a')?.textContent === 'Living room' && all('.wb-spot[data-door]').length === 2 && !saved(), q('.wb').textContent);
+    const a = spot('room:a').getBoundingClientRect(), b = spot('room:b').getBoundingClientRect(), stage = q('.wb-stage').getBoundingClientRect();
+    check('... drawn to one scale, and all of it seen', Math.abs(a.width / b.width - 10 / 8) < 0.02 && Math.abs(a.width / a.height - 10 / 8) < 0.02 && a.left > stage.left && b.right < stage.right && a.top > stage.top && a.bottom < stage.bottom, J([a, b]));
+    press('room:a'); check('a room chosen shows its four walls, big enough to hold', all('.wb-spot[data-wall]').length === 4 && all('.wb-spot[data-wall]').every((x) => x.offsetWidth >= 48 && x.offsetHeight >= 48) && !!has('panel:names'));
+    const cell = spot('room:a').getBoundingClientRect().width / 10;
+    drag('wall:east', cell * 2, 3);
+    check('*** a wall dragged goes with the finger, and is kept ***', saved() && J([sizeOf(saved(), 'a')[0], sizeOf(saved(), 'b')[0]]) === '[6,3]', saved()?.map);
+    drag('wall:east', cell * 2, 0, 'pointercancel'); check('... broken off, it stays', sizeOf(saved(), 'a')[0] === 6 && sizeOf(p().place, 'a')[0] === 6);
+    press('undo'); check('... and it was one step to undo', sizeOf(saved(), 'a')[0] === 5);
+    press('wall:north'); press('shift:1'); check('a press moves it one step', sizeOf(saved(), 'a')[2] === 4.5 && p().mark.wall === 'north');
+    for (let i = 0; i < 12; i++) press('shift:-1'); check('it stops, and says so', sizeOf(saved(), 'a')[2] === 2 && /cannot go in any farther/.test(q('.wb-bar').textContent), sizeOf(saved(), 'a'));
+    press('newroom'); const id = p().mark.room; check('*** a room added is chosen, and has a door ***', id === 'c' && doorsOf(saved(), 'c').some((d) => d.to === 'a') && /Kitchen/.test(q('.wb-bar').textContent), J(p().mark));
+    press('panel:names'); press('named:Library'); check('it can be called something else', saved().rooms.c.name === 'Library' && spot('room:c').textContent === 'Library');
+    press('wall:north'); press('newdoor'); const door = p().mark.door; check('a door put in is chosen', !!door && planOf(saved()).doors.some((d) => doorKey(d) === door) && /outside from: Library/.test(q('.wb-bar').textContent), J(p().mark));
+    const z = planOf(saved()).doors.find((d) => doorKey(d) === door); press('slide:1');
+    check('... and slides', p().mark.door === `${z.x + 1}_${z.z}`, J([p().mark, z]));
+    drag(`gate:${p().mark.door}`, -2 * (spot('room:c').getBoundingClientRect().width / planOf(saved()).rooms.c.w), 0);
+    check('*** ... and is dragged along its wall ***', p().mark.door === `${z.x - 1}_${z.z}`, J([p().mark, z]));
+    press('nodoor'); check('taken away', !p().mark && !planOf(saved()).doors.some((d) => d.z === z.z && d.along === 'x'));
+    press('room:c'); press('enter:c'); check('*** and you can go into the new room ***', p().page === 'in' && p().room === 'c' && /Library/.test(q('.wb-where').textContent));
+    press('model'); press('plan'); press('room:c'); press('noroom'); check('a room is taken away, and Undo brings it back', !saved().rooms.c && (press('undo'), !!saved().rooms.c));
+    bus.publish(`${TYPE}/back`); check('Back goes to the model', p().page === 'model');
+    m.destroy();
+  }
+
   section('one switch, and no 3D');
   {
     make = () => null; less = true; mode = 'step'; rows = { world_builder: kept(), brick_builder: kept() }; start();
@@ -283,6 +370,8 @@ try {
     const at = thingIn(p().place, 'b', 't3').x; check('... moved', reach('move:left') && thingIn(saved(), 'b', 't3').x < at);
     check('... the light is still on the same button, so the next press moves it again', lit()?.dataset.act === 'move:left', lit()?.outerHTML);
     check('... and let go', reach('done') && !p().sel);
+    check('*** the floor plan with one switch: a wall moved, and a room added ***', reach('model') && reach('plan') && reach('room:b') && reach('wall:east') && reach('shift:1') && sizeOf(saved(), 'b')[0] === 4.5
+      && lit()?.dataset.act === 'shift:1' && reach('newroom') && doorsOf(saved(), 'c').length > 0 && reach('unmark') && reach('model') && p().page === 'model', J([p().page, p().mark]));
     m.destroy(); mode = 'point';
   }
   {
