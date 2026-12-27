@@ -31,7 +31,8 @@ import { createUnlockGate } from '../unlocks.js';
 import { LOOKS, lookOf, lookFace } from '../player_looks.js';
 import { createAvatarCache, avatarHtml } from '../avatar_display.js';
 import { playableBoards, boardFor, boardView, SHARED_KEY } from '../party_boards.js';
-import { ROUND_MS, miniGame, pickMiniGame } from '../mini_games.js';
+import { ROUND_MS, miniGame, MINI_GAMES } from '../mini_games.js';
+import { createShown } from '../shown.js';
 import { SCORE_TOPIC } from '../score_source.js';
 import { esc } from '../quiz_flow.js';
 import { reducedMotionOf } from '../game_kit.js';
@@ -228,6 +229,7 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     const rand = ctx.rand || Math.random;
+    const dealt = createShown(ctx, 'mini-games', { rand });      // each mini game once before one comes back, over boards too
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
     const still = reducedMotionOf(ctx);
@@ -268,7 +270,8 @@ registerModule(
     const words = () => (g?.challenge ? gameOf(g.challenge).title : '');
     function deal() {
       if (g.phase !== 'ready' || g.challenge.kind !== 'games' || miniGame(g.challenge.game)) return;
-      g.challenge.game = g.lastGame = pickMiniGame({ rand, last: g.lastGame }).type;
+      g.challenge.game = g.lastGame = dealt.next(MINI_GAMES.map((x) => x.type).filter((t) => t !== g.lastGame));
+      dealt.showed(g.lastGame);
     }
     function sound(id) { if (cfg.sounds && !hidden) { const t = TONES[id]; tones?.tone(t[0], t[1], { type: t[2], level: 0.7 }); } }
     function say(text) {
@@ -590,7 +593,7 @@ registerModule(
       onShow() { hidden = false; tones?.setActive(true); inner?.onShow(); hearing(); },
       destroy() {
         dead = true;
-        pads.destroy();
+        pads.destroy(); dealt.destroy();
         stopMove(); closeInner();
         for (const f of offs.splice(0)) { try { f?.(); } catch { /* gone */ } }
         root?.removeEventListener('click', onClick);

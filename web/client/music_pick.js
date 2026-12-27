@@ -14,11 +14,23 @@
 //
 // PURE apart from the `log` handle it is given; `now` and `rand` are injectable for the suites.
 
-import { pick, record } from './rng.js';
+import { pick, record, shuffle } from './rng.js';
 
 // youtube.js's RECENT_CAP, the same number for the same reason: the in-memory "just played" window; the
 // picker's own hard exclusion (rng.js excludeLast / excludeFrac) works inside it.
 export const RECENT_CAP = 12;
+
+/**
+ * A whole list in the order to play it, for a player that takes one: shuffled, those played least first, and not opening on the one
+ * played last. `idOf(item)` its id in `stats` (rng.js). PURE.
+ */
+export function leastPlayedFirst(items, { stats = {}, idOf = (t) => t.id, rand = Math.random } = {}) {
+  const of = (t) => stats[idOf(t)] || { n: 0, last: 0 };
+  const list = shuffle(items || [], rand).sort((a, b) => of(a).n - of(b).n);
+  const last = Math.max(0, ...list.map((t) => of(t).last));
+  if (list.length > 1 && last && of(list[0]).last === last) list.push(list.shift());
+  return list;
+}
 
 /**
  * A picker over a pool of `{ id, channel?, durationSec? }`. Returns

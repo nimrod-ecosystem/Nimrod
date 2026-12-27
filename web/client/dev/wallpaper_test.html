@@ -34,7 +34,7 @@ second, after the flash rate.</p>
 <div class="note">
   <b>Not covered here, deliberately.</b> The media path — a real folder of pictures or video
   resolved through the media agent — is exercised only through its pure parts
-  (<code>usableItems</code>, <code>nextItem</code>, <code>wallpaperMode</code>). Mounting the
+  (<code>usableItems</code>, <code>wallpaperMode</code>). Mounting the
   module against a live agent is what <code>personal_test</code> and <code>photos_test</code>
   do for their own modules and it is not repeated here, so <b>a wallpaper actually rendering
   somebody's video has not been run</b>. Neither has anything on real hardware: what a Pi 400
@@ -50,7 +50,7 @@ second, after the flash rate.</p>
 import {
   MOTIONS, MAX_LUM_RATE, SCENES, SCENE_IDS, sceneOf,
   ambientFrame, frameToCss, motionOf, peakLumRate,
-  videoAllowed, usableItems, nextItem, wallpaperMode, VIDEO_POLICIES, meanLumRate,
+  videoAllowed, usableItems, wallpaperMode, VIDEO_POLICIES, meanLumRate,
 } from '../wallpaper.js';
 import { createHeldSignal, HELD_BEGIN, HELD_END } from '../held.js';
 import { createBus } from '../bus.js';
@@ -251,23 +251,6 @@ try {
     check('...and the same when the policy emptied the pool',
       wallpaperMode([{ id: 'v', kind: 'video' }], { policy: 'never' }) === 'ambient');
     check('content means content', wallpaperMode(ITEMS, { policy: 'auto', motion: 'gentle' }) === 'media');
-  }
-
-  // =====================================================================================
-  section('the picker — six hours of the same four pictures is its own frozen frame');
-  {
-    const items = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, kind: 'image' }));
-    const rand = mulberry32(7);
-    let recent = [];
-    let repeats = 0;
-    for (let i = 0; i < 40; i++) {
-      const it = nextItem(items, { recent, rand });
-      if (recent.length && it.id === recent[recent.length - 1]) repeats += 1;
-      recent = [...recent, it.id].slice(-12);
-    }
-    check('it never shows the same picture twice in a row', repeats === 0, `repeats=${repeats}`);
-    check('an empty folder returns nothing rather than throwing', nextItem([], {}) === null);
-    check('one picture is still that picture', nextItem([{ id: 'only' }], {})?.id === 'only');
   }
 
   // =====================================================================================

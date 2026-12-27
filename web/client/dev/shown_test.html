@@ -26,6 +26,8 @@ import { createPlays, memoryPlayStore, isShown, playRecord } from '../plays.js';
 import { mayCopy } from '../history_place.js';
 import { countedPlays } from '../play_charts.js';
 import { mulberry32 } from '../rng.js';
+import { createAdaptiveSession } from '../adaptive_play.js';
+import { leastPlayedFirst } from '../music_pick.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -101,6 +103,29 @@ const ids = [...'abcdefgh'];
     const c = open('p9'); await c.ready;
     await c.carry([['a', 3], ['b', 1]], 'old panel'); await c.carry([['a', 9]], 'old panel');
     check('*** what an older record knew is added, once ***', c.stats().a.n === 3 && c.stats().b.n === 1 && !['a', 'b'].includes(c.next(ids)), J(c.stats())); c.destroy();
+
+    section('questions, and a whole list');
+    const bank = [...Array(8)].map((_, i) => ({ id: i, level: 1 }));
+    let repeats = 0, counted = 0, dealtOn = 0;
+    for (let i = 0; i < 20; i++) {
+      const on = memoryPlayStore();
+      const sit = async (seed) => {
+        const asked = createShownByPlayer({ plays: createPlays({ store: on, now }), personId: 'p1', profileId: 's1' }, 'game', { now });
+        const s = createAdaptiveSession({ bankFor: () => bank, rand: mulberry32(seed), now, personId: () => 'p1', cfg: () => ({ review: 'off' }) });
+        s.useShown(asked); await asked.of('player').ready;
+        return { s, asked };
+      };
+      const a1 = await sit(i); const q = [1, 2, 3].map(() => a1.s.deal('g').id);
+      a1.s.deal('g', { again: q[2] });
+      counted += Object.keys(a1.asked.of('player').stats()).length; dealtOn += Object.values(a1.asked.of('player').stats()).reduce((n, x) => n + x.n, 0);
+      await tick(); a1.asked.destroy();
+      const a2 = await sit(i + 50); if (a2.s.deal('g').id === q[2]) repeats++; a2.asked.destroy();
+    }
+    check('*** a new sitting does not open with the question asked last ***', repeats === 0, `${repeats} of 20`);
+    check('each question dealt is counted, and the same one dealt on is not counted again', counted === 60 && dealtOn === 60, `${counted} ${dealtOn}`);
+    const order = leastPlayedFirst([...'abcd'].map((id) => ({ id })), { stats: { a: { n: 2, last: 9 }, b: { n: 1, last: 3 } }, rand: mulberry32(3) }).map((x) => x.id);
+    check('a folder of music: what has played least comes first', 'cd'.includes(order[0]) && 'cd'.includes(order[1]) && order[2] === 'b' && order[3] === 'a', J(order));
+    check('...and not the one just played', leastPlayedFirst([{ id: 'a' }, { id: 'b' }], { stats: { a: { n: 1, last: 9 }, b: { n: 1, last: 3 } }, rand: () => 0.99 })[0].id === 'b');
 
     section('where it may go');
     const row = (source) => ({ kind: 'play', created_at: new Date(t0).toISOString(), data: { source, id: 'a' } });

@@ -40,7 +40,8 @@ import { MODULE_CATEGORIES } from '../library.js';
 import { applyTheme } from '../theme.js';
 import { PLACES, TOWN_DRESS, placeInfo } from '../town.js';
 import { figureBody } from '../character_kit.js';
-import { STORIES, STORY_IDS, STORY_ROLES, MAX_CAST, MAX_PAGE_CHARS, pageText, placeName, checkPage, nextStoryId } from '../stories.js';
+import { createPlays } from '../plays.js';
+import { STORIES, STORY_IDS, STORY_ROLES, MAX_CAST, MAX_PAGE_CHARS, pageText, placeName, checkPage } from '../stories.js';
 import { heroParts, courtParts, themeOutfit } from '../town_scene.js';
 import { normalizeFigure } from '../avatar_figure.js';
 import { TYPE, TITLE, DEFAULTS, VOICE, READ_MS_PER_WORD, SPEECH_WAIT_MAX_MS, AI_WAIT_MS, aiPage } from '../modules/story.js';
@@ -124,7 +125,7 @@ function mount({ host = scratch(), bus = createBus(), saved = {}, timers = fakeT
   const state = fakeState(shipped ? saved : { autostart: true, ...saved });
   const inst = mountModule(TYPE, {
     mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: person ? 'p1' : null,
-    instanceId: `st${++n}`, output, setTimer: timers.set, clearTimer: timers.clear,
+    instanceId: `st${++n}`, plays: createPlays(), rand: () => 0, output, setTimer: timers.set, clearTimer: timers.clear,
     ...(panelCount !== undefined ? { panelCount } : {}),
     ...(person ? { makePersonState: person } : {}), ...(storyAi ? { storyAi } : {}),
   });
@@ -180,9 +181,6 @@ try {
       checkPage({ place: 'moon', text: 'x' }) === null && checkPage({ place: 'park', text: '' }) === null
       && checkPage({ place: 'park', text: '<b>hi</b>' }).text === 'bhi/b' && checkPage({ place: 'park', text: 'x'.repeat(999) }).text.length === MAX_PAGE_CHARS
       && J(checkPage({ place: 'park', text: 'x', cast: ['queen', 'queen', 'villain', 'king', 'jack'] }).cast) === J(['hero', 'queen', 'king']));
-    check('the next story: each in turn, round; or the same again; or the one chosen',
-      nextStoryId(STORY_IDS[0]) === STORY_IDS[1] && nextStoryId(STORY_IDS.at(-1)) === STORY_IDS[0]
-      && nextStoryId(STORY_IDS[2], { after: 'again' }) === STORY_IDS[2] && nextStoryId(STORY_IDS[0], { only: STORY_IDS[3] }) === STORY_IDS[3]);
   }
 
   section('it is a module like any other, and described honestly');

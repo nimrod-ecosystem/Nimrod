@@ -62,9 +62,3 @@ export const MINI_GAMES = Object.freeze([
   m({ type: 'quick_change', settings: Object.freeze({ autostart: true }) }),
 ].map((g) => Object.freeze({ ...g, title: g.title || JAM_GAMES.find((j) => j.type === g.type)?.title || g.type })));
 export const miniGame = (type) => MINI_GAMES.find((g) => g.type === type) || null;
-
-/** One of the pool, and not the one just played when there is another. PURE given `rand`. */
-export function pickMiniGame({ rand = Math.random, last = null, games = MINI_GAMES } = {}) {
-  const from = games.length > 1 ? games.filter((g) => g.type !== last) : games;
-  return from[Math.min(from.length - 1, Math.floor(rand() * from.length))] || null;
-}

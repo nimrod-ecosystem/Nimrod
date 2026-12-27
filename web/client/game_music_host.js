@@ -32,6 +32,7 @@ import { createMediaSourcesClient, albumField, createAlbumChooser, topFoldersLis
 import { personSources } from './person_known.js';
 import { MIXES } from './nature_sounds.js';
 import { createNaturePlayer } from './nature_player.js';
+import { createShown } from './shown.js';
 
 export const GAME_MUSIC_MODES = Object.freeze(['mine', 'folder', 'favourite', 'ambient', 'nature', 'off']);
 export const MUSIC_WHO = 'music/who';
@@ -123,7 +124,15 @@ export function createGameMusicHost(ctx = {}, { audio = null, audioId = 'game-mu
       .then((all) => { if (!dead) knownSources = Array.isArray(all) ? all.filter((s) => s && s.id) : []; }, () => {});
   }
   refreshSources();
+  // Which track is next: what this person has heard least, in any of their games on this device (shown.js).
+  const heard = createShown(ctx, 'game-music', { rand: typeof ctx.rand === 'function' ? ctx.rand : Math.random });
   const music = make({
+    choose: (tracks) => {
+      const nameOf = (t) => String(t.path || t.url);
+      const id = heard.next(tracks.map(nameOf));
+      if (id != null) heard.showed(id);
+      return tracks.find((t) => nameOf(t) === id) || null;
+    },
     sources,
     ...(ctx.resolveListing ? { resolve: ctx.resolveListing } : {}),
     onListing: (source, album, listing, err) => {
@@ -255,6 +264,6 @@ export function createGameMusicHost(ctx = {}, { audio = null, audioId = 'game-mu
     state: () => ({ mode: modeOf(cfg()), mineId, borrowed, following: asked, sounding }),
     /** The sources "Music from" lists, as last read. */
     sources: () => knownSources.slice(),
-    destroy() { giveBack(); dead = true; try { nature?.destroy(); } catch { /* gone */ } for (const f of offs) { try { f(); } catch { /* gone */ } } try { music.destroy?.(); } catch { /* gone */ } },
+    destroy() { giveBack(); dead = true; heard.destroy(); try { nature?.destroy(); } catch { /* gone */ } for (const f of offs) { try { f(); } catch { /* gone */ } } try { music.destroy?.(); } catch { /* gone */ } },
   };
 }

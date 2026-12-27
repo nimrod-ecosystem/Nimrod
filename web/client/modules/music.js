@@ -369,7 +369,7 @@ registerModule(
       ...(ctx.resolveListing ? { resolve: ctx.resolveListing } : {}),
       ...(ctx.resolveItem ? { resolveItem: ctx.resolveItem } : {}),
       ...(ctx.checkFromHere ? { check: ctx.checkFromHere } : {}),   // desktop prompt: the suites' seam
-      volume: volume(), order: 'shuffle',
+      volume: volume(), order: 'shuffle', stats: () => folderLog.stats(),
       deep: () => cfg[SUBFOLDERS_KEY] !== false,   // every folder inside: the row above (default on)
     });
 

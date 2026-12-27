@@ -68,6 +68,8 @@ export function createGameMusic({
   // when it did not. The press game's "Music folder" row is built from these (media_sources.js createAlbumChooser), so
   // its choices cost no listing of their own. Never asked to answer; a throw from it is dropped.
   onListing = null,
+  // (2026-12-26) Which of the folder's tracks is next, from the shared randomizer (game_music_host.js). Null: any but the last.
+  choose = null,
 } = {}) {
   const effectsOf = () => {
     if (fx !== undefined) return fx;
@@ -171,6 +173,7 @@ export function createGameMusic({
   // Never the same track twice running, which is the one thing a listener notices.
   function pick() {
     if (playlist.length <= 1) return playlist[0] || null;
+    if (choose) { const t = choose(playlist); if (playlist.includes(t)) return t; }
     let t;
     do { t = playlist[Math.floor(Math.random() * playlist.length)]; } while (t === current);
     return t;
