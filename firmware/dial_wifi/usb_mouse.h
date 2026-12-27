@@ -111,7 +111,9 @@ void task(void *) {
     }
     units::Stick s = units::stick();
     here = s.here;
-    if (!usbUp) { down = false; waitUp = true; continue; }   // the host has let go of it already
+    // The host has let go of it already; the library's own copy of the buttons is cleared too, or its first move after
+    // waking would send the button still down (a drag nobody made). Not sent while the USB is down; that is fine.
+    if (!usbUp) { if (down) Mouse.release(MOUSE_LEFT); down = false; waitUp = true; continue; }
     if (!s.here) {
       if (down) { Mouse.release(MOUSE_LEFT); down = false; }
       continue;
