@@ -18,6 +18,7 @@ os.environ.pop("NIMROD_ENV", None)
 from fastapi.testclient import TestClient  # noqa: E402
 import app as appmod  # noqa: E402
 import come_asks as C  # noqa: E402
+import webpush  # noqa: E402
 
 passed = failed = 0
 
@@ -150,7 +151,12 @@ told = box(ALEX)[-1]
 check("*** ...and Alex is told, once, by the name on Alex's own card, with nothing to answer ***", told["kind"] == C.ENDED and told["data"]["fromName"] == "Sky"
       and told["data"]["words"] == C.ENDED_WORDS and told["data"]["from"] == "" and [e["kind"] for e in box(ALEX)].count(C.ENDED) == 1
       and not any(e["kind"] == C.ENDED for e in box(SKY)) and SKY not in json.dumps(told), str(told))
-check("the page knows that kind, and shows words that long", f"id: '{C.ENDED}'" in JS and len(C.ENDED_WORDS) <= 200)
+cap = re.search(r"export const ANSWER_MAX = (\d+);", JS)
+check("*** the page knows that kind, and its words are shorter than where the page cuts them ***", f"id: '{C.ENDED}'" in JS and bool(cap)
+      and len(C.ENDED_WORDS) <= int(cap.group(1)), str((len(C.ENDED_WORDS), cap and cap.group(1))))
+long = "Alexandria Montgomery-Featherstonehaugh the Third"
+sent = webpush.payload_for(C.ENDED, C.ended_letter(from_name=long, to="p"), True)["body"]
+check("*** on a phone's notice too: the whole sentence, after a long name, with no colon ***", sent == f"{long} {C.ENDED_WORDS}", sent)
 check("the same people on one login are asked as before", ask(to=robin).status_code == 200 and box(ALEX, robin)[-1]["data"]["words"] == "words of my own")
 
 print(f"\n{passed} passed, {failed} failed")
