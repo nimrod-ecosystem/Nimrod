@@ -305,6 +305,8 @@ function offerCat(kiosk) {
     ownerWhy: who.ownerWhy || '', screenKey: who.screen === true });   // row 2.172: a screen's own key has no Home page; its Home is its first dashboard
     boot.remove();
     offerTour(kiosk);
+    // The site's owner: a button to leave the team a comment on what is showing (talk_note.js, row 2.856).
+    if (who.siteOwner === true) import('./talk_note.js').then((m) => m.mountTalkNote({ user: who.user })).catch((err) => console.error('comment button', err));
   } catch (e) {
     boot.textContent = 'Could not reach the site. It will try again when the connection is back.';
     console.error('kiosk boot failed', e);

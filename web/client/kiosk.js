@@ -269,7 +269,7 @@ export const BAR_SIZE_FIELD = Object.freeze({ key: 'barSize', label: 'Size of th
 /** The bar's size from a screen's row: one of BAR_SIZES, else 1. Pure. */
 export const barSizeOf = (row) => { const n = Number(row && row.barSize); return BAR_SIZES.includes(n) ? n : 1; };
 import { LAYERS } from './layers.js';
-import { mountHoldToTalk, holdFields, holdOptionsFrom, canHoldToTalk, HOLD_WORDS } from './hold_to_talk.js';
+import { mountHoldToTalk, holdFields, holdOptionsFrom, canHoldToTalk, HOLD_WORDS, NOTE_LISTENING } from './hold_to_talk.js';
 import { fieldsFor, fieldItems, normalizeField, CHOOSE_MODE_FIELD, CHOOSE_MODE_KEY, chooseModeOf, chooseModeFrom, showsAtLevel, keepFields } from './settings_fields.js';
 // LIVE AND BETA (2026-10-14): the person's "Beta things" row, and a beta panel says so in its own settings.
 import { BETA_FIELD, BETA_KEY, BETA_WORDS, betaShowOf } from './beta.js';
@@ -3072,6 +3072,7 @@ export async function mountKiosk(root, {
   }
 
   async function mountInstance(mod, host) {
+    if (host?.dataset) host.dataset.noteModule = mod.type;      // which module this is, for a comment left about it (talk_note.js)
     // `stateKey` (2026-10-02, "Switch module"): a panel switched to another type keeps the SAME instance
     // id (its place, its chip, its focus) but reads and writes ITS OWN row for that type, so the new
     // type starts fresh and the old one's settings are still there when it is switched back
@@ -10580,6 +10581,14 @@ export async function mountKiosk(root, {
     },
   });
   syncHoldButton();
+  // Somebody is saying a comment on this page (talk_note.js, row 2.856): quiet, and this screen's own listening rests, as for hold-to-talk.
+  const onNoteListening = (e) => {
+    const on = e?.detail?.on === true;
+    if (on) { try { output?.silence?.(); } catch { /* quiet already */ } }
+    speech?.rest(on);
+  };
+  window.addEventListener(NOTE_LISTENING, onNoteListening);
+  offsScreen.push(() => window.removeEventListener(NOTE_LISTENING, onNoteListening));
   // THE SPEECH LAYER'S ACTIONS: the spoken routes ("play opposites" -> word_games/play) and the
   // switch answers to "Did you mean that?". An input bus refuses an unregistered action, so without
   // these a route phrase or a Yes switch would be logged as unknown and do nothing.

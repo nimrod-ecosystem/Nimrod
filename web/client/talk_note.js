@@ -1,0 +1,216 @@
+// talk_note.js -- A COMMENT ON WHATEVER IS SHOWING, SAID OR TYPED, SENT TO THE TEAM ROOM (row 2.856, beta).
+//
+// Mike, 2026-12-27, looking at a fact with no date on it: "Like if I have just a comment on like a date or something like that,
+// where I could just say it and maybe the note gets to you."
+//
+// CHECKED FIRST (register, catalog, repo): hold_to_talk.js is a button on a phone, for commands; talk_window.js is Speak for one
+// panel, and needs the screen's Spoken commands on; beta.js's feedback link is a page anybody can read. None says what was on show,
+// and none is on every page. The parts are theirs: the recogniser is hold_to_talk.js heldRecognizer, the mailbox is the team room
+// (server/team_room.py), and the sending is site_feed.js.
+//
+// ONLY THE SITE'S OWNER, SIGNED IN, HAS IT. A page mounts it when /api/me says so, and that only decides what is drawn: the server
+// refuses anybody else's post. The team room is where it goes because nobody else can open it, so a note may say what it needs to.
+//
+// WHAT GOES WITH THE WORDS is shown before Send and can be left out: the page, the modules on show, and the item itself only where a
+// module has marked it `data-note-item` (a fact card). Never the rest of a panel's words: a panel can hold somebody's health or
+// messages, and nobody pressing Comment has thought about that.
+//
+// IT IS A MAILBOX. Nothing here wakes an AI, and the thank-you says so.
+
+import { zVar } from './layers.js';
+import { browserHasVoiceTyping, browserVoiceMaker } from './nimrod_helper.js';
+import { heldRecognizer, HOLD_WORDS, NOTE_LISTENING } from './hold_to_talk.js';
+import { sendToSite } from './site_feed.js';
+import { TEAM_PATH, TEAM_TEXT_MAX } from './team_room.js';
+import { CATALOG } from './modules_catalog.js';
+
+// This browser's own choice: 'left' (the default: hold-to-talk's is on the right), 'right' or 'off'. ON by default, argued: AGAINST,
+// it covers a corner of a game; FOR, and it wins: it is there for one person, who asked for it, and Hide is in its own window.
+export const NOTE_KEY = 'nimrod.commentButton';
+export const NOTE_PLACES = Object.freeze(['left', 'right', 'off']);
+const TOLD_KEY = 'nimrod.commentButtonTold';
+export const NOTE_CHANGED = 'nimrod-note-place';
+
+// The numbers, argued. ITEM_MAX 300: a fact is one or two sentences, and this is enough to find it again. TYPE_MAX leaves room in
+// the team room's 2,000 for what goes with the words. LISTEN_MAX_MS 120 s: 2,000 characters is about two minutes of speech.
+// SENT_MS 6 s: two short sentences, read once.
+export const ITEM_MAX = 300, TYPE_MAX = TEAM_TEXT_MAX - 500, LISTEN_MAX_MS = 120000, SENT_MS = 6000;
+
+export const NOTE_WORDS = Object.freeze({
+  button: 'Comment', title: 'Leave a comment', beta: 'Beta', speak: 'Speak', stop: 'Stop listening', send: 'Send', cancel: 'Cancel',
+  type: 'Your comment', placeholder: 'Say it or type it', listening: 'Listening. Press Stop listening when you are done.',
+  hears: (m) => `When you press Speak, this browser may send the sound to ${m} to turn it into words. Typing sends no sound.`,
+  noVoice: 'This browser has no voice typing. Type it here, or use the microphone on your phone’s keyboard.',
+  with: 'Send this with it', where: 'It goes to the team room, which only you and the AIs you let in can read.',
+  sent: 'Sent to the team room. It is read when an AI is next working and looks there.', empty: 'Say or type something first.',
+  failed: 'That did not go. Your words are still here: try again.', signIn: 'That did not go: this browser is not signed in as the site’s owner. Your words are still here.',
+  move: 'Move the button to the other side', hide: 'Hide the button on this device', hidden: 'Hidden. The Team room, under Messages for you, brings it back.',
+});
+
+const get = (k) => { try { return globalThis.localStorage?.getItem(k) || ''; } catch { return ''; } };
+const put = (k, v) => { try { globalThis.localStorage?.setItem(k, v); } catch { /* private window: it lasts as long as the page */ } };
+let placeNow = null;      // for a private window
+export function notePlace() { const v = get(NOTE_KEY) || placeNow; return NOTE_PLACES.includes(v) ? v : 'left'; }
+export function setNotePlace(v) {
+  placeNow = NOTE_PLACES.includes(v) ? v : 'left';
+  put(NOTE_KEY, placeNow);
+  try { window.dispatchEvent(new CustomEvent(NOTE_CHANGED)); } catch { /* no window */ }
+}
+
+const squash = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+const seen = (el, view) => {
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < view.innerHeight && r.left < view.innerWidth
+    && (!el.checkVisibility || el.checkVisibility({ visibilityProperty: true }));
+};
+
+/** What is on show: { page, modules: [names], items: [{ kind, text }] }. The address's own `?` part is left out: it can hold an id. */
+export function whatShows(doc = document, view = window, path = view.location?.pathname || '/') {
+  const shown = (sel) => [...doc.querySelectorAll(sel)].filter((el) => seen(el, view));
+  const name = (type) => CATALOG.find((c) => c.type === type)?.name || type;
+  return {
+    page: path,
+    modules: [...new Set(shown('[data-note-module]').map((el) => name(el.dataset.noteModule)))],
+    items: shown('[data-note-item]').map((el) => {
+      const text = squash(el.innerText ?? el.textContent);
+      return { kind: el.dataset.noteItem, text: text.length > ITEM_MAX ? `${text.slice(0, ITEM_MAX - 1)}…` : text };
+    }).filter((x) => x.text),
+  };
+}
+/** In words, for the window and for the note. One item: with two on show nobody could say which was meant, so the last drawn (on top). PURE. */
+export function showsWords(s) {
+  const item = s.items.at(-1);
+  return [`Page ${s.page}`, s.modules.length ? `Showing ${s.modules.slice(0, 6).join(', ')}` : '', item ? `The ${item.kind}: “${item.text}”` : ''].filter(Boolean).join('. ');
+}
+/** The whole note, never longer than the room takes: what was on show is cut, not what was said. PURE. */
+export function noteText(words, shows = '') {
+  const said = `Comment: ${String(words).trim()}`;
+  const room = TEAM_TEXT_MAX - said.length - 5;       // the blank line, the brackets and the mark for a cut
+  return shows && room > 20 ? `${said}\n\n[${shows.length > room ? `${shows.slice(0, room)}…` : shows}]` : said;
+}
+
+const SIDE = 'max(12px,env(safe-area-inset-left))';
+const CSS = `
+.talk-note{position:fixed;inset:0;pointer-events:none;z-index:${zVar('menus')};color:var(--text);font:400 1rem/1.4 system-ui,sans-serif}
+.talk-note [hidden]{display:none!important}
+.tn-open{position:absolute;bottom:max(96px,16%);pointer-events:auto;width:52px;height:52px;padding:0;border-radius:50%;border:2px solid var(--focus,currentColor);
+  background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;opacity:.85}
+.tn-open:is(:hover,:focus-visible){opacity:1}.tn-open:focus-visible{outline:3px solid var(--focus,currentColor);outline-offset:2px}
+.tn-open svg{width:26px;height:26px;pointer-events:none}
+.talk-note[data-side="left"] .tn-open{left:${SIDE}}.talk-note[data-side="right"] .tn-open{right:${SIDE}}
+body:has(.hold-talk[data-side="left"]:not([hidden])) .talk-note[data-side="left"] .tn-open,
+body:has(.hold-talk[data-side="right"]:not([hidden])) .talk-note[data-side="right"] .tn-open{bottom:calc(max(96px,16%) + 76px)}
+.tn-box{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:min(520px,calc(100% - 24px));
+  max-height:calc(100% - 24px);overflow:auto;pointer-events:auto;padding:14px;border-radius:14px;border:1px solid var(--border);background:var(--surface);display:grid;gap:10px}
+.tn-box h2{margin:0;font-size:1.1rem}.tn-box h2 small{font-size:.8rem;font-weight:600;border:1px solid var(--border);border-radius:8px;padding:1px 7px}
+.tn-box p{margin:0;overflow-wrap:anywhere}.tn-box textarea{box-sizing:border-box;width:100%;min-height:5.5em;padding:10px;border-radius:10px;border:1px solid var(--border);
+  background:var(--bg,var(--surface));color:var(--text);font:inherit;resize:vertical}
+.tn-box label{display:flex;gap:10px;align-items:flex-start;overflow-wrap:anywhere}.tn-box input{flex:none;width:24px;height:24px;margin:0}
+.tn-row{display:flex;flex-wrap:wrap;gap:8px}.tn-small{font-size:.9rem}
+.tn-said{position:absolute;left:50%;bottom:max(96px,16%);transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;margin:0;padding:10px 14px;
+  border-radius:12px;border:1px solid var(--border);background:var(--surface);font-weight:600}
+.tn-said:empty{display:none}`;
+const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg>';
+
+/**
+ * The button and its window. `user`: the account the page works as. Returns { open(), close(), el, destroy }.
+ * One to a page: a second mount gives back null.
+ */
+export function mountTalkNote({ user = null, doc = document, view = window, fetchImpl, makeRecognizer = heldRecognizer, maker = browserVoiceMaker(),
+  canSpeak = browserHasVoiceTyping(view), path, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  if (doc.querySelector('.talk-note')) return null;
+  const W = NOTE_WORDS;
+  const el = doc.createElement('div');
+  el.className = 'talk-note';
+  el.innerHTML = `<style>${CSS}</style><button type="button" class="tn-open" aria-label="${W.button}" title="${W.button}">${ICON}</button><p class="tn-said" role="status"></p>
+    <div class="tn-box" role="dialog" aria-label="${W.title}" hidden><h2>${W.title} <small>${W.beta}</small></h2>
+      <textarea maxlength="${TYPE_MAX}" aria-label="${W.type}" placeholder="${W.placeholder}"></textarea><p role="status" data-tn="line"></p>
+      <div class="tn-row"><button type="button" class="n-btn" data-tn="speak">${W.speak}</button><button type="button" class="n-btn is-go" data-tn="send">${W.send}</button>
+        <button type="button" class="n-btn" data-tn="cancel">${W.cancel}</button></div>
+      <label class="tn-small"><input type="checkbox" checked data-tn="with"><span><b>${W.with}:</b> <span data-tn="shows"></span></span></label>
+      <p class="tn-small" data-tn="hears"></p><p class="tn-small">${W.where}</p>
+      <div class="tn-row"><button type="button" class="n-btn is-soft" data-tn="move">${W.move}</button><button type="button" class="n-btn is-soft" data-tn="hide">${W.hide}</button></div></div>`;
+  const $ = (k) => el.querySelector(`[data-tn="${k}"]`);
+  const btn = el.querySelector('.tn-open'), box = el.querySelector('.tn-box'), words = el.querySelector('textarea'), toast = el.querySelector('.tn-said');
+  let rec = null, before = '', cap = null, sentTimer = null, busy = false, dead = false, shows = '';
+  $('hears').textContent = canSpeak ? W.hears(maker) : W.noVoice;
+  $('speak').hidden = !canSpeak;
+
+  // A page in full screen draws only what is inside the thing that fills it, so this goes there and back.
+  const house = () => { const to = doc.fullscreenElement || doc.webkitFullscreenElement || doc.body; if (el.parentNode !== to) to.append(el); };
+  const place = () => { const p = notePlace(); el.dataset.side = p === 'right' ? 'right' : 'left'; btn.hidden = p === 'off' || !box.hidden; };
+  const line = (t) => { $('line').textContent = t; };
+  const say = (t) => { clearTimer(sentTimer); toast.textContent = t; if (t) sentTimer = setTimer(() => { toast.textContent = ''; }, SENT_MS); };
+  const tellPage = (on) => { try { view.dispatchEvent(new CustomEvent(NOTE_LISTENING, { detail: { on } })); } catch (err) { console.error('comment', err); } };
+  const add = (t) => { words.value = [before, t].filter(Boolean).join(' ').slice(0, TYPE_MAX); };
+
+  function ended() {
+    clearTimer(cap); rec = null;
+    $('speak').textContent = W.speak; $('speak').setAttribute('aria-pressed', 'false');
+    words.readOnly = false;
+    tellPage(false);
+  }
+  function speak() {
+    if (rec) { clearTimer(cap); rec.stop(); return; }
+    before = words.value.trim();
+    const mine = makeRecognizer({ view, onWords: (t) => { if (rec === mine) add(t); }, onDone: ({ text, error }) => {
+      if (rec !== mine) return;
+      if (text) add(text);
+      ended();
+      line(text ? '' : error === 'not-allowed' || error === 'service-not-allowed' ? HOLD_WORDS.blocked : error === 'audio-capture' ? HOLD_WORDS.noMic
+        : error && error !== 'no-speech' && error !== 'aborted' ? HOLD_WORDS.failed : HOLD_WORDS.nothing);
+    } });
+    if (!mine) { line(HOLD_WORDS.failed); return; }
+    rec = mine;
+    tellPage(true);
+    words.readOnly = true;          // what is typed meanwhile would be written over
+    $('speak').textContent = W.stop; $('speak').setAttribute('aria-pressed', 'true');
+    line(W.listening);
+    cap = setTimer(() => rec?.stop(), LISTEN_MAX_MS);
+    mine.start();
+  }
+  function hush() { if (rec) { rec.drop(); ended(); } }
+  function open() {
+    if (!box.hidden) return;
+    shows = showsWords(whatShows(doc, view, path));     // as it was when pressed: a fact moves on while somebody talks
+    $('shows').textContent = shows; $('with').checked = true;
+    say(''); line(''); house();
+    box.hidden = false; place();
+    // The first time, who hears it is read before anything listens. After that one press is enough to talk.
+    if (canSpeak && get(TOLD_KEY)) { $('speak').focus({ preventScroll: true }); speak(); } else { put(TOLD_KEY, '1'); (canSpeak ? $('speak') : words).focus({ preventScroll: true }); }
+  }
+  function close() {
+    const had = box.contains(doc.activeElement);
+    hush(); words.value = ''; box.hidden = true; place();
+    if (had && !btn.hidden) btn.focus({ preventScroll: true });
+  }
+  async function send() {
+    if (busy) return;
+    if (rec) hush();                // the words so far are in the box
+    const t = words.value.trim();
+    if (!t) { line(W.empty); words.focus(); return; }
+    busy = true; $('send').disabled = true;
+    const r = await sendToSite('POST', TEAM_PATH, { text: noteText(t, $('with').checked ? shows : '') }, { user, ...(fetchImpl ? { fetchImpl } : {}) });
+    busy = false;
+    if (dead) return;
+    $('send').disabled = false;
+    if (r.ok) { close(); say(W.sent); } else line([401, 403, 404].includes(r.status) ? W.signIn : r.said || W.failed);
+  }
+  const ACTS = { speak, send, cancel: close, move: () => setNotePlace(notePlace() === 'right' ? 'left' : 'right'), hide: () => { setNotePlace('off'); close(); say(W.hidden); } };
+  const ac = new AbortController(), o = { signal: ac.signal };
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (e.target.closest('.tn-open')) { open(); return; }
+    const k = e.target.closest('button[data-tn]')?.dataset.tn;
+    if (k) ACTS[k]();
+  }, o);
+  // What is pressed or typed here is not the screen's: a dashboard reads keys and touches as its own controls.
+  for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel']) el.addEventListener(t, (e) => e.stopPropagation(), { ...o, passive: true });
+  el.addEventListener('keydown', (e) => { if (box.hidden && !e.target.closest('.tn-open')) return; e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } }, o);
+  el.addEventListener('keyup', (e) => e.stopPropagation(), o);
+  for (const t of ['fullscreenchange', 'webkitfullscreenchange']) doc.addEventListener(t, house, o);
+  doc.addEventListener('visibilitychange', () => { if (doc.hidden && rec) rec.stop(); }, o);
+  view.addEventListener(NOTE_CHANGED, place, o);
+  house(); place();
+  return { el, open, close, destroy() { dead = true; hush(); clearTimer(sentTimer); ac.abort(); el.remove(); } };
+}
