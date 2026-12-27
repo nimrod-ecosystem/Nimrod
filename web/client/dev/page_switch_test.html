@@ -161,42 +161,47 @@ try {
   const on = () => D().querySelector('.is-scan');
   const say = () => (on()?.getAttribute('aria-label') || on()?.textContent || '').trim().slice(0, 60);
   check('the page draws, and says how to start', await until(() => D().querySelector('[data-switch-hint]:not([hidden])') && D().querySelector('[data-tab="inputs"]')));
-  /** Space until `want` is lit. The page redraws as it loads, so the count is a limit on getting lost, not an expectation. */
+  /** Turn until what `want()` gives is lit, going into a section that holds it. The number of presses, or 0. The page redraws as
+   *  it loads, so the limit is on getting lost, not an expectation. */
+  let go = 'Enter', turn = ' ';
   async function reach(want, limit = 300) {
     for (let i = 0; i < limit; i++) {
-      const el = on();
-      if (el && want(el)) return i + 1;
-      key(D(), ' ');
+      const el = on(), it = want();
+      if (el && it && el === it) return i + 1;
+      key(D(), el && it && el.contains(it) ? go : turn);
       if (i % 20 === 19) await sleep(20);
     }
     return 0;
   }
   key(D(), 'Enter');
-  check('Enter lights the first tab', on()?.matches('[data-tab]'), say());
+  check('Enter lights the row of tabs, whole', !!on()?.querySelector('[data-tab]') && !on().matches('[data-tab]'), say());
   // Adding a module: the one list on this page that alpha changes (home.js `offers`). Two switches get what the list has.
   const adds = () => D().querySelector('select[data-pick]');
   await until(() => adds());
   const wasAdd = adds().value;
-  check('the list of modules to add can be reached', await reach((el) => el === adds()) > 0, say());
+  check('the list of modules to add can be reached', await reach(() => adds()) > 0, say());
   key(D(), 'Enter');
   await until(() => D().querySelector('.aip button.is-scan'), 5000);
   for (let i = 0; i < 4 && D().querySelector('.aip'); i++) {
     const other = [...D().querySelectorAll('.aip button')].find((b) => !/^(Keep|Back to|Leave) /.test(b.textContent.trim()) && !b.matches('.is-scan'));
-    if (!await reach((el) => el === other, 60)) break;
+    if (!await reach(() => other, 60)) break;
     key(D(), 'Enter');
     await sleep(80);
   }
   check('*** and another module chosen in it, from the ones it offers ***', !D().querySelector('.aip') && adds().value !== wasAdd
     && [...adds().options].some((o) => o.value === adds().value), `${wasAdd} -> ${adds().value}`);
-  const toDevices = await reach((el) => el.matches('[data-tab="inputs"]'));
+  const toDevices = await reach(() => D().querySelector('[data-tab="inputs"]'));
   key(D(), 'Enter');
   check('*** the Devices tab opens ***', toDevices > 0 && await until(() => D().querySelector('[data-key-set-id="enter-next"]')), `${toDevices}`);
   await sleep(500);
-  const toSet = await reach((el) => el.matches('[data-key-set-id="enter-next"]'));
+  check('*** a tab pressed: the light is on the row again, one turn from the page ***', !!on()?.querySelector('[data-tab]'), say());
+  const toSet = await reach(() => D().querySelector('[data-key-set-id="enter-next"]'));
+  // One at a time this was 20 turns from the tab (2026-12-27, counted in a browser), and grows with everything put above it.
+  check('...in fewer presses than one at a time', toSet > 0 && toSet - 1 < 20, String(toSet));
   check('*** and "Enter is Next, Space chooses" can be reached ***', toSet > 0, say());
   key(D(), 'Enter');
   await sleep(50);
-  check('*** the list is drawn again, and the light is still in its place ***', !!on() && !!on().closest('[data-key-set-id], .i-devchips'), say());
+  check('*** the list is drawn again, and the light is still in its place ***', !!on() && !!on().closest('.i-devchips, [data-walk-section]'), say());
   check('it is chosen', await until(() => D().querySelector('[data-key-set-id="enter-next"]')?.getAttribute('aria-pressed') === 'true', 5000));
 
   const api = createProfilesClient({ user: OWNER });
@@ -208,24 +213,21 @@ try {
   check('*** and Enter is Next here now ***', !!on() && on() !== before, say());
 
   // Enter is Next and Space chooses from here on.
-  async function reach2(want, limit = 400) {
-    for (let i = 0; i < limit; i++) { const el = on(); if (el && want(el)) return true; key(D(), 'Enter'); if (i % 20 === 19) await sleep(20); }
-    return false;
-  }
+  go = ' '; turn = 'Enter';
   const pick = () => D().querySelector('select[data-new-action]');
   const wasAction = pick().value;
-  check('what a new button does: the drop-down can be reached', await reach2((el) => el.matches('select[data-new-action]')), say());
+  check('what a new button does: the drop-down can be reached', await reach(() => pick()) > 0, say());
   key(D(), ' ');
   await until(() => D().querySelector('.aip button.is-scan'), 5000);
   // A long list is asked in parts: choose the first thing that is not the way out, until the list is done.
   for (let i = 0; i < 4 && D().querySelector('.aip'); i++) {
     const other = [...D().querySelectorAll('.aip button')].find((b) => !/^(Keep|Back to|Leave) /.test(b.textContent.trim()) && !b.matches('.is-scan'));
-    if (!await reach2((el) => el === other, 60)) break;
+    if (!await reach(() => other, 60)) break;
     key(D(), ' ');
     await sleep(80);
   }
   check('*** and changed with two switches ***', !D().querySelector('.aip') && pick().value !== wasAction, `${wasAction} -> ${pick().value}`);
-  check('"Press a control" can be reached', await reach2((el) => el.matches('button[data-add]')), say());
+  check('"Press a control" can be reached', await reach(() => D().querySelector('button[data-add]')) > 0, say());
   key(D(), ' ');
   await sleep(80);
   const litWas = on();
