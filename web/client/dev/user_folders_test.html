@@ -37,7 +37,7 @@ import { scanFolder, readUserFolders, userFoldersHtml, renderUserFolders, userFo
   USER_FOLDERS_PAGE, permissionWords, createDeviceLookRows, applyDeviceChoice } from '../user_folders_page.js';
 // 2026-10-02, choosing: the device's font and colour look.
 import { loadedFamilies, userFontOptions, loadDeviceFonts, USER_FONTS_EVENT } from '../user_fonts.js';
-import { refreshGrade, reconcileGrade, FIRST_LOOK_TARGETS } from '../lut.js';
+import { gradeDots, refreshGrade, reconcileGrade, FIRST_LOOK_TARGETS } from '../lut.js';
 import { checkDeviceLook } from '../user_folders.js';
 import { applyTheme, listThemes, themeFont, refreshUserFont, THEMES } from '../theme.js';
 // 2026-10-04: "Set up your Nimrod folder", the eight kinds, where to save things.
@@ -267,7 +267,7 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
         applyGrade(img, 'photos', { storage: st }) === false && img.getAttribute('style') === null && !document.getElementById('nimrod-colour-grade-defs'));
       const compiled = compileLut(parseCube('LUT_1D_SIZE 2\n1 1 1\n0 0 0').lut);
       saveGrade({ name: 'Invert', compiled }, st);
-      check('a saved grade starts with EVERY target off', J(readGrade(st).targets) === J({ photos: false, video: false, wallpaper: false }));
+      check('a saved grade starts with EVERY target off', J(readGrade(st).targets) === J({ photos: false, video: false, wallpaper: false, scenes: false }));
       check('*** grade saved, target off: still untouched ***', applyGrade(img, 'photos', { storage: st }) === false && img.getAttribute('style') === null);
       setGradeTarget('photos', true, st);
       const vid = document.createElement('video');
@@ -278,6 +278,13 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
         && !!document.getElementById(FILTER_ID));
       applyGrade(document.createElement('img'), 'photos', { storage: st });
       check('a second picture does not add a second copy', document.querySelectorAll(`#${FILTER_ID}`).length === 1);
+      {
+        const c = document.createElement('canvas'), was = [200, 100, 50, 255], seen = () => J([...gradeDots(c, Uint8Array.from(was))]);
+        const off = applyGrade(c, 'scenes', { storage: st }), before = seen();
+        setGradeTarget('scenes', true, st);
+        check('*** a look on moving scenes: the flash check sees the dots as they are seen, and only when it is on ***',
+          off === false && before === J(was) && applyGrade(c, 'scenes', { storage: st }) && seen() === J([55, 155, 205, 255]), seen());
+      }
       clearGrade(st);
       const after = document.createElement('img');
       check('cleared: back to untouched', applyGrade(after, 'photos', { storage: st }) === false && after.getAttribute('style') === null);
@@ -672,7 +679,7 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
       check('*** the grade remembers the FILE it came from (its title can be anything) ***',
         g.ok && readGrade(st).file === 'Warm.cube' && readGrade(st).name === 'Warm evening', J(readGrade(st) && { file: readGrade(st).file, name: readGrade(st).name }));
       check('*** chosen from None: photos and wallpaper on, video off (argued in lut.js) ***',
-        J(readGrade(st).targets) === J({ photos: true, video: false, wallpaper: true }) && FIRST_LOOK_TARGETS.video === false);
+        J(readGrade(st).targets) === J({ photos: true, video: false, wallpaper: true, scenes: false }) && FIRST_LOOK_TARGETS.video === false);
       check('a file still in the folder: kept', reconcileGrade(['Cool.cube', 'Warm.cube'], st) === false && !!readGrade(st));
       check('*** its file gone from a folder that CAN be read: back to None, quietly ***',
         reconcileGrade(['Cool.cube'], st) === true && readGrade(st) === null);
@@ -866,7 +873,7 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
       check('*** a STEP (run) skips a file that cannot be read, lands on the next, and the row says which ***',
         readGrade(st)?.file === 'Cool.cube' && /Broken\.cube/.test(by('uf:look').hint) && heard.some((c) => c.action === 'look'),
         `${readGrade(st)?.file} ${by('uf:look').hint}`);
-      check('...and its switches are rows now', ['photos', 'video', 'wallpaper'].every((t) => by(`uf:look:${t}`) && !by(`uf:look:${t}`).disabled));
+      check('...and its switches are rows now', ['photos', 'video', 'wallpaper', 'scenes'].every((t) => by(`uf:look:${t}`) && !by(`uf:look:${t}`).disabled));
       by('uf:look').commit('Broken.cube');
       await settle();
       check('*** a value picked from the LIST that cannot be read is not stepped past: the look is as it was, and says so ***',

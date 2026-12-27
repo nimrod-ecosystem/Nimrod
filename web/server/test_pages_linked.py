@@ -18,6 +18,7 @@ CLIENT = pathlib.Path(__file__).resolve().parent.parent / 'client'
 NO_LINK_NEEDED = {
     'register.html': 'the register of what the site is built from, opened by the register tool and from the repository, '
                      'not by people using the site',
+    'materials.html': 'a test page for looking at the building materials (materials.js); a way in comes when something uses them',
     # Found by this check on its first run (2026-12-14), and not Code's to settle: on Mike's list to link or retire.
     'wallpapers.html': 'a guide to finding calm things to watch; nothing links to it yet (on Mike\'s list, 2026-12-14)',
 }
