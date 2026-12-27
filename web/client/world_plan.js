@@ -8,7 +8,8 @@
 //
 // A PLAN IS ROOMS AND DOORS, AND THE WALLS ARE WORKED OUT: every cell beside a room that is not a room is wall. So a wall cannot be left
 // standing by itself, a room cannot have a hole in it, and one wall between two rooms is one wall.
-//   A PLAN: { rooms: { a: { x, z, w, d } }, doors: [{ x, z, n, along }] }   in cells, as on the map. `along`: 'x' or 'z', the way its wall runs
+//   A PLAN: { rooms: { a: { x, z, w, d } }, doors: [{ x, z, n, along, look? }] }   in cells, as on the map. `along`: 'x' or 'z', the way its wall runs.
+//   `look` is a door's own shape and materials, and goes where the door goes.
 // Every change here gives a new plan, or null when it cannot be done. `withPlan` makes the place it stands for.
 import { mapRows } from './brick_board.js';
 import { WALL, WALLS, cellsOf, readPlace, sizeOf, doorsOf, keepIn, reach, fitsBricks } from './world_place.js';
@@ -31,7 +32,8 @@ export function planOf(place) {
     if ((c !== 'D' && c !== '>') || used.has(`${x},${z}`)) continue;
     const along = isRoom(map.is(x - 1, z)) || isRoom(map.is(x + 1, z)) ? 'z' : 'x', at = (i) => (along === 'x' ? [x + i, z] : [x, z + i]);
     let n = 0; while (map.is(...at(n)) === c) { used.add(at(n).join()); n += 1; }
-    doors.push({ x, z, n, along });
+    const look = place.doors?.[`${x}_${z}`];
+    doors.push({ x, z, n, along, ...(look ? { look } : {}) });
   }
   return { rooms: Object.fromEntries(Object.keys(place.rooms).map((id) => { const { x, z, w, d } = cellsOf(map, id); return [id, { x, z, w, d }]; })), doors };
 }
@@ -230,7 +232,8 @@ export function withPlan(place, plan, boxOf) {
     rooms[id] = place.rooms[id] || { name: ROOM_NAMES.find((n) => !names.has(n)) || `Room ${id.toUpperCase()}`, walls: 'plaster', floor: 'pine', things: [] };
     names.add(rooms[id].name);
   }
-  let next = { ...place, map, rooms };
+  const doors = Object.fromEntries(plan.doors.filter((d) => d.look && joins(plan, d)).map((d) => [`${d.x - x0}_${d.z - z0}`, d.look]));
+  let next = { ...place, map, rooms, doors };
   if (!readPlace(next) || !fitsBricks(next)) return null;
   for (const [id, now] of Object.entries(plan.rooms)) {
     const was = old.rooms[id];
