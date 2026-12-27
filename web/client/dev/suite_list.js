@@ -151,7 +151,7 @@ export const SUITES = [
   // Games, scoring and the reward side.
   'game', 'game_teardown', 'points', 'scoreboard', 'contests', 'word_games', 'transcript_quiz', 'reading_log',
   // Row 2.62: the shared `plays` stream (one shape for YouTube, Spotify, folders) and the table it answers with.
-  'plays',
+  'plays', 'shown',
   // Row 2.58 (2026-10-07, later): where a person's history is kept - this device, the Nimrod folder, or with us.
   'history_place',
   // Row 2.767 (2026-12-24): one person's game results between their own devices.

@@ -70,6 +70,7 @@ PARTS = [
     ('Players and turns', 'who is playing seats guest teams', 'player_picker.js', 'normalizeSeats seatName', 'One way to pick the players.'),
     ('Playing together on two screens', 'multiplayer lobby remote turn invite', 'game_together.js', 'createTogether', 'The layer every turn game shares.'),
     ('Computer player', 'opponent bot agent demo player', 'game_agent.js', 'registerGameAgent', 'Something that plays a game: state in, action out.'),
+    ('What to show next, and what somebody has been shown', 'randomizer random repeat seen again before history remember count last time shown', 'shown.js', 'createShown createShownByPlayer', 'The shared randomizer with a record on the person\'s own device: next(ids), then showed(id) once it is on the screen. Not for what makes sense in order.'),
     ('Shuffle and random picks', 'random mix order seed deal', 'rng.js', 'shuffle mulberry32 pick', 'Fair shuffle, seeded random, weighted pick.'),
     ('Playing cards', 'deck suit card face', 'card_deck.js', '', 'Which deck a theme wears; the drawing is card_face.js.'),
     ('Bricks for games', 'block tile colours', 'brick_face.js', 'BRICK_FACE_CSS ensureBrickFaceStyle', 'The Nimrod brick, drawn flat.'),

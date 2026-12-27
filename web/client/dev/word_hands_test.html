@@ -694,7 +694,7 @@ try {
     await wait(() => panel.impl.__probe().current);
     const was = panel.impl.__probe().current;
     const el = document.createElement('div'); const nf = mountNextFact(el, {}, {}); await nf.ready;
-    check('*** with a Did you know panel here: its pool, and the one after the one it shows ***', nf.current()?.kind === 'word' && nf.current().id !== was && mine.get().pos === 1, J([was, nf.current()?.id, mine.get().pos]));
+    check('*** with a Did you know panel here: its pool, and never the one it shows ***', nf.current()?.kind === 'word' && nf.current().id !== was && panel.impl.__probe().current === was, J([was, nf.current()?.id, panel.impl.__probe().current]));
     nf.destroy(); panel.destroy(); box.remove();
     // AT THE PERSON'S OWN LEVEL (Mike, 2026-12-26: "apple" between rounds, for an adult). It is the one picked on their card.
     const levelsFor = async (start, own) => {

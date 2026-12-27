@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>shown - what somebody has been shown, and what is next - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem}
+  h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>shown - what somebody has been shown, and what is next (2026-12-26)</h1>
+<p><code>shown.js</code>: a count and the last time for each item, kept on this device under the person it was shown to; the shared
+randomizer draws the next one from it. Where such rows may be copied (<code>history_place.js mayCopy</code>), and that no chart counts them.
+Memory stores and a made-up clock; no server.</p>
+<div id="results"></div>
+<div id="summary">running...</div>
+
+<script type="module">
+import { createShown, createShownByPlayer, shownKey, shownPanel } from '../shown.js';
+import { createPlays, memoryPlayStore, isShown, playRecord } from '../plays.js';
+import { mayCopy } from '../history_place.js';
+import { countedPlays } from '../play_charts.js';
+import { mulberry32 } from '../rng.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const line = document.createElement('div');
+  line.className = ok ? 'pass' : 'fail';
+  line.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(line);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (x) => JSON.stringify(x);
+const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+let t0 = Date.parse('2027-01-01T12:00:00Z');
+const now = () => (t0 += 60000);
+const ids = [...'abcdefgh'];
+
+(async () => {
+  try {
+    const store = memoryPlayStore();
+    // A page of its own each time, over the one device: what a reload is.
+    const open = (person = 'p1', { source = 'fact', seed = 1, keep, on = store, ...opts } = {}) =>
+      createShown({ plays: createPlays({ store: on, now, ...(keep ? { keep } : {}) }), personId: person, profileId: 's1' }, source, { rand: mulberry32(seed), now, ...opts });
+    const show = (s, n, from = ids) => [...Array(n)].map(() => { const id = s.next(from); s.showed(id); return id; });
+
+    section('counts and last times');
+    const a = open(); await a.ready;
+    const first = show(a, 5);
+    check('five shown, five different', new Set(first).size === 5, J(first));
+    check('each has a count and a last time', first.every((id) => a.stats()[id].n === 1 && a.stats()[id].last > 0), J(a.stats()));
+    check('next alone counts nothing', (() => { const was = J(a.stats()); a.next(ids); return J(a.stats()) === was; })());
+    check('lately: what was shown, newest last', J(a.lately(ids)) === J(first), J(a.lately(ids)));
+    await tick(20); a.destroy();
+
+    section('*** after a reload, and on another panel of theirs, it goes on ***');
+    const b = open('p1', { seed: 2 }); await b.ready;
+    const rest = show(b, 3);
+    check('the three not shown yet come first', new Set([...first, ...rest]).size === 8, J([first, rest]));
+    const again = show(b, 8);
+    check('then everything a second time, once each', new Set(again).size === 8 && again[0] !== rest[2], J(again));
+    await tick(20); b.destroy();
+    let straight = 0;
+    for (let i = 0; i < 40; i++) {
+      const s = memoryPlayStore();
+      const one = open('p1', { seed: i, on: s }); await one.ready; const [x] = show(one, 1, ['x', 'y']); await tick(); one.destroy();
+      const two = open('p1', { seed: i + 99, on: s, everyFirst: false }); await two.ready; if (two.next(['x', 'y']) === x) straight++; two.destroy();
+    }
+    check('*** the one just shown never comes straight back while there is another ***', straight === 0, `${straight} of 40`);
+    check('one item alone still comes', (() => { const s = open(); const r = s.next(['only']); s.destroy(); return r === 'only'; })());
+    check('nothing to draw from: null', (() => { const s = open(); const r = s.next([]); s.destroy(); return r === null; })());
+
+    section('whose record it is');
+    const other = open('p2'); await other.ready;
+    check('*** somebody else on the same device starts afresh ***', !Object.keys(other.stats()).length); other.destroy();
+    const kind = open('p1', { source: 'picture' }); await kind.ready;
+    check('another kind of thing is another record', !Object.keys(kind.stats()).length); kind.destroy();
+    const many = createShownByPlayer({ plays: createPlays({ store, now }), personId: 'p1', profileId: 's1' }, 'fact', { now });
+    await Promise.all([many.of('person:p1').ready, many.of('name:guest').ready]);
+    check('the screen\'s person, named as a player, is the same person', Object.keys(many.of('person:p1').stats()).length === 8 && many.of('player') === many.of('person:p1'));
+    many.of('name:guest').showed('a'); await tick(20);
+    check('a guest has their own', many.of('name:guest').stats().a.n === 1 && many.of('person:p1').stats().a.n === 2, J(many.of('person:p1').stats()));
+    many.destroy();
+    check('a long id is kept as a short one', shownKey('x'.repeat(200)).length < 40 && shownKey('a') === 'a');
+    check('a record\'s name always fits what plays.js keeps', shownPanel('fact', 'w'.repeat(90)).length <= 64);
+
+    section('what is kept');
+    const small = memoryPlayStore();
+    const k = open('p1', { on: small, keep: 5 }); await k.ready; show(k, 20); await tick(40); k.destroy();
+    const rec = playRecord('x', await small.get(shownPanel('fact', 'p1')));
+    check('only the newest showings are kept one by one', rec.rows.length === 5, String(rec.rows.length));
+    const k2 = open('p1', { on: small, keep: 5 }); await k2.ready;
+    check('*** and the older ones still count ***', Object.values(k2.stats()).reduce((n, s) => n + s.n, 0) === 20, J(k2.stats())); k2.destroy();
+    const c = open('p9'); await c.ready;
+    await c.carry([['a', 3], ['b', 1]], 'old panel'); await c.carry([['a', 9]], 'old panel');
+    check('*** what an older record knew is added, once ***', c.stats().a.n === 3 && c.stats().b.n === 1 && !['a', 'b'].includes(c.next(ids)), J(c.stats())); c.destroy();
+
+    section('where it may go');
+    const row = (source) => ({ kind: 'play', created_at: new Date(t0).toISOString(), data: { source, id: 'a' } });
+    check('the person\'s own folder, and not the site', mayCopy('folder', row('shown.fact')) && !mayCopy('us', row('shown.fact')));
+    check('what Through history showed goes nowhere', !mayCopy('folder', row('history')) && !mayCopy('us', row('history')));
+    check('what was played goes where it went before', mayCopy('folder', row('youtube')) && mayCopy('us', row('youtube')));
+    check('no chart counts what was only shown', isShown('shown.fact') && !isShown('photos')
+      && countedPlays([row('shown.fact'), row('history'), row('youtube')], { win: 'all', now: t0 + 1 }).length === 1);
+  } catch (err) {
+    check('unexpected error', false, String((err && err.stack) || err));
+  }
+  const s = document.getElementById('summary');
+  s.textContent = failed === 0 ? `ALL PASS - ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+  s.className = failed === 0 ? 'pass' : 'fail';
+})();
+</script>
+</body>
+</html>

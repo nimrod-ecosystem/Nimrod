@@ -39,7 +39,9 @@ export const RECENT_CAP = 12;
 //   FOR it on by default: what people mean by "shuffle" (and what Spotify's own does); the complaint was repeats.
 //   AGAINST: a favourite song waits a whole pass to come back, and a song added to a long list plays early (it has
 //   no plays yet, which is the freshness weight's own lean, made strict). Off is a setting (music.js).
-export function createMusicPicker({ log = null, now = () => Date.now(), rand = Math.random, everyFirst = () => false } = {}) {
+// (2026-12-26) `fromLog`: what was played last comes from the record and not only from this page, so after a reload the last few still
+// wait their turn (shown.js). Off for songs, as before.
+export function createMusicPicker({ log = null, now = () => Date.now(), rand = Math.random, everyFirst = () => false, fromLog = false } = {}) {
   let stats = {};
   let recent = [];
   let off = null;
@@ -69,7 +71,12 @@ export function createMusicPicker({ log = null, now = () => Date.now(), rand = M
         if (t.durationSec > 0) durations[t.id] = t.durationSec;
       }
       const channels = Object.fromEntries(channelOf);
-      return pick(ids, stats, { now: now(), rand, recent, channels, durations });
+      let lately = recent;
+      if (fromLog) {
+        const before = ids.filter((id) => stats[id]?.last && !recent.includes(id)).sort((a, b) => stats[a].last - stats[b].last);
+        lately = [...before, ...recent.filter((id) => ids.includes(id))].slice(-RECENT_CAP);
+      }
+      return pick(ids, stats, { now: now(), rand, recent: lately, channels, durations });
     },
     played(id, channel = null) {
       if (!id) return;
