@@ -149,7 +149,7 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
   const fullNow = () => { house(); place(); };
   // A bar tucked away still counts (it comes back with a touch, as everything on it does). One that takes no room does not, and nor
   // does one scrolled out of sight (the Modules page on a phone has its bar a long way down) or outside what fills the screen.
-  let sizes = null, drawing = false;
+  let watching = [], drawing = false;
   const bars = () => [...doc.querySelectorAll(`[data-act="${COMMENT_ACT}"]`)].map((b) => b.closest('.k-controls,.tb-bar') || b.parentElement);
   const onBar = () => {
     const full = doc.fullscreenElement || doc.webkitFullscreenElement;
@@ -165,8 +165,9 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
   function seeBars() {
     doc.documentElement.dataset[COMMENT_FLAG] = notePlace() === 'off' ? 'off' : 'on';
     for (const a of doc.querySelectorAll('[data-arrange]')) drawCommentButton(a);
-    sizes?.disconnect();
-    if (view.IntersectionObserver) { sizes = new view.IntersectionObserver(place); for (const b of bars()) sizes.observe(b); }
+    // Both: a bar that comes into sight, and one that is in sight and gets or loses its height (the first alone says nothing of that).
+    for (const o of watching) o.disconnect();
+    watching = [view.IntersectionObserver, view.ResizeObserver].filter(Boolean).map((Watch) => { const o = new Watch(place); for (const b of bars()) o.observe(b); return o; });
     place();
   }
   const line = (t) => { $('line').textContent = t; };
@@ -247,7 +248,7 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
   view.addEventListener(COMMENT_OPEN, open, o);
   house(); drawing = true; seeBars(); drawing = false;
   return { el, open, close, destroy() {
-    dead = true; hush(); clearTimer(sentTimer); ac.abort(); sizes?.disconnect(); el.remove();
+    dead = true; hush(); clearTimer(sentTimer); ac.abort(); for (const o of watching) o.disconnect(); el.remove();
     delete doc.documentElement.dataset[COMMENT_FLAG];
     for (const a of doc.querySelectorAll('[data-arrange]')) drawCommentButton(a);
   } };

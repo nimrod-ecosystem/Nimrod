@@ -143,13 +143,18 @@ try {
   onIt(b2).click();
   check('a press on the bar opens the window', !q(w, '.tn-box').hidden && q(w, 'move').hidden);
   q(w, 'cancel').click();
+  b1.insertAdjacentHTML('beforeend', '<div>the game\'s own buttons</div>');      // what a folded bar still shows, so it has a height
   b1.firstChild.style.display = 'none'; b2.remove();
   await new Promise((done) => setTimeout(done, 150));
   check('folded into a game\'s More, the bar still counts: nothing covers the game', q(w, '.tn-open').hidden);
   b1.style.display = 'none';
   check('no bar on show: the corner button is back', await until(() => !q(w, '.tn-open').hidden));
   b1.style.display = ''; b1.firstChild.style.display = '';
-  await until(() => q(w, '.tn-open').hidden);
+  check('the bar comes back: the corner button goes', await until(() => q(w, '.tn-open').hidden));
+  b1.lastChild.style.display = 'none'; b1.firstChild.style.display = 'none';
+  check('a bar in sight that loses all its height does not count', await until(() => !q(w, '.tn-open').hidden));
+  b1.lastChild.style.display = ''; b1.firstChild.style.display = '';
+  check('...and counts again when it has one', await until(() => q(w, '.tn-open').hidden));
   b1.style.marginTop = '9000px';
   check('*** a bar scrolled out of sight does not count: the corner button shows ***', await until(() => !q(w, '.tn-open').hidden));
   b1.style.marginTop = '';
