@@ -100,6 +100,7 @@ import { CALLER_GIVE_UP_MS, CONNECT_MS, PRESENCE_MS, endText } from '../call_pag
 import { CALL_SELECT_TOPIC, CALL_NEXT_TOPIC, CALL_PREV_TOPIC, CALL_OUTGOING_TOPIC, CALL_BACK_TOPIC } from '../actions.js';
 import { CALL_BLOCKED_SHORT, CALL_NETWORKS_SHORT } from '../private_network.js';   // 2026-10-26 (note CV): what fixes it, in words
 import { MUSIC_GROUP } from '../audio_bus.js';
+import { pressStop } from '../control_walk.js';     // what a switch's press does on a drop-down
 import { PROFILES as MIC_PROFILES } from '../mic_owner.js';
 import { CALL_TRANSPORT_READY } from '../call_transport.js';
 import { createAvatarCache, avatarHtml } from '../avatar_display.js';
@@ -385,6 +386,7 @@ registerModule(
     // ---- CALLING OUT (row 2.167; see the header) ----
     let contacts = null;         // dialList rows; null = not read (no people here, or not yet)
     let lit = -1;                // the switch's stop: an index into stops(); -1 = nothing lit (a stray press does nothing)
+    let litIn = '';              // the phase it was lit in: a light from before a call never carries into it
     let out = null;              // the call this panel placed: { contact, link, transport, offs, answered, connected, stream }
     let outSeq = 0;              // which placed call this is: anything that outlives its call does nothing
     let outNote = '';            // 'Connecting…' / 'Ringing…' while it is placed
@@ -562,10 +564,18 @@ registerModule(
         + `<div class="call-dial-none" data-dial-networks>${esc(CALL_NETWORKS_SHORT)}</div></div>`;
     }
     // THE SWITCH'S STOPS, in the order drawn: each face, then the example button; while calling out, Hang up alone.
+    // In a live call that may lend this screen (2026-12-27): the lending bar's buttons and "For how long", and nothing else -
+    // the rest of a call is still not a thing to browse. While Do not disturb asks about the video, its two buttons alone: it is
+    // waiting on a clock, and the lending bar will still be there after.
     function stops() {
-      return root ? [...root.querySelectorAll('[data-stage] [data-stop]')] : [];
+      if (!root) return [];
+      if (phase === 'connected' && dndAsk) return [...root.querySelectorAll('[data-dnd-video]')];
+      if (phase === 'connected') return canLend() ? [...root.querySelectorAll('[data-lend] button, [data-lend] select')].filter((b) => !b.disabled) : [];
+      return [...root.querySelectorAll('[data-stage] [data-stop]')];
     }
     function paintLit() {
+      if (litIn !== phase) lit = -1;
+      for (const b of root?.querySelectorAll('[data-lit]') || []) delete b.dataset.lit;
       const all = stops();
       if (lit >= all.length) lit = all.length ? all.length - 1 : -1;
       all.forEach((b, i) => {
@@ -575,7 +585,8 @@ registerModule(
     }
     function stepLit(dir) {
       if (asking()) return askVerb(dir > 0 ? 'next' : 'prev');           // the request for subtitles has the walk
-      if (phase === 'ringing' || phase === 'connected') return false;     // a call is not a thing to browse
+      if (phase === 'ringing') return false;                              // a call is not a thing to browse
+      if (litIn !== phase) { lit = -1; litIn = phase; }
       const n = stops().length;
       if (!n) { lit = -1; return false; }
       lit = lit < 0 ? (dir > 0 ? 0 : n - 1) : (lit + dir + n) % n;
@@ -585,8 +596,16 @@ registerModule(
     function pressLit() {
       if (asking()) return askVerb('select');                              // its lit button, or nothing when none is lit
       if (phase === 'ringing') { answer(); return true; }                  // what `select` here has always done
-      const b = lit >= 0 ? stops()[lit] : null;
+      const b = lit >= 0 && litIn === phase ? stops()[lit] : null;
       if (!b) return false;                                                // nothing lit: a stray press does nothing
+      if (phase === 'connected') {
+        const at = lit;
+        // LENDING IS SOMEBODY'S YES: once a button here is pressed the light goes out, so a second press by accident cannot
+        // land on the other button, which has moved into its place.
+        if (b.matches('[data-lend-start], [data-lend-stop]')) { lit = -1; paintLit(); }
+        pressStop(b, { light: (to) => { if (phase !== 'connected' || dndAsk) return; const i = stops().indexOf(to); lit = i >= 0 ? i : at; paintLit(); } });
+        return true;
+      }
       b.click();
       return true;
     }
@@ -819,6 +838,7 @@ registerModule(
       }
       if (lendMsg) parts.push(`<span>${esc(lendMsg)}</span>`);
       bar.innerHTML = parts.join('');
+      paintLit();
     }
     async function setLend(on, what = 'see') {
       if (!canLend() || lendBusy) return false;
@@ -1002,10 +1022,12 @@ registerModule(
       if (!(who?.video || outgoing) || (!ctl.myVideo && !ctl.theirVideo)) return;
       const sec = [20, 60, 180].includes(Number(cfg.dndVideoAskSec)) ? Number(cfg.dndVideoAskSec) : 60;
       dndAsk = { myVideo: ctl.myVideo, until: now() + sec * 1000, timer: setTimer(() => dndChoose('end'), sec * 1000) };
+      lit = -1;                                      // a press meant for what was lit before must not answer this
       ctl = { ...ctl, myVideo: false };              // at once: a line left open is the reason (Mike)
       applyControls();
       publishControls();
       renderDndAsk();
+      paintLit();
       announce('Do not disturb has started. This camera is off. End the video, or keep it?');
     }
     /** 'end': no video either way, the call goes on with sound. 'keep': this camera as it was. null: just close it. */
@@ -1014,11 +1036,13 @@ registerModule(
       try { clearTimer(dndAsk.timer); } catch { /* gone */ }
       const prev = dndAsk.myVideo;
       dndAsk = null;
+      lit = -1;                                      // nor a second press here lend the screen
       if (phase === 'connected' && choice === 'keep') ctl = { ...ctl, myVideo: prev };
       else if (phase === 'connected' && choice === 'end') ctl = { ...ctl, myVideo: false, theirVideo: false };
       applyControls();
       publishControls();
       renderDndAsk();
+      paintLit();
     }
     function renderDndAsk() {
       const bar = root?.querySelector('[data-dnd-ask]');
@@ -1488,7 +1512,7 @@ registerModule(
     return {
       // Calling out (row 2.167), for the suites: the list, what is lit, and call one.
       __contacts: () => (contacts ? contacts.map((c) => ({ ...c })) : null),
-      __lit: () => { const b = lit >= 0 ? stops()[lit] : null; return b ? b.dataset.stop : null; },
+      __lit: () => { const b = lit >= 0 ? stops()[lit] : null; return b ? b.dataset.stop || b.dataset.lendStart || b.textContent : null; },
       __dial: (c) => dial(c),
       __outgoing: () => (out ? { name: out.contact.name, reach: out.contact.reach, answered: out.answered, note: outNote } : null),
       __endText: () => lastEndText,
@@ -1572,7 +1596,7 @@ registerModule(
           + 'padding:1.4cqmin;border-radius:2cqmin;cursor:pointer;background:rgba(255,255,255,.06);color:#e8f0ea;'
           + 'border:1px solid rgba(232,240,234,.35);font:600 max(14px,2.6cqmin)/1.2 system-ui,sans-serif}'
           + '.m-call .call-dial-btn:focus-visible{outline:3px solid #fff3d9;outline-offset:2px}'
-          + '.m-call [data-stop][data-lit]{outline:4px solid var(--scan-ring,#fff3d9);outline-offset:3px}'
+          + '.m-call [data-lit]{outline:4px solid var(--scan-ring,#fff3d9);outline-offset:3px}'
           + '.m-call .call-dial-face{width:12cqmin;height:12cqmin;min-width:40px;min-height:40px;font-size:max(40px,12cqmin);'
           + 'border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;'
           + 'background:rgba(255,255,255,.10);color:#fff3d9}'

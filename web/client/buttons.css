@@ -34,3 +34,14 @@
 .n-btn:where(:disabled,[aria-disabled="true"]){opacity:.5;cursor:default}
 .n-btn:where(:focus-visible,.is-scan){outline:3px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}
 .n-btn[hidden]{display:none}
+/* A switch's light on a drop-down or a tick box, as on a button. */
+:where(select,input).is-scan{outline:3px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}
+
+/* A QUESTION IN PLACE (ask_in_place.js): its box and its row of buttons. Here since 2026-12-27 (it was home_tabs.css), because a
+   drop-down's list opens on any page or panel with a walk (control_walk.js). In a row of controls the list takes a line of its own. */
+.aip{margin:8px 0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt)}
+.aip-text{margin:0 0 8px}
+.aip-text input{font:inherit;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);min-width:12em;max-width:100%}
+.aip-row{display:flex;gap:8px;flex-wrap:wrap}
+.aip:where([data-ask-in-place="list"]){flex:1 1 100%;grid-column:1/-1;box-sizing:border-box;text-align:left;white-space:normal;color:var(--text)}
+.aip .n-btn{overflow-wrap:anywhere}

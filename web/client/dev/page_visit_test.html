@@ -28,7 +28,7 @@ import {
 } from '../page_sections.js';
 import { VISIT_WORDS, OLDER_WORDS, visitURL, historyURL } from '../page_visit.js';
 import { THEMES, applyTheme } from '../theme.js';
-import { PEOPLE_TYPE } from '../people_page.js';
+import { PEOPLE_TYPE, PEOPLE_VERB_TOPICS } from '../people_page.js';
 import { createProfilesClient } from '../profile.js';
 import { createState } from '../state.js';
 import { createBus } from '../bus.js';
@@ -123,15 +123,17 @@ try {
 
   const newBox = (w = 375, h = 760) => { const b = document.createElement('div'); b.style.cssText = `position:relative;width:${w}px;height:${h}px;overflow:hidden;border:1px solid #888`; document.body.append(b); return b; };
   const stub = { loaded: [], factory() { return { load: (id) => stub.loaded.push(id), cue: (id) => stub.loaded.push(id), cueList() {}, resume() {}, pause() {}, stop() {}, destroy() {} }; } };
+  let how = 'point';                 // "How you choose things"
   const mountAs = async (user, personId, { theme = '' } = {}) => {
     const profiles = createProfilesClient({ user });
     const makePS = (pid, key, opts = {}) => createState({ url: profiles.personStateURL(pid, key), user, ...opts });
     const box = newBox();
     if (theme) applyTheme(box, theme);      // the visitor's own colours, as their site would put them around the page
-    const inst = mountModule(PEOPLE_TYPE, { mount: box, bus: createBus(), state: memState(), personId, instanceId: `pv-${user}`, user, profiles,
-      isScreen: false, chooseMode: () => 'point', makePersonState: makePS, playerFactory: stub.factory });
+    const bus = createBus();
+    const inst = mountModule(PEOPLE_TYPE, { mount: box, bus, state: memState(), personId, instanceId: `pv-${user}`, user, profiles,
+      isScreen: false, chooseMode: () => how, makePersonState: makePS, playerFactory: stub.factory });
     await inst.init();
-    return { box, inst, q: (s) => box.querySelector(s), qa: (s) => [...box.querySelectorAll(s)], probe: () => inst.impl.__probe() };
+    return { box, inst, bus, q: (s) => box.querySelector(s), qa: (s) => [...box.querySelectorAll(s)], probe: () => inst.impl.__probe() };
   };
 
   // ============================================================================================
@@ -217,6 +219,26 @@ try {
   check('*** picked: saved, and his page opens again ***', await until(() => pick()?.getAttribute('aria-pressed') === 'true', 3000)
     && await until(async () => J((await call('GET', `/api/people/${pat}/state/${PAGE_KEY}`, PAT)).data[PICKED_KEY]) === J([patOsc.id]), 5000)
     && (await fetch(`/api/people/${oscPat.id}/visit`, { headers: { 'X-Dev-User': OSC } })).status === 200);
+  // WITH A SWITCH (2026-12-27): the drop-downs were passed over. Both ways of choosing, with the four moves and nothing else.
+  {
+    const say = (v) => p.bus.publish(PEOPLE_VERB_TOPICS[v]);
+    const lit = () => p.q('.is-scan');
+    const turnTo = (ok) => { for (let i = 0; i < 400 && !(lit() && ok(lit())); i++) say('next'); return !!lit() && ok(lit()); };
+    const saved = async () => (await call('GET', `/api/people/${pat}/state/${PAGE_KEY}`, PAT)).data[WHO_KEY];
+    check('*** a switch reaches "Who can see my page" ***', turnTo((e) => e === who()), lit()?.outerHTML.slice(0, 120));
+    say('select');
+    check('*** a press lists the choices, the light on the one it is now, and asks in its own words ***', lit()?.getAttribute('aria-current') === 'true'
+      && lit().textContent === 'Only the people I pick' && p.q('[data-ask-in-place="list"] .aip-text')?.textContent === WHO_WORDS.label, p.q('[data-ask-in-place="list"]')?.textContent);
+    turnTo((e) => e.textContent === 'Only me'); say('select');
+    check('*** a turn and a press change it, saved, and the light is back on it ***', await until(async () => (await saved()) === 'me', 5000)
+      && who().value === 'me' && lit() === who(), lit()?.outerHTML.slice(0, 120));
+    how = 'step';
+    say('back');
+    check('step: into the card, then to the drop-down', turnTo((e) => e.matches('[data-pp-card="edit"]')) && (say('select'), turnTo((e) => e === who())));
+    say('select'); turnTo((e) => e.textContent === 'Only the people I pick'); say('select');
+    check('*** ...and it changes the same way ***', await until(async () => (await saved()) === 'picked', 5000) && lit() === who(), lit()?.outerHTML.slice(0, 120));
+    say('back'); how = 'point';
+  }
   const editWords = p.q('[data-pp-list]').textContent;
   check('*** names nobody in edit mode with the new choices ***', !/her screen|cici/i.test(editWords), String(editWords).slice(0, 200));
   const eh = p.qa('[data-pp-card="edit"] [data-pp-stop], [data-pp-seen-private] [data-pp-stop]').map((b) => b.getBoundingClientRect().height);
