@@ -53,6 +53,7 @@ import signal
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -202,11 +203,19 @@ def fetch_modules():
         if name in seen:
             continue
         seen.add(name)
-        with urllib.request.urlopen(f'{SITE}/{name}', timeout=30) as r:
-            src = r.read().decode('utf-8')
+        try:
+            with urllib.request.urlopen(f'{SITE}/{name}', timeout=30) as r:
+                src = r.read().decode('utf-8')
+        except urllib.error.HTTPError as e:      # a name in a comment that looks like an import; a real one shows as info.error
+            if e.code != 404 or name == 'livescene.js':
+                raise
+            log('no such module', name, e.code)
+            continue
         with open(f'{WWW}/{name}', 'w', encoding='utf-8') as f:
             f.write(src)
         todo += re.findall(r"""^\s*(?:import|export)[^'"]*?from\s+['"]\./([^'"]+)['"]""", src, re.M)
+        # (2026-12-26) and what a scene loads only when it shows (medieval, concert).
+        todo += re.findall(r"""\bimport\(['"]\./([^'"]+)['"]\)""", src)
     with open(f'{WWW}/bench.html', 'w', encoding='utf-8') as f:
         f.write(PAGE)
     return sorted(seen)
