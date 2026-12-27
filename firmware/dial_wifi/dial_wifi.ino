@@ -190,7 +190,6 @@ void loop() {
   // only the phone setup network could set it up).
   if (nimrod::serveUsb(chooseByKnob, nullptr)) { ready(); return; }
   if (!nimrod::online()) { nimrod::rejoin(); ready(); }
-  signview::askSite();   // the person's status for the sign (Do not disturb), every few seconds
   units::poll();
   if (units::now.joy != lastJoy || units::now.kb != lastKb || units::now.bb != lastBb) ready();   // plugged in or out
   keyboard();

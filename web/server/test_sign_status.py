@@ -43,6 +43,13 @@ check("paused with a limit: off through the pause and its warning, on after",
 check("...with the row's own warning minutes, and an out-of-range one falls back to the default",
       not ss.dnd_on({"phase": "paused", "pausedUntil": 0, "warnMin": 5}, 4 * M) and ss.dnd_on({"phase": "paused", "pausedUntil": 0, "warnMin": 5}, 5 * M)
       and ss.dnd_on({"phase": "paused", "pausedUntil": 0, "warnMin": 999}, 2 * M))
+check("an infinite or unreadable warnMin falls back to the default (no error)",
+      ss.dnd_on({"phase": "paused", "pausedUntil": 0, "warnMin": float("inf")}, 2 * M)
+      and ss.dnd_on({"phase": "paused", "pausedUntil": 0, "warnMin": "x"}, 2 * M))
+check("*** warnMin 2.5 rounds up, as JavaScript's Math.round (Python's round would make it 2) ***",
+      not ss.dnd_on({"phase": "paused", "pausedUntil": 0, "warnMin": 2.5}, 3 * M - 1) and ss.dnd_on({"phase": "paused", "pausedUntil": 0, "warnMin": 2.5}, 3 * M))
+check("several rows: on when any is on", ss.sign_status([{}, {"phase": "on"}], 1) == {"status": "dnd"}
+      and ss.sign_status([{}, {"phase": "off"}], 1) == {"status": ""})
 check("*** the answer is only the status word ***",
       ss.sign_status({"phase": "on", "by": "someone", "ask": ["x"]}, 1) == {"status": "dnd"} and ss.sign_status({}, 1) == {"status": ""})
 
@@ -91,6 +98,23 @@ check("*** a grantee, a stranger, and a person that does not exist: the same 403
       f"{r3.text} {r4.text} {r5.text}")
 r6 = c.get("/api/device/sign/bad id!", headers=H_("pat"))
 check("a malformed id is refused", r6.status_code in (400, 404, 422), str(r6.status_code))
+
+section("*** whose Do not disturb: anyone on the account (the default), or this person ***")
+sam = c.post("/api/people", json={"name": "Sam"}, headers=H_("pat")).json()["id"]
+lee = c.post("/api/people", json={"name": "Lee"}, headers=H_("eve")).json()["id"]
+ps = c.put(f"/api/people/{sam}/state/dnd", json={"data": {"phase": "on", "since": 1}}, headers=H_("pat"))
+a1 = c.get(f"/api/device/sign/{robin}", headers=H_("pat"))
+a2 = c.get(f"/api/device/sign/{robin}?who=anyone", headers=H_("pat"))
+check("*** another person on the same account turns it on (the default, and asked for) ***",
+      ps.status_code == 200 and a1.json() == {"status": "dnd"} and a2.json() == {"status": "dnd"}, f"{ps.text} {a1.text} {a2.text}")
+a3 = c.get(f"/api/device/sign/{robin}?who=person", headers=H_("pat"))
+check("*** 'person' leaves the others out ***", a3.status_code == 200 and a3.json() == {"status": ""}, a3.text)
+c.put(f"/api/people/{sam}/state/dnd", json={"data": {"phase": "off"}, "base_version": ps.json().get("version", 0)}, headers=H_("pat"))
+pl = c.put(f"/api/people/{lee}/state/dnd", json={"data": {"phase": "on", "since": 1}}, headers=H_("eve"))
+a4 = c.get(f"/api/device/sign/{robin}", headers=H_("pat"))
+check("*** a person on a different account does not ***", pl.status_code == 200 and a4.json() == {"status": ""}, f"{pl.text} {a4.text}")
+a5 = c.get(f"/api/device/sign/{robin}?who=everybody", headers=H_("pat"))
+check("an unknown `who` is refused", a5.status_code == 400, a5.text)
 
 print(f"\n{passed} passed, {failed} failed")
 raise SystemExit(1 if failed else 0)

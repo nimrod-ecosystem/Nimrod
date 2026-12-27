@@ -31,6 +31,7 @@ static const int MAX_PEOPLE = 8;
 
 static Preferences prefs;
 static NetworkClientSecure tls;
+static NetworkClientSecure tlsAside;   // callAside's own (2026-12-27)
 static Config conf;
 static String base, ssid, pass, key, person, pname;
 
@@ -103,13 +104,13 @@ static String htmlEsc(const String &s) {
 }
 
 // ---- the site ---------------------------------------------------------------------------------------------------------
-static int request(const char *method, const String &path, const String &json, String &answer, bool withKey,
-                   uint32_t waitMs = 8000) {
+static int requestOn(NetworkClientSecure &client, const char *method, const String &path, const String &json,
+                     String &answer, bool withKey, uint32_t waitMs) {
   HTTPClient http;
   http.setReuse(true);          // the connection stays open between presses: most of what a socket would save
   http.setTimeout(waitMs);
   http.setConnectTimeout(waitMs);
-  if (!http.begin(tls, base + path)) return -1;
+  if (!http.begin(client, base + path)) return -1;
   if (withKey) http.addHeader("X-Device-Key", key);
   int code;
   if (strcmp(method, "POST") == 0) { http.addHeader("Content-Type", "application/json"); code = http.POST(json); }
@@ -117,6 +118,10 @@ static int request(const char *method, const String &path, const String &json, S
   answer = code > 0 ? http.getString() : "";
   http.end();
   return code;
+}
+static int request(const char *method, const String &path, const String &json, String &answer, bool withKey,
+                   uint32_t waitMs = 8000) {
+  return requestOn(tls, method, path, json, answer, withKey, waitMs);
 }
 
 // ---- 1. Wi-Fi, from a phone ---------------------------------------------------------------------------------------------
@@ -443,6 +448,7 @@ void begin(const Config &cfg) {
   resumeFlag = prefs.getBool("resume", false);
   if (resumeFlag) prefs.remove("resume");
   tls.setCACertBundle(x509_crt_bundle_start, x509_crt_bundle_end - x509_crt_bundle_start);
+  tlsAside.setCACertBundle(x509_crt_bundle_start, x509_crt_bundle_end - x509_crt_bundle_start);
 }
 
 void ensureReady(Chooser choose) {
@@ -545,6 +551,11 @@ int call(const char *method, const String &path, const String &json, String &ans
   if (!key.length()) return -2;
   if (WiFi.status() != WL_CONNECTED) return -3;
   return request(method, path, json, answer, true, waitMs);
+}
+int callAside(const String &path, String &answer, uint32_t waitMs) {
+  if (!key.length()) return -2;
+  if (WiFi.status() != WL_CONNECTED) return -3;
+  return requestOn(tlsAside, "GET", path, "", answer, true, waitMs);
 }
 bool hasKey() { return key.length() > 0; }
 

@@ -4,9 +4,14 @@ Mike, about the Puzzle sign on his Dial: "if there's a notification, like you ca
 scroll that instead." The Dial asks GET /api/device/sign/<person> (app.py) every few seconds and scrolls the answer in
 place of its own message while there is one.
 
-ONLY A STATUS WORD, NEVER A NAME OR THE WORDS OF A MESSAGE. A sign can be read by anybody in the room, so it says what
-kind of thing is going on and nothing about who or what. One status today:
-    "dnd"   the person's Do not disturb is ON (not its warning, not asking, not paused).
+ONLY A STATUS WORD, NEVER A NAME, A COUNT OR THE WORDS OF A MESSAGE. A sign can be read by anybody in the room, so it
+says what kind of thing is going on and nothing about who or what. One status today:
+    "dnd"   a Do not disturb is ON (not its warning, not asking, not paused).
+WHOSE: `who` (the device's own setting, sent with the question). "anyone" (the default): anybody on the account that
+owns the person asked about, as the screens show it (dnd_host.js shows every person on the account: its `people` is
+the account's people list, store.people_rows, joined cards included, each row read as the screens read it). "person":
+only the person asked about. Mike has not ruled on which he wants (asked 2026-12-27); "anyone" is the coordinator's
+pick, so the sign agrees with the screen beside it.
 A call and an emergency live on the screen, not on the server, so they are not here yet; the answer is a dict so they
 (and the concert stage's sign cue) can be added without changing what a device already reads.
 
@@ -16,16 +21,25 @@ reading dnd.js, so a change there that this file does not follow fails a test.
 """
 from __future__ import annotations
 
+import math
+
 MINUTE_MS = 60 * 1000
 WARN_MAX = 60            # dnd.js WARN_MAX
 WARN_MIN_DEFAULT = 2     # dnd.js DND_DEFAULTS.warnMin
 
 
+WHO = ("anyone", "person")
+
+
 def _num(v, lo, hi, d):
+    """dnd.js's num(): Math.round (half up, so floor(x + 0.5), not Python's half-to-even), in range, else `d`."""
     try:
-        n = round(float(v))
+        f = float(v)
     except (TypeError, ValueError):
         return d
+    if not math.isfinite(f):
+        return d
+    n = math.floor(f + 0.5)
     return n if lo <= n <= hi else d
 
 
@@ -51,6 +65,7 @@ def dnd_on(row, now_ms: float) -> bool:
     return False
 
 
-def sign_status(dnd_row, now_ms: float) -> dict:
-    """The whole answer for a device: {"status": "dnd" | ""}. PURE."""
-    return {"status": "dnd" if dnd_on(dnd_row, now_ms) else ""}
+def sign_status(dnd_rows, now_ms: float) -> dict:
+    """The whole answer for a device: {"status": "dnd" | ""}, "dnd" when any of the rows is on. PURE."""
+    rows = dnd_rows if isinstance(dnd_rows, (list, tuple)) else [dnd_rows]
+    return {"status": "dnd" if any(dnd_on(r, now_ms) for r in rows) else ""}
