@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Emergency preparedness trivia (medium)",
- "description": "74 questions drawn only from Nimrod's fact-checked course Practical emergency preparedness at home; each cites a page the course cites. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "121 questions drawn only from Nimrod's fact-checked course Practical emergency preparedness at home; each cites a page the course cites. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Practical emergency preparedness at home (Nimrod course) and the pages it cites",
   "kind": "ai-written-from-checked-course"
@@ -1341,6 +1341,852 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Vince_Coleman_(train_dispatcher)",
     "title": "Vince Coleman (train dispatcher), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Iceland's search and rescue teams are made up of volunteers. Which holiday goods do they sell to the public as a main source of funds?",
+   "answers": [
+    "Fireworks",
+    "Chocolate eggs",
+    "Pumpkins",
+    "Greeting cards"
+   ],
+   "correct": "Fireworks",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The fireworks are sold for New Year's Eve. The teams also sell a small keychain figure called the Emergency Guy, which changes every year.",
+   "source": {
+    "url": "https://guidetoiceland.is/history-culture/rescue-teams-in-iceland",
+    "title": "Rescue Teams in Iceland, Guide to Iceland"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Visitors to France are sometimes startled when the public warning sirens sound at noon, though it is only a test. How often is this regular test held?",
+   "answers": [
+    "Once a week",
+    "Once a month",
+    "Once a season",
+    "Once a year"
+   ],
+   "correct": "Once a month",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The test comes at noon on the first Wednesday of the month. In a real alert, the rising and falling wail is sounded three times.",
+   "source": {
+    "url": "https://www.connexionfrance.com/news/the-monthly-warning-siren-in-france-what-does-it-mean/142907",
+    "title": "The monthly warning siren in France: what does it mean? The Connexion"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Some of Helsinki's underground emergency shelters are used in normal times as playgrounds, gyms, and swimming pools. Within how long must they be fully ready to serve as shelters?",
+   "answers": [
+    "30 minutes",
+    "72 hours",
+    "30 days",
+    "Six months"
+   ],
+   "correct": "72 hours",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Officials like the everyday use because it keeps the spaces in good condition. It also means people would not be entering an unknown place in an emergency.",
+   "source": {
+    "url": "https://finland.fi/life-society/helsinki-underground-where-the-city-plays-swims-and-shelters/",
+    "title": "Helsinki underground: Where the city plays, swims and shelters, thisisFINLAND"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Churchill, Canada, polar bears that wander into town may be held in a so-called polar bear jail. What are the keepers waiting for before they let the bears go?",
+   "answers": [
+    "The tourists to leave",
+    "The sea ice to form",
+    "The spring thaw to begin",
+    "The salmon to arrive"
+   ],
+   "correct": "The sea ice to form",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "When Hudson Bay has frozen, the bears are tranquilized and flown by helicopter far from town. Before the jail was built, dangerous bears were shot.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Polar_bear_jail",
+    "title": "Polar bear jail, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You are in trouble in the Alps with only a whistle. The traditional mountain distress signal is how many blasts in a minute, followed by a minute's pause?",
+   "answers": [
+    "Two",
+    "Four",
+    "Six",
+    "Ten"
+   ],
+   "correct": "Six",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Rescuers answer with three signals a minute. The code was introduced in 1894 on the suggestion of Clinton Thomas Dent.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Alpine_distress_signal",
+    "title": "Alpine distress signal, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Pittsburgh, a green scowling face called Mr. Yuk was created to mark poisons in place of the skull and crossbones. What were children said to connect the old symbol with?",
+   "answers": [
+    "Halloween",
+    "Pirates",
+    "Motorcycles",
+    "Dinosaurs"
+   ],
+   "correct": "Pirates",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Pediatrician Richard Moriarty tested faces and colors on groups of young children. One child called the bright green color \"Yucky!\" and the name stuck.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mr._Yuk",
+    "title": "Mr. Yuk, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Riverbeds in Central Europe hold old carved rocks called hunger stones. One on the Elbe says, \"If you see me, then weep.\" What made the stones appear and signal hard times?",
+   "answers": [
+    "Severe drought",
+    "Heavy flooding",
+    "A sudden thaw",
+    "A landslide"
+   ],
+   "correct": "Severe drought",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The stones record how low the river fell in dry years. They warned later generations that food could run short if the water dropped that far again.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hunger_stone",
+    "title": "Hunger stone, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On the outskirts of Tokyo, five huge concrete silos are linked by miles of tunnels about 160 feet underground. What was this giant system built to handle?",
+   "answers": [
+    "Earthquake refugees",
+    "Volcanic ash",
+    "Emergency fuel",
+    "Floodwater"
+   ],
+   "correct": "Floodwater",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "It takes the overflow from rivers and waterways during the rain and typhoon seasons. Its pumps can move up to 200 metric tons of water per second into the Edo River.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Metropolitan_Area_Outer_Underground_Discharge_Channel",
+    "title": "Metropolitan Area Outer Underground Discharge Channel, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The firefighter's pole began in Chicago in the 1870s, after a firefighter answered a call by sliding down a long pole kept upstairs. What was that pole normally used for?",
+   "answers": [
+    "Flying the station flag",
+    "Reaching high windows",
+    "Securing loads of hay",
+    "Hanging up wet hoses"
+   ],
+   "correct": "Securing loads of hay",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "George Reid's quick slide gave Captain David Kenyon the idea for a permanent pole. The first one was a sanded and varnished pine beam.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fireman%27s_pole",
+    "title": "Fireman's pole, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Many old fire stations had spiral staircases, even though they slowed the crews down. What was the reason for the spiral shape?",
+   "answers": [
+    "To keep horses from climbing up",
+    "To stop smoke from rising",
+    "To make room for a taller ladder",
+    "To let hoses drain and dry"
+   ],
+   "correct": "To keep horses from climbing up",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Fire engines were once pulled by horses that lived in the station. The crew's living quarters were upstairs.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fireman%27s_pole",
+    "title": "Fireman's pole, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The red cross marks medical help in wartime. What does the blue shield emblem, linked to the 1954 Hague Convention, mark for protection?",
+   "answers": [
+    "Water supplies",
+    "Refugee camps",
+    "Nuclear power plants",
+    "Cultural sites"
+   ],
+   "correct": "Cultural sites",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The organization Blue Shield International works to protect heritage in armed conflict. Its mission also covers natural and human-made disasters.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Blue_Shield_International",
+    "title": "Blue Shield International, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to the U.S. government's Ready campaign, which change inside a house can be a warning sign of a slow-moving landslide?",
+   "answers": [
+    "Light bulbs that keep burning out",
+    "Doors that stick for the first time",
+    "Taps that run hot instead of cold",
+    "Clocks that begin to lose time"
+   ],
+   "correct": "Doors that stick for the first time",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "New cracks in plaster, tile, or brick are another clue. Outdoors, watch for fences, poles, or trees that begin to tilt.",
+   "source": {
+    "url": "https://www.ready.gov/landslides-debris-flow",
+    "title": "Landslides and Debris Flow, Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A power line has fallen on your car, and a fire forces you to jump out. According to an Arizona electric company, how should you then move away?",
+   "answers": [
+    "Run with the longest strides you can",
+    "Crawl on your hands and knees",
+    "Shuffle or hop with feet close together",
+    "Walk backward, facing the car"
+   ],
+   "correct": "Shuffle or hop with feet close together",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Electricity in the ground can flow in through one foot and out through the other. If there is no fire or smoke, the advice is to stay in the car and call for help.",
+   "source": {
+    "url": "https://www.tep.com/news/vehicle-safety-around-downed-power-lines/",
+    "title": "Vehicle Safety Around Downed Power Lines, Tucson Electric Power"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In July 2022, a city became the first in the world to officially name a heat wave, calling it Zoe. Which city was it?",
+   "answers": [
+    "Athens, Greece",
+    "Phoenix, Arizona",
+    "Seville, Spain",
+    "Marrakesh, Morocco"
+   ],
+   "correct": "Seville, Spain",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The names run backward through the alphabet, so Yago came next on the list. Only heat waves in the two higher categories get a name.",
+   "source": {
+    "url": "https://onebillionresilient.org/2022/07/25/heat-wave-zoe-seville-becomes-first-city-in-the-world-to-officially-name-a-heat-wave/",
+    "title": "Heat Wave Zoe: Seville Becomes First City in the World to Officially Name a Heat Wave"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Many Japanese schoolchildren keep a thick padded hood by their desks to protect their heads in an earthquake. What else is the hood sometimes used as on ordinary days?",
+   "answers": [
+    "A lunch bag",
+    "A rain hat",
+    "A pencil case",
+    "A seat cushion"
+   ],
+   "correct": "A seat cushion",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The hood is called a bosai zukin and is made of thick quilted fabric. It guards against falling objects.",
+   "source": {
+    "url": "https://www.tjf.or.jp/deai/contents/teacher/mini_en/html/hinan.html",
+    "title": "Emergency drills, The Japan Forum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Every year the Canadian province of Nova Scotia sends a Christmas tree to Boston. Which disaster's relief effort is it a thank-you for?",
+   "answers": [
+    "The Springhill mine collapse",
+    "The Halifax Explosion",
+    "The sinking of the Titanic",
+    "The Great Fire of Saint John"
+   ],
+   "correct": "The Halifax Explosion",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Boston sent help after the explosion of 1917. The yearly gift in its modern form began in 1971 with a group of Christmas tree growers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Boston_Christmas_Tree",
+    "title": "Boston Christmas Tree, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Hikers and sailors can carry a beacon that calls for rescue by satellite. Why does the U.S. agency NOAA want owners to register it?",
+   "answers": [
+    "So the battery can be recharged from space",
+    "So rescuers know whom they are looking for",
+    "So the signal can reach a second satellite",
+    "So the owner can be billed for the search"
+   ],
+   "correct": "So rescuers know whom they are looking for",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Each beacon sends its own 15-character code, which is matched to the owner's details. Registration also helps rescuers dismiss false alarms quickly.",
+   "source": {
+    "url": "https://www.sarsat.noaa.gov/emergency-406-beacons/",
+    "title": "Emergency 406 Beacons, NOAA SARSAT"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "You are on a passenger ship and hear at least seven short blasts of the whistle, then one long blast. Under British shipping rules, what is this signal?",
+   "answers": [
+    "The ship is leaving port",
+    "A pilot is coming aboard",
+    "The general emergency alarm",
+    "The all clear after a drill"
+   ],
+   "correct": "The general emergency alarm",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The signal is sounded on the ship's whistle or siren. Some ships must also sound it on an electric bell, klaxon, or similar system.",
+   "source": {
+    "url": "https://legislation.gov.uk/uksi/1999/2722/regulation/6/made?view=plain",
+    "title": "The Merchant Shipping (Musters, Training and Decision Support Systems) Regulations 1999, regulation 6"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A boat's radio operator calls \"pan-pan\" instead of \"Mayday.\" What does that tell listeners?",
+   "answers": [
+    "It is urgent, but no life is in immediate danger",
+    "The danger is over, and no more help is needed",
+    "There is a fire aboard, and the crew is leaving",
+    "It is only a radio test, and nobody should reply"
+   ],
+   "correct": "It is urgent, but no life is in immediate danger",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The call comes from the French word panne, meaning a breakdown. It lets rescuers nearby know that there is a problem.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pan-pan",
+    "title": "Pan-pan, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1945, an all-Black battalion of American paratroopers was sent to the West Coast, where it made 1,200 jumps. What was it there to fight?",
+   "answers": [
+    "River floods",
+    "Forest fires",
+    "Oil spills",
+    "Avalanches"
+   ],
+   "correct": "Forest fires",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The 555th Parachute Infantry Battalion jumped to 36 fires and earned the nickname \"Smoke Jumpers.\" The first American fire jump had been made in 1940.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Smokejumper",
+    "title": "Smokejumper, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In movies, one small fire sets off every sprinkler in the building. What normally happens with real fire sprinklers?",
+   "answers": [
+    "Only the ones on the floor below go off",
+    "Only the ones near the fire go off",
+    "They all go off, one floor at a time",
+    "None go off until a guard turns a key"
+   ],
+   "correct": "Only the ones near the fire go off",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Each sprinkler head is set off by its own heat. In many of them, liquid in a small glass bulb expands until the bulb breaks and lets the water out.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fire_sprinkler",
+    "title": "Fire sprinkler, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "If you must drive through falling volcanic ash, the U.S. government's Ready campaign says to keep the windows up. What does it say not to use?",
+   "answers": [
+    "The headlights",
+    "The car radio",
+    "The seat heater",
+    "The air conditioning"
+   ],
+   "correct": "The air conditioning",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The best advice is to avoid driving in heavy ash at all. Ready also warns that ash makes surfaces slippery and can overload a roof.",
+   "source": {
+    "url": "https://www.ready.gov/volcanoes",
+    "title": "Volcanoes, Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "To be safer if a fire starts at night, what does the U.S. government's Ready campaign say to do with your bedroom door when you go to sleep?",
+   "answers": [
+    "Prop it open",
+    "Leave it ajar",
+    "Close it",
+    "Lock it"
+   ],
+   "correct": "Close it",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "If you wake to a fire, feel the doorknob and door before you open it. If either is hot, keep the door closed and use your second way out.",
+   "source": {
+    "url": "https://www.ready.gov/home-fires",
+    "title": "Home Fires, Ready.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Bangladesh, special shelters called killas are made ready when a cyclone is coming. Who or what are they for?",
+   "answers": [
+    "Fishing crews",
+    "Farm animals",
+    "Relief trucks",
+    "Wild tigers"
+   ],
+   "correct": "Farm animals",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The killas are stocked with fodder and water. Warning flags also go up as a storm approaches: one means a cyclone has formed, and three mean the threat is close.",
+   "source": {
+    "url": "https://www.anticipation-hub.org/news/simulating-anticipatory-actions-ahead-of-cyclones-in-bangladesh",
+    "title": "Simulating anticipatory actions ahead of cyclones in Bangladesh, Anticipation Hub"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Your car is sinking, and you must break a side window with an escape tool. According to the American auto club AAA, where should you strike the glass?",
+   "answers": [
+    "In the exact center",
+    "Along the top edge",
+    "Near a corner",
+    "Just above the handle"
+   ],
+   "correct": "Near a corner",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The glass is weakest at the corners and much harder to break in the middle. AAA also calls it deadly advice to wait for the car to fill with water before getting out.",
+   "source": {
+    "url": "https://cluballiance.aaa.com/the-extra-mile/advice/car/how-to-escape-a-sinking-vehicle",
+    "title": "How to Escape a Sinking Vehicle, AAA Club Alliance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Since 1405, a watchman has kept vigil at night in the cathedral tower of Lausanne, Switzerland, calling out the hours. What was the watchman's main job in the old days?",
+   "answers": [
+    "Looking out for fires",
+    "Counting the city's boats",
+    "Lighting the street lamps",
+    "Guarding the church silver"
+   ],
+   "correct": "Looking out for fires",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The watch was made official after a major fire in 1405. The hours are still called out over the city every night of the year.",
+   "source": {
+    "url": "https://houseofswitzerland.org/swissstories/society/lausanne-tradition-carrying-female-form",
+    "title": "House of Switzerland: A Lausanne tradition carrying a female form"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "People in Japan learn to make do with everyday things after a disaster. In cold weather, what can old newspapers be used for?",
+   "answers": [
+    "Making dirty water safe to drink",
+    "Sealing a cracked gas pipe",
+    "Charging a dead phone battery",
+    "Adding a layer under clothes"
+   ],
+   "correct": "Adding a layer under clothes",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Newspaper worn around or under clothes helps to keep the body's heat in. Another tip is to tie boards to your shoes to protect your feet when crossing rubble.",
+   "source": {
+    "url": "https://www.nippon.com/en/nipponblog/m00097/",
+    "title": "Nippon.com: Preparing for Disaster a Part of Japanese Life"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Britain built simple fire engines called Green Goddesses in the 1950s in case of nuclear attack. When did soldiers later drive them to protect the public?",
+   "answers": [
+    "During the London Olympics",
+    "During royal weddings",
+    "During firefighters' strikes",
+    "During the Falklands War"
+   ],
+   "correct": "During firefighters' strikes",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The armed forces used them to provide fire cover in strikes in 1977 and in 2002 to 2003. They had been built to fight the huge fires expected after a nuclear attack.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Green_Goddess",
+    "title": "Wikipedia: Green Goddess"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The rescue tool known as the Jaws of Life cuts and pries people out of wrecked vehicles. What inspired George Hurst to invent it?",
+   "answers": [
+    "A mine tunnel collapse",
+    "A stock car race crash",
+    "A submarine accident",
+    "A train derailment"
+   ],
+   "correct": "A stock car race crash",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "In that crash, it took workers more than an hour to free the driver. The name came from the idea of snatching people from the jaws of death.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hydraulic_rescue_tool",
+    "title": "Wikipedia: Hydraulic rescue tool"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Some Americans call a fire hydrant a \"fireplug.\" In the days of wooden water pipes, what did firefighters use the original plugs for?",
+   "answers": [
+    "Keeping sparks out of the pump",
+    "Stopping holes they drilled in the pipes",
+    "Holding ladders steady on wet ground",
+    "Sealing the ends of leather hoses"
+   ],
+   "correct": "Stopping holes they drilled in the pipes",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Firefighters bored into the wooden main to get water, and the hole had to be plugged afterward. Lasting access points came in when cast iron pipes replaced wood.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fire_hydrant",
+    "title": "Wikipedia: Fire hydrant"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Mount Pelée erupted on the Caribbean island of Martinique in 1902, Ludger Sylbaris was one of very few survivors in its path. Where was he at the time?",
+   "answers": [
+    "In a jail cell",
+    "In a church crypt",
+    "In a wine cellar",
+    "In a dry well"
+   ],
+   "correct": "In a jail cell",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "His stone cell was partly underground and had no windows. He later toured America with the Barnum & Bailey circus.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ludger_Sylbaris",
+    "title": "Wikipedia: Ludger Sylbaris"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In October 1871, a fire at Peshtigo, Wisconsin, took far more lives than a famous city fire on the very same night. Which city's fire drew all the attention?",
+   "answers": [
+    "Boston",
+    "San Francisco",
+    "Baltimore",
+    "Chicago"
+   ],
+   "correct": "Chicago",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The Peshtigo fire claimed more than 1,200 lives. Many people fled to the river for refuge.",
+   "source": {
+    "url": "https://www.weather.gov/grb/peshtigofire",
+    "title": "National Weather Service: The Peshtigo Fire"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In August 2003, a huge power outage darkened New York, Toronto, and many other cities. What could people there see in the sky that is normally hidden from them?",
+   "answers": [
+    "The northern lights",
+    "A total lunar eclipse",
+    "The Milky Way",
+    "A bright comet"
+   ],
+   "correct": "The Milky Way",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "City light usually drowns out the Milky Way. The outage grew so large partly because a software bug silenced alarms in a power company's control room.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Northeast_blackout_of_2003",
+    "title": "Wikipedia: Northeast blackout of 2003"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Pacific's tsunami warning center was set up in Hawaii after a deadly wave struck the islands in 1946. Where was the earthquake that sent the wave?",
+   "answers": [
+    "The coast of Chile",
+    "The Philippine Islands",
+    "The Aleutian Islands",
+    "The coast of Peru"
+   ],
+   "correct": "The Aleutian Islands",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The tsunami killed more than 170 people in Hawaii. A warning system was then set up at an observatory in Honolulu.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pacific_Tsunami_Warning_Center",
+    "title": "Wikipedia: Pacific Tsunami Warning Center"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Coastal rescue crews once relied on a device called a breeches buoy. What was it used for?",
+   "answers": [
+    "Marking the spot where a swimmer sank",
+    "Carrying people off wrecked ships by rope",
+    "Keeping divers dry in freezing water",
+    "Towing damaged boats back to harbor"
+   ],
+   "correct": "Carrying people off wrecked ships by rope",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "It looks like a round life ring with a leg harness attached. A line could be shot out to the ship with a mortar, a rocket, or a special gun.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Breeches_buoy",
+    "title": "Wikipedia: Breeches buoy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Swedish engineer Nils Bohlin developed the modern three-point seat belt for Volvo in the 1950s. What safety equipment had he worked on before that, at Saab?",
+   "answers": [
+    "Ejection seats",
+    "Crash helmets",
+    "Life rafts",
+    "Parachutes"
+   ],
+   "correct": "Ejection seats",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Volvo opened the patent in the interest of safety, so other car makers could use the design for free.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Three-point_seat_belt",
+    "title": "Wikipedia: Three-point seat belt"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The first fire extinguisher on record was patented in England in 1723. What did Ambrose Godfrey's invention use to spread its liquid over the flames?",
+   "answers": [
+    "Bellows",
+    "A hand pump",
+    "A coiled spring",
+    "Gunpowder"
+   ],
+   "correct": "Gunpowder",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The device was a cask of liquid with a chamber of gunpowder inside. Fuses set off the gunpowder, and the explosion scattered the liquid.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fire_extinguisher",
+    "title": "Wikipedia: Fire extinguisher"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "America's first 911 call was made in February 1968, not in a big city but in the small town of Haleyville. Which state is it in?",
+   "answers": [
+    "Nebraska",
+    "Vermont",
+    "Oregon",
+    "Alabama"
+   ],
+   "correct": "Alabama",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "A state politician made the call from the mayor's office, and a congressman answered on a bright red phone at the police station. He simply said \"hello.\"",
+   "source": {
+    "url": "https://www.upi.com/Top_News/US/2018/02/16/50-years-of-911-The-small-town-that-revolutionized-emergency-response/3811518491798/",
+    "title": "UPI: 50 years of 911"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1870s, Benito Viñes in Havana, Cuba, became one of the first people to publish hurricane forecasts. What was he, besides a weather expert?",
+   "answers": [
+    "A naval captain",
+    "A sugar planter",
+    "A Catholic priest",
+    "A newspaper editor"
+   ],
+   "correct": "A Catholic priest",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Viñes was a Spanish Jesuit who ran an observatory in Havana. He watched the clouds and the wind to work out where a storm was heading.",
+   "source": {
+    "url": "https://www.irishtimes.com/news/the-hurricane-priest-of-cuba-1.128209",
+    "title": "The Irish Times: The 'hurricane priest' of Cuba"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Swiss physicist Walter Jaeger helped lead the way to the smoke detector by accident, when his cigarette smoke set off a device he was testing. What was the device meant to detect?",
+   "answers": [
+    "Hidden metal",
+    "Poison gas",
+    "Radio waves",
+    "Earth tremors"
+   ],
+   "correct": "Poison gas",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "His sensor reacted to the smoke in the air. It took decades before the idea was ready for widespread use.",
+   "source": {
+    "url": "https://www.firerescue1.com/firefighting-history/smoke-detectors-from-early-concepts-to-modern-technology",
+    "title": "FireRescue1: Smoke detectors, from early concepts to modern technology"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Some public parks in Tokyo have benches with a hidden second use after a disaster. What can the benches be turned into?",
+   "answers": [
+    "Cooking stoves",
+    "Rescue boats",
+    "Stretchers",
+    "Phone chargers"
+   ],
+   "correct": "Cooking stoves",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "People can use them to boil water or cook food. Some park shelters also have vinyl walls in storage to keep out wind and rain.",
+   "source": {
+    "url": "https://spoon-tamago.com/tokyo-public-parks-disaster-preparedness/",
+    "title": "Spoon & Tamago: Tokyo Public Parks are Prepared for the Next Natural Disaster"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Some Tokyo parks have evenly spaced manholes meant for use after a major disaster. What are they designed to become?",
+   "answers": [
+    "Toilets",
+    "Water wells",
+    "Food stores",
+    "Bomb shelters"
+   ],
+   "correct": "Toilets",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "A seat and a small tent go over each opening to make a private stall.",
+   "source": {
+    "url": "https://spoon-tamago.com/tokyo-public-parks-disaster-preparedness/",
+    "title": "Spoon & Tamago: Tokyo Public Parks are Prepared for the Next Natural Disaster"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Among the emergency goods sold in Japanese stores is an unusual LED lantern. What do you pour into it to make it light up?",
+   "answers": [
+    "Olive oil",
+    "Salt water",
+    "Lamp oil",
+    "Rubbing alcohol"
+   ],
+   "correct": "Salt water",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "One filling keeps the lantern lit for eight hours before the water has to be replaced.",
+   "source": {
+    "url": "https://www.nippon.com/en/nipponblog/m00097/",
+    "title": "Nippon.com: Preparing for Disaster a Part of Japanese Life"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Some ski clothing has a small Recco reflector built in, to help rescuers find a person buried in snow. What powers the reflector?",
+   "answers": [
+    "A tiny battery that lasts for ten years",
+    "Nothing, as it only bounces back a signal",
+    "The warmth of the wearer's own body",
+    "A solar cell sewn into the shoulder"
+   ],
+   "correct": "Nothing, as it only bounces back a signal",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Rescue teams send out a radar beam, and the reflector echoes it back. The signal gets stronger as the searchers get closer.",
+   "source": {
+    "url": "https://recco.com/technology/",
+    "title": "RECCO: Technology"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A real bear cub rescued from a New Mexico wildfire in 1950 was named Smokey Bear and sent to the National Zoo. So many people wrote to him that he was given what?",
+   "answers": [
+    "His own post office",
+    "His own mail truck",
+    "His own telephone line",
+    "His own ZIP code"
+   ],
+   "correct": "His own ZIP code",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "The bear's ZIP code was 20252. Along with letters, people sent him gifts of honey.",
+   "source": {
+    "url": "https://www.smokeybear.com/en/smokeys-history/story-of-smokey",
+    "title": "SmokeyBear.com: Story of Smokey"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "To prepare for space weather, the U.S. government's Ready campaign says to keep a car's gas tank at least half full. What is the reason?",
+   "answers": [
+    "A full tank keeps the engine warm",
+    "Gas goes stale in a half-empty tank",
+    "Gas pumps need electricity to work",
+    "A heavier car grips the road better"
+   ],
+   "correct": "Gas pumps need electricity to work",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "Space weather, such as a solar storm, can cause widespread power outages on Earth. Gas stations rely on electricity to run their pumps.",
+   "source": {
+    "url": "https://www.ready.gov/space-weather",
+    "title": "Ready.gov: Space Weather"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The lights are out after an earthquake. Why does the U.S. Geological Survey warn against striking a match?",
+   "answers": [
+    "Smoke could hide the exits",
+    "Alarms might be set off",
+    "Gas may be leaking",
+    "Oxygen may be running low"
+   ],
+   "correct": "Gas may be leaking",
+   "difficulty": "medium",
+   "category": "Emergency preparedness",
+   "explain": "A spark could ignite leaking gas and cause an explosion. The same warning covers lighters, camp stoves, and barbecues until you are sure there is no leak.",
+   "source": {
+    "url": "https://www.usgs.gov/faqs/what-should-i-not-do-during-earthquake",
+    "title": "U.S. Geological Survey: What should I NOT do during an earthquake?"
    },
    "ai_written": true
   }

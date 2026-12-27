@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Literature trivia (hard)",
- "description": "75 hard questions about novels, plays, poems, authors, characters and literary history, from any country (no long quotations). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "148 hard questions about novels, plays, poems, authors, characters and literary history, from any country (no long quotations). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1381,6 +1381,1321 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Independent_People",
     "title": "Independent People, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Alfred Jarry's outrageous French play Ubu Roi caused an uproar in 1896. The grotesque Ubu began as schoolboy mockery of whom?",
+   "answers": [
+    "The local mayor",
+    "A physics teacher",
+    "An army recruiter",
+    "The parish priest"
+   ],
+   "correct": "A physics teacher",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Jarry and his classmates made fun of their teacher, Monsieur Hébert, in a puppet play. At the Paris premiere, the opening word alone set off fifteen minutes of uproar.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Alfred_Jarry",
+    "title": "Alfred Jarry - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1837 the Russian writer Mikhail Lermontov was sent to serve with a regiment in the Caucasus. What had he written to anger the tsar?",
+   "answers": [
+    "A poem on Pushkin's death",
+    "A play about Ivan the Terrible",
+    "A novel attacking serfdom",
+    "A satire on army officers"
+   ],
+   "correct": "A poem on Pushkin's death",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The poem, Death of a Poet, was addressed to Tsar Nicholas I, who took it as an insult. Lermontov went on to write A Hero of Our Time, the only novel he finished.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Mikhail_Lermontov",
+    "title": "Mikhail Lermontov - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Norwegian novelist Knut Hamsun, author of Hunger, won the Nobel Prize in Literature. What did he do with his medal in 1943?",
+   "answers": [
+    "He sold it to feed his farm workers",
+    "He threw it into a fjord",
+    "He gave it to Joseph Goebbels",
+    "He returned it to Sweden"
+   ],
+   "correct": "He gave it to Joseph Goebbels",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Hamsun sent the medal as a gift after meeting the Nazi propaganda minister. After the war he was heavily fined in a civil case.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Knut_Hamsun",
+    "title": "Knut Hamsun - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ivan Goncharov created Oblomov, the laziest man in Russian literature, yet he himself sailed to Africa and Japan. What was his role on the voyage?",
+   "answers": [
+    "Doctor to the crew",
+    "Reporter for a newspaper",
+    "Tutor to a prince",
+    "Secretary to an admiral"
+   ],
+   "correct": "Secretary to an admiral",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "He traveled with Admiral Putyatin and came home through Siberia. His account of the journey, The Frigate Pallada, was published in 1858.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ivan_Goncharov",
+    "title": "Ivan Goncharov - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Adam Mickiewicz's Pan Tadeusz, the great epic poem of Poland, opens by calling out to the poet's homeland. Which land does he name?",
+   "answers": [
+    "Ukraine",
+    "Lithuania",
+    "Prussia",
+    "Galicia"
+   ],
+   "correct": "Lithuania",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The poem is in Polish, but it paints life in Lithuania just before Napoleon's march on Russia. Poland, Lithuania, and Belarus have all claimed the poet.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Adam_Mickiewicz",
+    "title": "Adam Mickiewicz - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Akira Kurosawa's movie Rashomon shares its title with a story by Ryunosuke Akutagawa. Which other Akutagawa story gave the movie most of its plot?",
+   "answers": [
+    "The Nose",
+    "Hell Screen",
+    "Kappa",
+    "In a Grove"
+   ],
+   "correct": "In a Grove",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The story called Rashomon gave the movie its title and parts of its framing scenes. Most of the action comes from In a Grove.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ryunosuke_Akutagawa",
+    "title": "Ryunosuke Akutagawa - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Filipino novelist José Rizal wrote a farewell poem shortly before his execution in 1896. Where was it hidden so that it could reach his family?",
+   "answers": [
+    "In an alcohol stove",
+    "In the heel of a shoe",
+    "In a prayer book",
+    "In a loaf of bread"
+   ],
+   "correct": "In an alcohol stove",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The stove was handed to his family with his other belongings. Rizal was also a trained eye doctor.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Jose_Rizal",
+    "title": "José Rizal - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Indonesian writer Pramoedya Ananta Toer began his Buru Quartet as a prisoner without pen or paper. How did he first work on the stories?",
+   "answers": [
+    "He scratched them on cell walls",
+    "He told them to other prisoners",
+    "He sewed them into cloth",
+    "He tapped them out in code"
+   ],
+   "correct": "He told them to other prisoners",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The books follow Minke, a young Javanese man who rejects the rigid ranks of his society. A German priest later smuggled the manuscripts out of Indonesia.",
+   "source": {
+    "url": "https://www.aljazeera.com/features/2017/2/6/pramoedya-ananta-toer-why-you-should-know-him",
+    "title": "Pramoedya Ananta Toer: Why you should know him - Al Jazeera"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Polish novelist Witold Gombrowicz lived in Argentina for more than twenty years after war broke out in 1939. What had taken him there?",
+   "answers": [
+    "A post at the Polish embassy",
+    "A lecture tour on Polish drama",
+    "The first voyage of an ocean liner",
+    "An inheritance from an uncle"
+   ],
+   "correct": "The first voyage of an ocean liner",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The outbreak of war left him in Buenos Aires, where he often lived in poverty. He later worked as a clerk at a Polish bank there, and he stayed in Argentina until 1963.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Witold_Gombrowicz",
+    "title": "Witold Gombrowicz - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Amos Tutuola's Nigerian novel The Palm-Wine Drinkard, the hero makes a long journey to the town of the dead. Whom does he hope to find there?",
+   "answers": [
+    "The bride he was promised",
+    "The brother he once cheated",
+    "The king of his home town",
+    "The man who tapped his wine"
+   ],
+   "correct": "The man who tapped his wine",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The tapster was killed in a fall from a palm tree, and the hero's friends stopped visiting once the wine ran out. The living may not stay among the dead, but the tapster gives the hero a magic egg.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/literature-and-writing/palm-wine-drinkard-amos-tutuola",
+    "title": "The Palm-Wine Drinkard by Amos Tutuola - EBSCO Research Starters"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In an Icelandic saga, the Viking Egill falls into the hands of his enemy, King Eirik Bloodaxe. How does he save his own life?",
+   "answers": [
+    "He makes up a poem praising the king",
+    "He beats the king's champion in a duel",
+    "He tells the king where silver is buried",
+    "He wins a riddle contest with the queen"
+   ],
+   "correct": "He makes up a poem praising the king",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The poem is known as Head Ransom. Many scholars think the saga itself was written by Snorri Sturluson.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Egil%27s_Saga",
+    "title": "Egil's Saga - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Tale of the Heike, Japan's great medieval war epic, opens with a sound that reminds listeners that nothing lasts. What is it?",
+   "answers": [
+    "Waves on a beach",
+    "Temple bells",
+    "Autumn crickets",
+    "A war drum"
+   ],
+   "correct": "Temple bells",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The bells of Gion set the theme for the fall of the mighty Taira clan. The tale was chanted by traveling performers who played the biwa, a kind of lute.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Tale_of_the_Heike",
+    "title": "The Tale of the Heike - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Miguel de Unamuno's Spanish novel Mist, the heartbroken Augusto goes to ask someone for advice and gets a shock. Whom does he visit?",
+   "answers": [
+    "A priest who is his father",
+    "A doctor who has long been dead",
+    "The author who invented him",
+    "The rival who stole his bride"
+   ],
+   "correct": "The author who invented him",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Unamuno tells Augusto that he is only a made-up character, and Augusto argues back. The book's closing eulogy is given by his dog, Orfeo.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mist_(novel)",
+    "title": "Mist (novel) - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Kobo Abe's novel The Woman in the Dunes, a teacher from Tokyo is trapped in a house at the bottom of a sand pit. Why had he gone to the area?",
+   "answers": [
+    "To paint the sea",
+    "To collect insects",
+    "To trace a lost relative",
+    "To study old pottery"
+   ],
+   "correct": "To collect insects",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The villagers take away the rope ladder and make him shovel sand to keep the village from being buried.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Woman_in_the_Dunes",
+    "title": "The Woman in the Dunes - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Yevgeny Zamyatin, the Russian author of the dystopian novel We, was sent to England in 1916. What was he there to do?",
+   "answers": [
+    "Oversee the building of icebreakers",
+    "Buy printing presses for the army",
+    "Teach Russian to British officers",
+    "Translate the novels of H. G. Wells"
+   ],
+   "correct": "Oversee the building of icebreakers",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Zamyatin had studied naval engineering, and he worked at shipyards in and around Newcastle upon Tyne. The narrator of We is a mathematician who has designed a spaceship.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Evgeny_Zamyatin",
+    "title": "Yevgeny Zamyatin - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Gargantua, the French writer François Rabelais imagines an unusual abbey called Thélème. What is its only rule?",
+   "answers": [
+    "Never speak of money",
+    "Laugh once a day",
+    "Leave no cup empty",
+    "Do what you want"
+   ],
+   "correct": "Do what you want",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Rabelais's idea was that free people are naturally drawn to virtue. Those who live there get up, eat, and sleep whenever they like.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Fran%C3%A7ois_Rabelais",
+    "title": "François Rabelais - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "One of Napoleon's favorite books was an Italian translation of poems said to be by an ancient Celtic bard. Samuel Johnson called them fakes. Who was the bard?",
+   "answers": [
+    "Taliesin",
+    "Ossian",
+    "Merlin",
+    "Aneirin"
+   ],
+   "correct": "Ossian",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The Scottish writer James Macpherson said he had only translated the poems, but he is now generally regarded as their author. Asked if any modern man could write such poetry, Johnson said that many men, women, and children could.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/James_Macpherson",
+    "title": "James Macpherson - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Popol Vuh, the sacred book of the K'iche' Maya, the gods fail to make people out of mud and then out of wood. What finally works?",
+   "answers": [
+    "Jade",
+    "Cacao",
+    "Corn",
+    "Stone"
+   ],
+   "correct": "Corn",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The mud people crumbled, and the wooden ones were swept away in a flood. The text survives thanks to a Dominican priest, Francisco Ximénez, who copied and translated it in the early 1700s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Popol_Vuh",
+    "title": "Popol Vuh - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Golden Ass, a Roman novel by Apuleius, a spell goes wrong and turns Lucius into a donkey. What must he eat to become a man again?",
+   "answers": [
+    "Roses",
+    "Figs",
+    "Honey",
+    "Laurel"
+   ],
+   "correct": "Roses",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "He finally eats a crown of roses carried by a priest of the goddess Isis. He had been trying to turn into a bird.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Golden_Ass",
+    "title": "The Golden Ass - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Italo Svevo's novel Zeno's Conscience is presented as a memoir written on the advice of a psychoanalyst. Which habit is Zeno trying to break?",
+   "answers": [
+    "Gambling",
+    "Lying",
+    "Drinking",
+    "Smoking"
+   ],
+   "correct": "Smoking",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Zeno keeps promising himself one last cigarette. Svevo's friend James Joyce admired the book and showed it to French critics, which helped to make its name.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Zeno%27s_Conscience",
+    "title": "Zeno's Conscience - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Derek Walcott's long poem Omeros borrows names from Homer for people on the island of St. Lucia. How do Achille and Hector make their living as the poem begins?",
+   "answers": [
+    "As innkeepers",
+    "As fishermen",
+    "As cane cutters",
+    "As soldiers"
+   ],
+   "correct": "As fishermen",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Helen is a housemaid in the poem, and a blind man called Seven Seas stands for Homer. Walcott was born on St. Lucia and also trained as a painter.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Derek_Walcott",
+    "title": "Derek Walcott - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Meghaduta, a Sanskrit poem by Kalidasa, a nature spirit is parted from the one he loves. What does he ask to carry his message to her?",
+   "answers": [
+    "A swan",
+    "A river",
+    "A cloud",
+    "A bee"
+   ],
+   "correct": "A cloud",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The title means The Cloud Messenger. The poem is written in a meter known for its sweet, musical sound.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Kalidasa",
+    "title": "Kalidasa - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Heinrich von Kleist's German comedy The Broken Jug is about a trial in a village court. Who turns out to be guilty?",
+   "answers": [
+    "The owner of the jug",
+    "The judge himself",
+    "The court clerk",
+    "The village priest"
+   ],
+   "correct": "The judge himself",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "As he questions people, the judge slowly gives himself away without meaning to.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Heinrich_von_Kleist",
+    "title": "Heinrich von Kleist - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Argentina's epic poem Martín Fierro, the outlaw gaucho is fighting the police when someone joins his side. Who is it?",
+   "answers": [
+    "His long-lost elder son",
+    "A runaway from his old fort",
+    "A singer he once defeated",
+    "A sergeant sent to catch him"
+   ],
+   "correct": "A sergeant sent to catch him",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Sergeant Cruz is so impressed by Fierro's courage that he changes sides in the middle of the fight. Fierro had deserted from a fort on the frontier.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mart%C3%ADn_Fierro",
+    "title": "Martín Fierro - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ralph Ellison, the American author of Invisible Man, won a scholarship to the Tuskegee Institute in 1933. What did he go there to study?",
+   "answers": [
+    "Music",
+    "Medicine",
+    "Farming",
+    "Law"
+   ],
+   "correct": "Music",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "He hoped to write a symphony. The narrator of his famous novel lives in a forgotten basement lit by 1,369 lights.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ralph_Ellison",
+    "title": "Ralph Ellison - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The American poet Paul Laurence Dunbar sold copies of his first book, Oak and Ivy, to people he met at work in Dayton, Ohio. What was his job?",
+   "answers": [
+    "Hotel doorman",
+    "Streetcar conductor",
+    "Elevator operator",
+    "Railroad porter"
+   ],
+   "correct": "Elevator operator",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Dunbar sold the book for a dollar to people riding his elevator, to help cover the cost of publishing it.",
+   "source": {
+    "url": "https://poets.org/poet/paul-laurence-dunbar",
+    "title": "Paul Laurence Dunbar, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Louis Hémon, born in France, drew his novel Maria Chapdelaine from life among the settlers of northern Quebec. What work did he take on in the village of Péribonka in 1912?",
+   "answers": [
+    "Farm laborer",
+    "Schoolteacher",
+    "Fur trader",
+    "Parish clerk"
+   ],
+   "correct": "Farm laborer",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Hémon worked for a local farmer named Samuel Bédard. His novel first came out in 1914 as a serial in the newspaper Le Temps.",
+   "source": {
+    "url": "http://www.biographi.ca/en/bio/hemon_louis_14E.html",
+    "title": "Hémon, Louis, Dictionary of Canadian Biography"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lao She's novel Rickshaw Boy tells of a poor man's ruin in 1920s Beijing. What did an unauthorized English translation do to it?",
+   "answers": [
+    "Moved it to Shanghai",
+    "Cut out the hero's wife",
+    "Turned it into a play",
+    "Gave it a happy ending"
+   ],
+   "correct": "Gave it a happy ending",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The Chinese original is a tragedy about a rickshaw puller. Lao She had earlier lived in London, where he began his own writing.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Lao_She",
+    "title": "Lao She, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Pirandello's play Six Characters in Search of an Author caused an uproar when it was first staged in Rome in 1921. What did angry members of the audience shout?",
+   "answers": [
+    "Refund!",
+    "Asylum!",
+    "Traitor!",
+    "Blasphemy!"
+   ],
+   "correct": "Asylum!",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The audience split into supporters and opponents. Pirandello had to leave by a side exit to escape the crowd.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Luigi_Pirandello",
+    "title": "Luigi Pirandello, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In an unfinished novel by the German poet Novalis, which object became the Romantic movement's emblem of a goal that can never be reached?",
+   "answers": [
+    "A silver key",
+    "A white stag",
+    "A blue flower",
+    "A broken harp"
+   ],
+   "correct": "A blue flower",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The flower appears in Heinrich von Ofterdingen. Later Romantic writers took it up as a common symbol.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Novalis",
+    "title": "Novalis, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The French poet Guillaume Apollinaire was once arrested and jailed in Paris. What was he suspected of?",
+   "answers": [
+    "Forging paintings by Paul Cézanne",
+    "Stealing the Mona Lisa",
+    "Spying for the Germans",
+    "Plotting to kill the president"
+   ],
+   "correct": "Stealing the Mona Lisa",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Apollinaire was born in Rome. He is also credited with coining the word surrealism.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Guillaume_Apollinaire",
+    "title": "Guillaume Apollinaire, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Italian poet Torquato Tasso, author of Jerusalem Delivered, died in Rome in 1595 just before a great honor. What had the pope promised him?",
+   "answers": [
+    "A cardinal's red hat",
+    "A tomb in St. Peter's",
+    "The keys to the city",
+    "A crown of laurel"
+   ],
+   "correct": "A crown of laurel",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The ceremony was put off because a cardinal was ill, and Tasso died before it could be held. He had earlier spent more than seven years in confinement.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Torquato_Tasso",
+    "title": "Torquato Tasso, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the Japanese novelist Junichiro Tanizaki wrote The Makioka Sisters, he wanted to revive the style of an older work. Which one had he just put into modern Japanese?",
+   "answers": [
+    "The Tale of Genji",
+    "The Pillow Book",
+    "The Tale of the Heike",
+    "The Tales of Ise"
+   ],
+   "correct": "The Tale of Genji",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The first chapters of The Makioka Sisters came out during World War II, until the military government's censors stopped them.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Junichiro_Tanizaki",
+    "title": "Junichiro Tanizaki, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The young English poet Thomas Chatterton claimed that he had found the poems of Thomas Rowley, whom he had really made up. Who was Rowley supposed to be?",
+   "answers": [
+    "A knight of the Crusades",
+    "A Tudor sea captain",
+    "A medieval monk",
+    "A Roman soldier"
+   ],
+   "correct": "A medieval monk",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Rowley was meant to have lived in the fifteenth century. In 1769 Chatterton sent one of the pieces to the writer Horace Walpole, who was briefly fooled.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Thomas_Chatterton",
+    "title": "Thomas Chatterton, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Claude McKay became a leading writer of the Harlem Renaissance. What job did he try as a young man in Kingston, Jamaica?",
+   "answers": [
+    "Police constable",
+    "Customs clerk",
+    "Ship's steward",
+    "Newspaper printer"
+   ],
+   "correct": "Police constable",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "He soon went home because of the bigotry he met in the city. His first book, Songs of Jamaica, was written in Jamaican dialect.",
+   "source": {
+    "url": "https://poets.org/poet/claude-mckay",
+    "title": "Claude McKay, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The American writer Flannery O'Connor spent her last years on her family's farm in Georgia. Which creatures did she raise there?",
+   "answers": [
+    "Racehorses",
+    "Honeybees",
+    "Bloodhounds",
+    "Peacocks"
+   ],
+   "correct": "Peacocks",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The farm, called Andalusia, is near the town of Milledgeville. She also kept up a large correspondence there, and her letters were later published as The Habit of Being.",
+   "source": {
+    "url": "https://www.georgiaencyclopedia.org/articles/arts-culture/flannery-oconnor-1925-1964/",
+    "title": "Flannery O'Connor, New Georgia Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1964 the writer Bessie Head left South Africa on an exit permit to teach in what is now Botswana. What was the catch?",
+   "answers": [
+    "She could never return",
+    "She could not publish",
+    "She had to leave her son",
+    "She had to pay a yearly fine"
+   ],
+   "correct": "She could never return",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "She had been refused a passport, so an exit permit was her only way out. She settled in the village of Serowe with her young son, Howard.",
+   "source": {
+    "url": "https://www.sahistory.org.za/people/bessie-amelia-head",
+    "title": "Bessie Amelia Head, South African History Online"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lāčplēsis, the hero of Latvia's national epic, has superhuman strength. Which part of his body does it come from?",
+   "answers": [
+    "His beard",
+    "His hands",
+    "His ears",
+    "His heart"
+   ],
+   "correct": "His ears",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "They are the ears of a bear, because his mother was a she-bear. The poet Andrejs Pumpurs based the epic on local legends.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/L%C4%81%C4%8Dpl%C4%93sis",
+    "title": "Lāčplēsis, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Ariosto's epic Orlando Furioso, the knight Orlando goes mad for love. Where does his friend Astolfo find his lost wits?",
+   "answers": [
+    "In Merlin's tomb",
+    "On the moon",
+    "Under the sea",
+    "In a dragon's cave"
+   ],
+   "correct": "On the moon",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Everything lost on Earth can be found on the moon. Astolfo flies there in the prophet Elijah's chariot and brings the wits back in a bottle for Orlando to sniff.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Orlando_Furioso",
+    "title": "Orlando Furioso, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The title of Qian Zhongshu's comic Chinese novel Fortress Besieged comes from a saying about people outside who want to get in and people inside who want to get out. What is the fortress?",
+   "answers": [
+    "Marriage",
+    "High society",
+    "The university",
+    "The civil service"
+   ],
+   "correct": "Marriage",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The saying is supposed to be French. The hero, Fang Hongjian, comes home from Europe with a fake degree from a made-up university.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fortress_Besieged",
+    "title": "Fortress Besieged, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Milorad Pavić's Serbian novel Dictionary of the Khazars was published in a male edition and a female edition. How do the two differ?",
+   "answers": [
+    "In who tells the story",
+    "In the order of the entries",
+    "In the religion that wins",
+    "In a single paragraph"
+   ],
+   "correct": "In a single paragraph",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The novel is written as three small encyclopedias that refer to each other and sometimes disagree. They deal with the religious conversion of the Khazar people.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dictionary_of_the_Khazars",
+    "title": "Dictionary of the Khazars, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Georges Perec wrote a whole French novel, A Void, without the letter E. Which letter does the Spanish translation leave out instead?",
+   "answers": [
+    "The letter O",
+    "The letter S",
+    "The letter A",
+    "The letter N"
+   ],
+   "correct": "The letter A",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The Spanish version is called El secuestro. The Russian version does without the letter O.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/A_Void",
+    "title": "A Void, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Invention of Morel, by the Argentine writer Adolfo Bioy Casares, a fugitive on an island falls for a woman who never notices him. What is she?",
+   "answers": [
+    "A lifelike robot",
+    "A recorded image",
+    "A sleepwalker",
+    "A trained spy"
+   ],
+   "correct": "A recorded image",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Morel's machine recorded a week in the lives of his friends and plays it over and over. The woman, Faustine, was modeled on the silent movie star Louise Brooks.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Invention_of_Morel",
+    "title": "The Invention of Morel, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bay Ganyo, the brash comic antihero of Bulgarian literature, travels around Europe trying to sell something. What is it?",
+   "answers": [
+    "Rose oil",
+    "Plum brandy",
+    "Wool rugs",
+    "Pipe tobacco"
+   ],
+   "correct": "Rose oil",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Bay Ganyo was created by the Bulgarian writer Aleko Konstantinov. The character is seen as a stereotype of the uneducated, profit-driven Bulgarian.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bay_Ganyo",
+    "title": "Bay Ganyo, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "So Long a Letter, by the Senegalese novelist Mariama Bâ, is one long letter from Ramatoulaye to her lifelong friend. During what period does she write it?",
+   "answers": [
+    "Her pilgrimage to Mecca",
+    "Her recovery in the hospital",
+    "Her exile in France",
+    "Her mourning as a widow"
+   ],
+   "correct": "Her mourning as a widow",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Muslim widows in Senegal observe a mourning period of four months and ten days. Ramatoulaye looks back on her marriage and her husband's secret second wedding.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/So_Long_a_Letter",
+    "title": "So Long a Letter, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Irish writer Flann O'Brien told friends that the manuscript of The Third Policeman had fluttered out of the open trunk of his car, page by page. Where was it really?",
+   "answers": [
+    "In a bank vault",
+    "On his sideboard at home",
+    "Behind the bar of a pub",
+    "With his former landlady"
+   ],
+   "correct": "On his sideboard at home",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "A publisher had turned the novel down in 1940. It sat in his dining room for 26 years and was published in 1967, after his death.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Third_Policeman",
+    "title": "The Third Policeman, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Wolfram von Eschenbach's medieval German romance Parzival, the young knight is a guest at the Grail castle. What mistake does he make there?",
+   "answers": [
+    "He draws his sword at dinner",
+    "He drinks from the Grail",
+    "He fails to ask a question",
+    "He gives a false name"
+   ],
+   "correct": "He fails to ask a question",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Parzival had been taught not to be too curious, so he says nothing about his host's wound. Only later does he learn that he should have spoken up.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Parzival",
+    "title": "Parzival, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1890 Paul Laurence Dunbar edited a short-lived African American newspaper, the Dayton Tattler. Which former high school classmate printed it?",
+   "answers": [
+    "Orville Wright",
+    "Harvey Firestone",
+    "Charles Kettering",
+    "Warren G. Harding"
+   ],
+   "correct": "Orville Wright",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Orville Wright later became famous for building airplanes with his brother Wilbur. Dunbar went on to be a celebrated poet.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://poets.org/poet/paul-laurence-dunbar",
+    "title": "Paul Laurence Dunbar, Academy of American Poets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a famous German tale by Adelbert von Chamisso, Peter Schlemihl sells his shadow and becomes an outcast. What does he do once he comes to own a pair of seven-league boots?",
+   "answers": [
+    "He carries messages between kings",
+    "He travels the world studying nature",
+    "He hunts down the man who cheated him",
+    "He leads pilgrims to the Holy Land"
+   ],
+   "correct": "He travels the world studying nature",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "He had traded his shadow for a bottomless sack of gold. With the last of his money he buys boots that turn out to be magic, and he goes on to write scholarly works.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/history/peter-schlemihl-adelbert-von-chamisso",
+    "title": "Peter Schlemihl by Adelbert von Chamisso, EBSCO Research Starters"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Taras Shevchenko, the great poet of Ukraine, was born a serf. How was the money raised to buy his freedom in 1838?",
+   "answers": [
+    "His first poems were sold by subscription",
+    "A benefit concert was held at the opera",
+    "A painting was offered as a lottery prize",
+    "A countess pawned a diamond necklace"
+   ],
+   "correct": "A painting was offered as a lottery prize",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The famous painter Karl Briullov gave his portrait of the Russian poet Vasilii Zhukovsky as the prize. Shevchenko was himself a painter as well as a poet.",
+   "source": {
+    "url": "https://www.encyclopediaofukraine.com/display.asp?linkpath=pages%5CS%5CH%5CShevchenkoTaras.htm",
+    "title": "Shevchenko, Taras, Internet Encyclopedia of Ukraine"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In E. T. A. Hoffmann's comic novel, the life story of Tomcat Murr, written by the cat himself, keeps being interrupted by pages about a musician. What is the explanation?",
+   "answers": [
+    "The cat tore up another book for paper",
+    "The musician was secretly the cat's editor",
+    "The cat fell asleep and dreamed them",
+    "The printer was paid to add extra pages"
+   ],
+   "correct": "The cat tore up another book for paper",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Murr used the torn pages to rest his writing on and to blot the ink. They were left in the manuscript and printed by accident.",
+   "source": {
+    "url": "https://projekt-gutenberg.org/authors/eta-hoffmann/books/e-t-a-hoffmann-lebensansichten-des-katers-murr/chapter/2",
+    "title": "E. T. A. Hoffmann: Lebensansichten des Katers Murr, editor's foreword, Projekt Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Aleksis Kivi's Seven Brothers, a classic Finnish novel, seven unruly brothers move deep into the forest. Which skill, demanded by their strict vicar, do they struggle to master?",
+   "answers": [
+    "Singing hymns",
+    "Speaking Swedish",
+    "Arithmetic",
+    "Reading"
+   ],
+   "correct": "Reading",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The brothers have dodged schooling for most of their lives, and even the alphabet seems beyond them. In the woods they also manage to burn down their own cabin.",
+   "source": {
+    "url": "https://complete-review.com/reviews/suomi/kivia.htm",
+    "title": "Seven Brothers by Aleksis Kivi, The Complete Review"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Palace of Dreams, by the Albanian novelist Ismail Kadare, a vast Ottoman office collects the dreams of everyone in the empire. What is the purpose?",
+   "answers": [
+    "To cure the Sultan of his nightmares",
+    "To find signs that can guide the state",
+    "To choose brides for the royal princes",
+    "To supply stories for the court poets"
+   ],
+   "correct": "To find signs that can guide the state",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The dreams are sorted and interpreted, and each week a single master dream is chosen and sent to the Sultan.",
+   "source": {
+    "url": "https://dannyreviews.com/h/Palace_Dreams.html",
+    "title": "The Palace of Dreams (Ismail Kadare), Danny Yee's Book Reviews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Joseph Roth's novel The Radetzky March, Lieutenant Trotta is made a nobleman for saving the emperor's life in battle. Why does he later leave the army in disgust?",
+   "answers": [
+    "He was passed over for a promotion",
+    "He was ordered to fire on strikers",
+    "A schoolbook exaggerated his deed",
+    "A rival officer claimed the credit"
+   ],
+   "correct": "A schoolbook exaggerated his deed",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Trotta found the inflated story in his son's history book. He demanded a correction, even from the emperor himself, and resigned when he did not get one.",
+   "source": {
+    "url": "https://foxedquarterly.com/joseph-roth-the-radetzky-march-literary-review/",
+    "title": "Joseph Roth, The Radetzky March, Slightly Foxed"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Exercises in Style, the French writer Raymond Queneau tells one trivial little story in 99 different ways. Where does the story begin?",
+   "answers": [
+    "On a crowded bus",
+    "In a barber's shop",
+    "At a café table",
+    "In a theater line"
+   ],
+   "correct": "On a crowded bus",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "One man accuses another of jostling him, then grabs a free seat. Later he is seen being given advice about a button on his coat. One of the versions is a sonnet.",
+   "source": {
+    "url": "https://www.ndbooks.com/book/exercises-in-style/",
+    "title": "Exercises in Style, New Directions Publishing"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The novel I, the Supreme, by Augusto Roa Bastos, is built around a real 19th-century dictator, José Gaspar Rodríguez de Francia. Which country did he rule?",
+   "answers": [
+    "Bolivia",
+    "Ecuador",
+    "Uruguay",
+    "Paraguay"
+   ],
+   "correct": "Paraguay",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Francia held power for 26 years. In the novel he is dying in 1840, dictating his thoughts to his secretary and arguing with his critics.",
+   "source": {
+    "url": "https://www.encyclopedia.com/arts/culture-magazines/i-supreme",
+    "title": "I the Supreme, Encyclopedia.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Brazilian writer Clarice Lispector called her first novel Near to the Wild Heart. A friend took the phrase from a book she had not yet read. Which one?",
+   "answers": [
+    "Virginia Woolf's The Waves",
+    "Joyce's A Portrait of the Artist as a Young Man",
+    "D. H. Lawrence's Sons and Lovers",
+    "Emily Brontë's Wuthering Heights"
+   ],
+   "correct": "Joyce's A Portrait of the Artist as a Young Man",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The friend was the older writer Lúcio Cardoso. Lispector was a law student in her early twenties when she began the novel in 1942.",
+   "source": {
+    "url": "https://electricliterature.com/near-to-the-wild-heart-e1e8c3a97ef8",
+    "title": "Near to the Wild Heart, Electric Literature"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the medieval Welsh tales of the Mabinogion, two magicians make a woman named Blodeuwedd out of flowers to be the wife of the hero Lleu. Why can he not marry in the usual way?",
+   "answers": [
+    "He had sworn an oath to remain single",
+    "He was already promised to a goddess",
+    "His mother cursed him never to have a human wife",
+    "His touch turned every living person to stone"
+   ],
+   "correct": "His mother cursed him never to have a human wife",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "She was made from the flowers of oak, broom, and meadowsweet. After she plotted against Lleu, she was turned into an owl.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Blodeuwedd",
+    "title": "Blodeuwedd, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Peony Pavilion, a masterpiece of Chinese drama, young Du Liniang falls so deeply in love that she dies of longing, though love later brings her back to life. How does she first meet the young man?",
+   "answers": [
+    "In a dream",
+    "At a temple fair",
+    "Through a matchmaker",
+    "On a riverboat"
+   ],
+   "correct": "In a dream",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "She falls asleep in a garden and dreams of the scholar Liu Mengmei. The ruler of the underworld finds that their marriage is destined and lets her return to the living.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Peony_Pavilion",
+    "title": "The Peony Pavilion, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In José de Alencar's Brazilian classic Iracema, an Indigenous woman and a Portuguese settler have a son named Moacir. What is the boy presented as?",
+   "answers": [
+    "The last chief of his people",
+    "The first true Brazilian in Ceará",
+    "The founder of Rio de Janeiro",
+    "The first Indigenous priest"
+   ],
+   "correct": "The first true Brazilian in Ceará",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "He stands for the mixing of Native and European peoples. The heroine's name is also an anagram of America.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Iracema",
+    "title": "Iracema, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Soviet comic novel The Twelve Chairs, by Ilf and Petrov, treasure hunters chase jewels sewn into one chair of a set. What has become of the jewels when the last chair is traced?",
+   "answers": [
+    "They turned out to be glass",
+    "A rival priest had sold them",
+    "They were lost in a fire",
+    "They paid for a public building"
+   ],
+   "correct": "They paid for a public building",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The jewels had already been found and used to build a new recreation center. The family had hidden them from the Bolsheviks in the first place.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Twelve_Chairs",
+    "title": "The Twelve Chairs, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Haft Peykar, a romance by the Persian poet Nizami, King Bahram has seven princesses, each living under a dome of a different color. What does each dome also stand for?",
+   "answers": [
+    "A day of the week",
+    "A deadly sin",
+    "One of his battles",
+    "A stage of life"
+   ],
+   "correct": "A day of the week",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Bahram visits the domes in turn and hears a story in each. The princesses come from lands as far apart as India, China, and the Maghreb.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Haft_Peykar",
+    "title": "Haft Peykar, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Dino Buzzati's Italian novel The Tartar Steppe, the officer Giovanni Drogo spends his career at a remote fort waiting for an enemy to attack. What happens to him when the enemy finally comes?",
+   "answers": [
+    "He opens the gates to them",
+    "He is killed by the first shot",
+    "He is ill and is sent away",
+    "He refuses to believe it"
+   ],
+   "correct": "He is ill and is sent away",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Drogo had known early on that his life was being wasted there, but he kept choosing to stay. He dies alone at an inn on the journey home.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Tartar_Steppe",
+    "title": "The Tartar Steppe, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Life Is a Dream, by the Spanish playwright Calderón, King Basilio of Poland keeps his own son locked in a tower from birth. Why?",
+   "answers": [
+    "The queen had been unfaithful to him",
+    "The stars foretold that he would be a tyrant",
+    "The boy was born with a contagious illness",
+    "A foreign king had threatened to kidnap him"
+   ],
+   "correct": "The stars foretold that he would be a tyrant",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Prince Segismundo is let out for one day, behaves brutally, and is locked up again. When he is freed a second time, he learns to be merciful.",
+   "source": {
+    "url": "https://www.encyclopedia.com/arts/culture-magazines/life-dream",
+    "title": "Life Is a Dream, Encyclopedia.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In R. K. Narayan's Indian novel The Guide, Raju comes out of prison and is mistaken for a holy man. What do the villagers come to expect him to do?",
+   "answers": [
+    "End a drought by fasting",
+    "Raise a child from the dead",
+    "Find a buried temple treasure",
+    "Drive out a corrupt landlord"
+   ],
+   "correct": "End a drought by fasting",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Raju had once been a tourist guide known as Railway Raju, and he was jailed for forging a signature. He goes through with the fast in the end.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/literature-and-writing/guide-r-k-narayan",
+    "title": "The Guide by R. K. Narayan, EBSCO Research Starters"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Lost Steps, by the Cuban novelist Alejo Carpentier, a bored man from a great modern city, who works in advertising, is sent into the South American jungle. What is he supposed to bring back for a museum?",
+   "answers": [
+    "Rare orchids",
+    "Carved idols",
+    "Dinosaur bones",
+    "Musical instruments"
+   ],
+   "correct": "Musical instruments",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The narrator was once a promising composer and musicologist. He finds a new life in the jungle, but he makes the mistake of leaving it and cannot find his way back.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/literature-and-writing/lost-steps-alejo-carpentier",
+    "title": "The Lost Steps by Alejo Carpentier, EBSCO Research Starters"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 10th-century poet al-Mutanabbi is one of the giants of Arabic literature. What part of his life does the name al-Mutanabbi recall?",
+   "answers": [
+    "He was born into slavery",
+    "He once claimed to be a prophet",
+    "He went blind as a child",
+    "He walked across the desert to Mecca"
+   ],
+   "correct": "He once claimed to be a prophet",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "As a young man he led a revolt among a tribe in the Syrian desert. He spent two years in prison until he took back his claim, but the name stuck.",
+   "source": {
+    "url": "https://www.encyclopedia.com/history/news-wires-white-papers-and-books/al-mutanabbi",
+    "title": "Al-Mutanabbi, Encyclopedia.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Around the year 935 the Japanese poet Ki no Tsurayuki wrote The Tosa Diary, about a rough sea voyage home after his time as a governor. Which sorrow is its real theme?",
+   "answers": [
+    "His banishment from the court",
+    "The ruin of his family home",
+    "The death of his daughter",
+    "The loss of his poems at sea"
+   ],
+   "correct": "The death of his daughter",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The work is often credited with starting the Japanese tradition of literary diaries. It also helped to promote the new kana script.",
+   "source": {
+    "url": "https://ebsco.com/research-starters/biography/ki-no-tsurayuki",
+    "title": "Ki no Tsurayuki, EBSCO Research Starters"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Nikolai Leskov's Russian story Lefty, the English present the czar with a tiny steel flea that works by clockwork. How do the craftsmen of Tula outdo them?",
+   "answers": [
+    "They build one half its size",
+    "They teach it to play a tune",
+    "They fit it with tiny shoes",
+    "They give it a pair of wings"
+   ],
+   "correct": "They fit it with tiny shoes",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The feat is astonishing, but afterward the flea no longer works when it is wound up. Poor Lefty himself is badly treated when he comes home from England.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/literature-and-writing/lefty-nikolai-leskov",
+    "title": "Lefty by Nikolai Leskov, EBSCO Research Starters"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Knight in the Panther's Skin, by Shota Rustaveli, is the great medieval epic of Georgia, in the Caucasus. Where is its story set?",
+   "answers": [
+    "In Arabia and India",
+    "In Georgia and Armenia",
+    "In Greece and Egypt",
+    "In Rome and Byzantium"
+   ],
+   "correct": "In Arabia and India",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The poem runs to about 1,600 four-line verses. It was probably written during the reign of Queen Tamar, and its author may have been her royal treasurer.",
+   "source": {
+    "url": "https://georgianencyclopedia.ge/ka/form_eng/903",
+    "title": "Rustaveli Shota, Georgian Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The novelist Alessandro Manzoni, who came from Milan, is said to have rinsed The Betrothed in the Arno, the river of Florence. What did he actually do to the book?",
+   "answers": [
+    "He cut scenes that had offended the Church",
+    "He moved the story from Milan to Florence",
+    "He turned it from a verse epic into prose",
+    "He rewrote it in the speech of Florence"
+   ],
+   "correct": "He rewrote it in the speech of Florence",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Manzoni replaced the regional features of Lombardy with the Tuscan used by the middle class of Florence. His choice pointed the way to modern Italian.",
+   "source": {
+    "url": "https://www.lanazione.it/firenze/cronaca/itinerario-manzoni-c091b8cd",
+    "title": "Itinerario Manzoni, La Nazione"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Aniara, an epic poem by the Swedish Nobel laureate Harry Martinson, a spaceship drifts helplessly out of the solar system. What does the machine called the Mima do for the passengers?",
+   "answers": [
+    "It grows their food in the dark",
+    "It shows them scenes from far away",
+    "It puts them into a deep sleep",
+    "It sends their letters back to Earth"
+   ],
+   "correct": "It shows them scenes from far away",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The ship had been taking settlers from a ruined Earth to Mars. The Mima sees so much destruction that it falls into despair and destroys itself.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Aniara",
+    "title": "Aniara, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Blazing World, a fantasy published in 1666, a young woman passes through the North Pole into another world and becomes its empress. Who turns up there as her close friend and helps her write?",
+   "answers": [
+    "The ghost of Shakespeare",
+    "The queen of the fairies",
+    "The author of the book",
+    "The goddess of wisdom"
+   ],
+   "correct": "The author of the book",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Margaret Cavendish, Duchess of Newcastle, wrote herself into her own story. She first published it as a companion to one of her works on natural philosophy.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Blazing_World",
+    "title": "The Blazing World, Wikipedia"
    },
    "ai_written": true
   }
