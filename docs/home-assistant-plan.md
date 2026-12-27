@@ -201,3 +201,21 @@ with `snapshot_entities`) and turns that scene on again. A light with no colour 
 - The bridge: `nimrod-ha-bridge.py`, THE STATUS LIGHT. Set up on the screen's computer:
   `--status-light light.office 60`, `--status-colour dnd 255 150 0` (or `default`), `--show dnd` / `--show off` to try it.
 - Off until a light is picked. Tested by `test_ha_bridge.py` and `web/client/dev/status_light_test.html`.
+
+## Lights that follow something (built 2026-12-27, beta)
+
+Any light ticked for a screen can follow the background, a game, daylight by the time of day, or indoor light, and can show
+a notification for ten seconds. Menu, Devices, Lights. Each light follows nothing until somebody picks.
+
+- The page: `web/client/light_cues.js`. A module asks for a color with
+  `bus.publish('lights/cue', { source: 'game', color: '#ff8800', brightness: 80 })`, and lets go with `{ source: 'game' }`.
+  A scene can say its own colors with `lights: { colors, everyMs }` beside its tokens; without that it gives its lit color.
+- The bridge: `POST /ha/light {entity_id, look}`. It keeps the light as it was before the first color, and puts it back.
+- **How often a light changes:** once a second unless somebody picks another choice; the fastest is twice a second, and the
+  bridge refuses more. A flash is two opposing changes, so that is one flash a second at most, against the published ceiling
+  of three. A flash limit on the screen can only make it slower.
+- **Notifications** are the ones the screen shows, so one held by Do not disturb lights nothing. In quiet hours only an
+  urgent one does.
+- **The status light wins** on a light both use.
+- **Not handled:** a screen that loses power leaves its light as it was last colored until the page is open again. Two
+  screens with a bridge each can both color one light; pick it on one of them.

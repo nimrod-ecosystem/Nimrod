@@ -204,7 +204,8 @@ import { createCheckAnswerer } from './call_check.js';
 import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, isAskWord, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { createStatusLight } from './status_light.js';
-import { haBridgeFrom, createHaClient } from './home_assistant.js';
+import { createLightCues, lightFields, LIGHT_CUE_TOPIC, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
+import { haBridgeFrom, createHaClient, thingName } from './home_assistant.js';
 import { createVoiceLock } from './voice_lock.js';
 import { dndPicture } from './dnd_art.js';
 import { createNotifyHost } from './notify_host.js';
@@ -323,7 +324,7 @@ import { readConfig, writeConfig, bootPlan, markHopped, hasHopped,
          isColdStart, hasBootParam, withoutBootParam, markTab, markKeepPlace, takeKeepPlace } from './restart.js';
 import { takePreviewLayout } from './preview.js';
 import { pageTheme, applyTheme, listThemes, DEFAULT_THEME, THEMES, pageLookPainted, PAGE_THEME_WAIT_MS } from './theme.js';
-import { syncScene } from './livescene.js';
+import { syncScene, sceneLights, shownScene } from './livescene.js';
 // Seasons and the sky outside (2026-10-05): "With the seasons" and a wallpaper that follows the weather.
 import { paintedTheme, isFollowTheme, followsSeasons, DEVICE_THEME, isDeviceTheme } from './theme.js';
 // "Best for this device" (2026-10-07): the default theme, and why it picked what it did on this device.
@@ -1379,6 +1380,9 @@ export async function mountKiosk(root, {
   // through the Home Assistant bridge on this computer. Made with Do not disturb (startDnd), once the person is known;
   // with no bridge here it never sends anything.
   let statusLight = null;
+  // (2026-12-27, light_cues.js) the lights ticked for this screen that follow the background, a game, the time of day or a
+  // notification. Made once the screen is up; with no bridge here nothing is made, sent or offered.
+  let lightCues = null, cueLights = [];
   let notifyHost = null;         // what waits in this screen's person's mailbox (notify_host.js, notifications step 1)
   let notifyStop = null;         // ...its pop-up and corner notices as a stop in the switch lap (notify_stop.js, 2026-12-02)
   let notifyCameFrom = null;     // the stop before the notices, where focus goes back to when they go
@@ -5296,6 +5300,7 @@ export async function mountKiosk(root, {
     ...Object.fromEntries(SPEAKER_KINDS.map((k) => [k.key, ['devices', 4]])),
     // which microphone (2026-10-26, notes CW/CX): under "Microphone", after Speakers.
     [MIC_KEY]: ['devices', 5],
+    [LIGHT_BRIGHT_KEY]: ['devices', 6], [LIGHT_GAP_KEY]: ['devices', 6],   // real lights: under "Lights", after Microphone
   };
   const tagged = (rows, tab, rank = 0) => rows.map((it) => ({ ...it, tab, rank }));
   // THE SUBJECT: the panel the menu's panel rows are about. The focused one unless "Settings for" was
@@ -6123,6 +6128,7 @@ export async function mountKiosk(root, {
     // play on (row 2.68; speakers.js argues the rows): where this screen's music goes. Its first choice is the computer's
     // own default speaker, so nothing needs setting up; the choices are read fresh each time the menu draws.
     ...speakerFields(),
+    ...lightFields(cueLights, thingName),   // (2026-12-27) real lights, only where this screen has some
     // which microphone (2026-10-26): offered once this computer has two or more named ones (mic_choice.js micField).
     ...(micField() ? [micField()] : []),
     // Hide = mute (ad7dc49): how long the "hidden panel: keep playing / mute / pause?" card waits.
@@ -8768,6 +8774,7 @@ export async function mountKiosk(root, {
       { kind: 'heading', id: 'mics-head', label: 'Microphone', ...MENU_TAB.devices(5) },
       { kind: 'item', id: 'mic-test', label: 'Test the microphones…', hint: 'see which one hears you, and use it', ...MENU_TAB.devices(5),
         run: () => { openMicChooser(); } },
+      ...(cueLights.length ? [{ kind: 'heading', id: 'lights-head', label: 'Lights', ...MENU_TAB.devices(6) }] : []),
       { kind: 'heading', id: 'hide-head', label: 'Hidden panels', ...MENU_TAB.audio(2) },
       ...fieldItems(SCREEN_FIELDS().map(normalizeField).filter(Boolean), {
         // (Stage 4: Colours shows -- and sets -- the theme of the dashboard that is SHOWING, `themeDoc`.
@@ -8798,7 +8805,8 @@ export async function mountKiosk(root, {
           if (key === 'theme') bus.publish('screen/theme-picked', { theme: value });
         },
       }).map((it) => {
-        const [tab, rank] = SCREEN_FIELD_TABS[String(it.id || '').replace(/^set:/, '')] || ['screen', 0];
+        const fid = String(it.id || '').replace(/^set:/, '');
+        const [tab, rank] = SCREEN_FIELD_TABS[fid] || (fid.startsWith(FOLLOW_PREFIX) || fid.startsWith(NOTICE_PREFIX) ? ['devices', 6] : ['screen', 0]);
         return { ...it, tab, rank };
       }).flatMap((it) => (it.id === 'set:theme' ? [it, ...seasonsWhyItems().map((w) => ({ ...w, tab: it.tab, rank: it.rank })), ...themeWhoRows()] : [it])),   // seasons; then who it is for (row 2.781)
       // MOVEMENT AND FLASHING (argued at MOTION_FIELDS): written to the screen's row, seen at once (the
@@ -9925,9 +9933,26 @@ export async function mountKiosk(root, {
   // nobody's Do not disturb and was never asked. Now a screen with no person still shows everybody's, and says on it
   // why it is not asked (dnd_host.js `noPerson`): whose screen it is decides who answers there.
   let dndStarted = false;
+  async function startLights() {
+    const base = !torn && !makeState && !embedded ? haBridgeFrom() : null;
+    if (!base) return;
+    const client = createHaClient({ base });
+    const [st, now] = await Promise.all([client.states(), client.status()]);
+    if (torn || !st.ok) return;
+    cueLights = (st.states || []).filter((t) => t.domain === 'light');
+    if (!cueLights.length) return;
+    lightCues = createLightCues({ send: client.light, row: () => settings.get() || {}, flashLimit: flashLimitNow,
+      sources: { scene: () => sceneLights(shownScene()), daylight: () => DAYLIGHT[nightTimeNow()], indoor: () => INDOOR } });
+    lightCues.lights(cueLights.map((t) => ({ id: t.entity_id, on: (now.lit || []).includes(t.entity_id) })));
+    offsScreen.push(settings.subscribe(() => lightCues?.refresh()));
+    // A module speaks as a game or as the background. Never as a notification: those come from the notices below, which
+    // already keep to the person's choices and Do not disturb.
+    offsScreen.push(bus.subscribe(LIGHT_CUE_TOPIC, (p) => { if (p?.source === 'game' || p?.source === 'scene') lightCues?.cue(p.source, p); }));
+  }
   function startDnd(viewer) {
     if (dndStarted || torn || makeState || embedded || !profiles.personStateURL) return;
     dndStarted = true;
+    startLights().catch((err) => console.error('kiosk: lights', err));
     if (viewer && !statusLight) {
       try {
         const base = haBridgeFrom();
@@ -10192,6 +10217,8 @@ export async function mountKiosk(root, {
                 // (note KE 3 b) an emergency's repeat: the soft chime, at the screen's master volume (the room panel's way).
                 // Hush silences it like every other sound here; the notice itself stays, and their phone still gets it.
                 chime: () => { if (audio?.isHushed?.()) return; const l = Number(audio?.master?.()); playSound('chime-soft', { level: Number.isFinite(l) ? l : 1 }); },
+                // (light_cues.js) a light the person picked shows a new notice; in quiet hours only an urgent one.
+                onShown: ({ urgent }) => { if (urgent || !quietNow()) lightCues?.notice({ urgent }); },
                 // (status_light.js) the status light shows the emergency while it waits for an answer.
                 onUrgent: (up) => { try { statusLight?.set('emergency', up); } catch { /* not load-bearing */ } },
                 dndPhase: () => { try { return (dndHost?.status() || []).find((s) => s.id === viewer)?.phase || 'off'; } catch { return 'off'; } },
@@ -11069,6 +11096,7 @@ export async function mountKiosk(root, {
     try { if ((checkInRx?.sessions?.() || []).length > 0) return true; } catch { /* none */ }
     return false;
   };
+  function quietNow() { try { const q = quiet?.state(); return !!q?.quiet && !q.lifted; } catch { return false; } }
   function pokeQuiet() { try { quiet?.poke(); } catch { /* none */ } }   // a declaration: the input runtime, above, calls it
   const QUIET_PRESS_EVENTS = ['pointerdown', 'keydown'];
   if (!embedded) {
@@ -12570,6 +12598,7 @@ export async function mountKiosk(root, {
     try { connCheck?.destroy(); } catch { /* already gone */ } connCheck = null;
       try { dndHost?.destroy(); } catch { /* already gone */ } dndHost = null;
       try { notifyHost?.destroy(); } catch { /* already gone */ } notifyHost = null;
+    try { lightCues?.destroy(); } catch { /* already gone */ } lightCues = null;
     try { statusLight?.destroy(); } catch { /* already gone */ } statusLight = null;
       try { notifyStop?.destroy(); } catch { /* already gone */ } notifyStop = null;
       try { checkInNote?.destroy(); } catch { /* already gone */ } checkInNote = null;

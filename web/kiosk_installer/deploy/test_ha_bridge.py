@@ -307,6 +307,53 @@ try:
     check('connecting again keeps the status light', (B.read_config().get('statusLight') or {}).get('entity_id') == 'light.lamp', B.read_config())
     check('--show by hand, and off', B.cli(['--show', 'dnd'], out) == 0 and 'showing: dnd' in said[-1]
           and B.cli(['--show', 'off'], out) == 0 and 'back as it was' in said[-1], said[-2:])
+    # ---- LIGHTS THAT FOLLOW (2026-12-27)
+    bulb_id = 'light.colour_bulb'
+    asis = json.loads(json.dumps(pretend.devices[bulb_id]))
+    red, blue = {'color': '#ff0000', 'brightness': 50}, {'color': '#0000ff', 'brightness': 50}
+
+    def light(look, eid=bulb_id, rest=True):
+        if rest:
+            bridge.lit_at.clear()      # as if the last change was long ago
+        return ask('POST', '/ha/light', {'entity_id': eid, 'look': look})
+
+    B.cli(['--untick', bulb_id], out)
+    code, s, _ = light(red)
+    check('*** a light nobody ticked is refused ***', code == 403 and pretend.devices[bulb_id] == asis, (code, s))
+    B.cli(['--tick', bulb_id, 'the', 'floodlight'], out)
+    for bad in ({'color': 'red', 'brightness': 50}, {'color': '#ff0000', 'brightness': 0}, {'color': '#ff0000'}, 'red'):
+        check(f'not a look: {bad}', light(bad)[0] == 400)
+    check('a fan is not a light', light(red, 'fan.ceiling_fan')[0] == 400)
+    code, s, _ = light(red)
+    check('*** a color reaches the light, at its brightness ***', code == 200 and pretend.calls[-1] == ('light', 'turn_on', {
+        'entity_id': bulb_id, 'brightness_pct': 50, 'rgb_color': [255, 0, 0]}), pretend.calls[-1])
+    check('the light is listed as colored', ask('GET', '/ha/status')[1].get('lit') == [bulb_id])
+    n = len(pretend.calls)
+    code, s, _ = light(blue, rest=False)
+    check('*** another color at once is refused, with how long to wait, and nothing is sent ***', s.get('shown') is False
+          and 0 < s.get('waitMs', 0) <= 501 and len(pretend.calls) == n, (s, pretend.calls[n:]))
+    light(blue)
+    check('...later it goes, and the light is not kept a second time', pretend.devices[bulb_id]['attributes']['rgb_color'] == [0, 0, 255]
+          and not any(c[:2] == ('scene', 'create') for c in pretend.calls[n:]), pretend.calls[n:])
+    began = B.time.monotonic()
+    code, s, _ = light(None, rest=False)
+    check('*** let go: exactly as it was, after waiting its turn ***', s['ok'] and pretend.devices[bulb_id] == asis
+          and B.time.monotonic() - began > 0.3, (pretend.devices[bulb_id], B.time.monotonic() - began))
+    check('nothing is listed as colored', ask('GET', '/ha/status')[1].get('lit') == [])
+    light({'off': True})
+    check('off turns it off, and letting go brings it back', pretend.devices[bulb_id]['state'] == 'off'
+          and light(None)[1]['ok'] and pretend.devices[bulb_id] == asis, pretend.devices[bulb_id])
+    B.cli(['--status-light', bulb_id], out)
+    light(red)
+    ask('POST', '/ha/show', {'status': 'emergency'})
+    code, s, _ = light(blue)
+    check('*** the status light wins over a cue ***', s.get('shown') is False and s.get('why') == 'status' and s.get('waitMs')
+          and pretend.devices[bulb_id]['attributes']['brightness'] == round(255 * .6), (s, pretend.devices[bulb_id]))
+    light(None)
+    check('letting go under a status leaves the status showing', pretend.devices[bulb_id]['attributes']['brightness'] == round(255 * .6))
+    ask('POST', '/ha/show', {'status': None})
+    check('*** ...and when the status ends the light goes back to before both ***', pretend.devices[bulb_id] == asis
+          and not B.read_config().get('cueLit') and not B.read_config().get('cueOwed'), (pretend.devices[bulb_id], B.read_config().get('cueLit')))
     check('--status-light off: none', B.cli(['--status-light', 'off'], out) == 0 and said[-1] == 'status light: none', said[-1])
 
     # ---- the hub going away, and forgetting

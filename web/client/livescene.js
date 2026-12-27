@@ -3323,6 +3323,25 @@ export const overlayForWeatherCode = weatherOverlay;
 export function listScenes() {
   return Object.entries(SCENES).map(([id, s]) => ({ value: id, label: s.label }));
 }
+/**
+ * (2026-12-27, light_cues.js) THE LIGHT A SCENE CASTS, for real lights in the room to follow: a cue. A scene says its own with
+ * `lights: { colors: ['#rrggbb', ...], everyMs }` beside its `tokens`; one that says nothing gives its lit color, steady.
+ */
+export function sceneLights(id) {
+  const s = SCENES[id];
+  if (!s) return null;
+  const lit = s.tokens?.['--ab-lit'];
+  return s.lights || (lit ? { color: lit } : null);
+}
+/** The scene showing on this page: the largest one drawn (a small preview is not it), the last of equals (a room's is inside). */
+export function shownScene(doc = document) {
+  let best = null, most = 0;
+  for (const el of doc.querySelectorAll('.ls[data-scene]')) {
+    const r = el.getBoundingClientRect(), a = r.width * r.height;
+    if (a > 0 && a >= most && el.dataset.scene !== NO_WORLD) { best = el.dataset.scene; most = a; }
+  }
+  return best;
+}
 export function listOverlays() {
   return Object.entries(OVERLAYS).map(([id, o]) => ({ value: id, label: o.label, group: o.group, note: o.note }));
 }
