@@ -2085,7 +2085,7 @@ async def device_press(person_id: str, body: DevicePress, user: str = Depends(cu
     grantee pressing through the drive socket is shown. A grantee's device can come with a way to show it.
     The SAME 403 for "no such person" and "not yours", so this is no way to learn which ids are real.
     Answers how many of the person's screens heard it: 0 means none is on, which the device can say.
-    (2026-12-27) And `to`, WHICH: the one screen's name ("Desktop Monitor 1"), "a screen with no name", or "2 screens".
+    (2026-12-27) And `to`, WHICH: the one screen's name ("Desktop Monitor 1"), "unnamed screen", or "2 screens".
     A Dial said "next: sent" while the screen beside it did not move, because the press went to another of the
     account's screens, and nothing said which. Only the owner can press, and the owner already sees these names
     (/api/drive/screens), so this tells the device nothing new about anybody."""
@@ -2119,7 +2119,7 @@ def _press_to(screens) -> str:
     unnamed = sum(1 for c in screens if not _screen_targets.who(c))
     count = len(named) + unnamed
     if count == 1:
-        return named[0]["name"] if named and named[0]["name"] != "A screen" else "a screen with no name"
+        return named[0]["name"] if named and named[0]["name"] != "A screen" else "unnamed screen"   # short enough for the Dial's 18 characters
     return f"{count} screens"
 
 
