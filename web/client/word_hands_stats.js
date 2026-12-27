@@ -12,7 +12,7 @@
 //
 // THE ROW: { game: 'word_hands', concept: 'round 3', gid, round: 3, rounds: 8, hand: 5, points, total, way: 'solo'|'computer'|'friend',
 // level?, computers?, end?, won?, words: ['cat', ...] (since 2026-12-24, for word_hands_hub.js), letterPoints? (only when they were
-// not the usual ones) }. `concept` is what the history's own totals count by when old rows are rolled up.
+// not the first ones), plainQ? (the words made with the plain Q card) }. `concept` is what the history's own totals count by when old rows are rolled up.
 
 export const ROUND_KIND = 'round';                 // = history_place.js HISTORY_KINDS.games.kinds, storage_line.py HISTORY_STREAMS
 export const STATS_GAME = 'word_hands';
@@ -21,14 +21,14 @@ const DAY_MS = 24 * 3600 * 1000;
 // round would be the best of the week.
 export const WEEK_DAYS = 7;
 
-/** The row for the round `g` has just counted. `letterPoints`: "A1 B3 ...", when the game was not played by the usual ones. */
+/** The row for the round `g` has just counted. `letterPoints`: "A1 B3 ...", when they were not the first ones (word_hands.js FIRST_POINTS_TEXT). */
 export function roundRow(g, { letterPoints = '' } = {}) {
   const r = g.round + 1;
   const mine = g.players[0].total;
   const last = r >= g.sizes.length;
   const best = Math.max(...g.players.map((p) => p.total));
   return { game: STATS_GAME, concept: `round ${r}`, gid: g.gid || '', round: r, rounds: g.sizes.length, hand: g.sizes[g.round],
-    points: g.results[0].points, total: mine, way: g.mode, words: [...(g.results[0].words || [])], ...(letterPoints ? { letterPoints } : {}),
+    points: g.results[0].points, total: mine, way: g.mode, words: [...(g.results[0].words || [])], ...(g.results[0].plainQ ? { plainQ: g.results[0].plainQ.slice() } : {}), ...(letterPoints ? { letterPoints } : {}),
     ...(g.mode === 'computer' ? { level: g.level, computers: g.players.length - 1 } : {}),
     ...(last ? { end: true, ...(g.mode === 'solo' ? {} : { won: mine === best }) } : {}) };
 }

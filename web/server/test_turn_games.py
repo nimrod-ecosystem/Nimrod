@@ -44,13 +44,17 @@ def refused(fn, status=None):
 
 
 JS = (Path(__file__).resolve().parent.parent / "client" / "word_hands.js").read_text(encoding="utf-8")
-POINTS = {m[0].lower(): int(m[1]) for m in re.findall(r"([A-Z])(\d+)", re.search(r"LETTER_POINTS_TEXT = '([^']+)'", JS)[1])}
+OLD_POINTS = {m[0].lower(): int(m[1]) for m in re.findall(r"([A-Z])(\d+)", re.search(r"FIRST_POINTS_TEXT = '([^']+)'", JS)[1])}
+POINTS = {**OLD_POINTS, "Q": 12}
 
 section("the same cards as the page")
-js_deck = {k: int(v) for k, v in re.findall(r"([a-z]): (\d+)", re.search(r"DECK = Object\.freeze\(\{(.*?)\}\)", JS, re.S)[1])}
+js_deck = {k: int(v) for k, v in re.findall(r"([a-zQ]): (\d+)", re.search(r"export const DECK = Object\.freeze\(\{(.*?)\}\)", JS, re.S)[1])}
 check("*** the deck is word_hands.js's own ***", js_deck == T.DECK, str(js_deck))
 check("...and so are the first and last hands", f"FIRST_HAND = {T.FIRST_HAND};" in JS and f"LAST_HAND = {T.LAST_HAND};" in JS)
 check("the page's usual points pass", T.clean_points(POINTS) == POINTS)
+check("*** a game with no points for a plain Q, begun before there was one, is dealt none, in every hand ***", T.clean_points(OLD_POINTS) == OLD_POINTS
+      and [sorted({c["f"] for c in o["deck"] + o["pile"] + o["players"][0]["hand"] + o["players"][1]["hand"]} - set(T.FIRST_DECK)) for o in [T.new_game(points=OLD_POINTS, rand=random.Random(1))]] == [[]]
+      and sum(T.FIRST_DECK.values()) == 104 and sum(T.DECK.values()) == 106)
 check("points missing a letter, too big, or not a number are refused",
       refused(lambda: T.clean_points({"a": 1})) and refused(lambda: T.clean_points({**POINTS, "a": 100}))
       and refused(lambda: T.clean_points({**POINTS, "a": True})))
@@ -60,7 +64,7 @@ R = random.Random(5)
 g = T.new_game(points=POINTS, last_hand=4, rand=R)
 allc = [c for p in g["players"] for c in p["hand"]] + g["deck"] + g["pile"]
 check("three cards each, one thrown, the rest in the deck, every card once",
-      [len(p["hand"]) for p in g["players"]] == [3, 3] and len(g["pile"]) == 1 and len({c["id"] for c in allc}) == 104)
+      [len(p["hand"]) for p in g["players"]] == [3, 3] and len(g["pile"]) == 1 and len({c["id"] for c in allc}) == sum(T.DECK.values()))
 check("whoever started goes first", g["turn"] == 0 and g["phase"] == "take")
 check("*** the other cannot go first ***", refused(lambda: T.take(g, 1, "deck", R), 409))
 check("a card is thrown only after one is taken", refused(lambda: T.throw(g, 0, g["players"][0]["hand"][0]["id"], [], R), 409))
