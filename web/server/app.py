@@ -75,6 +75,7 @@ import game_jam  # the game jam's votes, added up across logins (row 2.767)
 import pack_reviews
 import page_visits
 import recommend
+import device_updates  # (2026-12-27) a controller's new program over Wi-Fi: asked for by the controller, chosen by a person
 import device_pass  # one person's game results between their own devices (row 2.767)
 import score_pass  # game scores on their way between two connected people (row 2.727)
 import storage_line  # storage line (row 2.58): what the state and event routes refuse to keep
@@ -915,7 +916,11 @@ def list_screens(request: Request, user: str = Depends(current_user)):
     `this` on a row: the request came in on that screen's own key (the list says "(this one)").
     `can_change`: whether this request may rename or remove (see SCREEN_CHANGE_REFUSAL), so the page
     can say so instead of offering buttons that will be refused."""
-    return {"screens": store.list_device_keys(user, request.headers.get("X-Device-Key")),
+    rows = store.list_device_keys(user, request.headers.get("X-Device-Key"))
+    for r in rows:      # (2026-12-27) what a controller could be given to run, for the ones that said what they are
+        if r["firmware"]:
+            r["firmware_options"] = device_updates.options(_firmware_manifest.get(), r["firmware"])
+    return {"screens": rows,
             "can_change": _screen_may_change(request, user)}
 
 
@@ -1007,6 +1012,51 @@ def set_screen_shows(key_id: str, body: ScreenShows, request: Request, user: str
     if state == "cannot":
         raise HTTPException(status_code=400, detail="that screen cannot show that")
     return {"ok": True, "shows": shows}
+
+
+# ------------------------------------------------------------- a controller's program, over Wi-Fi (device_updates.py)
+_firmware_manifest = device_updates.Manifest(str(CLIENT_DIR / "firmware" / "manifest.json"))
+
+
+class ScreenFirmware(BaseModel):
+    target: str = ""
+
+
+@app.post("/api/device/firmware")
+def device_firmware(request: Request, body: dict = Body(...), user: str = Depends(current_user)):
+    """A CONTROLLER SAYS WHAT IT RUNS and is told what to install: {"update": null}, or the signed update a person
+    pressed for. Only with its own key, as /api/device/shows."""
+    key = request.headers.get("X-Device-Key") or ""
+    if not key or not via_device_key(request):
+        raise HTTPException(status_code=400, detail="this is for a device signed in with its own key")
+    report = device_updates.clean_report(body)
+    if report is None:
+        raise HTTPException(status_code=400, detail="invalid report")
+    want = store.device_firmware(key, report)
+    if want is None:
+        raise HTTPException(status_code=401, detail="unknown device")
+    manifest = _firmware_manifest.get()
+    if want and (report["failed"] or device_updates.done(manifest, report, want)):
+        store.device_firmware_settled(key, want)
+        want = ""
+    return {"update": device_updates.offer(manifest, report, want)}
+
+
+@app.put("/api/screens/{key_id}/firmware")
+def set_screen_firmware(key_id: str, body: ScreenFirmware, request: Request, user: str = Depends(current_user)):
+    """Update a controller on this account, or change what it runs ("" = never mind). A person only, as renaming."""
+    _check(key_id, ID_RE, "screen id")
+    if not _screen_may_change(request, user):
+        raise HTTPException(status_code=403, detail=SCREEN_CHANGE_REFUSAL)
+    row = next((r for r in store.list_device_keys(user) if r["id"] == key_id), None)
+    if row is None:
+        raise HTTPException(status_code=404, detail="no such screen")
+    if body.target and body.target not in {o["target"] for o in
+                                           device_updates.options(_firmware_manifest.get(), row["firmware"])}:
+        raise HTTPException(status_code=400, detail="that device cannot run that")
+    if not store.set_firmware_want(user, key_id, body.target):
+        raise HTTPException(status_code=404, detail="no such screen")
+    return {"ok": True, "target": body.target}
 
 
 @app.delete("/api/screens/{key_id}")

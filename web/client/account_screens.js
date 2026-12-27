@@ -33,6 +33,12 @@
 // site every so often and switches. A choice, not a button per module: one control, read as a sentence ("Shows: Brick
 // breaker"), the same size on a phone. A screen in a room sees the words but not the choice, as with Rename.
 //
+// WHAT A CONTROLLER RUNS (2026-12-27; Mike: "make whatever changes you want from your desktop and not simply go get every
+// device and plug it into the desktop"). A controller that says what it runs gets a line saying so; Update when the site
+// has a newer version; and "Change what it runs", a list and its own Install button (a list that installed as soon as it
+// moved would install whatever a switch or an arrow key passed over). Nothing installs until one of them is pressed, and
+// "Never mind" takes it back until the controller has asked. The rules are the server's (web/server/device_updates.py).
+//
 // HARD-CODED, argued (Rule 1):
 //   QUIET_AFTER_MS = 24 h   when "gone quiet" is added. A screen that is on checks in many times a minute, so any
 //                           real silence is long; a day is past a screen switched off overnight (about 12 h), which
@@ -120,7 +126,7 @@ const STYLE = `
 .as-seen,.as-added{font-size:.85rem;color:var(--text-muted,#5d7064)}
 .as-seen.quiet{color:var(--accent-warm-deep,#a85f52);font-weight:600}
 .as-actions{display:flex;flex-wrap:wrap;gap:6px}
-.as-actions .h-btn,.as-ask .h-btn,.as-rename .h-btn{min-height:44px}
+.as-actions .h-btn,.as-ask .h-btn,.as-rename .h-btn,.as-shows .h-btn{min-height:44px}
 .as-ask,.as-rename{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
 .as-ask p{margin:0;flex:1 1 220px;font-weight:600;overflow-wrap:anywhere}
 .as-rename label{display:flex;flex-direction:column;gap:2px;flex:1 1 220px;min-width:0;font-size:.85rem;
@@ -145,6 +151,22 @@ export function showsWords(row) {
   // A module sent to a screen that takes any (2026-12-10): the catalog's title where it has one, else its type.
   const entry = CATALOG.find((e) => e.type === row.shows);
   return (entry && entry.title) || row.shows;
+}
+
+/** What a controller runs, in words: { runs, note, bad }. `note` is what is going on with it: an install that waits for its
+ *  next check-in, one that did not take, or a newer version. Null for a screen that is not a controller. Pure. */
+export function firmwareWords(row) {
+  const f = row?.firmware;
+  if (!f || !f.version) return null;
+  const opts = Array.isArray(row.firmware_options) ? row.firmware_options : [];
+  const now = opts.find((o) => o.now);
+  const runs = `Runs: ${now ? now.label : f.target}, version ${f.version}`;
+  const want = opts.find((o) => o.target === row.firmware_want);
+  if (want) return { runs, note: `It will install ${want.now ? `version ${want.version}` : want.label} the next time it checks in.`, bad: false };
+  if (f.failed) return { runs, note: `The last install did not work, so it went back to version ${f.version}.`, bad: true };
+  if (now?.newer) return { runs, note: `Version ${now.version} is ready.`, bad: false };
+  if (!f.slot) return { runs, note: 'It can only be updated over its USB cable.', bad: false };
+  return { runs, note: '', bad: false };
 }
 
 function ensureStyle(doc) {
@@ -223,6 +245,30 @@ export function mountAccountScreens(root, {
     return `<label class="as-shows">Shows <select data-as-shows="${esc(r.id)}">${opts}</select></label>`;
   }
 
+  function firmwareHTML(r) {
+    const w = firmwareWords(r);
+    if (!w) return '';
+    const id = esc(r.id);
+    const opts = Array.isArray(r.firmware_options) ? r.firmware_options : [];
+    const now = opts.find((o) => o.now), others = opts.filter((o) => !o.now);
+    let act = '';
+    if (canChange && r.firmware_want) {
+      act = `<button type="button" class="h-btn" data-as-fw-stop="${id}">Never mind</button>`;
+    } else if (canChange) {
+      if (now?.newer) {
+        act += `<button type="button" class="h-btn h-primary" data-as-fw-update="${id}" data-target="${esc(now.target)}"
+          aria-label="Update ${esc(r.label)}">Update</button>`;
+      }
+      if (others.length) {
+        act += `<label>Change what it runs <select data-as-fw-pick="${id}">${others.map((o) =>
+          `<option value="${esc(o.target)}">${esc(o.label)}</option>`).join('')}</select></label>
+          <button type="button" class="h-btn" data-as-fw-install="${id}" aria-label="Install it on ${esc(r.label)}">Install</button>`;
+      }
+    }
+    return `<span class="as-shows" data-as-fw>${esc(w.runs)}</span>${w.note
+      ? `<span class="as-seen${w.bad ? ' quiet' : ''}" data-as-fw-note>${esc(w.note)}</span>` : ''}${act ? `<span class="as-shows">${act}</span>` : ''}`;
+  }
+
   function rowHTML(r) {
     const seen = seenWords(r.last_seen, r.created_at, now(), { quietAfterMs });
     const m = mode.get(r.id);
@@ -232,6 +278,7 @@ export function mountAccountScreens(root, {
         <span class="as-seen${seen.quiet ? ' quiet' : ''}" data-as-seen>${esc(seen.text)}${seen.quiet ? ' — gone quiet' : ''}</span>
         <span class="as-added" data-as-added>${esc(addedWords(r.created_at))}</span>
         ${showsHTML(r)}
+        ${firmwareHTML(r)}
       </div>`;
     let tail = '';
     if (canChange && m === 'renaming') {
@@ -361,8 +408,31 @@ export function mountAccountScreens(root, {
     if (d.asRemove) { say(''); mode.set(d.asRemove, 'asking'); render(sel('data-as-keep', d.asRemove)); return; }
     if (d.asKeep) { mode.delete(d.asKeep); render(sel('data-as-remove', d.asKeep)); return; }
     if (d.asYes) { remove(d.asYes); return; }
-    if (d.asShowsClear) { say(''); setShows(d.asShowsClear, ''); }
+    if (d.asShowsClear) { say(''); setShows(d.asShowsClear, ''); return; }
+    if (d.asFwUpdate) { say(''); setFirmware(d.asFwUpdate, d.target); return; }
+    if (d.asFwInstall) { say(''); setFirmware(d.asFwInstall, root.querySelector(sel('data-as-fw-pick', d.asFwInstall))?.value || ''); return; }
+    if (d.asFwStop) { say(''); setFirmware(d.asFwStop, ''); }
   }, { signal: listeners.signal });
+
+  // Focus lands on "Never mind" after a choice, and on what can be pressed again after taking it back.
+  async function setFirmware(id, target) {
+    const r = rows.find((x) => x.id === id);
+    const name = r ? r.label : 'The device';
+    await guard(async () => {
+      let out;
+      try { out = await call('PUT', `/api/screens/${encodeURIComponent(id)}/firmware`, { target }); }
+      catch { failWith(null); return; }
+      if (!out.res.ok) {
+        if (out.res.status === 400) say('That device cannot run that. It may have changed since this list was loaded.', true);
+        else failWith(out.res, out.data);
+        await refresh();
+        return;
+      }
+      await refresh();
+      render(target ? sel('data-as-fw-stop', id) : `${sel('data-as-fw-update', id)}, ${sel('data-as-fw-install', id)}`);
+      say(target ? `“${name}” will install it the next time it checks in. Leave it plugged in.` : `“${name}” stays as it is.`);
+    });
+  }
 
   async function setShows(id, value) {
     const r = rows.find((x) => x.id === id);
