@@ -221,7 +221,7 @@ import { FLASH_WARNING_FIELD, FLASH_WARNING_KEY, shouldWarn, flashSeen, markFlas
 import { deviceId, deviceName } from './device_id.js';   // 2026-10-25: ring one screen
 import { createMyPlace, lookUpPlace, lookUpWords, typedPosition, MY_PLACE_FIELD, MY_PLACE_KEY } from './my_place.js';   // (row 2.814) one location for the whole site
 import { provideSettings, entriesFrom } from './settings_index.js';   // (row 2.771) the menu's rows as one list
-import { MIC_KEY, micField, refreshMics, knownMics, openMicTester } from './mic_choice.js';   // 2026-10-26: which microphone
+import { MIC_KEY, micField, refreshMics, knownMics, openMicTester, micLadder, chosenMic, rememberMic, askForMics, micProblem } from './mic_choice.js';   // 2026-10-26: which microphone
 // Hiding a panel can mute or pause it (ad7dc49): a per-panel setting, asked once when a person hides one.
 import { createHideSound, WHEN_HIDDEN_FIELD, HIDE_ASK_TIMEOUT_FIELD, makesSound, whenHiddenDefault } from './hide_sound.js';
 import { createChoiceMemory } from './choice_card.js';
@@ -723,8 +723,8 @@ export async function mountKiosk(root, {
   // the RANKED list (rows 2.46/2.47, speech_engines.js): a service on this machine ('local'), then the
   // other computers the person chose - it opens no microphone until one of them answers, and until then
   // the screen says "no recogniser on this screen". A seam for the suites, too.
-  makeRecognizer = ({ engine, lang, values, micOwner: mo, phoneStreams, actsOn, wakeSays, baseHints } = {}) => (engine === 'browser'
-    ? browserRecognizer({ lang })
+  makeRecognizer = ({ engine, lang, values, micOwner: mo, phoneStreams, actsOn, wakeSays, baseHints, browserMic = null } = {}) => (engine === 'browser'
+    ? browserRecognizer({ lang, mic: browserMic })
     : rankedRecognizer({ plan: enginePlanFrom({ ...(values || {}), speechEngine: engine }), micOwner: mo,
                          phoneStreams, actsOn, wakeSays, baseHints })),
   // Subtitles' ONLINE route (row 2.47, NOT approved - Mike said "maybe"): made only when a person's row
@@ -1150,12 +1150,36 @@ export async function mountKiosk(root, {
   // after the first microphone opens (before permission a browser gives no device ids, so an earlier pick finds none).
   // A change of choice reopens speech's microphone (`reopenMic`, between utterances); a call in progress keeps its own.
   let micChoseOnce = false;
+  // The Microphone value in force: this screen's row, or what this browser was last told (the call page's tester writes
+  // that). An embed's row is another screen's, whose microphones are not this computer's, so there this browser goes first.
+  // `settings` is declared further down: read when asked, and '' until then.
+  function micValue() {
+    let row = '';
+    try { row = String((settings.get() || {})[MIC_KEY] || ''); } catch { row = ''; }
+    const here = chosenMic();
+    return embedded ? (here || row) : (row || here);
+  }
+  // THE BROWSER'S VOICE TYPING HEARS WITH THE CHOSEN MICROPHONE TOO (2026-12-27), as an audio track it is handed. Null
+  // when nothing was chosen: then it opens its own. Never on Android: MDN's table has no support there, and a phone gives the
+  // microphone to one of them at a time.
+  const BROWSER_MIC = 'speech-browser';
+  async function browserMicTrack() {
+    try { micOwner.release(BROWSER_MIC, true); } catch { /* not held */ }
+    if (/Android/i.test(navigator.userAgent || '')) return null;
+    const got = await micOwner.choose();
+    if (torn || !got || !['preferred', 'fallback'].includes(got.pick)) return null;
+    const s = await micOwner.acquire(BROWSER_MIC, null);
+    return s?.getAudioTracks?.()[0] || null;
+  }
   const micOwner = createMicOwner({
-    preferred: () => (deviceState?.get() || {}).microphonePreferred || [],
+    // The microphone chosen for this device first (Devices -> Microphone), then the person's list (2026-12-27, mic_choice.js).
+    preferred: (have) => micLadder(micValue(), (have || []).filter((d) => d.id !== 'default' && d.id !== 'communications'),
+      (deviceState?.get() || {}).microphonePreferred),
     onChosen: () => { try { speechRec?.reopenMic?.(); } catch (err) { console.error('kiosk: speech microphone', err); } },
     onChange: (st) => {
       if (micChoseOnce || !st?.listening) return;
       micChoseOnce = true;
+      refreshMics({ list: () => micOwner.list() }).catch(() => {});      // the names, now that there is permission
       micOwner.choose().catch((err) => console.error('kiosk: choose a microphone', err));
     },
   });
@@ -1314,7 +1338,8 @@ export async function mountKiosk(root, {
   let speechOffs = [];           // its status / caption subscriptions
   let onlineCap = null;          // subtitles' online route, only when a row chose it
   let speechSig = null;
-  let speechStatus = 'off';      // off | no-local | no-browser | no-mic | blocked | listening | subtitles-only | elsewhere
+  const heardFns = new Set();    // "Test the microphones" shows the last words heard while it is open; kept nowhere
+  let speechStatus = 'off';      // off | no-local | no-browser | no-mic | no-net | blocked | listening | subtitles-only | elsewhere
   let voiceLock = null;          // (note HZ 1) this computer's one listening page (voice_lock.js), made when speech is first wanted
   let speechWantRow = null;      // the person's row speech was last asked to run with, started when the lock is granted
   let offPersonLook = null;      // an embedded screen's watch on the person's main look (`personLook`)
@@ -1531,6 +1556,7 @@ export async function mountKiosk(root, {
     speech = null;
     speechActs = false;
     speechRec = null;
+    try { micOwner.release(BROWSER_MIC); } catch { /* not held */ }
     try { onlineCap?.stop(); } catch { /* already stopped */ }
     onlineCap = null;
     try { offMissSchedule?.(); } catch { /* already stopped */ }
@@ -1698,7 +1724,7 @@ export async function mountKiosk(root, {
     const routes = { ...ROUTES, ...musicRoutes, ...dashRoutes };
     try {
       const wakes = speechOptionsFrom(r).wake;
-      rec = makeRecognizer({ engine: sw.engine, lang: 'en-US', values: r, micOwner,
+      rec = makeRecognizer({ engine: sw.engine, lang: 'en-US', values: r, micOwner, browserMic: browserMicTrack,
                              phoneStreams: () => phoneRx?.streams?.() || [],
                              // Subtitles-only has no commands, so every sure guess is as good as any.
                              actsOn: sw.on ? (t) => meansSomething(t, wakes, PHRASES, routes, focusedVoice()) : null,
@@ -1720,8 +1746,9 @@ export async function mountKiosk(root, {
     // hello it has opened no microphone, and the menu says "no recogniser on this screen".
     const fromRec = (st) => {
       const s = st && st.state;
-      if (s === 'waiting' || s === 'stopped') return 'no-local';
+      if (s === 'waiting' || (s === 'stopped' && sw.engine !== 'browser')) return 'no-local';   // the browser's own is only resting
       if (s === 'no-mic') return 'no-mic';
+      if (s === 'no-net') return 'no-net';
       if (s === 'blocked') return 'blocked';
       return sw.on ? 'listening' : 'subtitles-only';
     };
@@ -1816,6 +1843,7 @@ export async function mountKiosk(root, {
         misses: sw.on ? missStore : null,
         onHeard: (h) => {
           if (h && h.verb) touchOpen();      // a command keeps open listening open (row 2.228)
+          for (const f of [...heardFns]) { try { f(h?.text); } catch { /* the tester's problem */ } }
           if (captions) return;
           try { subtitles?.heard(h); } catch (err) { console.error('kiosk: subtitles', err); }
         },
@@ -2777,7 +2805,7 @@ export async function mountKiosk(root, {
     // Read when asked; `settings` is declared further down (nestLiveDepth's pattern).
     speakerRoute: (kind) => { try { return String((settings.get() || {})[speakerKey(kind)] || ''); } catch { return ''; } },
     // which microphone (2026-10-26, mic_choice.js): the screen's Devices -> Microphone ('' = the computer's default).
-    micRoute: () => { try { return String((settings.get() || {})[MIC_KEY] || ''); } catch { return ''; } },
+    micRoute: () => micValue(),
     // backup source (2026-10-08): the screen's "Backup folder for this screen" ('' = each panel's own default), read when
     // a panel's source fails; media_sources.js argues it. Read when asked, like `speakerRoute`.
     screenBackup: () => { try { return String((settings.get() || {})[BACKUP_KEY] || ''); } catch { return ''; } },
@@ -3114,6 +3142,18 @@ export async function mountKiosk(root, {
   const settings = stateFor('settings', {
     merge: (b, m, t) => mergeSettingsDoc(b, m, t, { prefer: CONFLICT_PREFER }),
     onLost: (lost) => sayLostEdit(bootProfileId, lost),
+  });
+  // The Microphone row changed: every microphone on this screen chooses again (spoken commands reopen, a call keeps its own),
+  // and this browser remembers it for its other pages. An embed's row is not this computer's to remember.
+  let micRowSeen = null;
+  settings.subscribe?.((s) => {
+    const v = String((s || {})[MIC_KEY] || '');
+    if (v === micRowSeen || torn) return;
+    const first = micRowSeen === null;
+    micRowSeen = v;
+    if (!embedded && (!first || v)) rememberMic(v);
+    if (first && !v) return;
+    micOwner.choose().catch((err) => console.error('kiosk: choose a microphone', err));
   });
   // HIDE = MUTE (ad7dc49): what hiding a sound-making panel does, asked once and remembered (choices row).
   // (The choices row is loaded in the background and closed on teardown: a handle never loaded reads
@@ -6512,7 +6552,11 @@ export async function mountKiosk(root, {
     // (note HZ 1, voice_lock.js) one Nimrod page listens on a computer: the one clicked into last.
     if (speechStatus === 'elsewhere') return row('Not listening here: another Nimrod page on this computer is listening',
       hints('click into this page to listen here instead', 'it listens again here by itself when the other page closes'));
-    if (speechStatus === 'no-mic') return row('Not listening: the microphone could not be opened');
+    if (speechStatus === 'no-mic') {
+      const p = micProblem(st?.micError || '');
+      return row(`Not listening: ${p.line}`, hints(p.fix, '“Test the microphones” in Settings, Devices, shows which one hears you'));
+    }
+    if (speechStatus === 'no-net') return row('Not listening: the browser’s voice typing did not answer', 'it needs the internet; it is tried again every few seconds');
     if (speechStatus === 'blocked') return row('Not listening yet: the browser is holding sound until the screen is touched');
     // THE MICROPHONE CHECK (row 2.400, speech_engines.js `hearingFrom`): "Listening" while no sound reaches the page,
     // or only the exact silence of a muted microphone, is the failure Mike's desktop showed - said, with what to try.
@@ -6520,9 +6564,9 @@ export async function mountKiosk(root, {
     // virtual, does not say which one to look at.
     const which = st?.opened ? `: ${st.opened}` : '';
     const deaf = st?.hearing === 'nothing'
-      ? { line: `no sound is reaching it from the microphone${which}`, hint: 'try another microphone in Voice, or reload the page' }
+      ? { line: `no sound is reaching it from the microphone${which}`, hint: 'choose another one with “Test the microphones” in Settings, Devices, or reload the page' }
       : st?.hearing === 'silent'
-        ? { line: `the microphone sends only silence${which}`, hint: 'it may be muted in this computer’s sound settings or on the microphone itself, or another microphone is the usual one' }
+        ? { line: `the microphone sends only silence${which}`, hint: 'it may be muted in this computer’s sound settings or on the microphone itself; “Test the microphones” in Settings, Devices, shows which one hears you' }
         : null;
     // WORDS IN THE WAKE PROGRAM'S ADDRESS BOX (HL addendum 3): ignored by the plan (not ws:// or wss://), so said here.
     const wakeAddr = String(r.speechWakeUrl || '').trim();
@@ -8774,7 +8818,7 @@ export async function mountKiosk(root, {
         // Everywhere but a real screen's dashboard path that is this screen's own row, as it always was.)
         // (Row 2.34: "Panel backgrounds" likewise -- the showing dashboard's, `shownPanelSurface`.)
         values: () => ({ ...(settings.get() || {}), theme: shownTheme(), panelSurface: shownPanelSurface(settings.get()),
-          panelGap: shownPanelGap(settings.get()), [SMALL_CLOCK_KEY]: smallClockNow(), [CLOCK_GAMES_KEY]: clockOverGames(layoutDoc().get?.()), menuSearch: menuQuery,
+          panelGap: shownPanelGap(settings.get()), [MIC_KEY]: micValue(), [SMALL_CLOCK_KEY]: smallClockNow(), [CLOCK_GAMES_KEY]: clockOverGames(layoutDoc().get?.()), menuSearch: menuQuery,
           ...Object.fromEntries(SCENE_KEYS.map((k) => [k, sceneSetting(k)])) }),
         // NOT filtered by `complexity()`. Both rows are declared `essential`, so passing the
         // active level would change nothing today — but passing `advanced` here would be the
@@ -11699,13 +11743,25 @@ export async function mountKiosk(root, {
   }
   async function openMicChooser() {
     try { micTester?.close(); } catch { /* gone */ }
-    try { await refreshMics({ list: typeof micOwner?.list === 'function' ? () => micOwner.list() : null }); } catch { /* the last list */ }
+    const wakeSpeech = () => { if (speechStatus === 'no-mic') { try { speechRec?.reopenMic?.(); } catch (err) { console.error('kiosk: speech microphone', err); } } };
+    // Voice settings can name a microphone for spoken commands alone: said here, so "all use it" is not a wrong promise.
+    const vr = menuPersonRow() || {};
+    const own = ['chosen', 'both'].includes(vr.speechMic) && vr.speechMicName && speechSwitchFrom(vr).engine !== 'browser';
     try { menuView()?.close?.(); } catch { /* no menu */ }
     micTester = openMicTester(document.body, {
-      list: knownMics(), current: String((settings.get() || {})[MIC_KEY] || ''),
+      ask: async () => { const got = await askForMics({ list: () => micOwner.list() }); if (!got.error) wakeSpeech(); return got; },
+      current: micValue(),
+      also: own ? `Spoken commands also have a microphone of their own in Settings, Voice: “${vr.speechMicName}”.` : '',
+      voice: embedded && !realRow ? null : {
+        line: () => { const l = speechStatus === 'off' ? '' : voiceStatusItem()?.label; return l ? `${l[0].toLowerCase()}${l.slice(1)}` : 'off (turn them on in Settings, Voice)'; },
+        onHeard: (f) => { heardFns.add(f); return () => heardFns.delete(f); } },
       open: (id) => micOwner.acquire(`mic-test-${id}`, null, id),
       close: (id) => { try { micOwner.release(`mic-test-${id}`); } catch { /* gone */ } },
-      onPick: (value) => { try { settings.set({ [MIC_KEY]: value }); } catch (err) { console.error('kiosk: microphone', err); } },
+      onPick: (value) => {
+        rememberMic(value);
+        try { if (!embedded) settings.set({ [MIC_KEY]: value }); } catch (err) { console.error('kiosk: microphone', err); }
+        micOwner.choose().catch((err) => console.error('kiosk: choose a microphone', err)).then(wakeSpeech);
+      },
     });
     return micTester;
   }

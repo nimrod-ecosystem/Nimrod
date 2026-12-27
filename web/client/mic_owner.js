@@ -189,13 +189,21 @@ export function createMicOwner({
     announce();
   }
 
-  function ensure(key) {
+  function ensure(key, want = null) {
     const e = entry(key);
     if (e.stream) return Promise.resolve(e.stream);
     if (e.opening) return e.opening;
     // A named device overrides the ladder's choice; an unnamed one takes it.
-    const asked = { ...opts, ...(key ? { deviceId: key } : {}) };
-    e.opening = Promise.resolve(open(asked)).then((st) => {
+    // AND ITS OWN PROCESSING (2026-12-27): `configure(want)` below is skipped for a named device, so a call on a chosen
+    // microphone was opened raw, with no echo cancelling. What the first to open it asked for goes with it.
+    const asked = { ...opts, ...(key ? { ...(want || {}), deviceId: key } : {}) };
+    // THE LADDER'S CHOICE JUST LEFT, and the browser has not said so yet: the computer's own default, never nothing.
+    // Only for the ladder's choice. A device a caller named is that device or an error, as it always was.
+    const opened = () => Promise.resolve(open(asked)).catch((err) => {
+      if (key || !asked.deviceId || !['OverconstrainedError', 'NotFoundError'].includes(err?.name)) throw err;
+      return open({ ...asked, deviceId: null });
+    });
+    e.opening = opened().then((st) => {
       e.opening = null;
       if (!e.refs.size) {                        // released while it was opening
         for (const t of st.getTracks()) { try { t.stop(); } catch { /* noop */ } }
@@ -277,7 +285,7 @@ export function createMicOwner({
       held.set(id, { key, want: want ? { ...want } : null });
       cancelClose(e);
       announce();
-      return ensure(key).catch((err) => {
+      return ensure(key, want).catch((err) => {
         // Drop the ref before re-throwing. A leaked ref pins the microphone on.
         e.refs.delete(id);
         held.delete(id);

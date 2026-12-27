@@ -51,6 +51,7 @@ import { answerFor, askWords, rememberedAnswers, rememberedFor, withRemembered, 
 // row 2.144 step 4: the subtitle box's own line limit, for the lines of several people on this page (see `heardCaption`).
 import { SUBTITLES_DEFAULTS } from './subtitles.js';
 import { createState } from './state.js';
+import { openChosen, openMicTester, askForMics, chosenMic, rememberMic, micProblemText, watchDeadMic } from './mic_choice.js';
 import { playPath } from './game_together.js';   // the join page's address for a game's room (Quiz mix's as it always was)
 
 const esc = (s) => String(s == null ? '' : s)
@@ -211,7 +212,7 @@ export async function mountCallPage(root, {
   // group calls: what makes this page's part in a group call (call_group.js). Returns null on a link with no group
   // messages (an older site, a suite's fake link), and then nothing about the call changes.
   makeGroup = (o) => createCallGroup(o),
-  getUserMedia = (c) => navigator.mediaDevices.getUserMedia(c),
+  getUserMedia = (c) => openChosen(c),   // this browser's chosen microphone ("Test the microphones"), else its default
   enumerateDevices = () => (typeof navigator !== 'undefined' && navigator.mediaDevices?.enumerateDevices
     ? navigator.mediaDevices.enumerateDevices() : Promise.resolve([])),
   // Plays a stream in an element. A seam so the suites can hand in fake streams a real <video> refuses.
@@ -362,6 +363,7 @@ export async function mountCallPage(root, {
       <div data-ring-box hidden></div>
       <button type="button" class="n-btn is-page cp-btn cp-primary cp-big" data-start="video">Video call</button>
       <button type="button" class="n-btn is-page cp-btn cp-big" data-start="audio">Audio call <span class="cp-sub">(sound only, no camera)</span></button>
+      <button type="button" class="n-btn is-page cp-btn" data-mic-test>Test the microphones</button>
       <a class="n-btn is-page cp-btn cp-big" data-checkin-link hidden href="./checkin.html${pick ? `?person=${encodeURIComponent(pick.id)}` : ''}">Check in quietly
         <span class="cp-sub">(see if they are asleep first; the room hears nothing, and the screen shows you are checking in)</span></a>
       <p class="cp-note" data-shown-as>The screen shows the call under the name it knows you by on its People page, with your picture. If you are not on it, by the name whoever looks after it gave you, or else as from “${esc(shownAs)}”${myName ? '' : ' (you have not set the name your notes are signed with)'}.</p>
@@ -818,9 +820,10 @@ export async function mountCallPage(root, {
     setPhase('media');
     const got = await openMedia(mode);
     if (my !== run) { stopTracks(got?.stream); return; }
-    if (!got) { finish('This device did not allow its microphone, so it cannot join. Check the browser’s permission for this site.'); return; }
+    if (!got) { finish(`This device cannot join. ${micProblemText(mediaError)}`); return; }
     local = got.stream;
     if (got.fellBack) { mode = 'audio'; note = 'The camera could not be opened, so you are joining with sound only.'; }
+    watchMic();
     if (mode === 'video') await listCams();
     if (my !== run) return;
     attach(q('[data-self]'), mode === 'video' ? local : null);
@@ -1229,17 +1232,35 @@ export async function mountCallPage(root, {
   const waiters = new Set();
   const poke = () => { for (const w of [...waiters]) { try { w(); } catch { /* ignore */ } } };
 
+  // WHICH MICROPHONE THIS DEVICE CALLS WITH (2026-12-27, mic_choice.js): the screens' own tester, kept in this browser.
+  let micTester = null, mediaError = null, micWatch = null;
+  function testMics() {
+    try { micTester?.close(); } catch { /* gone */ }
+    micTester = openMicTester(doc.body, { ask: () => askForMics(), current: chosenMic(), onPick: (v) => rememberMic(v),
+      open: (id) => navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: id } } }),
+      close: (id, s) => stopTracks(s) });
+  }
+  // A microphone that opened and sends nothing at all (a virtual one, a mute switch): said here, where it can be put right.
+  function watchMic() {
+    try { micWatch?.stop(); } catch { /* gone */ }
+    const my = run;
+    micWatch = watchDeadMic({ track: tracksOf('audio')[0], onDead: () => {
+      if (my !== run) return;
+      note = 'No sound is coming from this device’s microphone, so they cannot hear you. Hang up and press “Test the microphones” to choose another.';
+      paintLive();
+    } });
+  }
   async function openMedia(want) {
     if (want === 'video') {
       try { opened.media++; return { stream: await getUserMedia({ audio: AUDIO_CONSTRAINTS, video: { facingMode: 'user' } }), mode: 'video' }; }
       catch (err) {
         console.error('call: camera', err);
         try { opened.media++; return { stream: await getUserMedia({ audio: AUDIO_CONSTRAINTS }), mode: 'audio', fellBack: true }; }
-        catch (err2) { console.error('call: microphone', err2); return null; }
+        catch (err2) { console.error('call: microphone', err2); mediaError = err2; return null; }
       }
     }
     try { opened.media++; return { stream: await getUserMedia({ audio: AUDIO_CONSTRAINTS }), mode: 'audio' }; }
-    catch (err) { console.error('call: microphone', err); return null; }
+    catch (err) { console.error('call: microphone', err); mediaError = err; return null; }
   }
 
   async function listCams() {
@@ -1304,9 +1325,10 @@ export async function mountCallPage(root, {
     setPhase('media');
     const got = await openMedia(mode);
     if (my !== run) { stopTracks(got?.stream); return; }
-    if (!got) { finish('This device did not allow its microphone, so it cannot call. Check the browser’s permission for this site.'); return; }
+    if (!got) { finish(`This device cannot call. ${micProblemText(mediaError)}`); return; }
     local = got.stream;
     if (got.fellBack) { mode = 'audio'; note = 'The camera could not be opened, so this is an audio call.'; }
+    watchMic();
     if (mode === 'video') await listCams();
     if (my !== run) return;
     attach(q('[data-self]'), mode === 'video' ? local : null);
@@ -1469,6 +1491,8 @@ export async function mountCallPage(root, {
     try { l?.close?.(); } catch { /* gone */ }
     attach(q('[data-remote]'), null);
     attach(q('[data-self]'), null);
+    try { micWatch?.stop(); } catch { /* gone */ }
+    micWatch = null;
     stopTracks(local);
     local = null;
     cams = [];
@@ -1531,6 +1555,7 @@ export async function mountCallPage(root, {
     const s = e.target.closest?.('[data-start]');
     if (s) { start(s.dataset.start); return; }
     if (e.target.closest?.('[data-check-conn]')) { runCheck(q('[data-person]')?.value); return; }
+    if (e.target.closest?.('[data-mic-test]')) { testMics(); return; }
     if (e.target.closest?.('[data-hangup]')) { finish('The call ended.'); return; }
     if (e.target.closest?.('[data-mute]')) { toggleMic(); return; }
     if (e.target.closest?.('[data-cam]')) { toggleCam(); return; }
@@ -1626,7 +1651,7 @@ export async function mountCallPage(root, {
     // the hear half: which people this page tells the follow page it is on a call with (follow_sound.js).
     callingWith: () => (callNews?.people?.() || []),
     destroy() {
-      finish(null); wake.destroy(); ac.abort(); try { callNews?.destroy?.(); } catch { /* gone */ }
+      finish(null); try { micTester?.close(); } catch { /* gone */ } wake.destroy(); ac.abort(); try { callNews?.destroy?.(); } catch { /* gone */ }
       // A choice still waiting out its debounce is sent, not dropped (state.js `destroy` would only cancel it).
       try { Promise.resolve(personRow?.flush?.()).catch(() => {}); personRow?.destroy?.(); } catch { /* gone */ }
     },

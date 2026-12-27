@@ -1263,6 +1263,41 @@ function section(t) { const h = document.createElement('h2'); h.textContent = t;
     check('...and the browser never claims a reason', got.every(([, d]) => !('reason' in d)));
     br.stop();
   }
+  {
+    // 2026-12-27: a blocked microphone restarted for ever while the screen said "Listening".
+    let inst = null;
+    const starts = [], timers = [];
+    function FakeSR() { inst = this; this.start = (t) => { starts.push(t || null); }; this.stop = () => { this.onend?.(); }; }
+    const track = { kind: 'audio', readyState: 'live' };
+    let chosen = null;
+    const br = browserRecognizer({ view: { SpeechRecognition: FakeSR }, mic: async () => chosen,
+      setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: (h) => { if (timers[h - 1]) timers[h - 1].fn = null; } });
+    const said = [];
+    br.onStatus((s) => said.push(s));
+    br.start(() => {});
+    await new Promise((r) => setTimeout(r, 0));
+    check('nothing chosen: the browser opens its own microphone', starts.length === 1 && starts[0] === null && br.status().state === 'listening');
+    inst.onend();
+    check('it ended by itself: started again at once', starts.length === 2);
+    chosen = track;
+    br.reopenMic();
+    await new Promise((r) => setTimeout(r, 0));
+    check('*** a microphone is chosen: the browser is handed that one ***', starts.length === 3 && starts[2] === track, String(starts.length));
+    inst.onerror({ error: 'not-allowed' }); inst.onend();
+    check('*** blocked: said, and not tried again by itself ***', starts.length === 3 && br.status().state === 'no-mic' && br.status().micError === 'NotAllowedError'
+      && !timers.some((t) => t.fn), JSON.stringify(br.status()));
+    br.reopenMic();
+    await new Promise((r) => setTimeout(r, 0));
+    check('...allowed since: "Test the microphones" starts it again', starts.length === 4);
+    inst.onaudiostart();
+    check('...and it says it is listening', br.status().state === 'listening' && !br.status().micError);
+    inst.onerror({ error: 'network' }); inst.onend();
+    check('no internet: said, and tried again after a wait, not in a spin', br.status().state === 'no-net' && starts.length === 4 && timers.filter((t) => t.fn).length === 1);
+    timers.find((t) => t.fn).fn();
+    check('...the wait over, it tries', starts.length === 5);
+    br.stop();
+    check('stopped: nothing starts it again', br.status().state === 'stopped' && starts.length === 5, JSON.stringify(said.map((s) => s.state)));
+  }
 
   section('*** answer mode: while a game has an open grammar, what is heard goes to the game ***');
   check('*** the topics are the ones word_games.js listens on ***',

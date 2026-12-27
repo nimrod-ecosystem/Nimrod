@@ -1297,9 +1297,15 @@ function detailFromBrowser(r) {
  * The browser's recogniser, wrapped to the seam `attachSpeech` wants: `start`, `stop`, and an
  * `onText` callback. Returns null where the API does not exist, which is Firefox and every
  * browser with the feature disabled — the caller reports that rather than throwing.
+ *
+ * `mic()` -> the audio track to hear with, or null for the browser's own choice (2026-12-27: the microphone chosen for this
+ * device). Desktop Chrome and Edge take one; a browser that does not ignores it and uses its default.
+ * `status()` / `onStatus(fn)` -> { state: 'listening' | 'no-mic' | 'no-net' | 'stopped', micError? }, the names
+ * speech_engines.js uses. Before this a blocked microphone restarted for ever while the screen said "Listening".
  */
+export const BROWSER_RETRY_MS = 5000;     // after an error, not at once: a site that is offline or has no microphone would spin
 export function browserRecognizer({ view = typeof window !== 'undefined' ? window : null,
-                                    lang = 'en-US' } = {}) {
+                                    lang = 'en-US', mic = null, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   const Ctor = view && (view.SpeechRecognition || view.webkitSpeechRecognition);
   if (!Ctor) return null;
   const rec = new Ctor();
@@ -1312,7 +1318,35 @@ export function browserRecognizer({ view = typeof window !== 'undefined' ? windo
   rec.maxAlternatives = 3;
   let onText = null;
   let want = false;
+  let state = 'stopped', micError = null, failed = null, timer = null, track = null, going = 0, running = false;
+  const fns = new Set();
+  const status = () => ({ state, ...(micError ? { micError } : {}) });
+  function say(s, err = null) {
+    if (s === state && err === micError) return;
+    state = s; micError = err;
+    for (const f of [...fns]) { try { f(status()); } catch (e) { console.error('speech: browser status', e); } }
+  }
+  const go = () => {
+    if (!want) return;
+    running = true;                                  // or about to be: `onend` is what says it is over
+    try { if (track && track.readyState !== 'ended') rec.start(track); else rec.start(); } catch { /* already started */ }
+  };
+  async function begin() {
+    const mine = ++going;
+    if (!mic) { go(); return; }
+    try { track = (await mic()) || null; } catch (err) { console.error('speech: the chosen microphone', err); track = null; }
+    if (mine === going) go();
+  }
+  rec.onaudiostart = () => { failed = null; if (want) say('listening'); };
+  rec.onerror = (e) => {
+    const why = e?.error || '';
+    if (why === 'not-allowed' || why === 'service-not-allowed') { failed = 'blocked'; if (want) say('no-mic', 'NotAllowedError'); }
+    else if (why === 'audio-capture') { failed = 'retry'; if (want) say('no-mic', 'NotReadableError'); }
+    else if (why === 'network') { failed = 'retry'; if (want) say('no-net'); }
+  };
   rec.onresult = (e) => {
+    failed = null;
+    if (want) say('listening');
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const r = e.results[i];
       if (!r.isFinal || !onText) continue;
@@ -1325,10 +1359,28 @@ export function browserRecognizer({ view = typeof window !== 'undefined' ? windo
   // A continuous recogniser stops itself on silence, on a network hiccup, and on some engines
   // every minute or so. Without this it dies quietly and the microphone appears to stop working
   // for no reason anybody in the room can see.
-  rec.onend = () => { if (want) { try { rec.start(); } catch { /* already starting */ } } };
+  rec.onend = () => {
+    running = false;
+    if (!want || failed === 'blocked') return;       // blocked: only a person can change it (`reopenMic` tries again)
+    if (failed) { clearTimer(timer); timer = setTimer(go, BROWSER_RETRY_MS); } else go();
+  };
   return {
-    start(cb) { onText = cb; want = true; try { rec.start(); } catch { /* already started */ } },
-    stop() { want = false; onText = null; try { rec.stop(); } catch { /* already stopped */ } },
+    start(cb) { onText = cb; want = true; failed = null; say('listening'); begin(); },
+    stop() { want = false; onText = null; going += 1; clearTimer(timer); track = null; say('stopped'); try { rec.stop(); } catch { /* already stopped */ } },
+    status,
+    onStatus(fn) { fns.add(fn); return () => fns.delete(fn); },
+    /** The chosen microphone changed, or was just allowed: hear with it. The end of this round starts the next one. */
+    reopenMic() {
+      if (!want) return false;
+      failed = null; clearTimer(timer);
+      const mine = ++going;
+      Promise.resolve(mic ? mic() : null).catch(() => null).then((t) => {
+        if (mine !== going || !want) return;
+        track = t || null;
+        if (!running) go(); else { try { rec.stop(); } catch { /* it starts again by itself */ } }
+      });
+      return true;
+    },
     get running() { return want; },
   };
 }

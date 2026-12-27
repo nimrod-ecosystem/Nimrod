@@ -59,6 +59,7 @@
 
 import { iceServers, gatheringDone, STALL_MS } from './call_transport.js';
 import { noticeStack } from './live_notices.js';
+import { openChosen } from './mic_choice.js';
 
 export const PHONE_MIC_PURPOSE = 'phone-mic';
 // Published on the screen's bus whenever the set of phones changes: { phones: [...] }.
@@ -103,7 +104,7 @@ export function createPhoneMicSender({
   session = newSession(),
   from = {},                           // { name, near } — what the screen shows, self-reported
   config = {},                         // { mode, stun, turn }, as for a call
-  getUserMedia = (c) => navigator.mediaDevices.getUserMedia(c),
+  getUserMedia = (c) => openChosen(c),   // this browser's chosen microphone, else its default
   PeerConnection = (typeof RTCPeerConnection !== 'undefined' ? RTCPeerConnection : null),
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
