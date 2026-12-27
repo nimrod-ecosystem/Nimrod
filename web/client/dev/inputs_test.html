@@ -1031,6 +1031,8 @@ const logText = (r) => r.q('[data-log]').textContent;
       check('the add-device form starts closed', !r.q('[data-adddev-class]'));
       r.q('[data-add-device-toggle]').click();
       check('...and opens on click', !!r.q('[data-adddev-class]'));
+      check('*** it shows the way to set up a Nimrod Dial or button over USB (2026-12-26: it could not be found from here) ***',
+        r.q('[data-adddev-usb] a')?.getAttribute('href') === '/add_device.html');
       check('defaults to the keyboard-class honesty line',
         /keyboard/i.test(r.q('[data-adddev-honesty]').textContent));
 
