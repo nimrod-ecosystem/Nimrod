@@ -175,7 +175,7 @@ export function siteSideHTML({ here = 'dashboards', active = null, signedIn = fa
   return `<nav class="s-side" aria-label="Pages">
         ${brand}
         <ul class="s-nav s-out">${pages}</ul>
-        <ul class="s-nav">${tabs}</ul>
+        <ul class="s-nav" data-walk-section>${tabs}</ul>
         <div class="s-foot">${foot}</div>
       </nav>`;
 }
