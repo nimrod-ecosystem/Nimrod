@@ -546,7 +546,8 @@ export function noticeVeil(theme) {
   const hex = (rgb) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
   const own = (/^rgba?\(([^)]+)\)$/.exec(String(v['--board-veil'] || '').trim())?.[1] || '').split(',').map(Number);
   const mine = own.length >= 3 && own.every(Number.isFinite) && contrast(words, hex(own.slice(0, 3))) >= TEXT_MIN;
-  const tint = mine ? own.slice(0, 3) : parseHex(v['--surface']) || parseHex(onColor(words));
+  // parseHex gives shares of 1; a tint is written in 0 to 255.
+  const tint = mine ? own.slice(0, 3) : (parseHex(v['--surface']) || parseHex(onColor(words))).map((c) => Math.round(c * 255));
   const held = mine || !parseHex(v['--text-soft']) ? [words] : [words, v['--text-soft']];
   const reads = (a) => [0, 255].every((behind) => held.every((w) => contrast(w, hex(tint.map((c) => c * a + behind * (1 - a)))) >= TEXT_MIN));
   let pct = Math.round((own.length === 4 && Number.isFinite(own[3]) ? own[3] : VEIL_USUAL) * 100);
