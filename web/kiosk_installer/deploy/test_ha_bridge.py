@@ -346,11 +346,12 @@ try:
     B.cli(['--status-light', bulb_id], out)
     light(red)
     ask('POST', '/ha/show', {'status': 'emergency'})
+    status_bright = round(255 * B.status_light(B.read_config())['brightness'] / 100)   # the person's own, set further up
     code, s, _ = light(blue)
     check('*** the status light wins over a cue ***', s.get('shown') is False and s.get('why') == 'status' and s.get('waitMs')
-          and pretend.devices[bulb_id]['attributes']['brightness'] == round(255 * .6), (s, pretend.devices[bulb_id]))
+          and pretend.devices[bulb_id]['attributes']['brightness'] == status_bright, (s, pretend.devices[bulb_id]))
     light(None)
-    check('letting go under a status leaves the status showing', pretend.devices[bulb_id]['attributes']['brightness'] == round(255 * .6))
+    check('letting go under a status leaves the status showing', pretend.devices[bulb_id]['attributes']['brightness'] == status_bright)
     ask('POST', '/ha/show', {'status': None})
     check('*** ...and when the status ends the light goes back to before both ***', pretend.devices[bulb_id] == asis
           and not B.read_config().get('cueLit') and not B.read_config().get('cueOwed'), (pretend.devices[bulb_id], B.read_config().get('cueLit')))
