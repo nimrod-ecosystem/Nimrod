@@ -236,24 +236,26 @@ export function openMicTester(host, { list = knownMics(), current = '', open, cl
   el.dataset.micTester = '';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', 'Test the microphones');
-  el.style.cssText = 'position:fixed;inset:5vh 5vw;z-index:2147482000;overflow:auto;padding:16px 18px;border-radius:14px;'
+  // As tall as what is in it, and no wider than a comfortable line to read (44rem, the width private_network.js uses).
+  el.style.cssText = 'position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(44rem,90vw);height:fit-content;max-height:90vh;'
+    + 'z-index:2147482000;overflow:auto;padding:16px 18px;border-radius:14px;'
     + 'background:var(--surface,#fff);color:var(--text,#222);border:2px solid var(--accent,#2b6cb0);box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:1.05rem';
   let named = [];
   const rows = () => (named.length ? named.map((m) => {
     const v = `${IN_PREFIX}${m.label}`;
-    return `<div data-mic-row="${esc(m.id)}" style="display:grid;grid-template-columns:1fr minmax(120px,30%) auto;gap:10px;align-items:center;margin:8px 0">`
-      + `<span>${esc(m.label)}${v === current ? ' <b>(in use)</b>' : ''}<span data-mic-dead hidden><br><b>No sound at all from this one</b> - it may be broken, muted, or need plugging in again.</span><span data-mic-why hidden></span></span>`
-      + `<span style="height:18px;border-radius:9px;background:var(--surface-alt,#eee);overflow:hidden"><span data-mic-level style="display:block;height:100%;width:0;background:var(--accent,#2b6cb0)"></span></span>`
-      + `<button type="button" data-mic-use="${esc(v)}" style="min-height:48px;padding:6px 14px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer">Use this one</button></div>`;
+    return `<div data-mic-row="${esc(m.id)}" style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:8px 0">`
+      + `<span style="flex:3 1 12rem">${esc(m.label)}${v === current ? ' <b>(in use)</b>' : ''}<span data-mic-dead hidden><br><b>No sound at all from this one</b> - it may be broken, muted, or need plugging in again.</span><span data-mic-why hidden></span></span>`
+      + `<span style="flex:2 1 7rem;height:18px;border-radius:9px;background:var(--surface-alt,#eee);overflow:hidden"><span data-mic-level style="display:block;height:100%;width:0;background:var(--accent,#2b6cb0)"></span></span>`
+      + `<button type="button" class="n-btn is-go" data-mic-use="${esc(v)}">Use this one</button></div>`;
   }).join('') : '<p>No microphones with names were found on this computer.</p>');
   el.innerHTML = `<h2 style="margin:0 0 6px">Which microphone hears you?</h2>`
     + `<p style="margin:0 0 12px">Say something. The bar beside the microphone that hears you moves. Then press “Use this one”. Calls, spoken commands and the intercom on this device all use it.</p>`
     + (also ? `<p data-mic-also style="margin:0 0 12px">${esc(also)}</p>` : '')
-    + `<div data-mic-problem role="status" hidden style="margin:0 0 12px"><p style="margin:0 0 8px"></p><button type="button" data-mic-again style="min-height:48px;padding:6px 14px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer">Try again</button></div>`
+    + `<div data-mic-problem role="status" hidden style="margin:0 0 12px"><p style="margin:0 0 8px"></p><button type="button" class="n-btn is-go" data-mic-again>Try again</button></div>`
     + `<div data-mic-body></div>`
     + (voice ? '<p data-mic-voice role="status" style="margin:12px 0 0"></p>' : '')
-    + `<div style="display:flex;gap:10px;margin-top:12px"><button type="button" data-mic-use="" style="min-height:48px;padding:6px 14px;border-radius:10px;font:inherit;cursor:pointer">Use this computer’s own default${current ? '' : ' (in use)'}</button>`
-    + `<button type="button" data-mic-close style="min-height:48px;padding:6px 14px;border-radius:10px;font:inherit;cursor:pointer">Close</button></div>`;
+    + `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px"><button type="button" class="n-btn" data-mic-use="">Use this computer’s own default${current ? '' : ' (in use)'}</button>`
+    + `<button type="button" class="n-btn" data-mic-close>Close</button></div>`;
   doc.body.append(el);
   const live = [];             // { id, stream, analyser, buf, bar }
   let ctx = null, done = false, timer = null;
