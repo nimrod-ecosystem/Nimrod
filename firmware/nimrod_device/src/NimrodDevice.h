@@ -29,7 +29,7 @@ struct Config {
   // Either way it is ignored after a software restart (an update, the setup page's own restart): a knob being used
   // as the device restarts is not somebody asking to forget.
   bool (*stillHeld)() = nullptr;
-  const char *version = "0.3.8";   // told to the site's "Add a device" page (Improv's device information)
+  const char *version = "0.3.9";   // told to the site's "Add a device" page (Improv's device information)
 };
 
 // The words a press answered: how many of the person's screens heard it, or why not.
