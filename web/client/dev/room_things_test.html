@@ -17,7 +17,7 @@ import { createFakeAudioContext } from '../game_tones.js';
 import { FURNITURE, FURNITURE_GROUPS, HOLDING_PIECES } from '../room_parts.js';
 import { presetRecipe, ROOM_PLACES } from '../room_presets.js';
 import { sceneChoices, applyScene } from '../home_profile.js';
-import { sceneItems } from '../library.js';
+import { libraryItems } from '../library.js';
 import { mountRoomScene, normalizeRole, applyRoomOptions, OBJECT_DEFAULTS } from '../room_scene.js';
 import { THINGS, heldBy, asThing, thingKey, holdsField, createRoomThings } from '../room_things.js';
 import { pieceFields, pieceValues, withPieceEdit } from '../room_edits.js';
@@ -150,7 +150,7 @@ try {
   {
     check('every place draws only pieces there are, holding modules there are, and what a screen shows is in the place', Object.values(ROOM_PLACES).every(({ recipe }) => recipe.items.every((it) =>
       (it.kind !== 'furniture' || FURNITURE[it.part]) && (!heldBy(it, FURNITURE[it.part]) || THINGS[heldBy(it, FURNITURE[it.part])]) && (!it.shows || recipe.items.some((x) => x.id === it.shows)))));
-    check('the places are offered as backgrounds, and are not cards in the Modules list', Object.keys(ROOM_PLACES).every((k) => sceneChoices().some((c) => c.id === `room:${k}`) && !sceneItems().some((i) => i.id === `room:${k}`)));
+    check('the places are offered as backgrounds, and are not cards in the Modules list', Object.keys(ROOM_PLACES).every((k) => sceneChoices().some((c) => c.id === `room:${k}`) && !libraryItems().some((i) => i.key.endsWith(`room:${k}`))));
     check('a dashboard can wear one', applyScene(null, 'room:streetPlace').layout.scene.preset === 'streetPlace' && presetRecipe('streetPlace').backdrop.scene === 'cyberpunk');
     const host = box(); const bus = createBus(); const { make } = rowsStore(); const inst = {};
     const things = createRoomThings({ owner: 's', mount: async ({ id, key, type, thing }, el) => { const state = make(key); const i = mountModule(type, { mount: el, bus, state, personId: null, instanceId: key, thing }); i.init(); inst[id] = { i, el, thing }; return { instance: i, state }; } });

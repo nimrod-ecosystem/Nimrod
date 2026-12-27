@@ -338,7 +338,7 @@ export const CATALOG = [
       + 'clock, the calendar and the pictures stay bright enough to read. The furniture can hold the '
       + 'screen’s own controls. Every piece that does something carries a label, and a switch can '
       + 'step through them one at a time.',
-    note: 'Five rooms to start from, drawn with Claude Design. Movement can be slowed or stopped. '
+    note: 'Six rooms to start from, chosen in its settings. Movement can be slowed or stopped. '
       + 'It stops by itself if the device is set to reduce motion.',
   },
   // town (2026-10-12): Design's town. `touch`: left alone it is a picture of the town, and nothing waits on anybody.
