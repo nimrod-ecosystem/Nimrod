@@ -1,0 +1,139 @@
+// test_tilegames.cpp - plays every tile game on a computer, with nobody there, with a simple player, and with wild input.
+//   c++ -std=c++17 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined src/NimrodTileGames.cpp test/test_tilegames.cpp -o t && ./t
+#include "../src/NimrodTileGames.h"
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <vector>
+using namespace tilegames;
+
+static int failed = 0;
+static void check(bool ok, const char *what, const char *where = "") { if (!ok) { failed++; printf("FAIL %s %s\n", where, what); } }
+static bool lit(Rgb c) { return c.r || c.g || c.b; }
+static const float DT = 0.025f;   // the Dial draws every 25 ms
+
+// THE FLASH RULE, measured on what is shown: how many times a second a quarter of the lights go up by a tenth of full
+// light and come back down (or the other way round) together. Three is the usual limit; this asks for none over it.
+struct Flashes {
+  float low[W * H], high[W * H]; int way[W * H]; std::vector<float> turns; int most = 0; float now = 0; bool begun = false;
+  int lastWay = 0;
+  void look() {
+    now += DT;
+    int up = 0, down = 0;
+    for (int i = 0; i < W * H; i++) {
+      const Rgb c = at(i % W, i / W);
+      const float v = std::fmax(c.r, std::fmax(c.g, c.b)) / 255.0f;
+      if (!begun) { low[i] = high[i] = v; way[i] = 0; continue; }
+      if (v < low[i]) low[i] = v;
+      if (v > high[i]) high[i] = v;
+      if (v - low[i] >= 0.1f) { way[i] = 1; high[i] = low[i] = v; up++; }
+      else if (high[i] - v >= 0.1f) { way[i] = -1; high[i] = low[i] = v; down++; }
+    }
+    begun = true;
+    const int w = up >= W * H / 4 ? 1 : down >= W * H / 4 ? -1 : 0;
+    if (w && w != lastWay) { lastWay = w; turns.push_back(now); }
+    int n = 0;
+    for (float t : turns) if (t > now - 1) n++;
+    if (n > most) most = n;
+  }
+};
+
+// A simple player, which sees only the picture, as a person does.
+static Input player(int g, int frame) {
+  Input in;
+  if (g == STAR_PATROL) { in.x = std::sin(frame * 0.03f); in.down = true; }
+  if (g == WALL_BREAKER) {
+    float ball = -1; float bat = 0; int n = 0;
+    for (int a = 0; a < W; a++) {
+      const Rgb b = at(a, 30);
+      if (!b.r && b.g > 100 && b.b > 100) { bat += a; n++; }
+      for (int t = 9; t < 30; t++) { const Rgb c = at(a, t); if (c.r == c.g && c.g == c.b && c.r > 100) ball = (float)a; }
+    }
+    if (n && ball >= 0) { const float d = ball - bat / n; in.x = d > 0.5f ? 1 : d < -0.5f ? -1 : 0; }
+    in.down = frame % 40 == 0;
+  }
+  if (g == SKY_SHIELD) {
+    // The lowest rock, and the middle of the mark (the only thing with green under blue and no red on black).
+    float ra = -1, rt = -1, ma = 0, mt = 0; int n = 0;
+    for (int t = 0; t < 30; t++) for (int a = 0; a < W; a++) {
+      const Rgb c = at(a, t);
+      if (c.r == 255 && c.g == 0) { ra = (float)a; rt = (float)t; }
+      if (c.g >= 105 && c.b >= 135) { ma += a; mt += t; n++; }
+    }
+    if (n) { ma /= n; mt /= n; }
+    if (ra >= 0 && n) {
+      const float da = ra - ma, d = rt + 2 - mt;
+      in.x = da > 0.6f ? 0.6f : da < -0.6f ? -0.6f : 0; in.y = d > 0.8f ? 0.6f : d < -0.8f ? -0.6f : 0;
+      in.down = std::fabs(da) < 1.5f && std::fabs(d) < 1.5f && frame % 20 < 3;
+    }
+  }
+  return in;
+}
+
+int main() {
+  printf("the games' state: %u bytes\n", stateBytes());
+  check(stateBytes() < 4096, "the state is under 4 KB");
+  check(signX(0, H - 1) == 0 && signX(0, 0) == H - 1 && signY(7, 0) == 7, "the bottom is the sign's left end");
+  for (int g = 0; g < GAME_COUNT; g++) {
+    const char *who = gameName(g);
+    check(strlen(who) > 0 && strlen(gameHint(g)) > 0, "has a name and a hint", who);
+    int best = 0, topLevel = 0, flashes = 0; long total = 0; float shortest = 1e9f;
+    const int SEEDS = 30;
+    for (int seed = 1; seed <= SEEDS; seed++) {
+      // the player, up to four minutes
+      start(g, seed);
+      Flashes f; int frame = 0; bool any = false;
+      for (; frame < 9600 && !over(); frame++) {
+        step(DT, player(g, frame)); f.look();
+        for (int a = 0; a < W; a++) any |= lit(at(a, 30)) || lit(at(a, 31));
+      }
+      check(any, "something is drawn at the near end", who);
+      if (frame * DT < shortest) shortest = frame * DT;
+      total += score(); if (score() > best) best = score();
+      if (level() > topLevel) topLevel = level();
+      if (f.most > flashes) flashes = f.most;
+      // nobody there: it ends by itself, shows the score, and a press starts again, but not at once
+      start(g, seed);
+      Input none, press; press.down = true;
+      int idle = 0;
+      for (; idle < 40 * 600 && !over(); idle++) step(DT, none);
+      check(over(), "with nobody there it ends inside ten minutes", who);
+      step(DT, none);
+      int lights = 0;
+      for (int k = 0; k < 40 && !lights; k++) { if (k == 5) step(DT, press); else step(DT, none); for (int a = 0; a < W; a++) for (int t = 0; t < H; t++) lights += lit(at(a, t)); }
+      check(lights > 0, "the score is drawn at the end", who);
+      check(over(), "a press right after the end does nothing", who);
+      for (int k = 0; k < 80; k++) step(DT, none);
+      step(DT, press);
+      check(!over() && score() == 0 && lives() == 3, "a press starts it again", who);
+      // wild input: every push there is, and steps of no time, less than none, and far too long
+      start(g, seed * 77);
+      uint32_t r = seed * 7919 + 1;
+      for (int k = 0; k < 6000; k++) {
+        r = r * 1103515245u + 12345u;
+        Input in; in.x = (float)((r >> 8) % 9) - 4; in.y = (float)((r >> 12) % 9) - 4; in.down = r >> 16 & 1; in.knob = (int)(r >> 20) % 41 - 20;
+        step(k % 50 == 0 ? 0 : k % 51 == 0 ? -1 : k % 7 == 0 ? 5 : DT, in);
+        check(lives() >= 0 && lives() <= 3 && score() >= 0 && level() >= 1, "the numbers stay sensible", who);
+      }
+      // the same start and the same input give the same game
+      uint32_t sums[2] = {0, 0};
+      for (int go = 0; go < 2; go++) {
+        start(g, seed);
+        for (int k = 0; k < 1500; k++) { Input in; in.x = std::sin(k * 0.05f); in.down = k % 30 == 0; step(DT, in);
+          for (int a = 0; a < W; a++) for (int t = 0; t < H; t++) sums[go] = sums[go] * 31 + at(a, t).r + at(a, t).g * 3 + at(a, t).b * 7; }
+      }
+      check(sums[0] == sums[1], "a game can be played again exactly", who);
+    }
+    printf("%-13s player: average %ld, best %d, furthest level %d, shortest game %.0f s, most flash changes in a second %d\n",
+           who, total / SEEDS, best, topLevel, shortest, flashes);
+    check(best > 0, "the player scores", who);
+    check(topLevel >= 2, "the player gets past the first level", who);
+    check(flashes <= 6, "no more than three flashes a second", who);   // a flash is two changes, up and down
+    // all of its buttons, held through the start: no press is made of it
+    Input held; held.down = true;
+    start(g, 5);
+    if (g != STAR_PATROL) { step(DT, held); check(takeSound().hz == 0, "a button already down is not a press", who); }
+  }
+  if (failed) printf("%d FAILED\n", failed); else printf("all passed\n");
+  return failed ? 1 : 0;
+}

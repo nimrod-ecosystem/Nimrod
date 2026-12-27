@@ -1,0 +1,67 @@
+// NimrodTileGames.h - GAMES ON A ROW OF PUZZLE UNITS HELD UPRIGHT (row 2.859, 2026-12-27). Mike: "you would hold it
+// vertical and play ... It's just kind of like the bottom being the left now ... So you can use the joystick and then even
+// just push the button on the joystick."
+//
+// THE PICTURE is W x H lights, `a` across (0 left) and `t` down (0 top, 31 the end near you). The sign (firmware/nimrod_sign)
+// is 32 across by 8 down, X from the left: its left end is this picture's bottom, so light (a, t) is the sign's
+// (X, Y) = (31 - t, a). signX() and signY() below are that one line, kept here so no host writes it again.
+//
+// NOTHING HERE KNOWS THE BOARD: no Arduino, no FastLED, no clock, no C library. A host calls start(), then step() with the
+// time gone by and what is pressed, and reads at(). So the SAME file runs on the Dial, in test/test_tilegames.cpp on a
+// computer, and in a web page (sim/), and a game tried on a screen is the game that goes on the tiles.
+//
+// FOUND BEFORE WRITING THIS: firmware/puzzle_board has Star Patrol, Gem Roll and Beat Line inside its sketch. Star Patrol
+// is written again here with waves; the other two stay there. The site's own brick breaker (web/client/breakout.js) is made
+// for a 100-wide field with a sweeping paddle; at 8 lights across nothing of its numbers fits, so it was not shared.
+//
+// THE GAMES. All of them: the stick moves, its button acts, the knob also moves across. Three lives, or three houses.
+//   Star Patrol   a wave sways at the top and one after another swoops at you. Holding the button goes on firing.
+//   Wall Breaker  bat a ball up at a wall. The button lets the ball go (it goes by itself after SERVE_S).
+//   Sky Shield    rocks fall on three houses. Move the mark, press, and a burst opens there and stops what touches it.
+//
+// SAFE LIGHT. A game never fills the picture, and show() also holds how fast the whole picture may get brighter (RISE).
+// The host's own limits (nimrod_sign's MAX_MILLIAMPS and its brightness setting) apply after that.
+//
+// THE NUMBERS (Rule 1, argued). Speeds are in lights a second, and are FIRST GUESSES until somebody has played them on the
+// tiles; each is named at its game. W and H are the hardware.
+//   RISE 60      how much the whole picture's average light (0 to 255) may grow in a second. A flash worth avoiding is a
+//                change of a tenth of full light (25), there and back, more than three times a second: at 60 a second one
+//                rise of 25 takes over 0.4 s.
+//   MAX_DT 0.05  a step is never longer than this, so a pause in the host is a slow moment, not a jump through a wall.
+//   OVER_S 1.0   after the end, a press starts again only after this, so the last shot does not skip the score.
+#pragma once
+#include <stdint.h>
+
+namespace tilegames {
+
+const int W = 8, H = 32;
+const float MAX_DT = 0.05f, OVER_S = 1.0f, RISE = 60.0f;
+
+struct Rgb { uint8_t r, g, b; };
+struct Input {
+  float x = 0, y = 0;   // the stick, -1..1: x + right, y + toward you
+  bool down = false;    // the button is held
+  int knob = 0;         // clicks turned since the last step, + clockwise
+};
+struct Sound { uint16_t hz, ms; };   // hz 0: nothing
+
+enum Game : uint8_t { STAR_PATROL, WALL_BREAKER, SKY_SHIELD, GAME_COUNT };
+const char *gameName(int game);
+const char *gameHint(int game);      // one short line for the host's own screen
+
+void start(int game, uint32_t seed);
+void step(float dt, const Input &in);
+
+Rgb at(int a, int t);                // the picture as it may be shown
+inline int signX(int, int t) { return H - 1 - t; }
+inline int signY(int a, int) { return a; }
+
+int game();
+int score();
+int lives();                         // lives, or houses standing
+int level();                         // the wave or wall, from 1
+bool over();
+Sound takeSound();                   // the newest sound since the last call
+unsigned stateBytes();               // the memory all the games share
+
+}  // namespace tilegames
