@@ -67,6 +67,7 @@ import { registerModule, mountModule, extendCtx } from '../module.js';
 import { createBus } from '../bus.js';
 import { memoryState } from '../memory_state.js';
 import { createScan, SCAN_DEFAULTS } from '../input_scan.js';
+import { scanField, whenScanning } from '../walk_light.js';
 import { symbolSvg } from '../aac_symbols.js';
 // call loadouts (2026-10-09): a word's recorded clip, to send into a live call (aac_clips.js, call_mix.js).
 import { clipUrl } from '../aac_clips.js';
@@ -267,7 +268,7 @@ const DEFAULTS = {
   locked: false,
   // *** HOW LONG THE EDITOR STAYS OPEN WITH NOBODY USING IT. See the SETTINGS row. ***
   editorIdleSec: 180,
-  scan: false,
+  scan: 'auto',      // on where "How you choose things" is "Step through" (walk_light.js); a saved on or off stands
   stepMs: SCAN_DEFAULTS.stepMs,
   // 'all' — every card visible, one highlighted. 'one' — only the lit card on screen.
   //
@@ -520,8 +521,8 @@ export const SETTINGS = [
     note: 'Leave this on for a screen somebody uses to talk. An editor left open over '
       + 'their board is a form they cannot close. “Never” is right for a computer nobody '
       + 'depends on.' },
-  { key: 'scan', label: 'Scan the cards automatically (each card lights in turn; press when yours is lit)', kind: 'toggle', default: false,
-    level: 'standard' },
+  { ...scanField({ key: 'scan', label: 'Scan the cards automatically (each card lights in turn; press when yours is lit)', on: 'Yes', off: 'No' }),
+    aliases: { true: 'on', false: 'off' } },      // it was a switch, on or off, until 2026-12-27
   { key: 'stepMs', label: 'Time on each card', kind: 'choice', default: SCAN_DEFAULTS.stepMs,
     level: 'standard',
     options: [
@@ -1240,12 +1241,12 @@ registerModule(
         ctx.output?.say?.(text, { source: 'board' });
         return;
       }
-      if (cfg.scan) { spellPress('next'); spellStep(); }
+      if (scansNow()) { spellPress('next'); spellStep(); }
     }
     function spellStep() {
       if (!spell) return;
       if (spell.timer != null) clearTimer(spell.timer);
-      spell.timer = cfg.scan ? setTimer(() => { if (spell) { spell.bus.publish(`${SPELL}/next`, {}); spellStep(); } }, Math.max(500, Number(cfg.stepMs) || SCAN_DEFAULTS.stepMs)) : null;
+      spell.timer = scansNow() ? setTimer(() => { if (spell) { spell.bus.publish(`${SPELL}/next`, {}); spellStep(); } }, Math.max(500, Number(cfg.stepMs) || SCAN_DEFAULTS.stepMs)) : null;
     }
     /** A press that came to the board: true when the spelling took it. */
     function spellPress(verb) {
@@ -1564,10 +1565,32 @@ registerModule(
       if (next.join() !== scan.items().join()) scan.setItems(next);
     }
 
+    // *** FOLLOWS "STEP THROUGH", LIKE THE GAMES. *** The setting used to start as off and never look, so a screen set up for a
+    // switch had a board its switch could not use. A saved on or off is that person's own answer and is not touched.
+    // The person's row, and the switches set up, can load after the board does, and nothing tells a panel when they change:
+    // so the board looks again every two seconds (soon enough that nobody is left waiting, and it reads two values), and at
+    // each press.
+    const SCAN_LOOK_MS = 2000;
+    const scansNow = () => whenScanning(ctx, cfg.scan);
+    let scanLook = null, away = false;
+    /** Start or stop the scan if what is asked for changed. True when it started one. */
+    function followScan() {
+      if (destroyed || away || drafting || spell || scansNow() === !!scan) return false;
+      if (scan) { stopScan(); litMsg = null; paint(); return false; }
+      startScan(); paint();
+      return !!scan;
+    }
+    function lookAgain() {
+      if (scanLook != null) clearTimer(scanLook);
+      scanLook = null;
+      if (destroyed || away || typeof ctx.chooseMode !== 'function') return;
+      scanLook = setTimer(() => { scanLook = null; followScan(); lookAgain(); }, SCAN_LOOK_MS);
+    }
+
     function startScan() {
       stopScan();
       // (row 2.184) Not over a draft: nobody speaks from a half-made board.
-      if (!cfg.scan || drafting || spell) return;
+      if (!scansNow() || away || drafting || spell) return;
       scan = createScan({
         items: scanItems(),
         settings: () => ({ stepMs: cfg.stepMs, pauseMs: cfg.pauseMs, restart: 'first' }),
@@ -2326,6 +2349,7 @@ registerModule(
       init() {
         // (row 2.204) The person's own symbol sets on this device: read once per page, never prompting. A board set to one
         // draws Nimrod's own drawings until the reading arrives, then its pictures.
+        lookAgain();      // is "Step through" on? (`followScan`)
         Promise.resolve().then(packSource).then((r) => {
           if (destroyed) return;
           packs = r && Array.isArray(r.packs) ? r : { packs: [], skipped: [], where: '' };
@@ -2451,7 +2475,7 @@ registerModule(
         // takes whatever is lit — so a switch, a key, a dwell or somebody's phone all drive it
         // with no change here. A single-switch setup binds only `board/select` and lets the
         // clock do the advancing.
-        bus?.subscribe?.('board/next', () => { if (spellPress('next')) return; if (scan) scan.next(); });
+        bus?.subscribe?.('board/next', () => { if (spellPress('next') || followScan()) return; if (scan) scan.next(); });
         // *** PAGES: THE BOARD'S BOARDS (row 2.190; Mike, 2026-11-02: "previous/next page and keep back and next for
         // highlighting buttons on the board"). *** Next page / Previous page (the bar's pair, or a switch bound to them)
         // move through the same list as the board's own row of boards, round and round. A LOCKED board does not change
@@ -2476,6 +2500,7 @@ registerModule(
           if (spell) { spellPress(w === 'no' ? 'next' : w === 'other' ? 'prev' : 'select'); return; }      // the setup every walked panel has
           const card = board.cells.findIndex((c) => c && c.id === w);
           if (board.id === 'yesno' && card >= 0) { choose(card); return; }
+          if ((w === 'no' || w === 'other') && followScan()) return;
           if (w === 'no') { if (scan) scan.next(); return; }
           if (w === 'other') { if (scan) scan.prev(); return; }
           if (w === 'yes') selectLit();
@@ -2485,6 +2510,8 @@ registerModule(
           if (spellPress('select')) return;
           // (row 2.184) Over a draft the switch speaks nothing: the board being made is not a board yet.
           if (drafting) return;
+          // A press that starts the light only starts it: nobody has seen yet which card it would choose.
+          if (!pointed && followScan()) return;
           // (row 2.190) The scan on one of the message bar's buttons presses it.
           if (scan && litMsg && !pointed) {
             const act = litMsg.slice(4);
@@ -2567,11 +2594,12 @@ registerModule(
       },
 
       onResize() { setUnit(); },
-      onHide() { stopScan(); },
-      onShow() { startScan(); },
+      onHide() { away = true; stopScan(); lookAgain(); },
+      onShow() { away = false; startScan(); lookAgain(); },
 
       destroy() {
         destroyed = true;
+        lookAgain();      // takes its timer away
         try { offWants(); } catch { /* gone */ }
         scoped?.dispose();
         stopScan();
