@@ -17,6 +17,7 @@
 // LEFT ALONE it stays true (the minute, the light) and moves on by itself now and then. It says nothing aloud unless asked: a
 // panel that talks on a timer talks to an empty room. Nothing here waits on anybody.
 
+import { hour12 } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { PLACES, knownPlaces, lookAt, whenWords, sayWords, placesFor, after, viewSvg, JUMPS } from '../hello_places.js';
@@ -46,7 +47,7 @@ export const SETTINGS = [
   { key: 'mapStyle', label: 'How the map is drawn', kind: 'choice', default: DEFAULTS.mapStyle, level: 'standard',
     options: Object.entries(MAP_STYLES).map(([value, s]) => ({ value, label: s.label })), note: 'Its colors come from your theme.' },
   { key: 'clockHours', label: 'How the time is written', kind: 'choice', default: DEFAULTS.clockHours, level: 'standard',
-    options: [{ value: 'device', label: 'As this device does' }, { value: '12', label: '12 hours' }, { value: '24', label: '24 hours' }] },
+    options: [{ value: 'device', label: 'Same as the clock' }, { value: '12', label: '12 hours' }, { value: '24', label: '24 hours' }] },
 ];
 // Arrows and spoken words reach the common presses at once; next, prev and select walk every button. For actions.js MODULE_VERBS.
 export const VERBS = Object.freeze({ next: `${TYPE}/next`, prev: `${TYPE}/prev`, select: `${TYPE}/select`,
@@ -108,7 +109,7 @@ registerModule(
     const el = {};
     const drawable = new Map();
 
-    const opts = () => ({ hour12: cfg.clockHours === '12' ? true : cfg.clockHours === '24' ? false : undefined });
+    const opts = () => ({ hour12: cfg.clockHours === '12' ? true : cfg.clockHours === '24' ? false : hour12() });
     const pool = () => { const k = cfg.towns === 'kept' ? towns.filter((p) => kept.includes(p.id)) : []; return k.length ? k : towns; };
     const place = () => towns.find((p) => p.id === at) || towns[0];
     const view = () => lookAt(place(), now(), opts());

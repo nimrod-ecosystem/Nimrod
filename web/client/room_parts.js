@@ -32,6 +32,7 @@
 // room_scene.css): the fire, lamp glow, curtains, the plant, the steam off a mug. None of it
 // flashes: a fire that flickers fast is a strobe, so these flames breathe instead.
 
+import { hourOptions } from './clock_hours.js';
 import { KIT, KIT_WORLDS, kitByWorld } from './theme_kits.js';
 
 export const STAGE = Object.freeze({ w: 960, h: 540 });
@@ -552,7 +553,7 @@ export function buildWallClock(doc, { size = 92 } = {}) {
     hh.style.transform = `rotate(${h * 30}deg)`;
     mm.style.transform = `rotate(${m * 6}deg)`;
     ss.style.transform = `rotate(${s * 6}deg)`;
-    el.setAttribute('aria-label', `Clock: ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`);
+    el.setAttribute('aria-label', `Clock: ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', ...hourOptions() })}`);
   }
   return { el, update, hands: { hour: hh, minute: mm, second: ss } };
 }

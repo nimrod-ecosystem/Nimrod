@@ -52,6 +52,7 @@
 //   * Changing the note on the panel is allowed. A panel somebody might press by accident (the fridge
 //     in a scanned room) can turn it off; the note is still shown, and still changes from elsewhere.
 
+import { hourOptions } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 
 export const NOTE_STREAM = 'note';
@@ -160,7 +161,7 @@ export function whenWords(ms, now = Date.now()) {
   if (!ms) return '';
   const d = new Date(ms);
   let time;
-  try { time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(d); }
+  try { time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', ...hourOptions() }).format(d); }
   catch { time = `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
   if (localDay(ms) === localDay(now)) return `today ${time}`;
   if (localDay(ms) === localDay(now - 86400000)) return `yesterday ${time}`;

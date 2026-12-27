@@ -8,6 +8,7 @@
 //
 // It makes no sound and moves nothing by itself. The clock screen redraws once a minute, only while it is showing.
 
+import { hourOptions } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { DIAL_MENU, menuScreen, clockScreen, noteScreen } from '../dial_screens.js';
 import { dialMenu, dialMenuShown, dialStep, boardRing, DIAL_START, DIAL_WAITING, DIAL_QUIET, DIAL_BOARD, MUSIC_RING,
@@ -62,6 +63,7 @@ export function boardCardsFrom(text) {
 export function clockWords(date, clock = 'auto') {
   const t = { hour: 'numeric', minute: '2-digit' };
   if (clock === '12') t.hour12 = true;
+  else if (clock !== '24') Object.assign(t, hourOptions());   // the same as the clock
   if (clock === '24') { t.hour12 = false; t.hour = '2-digit'; }
   return { time: date.toLocaleTimeString(undefined, t).replace(/\s+/g, ' '),
     day: date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) };

@@ -24,6 +24,7 @@
 //
 // TESTABILITY: ctx.now() is injectable (default Date.now), like sprint.js and quests.js.
 
+import { shownTime } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import {
   createTelemetry, GAMEPLAY_TOPIC,
@@ -41,7 +42,7 @@ export function fmtWhen(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
   const p = (n) => String(n).padStart(2, '0');
-  return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${p(d.getMinutes())}`;
+  return `${d.getMonth() + 1}/${d.getDate()} ${shownTime(`${d.getHours()}:${p(d.getMinutes())}`)}`;
 }
 
 export function fmtDur(ms) {
