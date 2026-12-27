@@ -37,7 +37,7 @@ struct Config {
 #ifdef NIMROD_VERSION
   const char *version = NIMROD_AS_TEXT(NIMROD_VERSION);
 #else
-  const char *version = "0.3.7";
+  const char *version = "0.3.8";
 #endif
 };
 
@@ -90,10 +90,23 @@ String personId();   // (2026-12-27) whose screens, as the site's person id (the
 // -2 with no key yet, -3 with no Wi-Fi, another negative number when nothing reached the site.
 int call(const char *method, const String &path, const String &json, String &answer, uint32_t waitMs = 8000);
 // (2026-12-27) A GET on a SECOND connection of its own, for one task of the sketch's that is not the loop (the Dial's
-// sign asking for its person's status): `call` and `press` share one connection, and only one task may use each. The
-// same answers as `call`. Its own connection costs one more TLS session of memory, held while it is open. It waits its
-// turn when the updater is asking on it (serveUpdate).
+// sign asking for its person's status). The same answers as `call`. Its own connection costs one more TLS session of
+// memory, kept open between questions while memory allows (ASIDE_FLOOR in the .cpp). It waits its turn
+// when the updater is asking on it (serveUpdate).
 int callAside(const String &path, String &answer, uint32_t waitMs = 5000);
+// (2026-12-27) Both connections are now kept open between requests (a new TLS handshake for every press made the Dial's
+// joystick lag). `press`, `call` and the setup steps share the main one under a lock, so the sketch may press from a
+// task of its own while its loop runs the USB page. How the main connection's requests went, since the last time this
+// was asked: for a summary on the USB line. False when there were none.
+struct Timing {
+  uint32_t requests;    // requests made
+  uint32_t reused;      // of them, sent on a connection kept open from before (no handshake)
+  uint32_t totalMs;     // their time, all together: totalMs / requests is the average
+  uint32_t longestMs;   // the longest one
+  uint32_t closedForMemory;   // callAside's only: closed after a question because memory was short (ASIDE_FLOOR)
+};
+bool takeTiming(Timing &t);
+bool takeAsideTiming(Timing &t);   // the same for callAside's connection (the Dial's sign)
 bool hasKey();                        // the site gave it a key (pairing's first half), whoever's screens it presses for
 // (2026-12-27) A NEW PROGRAM OVER WI-FI (NimrodUpdate.cpp): call it from loop() when nothing is being pressed. It asks
 // the site now and then, on a task of its own, and installs what a signed-in person chose there. Nearly always it

@@ -29,7 +29,7 @@ import { createAccessLog, toOutbound, toOutboundBatch, toOutboundEdge, summarize
 import { attachKeyboard, keyControl, DEFAULT_BINDINGS, KEYBOARD_DEVICE } from '../input_keyboard.js';
 import { createGamepads, gamepadKey, controlLabel } from '../input_gamepad.js';
 import { normalizeRecord, mountInputRuntime, RECORD_VERSION, INPUTS_KEY } from '../input_runtime.js';
-import { PLAY_PAUSE_TOPIC, createDefaultRegistry, verbTopic } from '../actions.js';
+import { PLAY_PAUSE_TOPIC, PLAY_OR_NEXT_ACTION, createDefaultRegistry, verbTopic } from '../actions.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -599,15 +599,16 @@ const last = (a) => a[a.length - 1];
     section('*** SPACE IS PLAY / PAUSE BY DEFAULT; A SAVED SETUP KEEPS WHATEVER IT SAYS ***');
     {
       const space = DEFAULT_BINDINGS.filter((b) => b.control === 'key: ');
-      check('*** the shipped Space is the bar\'s Pause / Play (shell/play-pause), and only that ***',
-        space.length === 1 && space[0].actionId === PLAY_PAUSE_TOPIC && space[0].actionId === 'shell/play-pause', JSON.stringify(space));
-      check('...an action the screen\'s registry knows, so a press on it fires', createDefaultRegistry().has(PLAY_PAUSE_TOPIC));
+      // Changed on purpose (Mike, 2026-12-26, row 2.843): it was plain shell/play-pause.
+      check('*** the shipped Space is Pause / Play, or Next while stepping through ***',
+        space.length === 1 && space[0].actionId === PLAY_OR_NEXT_ACTION, JSON.stringify(space));
+      check('...an action the screen\'s registry knows, so a press on it fires', createDefaultRegistry().has(PLAY_OR_NEXT_ACTION));
       check('Space is no longer Next (ArrowDown still is), and Enter is still primary select',
         !DEFAULT_BINDINGS.some((b) => b.control === 'key: ' && b.actionId === verbTopic('next'))
         && DEFAULT_BINDINGS.some((b) => b.control === 'key:arrowdown' && b.actionId === verbTopic('next'))
         && DEFAULT_BINDINGS.some((b) => b.control === 'key:enter' && b.actionId === verbTopic('select')));
       const fresh = normalizeRecord(null, DEFAULT_BINDINGS);
-      check('an account with nothing saved gets Space = play / pause', fresh.bindings.find((b) => b.control === 'key: ')?.actionId === PLAY_PAUSE_TOPIC);
+      check('an account with nothing saved gets Space = play / pause', fresh.bindings.find((b) => b.control === 'key: ')?.actionId === PLAY_OR_NEXT_ACTION);
       // Somebody who saved before the change: their record still has the old Space = Next binding.
       const old = { v: RECORD_VERSION, bindings: [
         { id: 'default/next-space', actionId: verbTopic('next'), device: KEYBOARD_DEVICE, control: 'key: ' },

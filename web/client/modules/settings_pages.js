@@ -27,7 +27,7 @@
 // settings panel (home.js mountMarkerTab: "THE AIM ON THIS PAGE DRIVES NOTHING").
 //
 // THE KEYS: a turn (next / prev) walks the tab's buttons, fields and links in reading order; a press presses the lit one
-// (a field takes the keyboard). A long form is slow to walk with a knob; that is the cost Mike's list argues, and the
+// (a field takes the keyboard, a drop-down lists its choices as buttons). A long form is slow to walk with a knob; that is the cost Mike's list argues, and the
 // keyboard, the mouse and the walk all reach everything.
 
 import { registerModule } from '../module.js';

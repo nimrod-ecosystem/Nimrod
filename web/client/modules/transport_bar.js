@@ -41,13 +41,13 @@
 
 import { registerModule } from '../module.js';
 import {
-  barModel, drawChips, drawHelpButton, helpOn, paintPlayPause, paintBigger, paintSmaller, drawCallControls, pieceOf, paintPieceInert, PIECE_SWITCH_TITLE,
+  barModel, drawChips, drawHelpButton, helpOn, paintPlayPause, paintBigger, paintSmaller, paintShuffle, drawCallControls, pieceOf, paintPieceInert, PIECE_SWITCH_TITLE,
   sitOutWakePress, paintSave, paintSwap, paintNotifySpace, paintMirror, paintEditPanel, drawArrangeToggle, paintBarGroups, arrangeWaiting, paintMediaButtons, paintWho, WHO_ACT,
 } from '../transport_bar.js';
 import {
   SHELL_NEXT, SHELL_PREV, SHELL_PANEL, SHELL_HUSH, SHELL_MENU, SHELL_FULLSCREEN, SHELL_HOME, SHELL_GO_HOME,
   SHELL_MIRROR, SHELL_STATE, SHELL_HELP, SHELL_HOST, FULLSCREEN_BAR_HIDE_DEFAULT_MS, SHELL_SWITCH_MODULE,
-  SHELL_PLAY_PAUSE, SHELL_PROMOTE, SHELL_DEMOTE, SHELL_SAVE, SHELL_PAGE_NEXT, SHELL_PAGE_PREV,
+  SHELL_PLAY_PAUSE, SHELL_PROMOTE, SHELL_DEMOTE, SHELL_SAVE, SHELL_PAGE_NEXT, SHELL_PAGE_PREV, SHELL_SHUFFLE,
   SHELL_MEDIA_STOP, SHELL_MEDIA_REWIND, SHELL_MEDIA_FORWARD, SHELL_MEDIA_TRACK_PREV, SHELL_MEDIA_TRACK_NEXT, SHELL_WHO,
   SHELL_GAME_BAR_PRESS, SHELL_GAME_BAR_SHOWN,
 } from '../shell_verbs.js';
@@ -86,6 +86,9 @@ const BUTTONS = [
   // Previous page / Next page (row 2.190): only while the picked panel has more than one page (SHELL_STATE `pages`).
   { act: 'pageprev', verb: SHELL_PAGE_PREV, label: '◂ Previous page', title: 'the board or view before this one' },
   { act: 'pagenext', verb: SHELL_PAGE_NEXT, label: 'Next page ▸', title: 'the next board or view' },
+  // Shuffle, and what it keeps the same (row 2.714): only while the picked panel can (SHELL_STATE `shuffle`).
+  { act: 'shuffle', verb: SHELL_SHUFFLE, label: '🔀 Shuffle', title: 'one at random', hidden: true },
+  ...[0, 1, 2].map((n) => ({ act: `shufflekeep${n}`, verb: SHELL_SHUFFLE, say: { n }, label: '', title: '', hidden: true })),
   { act: 'panel', verb: SHELL_PANEL, label: 'Panel ▸', title: 'move to the next panel' },
   // "Switch module" (2026-10-02, Mike: "Maybe a switch module button on the transport bar for the
   // selected module"): the Modules library in the selected panel's place (kiosk.js `openLibraryAt`). Dimmed,
@@ -136,6 +139,7 @@ registerModule(
     // Pause / Play: the shell's word on the selected panel (its getter at mount, then SHELL_STATE).
     let playPause = (() => { try { return ctx.shell?.playPause?.() || null; } catch { return null; } })();
     // (row 2.190) the picked panel's pages, or null (the shell's getter at mount, then SHELL_STATE `pages`).
+    let shuffleS = (() => { try { return ctx.shell?.shuffle?.() || null; } catch { return null; } })();   // (row 2.714)
     let pages = (() => { try { return ctx.shell?.pages?.() || null; } catch { return null; } })();
     // (2026-11-08) the picked panel's Stop, Rewind and Fast forward, or null (the same way: getter, then SHELL_STATE `media`).
     let media = (() => { try { return ctx.shell?.media?.() || null; } catch { return null; } })();
@@ -264,7 +268,7 @@ registerModule(
           return el;
         };
         for (const it of gameBar.items) {
-          add(it.key, it.label, it.on, () => say?.publish(SHELL_GAME_BAR_PRESS, { id: gameBar?.id, key: it.key, from: 'transport_bar' }));
+          add(it.key, it.label, it.on, () => say?.publish(SHELL_GAME_BAR_PRESS, { id: gameBar?.id, key: it.key, from: 'transport_bar' })).disabled = !!it.off;
         }
         if (!callState) {
           const m = add('more', moreOpen ? '◂ Less' : 'More ▸', false, () => { moreOpen = !moreOpen; draw(); });
@@ -417,6 +421,7 @@ registerModule(
         pb.hidden = !pages;
         pb.disabled = !!pages?.locked;
       }
+      paintShuffle(shell, shuffleS);
       paintMediaButtons(shell, media);   // (2026-11-08) Stop, Rewind and Fast forward
       paintWho(shell?.querySelector(`[data-act="${WHO_ACT}"]`), whoS);   // the person button
       paintBigger(root.querySelector('.tb-actions:not(.tb-host) [data-act="bigger"]'), bigger || {});
@@ -479,7 +484,7 @@ registerModule(
           el.textContent = b.label;
           el.title = b.title;
           if (b.hidden) el.hidden = true;
-          el.addEventListener('click', () => say?.publish(b.verb, { from: 'transport_bar' }));
+          el.addEventListener('click', () => say?.publish(b.verb, { ...(b.say || {}), from: 'transport_bar' }));
           actions.append(el);
         }
         // Nimrod: the same button the plain bar has (transport_bar.js), just before the gear. It says
@@ -516,6 +521,7 @@ registerModule(
           if ('swap' in s) swapS = s.swap || null;
           if ('notifySpace' in s) notifySpaceS = s.notifySpace || null;
           if ('pages' in s) pages = s.pages || null;
+          if ('shuffle' in s) shuffleS = s.shuffle || null;
           if ('media' in s) media = s.media || null;
           if ('who' in s) whoS = s.who || null;
           if ('mirror' in s) mirrorS = s.mirror || null;
@@ -529,7 +535,7 @@ registerModule(
           if ('arrangeAlways' in s) { arrangeAlways = !!s.arrangeAlways; draw(); }
           if ('arrangeFold' in s && arrangeOpen) { arrangeOpen = false; draw(); }   // the switch scan let go of the bar
           if ('hushed' in s || 'help' in s || 'menuOpen' in s || 'playPause' in s || 'bigger' in s || 'save' in s || 'swap' in s
-            || 'notifySpace' in s || 'pages' in s || 'media' in s || 'who' in s || 'mirror' in s || 'editPanel' in s) draw();
+            || 'notifySpace' in s || 'pages' in s || 'shuffle' in s || 'media' in s || 'who' in s || 'mirror' in s || 'editPanel' in s) draw();
           if ('barHeld' in s) { held = !!s.barHeld; reveal(); }
           // bar toggle: the key put the bar away (tucked, whether or not in full screen) or brought it back.
           if (BAR_KEY_HIDDEN in s) {

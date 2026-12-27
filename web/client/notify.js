@@ -17,6 +17,8 @@
 // WHAT IT IS NOT: a way to call for help. "Come here when you have a minute" is a household message; the boundary in
 // the private aac_design.md section 8 stands (the emergency kind is step 5, with that line beside it).
 
+import { hourOptions } from './clock_hours.js';
+
 export const NOTIFY_STREAM = 'notify';
 export const NOTIFY_SEEN_KEY = 'notifySeen';
 export const NOTIFY_DEFAULTS = Object.freeze({ keepMin: 30 });
@@ -62,10 +64,18 @@ export const REPLY_KIND = Object.freeze({ id: 'reply', label: 'An answer', words
  *   (the site marks it seen). AGAINST longer: somebody who is not going to play should not have it in the corner for days.
  */
 export const TURN_KIND = Object.freeze({ id: 'your-turn', label: 'Your turn in a game', words: '', answers: Object.freeze([]), quiet: true, keepMin: 12 * 60 });
-export const kindOf = (id) => NOTIFY_KINDS.find((k) => k.id === id) || [REPLY_KIND, TURN_KIND].find((k) => k.id === id) || null;
+/**
+ * "Alex stopped sharing with you. ..." (row 2.831): written by the site when somebody ends a connection (web/server/come_asks.py),
+ * so nobody counts on a "come here" that would not arrive. QUIET, as "your turn" is: in the corner and never said.
+ *   keepMin 7 days: it is news until it is read, and somebody away for a weekend still needs it. AGAINST longer: their card is
+ *   gone from Your people by then, which says the same.
+ */
+export const ENDED_KIND = Object.freeze({ id: 'sharing-ended', label: 'A connection ended', words: '', answers: Object.freeze([]), quiet: true, keepMin: 7 * 24 * 60 });
+const SITE_KINDS = [TURN_KIND, ENDED_KIND];          // the site writes these; their words travel in the letter
+export const kindOf = (id) => NOTIFY_KINDS.find((k) => k.id === id) || [REPLY_KIND, ...SITE_KINDS].find((k) => k.id === id) || null;
 /** Is it shown quietly: in the corner, and never said? PURE. */
 export const isQuiet = (id) => !!kindOf(id)?.quiet;
-const wordsOf = (k, d) => (k === REPLY_KIND ? String(d?.answer || '') : k === TURN_KIND ? String(d?.words || '') : k.words).slice(0, ANSWER_MAX);
+const wordsOf = (k, d) => (k === REPLY_KIND ? String(d?.answer || '') : SITE_KINDS.includes(k) ? String(d?.words || '') : k.words).slice(0, ANSWER_MAX);
 export const ANSWER_MAX = 80;
 
 const num = (v, lo, hi, d) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, Number(v))) : d);
@@ -126,7 +136,7 @@ export const showHere = (seen, picked = false) => (['popup', 'corner', 'space'].
 /** The letter to append to the recipient's mailbox: `{ kind, data }`. Null for a kind that does not exist. PURE. */
 export function notifyLetter(kind, { fromId = '', fromName = '', toId = '', toName = '' } = {}) {
   const k = kindOf(kind);
-  if (!k || k === REPLY_KIND || k === TURN_KIND || !toId) return null;
+  if (!k || k === REPLY_KIND || SITE_KINDS.includes(k) || !toId) return null;
   // `words` (push step 2, 2026-12-11): the kind's words travel in the letter, so the server's push to a phone (webpush.py)
   // says them without a second copy of NOTIFY_KINDS. Shown on a lock screen only where that device chose it.
   return { kind: k.id, data: { from: String(fromId || ''), fromName: String(fromName || '').slice(0, 80), to: String(toId),
@@ -210,7 +220,7 @@ export function seenRow(seen, id, events = [], now = NaN) {
 const seenIds = (seen) => new Set(Array.isArray(seen?.ids) ? seen.ids.map(Number) : []);
 
 /** What a notice says: "Robin: come here when you have a minute." / a reply, "Robin: On my way". PURE. */
-export const noticeWords = (n) => `${n.fromName || 'Somebody'}: ${n.words}`;
+export const noticeWords = (n) => `${n.fromName || 'Somebody'}${n.kind === ENDED_KIND.id ? '' : ':'} ${n.words}`;   // (an ended connection's words carry on from the name)
 /** What is said out loud: "Robin asks: come here when you have a minute." / "Robin answers: On my way." /
  * an urgent kind: "Emergency from Robin: come now." PURE. */
 export const spokenWords = (n) => {
@@ -230,7 +240,7 @@ export const heldBy = (dndPhase) => dndPhase === 'on';
  */
 export function comesThrough(id, seen, reKind = '') {
   const k = kindOf(id === REPLY_KIND.id ? reKind : id);
-  if (!k || k === REPLY_KIND || k === TURN_KIND) return false;
+  if (!k || k === REPLY_KIND || SITE_KINDS.includes(k)) return false;
   const own = seen?.through?.[k.id];
   return typeof own === 'boolean' ? own : !!k.through;
 }
@@ -269,7 +279,7 @@ export function missedWhile(events, seen, since, now) {
   return out.sort((a, b) => a.id - b.id);
 }
 
-const clockAt = (t) => { try { return new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
+const clockAt = (t) => { try { return new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', ...hourOptions() }); } catch { return ''; } };
 /** The summary's lines: ["Sam, 2:10 PM: come here when you have a minute", ...]. `at` formats a time (a seam). PURE. */
 export const missedLines = (list, at = clockAt) => (list || []).map((n) => `${n.fromName || 'Somebody'}, ${at(n.sentAt)}: ${n.words}`);
 /** What is said once: "While do not disturb was on, 2 messages came. They are on the screen." PURE. */

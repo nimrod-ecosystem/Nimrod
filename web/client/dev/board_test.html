@@ -922,6 +922,85 @@ try {
   }
 
   // =====================================================================================
+  // Row 2.831 (2026-12-27, beta): a card that asks one person to come (come_ask.js boardComeAsk). Made-up people, a made-up mailbox.
+  section('*** a card that asks somebody to come ***');
+  {
+    const host = document.getElementById('host');
+    const bus = createBus();
+    const said = [], sent = [];
+    let folk = [{ id: 'me', name: 'Sam' }, { id: 'r', name: 'Robin' }, { id: 'l', name: 'Lee' }, { id: 'x', name: 'Pat', home: false },
+      { id: 'y', name: 'Sky', home: false, come_theirs: { on: true } }];
+    let offline = false;
+    const st = fakeState({ boardId: 'custom', board: { id: 'own-c', name: 'Mine', cols: 3, rows: 1, cells: [{ id: 'a', word: 'New word' }, { id: 'b', word: 'Tea' }] } });
+    const events = fakeEvents();
+    const ctx = { mount: host, bus, events, state: st, instanceId: 'b-c', output: { say: (t) => said.push(t) }, personId: 'me',
+      noteContext: () => ({ person: 'Sam' }), profiles: { people: async () => folk, list: async () => [{ person_id: 'r' }] },
+      makePersonEvents: (pid, stream) => ({ append: async (kind, data) => { if (offline) throw new Error('offline'); sent.push({ pid, stream, kind, data }); }, destroy() {} }) };
+    let inst = mountModule('board', ctx);
+    inst.init();
+    await sleep(20);
+    host.dataset.editing = '1';
+    inst.impl.editTargets();
+    await sleep(20);
+    const at = (i) => inst.impl.editTargets().find((t) => t.id === `card-${inst.impl.__draft().draft.cells[i].id}`);
+    const does = (i) => at(i).fields.find((f) => f.key === 'does');
+    check('*** the editor offers it for each person who may be asked, marked beta: not this person, nor another login that has not said yes ***',
+      does(0)?.options.map((o) => o.label).join('|') === 'Says the word|Asks Robin to come (beta)|Asks Lee to come (beta)|Asks Sky to come (beta)', JSON.stringify(does(0)?.options));
+    check('...and says there that it is not a call for help', /not a call for help/.test(does(0)?.note || ''));
+    check('a card is an ordinary card until somebody chooses', at(0).values().does === 'say');
+    at(0).set({ does: 'come:r' });
+    check('*** chosen: the draft\'s card holds who, by id, and a card nobody has named says what it does ***', (() => { const c = inst.impl.__draft().draft.cells[0];
+      return c.act === 'come' && c.come.id === 'r' && c.word === 'Ask Robin to come' && at(0).values().does === 'come:r'; })(), JSON.stringify(inst.impl.__draft().draft.cells[0]));
+    at(1).set({ does: 'come:l' });
+    check('...a card with a word of its own keeps it', inst.impl.__draft().draft.cells[1].word === 'Tea');
+    at(1).set({ does: 'say' });
+    check('...and goes back to an ordinary card', !inst.impl.__draft().draft.cells[1].act && !inst.impl.__draft().draft.cells[1].come);
+    const press = (id) => inst.impl.editTargets().at(-1).actions.find((a) => a.id === id).run();
+    bus.publish('board/pick', { index: 0 });
+    await sleep(20);
+    check('*** nobody is asked while the board is being edited ***', sent.length === 0);
+    press('save'); press('over');
+    delete host.dataset.editing;
+    bus.publish('edit/ended', { id: 'b-c' });
+    said.length = 0;
+    bus.publish('board/pick', { index: 0 });
+    bus.publish('board/pick', { index: 0 });
+    await sleep(40);
+    check('*** pressed: one ordinary "come here" in that person\'s mailbox, from the screen\'s person, and a double press sends one ***', sent.length === 1
+      && sent[0].pid === 'r' && sent[0].stream === 'notify' && sent[0].kind === 'come-here' && sent[0].data.fromName === 'Sam', JSON.stringify(sent));
+    check('...and what is said back is what the spoken words say back', said.join('|') === 'Asked Robin to come here when they have a minute.', JSON.stringify(said));
+    bus.publish('board/pick', { index: 1 });
+    await sleep(10);
+    check('the other cards speak as before', said.at(-1) === 'Tea' && sent.length === 1);
+    inst.destroy();
+
+    // Each way of asking nobody is said out loud.
+    const once = async (cell, over = {}) => {
+      const s2 = fakeState({ boardId: 'custom', board: { id: 'own-d', name: 'Mine', cols: 1, rows: 1, cells: [{ id: 'a', word: 'Come', ...cell }] } });
+      const b2 = createBus(); said.length = 0; const n = sent.length;
+      inst = mountModule('board', { ...ctx, bus: b2, state: s2, ...over });
+      inst.init(); await sleep(20);
+      b2.publish('board/pick', { index: 0 }); await sleep(40);
+      inst.destroy();
+      return { said: said.join('|'), sent: sent.length - n };
+    };
+    const card = (id, name) => ({ act: 'come', come: { id, name } });
+    let r = await once(card('gone', 'Robin'));
+    check('*** somebody no longer on the account: nobody is asked, not even another person with that name, and it says so ***', r.sent === 0
+      && r.said === 'Robin is not on this account now, so nobody was asked.', JSON.stringify(r));
+    r = await once(card('x', 'Pat'));
+    check('*** another login that has not said yes, or has turned it off: the same ***', r.sent === 0 && /has not said you may ask them to come, so nobody was asked/.test(r.said), JSON.stringify(r));
+    r = await once(card('me', 'Sam'));
+    check('the person who is here: the same', r.sent === 0 && /nobody was asked/.test(r.said), JSON.stringify(r));
+    r = await once(card('r', 'Robin'), { makePersonEvents: undefined });
+    check('*** nobody signed in: the same ***', r.sent === 0 && r.said === 'Nobody is signed in here, so nobody was asked.', JSON.stringify(r));
+    offline = true;
+    r = await once(card('r', 'Robin'));
+    check('*** the connection is down: it says it did not reach them ***', r.sent === 0 && /did not reach Robin/.test(r.said), JSON.stringify(r));
+    r = await once({ act: 'come' });
+    check('a card with nobody chosen just says its word', r.said === 'Come' && r.sent === 0, JSON.stringify(r));
+  }
+
   // Row 2.184 stage 2 (2026-11-02): a card's own sound, recorded from the one editor (sound_dialog.js).
   section('*** a card\'s own sound, from the one editor ***');
   {

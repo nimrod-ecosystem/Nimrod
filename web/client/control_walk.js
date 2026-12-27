@@ -15,9 +15,10 @@
 //   a forgotten one is a control a switch user cannot reach with no error anywhere. Reading the page itself cannot
 //   forget. AGAINST: a page may have stops nobody needs (a "learn more" link per row); `data-walk-skip` takes them out.
 //
-// WHAT A PRESS DOES: what a click does, for a button, a link, a tick box, a summary. For a field that takes typing or
-// a choice from a list (text, number, a drop-down), it puts the keyboard there (focus), because a click on a text box
-// does nothing else either; the next turn moves on, so nobody is held in it.
+// WHAT A PRESS DOES: what a click does, for a button, a link, a tick box, a summary. For a field that takes typing
+// (text, number), it puts the keyboard there (focus), because a click on a text box does nothing else either; the next
+// turn moves on, so nobody is held in it. For a DROP-DOWN (2026-12-27) it lists the choices as buttons right after it, the
+// light on the one it is now, and back on the drop-down after (ask_in_place.js `chooseInPlace` argues it).
 //
 // THE FIRST PRESS LIGHTS, IT DOES NOT PRESS. With nothing lit, `select` lights the first stop and stops there.
 // Argued: a press that lands on a control the person never saw lit would press it blind (on a settings page, a
@@ -28,6 +29,8 @@
 // control when it is still there, and on the stop in the same place when it is gone.
 //
 // Nothing here waits on anybody: a walk with no stops does nothing on a turn or a press.
+
+import { chooseInPlace } from './ask_in_place.js';
 
 export const WALK_SELECTOR = [
   'button', 'a[href]', 'input:not([type="hidden"])', 'select', 'textarea', 'summary',
@@ -41,19 +44,21 @@ export const WALK_LIT = 'is-scan';
 /** The three verbs a page-module answers, as topics: `<type>/next`, `<type>/prev`, `<type>/select`. */
 export const walkVerbs = (type) => Object.freeze({ next: `${type}/next`, prev: `${type}/prev`, select: `${type}/select` });
 
-// A field that takes typing or a choice is FOCUSED by a press; everything else is clicked.
+// A field that takes typing is FOCUSED by a press, a drop-down lists its choices; everything else is clicked.
 const TYPED = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number', 'date', 'time', 'datetime-local',
   'month', 'week', 'color', 'range']);
 function takesTyping(el) {
   const tag = el.tagName;
-  if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (tag === 'TEXTAREA') return true;
   if (tag === 'INPUT') return TYPED.has(String(el.type || 'text').toLowerCase());
   return el.isContentEditable === true;
 }
 
-/** What a switch's press does on one stop: the keyboard into a field, a click on anything else. */
-export function pressStop(el) {
+/** What a switch's press does on one stop: the keyboard into a field, a drop-down's choices as buttons, a click on anything else.
+ *  `light(el)`: the caller's light, moved into a drop-down's list and back out. */
+export function pressStop(el, { light = null } = {}) {
   if (!el) return;
+  if (el.tagName === 'SELECT') { chooseInPlace(el, { light }).catch((err) => console.error('control walk: a drop-down', err)); return; }
   if (takesTyping(el)) { try { el.focus({ preventScroll: true }); } catch { el.focus?.(); } return; }
   el.click();
 }
@@ -97,6 +102,7 @@ export function createControlWalk(root, { selector = WALK_SELECTOR, lit = WALK_L
   onPress = null } = {}) {
   let cur = null;          // the lit element
   let curAt = -1;          // where it was, for a redraw that took it away
+  let gone = false;
   const stops = () => walkStops(root, { selector });
   function paint(el) {
     for (const o of root?.querySelectorAll?.(`.${lit}`) || []) if (o !== el) o.classList.remove(lit);
@@ -123,7 +129,13 @@ export function createControlWalk(root, { selector = WALK_SELECTOR, lit = WALK_L
   }
   function press(el) {
     try { if (typeof onPress === 'function' && onPress(el) === true) return; } catch (err) { console.error('control walk: a press', err); }
-    pressStop(el);
+    // The drop-down may be drawn again by its own change: then the light goes on what is in its place.
+    const at = curAt;
+    pressStop(el, { light: (to) => {
+      if (gone) return;
+      const list = stops();
+      if (list.length) paint(list.includes(to) ? to : list[Math.max(0, Math.min(at, list.length - 1))]);
+    } });
   }
   function select() {
     const list = stops();
@@ -153,6 +165,7 @@ export function createControlWalk(root, { selector = WALK_SELECTOR, lit = WALK_L
     light: (el) => paint(el && stops().includes(el) ? el : null),
     clear: () => paint(null),
     destroy() {
+      gone = true;
       root?.removeEventListener?.('click', onClick, true);
       paint(null);
     },

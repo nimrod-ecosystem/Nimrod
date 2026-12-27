@@ -81,6 +81,8 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   onNew = null,
   // (2026-12-17, status_light.js) told true when an urgent notice comes up unanswered, false when none is left; only on a change.
   onUrgent = null,
+  // (2026-12-27, light_cues.js) told once for each notice as it is first shown here ({ urgent }): never one Do not disturb holds.
+  onShown = null,
   now = () => Date.now(), setInterval: setI = (f, ms) => setInterval(f, ms), clearInterval: clearI = (t) => clearInterval(t) } = {}) {
   if (!host) throw new Error('createNotifyHost: a host element is required');
   const doc = host.ownerDocument;
@@ -162,6 +164,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   const shown = new Map();         // id -> element
   const spoken = new Set();        // ids already said on this screen
   const told = new Set();          // (IB 2) ids `onNew` was told about
+  const lightTold = new Set();     // ids `onShown` was told about
   let box = null, seen = null, offBox = null, offSeen = null, ticker = null, torn = false, pid = '';
   let heldSince = null;            // while Do not disturb holds: when it began
   let missed = null;               // { ids, el } the summary shown since it ended
@@ -352,10 +355,16 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   const dndNow = () => { try { return heldBy(dndPhase() || 'off'); } catch { return false; } };
   // Said once: an urgent kind through the screen's urgent route (`alert`: the person's own "Urgent" row), else `say`.
   function sayOnce(n) {
+    // Somebody else's notice shown here while this person's Do not disturb is on: shown, with no sound and no light.
+    const hushed = !!n.other && dndNow() && !comesThrough(n.kind, seenNow(), n.reKind);
+    if (typeof onShown === 'function' && !lightTold.has(n.id) && !isQuiet(n.kind)) {
+      lightTold.add(n.id);
+      if (!hushed) { try { onShown({ urgent: isUrgent(n.kind) }); } catch (err) { console.error('notify: telling a new one is shown', err); } }
+    }
     const speak = n.other ? quiet : isUrgent(n.kind) && typeof alert === 'function' ? alert : say;
     if (spoken.has(n.id) || isQuiet(n.kind) || typeof speak !== 'function') return;
     spoken.add(n.id);
-    if (n.other && dndNow() && !comesThrough(n.kind, seenNow(), n.reKind)) return;     // shown, with no sound
+    if (hushed) return;
     try { speak(spokenWords(n)); } catch (err) { console.error('notify: saying it', err); }
   }
 

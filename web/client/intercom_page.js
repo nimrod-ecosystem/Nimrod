@@ -17,6 +17,7 @@ import { connectDrive } from './drive.js';
 import { authHeaders, isAuthError, httpError } from './auth.js';
 import { createIntercomSender, newSession, END_REASONS } from './intercom.js';
 import { createWakeHold, wakeNote } from './phone_mic_show.js';
+import { micProblemText } from './mic_choice.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -203,7 +204,7 @@ export async function mountIntercomPage(root, {
       onState: (st, why) => {
         if (!me || sender !== me) return;
         if (st === 'ended' || st === 'no-mic') {
-          finish(st === 'no-mic' ? 'This phone did not allow its microphone. Check the browser’s permission for this site.' : (END_REASONS[why] || null));
+          finish(st === 'no-mic' ? micProblemText(why) : (END_REASONS[why] || null));
           return;
         }
         paintLive();

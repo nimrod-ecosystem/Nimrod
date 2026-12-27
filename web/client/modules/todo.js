@@ -17,6 +17,7 @@
 // NOTHING HERE WAITS ON ANYBODY: no folder, a folder the browser wants allowed again, or a file it cannot read is a line
 // on the panel saying so (and a button where a press fixes it); the rest of the screen carries on.
 
+import { shownTime } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
 import { parseTodo, addTask, updateTask, tickPatch, fitsIn, TODO_PRIORITY_LEVELS, PRIORITY_ORDER, subtaskProgress } from '../todo_md.js';
@@ -436,10 +437,10 @@ registerModule(
       const key = t.id || `L${t.line}`;
       const runs = records.get(recordFileName(r.title))?.runs || [];
       const st = routineStatus(r, runs, now(), statusOpts());
-      const slots = st.today.map((s) => `<span class="${s.state === 'missed' ? 'is-missed' : ''}" data-td-slot="${esc(s.state)}">${s.time ? esc(s.time) : 'Today'}: ${esc(SLOT_WORD[s.state])}${s.run ? ` ${esc(s.run.start)}` : ''}</span>`);
+      const slots = st.today.map((s) => `<span class="${s.state === 'missed' ? 'is-missed' : ''}" data-td-slot="${esc(s.state)}">${s.time ? esc(shownTime(s.time)) : 'Today'}: ${esc(SLOT_WORD[s.state])}${s.run ? ` ${esc(shownTime(s.run.start))}` : ''}</span>`);
       const earlier = st.missed.filter((s) => s.day !== dayOf(now()));
       if (earlier.length) {
-        const list = earlier.slice(-3).map((s) => `${shortDay(s.day)}${s.time ? ` ${s.time}` : ''}`).join(', ');
+        const list = earlier.slice(-3).map((s) => `${shortDay(s.day)}${s.time ? ` ${shownTime(s.time)}` : ''}`).join(', ');
         slots.push(`<span class="is-missed" data-td-missed="${earlier.length}">Missed ${earlier.length === 1 ? 'once' : `${earlier.length} times`} in the last ${statusOpts().lookBackDays} days${earlier.length > 3 ? ', latest' : ''}: ${esc(list)}</span>`);
       }
       if (!r.rule.tracked) slots.push(`<span>Not tracked here${r.rule.why ? `: ${esc(r.rule.why)}` : ''}</span>`);
@@ -464,7 +465,7 @@ registerModule(
       const intro = run.at === 0 && run.intro.length ? run.intro.map((x) => `<p class="td-note">${esc(x)}</p>`).join('') : '';
       return `<div class="td-run" data-td-runview>
         <h3>${esc(run.title)}</h3>
-        <p class="td-say" data-td-say="run">${n ? `Step ${run.at + 1} of ${n}` : 'No steps written'} · started ${esc(run.start)}${run.forTime ? ` for ${esc(run.forTime)}` : ''}</p>
+        <p class="td-say" data-td-say="run">${n ? `Step ${run.at + 1} of ${n}` : 'No steps written'} · started ${esc(shownTime(run.start))}${run.forTime ? ` for ${esc(shownTime(run.forTime))}` : ''}</p>
         ${intro}
         ${s ? `<p class="td-step" data-td-steptext>${esc(s.text)}</p>${s.notes.map((x) => `<p class="td-note">${esc(x)}</p>`).join('')}` : ''}
         <div class="td-run-btns">
@@ -764,7 +765,7 @@ registerModule(
       if (r?.ok) {
         unsaved = null;
         const words = done.outcome === 'finished' ? 'recorded' : done.outcome === 'stopped' ? 'recorded as stopped' : 'recorded as left unfinished';
-        said = `${done.title}: ${words} at ${timeOf(now())}.`;
+        said = `${done.title}: ${words} at ${shownTime(timeOf(now()))}.`;
       } else {
         unsaved = done;          // kept here, and a press tries again; the panel is the list meanwhile
         said = '';

@@ -95,9 +95,12 @@ import { createEvents } from './events.js';
 import { createPush } from './push.js';
 import { createBus } from './bus.js';
 import { createLocalBackend, seedStarterScreen } from './local_store.js';
+import { createBringSetup, mountBringBar } from './bring_setup.js';
 import { authHeaders, isAuthError } from './auth.js';
 import { listManifests } from './module.js';
 import { mountHome } from './home.js';
+import { mountPageSwitch } from './page_switch.js';
+import { INPUTS_KEY } from './input_runtime.js';
 import { loadAlpha } from './alpha.js';
 
 // Importing a module registers it, which is what puts it in the "Add module" picker.
@@ -170,6 +173,7 @@ import './modules/escape_room.js';   // row 2.786: Escape room
 import './modules/brick_adventure.js';   // row 2.803: Brick Adventure
 import './modules/escape_maker.js';   // row 2.786: Escape room maker
 import './modules/game_maker.js';   // row 2.825: Game Maker
+import './modules/world_builder.js';   // row 2.837: World Builder
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';   // game jam (row 2.767): Patchwork Quilt
@@ -328,6 +332,18 @@ applyTheme(document.documentElement, DEFAULT_THEME);
     if (!signedIn) { localBanner(); await seedStarterScreen(backend.profiles); }
 
     const profiles = signedIn ? createProfilesClient({ user: me.user }) : backend.profiles;
+    // "Sign in to keep it" (bring_setup.js): before anything below makes a starter dashboard for an empty account.
+    if (signedIn && me.screen !== true) {
+      const bring = createBringSetup({ user: me.user, profiles });
+      const got = await bring.check();
+      const top = document.getElementById('banner');
+      if (got.state === 'ask') mountBringBar(top, { ask: got, choose: bring.choose, onDone: (r) => { if (r.state === 'moved') location.reload(); } });
+      else if (got.words) {
+        const p = document.createElement('p');
+        p.className = 'bring'; p.setAttribute('role', 'status'); p.textContent = got.words;
+        top.append(p);
+      }
+    }
     if (signedIn) {
       resolveTheme(profiles, me.user)
         .then((theme) => { if (theme) applyTheme(document.documentElement, theme); })
@@ -345,8 +361,30 @@ applyTheme(document.documentElement, DEFAULT_THEME);
     // paired kiosk showing the same profile, converge on each other's writes within one
     // round trip instead of each polling on its own timer.
     const push = signedIn ? createPush({ user: me.user }) : null;
+    // PER-PERSON, not per screen and not per account — see people.js. The shell curries
+    // the current person onto these before handing them down, so the panels below still
+    // receive the `makeUserState` / `makeUserEvents` they always did.
+    const makePersonState = signedIn
+      ? (personId, key, opts) =>
+          createState({ url: profiles.personStateURL(personId, key), user: me.user, push, ...opts })
+      : backend.makePersonState;
+    // THIS PAGE ANSWERS A SWITCH (row 2.852, page_switch.js). The light walks the tabs and the open tab. It goes past:
+    //   the links that leave for a page with no switch moves of its own, the foot and "Sign in to keep it" among them, since
+    //     somebody with only a switch could not get back;
+    //   "Send what I press" on the Remote tab, which a switch could turn on and then not turn off.
+    const pageBus = createBus();
+    const hint = document.createElement('p');
+    hint.className = 'h-hint'; hint.dataset.switchHint = ''; hint.hidden = true;
+    const pageSwitch = mountPageSwitch({
+      root: document.body, bus: pageBus, hint,
+      skip: '.s-out *, .s-foot *, .h-banner *, [data-forward]',
+      makeState: (pid) => makePersonState(pid, INPUTS_KEY),
+      away: () => !!document.querySelector('[data-forward]')?.checked,
+    });
     await loadAlpha({ user: signedIn ? me.user : null });     // which modules are in alpha: the lists to add from read it
     await mountHome(root, {
+      onPerson: pageSwitch.setPerson,
+      screenOwnsInput: true,
       email: signedIn ? (me.email || '') : '',
       signedIn,
       siteOwner: signedIn && me.site_owner === true,   // (2026-12-14) the accounts page, linked for the site's owners
@@ -363,7 +401,7 @@ applyTheme(document.documentElement, DEFAULT_THEME);
       // screen gives one. `forPid` lets a mounted module make sibling handles (its points
       // ledger) against the profile it was mounted for.
       user: signedIn ? me.user : null,
-      bus: createBus(),
+      bus: pageBus,
       makeState: signedIn
         ? (key, opts, forPid) =>
             createState({ url: profiles.stateURL(forPid || keyPid(key), key), user: me.user, push, ...opts })
@@ -372,13 +410,7 @@ applyTheme(document.documentElement, DEFAULT_THEME);
         ? (key, opts, forPid) =>
             createEvents({ url: profiles.eventsURL(forPid || keyPid(key), key), user: me.user, push, ...opts })
         : backend.makeEvents,
-      // PER-PERSON, not per screen and not per account — see people.js. The shell curries
-      // the current person onto these before handing them down, so the panels below still
-      // receive the `makeUserState` / `makeUserEvents` they always did.
-      makePersonState: signedIn
-        ? (personId, key, opts) =>
-            createState({ url: profiles.personStateURL(personId, key), user: me.user, push, ...opts })
-        : backend.makePersonState,
+      makePersonState,
       // The per-person mailbox for the `remote` output channel. Signed out there are no
       // other devices to reach, so it is null and the channel is simply not offered.
       makePersonEvents: signedIn
@@ -386,6 +418,7 @@ applyTheme(document.documentElement, DEFAULT_THEME);
             createEvents({ url: profiles.personEventsURL(personId, stream), user: me.user, push, ...opts })
         : null,
     });
+    root.querySelector('.s-main')?.prepend(hint);
 
     // (note IB 1, row 2.481) Do not disturb and notifications on this page too, for the signed-in person (page_notices.js).
     if (signedIn) {

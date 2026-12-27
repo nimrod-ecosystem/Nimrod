@@ -178,6 +178,7 @@ export function describePick(res, { kind = 'microphone' } = {}) {
  */
 export function watchDevices({
   list,                       // async () => [{id, label}]
+  // Given what is plugged in now, so a choice kept by NAME can be turned into this moment's id (mic_choice.js micLadder).
   preferred = () => [],
   onPick = null,
   // The browser's own notification that the hardware changed. A getter for the target rather
@@ -195,7 +196,7 @@ export function watchDevices({
     if (stopped) return current;
     let have = [];
     try { have = await list(); } catch { have = []; }
-    const next = pickDevice(preferred(), have);
+    const next = pickDevice(preferred(have), have);
     const before = current;
     current = next;
     if (onPick) {

@@ -169,10 +169,11 @@ static void heard() {
 enum Result { DONE, CUT_OFF, BAD };
 
 static Result download(const Offer &o) {
+  inside::MainHold hold;   // first, so it is let go after http has closed the connection
   HTTPClient http;
   http.setTimeout(STALL_MS);
   http.setConnectTimeout(STALL_MS);
-  if (!http.begin(inside::loopClient(), inside::site() + o.url)) return CUT_OFF;
+  if (!http.begin(inside::mainClient(), inside::site() + o.url)) return CUT_OFF;
   if (http.GET() != 200 || http.getSize() != (int)o.bytes) { http.end(); return CUT_OFF; }
   if (!Update.begin(o.bytes, U_FLASH)) { http.end(); return BAD; }
   const size_t ROOM = 2048;

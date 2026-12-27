@@ -17,6 +17,7 @@
 //   spare days 2       a job that fails, or a day nobody is at the computer.
 // Each is a setting, because each is one account's figure.
 
+import { hourOptions } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { readUsage, allowUsage } from '../usage_file.js';
 
@@ -49,7 +50,7 @@ export function readDay(v) {
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, d.getHours(), d.getMinutes());
 /** Whole calendar days from `a` to `b`. By the calendar, so a clock change does not lose one. PURE. */
 export const daysBetween = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / DAY);
-const said = (d, time) => d.toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', ...(time ? { hour: 'numeric', minute: '2-digit' } : {}) });
+const said = (d, time) => d.toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', ...(time ? { hour: 'numeric', minute: '2-digit', ...hourOptions() } : {}) });
 const money = (n) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 const inDays = (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
 

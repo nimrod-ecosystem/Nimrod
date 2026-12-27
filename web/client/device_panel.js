@@ -123,7 +123,7 @@ export function mountDevicePanel(root, {
   root.innerHTML = `
     <div class="dv">
       <h3>Which ${esc(kind)}</h3>
-      <p class="dv-lede">In order, best first. If the top one is not connected, the next one is
+      <p class="dv-lede">In order, best first.${kind === 'microphone' ? ' One picked with “Test the microphones” on a screen goes ahead of this list there.' : ''} If the top one is not connected, the next one is
         used. So when a ${esc(kind)} comes and goes, nobody has to change a setting. With none
         on the list, this computer's usual ${esc(kind)} is used.${kind === 'microphone'
           ? ' Spoken commands, calls and Amplify all use the one chosen here.' : ''}</p>

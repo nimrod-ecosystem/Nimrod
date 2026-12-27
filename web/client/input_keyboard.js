@@ -25,8 +25,21 @@
 //
 // TYPING IS NOT INPUT. Keystrokes inside a text field belong to the field. The adapter
 // stands down whenever the focus is somewhere a person is writing.
+//
+// *** A TEXT BOX IS NOT A TRAP (2026-12-27). *** A switch that types a key could press a text box, which puts the keyboard in
+// it, and from then on its own keys were typing: Space wrote a space, and nothing the person had could leave. So a key that is
+// a switch's (input.js `switchKey`) still acts in a text box when the last thing pressed was a switch's key too. Anything else,
+// a click, a touch or an ordinary key, means somebody is writing: from then on every key types, Space and Enter included.
+//   FOR asking what was pressed last, over a rule about the box: the box is the same one whoever opened it, and a helper with
+//     the real keyboard starts typing in it at once, with nothing to turn off.
+//   AGAINST: somebody typing by keyboard while Step through is on, who opened the box with Enter, has a first Space or arrow
+//     read as a switch's. One letter first ends that.
+// A HELPER WHO TYPES AND LEAVES THE KEYBOARD THERE: the same switch key three times in a row moves on (box_exit.js argues it).
+//   Only for a key that types something (Space, Enter), or one the person set themselves: a shipped arrow pressed three times is
+//   somebody moving through their own words.
 
-import { ROLE_CYCLE_ACTION, PLAY_PAUSE_TOPIC, verbTopic } from './actions.js';
+import { ROLE_CYCLE_ACTION, PLAY_PAUSE_TOPIC, PLAY_OR_NEXT_ACTION, verbTopic } from './actions.js';
+import { createBoxExit } from './box_exit.js';
 
 export const KEYBOARD_DEVICE = 'keyboard';
 
@@ -89,6 +102,14 @@ export function isTyping(target) {
 // record says - including Next, if that is what it said - until they change it. Silently re-pointing
 // a key somebody set up is the thing that file refuses to do for a v1 record, for the same reason.
 //
+// *** AND NEXT WHILE THE PERSON STEPS THROUGH CHOICES (Mike, 2026-12-26, row 2.843; updates the ruling above). *** The
+// AGAINST came true: Space and Enter are what switch interfaces send as they come (AbleNet's Blue2 and Pretorian's APPlicator
+// both do; Grid 3 reads Space as move on and Enter as choose), so in Step through the first switch only paused. Argued:
+//   FOR: somebody stepping needs Next on the key their box already sends, with nothing to set up first.
+//   AGAINST: one key meaning two things is harder to say. So the action's own name says both halves, and a person can pick
+//     plain "Pause or play", plain "Next" or anything else for Space, and that stands in either mode.
+// A saved record's untouched shipped Space row is read as this one (input_runtime.js `shippedSpace`).
+//
 // All of these are ordinary bindings: rebind them, or move them onto a switch, and the
 // keyboard simply stops being the only way in.
 const kb = (id, control, actionId, label) => ({
@@ -103,24 +124,82 @@ export const DEFAULT_BINDINGS = [
   kb('default/select', 'key:enter', verbTopic('select'), 'Primary select'),
   kb('default/focus-next', 'key:arrowright', verbTopic('focus-next'), 'Next panel'),
   kb('default/focus-prev', 'key:arrowleft', verbTopic('focus-prev'), 'Previous panel'),
-  // `shell/play-pause` is the action's id as well as its topic (actions.js SYSTEM_ACTIONS).
-  kb('default/play-pause', 'key: ', PLAY_PAUSE_TOPIC, 'Pause or play'),
+  kb('default/play-pause', 'key: ', PLAY_OR_NEXT_ACTION, 'Pause or play'),
   kb('default/menu', 'key:escape', verbTopic('menu'), 'Menu'),
   kb('default/menu-m', 'key:m', verbTopic('menu'), 'Menu'),
 ];
 
+// THE UNTOUCHED SHIPPED SPACE ROW, as saved before row 2.843: read as today's shipped one. Not when a person changed the row
+// (`own`), and not beside another binding of theirs on Space, which would then start winning over a pause they have today.
+export const shippedSpace = (b, all = []) => b.id === 'default/play-pause' && b.device === KEYBOARD_DEVICE && b.control === 'key: '
+  && b.actionId === PLAY_PAUSE_TOPIC && !b.own
+  && !all.some((o) => o !== b && o.device === b.device && o.control === b.control && !o.module);
+
+// ---------------------------------------------------------------------------------------
+// WHAT TYPES THESE KEYS (row 2.843): ready-made answers for the Devices page. Only the pairs a switch interface sends as it
+// comes (Space and Enter, the sources above), in either order, since which switch is under which hand is the person's.
+// Any other key is one press under Bindings. Hold, debounce and lockout are left unset on a switch's keys, so the
+// Keyboard card's own times apply to both switches at once.
+// ---------------------------------------------------------------------------------------
+const SPACE = 'key: ', ENTER = 'key:enter';
+const fromBox = (id, control, verb, label) => ({ id, device: KEYBOARD_DEVICE, control, actionId: verbTopic(verb), label, own: true, fromSwitch: true });
+export const KEY_SETS = Object.freeze([
+  { id: 'keyboard', label: 'An ordinary keyboard', rows: () => DEFAULT_BINDINGS.filter((b) => b.control === SPACE || b.control === ENTER) },
+  { id: 'space-next', label: 'Two switches: Space is Next, Enter chooses',
+    rows: () => [fromBox('switch/space', SPACE, 'next', 'Next'), fromBox('switch/enter', ENTER, 'select', 'Primary select')] },
+  { id: 'enter-next', label: 'Two switches: Enter is Next, Space chooses',
+    rows: () => [fromBox('switch/enter', ENTER, 'next', 'Next'), fromBox('switch/space', SPACE, 'select', 'Primary select')] },
+]);
+const onPair = (b) => b.device === KEYBOARD_DEVICE && !b.module && (b.control === SPACE || b.control === ENTER);
+/** The bindings with Space and Enter answered by set `id`; every other binding, and one set for a single module, is kept. */
+export function withKeySet(bindings, id) {
+  const set = KEY_SETS.find((s) => s.id === id);
+  return set ? [...(bindings || []).filter((b) => !onPair(b)), ...set.rows()] : [...(bindings || [])];
+}
+/** Which set these bindings are, or '' when Space or Enter does something a person chose key by key. */
+export function keySetOf(bindings) {
+  const says = (list) => list.filter(onPair).map((b) => `${b.control}>${b.actionId}>${b.fromSwitch === true}`).sort().join('|');
+  const now = says(bindings || []);
+  return KEY_SETS.find((s) => says(s.rows()) === now)?.id || '';
+}
+
 const attached = new Set();     // { input, device } of every keyboard listening on this page
-/** Did somebody bind this key themselves (a switch box that sends a letter)? The shipped keys above do not count. */
+/** Did somebody bind this key themselves (a switch box that sends a letter)? The shipped keys above do not count, unless they changed one. */
 export function boundByPerson(e) {
   const control = keyControl(e);
   return !!control && [...attached].some(({ input, device }) => (input.listBindings?.() || [])
-    .some((b) => b.device === device && b.control === control && !String(b.id).startsWith('default/')));
+    .some((b) => b.device === device && b.control === control && (b.own === true || !String(b.id).startsWith('default/'))));
 }
 
 export function attachKeyboard(input, { target = window, device = KEYBOARD_DEVICE } = {}) {
   if (!input) throw new Error('attachKeyboard: an input bus is required');
   const me = { input, device };
   attached.add(me);
+
+  // On the way DOWN to the box, before its own keys see the press: some boxes keep every key to themselves (chat.js).
+  let bySwitch = false;                 // was the last thing pressed a switch's key?
+  const exit = createBoxExit();
+  const onFirst = (e) => {
+    const control = keyControl(e);
+    if (!control || input.isCapturing()) return;
+    const mine = !!input.switchKey?.(device, control);
+    const inBox = isTyping(e.target);
+    if (e.repeat) {                     // a switch held down does not fill the box with spaces
+      if (inBox && bySwitch && mine) { e.preventDefault(); e.stopPropagation(); }
+      else if (inBox && mine) exit.held(e.target, e.key);
+      return;
+    }
+    let act = inBox && bySwitch && mine;
+    if (inBox && mine && !act && (e.key === 'Enter' || e.key.length === 1 || boundByPerson(e))) act = exit.press(e.target, e.key);
+    else exit.clear();
+    bySwitch = mine && (act || !inBox);
+    if (!act) return;
+    e.preventDefault();
+    e.stopPropagation();                // one press, one meaning: the box does not also send or save on it
+    input.down(device, control);
+  };
+  const onPoint = () => { bySwitch = false; exit.clear(); };
+  const onLeave = () => exit.clear();          // the keyboard went somewhere else
 
   const onDown = (e) => {
     if (e.repeat || isTyping(e.target)) return;
@@ -157,12 +236,19 @@ export function attachKeyboard(input, { target = window, device = KEYBOARD_DEVIC
     }
   };
 
+  target.addEventListener('keydown', onFirst, true);
+  target.addEventListener('pointerdown', onPoint, true);
+  target.addEventListener('focusout', onLeave, true);
   target.addEventListener('keydown', onDown);
   target.addEventListener('keyup', onUp);
   target.addEventListener('blur', onBlur);
 
   return () => {
     attached.delete(me);
+    target.removeEventListener('keydown', onFirst, true);
+    target.removeEventListener('pointerdown', onPoint, true);
+    target.removeEventListener('focusout', onLeave, true);
+    exit.clear();
     target.removeEventListener('keydown', onDown);
     target.removeEventListener('keyup', onUp);
     target.removeEventListener('blur', onBlur);

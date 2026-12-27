@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>a setup made before signing in, into the account — test</title>
+<link rel="stylesheet" href="../layers.css">
+<link rel="stylesheet" href="../site_nav.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  iframe{width:1100px;height:600px;border:1px solid #ccc;display:block;margin:8px 0}
+</style>
+</head>
+<body>
+<h1>"Sign in to keep it" (row 2.844, 2026-12-27)</h1>
+<p>What somebody set up without an account goes into their account when they sign in. An account that already has
+dashboards is asked first.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="bar"></div>
+<script type="module">
+import { createBringSetup, mountBringBar, setupToBring, untouchedStarter, addUpPoints, swapIds, bringChoices, carryResults, BRING_KEY } from '../bring_setup.js';
+import { createLocalBackend, seedStarterScreen, exportLocalSetup, clearLocalData, personScope } from '../local_store.js';
+import { createProfilesClient } from '../profile.js';
+import { createState } from '../state.js';
+import { authHeaders } from '../auth.js';
+import { memoryStorage } from '../module_try.js';
+import { memoryPlayStore } from '../plays.js';
+import { createControlWalk } from '../control_walk.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = (v) => JSON.stringify(v);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const settled = async (fn, ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not yet */ } await sleep(100); } return false; };
+const RUN = Math.floor(Math.random() * 1e9);
+const newUser = (n) => `bring-${RUN}-${n}`;
+const row = async (url, user) => { const s = createState({ url, user }); const d = await s.load(); s.destroy(); return d || {}; };
+const put = async (s, data) => { await s.load(); s.set(data); await s.flush(); s.destroy(); };
+
+(async () => {
+  try {
+    // ---- 1. THE PARTS, WITH NOTHING BEHIND THEM ------------------------------------------------------------------
+    const ids = new Map([['aaa111', 'N1'], ['bbb222', 'N2']]);
+    check('ids are swapped as values, inside a longer key, and as keys', J(swapIds({ s: ['aaa111', null], 'person:bbb222': { aaa111: 1 } }, ids)) === J({ s: ['N1', null], 'person:N2': { N1: 1 } }));
+    const pts = (amount, more = {}) => ({ kind: 'points', data: { amount, mult: 1, type: 'Bonus', source: 'trivia', tags: [], ...more } });
+    const sum = addUpPoints([pts(5, { tags: ['a'] }), pts(7, { tags: ['b'] }), pts(-3, { type: 'Reward', currency: 'gems' }), { kind: 'other', data: { x: 1 } }]);
+    check('*** points: added up by kind, the total the same ***', sum.filter((e) => e.kind === 'points').reduce((n, e) => n + e.data.amount, 0) === 9 && sum.length === 3, J(sum));
+    check('...every tag kept, so nothing is paid twice', J(sum[0].data.tags) === J(['a', 'b']), J(sum[0]));
+    const many = addUpPoints(Array.from({ length: 450 }, (_, i) => pts(1, { tags: [`t${i}`] })));
+    check('...more tags than one entry holds go on entries worth nothing', many.length === 3 && many.reduce((n, e) => n + e.data.amount, 0) === 450
+      && new Set(many.flatMap((e) => e.data.tags)).size === 450, J(many.map((e) => [e.data.amount, e.data.tags.length])));
+
+    // ---- 2. WHAT THIS BROWSER HAS --------------------------------------------------------------------------------
+    await clearLocalData();
+    const local = createLocalBackend();
+    await seedStarterScreen(local.profiles);
+    let all = await exportLocalSetup();
+    check('(setup) the real starter dashboard, read back whole', all.profiles.length === 1 && all.people.length === 1 && all.state.length === 2, J(all).slice(0, 300));
+    check('*** the starter nobody touched is not a setup: nothing to bring, no question ***', untouchedStarter(all.profiles[0], all.state) && setupToBring(all) === null);
+    const me = (await local.profiles.people())[0].id;
+    const two = await local.profiles.addPerson('Robin');
+    const kitchen = await local.profiles.create('Kitchen', two.id);
+    const clock = await local.profiles.addModule(kitchen.id, 'clock');
+    await put(local.makeSettings(kitchen.id), { theme: 'dusk', kiosk: { layout: { preset: 'full', slots: [clock.id] } } });
+    await put(local.makeState(clock.id, {}, kitchen.id), { face: 'round' });
+    await put(local.makePersonState(me, 'inputs'), { hold: 300, about: `person:${two.id}` });
+    await put(local.makePersonState(two.id, 'inputs'), { hold: 900 });
+    const ev = local.makeEvents('points', {}, kitchen.id); await ev.load(); await ev.append('points', pts(4).data); await ev.append('points', pts(6).data);
+    const gp = local.makeEvents('gameplay', {}, kitchen.id); await gp.load(); await gp.append('trial', { right: true });
+    all = await exportLocalSetup();
+    const setup = setupToBring(all);
+    check('one dashboard changed: the whole setup is to bring', setup?.profiles.length === 2 && setup.hasPersonSettings, J(setup?.profiles));
+    check('dashboards already brought are not offered again', setupToBring(all, all.profiles.map((p) => p.id)) === null);
+    check('without anybody’s own settings, "use this device’s settings" is not a choice', bringChoices({ hasPersonSettings: false }).map((c) => c.id).join() === 'both,account');
+
+    // ---- 3. AN ACCOUNT WITH NOTHING IN IT ------------------------------------------------------------------------
+    const opts = (user, more = {}) => ({ user, profiles: createProfilesClient({ user }), storage: memoryStorage(), readLocal: async () => all, results: () => [], ...more });
+    const A = newUser('a'), a = opts(A);
+    let got = await createBringSetup(a).check();
+    check('*** first sign-in: brought in, nobody asked ***', got.state === 'moved' && /Kitchen|My screen/.test(got.words), J(got));
+    let list = await a.profiles.list();
+    check('...both dashboards are in the account, and no extra starter', list.map((p) => p.name).join() === 'My screen,Kitchen', J(list));
+    const people = await a.profiles.people();
+    check('...the second person came too, the first is the account’s own', people.length === 2 && people[1].name === 'Robin', J(people));
+    const k = await a.profiles.get(list[1].id);
+    check('...the dashboard is the right person’s, with its module', list[1].person_id === people[1].id && k.modules.map((m) => m.type).join() === 'clock');
+    const ks = await row(a.profiles.stateURL(k.id, 'settings'), A);
+    check('*** its settings came, and name the new module, not the old ***', ks.theme === 'dusk' && ks.kiosk?.layout?.slots?.[0] === k.modules[0].id, J(ks));
+    check('...and the module’s own', (await row(a.profiles.stateURL(k.id, k.modules[0].id), A)).face === 'round');
+    const mine = await row(a.profiles.personStateURL(people[0].id, 'inputs'), A);
+    check('*** each person’s switch settings came, naming the new people ***', mine.hold === 300 && mine.about === `person:${people[1].id}`
+      && (await row(a.profiles.personStateURL(people[1].id, 'inputs'), A)).hold === 900, J(mine));
+    const evs = async (user, client, pid, stream) => (await (await fetch(client.eventsURL(pid, stream), { headers: authHeaders(user) })).json()).events || [];
+    const e1 = await evs(A, a.profiles, k.id, 'points');
+    check('...the points, one entry, the same total', e1.length === 1 && e1[0].data.amount === 10, J(e1));
+    check('*** game results do not go to the site ***', (await evs(A, a.profiles, k.id, 'gameplay')).length === 0);
+    got = await createBringSetup(a).check();
+    check('*** the next visit: nothing to do, nothing twice ***', got.state === 'none' && (await a.profiles.list()).length === 2, J(got));
+    check('*** the copy in the browser is still there ***', (await exportLocalSetup()).profiles.length === 2);
+    const next = opts(newUser('next'), { storage: a.storage });
+    check('*** somebody else signing in on this browser does not get it ***', (await createBringSetup(next).check()).state === 'none' && (await next.profiles.list()).length === 0);
+
+    // ---- 4. AN ACCOUNT THAT HAS DASHBOARDS: ASKED ----------------------------------------------------------------
+    const full = async (n, more) => {
+      const user = newUser(n), o = opts(user, more);
+      const own = await o.profiles.create('Mine already', (await o.profiles.people())[0].id);
+      const first = (await o.profiles.people())[0].id;
+      await put(createState({ url: o.profiles.personStateURL(first, 'inputs'), user }), { hold: 50, mine: true });
+      return { ...o, own, first, inputs: () => row(o.profiles.personStateURL(first, 'inputs'), user) };
+    };
+    const b = await full('b');
+    let bring = createBringSetup(b);
+    got = await bring.check();
+    check('*** asked, and nothing moved by asking ***', got.state === 'ask' && got.choices.map((c) => c.id).join() === 'both,device,account'
+      && (await b.profiles.list()).length === 1, J(got));
+    got = await bring.choose('both');
+    check('*** "Keep both": theirs and this device’s, side by side ***', got.state === 'moved' && (await b.profiles.list()).map((p) => p.name).join() === 'Mine already,My screen,Kitchen');
+    check('*** ...and the account’s switch settings are as they were ***', J(await b.inputs()) === J({ hold: 50, mine: true }), J(await b.inputs()));
+
+    const c = await full('c');
+    bring = createBringSetup(c); await bring.check(); await bring.choose('device');
+    const ci = await c.inputs();
+    check('*** "use this device’s settings": they replace the same ones, and leave the rest ***', ci.hold === 300 && ci.mine === true, J(ci));
+
+    const d = await full('d');
+    bring = createBringSetup(d); await bring.check(); got = await bring.choose('account');
+    check('*** "Keep only my account’s": nothing moved, and not asked again ***', got.state === 'kept' && (await d.profiles.list()).length === 1
+      && (await createBringSetup(d).check()).state === 'none');
+    check('...but another account on this browser still may be', (await createBringSetup(opts(newUser('d2'), { storage: d.storage })).check()).state === 'moved');
+
+    // ---- 5. STOPPED HALF WAY -------------------------------------------------------------------------------------
+    let puts = 0;
+    const f = await full('f', { fetchImpl: (url, o = {}) => (o.method === 'PUT' && ++puts > 3
+      ? Promise.reject(new TypeError('offline')) : fetch(url, o)) });
+    bring = createBringSetup(f); await bring.check(); got = await bring.choose('device');
+    check('*** it stops half way: said, and the account is as it was ***', got.state === 'failed' && (await f.profiles.list()).map((p) => p.name).join() === 'Mine already'
+      && J(await f.inputs()) === J({ hold: 50, mine: true }) && (await f.profiles.people()).length === 1, J([got, await f.profiles.list(), await f.inputs()]));
+    check('...and it is offered again next time', (await createBringSetup({ ...f, fetchImpl: undefined }).check()).state === 'ask');
+    // The tab closed in the middle: what it had made is named in the browser's record.
+    const g = await full('g');
+    const half = await g.profiles.create('Half made', g.first);
+    g.storage.setItem(BRING_KEY, J({ moving: { user: g.user, dashboards: [half.id], people: [], rows: [] } }));
+    got = await createBringSetup(g).check();
+    check('*** closed in the middle: only what it had made is taken out, then asked again ***', got.state === 'ask' && (await g.profiles.list()).map((p) => p.name).join() === 'Mine already', J(await g.profiles.list()));
+
+    // ---- 6. RESULTS KEPT ON THIS DEVICE --------------------------------------------------------------------------
+    const store = memoryPlayStore();
+    await store.update('gameplay:aaa111', (r) => ({ ...r, rows: [{ kind: 'trial', created_at: '2026-01-01', data: { n: 1 } }], sent: { folder: 'x' } }));
+    await store.update('gameplay:zzz', (r) => ({ ...r, rows: [{ kind: 'trial', created_at: '2026-01-01', data: {} }] }));
+    await carryResults(ids, new Map([['aaa111', 'P9']]), [store]);
+    const kept = await store.get('gameplay:N1');
+    check('*** old results count on the new dashboard, as that person’s ***', kept?.rows.length === 1 && kept.who === 'P9' && !kept.sent.folder, J(kept));
+    check('...and the old record is untouched, and nobody else’s is copied', (await store.get('gameplay:aaa111')).rows.length === 1 && (await store.all()).length === 3);
+
+    // ---- 7. THE QUESTION, WITH A SWITCH --------------------------------------------------------------------------
+    const el = document.getElementById('bar');
+    const picks = [];
+    const ask = { words: 'Which do you want to keep?', choices: bringChoices({ hasPersonSettings: true }) };
+    let bar = mountBringBar(el, { ask, choose: async (id) => { picks.push(id); return { state: 'failed', words: 'No.' }; } });
+    const walk = createControlWalk(el);
+    walk.select(); walk.select(); await sleep(0);
+    check('*** one switch reaches and presses a choice ***', picks.join() === 'both', picks.join());
+    check('...a move that failed says so and can be tried again', el.querySelector('.bring-words').textContent === 'No.' && !el.querySelector('button').disabled);
+    check('...every button is a 44px target', document.hidden || [...el.querySelectorAll('button')].every((x) => x.getBoundingClientRect().height >= 44));
+    el.querySelector('[data-bring-later]').click();
+    check('"Ask me later" puts it away and moves nothing', !el.querySelector('.bring') && picks.length === 1 && !bar.open());
+    walk.destroy();
+
+    // ---- 8. THE REAL PAGES ---------------------------------------------------------------------------------------
+    for (const [label, path] of [['Home', '/home'], ['My dashboards', '/home.html']]) {
+      localStorage.removeItem(BRING_KEY);
+      const user = newUser(path.replace(/\W/g, ''));
+      const client = createProfilesClient({ user });
+      const fr = document.createElement('iframe'); fr.src = `${path}?user=${encodeURIComponent(user)}`; document.body.append(fr);
+      check(`*** ${label}, first sign-in: the setup is there, and no second starter ***`,
+        await settled(async () => (await client.list()).length >= 2 && !JSON.parse(localStorage.getItem(BRING_KEY) || '{}').moving, 30000)
+        && (await sleep(1500), await client.list()).map((p) => p.name).join() === 'My screen,Kitchen', J(await client.list()));
+      fr.remove();
+    }
+    // An account that has dashboards, on Home at a computer's width: the question is beside the sidebar.
+    {
+      localStorage.removeItem(BRING_KEY);
+      const h = await full('beside');
+      const fr = document.createElement('iframe'); fr.src = `/home?user=${encodeURIComponent(h.user)}`; document.body.append(fr);
+      const at = (s) => fr.contentDocument?.querySelector(s)?.getBoundingClientRect();
+      check('(setup) Home asks, with the sidebar drawn', await settled(() => at('.bring-fixed .bring')?.width > 0 && at('.s-side .s-navb')?.width > 0, 30000));
+      const bar = at('.bring-fixed .bring'), side = at('.s-side');
+      check('*** the question covers none of the sidebar (its Home button) ***', !!bar && !!side && bar.left >= side.right, JSON.stringify([bar, side]));
+      fr.remove();
+    }
+  } catch (err) {
+    check('the suite ran to the end', false, String(err && err.stack || err));
+  }
+  localStorage.removeItem(BRING_KEY);
+  await clearLocalData().catch(() => {});
+  document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+})();
+</script>
+</body>
+</html>

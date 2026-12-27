@@ -13,6 +13,18 @@
 //                         minute; long enough that a phone joining the setup network has time to do it.
 //   FORGET_HOLD_MS 5 s    (2026-12-27) how much longer the start-up hold must last, with a countdown, before Wi-Fi and
 //                         pairing are forgotten. A press as it starts was enough before, and a knob in use is pressed.
+//   ASIDE_FLOOR 40000     (2026-12-27) bytes: callAside's connection is kept open only while the largest free block of
+//                         memory is at least this, so the press connection always has room for a handshake of its own
+//                         (mbedTLS takes its 16 KB receive buffer and the handshake's working memory in one go). Below
+//                         it, the aside connection is closed after each question, as every connection was before. A
+//                         guess until the Dial's free-memory line has been read with both connections open.
+//   IDLE_MS 20 s          (2026-12-27) a kept connection with no answer for this long is closed and opened fresh, not
+//                         reused: a router or the site may have dropped it without the device seeing, and then a press
+//                         is written into nothing and waits out its whole limit, lost. One new handshake for the first
+//                         press after a pause is the cheaper cost (every press had one before), and a lost Yes or No
+//                         on the dual buttons, minutes apart, is the dear one. Over the sign's 5 s question, so its
+//                         connection stays warm; under any idle limit on the way, which nobody has measured. 60 s
+//                         first, made 20 at the devices session's argument: the price of too short is a handshake.
 
 #include "NimrodDevice.h"
 #include <M5Unified.h>
@@ -22,6 +34,7 @@
 #include <NetworkClientSecure.h>
 #include <HTTPClient.h>
 #include <Preferences.h>
+#include <esp_heap_caps.h>
 #include "NimrodVoice.h"
 #include "NimrodInside.h"
 // (2026-12-27) Only in the updater's desk tests (NIMROD_TRY, firmware/tools/desk_try.py, which writes this header outside
@@ -42,6 +55,8 @@ static const uint32_t JOIN_MS = 20000;
 static const uint32_t SETUP_MS = 600000;
 static const uint32_t RETRY_MS = 60000;
 static const uint32_t FORGET_HOLD_MS = 5000;
+static const uint32_t ASIDE_FLOOR = 40000;
+static const uint32_t IDLE_MS = 20000;
 static const int MAX_PEOPLE = 8;
 
 static Preferences prefs;
@@ -136,10 +151,42 @@ static String htmlEsc(const String &s) {
 }
 
 // ---- the site ---------------------------------------------------------------------------------------------------------
-static int requestOn(NetworkClientSecure &client, const String &site, const String &devKey, const char *method,
-                     const String &path, const String &json, String &answer, bool withKey, uint32_t waitMs) {
+// (2026-12-27) ONE HTTPClient PER CONNECTION, KEPT FOR AS LONG AS THE PROGRAM RUNS. Each request made its own before,
+// and ~HTTPClient() stops the connection (HTTPClient.cpp, board package 3.3.10), so setReuse did nothing and every
+// press was a whole TLS handshake: the Dial's joystick cursor followed a couple of seconds late (Mike, 2026-12-27; the
+// light-tiles session found the cause). Kept, the next request goes out on the open connection (HTTPClient::connect
+// reuses a connected client), and a closed one is opened again as before.
+//
+// A kept connection is never reused after the Wi-Fi went away (a disconnect, or pauseWiFi's standby: the radio off with
+// the connection still marked open), nor after IDLE_MS unused: either way it may be dead without the device seeing,
+// and a press written into a dead connection is lost. Each connection keeps its own count of the drops it has seen, so
+// each task closes only its own.
+static uint32_t wifiDrops = 0;   // Wi-Fi disconnects since start (the event task and pauseWiFi add to it)
+static void dropped() { __atomic_add_fetch(&wifiDrops, 1, __ATOMIC_RELAXED); }
+struct Conn {
+  NetworkClientSecure &client;
   HTTPClient http;
-  http.setReuse(true);          // the connection stays open between presses: most of what a socket would save
+  uint32_t seenDrops = 0;   // wifiDrops when it was last used
+  uint32_t lastUsed = 0;    // millis() at its last answer
+  explicit Conn(NetworkClientSecure &c) : client(c) {}
+};
+static Conn mainConn(tls), asideConn(tlsAside);
+// The main connection (`tls`) is used by the loop (pairing, the USB page, `call`) and, on the Dial, by its sending task
+// (`press`): one at a time. Recursive, so a request made while a caller already holds it cannot lock itself out.
+static SemaphoreHandle_t mainLock = nullptr;
+static Timing timing{};        // the main connection's, since the last takeTiming
+static Timing asideTiming{};   // callAside's, since the last takeAsideTiming
+static portMUX_TYPE asideMux = portMUX_INITIALIZER_UNLOCKED;
+
+// A request on a kept connection that finds it closed by the far end fails before anything is sent: connect() fails
+// (-1) or the headers cannot be written (-2). Only then is it sent once more, on a new connection. Anything later (-3
+// and on: headers went, the answer did not come) may have reached the site, and a "next" sent twice moves twice.
+static bool neverWent(int code) { return code == HTTPC_ERROR_CONNECTION_REFUSED || code == HTTPC_ERROR_SEND_HEADER_FAILED; }
+
+static int requestOnce(HTTPClient &http, NetworkClientSecure &client, const String &site, const String &devKey,
+                       const char *method, const String &path, const String &json, String &answer, bool withKey,
+                       uint32_t waitMs) {
+  http.setReuse(true);
   http.setTimeout(waitMs);
   http.setConnectTimeout(waitMs);
   if (!http.begin(client, site + path)) return -1;
@@ -148,12 +195,53 @@ static int requestOn(NetworkClientSecure &client, const String &site, const Stri
   if (strcmp(method, "POST") == 0) { http.addHeader("Content-Type", "application/json"); code = http.POST(json); }
   else code = http.GET();
   answer = code > 0 ? http.getString() : "";
-  http.end();
+  http.end();   // with reuse, and the site not asking to close, this leaves the connection open (it clears the headers)
+  return code;
+}
+// `wasOpen`: set when the request went out on a connection kept from before (the timing figures count them).
+static int requestOn(Conn &c, const String &site, const String &devKey, const char *method, const String &path,
+                     const String &json, String &answer, bool withKey, uint32_t waitMs, bool *wasOpen = nullptr) {
+  const uint32_t drops = __atomic_load_n(&wifiDrops, __ATOMIC_RELAXED);
+  if (c.client.connected() && (drops != c.seenDrops || millis() - c.lastUsed > IDLE_MS)) c.client.stop();
+  c.seenDrops = drops;
+  const bool open = c.client.connected();
+  int code = requestOnce(c.http, c.client, site, devKey, method, path, json, answer, withKey, waitMs);
+  if (open && neverWent(code)) {
+    c.client.stop();
+    code = requestOnce(c.http, c.client, site, devKey, method, path, json, answer, withKey, waitMs);
+    if (wasOpen) *wasOpen = false;
+  } else if (wasOpen) *wasOpen = open;
+  if (code > 0) c.lastUsed = millis();   // an answer came: it was alive then
   return code;
 }
 static int request(const char *method, const String &path, const String &json, String &answer, bool withKey,
                    uint32_t waitMs = 8000) {
-  return requestOn(tls, base, key, method, path, json, answer, withKey, waitMs);
+  if (mainLock) xSemaphoreTakeRecursive(mainLock, portMAX_DELAY);
+  const uint32_t t0 = millis();
+  bool open = false;
+  // Copies: on the Dial this runs on its sending task, while the loop's pairing can change them (idLock, above).
+  const int code = requestOn(mainConn, copyId(base), copyId(key), method, path, json, answer, withKey, waitMs, &open);
+  const uint32_t took = millis() - t0;
+  timing.requests++;
+  if (open) timing.reused++;
+  timing.totalMs += took;
+  if (took > timing.longestMs) timing.longestMs = took;
+  if (mainLock) xSemaphoreGiveRecursive(mainLock);
+  return code;
+}
+bool takeTiming(Timing &t) {
+  if (mainLock) xSemaphoreTakeRecursive(mainLock, portMAX_DELAY);
+  t = timing;
+  timing = Timing{};
+  if (mainLock) xSemaphoreGiveRecursive(mainLock);
+  return t.requests > 0;
+}
+bool takeAsideTiming(Timing &t) {
+  portENTER_CRITICAL(&asideMux);
+  t = asideTiming;
+  asideTiming = Timing{};
+  portEXIT_CRITICAL(&asideMux);
+  return t.requests > 0;
 }
 
 // ---- 1. Wi-Fi, from a phone ---------------------------------------------------------------------------------------------
@@ -516,6 +604,10 @@ void begin(const Config &cfg) {
   pass = prefs.getString("pass", "");
   if (!idLock) idLock = xSemaphoreCreateMutex();
   if (!asideLock) asideLock = xSemaphoreCreateMutex();
+  if (!mainLock) {
+    mainLock = xSemaphoreCreateRecursiveMutex();
+    WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t) { dropped(); }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+  }
 #ifdef TRY_SITE   // the saved Wi-Fi, but a pairing of its own, so the real one is still there afterwards
   prefs.end();
   prefs.begin("nimrodtry", false);
@@ -563,6 +655,7 @@ void pauseWiFi() {
   if (WiFi.getMode() == WIFI_OFF) return;
   WiFi.disconnect(true);
   WiFi.mode(WIFI_OFF);
+  dropped();   // the kept connections are dead now, whatever they say (2026-12-27)
   wifiPaused = true;
 }
 bool resumeWiFi() {
@@ -617,7 +710,7 @@ Sent press(const char *device, const char *word, uint32_t waitMs) {
   pressedAt = millis() | 1;
   String ans;
   Sent s{0, 0};
-  s.http = request("POST", "/api/device/press/" + person,
+  s.http = request("POST", "/api/device/press/" + copyId(person),   // a copy: the Dial presses from a task of its own
                    String("{\"device\":\"") + device + "\",\"word\":\"" + word + "\"}", ans, true, waitMs);
   if (s.http == 200) {
     int at = ans.indexOf("\"screens\"");
@@ -648,9 +741,21 @@ static int aside(const char *method, const String &path, const String &json, Str
   if (!devKey.length()) return -2;
   if (WiFi.status() != WL_CONNECTED) return -3;
   if (asideLock) xSemaphoreTake(asideLock, portMAX_DELAY);
-  const int code = requestOn(tlsAside, site, devKey, method, path, json, answer, true, waitMs);
-  if (close) tlsAside.stop();
+  const uint32_t t0 = millis();
+  bool open = false;
+  const int code = requestOn(asideConn, site, devKey, method, path, json, answer, true, waitMs, &open);
+  const uint32_t took = millis() - t0;
+  const bool low = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < ASIDE_FLOOR;
+  if (close || low) tlsAside.stop();   // room for the presses first
   if (asideLock) xSemaphoreGive(asideLock);
+  if (close) return code;   // the updater's: the figures are the sign's
+  portENTER_CRITICAL(&asideMux);
+  asideTiming.requests++;
+  if (open) asideTiming.reused++;
+  asideTiming.totalMs += took;
+  if (took > asideTiming.longestMs) asideTiming.longestMs = took;
+  if (low) asideTiming.closedForMemory++;
+  portEXIT_CRITICAL(&asideMux);
   return code;
 }
 int callAside(const String &path, String &answer, uint32_t waitMs) { return aside("GET", path, "", answer, waitMs, false); }
@@ -658,7 +763,14 @@ int callAside(const String &path, String &answer, uint32_t waitMs) { return asid
 // For NimrodUpdate.cpp (NimrodInside.h).
 namespace inside {
 String site() { return copyId(base); }
-NetworkClientSecure &loopClient() { return tls; }
+NetworkClientSecure &mainClient() { return tls; }
+MainHold::MainHold() {
+  if (mainLock) xSemaphoreTakeRecursive(mainLock, portMAX_DELAY);
+  if (asideLock) xSemaphoreTake(asideLock, portMAX_DELAY);
+  tlsAside.stop();
+  if (asideLock) xSemaphoreGive(asideLock);
+}
+MainHold::~MainHold() { if (mainLock) xSemaphoreGiveRecursive(mainLock); }
 uint32_t lastPressAt() { return pressedAt; }
 String jsonText(const String &body, const char *name) { return jsonStr(body, name); }
 int askAside(const char *method, const String &path, const String &json, String &answer, uint32_t waitMs) {

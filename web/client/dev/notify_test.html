@@ -193,10 +193,10 @@ function fakeState() {
       const other = (id, more = {}, m = 0) => ({ id, kind: 'come-here', data: { from: 'c', fromName: 'Alex', login: 'other', ...more }, created_at: iso(T - m * MIN) });
       const bx = fakeEvents(), sn = fakeState();
       sn.put({ show: 'popup' });
-      const aloud = [], soft = [];
+      const aloud = [], soft = [], lit = [];
       let ph = 'off';
       const HO = createNotifyHost({ host, selfId: () => 'b', makePersonEvents: () => bx, makePersonState: () => sn, popup: true, space: () => true,
-        say: (t) => aloud.push(t), quiet: (t) => soft.push(t), dndPhase: () => ph, now: () => T, setInterval: () => 1, clearInterval: () => {} });
+        say: (t) => aloud.push(t), quiet: (t) => soft.push(t), onShown: (x) => lit.push(x), dndPhase: () => ph, now: () => T, setInterval: () => 1, clearInterval: () => {} });
       await HO.ready;
       const live = (id) => host.querySelector(`[data-notify-id="${id}"]`);
       bx.push(other(30));
@@ -209,9 +209,27 @@ function fakeState() {
       ph = 'on';
       bx.push(other(32)); bx.push(other(33, { always: true }));
       check('*** Do not disturb: an ordinary one waits; one from a parent or guardian shows, without a sound ***', !live(32) && !!live(33) && soft.length === 2, J(soft));
+      check('*** (light_cues.js) each new one shown lights a light once, and nothing does while Do not disturb is on ***', J(lit) === J([{ urgent: false }, { urgent: false }]), J(lit));
       check('*** a very short wait does not hide that one either ***', waiting([other(34, { always: true }, 20)], { keepMin: 1 }, T).length === 1
         && waiting([other(35, {}, 20)], { keepMin: 1 }, T).length === 0 && waiting([other(36, { always: true }, 40)], { keepMin: 1 }, T).length === 0);
       check('"always" means nothing without the server’s word that it came from another login', !waiting([other(37, { login: '', always: true })], {}, T)[0].always);
+      ph = 'off';
+      const ENDED_SAID = 'stopped sharing with you. You cannot ask each other to come now.';   // web/server/come_asks.py ENDED_WORDS
+      bx.push({ id: 38, kind: 'sharing-ended', data: { from: '', fromName: 'Alex', words: ENDED_SAID }, created_at: iso(T - 24 * 60 * MIN) });
+      check('*** a connection ended yesterday: still said, in the corner, quietly, with only OK ***', !!live(38)?.closest('.live-notices')
+        && live(38).querySelector('.ml-word').textContent.trim() === `Alex ${ENDED_SAID}`
+        && J([...live(38).querySelectorAll('button')].map((x) => x.textContent)) === J(['OK']) && aloud.length === 0, live(38)?.outerHTML);
+      const LONG = 'Alexandria Montgomery-Featherstonehaugh the Third';
+      bx.push({ id: 39, kind: 'sharing-ended', data: { from: '', fromName: LONG, words: ENDED_SAID }, created_at: iso(T - MIN) });
+      const lw = live(39)?.querySelector('.ml-word');
+      const fits = (word, box) => {
+        const r = document.createRange(); r.selectNodeContents(word);
+        const w = r.getBoundingClientRect(), b = box.getBoundingClientRect();
+        return w.width > 0 && w.left >= b.left - 1 && w.right <= b.right + 1 && w.top >= b.top - 1 && w.bottom <= b.bottom + 1;
+      };
+      check('*** with a long name, every word of it shows: nothing cut from the text, or hidden by its box ***', lw?.textContent.trim() === `${LONG} ${ENDED_SAID}`
+        && fits(lw, live(39)), lw && J([lw.textContent, live(39).scrollWidth, live(39).clientWidth, live(39).scrollHeight, live(39).clientHeight]));
+      check('...and nobody can send that kind from a page', notifyLetter('sharing-ended', { toId: 'b' }) === null);
       HO.destroy();
     }
     // ---- while Do not disturb was on (step 4) -------------------------------------------------------------------------

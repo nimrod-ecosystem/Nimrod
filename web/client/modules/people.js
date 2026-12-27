@@ -91,6 +91,7 @@
 //   so your settings stay one press away.
 
 import { registerModule, mountModule, getManifest, extendCtx } from '../module.js';
+import { pressStop } from '../control_walk.js';     // what a switch's press does on a drop-down
 import { normalizeField, fieldValue } from '../settings_fields.js';
 import { authHeaders } from '../auth.js';
 import { createBus } from '../bus.js';
@@ -1340,11 +1341,12 @@ registerModule(
     // ---- the switch -------------------------------------------------------------------------------------
     const live = (el) => el && el.getAttribute('aria-disabled') !== 'true' && !el.disabled && !el.closest('[hidden]');
     const cards = () => [...(root?.querySelectorAll('[data-pp-list] [data-pp-card]') || [])].filter((c) => !c.hidden && [...c.querySelectorAll('[data-pp-stop]')].some(live));
-    const stopsIn = (el) => [...(el?.querySelectorAll('[data-pp-stop]') || [])].filter(live);
+    // (2026-12-27) The page editor's drop-downs are stops too, and the list of choices a press on one opens after it.
+    const stopsIn = (el) => [...(el?.querySelectorAll('[data-pp-stop], .pp-field select, .pp-field + .aip button') || [])].filter(live);
     const allStops = () => stopsIn(root?.querySelector('[data-pp-list]'));
     // In a window over the page (Nimrod, your picture, a message) a switch walks whatever can be pressed in it, Back
     // first; select presses it, back closes the window. One walk for all three, rather than each one's own.
-    const sheetStops = () => [...(sheet?.el?.querySelectorAll('button, a[href]') || [])]
+    const sheetStops = () => [...(sheet?.el?.querySelectorAll('button, a[href], select, input[type="checkbox"]') || [])]
       .filter((b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true' && !b.closest('[hidden]'));
     // The ring shows once a switch (or a spoken verb) has been used here, not before: a person pressing with a finger
     // never sees a cursor they did not ask for (on a phone it read as "this button is chosen").
@@ -1367,6 +1369,15 @@ registerModule(
       const st = allStops();
       if (st.length) st[stepCursor(cursor.at, st.length, 0)].classList.add('is-scan');
     }
+    // The light into a drop-down's list and back out; `at`: where it was, for a drop-down its own change drew again.
+    const lightFrom = (at) => (to) => {
+      if (torn || !root) return;
+      const list = sheet ? sheetStops() : scanModeOf(chooseMode()) === 'rows' ? stopsIn(cards()[stepCursor(cursor.card, cards().length, 0)]) : allStops();
+      const i = list.indexOf(to);
+      cursor.at = i >= 0 ? i : at;
+      paintCursor();
+      if (i >= 0) { try { to.scrollIntoView({ block: 'nearest' }); } catch { /* no layout */ } }
+    };
     function verb(v) {
       pokeClose();
       // The first verb only shows where the cursor is (the calculator's rule: a select nobody can see the target of
@@ -1383,7 +1394,7 @@ registerModule(
         const s = sheetStops();
         if (v === 'back') { closeSheet(); return; }
         if (v === 'next' || v === 'prev') { cursor.at = stepCursor(cursor.at, s.length, v === 'next' ? 1 : -1); paintCursor(); return; }
-        if (v === 'select') { const b = s[stepCursor(cursor.at, s.length, 0)]; if (b) b.click(); }
+        if (v === 'select') { const b = s[stepCursor(cursor.at, s.length, 0)]; if (b) pressStop(b, { light: lightFrom(cursor.at) }); }
         return;
       }
       if (scanModeOf(chooseMode()) === 'rows') {
@@ -1415,6 +1426,7 @@ registerModule(
       if (!el) return;
       // A link (Call) is followed the way a click follows it.
       if (el.tagName === 'A') { el.click(); return; }
+      if (!el.matches('[data-pp-stop]')) { pressStop(el, { light: lightFrom(cursor.at) }); return; }   // a drop-down, or its list
       act(el.dataset.ppAct, el);
     }
     function act(what, el) {
@@ -1713,6 +1725,8 @@ registerModule(
         armed = { key: armKey, at: Date.now() };
         clearTimeout(armTimer);
         armTimer = setTimeout(() => { if (armed && armed.key === armKey) { armed = null; render(); } }, STOP_CONFIRM_MS + 50);
+        const at = people().find((x) => x.id === pid) || {};
+        why = new Map([[armKey.split('|')[0], CLAIM_WORDS.stopWhat(at.kind === 'joined' ? at.name : (at.from || at.name || ''))]]);
         render();
         return;
       }

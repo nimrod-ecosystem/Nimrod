@@ -39,6 +39,7 @@
 // them and records which, the header shows the total AND each currency, and School can be
 // traded for Play (never back) at a rate that is a setting.
 
+import { shownTime } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import {
   createPointsLedger, POINTS_TOPIC, pointsValue, fmtPoints,
@@ -675,7 +676,7 @@ registerModule(
               const d = e.data || {};
               const when = new Date(e.created_at);
               const stamp = Number.isNaN(when.getTime()) ? '' :
-                `${when.getMonth() + 1}/${when.getDate()} ${when.getHours()}:${String(when.getMinutes()).padStart(2, '0')}`;
+                `${when.getMonth() + 1}/${when.getDate()} ${shownTime(`${when.getHours()}:${String(when.getMinutes()).padStart(2, '0')}`)}`;
               const v = pointsValue(e);
               // A trade reads as a trade; everything else names the currency it landed in (or,
               // for a purchase, the one it was paid from) beside its source.

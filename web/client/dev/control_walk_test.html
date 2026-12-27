@@ -22,6 +22,7 @@ walk (control_walk.js) instead of one written per page.</p>
 <script type="module">
 import { createControlWalk, walkStops, walkVerbs, bindWalk, WALK_LIT } from '../control_walk.js';
 import { createBus } from '../bus.js';
+import { listParts, LIST_MOST } from '../ask_in_place.js';
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
 function check(name, cond, detail = '') {
@@ -30,6 +31,7 @@ function check(name, cond, detail = '') {
   d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
 }
 const host = document.getElementById('host');
+const tick = () => new Promise((r) => setTimeout(r, 0));
 const ids = (list) => list.map((e) => e.id || e.dataset.k).join(',');
 (async () => {
   try {
@@ -74,16 +76,38 @@ const ids = (list) => list.map((e) => e.id || e.dataset.k).join(',');
     W.next();
     check('...and forward past the last is the first', W.current()?.id === 'a');
 
-    // A tick box is clicked; a text box and a drop-down get the keyboard.
+    // A tick box is clicked; a text box gets the keyboard; a drop-down lists its choices.
     W.light(host.querySelector('#tick')); W.select();
     check('*** a press on a tick box ticks it ***', host.querySelector('#tick').checked === true);
     W.light(host.querySelector('#txt')); W.select();
     check('*** a press on a text box puts the keyboard there (and types nothing) ***', document.activeElement?.id === 'txt'
       && host.querySelector('#txt').value === '');
-    W.light(host.querySelector('#pick')); W.select();
-    check('...and on a drop-down', document.activeElement?.id === 'pick');
     W.next();
-    check('the next turn moves on: nobody is held in a field', W.current()?.id === 'sum');
+    check('the next turn moves on: nobody is held in a field', W.current()?.id === 'pick');
+    document.activeElement.blur();
+    const pick = host.querySelector('#pick');
+    const list = () => host.querySelector('.aip');
+    const words = () => [...(list()?.querySelectorAll('button') || [])].map((b) => b.textContent);
+    const heard = [];
+    for (const k of ['input', 'change']) pick.addEventListener(k, () => heard.push(`${k}:${pick.value}`));
+    W.select();
+    check('*** a press on a drop-down lists its choices as buttons, right after it, and one to keep it as it is ***',
+      words().join() === '1,2,Keep 1' && pick.nextElementSibling === list(), words().join());
+    check('...the light on what it is now', W.current()?.textContent === '1' && W.current().getAttribute('aria-current') === 'true');
+    check('...the keyboard is not put on the drop-down, where a switch that types a key would not be heard', document.activeElement !== pick);
+    W.select(); await tick();
+    check('*** a second press by accident changes nothing, and says nothing changed ***', !list() && pick.value === '1' && !heard.length);
+    check('...and the light is back on the drop-down', W.current() === pick);
+    W.select(); W.next(); W.select(); await tick();
+    check('*** one switch: open, turn, press. It is changed, and its page hears it as from a finger ***', pick.value === '2'
+      && heard.join() === 'input:2,change:2' && !list() && W.current() === pick, heard.join());
+    heard.length = 0;
+    W.select(); W.light(pick); W.select(); await tick();
+    check('pressed again while its list is open: one list, and the light goes back to it', host.querySelectorAll('.aip').length === 1 && W.current()?.textContent === '2');
+    W.next(); W.select(); await tick();
+    check('"Keep" leaves it as it is', !list() && pick.value === '2' && !heard.length && W.current() === pick);
+    W.next();
+    check('...and the next turn goes on from there', W.current()?.id === 'sum', W.current()?.id);
     W.select();
     check('a press on a fold\'s summary opens it, and its contents become stops', host.querySelector('#fold').open
       && W.stops().some((e) => e.id === 'infold'));
@@ -108,6 +132,51 @@ const ids = (list) => list.map((e) => e.id || e.dataset.k).join(',');
     host.querySelector('#b2').remove();
     W.select();
     check('a press after its stop was redrawn away lights its place, and presses nothing', W.current()?.id === 'tick', W.current()?.id);
+
+    // DROP-DOWNS OF OTHER SHAPES: in a label, long, in groups, and one whose page draws itself again when it changes.
+    {
+      const box = document.createElement('div');
+      host.append(box);
+      const V2 = createControlWalk(box);
+      const opts = (n, t = 'c') => Array.from({ length: n }, (_, i) => `<option value="${t}${i}">${t}${i}</option>`).join('');
+      const said = () => [...(box.querySelector('.aip')?.querySelectorAll('button') || [])].map((b) => b.textContent);
+      const press = async (w) => { V2.light([...box.querySelectorAll('.aip button')].find((b) => b.textContent === w)); V2.select(); await tick(); };
+      box.innerHTML = '<label>How big: <select><option value="s">Small</option><option value="m" disabled>Medium</option><option value="l">Large</option></select></label>';
+      const open = async () => { V2.light(box.querySelector('select')); V2.select(); await tick(); };
+      await open();
+      check('in a label: the list goes after the label, asks with its words, and leaves out a choice that is off',
+        box.querySelector('label').nextElementSibling === box.querySelector('.aip') && box.querySelector('.aip-text').textContent === 'How big'
+          && said().join() === 'Small,Large,Keep Small', said().join());
+      box.innerHTML = `<select aria-label="Which zone">${opts(100)}</select>`;
+      await open();
+      check('*** a long list is asked in parts: ten, not a hundred ***', said().length === 11 && said()[0] === 'c0 … c9' && said()[10] === 'Keep c0', said().join());
+      await press('c40 … c49');
+      check('...then the ones in that part', said().length === 11 && said()[3] === 'c43' && said()[10] === 'Back to the whole list', said().join());
+      await press('Back to the whole list');
+      check('...a wrong part is one press back', said()[0] === 'c0 … c9' && box.querySelector('select').value === 'c0');
+      await press('c40 … c49'); await press('c43');
+      check('*** ...and the one pressed is set ***', box.querySelector('select').value === 'c43' && !box.querySelector('.aip'));
+      check('any length: every choice is in exactly one part, and no list is longer than the most', [13, 40, 144, 145, 700].every((n) => {
+        const s = document.createElement('select'); s.innerHTML = opts(n);
+        const all = [];
+        const walk = (os) => { const p = listParts(os); if (p.length > LIST_MOST) all.push('too long'); for (const x of p) if (x.option) all.push(x.option.value); else walk(x.options); };
+        walk(s.options);
+        return all.join() === [...s.options].map((o) => o.value).join();
+      }));
+      box.innerHTML = `<select>${opts(3, 'a')}<optgroup label="The screen">${opts(8, 'b')}</optgroup><optgroup label="Voice">${opts(9, 'd')}</optgroup></select>`;
+      await open();
+      check('a list with groups of its own is asked by them', said().join() === 'a0,a1,a2,The screen,Voice,Keep a0', said().join());
+      // Its page draws everything again on the change, as a settings tab does.
+      const draw = (v) => { box.innerHTML = `<button>x</button><select>${['a', 'b'].map((o) => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}</select><button>y</button>`;
+        box.querySelector('select').addEventListener('change', (e) => draw(e.target.value)); };
+      draw('a');
+      await open(); await press('b');
+      check('*** drawn again by its own change: the light is on the new drop-down in its place ***', V2.current()?.tagName === 'SELECT' && V2.current().value === 'b', V2.current()?.outerHTML);
+      // ...and drawn again under an open list: the next press opens a new one.
+      await open(); box.querySelector('.aip').remove(); await open();
+      check('a list its page took away can be opened again', said().join() === 'a,b,Keep b', said().join());
+      V2.destroy(); box.remove();
+    }
 
     // The verbs.
     const bus = createBus();

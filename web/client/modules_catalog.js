@@ -299,7 +299,8 @@ export const CATALOG = [
       + 'when speaking is hard: a set of care words, or just yes, no and "something else". It can '
       + 'be touched, or it can light the cards one at a time so somebody using a switch can '
       + 'answer. Switch boards from the row above the cards. It says the word out loud. During a call, '
-      + 'the person on the call gets the word too.',
+      + 'the person on the call gets the word too. On a board of your own, a card can ask one person in the family to come '
+      + '(beta); it is not a call for help.',
     // SAYS WHAT THE SHIPPED BOARD IS, rather than letting somebody assume it is a starter set
     // (D13). `aac_vocab.js` is explicit that the 16-word board was built for one person and has
     // no eat / drink / hungry / thirsty cards, "which for anybody else is a hole in the middle
@@ -338,7 +339,7 @@ export const CATALOG = [
       + 'clock, the calendar and the pictures stay bright enough to read. The furniture can hold the '
       + 'screen’s own controls. Every piece that does something carries a label, and a switch can '
       + 'step through them one at a time.',
-    note: 'Five rooms to start from, drawn with Claude Design. Movement can be slowed or stopped. '
+    note: 'Six rooms to start from, chosen in its settings. Movement can be slowed or stopped. '
       + 'It stops by itself if the device is set to reduce motion.',
   },
   // town (2026-10-12): Design's town. `touch`: left alone it is a picture of the town, and nothing waits on anybody.
@@ -559,8 +560,18 @@ export const CATALOG = [
     use: 'watch',
     lead: 'Verses, sayings, and discoveries from all over the world, one at a time, oldest first.',
     needs: 'Nothing. Sayings from outside the Bible show once each has been checked.',
-    why: 'Choose religion, science, art, or everything, choose whose, or find a word. Put Map of history, What else was happening, and a '
-      + 'Timeline beside it and they follow what you choose. “Through history” in the ready-made dashboards has all four.',
+    why: 'Choose religion, science, art, or everything, choose whose, or find a word. Put Choose from history, Map of history, What else was happening, '
+      + 'and a Timeline beside it and they follow what you choose. “Through history” in the ready-made dashboards has them all.',
+  },
+  {
+    type: 'history_choose',
+    stage: 'beta',
+    title: 'Choose from history',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Pick what comes up: science, music, religion, whose sayings, or a word to find. Or shuffle.',
+    needs: 'Nothing. Put it on the same dashboard as Through history, which shows what you choose.',
+    why: 'It starts on everything. Shuffle picks one at random, and can keep the subject, the part of the world, or the time the same.',
   },
   {
     type: 'history_map',
@@ -1502,6 +1513,17 @@ export const CATALOG = [
     needs: 'Nothing, for the games that come with it. To have one written you need an AI of your own, any one you like. Your games are kept for you, and can be saved as files to give to somebody.',
     why: 'A game is a short list of rules like “when Star is pressed, add 1 to Stars”, and you can read all of them. Every game is checked before it is kept, '
       + 'and if something is wrong it says what, in plain words. A game can be played with one switch. Making one needs a keyboard.',
+  },
+  // row 2.837 (2026-12-27): a house in bricks that you can go into.
+  {
+    type: 'world_builder',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'A small house made of Nimrod bricks that opens up. Go in, walk from room to room, and decorate it any way you like.',
+    needs: 'Nothing. It starts with a house of two rooms that already has furniture in it. Models you made in the Brick Builder can go in too.',
+    why: 'Change the wallpaper and the floors, move anything, and add a sofa, a grandfather clock, or a boat made of bricks. Give a brick model any material, and hide its holes. '
+      + 'Undo takes back any step. It is the first piece of something bigger: moving walls, more places, and going up a level come later. All of it can be done with one switch.',
   },
   // row 2.767 (2026-12-24): from the game jam.
   {

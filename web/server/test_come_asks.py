@@ -18,6 +18,7 @@ os.environ.pop("NIMROD_ENV", None)
 from fastapi.testclient import TestClient  # noqa: E402
 import app as appmod  # noqa: E402
 import come_asks as C  # noqa: E402
+import webpush  # noqa: E402
 
 passed = failed = 0
 
@@ -100,6 +101,22 @@ check("asked by somebody Sky has no card for: named as the login's own person, s
       ask(person=robin).status_code == 200 and box(SKY)[-1]["data"]["from"] == alex_card and box(SKY)[-1]["data"]["fromName"] == "Alex")
 check("*** only that one kind: an emergency does not travel ***", ask(kind="emergency").status_code == 200 and len(box(SKY)) == 2)
 
+section("*** nobody is asked in somebody else's name ***")
+# Pat is connected with Sky and with Alex, so Sky knows all three, and Alex has a card for Pat.
+PAT = "acct-pat"
+me[PAT] = req("GET", PAT, "/api/people").json()["people"][0]["id"]
+req("PATCH", PAT, f"/api/people/{me[PAT]}", {"name": "Pat"})
+for u in (SKY, ALEX):
+    t = req("POST", u, "/api/connect/invites", {}).json()["token"]
+    assert req("POST", PAT, "/api/invites/accept", {"token": t}).status_code == 200
+pat_card = card(ALEX, "Pat")["id"]
+assert card(SKY, "Pat")
+for how, who in (("Pat's own id", me[PAT]), ("Alex's own card for Pat", pat_card), ("Sky's own id", me[SKY]), ("an id nobody has", "nobody-here")):
+    r = ask(person=who)
+    d = box(SKY)[-1]["data"]
+    check(f"*** sent by Alex with {how} on it: Sky still sees Alex ***", r.status_code == 200 and d["fromName"] == "Alex" and d["from"] == alex_card, str(d))
+appmod._come_limit._hits.clear()
+
 section("the answer comes back")
 
 
@@ -113,6 +130,9 @@ back = box(ALEX)
 check("*** in Alex's mailbox, from Sky's card, though Alex never turned anything on ***", r.status_code == 200 and len(back) == 1
       and back[0]["kind"] == "reply" and back[0]["data"]["answer"] == "On my way" and back[0]["data"]["fromName"] == "Sky"
       and back[0]["data"]["from"] == sky_card, str(back))
+for who in (me[PAT], card(SKY, "Pat")["id"]):
+    req("POST", SKY, f"/api/people/{alex_card}/events/notify", {"kind": "reply", "data": {"re": got[0]["id"], "reKind": "come-here", "answer": "On my way", "from": who}})
+check("*** nor is an answer sent in Pat's name ***", all(e["data"]["fromName"] == "Sky" for e in box(ALEX)) and len(box(ALEX)) == 1, str(box(ALEX)))
 check("*** anything but one of the answers is refused ***", answer("rude words", got[0]["id"]).status_code == 400 and len(box(ALEX)) == 1)
 check("*** an answer to nothing goes nowhere ***", answer("On my way", 999999).status_code == 200 and len(box(ALEX)) == 1)
 
@@ -146,6 +166,16 @@ appmod._come_limit._hits.clear()
 keep(ALEX, sky_card, ask=True), keep(SKY, alex_card, answer=True)
 req("DELETE", SKY, f"/api/people/{alex_card}/link")
 check("*** Stop sharing ends it all, from either side ***", ask().status_code == 404 and card(ALEX, "Sky") is None)
+told = box(ALEX)[-1]
+check("*** ...and Alex is told, once, by the name on Alex's own card, with nothing to answer ***", told["kind"] == C.ENDED and told["data"]["fromName"] == "Sky"
+      and told["data"]["words"] == C.ENDED_WORDS and told["data"]["from"] == "" and [e["kind"] for e in box(ALEX)].count(C.ENDED) == 1
+      and not any(e["kind"] == C.ENDED for e in box(SKY)) and SKY not in json.dumps(told), str(told))
+cap = re.search(r"export const ANSWER_MAX = (\d+);", JS)
+check("*** the page knows that kind, and its words are shorter than where the page cuts them ***", f"id: '{C.ENDED}'" in JS and bool(cap)
+      and len(C.ENDED_WORDS) <= int(cap.group(1)), str((len(C.ENDED_WORDS), cap and cap.group(1))))
+long = "Alexandria Montgomery-Featherstonehaugh the Third"
+sent = webpush.payload_for(C.ENDED, C.ended_letter(from_name=long, to="p"), True)["body"]
+check("*** on a phone's notice too: the whole sentence, after a long name, with no colon ***", sent == f"{long} {C.ENDED_WORDS}", sent)
 check("the same people on one login are asked as before", ask(to=robin).status_code == 200 and box(ALEX, robin)[-1]["data"]["words"] == "words of my own")
 
 print(f"\n{passed} passed, {failed} failed")

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A page answers a switch: test</title>
+<link rel="stylesheet" href="../layers.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>A page that is not a dashboard answers a switch (page_switch.js, row 2.852)</h1>
+<p>First a small page made here, for the rules about whose keys are whose. Then the real settings page in a frame, on an account
+nobody has set up, worked with only the two keys a switch box sends. Needs the server (<code>SUITE_BASE</code>).</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { mountPageSwitch, isShippedKey, SWITCH_HINT } from '../page_switch.js';
+import { INPUTS_KEY } from '../input_runtime.js';
+import { DEFAULT_BINDINGS, withKeySet } from '../input_keyboard.js';
+import { CHOOSE_MODE_KEY } from '../settings_fields.js';
+import { createBus } from '../bus.js';
+import { createProfilesClient } from '../profile.js';
+import { createState } from '../state.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 20000) => { const t = Date.now() + ms; while (Date.now() < t) { try { if (await fn()) return true; } catch { /* not yet */ } await sleep(60); } return false; };
+
+/** One press of a key, where the browser would send it. Returns true when the page took it from the browser. */
+function key(doc, k) {
+  const w = doc.defaultView, at = doc.activeElement || doc.body;
+  const down = new w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true });
+  at.dispatchEvent(down);
+  (doc.activeElement || doc.body).dispatchEvent(new w.KeyboardEvent('keyup', { key: k, bubbles: true, cancelable: true }));
+  return down.defaultPrevented;
+}
+/** A click as a mouse makes one: down, the keyboard moves to what was clicked, up, click. Returns true when the page took it. */
+function mouse(el) {
+  const w = el.ownerDocument.defaultView, o = { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse' };
+  const down = new w.PointerEvent('pointerdown', o);
+  el.dispatchEvent(down);
+  if (el.matches('button,input,select')) el.focus(); else el.ownerDocument.activeElement?.blur?.();
+  el.dispatchEvent(new w.PointerEvent('pointerup', o));
+  el.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+  return down.defaultPrevented;
+}
+
+try {
+  // ==========================================================================================================
+  section('a small page: the shipped keys');
+  const host = document.createElement('div');
+  host.innerHTML = `<nav><a href="#x" data-n="link">A link</a></nav><p data-blank>Words</p><button data-n="a">A</button><button data-n="b">B</button>
+    <select data-n="sel" aria-label="Fruit"><option>Apple</option><option>Pear</option></select><input data-n="box" aria-label="Name"><button data-n="z">Z</button>
+    <input type="checkbox" data-away data-n="away" aria-label="Away">`;
+  document.body.append(host);
+  const $ = (n) => host.querySelector(`[data-n="${n}"]`);
+  const pressed = [];
+  host.addEventListener('click', (e) => { const n = e.target.dataset?.n; if (n) pressed.push(n); });
+  const pageBus = createBus(); const sent = [];
+  for (const v of ['next', 'select', 'prev']) pageBus.subscribe(`verb/${v}`, () => sent.push(v));
+  const rows = {};
+  const makeState = (id) => {
+    const subs = new Set();
+    rows[id] ??= { data: {} };
+    rows[id].save = (d) => { rows[id].data = d; subs.forEach((f) => f(d)); };
+    return { load: async () => {}, get: () => rows[id].data, subscribe: (f) => { subs.add(f); return () => subs.delete(f); }, startPolling() {}, destroy() { rows[id].closed = true; } };
+  };
+  const hint = document.createElement('p');
+  const sw = mountPageSwitch({ root: host, skip: 'nav *, [data-away]', bus: pageBus, makeState, hint, makeGamepads: null, away: () => $('away').checked });
+  const lit = () => host.querySelector('.is-scan')?.dataset.n || '';
+  document.activeElement?.blur?.();
+
+  check('the page says how to start', !hint.hidden && hint.textContent === SWITCH_HINT);
+  check('Space with nothing started is the browser’s (it scrolls)', key(document, ' ') === false && lit() === '');
+  check('the arrows are the browser’s', key(document, 'ArrowDown') === false && lit() === '');
+  $('a').focus(); key(document, 'Tab');
+  check('*** Enter on a button reached with Tab is the browser’s ***', key(document, 'Enter') === false && lit() === '');
+  $('a').blur();
+  check('*** Enter with the keyboard on nothing lights the first control, past the skipped link, and presses nothing ***',
+    key(document, 'Enter') === true && lit() === 'a' && !pressed.length, `${lit()} ${pressed}`);
+  check('*** then Space moves on ***', key(document, ' ') === true && lit() === 'b', lit());
+  check('*** and Enter chooses ***', key(document, 'Enter') === true && pressed.join() === 'b', pressed.join());
+  check('the arrows are still the browser’s', key(document, 'ArrowDown') === false && lit() === 'b');
+  key(document, ' '); key(document, 'Enter');
+  await until(() => host.querySelector('.aip'), 3000);
+  check('a drop-down lists its choices', !!host.querySelector('.aip button.is-scan'));
+  const pear = [...host.querySelectorAll('.aip button')].find((b) => b.textContent.trim() === 'Pear');
+  for (let i = 0; i < 5 && !pear?.classList.contains('is-scan'); i++) key(document, ' ');
+  key(document, 'Enter');
+  check('*** and two keys can change it ***', await until(() => $('sel').value === 'Pear' && lit() === 'sel', 3000), `${$('sel').value} ${lit()}`);
+  key(document, ' '); key(document, 'Enter');
+  check('a text box gets the keyboard', document.activeElement === $('box'));
+  check('*** and Space leaves it, typing nothing ***', key(document, ' ') === true && lit() === 'z' && $('box').value === '' && document.activeElement !== $('box'), lit());
+  key(document, ' ');
+  check('past the last is the first; the switch that sends presses away is not a stop', lit() === 'a', lit());
+  key(document, 'Tab');
+  check('*** Tab puts the light out, and Space is the browser’s again ***', lit() === '' && key(document, ' ') === false);
+
+  section('a small page: the mouse');
+  pressed.length = 0;
+  mouse($('b'));
+  check('a click presses, with no light', pressed.join() === 'b' && lit() === '');
+  check('*** the keyboard left on it by the click does not hold a switch: Enter lights it ***', key(document, 'Enter') === true && lit() === 'b' && pressed.join() === 'b', `${lit()} ${pressed}`);
+  key(document, ' ');
+  check('and Space moves on', lit() === 'sel', lit());
+  mouse(host.querySelector('[data-blank]'));
+  check('a click on nothing puts the light out', lit() === '');
+
+  section('a small page: the person’s own buttons');
+  check('the shipped keys are known as shipped', DEFAULT_BINDINGS.every(isShippedKey)
+    && !isShippedKey({ ...DEFAULT_BINDINGS[1], own: true }) && !withKeySet([], 'enter-next').some(isShippedKey));
+  await sw.setPerson('one');
+  rows.one.save({ [INPUTS_KEY]: { v: 2, bindings: [...withKeySet(DEFAULT_BINDINGS, 'enter-next'),
+    { id: 'm', device: 'pointer:mouse', control: 'button:0', actionId: 'verb/next' }] } });
+  check('the line goes once a switch is set up', hint.hidden);
+  $('a').focus(); key(document, 'Tab');
+  check('*** the person’s own Enter is Next, whatever the keyboard is on ***', key(document, 'Enter') === true && lit() !== '');
+  const was = lit(); key(document, 'Enter');
+  check('and again', lit() !== was && lit() !== '', `${was} ${lit()}`);
+  pressed.length = 0;
+  check('*** a click on a control is a click, though the mouse button is bound ***', mouse($('z')) === false && pressed.join() === 'z' && lit() === '', `${pressed} ${lit()}`);
+  check('*** and on nothing it is the switch ***', mouse(host.querySelector('[data-blank]')) === true && lit() === 'z', lit());
+  await sw.setPerson('two');
+  document.activeElement?.blur?.(); key(document, 'Escape');
+  check('*** the next person has their own: Space is the browser’s again, and the first one’s row is let go ***', key(document, ' ') === false && rows.one.closed === true && !hint.hidden);
+  rows.two.save({ [CHOOSE_MODE_KEY]: 'step' });
+  check('*** somebody who chose Step through starts with Space too ***', key(document, ' ') === true && lit() !== '');
+
+  section('a small page: sending presses to another screen');
+  $('away').checked = true; sent.length = 0; pressed.length = 0;
+  key(document, 'Enter');
+  check('*** the press goes to the page’s bus and the light goes out ***', sent.join() === 'select' && lit() === '' && !pressed.length, `${sent} ${lit()}`);
+  $('away').checked = false;
+  sw.destroy();
+  check('gone, it takes no key', key(document, 'Enter') === false && !host.querySelector('.is-scan'));
+  host.remove();
+
+  // ==========================================================================================================
+  section('*** the settings page, new account, a box that sends Space and Enter and nothing else ***');
+  const OWNER = 'page-switch-' + Math.floor(Math.random() * 1e9);
+  const ifr = document.createElement('iframe');
+  ifr.style.cssText = 'position:fixed;left:-9999px;top:0;width:1300px;height:950px;border:0';
+  document.body.append(ifr);
+  ifr.src = `../home.html?user=${OWNER}`;
+  const D = () => ifr.contentDocument;
+  const on = () => D().querySelector('.is-scan');
+  const say = () => (on()?.getAttribute('aria-label') || on()?.textContent || '').trim().slice(0, 60);
+  check('the page draws, and says how to start', await until(() => D().querySelector('[data-switch-hint]:not([hidden])') && D().querySelector('[data-tab="inputs"]')));
+  /** Space until `want` is lit. The page redraws as it loads, so the count is a limit on getting lost, not an expectation. */
+  async function reach(want, limit = 300) {
+    for (let i = 0; i < limit; i++) {
+      const el = on();
+      if (el && want(el)) return i + 1;
+      key(D(), ' ');
+      if (i % 20 === 19) await sleep(20);
+    }
+    return 0;
+  }
+  key(D(), 'Enter');
+  check('Enter lights the first tab', on()?.matches('[data-tab]'), say());
+  // Adding a module: the one list on this page that alpha changes (home.js `offers`). Two switches get what the list has.
+  const adds = () => D().querySelector('select[data-pick]');
+  await until(() => adds());
+  const wasAdd = adds().value;
+  check('the list of modules to add can be reached', await reach((el) => el === adds()) > 0, say());
+  key(D(), 'Enter');
+  await until(() => D().querySelector('.aip button.is-scan'), 5000);
+  for (let i = 0; i < 4 && D().querySelector('.aip'); i++) {
+    const other = [...D().querySelectorAll('.aip button')].find((b) => !/^(Keep|Back to|Leave) /.test(b.textContent.trim()) && !b.matches('.is-scan'));
+    if (!await reach((el) => el === other, 60)) break;
+    key(D(), 'Enter');
+    await sleep(80);
+  }
+  check('*** and another module chosen in it, from the ones it offers ***', !D().querySelector('.aip') && adds().value !== wasAdd
+    && [...adds().options].some((o) => o.value === adds().value), `${wasAdd} -> ${adds().value}`);
+  const toDevices = await reach((el) => el.matches('[data-tab="inputs"]'));
+  key(D(), 'Enter');
+  check('*** the Devices tab opens ***', toDevices > 0 && await until(() => D().querySelector('[data-key-set-id="enter-next"]')), `${toDevices}`);
+  await sleep(500);
+  const toSet = await reach((el) => el.matches('[data-key-set-id="enter-next"]'));
+  check('*** and "Enter is Next, Space chooses" can be reached ***', toSet > 0, say());
+  key(D(), 'Enter');
+  await sleep(50);
+  check('*** the list is drawn again, and the light is still in its place ***', !!on() && !!on().closest('[data-key-set-id], .i-devchips'), say());
+  check('it is chosen', await until(() => D().querySelector('[data-key-set-id="enter-next"]')?.getAttribute('aria-pressed') === 'true', 5000));
+
+  const api = createProfilesClient({ user: OWNER });
+  const pid = (await api.people())[0].id;
+  const row = async () => { const h = createState({ url: api.personStateURL(pid, INPUTS_KEY), user: OWNER }); await h.load(); const v = h.get()?.[INPUTS_KEY]; h.destroy(); return v; };
+  check('*** and saved for the person ***', await until(async () => (await row())?.bindings?.some((b) => b.fromSwitch && b.control === 'key:enter' && b.actionId === 'verb/next')));
+  check('*** the page follows it: the line goes ***', await until(() => D().querySelector('[data-switch-hint]').hidden));
+  const before = on(); key(D(), 'Enter');
+  check('*** and Enter is Next here now ***', !!on() && on() !== before, say());
+
+  // Enter is Next and Space chooses from here on.
+  async function reach2(want, limit = 400) {
+    for (let i = 0; i < limit; i++) { const el = on(); if (el && want(el)) return true; key(D(), 'Enter'); if (i % 20 === 19) await sleep(20); }
+    return false;
+  }
+  const pick = () => D().querySelector('select[data-new-action]');
+  const wasAction = pick().value;
+  check('what a new button does: the drop-down can be reached', await reach2((el) => el.matches('select[data-new-action]')), say());
+  key(D(), ' ');
+  await until(() => D().querySelector('.aip button.is-scan'), 5000);
+  // A long list is asked in parts: choose the first thing that is not the way out, until the list is done.
+  for (let i = 0; i < 4 && D().querySelector('.aip'); i++) {
+    const other = [...D().querySelectorAll('.aip button')].find((b) => !/^(Keep|Back to|Leave) /.test(b.textContent.trim()) && !b.matches('.is-scan'));
+    if (!await reach2((el) => el === other, 60)) break;
+    key(D(), ' ');
+    await sleep(80);
+  }
+  check('*** and changed with two switches ***', !D().querySelector('.aip') && pick().value !== wasAction, `${wasAction} -> ${pick().value}`);
+  check('"Press a control" can be reached', await reach2((el) => el.matches('button[data-add]')), say());
+  key(D(), ' ');
+  await sleep(80);
+  const litWas = on();
+  key(D(), 'q');
+  check('*** the next press is bound, not walked ***', await until(async () => (await row())?.bindings?.some((b) => b.control === 'key:q')) && (!on() || on() === litWas));
+} catch (e) { failed++; out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (e?.stack || e) })); }
+
+const sum = document.getElementById('summary');
+sum.textContent = `${passed} passed, ${failed} failed`;
+sum.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

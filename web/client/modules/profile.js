@@ -45,6 +45,7 @@
 // character explicitly (ai_characters.js `self`), so that case is unchanged. [On Mike's list.]
 
 import { registerModule } from '../module.js';
+import { pressStop } from '../control_walk.js';     // what a switch's press does on a drop-down
 import { normalizeField, fieldValue } from '../settings_fields.js';
 import { createAI, DEFAULT_BASE_URL } from '../ai.js';
 import { createGuideChat, AI_SOURCE, isLocalAddress, aiPrefs } from '../nimrod_ai.js';
@@ -503,7 +504,8 @@ registerModule(
           <div class="pf-btns" style="margin-top:8px">${btn('savesetup', 'Save and try again', { help: 'Keep these and ask the AI again.' })}</div></div>` : ''}`;
     }
 
-    function stops() { return root ? [...root.querySelectorAll('[data-pf-stop]')].filter((b) => !b.disabled) : []; }
+    // (2026-12-27) The theme's drop-down is a stop too, and the list of choices a press on it opens after it.
+    function stops() { return root ? [...root.querySelectorAll('[data-pf-stop], select[data-pf-field], select[data-pf-field] + .aip button')].filter((b) => !b.disabled) : []; }
     function paintCursor() {
       const list = stops();
       for (const b of root?.querySelectorAll('.is-scan') || []) b.classList.remove('is-scan');
@@ -900,7 +902,18 @@ registerModule(
         const on = (topic, fn) => { try { const off = ctx.bus?.subscribe?.(topic, fn); if (typeof off === 'function') offs.push(off); } catch { /* no bus */ } };
         on(PROFILE_VERB_TOPICS.next, () => { cursor += 1; paintCursor(); });
         on(PROFILE_VERB_TOPICS.prev, () => { cursor -= 1; paintCursor(); });
-        on(PROFILE_VERB_TOPICS.select, () => { const b = stops()[cursor]; if (b) { doPress(b.dataset.pfDo, b.dataset.pfId ?? null); } });
+        on(PROFILE_VERB_TOPICS.select, () => { 
+          const b = stops()[cursor], at = cursor;
+          if (!b) return;
+          if (b.dataset.pfDo) { doPress(b.dataset.pfDo, b.dataset.pfId ?? null); return; }
+          pressStop(b, { light: (to) => {
+            if (torn) return;
+            const i = stops().indexOf(to);
+            cursor = i >= 0 ? i : at;
+            paintCursor();
+            if (i >= 0) { try { to.scrollIntoView({ block: 'nearest' }); } catch { /* no layout */ } }
+          } });
+        });
         on(PROFILE_VERB_TOPICS.back, back);
         on(DELIVERY_TOPIC, (rec) => { if (rec && saidId != null && rec.id === saidId) talk?.release(); });
       },

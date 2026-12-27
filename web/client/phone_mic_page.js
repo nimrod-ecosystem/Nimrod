@@ -32,6 +32,7 @@
 import { connectDrive } from './drive.js';
 import { authHeaders, isAuthError, httpError } from './auth.js';
 import { createPhoneMicSender, newSession } from './phone_mic.js';
+import { micProblemText } from './mic_choice.js';
 import {
   SHOW_CHOICES, DEFAULT_SHOW, showChoice, mountShownModule, createWakeHold, wakeNote, KEEP_ON_HELP,
 } from './phone_mic_show.js';
@@ -56,7 +57,6 @@ const END_TEXT = {
   'video-refused': 'The screen refused: this page only ever sends sound.',
   stopped: 'The screen turned this microphone off.',
   screen: 'The screen turned this microphone off.',
-  'no-mic': 'This phone did not allow its microphone. Check the browser’s permission for this site.',
 };
 
 export async function mountPhoneMic(root, {
@@ -273,7 +273,7 @@ export async function mountPhoneMic(root, {
         // Only the sender this page is still holding may change the page. A Stop pressed here
         // ends it first and then lets it go; its own "ended" must not repaint over that.
         if (!me || sender !== me) return;
-        if (st === 'ended' || st === 'no-mic') { finish(st === 'no-mic' ? END_TEXT['no-mic'] : (END_TEXT[why] || null)); return; }
+        if (st === 'ended' || st === 'no-mic') { finish(st === 'no-mic' ? micProblemText(why) : (END_TEXT[why] || null)); return; }
         paintLive();
       },
     });

@@ -97,6 +97,51 @@ export function armchair(o = {}) {
   }
   return node(o.name, { ...place(o), parts });
 }
+/** A sofa for two or three. `w` metres wide. */
+export function sofa(o = {}) {
+  const w = o.w || 1.8, c = o.cloth || 'bluecloth', seats = Math.max(2, Math.round((w - 0.3) / 0.7)), each = (w - 0.34) / seats;
+  const parts = [part(box(w, 0.22, 0.82, 0.05), c, [0, 0.29, 0]), part(box(w - 0.1, 0.56, 0.2, 0.07), c, [0, 0.6, -0.32], [-8, 0, 0])];
+  for (let i = 0; i < seats; i++) {
+    const x = (i - (seats - 1) / 2) * each;
+    parts.push(part(box(each - 0.02, 0.15, 0.6, 0.05), c, [x, 0.46, 0.08]), part(box(each - 0.04, 0.38, 0.14, 0.06), c, [x, 0.7, -0.19], [-10, 0, 0]));
+  }
+  for (const x of [-1, 1]) {
+    parts.push(part(box(0.17, 0.4, 0.82, 0.06), c, [x * (w / 2 - 0.085), 0.46, 0]));
+    for (const z of [-0.33, 0.33]) parts.push(part(rod(0.022, 0.19, 12, 0.03), 'walnut', [x * (w / 2 - 0.1), 0, z]));
+  }
+  return node(o.name, { ...place(o), parts });
+}
+/** A fridge, the freezer on top. `<name>.door` and `<name>.freezer` swing on their left edges. */
+export function fridge(o = {}) {
+  const w = o.w || 0.7, h = o.h || 1.7, d = o.d || 0.65, m = o.material || 'white', split = h * 0.7, t = 0.05;
+  const leaf = (name, y, tall) => node(`${o.name}.${name}`, { at: [-w / 2, y, d - t], parts: [part(box(w - 0.01, tall - 0.012, t, 0.015), m, [w / 2, tall / 2, t / 2]),
+    part(rod(0.011, Math.min(0.42, tall * 0.6), 12), 'steel', [w - 0.07, tall * 0.2, t + 0.03])] });
+  return node(o.name, { ...place(o), parts: [part(box(w, h - 0.05, d - t - 0.005, 0.015), m, [0, h / 2 + 0.025, (d - t) / 2]), part(box(w - 0.04, 0.06, d - 0.12, 0.004), 'black', [0, 0.03, d / 2 - 0.04])],
+    kids: [leaf('door', 0.06, split - 0.06), leaf('freezer', split, h - split)] });
+}
+/** A kitchen sink in its cupboard, with a tap. */
+export function sink(o = {}) {
+  const w = o.w || 1, h = o.h || 0.9, d = o.d || 0.6, m = o.material || 'pine', top = o.top || 'marble', bw = w * 0.5, bd = d * 0.56, side = (w - bw) / 2, edge = (d - bd) / 2, t = 0.04;
+  const parts = [part(box(w, h - t - 0.2, d - 0.06, 0.008), m, [0, (h - t - 0.2) / 2, d / 2 - 0.03]), part(box(w, 0.2, 0.03, 0.004), m, [0, h - t - 0.1, d - 0.075]),
+    part(box(0.03, 0.2, d - 0.06, 0.004), m, [-w / 2 + 0.015, h - t - 0.1, d / 2 - 0.03]), part(box(0.03, 0.2, d - 0.06, 0.004), m, [w / 2 - 0.015, h - t - 0.1, d / 2 - 0.03])];
+  // The top is four pieces round a hole, and the bowl hangs in it.
+  for (const x of [-1, 1]) parts.push(part(box(side, t, d, 0.006), top, [x * (bw + side) / 2, h - t / 2, d / 2]));
+  for (const z of [0, 1]) parts.push(part(box(bw, t, edge, 0.004), top, [0, h - t / 2, z ? d - edge / 2 : edge / 2]));
+  parts.push(part(box(bw, 0.012, bd, 0), 'steel', [0, h - 0.18, d / 2]));
+  for (const x of [-1, 1]) parts.push(part(box(0.012, 0.17, bd, 0), 'steel', [x * bw / 2, h - 0.1, d / 2]));
+  for (const z of [-1, 1]) parts.push(part(box(bw, 0.17, 0.012, 0), 'steel', [0, h - 0.1, d / 2 + z * bd / 2]));
+  for (const x of [-1, 1]) parts.push(part(box(w / 2 - 0.05, h - 0.36, 0.02, 0.006), m, [x * w / 4, (h - 0.24) / 2, d - 0.052]), part(ball(0.016, 12), 'steel', [x * 0.06, h - 0.38, d - 0.032]),
+    part(ball(0.022, 12), 'steel', [x * 0.12, h + 0.025, edge / 2]));
+  parts.push(part(rod(0.014, 0.24, 12), 'steel', [0, h, edge / 2]), part(rod(0.012, 0.17, 12), 'steel', [0, h + 0.235, edge / 2 - 0.008], [90, 0, 0]), part(rod(0.012, 0.05, 12), 'steel', [0, h + 0.19, edge / 2 + 0.155]));
+  return node(o.name, { ...place(o), parts });
+}
+/** A lamp that stands on the floor. `<name>.light` is the part that glows: hide it and the lamp is off. */
+export function floorLamp(o = {}) {
+  const m = o.material || 'brass', h = o.h || 1.55;
+  return node(o.name, { ...place(o), parts: [part(lathe([[0, 0], [0.15, 0], [0.15, 0.015], [0.03, 0.035], [0, 0.036]], 28), m), part(rod(0.012, h - 0.2, 12), m, [0, 0.03, 0]),
+    part(lathe([[0.2, h - 0.27], [0.12, h], [0.115, h], [0.195, h - 0.27]], 32), o.cloth || 'linen')],
+  kids: [node(`${o.name}.light`, { show: o.lit !== false, noShadow: true, parts: [part(ball(0.045, 16), 'lamplight', [0, h - 0.14, 0])] })] });
+}
 export function stool(o = {}) {
   const parts = [part(lathe([[0, 0.5], [0.16, 0.5], [0.18, 0.52], [0.17, 0.55], [0, 0.56]], 24), o.material || 'oak')];
   for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; parts.push(part(rod(0.02, 0.52, 10, 0.026), 'walnut', [Math.sin(a) * 0.18, 0, Math.cos(a) * 0.18], [-Math.cos(a) * 8, 0, Math.sin(a) * 8])); }

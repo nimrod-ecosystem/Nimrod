@@ -1,0 +1,427 @@
+// modules/world_builder.js — WORLD BUILDER: a house in Nimrod bricks that you can go into, and decorate from the inside (row 2.837,
+// 2026-12-27, beta).
+//
+// Mike, 2026-12-27: "you make your house out of the Nimrod bricks and you stick a door on there, and then you have like the model version of
+// it, but that also opens up"; "how the escape room player controller is, where you can just look at the few different views of it, and then
+// you can place whatever object wherever you want"; "when you go into the house, you can set the wallpaper and change it".
+//
+// THIS IS THE FIRST PIECE OF IT: one starter house, two rooms, doors that open, and everything in the rooms can be changed. NOT HERE YET: moving
+// walls and doors, more places, and going up a level (../world_place.js says what is kept ready for them).
+//
+// CHECKED FIRST (register.py --find world / house / room / level / furniture): nothing here built a place and went into it. What it stands on:
+// ../world_place.js the data, ../world_things.js what can go in, ../world_room3d.js a room as a scene; and, already here, scene3d.js and
+// look_around3d.js (the escape rooms' picture and views), props3d.js, brick_models.js, and walk_light.js.
+//
+//   EVERYTHING THAT CAN BE PRESSED IS A REAL BUTTON over its place in the picture, as the escape rooms have it, so a finger, a keyboard, a
+//   screen reader and one switch press the same thing. A thing can be dragged, and the buttons under the picture do all that dragging does.
+//   WHILE A THING IS CHOSEN the switch goes round its own buttons only. Done lets it go.
+//   NO 3D ON THIS SCREEN: the same buttons as a plain list of names, and everything still works.
+//   KEPT for the person (`ctx.makeState('world_builder')`), after every change. Undo goes back through this visit.
+import { registerModule } from '../module.js';
+import { bindWalk } from '../control_walk.js';
+import { createWalkLight, walkLightFields, WALK_LIGHT_DEFAULTS } from '../walk_light.js';
+import { flashLimit } from '../flash_limit.js';
+import { escapeHtml as esc } from '../card_face.js';
+import { createScene3d } from '../scene3d.js';
+import { createLook3d, PART_MS } from '../look_around3d.js';
+import { modelSvg, SHARED_KEY, BUILD_PREFIX } from '../brick_models.js';
+import { WALL, WALLS, SIZES, TURN_STEP, THINGS_MAX, starterHouse, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, keepIn, openSpot, modelOf } from '../world_place.js';
+import { shelf, labelOf, canWear, isBrick, forWall, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS } from '../world_things.js';
+import { roomScene, lightFor, poseOf, viewsOf, waysIn, pointAt } from '../world_room3d.js';
+
+export const TYPE = 'world_builder';
+export const TITLE = 'World Builder';
+export const SURE_MS = 5000;       // Start over asks twice within this, as the Game Maker's Delete does
+export const STEP = 0.25;          // metres a press moves a thing: ten presses for half the starter room. Dragging is for in between
+export const RISE = 0.1;           // metres up or down: the thickness of a table top and what stands on it
+export const UNDO_MOST = 50;       // steps kept. Each is a few kilobytes
+const DRAG_FROM = 8;               // px a finger moves before it is a drag and not a press by a hand that is not steady
+const SPOT_MIN = 48;               // as the escape rooms: a small thing far away can still be hit
+
+export const DEFAULTS = Object.freeze({ ...WALK_LIGHT_DEFAULTS });
+export const SETTINGS = [...walkLightFields()];
+
+const STYLE_ID = 'world-builder-style';
+const CSS = `
+.wb{box-sizing:border-box;width:100%;height:100%;overflow:hidden;color:var(--text);background:var(--surface);font-family:var(--font);line-height:1.4}
+.wb *{box-sizing:border-box}
+.wb h2{margin:0;font-size:1.3em}.wb h3{margin:.7em 0 .3em;font-size:1em}.wb p{margin:.3em 0}
+.wb-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wb .n-btn{touch-action:manipulation}
+.wb-page{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;height:100%;padding:12px}
+.wb-model{min-height:0;display:grid;place-items:center;overflow:hidden}.wb-model svg{display:block;width:100%;height:100%;max-height:100%}
+.wb-in{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100%}
+.wb-stage{position:relative;overflow:hidden;isolation:isolate;min-height:0;background:var(--surface-alt,var(--surface));text-shadow:none}
+.wb-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.wb-stage canvas[hidden]{display:none}
+.wb[data-wait="1"] .wb-stage canvas{visibility:hidden}
+.wb[data-wait="1"] .wb-stage::before{content:"Opening the room. The first time takes a few seconds.";position:absolute;inset:0;display:grid;place-items:center;padding:1rem;text-align:center}
+.wb-where{position:absolute;left:8px;top:8px;z-index:900;margin:0;padding:.2em .7em;border-radius:999px;background:var(--surface);opacity:.92;pointer-events:none}
+.wb-spot{position:absolute;padding:0;border:2px solid transparent;border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:none}
+.wb-spot > span{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max-content;max-width:12em;padding:.2em .6em;border-radius:8px;background:var(--surface);color:var(--text);font-weight:600;line-height:1.2;opacity:0;pointer-events:none}
+.wb-spot[data-door] > span{opacity:.95}
+.wb-spot:is(:hover,:focus-visible,.is-scan,[aria-pressed="true"]){border-color:var(--accent)}
+.wb-spot:is(:hover,:focus-visible,.is-scan){z-index:850 !important}
+.wb-spot:is(:hover,:focus-visible,.is-scan) > span{opacity:1}
+.wb-spot:is(:focus-visible,.is-scan){outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:2px}
+.wb-spot[aria-pressed="true"]{border-width:3px;border-style:dashed;cursor:grab}.wb-spot[aria-pressed="true"] > span{opacity:0}
+.wb[data-gliding="1"] .wb-spots{visibility:hidden}
+.wb[data-plain="1"] .wb-stage{overflow:auto;padding:3em 8px 8px}
+.wb[data-plain="1"] .wb-spots{display:flex;flex-wrap:wrap;gap:8px}
+.wb[data-plain="1"] .wb-spot{position:static;min-height:48px;padding:.4em .9em;border-color:var(--border)}
+.wb[data-plain="1"] .wb-spot[aria-pressed="true"]{border-color:var(--accent)}
+.wb[data-plain="1"] .wb-spot > span{position:static;translate:none;opacity:1;padding:0}
+.wb-bar{max-height:46cqh;overflow:auto;padding:8px 10px 10px;border-top:1px solid var(--border)}
+.wb{container-type:size}
+.wb-bar p[role=status]:empty{display:none}
+.wb-dot{display:inline-block;width:1.3em;height:1.3em;margin-right:.5em;border-radius:50%;border:1px solid var(--border);vertical-align:-.3em}
+`;
+const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${esc(label)}</button>`;
+const pick = (act, looks, now) => looks.map((l) => `<button type="button" class="n-btn" data-act="${esc(`${act}:${l.id}`)}" aria-pressed="${l.id === now}"><span class="wb-dot" style="background:${l.color}"></span>${esc(l.label)}${l.id === now ? ' ✓' : ''}</button>`).join('');
+
+registerModule(
+  { type: TYPE, title: TITLE, core: 'new', dependsOn: 'local', importance: 'optional',
+    description: 'a small house made of Nimrod bricks that opens up: go in, walk through its doors from room to room, change the wallpaper and the floors, '
+      + 'and put furniture anywhere, from the site’s own things or from models built out of bricks',
+    settings: SETTINGS },
+  (ctx) => {
+    const { mount, bus, state } = ctx, doc = mount.ownerDocument, win = doc.defaultView;
+    const now = () => (ctx.clock?.now ? ctx.clock.now() : Date.now());
+    const setT = ctx.setTimer || ((f, ms) => setTimeout(f, ms)), clearT = ctx.clearTimer || ((h) => clearTimeout(h));
+    const still = () => ctx.reducedMotion ?? !!win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    let el = null, dead = false, cfg = { ...DEFAULTS };
+    let place = starterHouse(), updated = 0, undo = [];
+    let page = 'model';              // model | in
+    let side = 0, cut = true, sure = 0, note = '';
+    let room = '', at = 'north';     // which room, and which way: a wall, or 'above'
+    let sel = null, panel = '';      // the thing chosen; what the bar shows: '' | walls | floor | add | list | mat
+    let eye = null, scene = null, size = [1, 1, 1], lamp = null, going = null, drag = null, dragged = false;
+    const views = {};
+    let light = null, offLight = () => {}, shared = null, bricks = null;
+    const offs = [];
+    const q = (s) => el.querySelector(s);
+
+    // ---- what is kept -----------------------------------------------------------------------------------------------------------------
+    const read = (h) => { try { return h?.get?.() || {}; } catch { return {}; } };
+    const brickRow = () => read(bricks);
+    const five = () => {
+      const css = win.getComputedStyle(el), c = [1, 2, 3, 4, 5].map((n) => css.getPropertyValue(`--brick-${n}`).trim());
+      return c.every((x) => /^#[0-9a-f]{6}$/i.test(x)) ? c : undefined;       // undefined: the site's own five
+    };
+    const maker = createMaker({ row: brickRow, five });
+    function load() {
+      const kept = read(shared || state).home, got = kept && readPlace(kept.place);
+      if (kept && !got) console.error('world builder: the kept house could not be read, so the starter house is shown. The kept one is left as it is until something is changed.');
+      place = got || starterHouse(); updated = got ? Number(kept.updated) || 0 : 0;
+    }
+    function save() {
+      updated = Math.round(now());
+      try { (shared || state)?.set?.({ home: { place: structuredClone(place), updated } }); }
+      catch (err) { console.error('world builder: save', err); note = 'That could not be saved.'; }
+    }
+    /** A change somebody made: kept, and the way back remembered. */
+    function change(next, say = '') {
+      if (!next || next === place) return;
+      undo.push({ place, room }); if (undo.length > UNDO_MOST) undo.shift();
+      place = next; note = say; save();
+    }
+
+    // ---- the model ----------------------------------------------------------------------------------------------------------------------
+    function modelPage() {
+      return `<div class="wb-page"><div><h2>${esc(place.name)}</h2><p role="status">${esc(note)}</p></div><div class="wb-model">${modelSvg(modelOf(place, { cut, base: false }), { side, floor: true, sockets: false, title: `${place.name}, in bricks` })}</div>`
+        + `<div class="wb-row">${Object.entries(place.rooms).map(([id, r]) => btn(`enter:${id}`, `Go into: ${r.name}`, ' is-go')).join('')}`
+        + `${btn('side', 'Turn it')}${btn('cut', cut ? 'Show the whole walls' : 'Cut the walls away')}${undo.length ? btn('undo', 'Undo') : ''}${btn('copy', 'Put a copy in the Brick Builder')}`
+        + `${btn('fresh', sure > now() ? 'Press again to start over' : 'Start over')}</div></div>`;
+    }
+    const inPage = () => '<div class="wb-in"><div class="wb-stage"><canvas aria-hidden="true"></canvas><p class="wb-where" role="status"></p><div class="wb-spots"></div></div><div class="wb-bar"></div></div>';
+
+    // ---- inside: the picture ---------------------------------------------------------------------------------------------------------------
+    const ceiling = () => ({ ceiling: { show: at !== 'above' } });
+    function open() {
+      stopGoing(); eye?.destroy(); scene = null;
+      eye = createLook3d({ stage: q('.wb-stage'), views, still, onLay: lay, ...(ctx.now3d ? { now: ctx.now3d } : {}),
+        makeScene: (c, o) => (scene = (ctx.makeScene || createScene3d)(c, o)),
+        onState(s) { if (!dead && el) for (const [k, v] of Object.entries(s)) el.dataset[k] = v ? '1' : '0'; } });
+      const s = roomScene(place, room, maker);
+      size = s.size; lamp = s.light; Object.assign(views, viewsOf(size));
+      eye.build({ root: s.root, room: s.size, view: at, light: lightFor(lamp, at), pose: ceiling() });
+      eye.show({ view: at, pose: ceiling() });
+    }
+    /** The room as it is now, put into the picture that is there: no new canvas, so nothing flashes. */
+    function redo() {
+      if (!eye?.on() || !scene) { lay(); return; }
+      eye.settle();
+      const s = roomScene(place, room, maker);
+      size = s.size; lamp = s.light; Object.assign(views, viewsOf(size));
+      try { scene.replace(s.root, s.size); } catch (err) { console.error('world builder: the room', err); return; }
+      eye.put(ceiling()); scene.camera(views[at]);
+      eye.show({ view: at, pose: ceiling(), light: lightFor(lamp, at) }); eye.settle();
+    }
+    /** Look another way in the same room. */
+    function turn(to) { at = to; bar(); eye.show({ view: at, pose: ceiling(), light: lightFor(lamp, at) }); }
+
+    const labels = () => {
+      const seen = new Map(), all = place.rooms[room].things.map((t) => [t.id, labelOf(t.of, brickRow())]), count = new Map();
+      for (const [, l] of all) count.set(l, (count.get(l) || 0) + 1);
+      return new Map(all.map(([id, l]) => { if (count.get(l) < 2) return [id, l]; seen.set(l, (seen.get(l) || 0) + 1); return [id, `${l} ${seen.get(l)}`]; }));
+    };
+    const doorWord = (d) => (d.to ? `Door to: ${place.rooms[d.to].name}` : 'Front door');
+    /** The buttons over the picture, each on its thing. */
+    function lay() {
+      if (dead || page !== 'in' || !eye) return;
+      const box = q('.wb-spots'), stage = q('.wb-stage'), on = eye.on(), W = stage.clientWidth, H = stage.clientHeight, names = labels();
+      const all = [...doorsOf(place, room).map((d) => ({ q: `door:${d.id}`, node: d.id, words: doorWord(d), door: 1 })), ...place.rooms[room].things.map((t) => ({ q: `thing:${t.id}`, node: t.id, words: names.get(t.id), door: 0 }))];
+      const list = all.map((t) => ({ t, r: on ? eye.rectOf(t.node) : { x: 0, y: 0, w: 1, h: 1 } })).filter((x) => x.r);
+      if (on) list.sort((a, b) => (a.r.x + a.r.w / 2) - (b.r.x + b.r.w / 2) || a.r.y - b.r.y);      // left to right, as a person reads
+      const old = new Map([...box.children].map((b) => [b.dataset.act, b]));
+      box.toggleAttribute('data-walk-skip', !!(sel || panel));
+      list.forEach(({ t, r }, i) => {
+        let b = old.get(t.q);
+        if (!b) { b = Object.assign(doc.createElement('button'), { type: 'button', className: 'wb-spot' }); b.dataset.act = t.q; b.append(doc.createElement('span')); if (t.door) b.dataset.door = '1'; }
+        old.delete(t.q);
+        if (b.firstChild.textContent !== t.words) b.firstChild.textContent = t.words;
+        if (!t.door) b.setAttribute('aria-pressed', String(t.node === sel));
+        if (on) {
+          const w = Math.max(SPOT_MIN, r.w), h = Math.max(SPOT_MIN, r.h), x = Math.max(0, Math.min(W - w, r.x + r.w / 2 - w / 2)), y = Math.max(0, Math.min(H - h, r.y + r.h / 2 - h / 2));
+          // A small thing in front of a large one is on top of it, and the one that is chosen is on top of all.
+          b.style.cssText = `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;z-index:${t.node === sel ? 840 : Math.max(1, 800 - Math.round(Math.sqrt(w * h) / 3))}`;
+        } else b.style.cssText = '';
+        if (box.children[i] !== b) box.insertBefore(b, box.children[i] || null);
+      });
+      for (const b of old.values()) b.remove();
+      // A name near the edge of the picture moves in, so all of it can be read.
+      for (const b of box.children) {
+        const s = b.firstChild; if (!on) { s.style.translate = ''; continue; }
+        const mid = b.offsetLeft + b.offsetWidth / 2, half = s.offsetWidth / 2 + 4, by = Math.max(half, Math.min(W - half, mid)) - mid;
+        s.style.translate = by ? `calc(-50% + ${by.toFixed(1)}px) -50%` : '';
+      }
+      q('.wb-where').textContent = `${place.rooms[room].name}${on ? `: ${views[at].label.toLowerCase()}` : ''}`;
+    }
+
+    // ---- inside: the buttons under it ---------------------------------------------------------------------------------------------------------
+    function barHtml() {
+      const r = place.rooms[room], t = sel && thingIn(place, room, sel), row = (...b) => `<div class="wb-row">${b.join('')}</div>`, say = `<p role="status">${esc(note)}</p>`;
+      const on = !!eye?.on(), look = on ? [btn('above', at === 'above' ? 'Stand up in the room' : 'Look from above')] : [];
+      if (panel === 'walls') return say + row(btn('close', '◀ Done', ' is-go'), pick('walls', WALL_LOOKS, r.walls));
+      if (panel === 'floor') return say + row(btn('close', '◀ Done', ' is-go'), pick('floor', FLOOR_LOOKS, r.floor));
+      if (panel === 'mat' && t) return say + row(btn('close', '◀ Done', ' is-go'), btn('mat:', isBrick(t.of) ? 'Its own colors' : 'As it came', ` aria-pressed="${!t.mat}"`), pick('mat', THING_LOOKS, t.mat));
+      if (panel === 'add') return say + row(btn('close', '◀ Back', ' is-go')) + shelf(brickRow()).map((g) => `<h3>${esc(g.group)}</h3>${row(...g.items.map((i) => btn(`add:${i.of}`, i.label)))}`).join('');
+      if (panel === 'list') { const names = labels(); return say + row(btn('close', '◀ Back', ' is-go'), ...r.things.map((x) => btn(`thing:${x.id}`, names.get(x.id)))); }
+      if (t) {
+        const i = SIZES.indexOf(t.size), gone = (yes) => (yes ? ' disabled' : '');
+        return `<p role="status">${esc(labels().get(sel))}. ${esc(note)}</p>` + row(btn('done', 'Done', ' is-go'), btn('move:left', '← Left'), btn('move:right', 'Right →'),
+          ...(t.wall ? [btn('move:up', 'Up'), btn('move:down', 'Down'), btn('nextwall', 'To the next wall')]
+            : [btn('move:away', '↑ Farther'), btn('move:near', '↓ Closer'), btn('spin', 'Turn it'), btn('move:up', 'Raise it'), btn('move:down', 'Lower it', gone(!t.y))]),
+          btn('bigger', 'Bigger', gone(i >= SIZES.length - 1)), btn('smaller', 'Smaller', gone(i <= 0)),
+          ...(canWear(t) ? [btn('panel:mat', 'Material')] : []), ...(isBrick(t.of) ? [btn('smooth', t.look ? 'Show the bricks' : 'Smooth, no holes')] : []),
+          btn('take', 'Take it away'), btn('undo', 'Undo', gone(!undo.length)), ...look);
+      }
+      return say + row(...(on && at !== 'above' ? [btn('look:left', '◀ Look left'), btn('look:right', 'Look right ▶')] : []), ...look, btn('panel:walls', 'Wallpaper'), btn('panel:floor', 'Floor'),
+        btn('panel:add', 'Add something'), btn('panel:list', 'Things in this room'), btn('undo', 'Undo', gone0()), btn('model', 'Back to the model'));
+    }
+    const gone0 = () => (undo.length ? '' : ' disabled');
+    let barWas = '';
+    function bar() {
+      if (page !== 'in') return;
+      const html = barHtml(), box = q('.wb-bar'), mode = `${panel}|${sel}|${at === 'above'}`;
+      if (box.dataset.html === html) return;
+      const had = doc.activeElement?.closest?.('[data-act]'), act = had && box.contains(had) ? had.dataset.act : null, lit = light.current(), litAct = lit && box.contains(lit) ? lit.dataset.act : null;
+      box.innerHTML = html; box.dataset.html = html;
+      const same = (a) => [...box.querySelectorAll('[data-act]')].find((b) => b.dataset.act === a && !b.disabled);
+      // A keyboard keeps its place, and in a new set of buttons goes to the first.
+      if (act) (same(act) || box.querySelector('button'))?.focus({ preventScroll: true });
+      if (mode !== barWas) { box.scrollTop = 0; box.parentElement.querySelector('.wb-spots').toggleAttribute('data-walk-skip', !!(sel || panel)); light.restart(); }
+      else if (litAct && light.current() && !box.contains(light.current())) { const to = light.stops().indexOf(same(litAct)); if (to >= 0) { light.restart(); for (let i = 0; i < to; i++) light.next(); } }
+      barWas = mode;
+    }
+    function draw() {
+      if (dead || !el) return;
+      if (page === 'model') {
+        const had = doc.activeElement?.closest?.('[data-act]'), act = had && el.contains(had) ? had.dataset.act : null, lit = light.current()?.dataset.act;
+        eye?.destroy(); eye = scene = null;
+        for (const k of ['plain', 'wait', 'gliding']) delete el.dataset[k];
+        el.innerHTML = modelPage(); barWas = '';
+        const all = [...el.querySelectorAll('[data-act]')];
+        if (act) (all.find((b) => b.dataset.act === act) || all[0])?.focus({ preventScroll: true });
+        if (lit) { light.restart(); for (let i = Math.max(0, light.stops().findIndex((b) => b.dataset.act === lit)); i > 0; i--) light.next(); }
+      } else { el.innerHTML = inPage(); barWas = ''; open(); bar(); lay(); }
+    }
+
+    // ---- inside: going through a door -----------------------------------------------------------------------------------------------------------
+    function stopGoing() { if (going != null) { clearT(going); going = null; } }
+    function enter(id, way) {
+      stopGoing();
+      const first = page !== 'in', here = el.contains(doc.activeElement);
+      page = 'in'; room = id; at = way; sel = null; panel = '';
+      if (first) { note = ''; draw(); if (here) el.querySelector('.wb-bar button')?.focus({ preventScroll: true }); return; }
+      bar(); redo(); light.restart();
+    }
+    function leave() { const here = el.contains(doc.activeElement); stopGoing(); page = 'model'; sel = null; panel = ''; note = ''; draw(); if (here) el.querySelector('[data-act]')?.focus({ preventScroll: true }); }
+    function through(d) {
+      if (going != null) return;
+      const on = () => { going = null; if (dead || page !== 'in') return; if (d.to && place.rooms[d.to]) enter(d.to, at === 'above' ? 'above' : d.wall); else leave(); };
+      note = '';
+      if (still() || !eye.on()) { on(); return; }
+      eye.show({ view: at, pose: { ...ceiling(), [`${d.id}.beyond`]: { show: true }, [`${d.id}.leaf`]: { turn: [0, -78, 0] } } });
+      going = setT(on, PART_MS + 100);         // the door has finished opening, and it was seen to
+    }
+
+    // ---- inside: changing a thing ---------------------------------------------------------------------------------------------------------------
+    /** The chosen thing with something about it changed, kept inside the room. */
+    function alter(more, say = '') {
+      const t = thingIn(place, room, sel); if (!t) return;
+      const next = keepIn(place, room, { ...t, ...more }, maker.get({ ...t, ...more }).size);
+      if (JSON.stringify(next) === JSON.stringify(t)) { note = 'It is as far as it goes.'; bar(); return; }
+      change(changeThing(place, room, sel, next), say); bar(); redo();
+    }
+    function choose(id) {
+      const t = thingIn(place, room, id); if (!t) return;
+      sel = id; panel = ''; note = '';
+      if (eye.on()) { eye.settle(); if (!eye.rectOf(id)) at = t.wall || 'above'; }       // chosen from the list, and behind you
+      bar(); eye.show({ view: at, pose: ceiling(), light: lightFor(lamp, at) });
+    }
+    /** The wall in front of you. With no picture nobody is looking anywhere, so left and right stay the same in every room. */
+    const facing = () => (eye.on() && at !== 'above' ? at : 'north');
+    const DO = {
+      enter(id) { if (place.rooms[id]) enter(id, 'north'); },
+      side() { side = (side + 1) % 4; draw(); },
+      cut() { cut = !cut; draw(); },
+      model() { leave(); },
+      copy() {
+        const b = { ...modelOf(place, { cut: false }), updated: Math.round(now()) };
+        try { if (!bricks) throw new Error('no shared row'); bricks.set({ [BUILD_PREFIX + b.id]: b }); note = `Done. “${b.name}” is with your models in the Brick Builder. Changing one does not change the other.`; }
+        catch (err) { console.error('world builder: copy', err); note = 'That could not be saved.'; }
+        draw();
+      },
+      fresh() {
+        if (sure <= now()) { sure = now() + SURE_MS; draw(); return; }
+        sure = 0; change(starterHouse(), 'This is the starter house again. Undo brings yours back.'); draw();
+      },
+      undo() {
+        const was = undo.pop(); if (!was) return;
+        place = was.place; save(); note = 'Undone.';
+        if (page === 'model') { draw(); return; }
+        if (!place.rooms[room]) { leave(); return; }
+        if (was.room !== room && place.rooms[was.room]) { room = was.room; sel = null; panel = ''; }
+        if (sel && !thingIn(place, room, sel)) { sel = null; if (panel === 'mat') panel = ''; }
+        bar(); redo();
+      },
+      look(way) { note = ''; turn(views[at][way] || 'north'); },
+      above() { note = ''; turn(at === 'above' ? 'north' : 'above'); },
+      panel(p) { panel = p; note = ''; bar(); lay(); },
+      close() { panel = ''; note = ''; bar(); lay(); },
+      done() { sel = null; panel = ''; note = ''; bar(); lay(); },
+      door(id) { const d = doorsOf(place, room).find((x) => x.id === id); if (d) { sel = null; panel = ''; bar(); through(d); } },
+      thing: choose,
+      walls(m) { change(paintRoom(place, room, 'walls', m)); bar(); redo(); },
+      floor(m) { change(paintRoom(place, room, 'floor', m)); bar(); redo(); },
+      mat(m) { if (thingIn(place, room, sel)?.mat !== (m || '')) alter({ mat: m || '' }); },
+      add(of) {
+        const wall = forWall(of), on = facing(), r = addThing(place, room, of, wall ? { wall: on, y: wall.up } : { turn: (WALL[on].turn + 360) % 360 });
+        if (!r) { note = `A room holds ${THINGS_MAX} things, and this one is full.`; bar(); return; }
+        const t = openSpot(r.place, room, thingIn(r.place, room, r.id), (x) => maker.get(x).size);
+        change(changeThing(r.place, room, r.id, keepIn(r.place, room, t, maker.get(t).size)), wall ? 'It is on the wall. Move it where you like.' : 'It is in the room. Move it where you like.');
+        sel = r.id; panel = ''; bar(); redo();
+      },
+      move(way) {
+        const t = thingIn(place, room, sel); if (!t) return;
+        const up = { up: RISE, down: -RISE }[way];
+        if (up) { alter({ y: t.y + up }); return; }
+        if (t.wall) { alter({ along: t.along + (way === 'right' ? STEP : -STEP) }); return; }
+        const w = waysIn(facing()), [x, z] = way === 'left' || way === 'right' ? w.right : w.away, k = way === 'right' || way === 'away' ? STEP : -STEP;
+        alter({ x: t.x + x * k, z: t.z + z * k });
+      },
+      spin() { const t = thingIn(place, room, sel); if (t && !t.wall) alter({ turn: (t.turn + TURN_STEP) % 360 }); },
+      nextwall() {
+        const t = thingIn(place, room, sel); if (!t?.wall) return;
+        const wall = WALLS[(WALLS.indexOf(t.wall) + 1) % 4];
+        if (at !== 'above') at = wall;
+        alter({ wall, along: 0 });
+      },
+      bigger() { const t = thingIn(place, room, sel); if (t) alter({ size: SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(t.size) + 1)] }); },
+      smaller() { const t = thingIn(place, room, sel); if (t) alter({ size: SIZES[Math.max(0, SIZES.indexOf(t.size) - 1)] }); },
+      smooth() { const t = thingIn(place, room, sel); if (t) alter({ look: t.look ? '' : 'smooth' }); },
+      take() { if (!thingIn(place, room, sel)) return; change(removeThing(place, room, sel), 'Taken away. Undo brings it back.'); sel = null; panel = ''; bar(); redo(); },
+    };
+    function onClick(e) {
+      const b = e.target.closest?.('[data-act]');
+      if (!b || !el.contains(b) || b.disabled) return;
+      if (dragged) { dragged = false; if (b.classList.contains('wb-spot')) return; }
+      const cutAt = b.dataset.act.indexOf(':'), word = cutAt < 0 ? b.dataset.act : b.dataset.act.slice(0, cutAt), arg = cutAt < 0 ? undefined : b.dataset.act.slice(cutAt + 1);
+      if (!Object.hasOwn(DO, word) || (going != null && word !== 'model')) return;
+      if (word !== 'fresh') sure = 0;
+      DO[word](arg);
+    }
+    // A key held down on a button is one press; the ones that move a thing may repeat.
+    const onKey = (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && !/^move:/.test(e.target.closest?.('[data-act]')?.dataset.act || 'move:')) e.preventDefault(); };
+
+    // ---- dragging: the thing's own foot follows the finger, so holding it by the top is the same ---------------------------------------------------
+    function onDown(e) {
+      dragged = false;
+      const b = e.target.closest?.('.wb-spot[data-act^="thing:"]');
+      if (!b || !eye?.on() || e.button || going != null) return;
+      eye.settle();
+      const id = b.dataset.act.slice(6), t = thingIn(place, room, id), foot = t && scene.spotOf(poseOf(size, t).at);
+      if (foot) drag = { id, by: e.pointerId, from: [e.clientX, e.clientY], foot, t, on: false };
+    }
+    function onMove(e) {
+      if (!drag || e.pointerId !== drag.by) return;
+      const dx = e.clientX - drag.from[0], dy = e.clientY - drag.from[1];
+      if (!drag.on) {
+        if (Math.hypot(dx, dy) < DRAG_FROM) return;
+        drag.on = true; sel = drag.id; panel = ''; note = '';       // its buttons come when it is let go: a new bar makes the picture another size under the finger
+        try { q('.wb-stage').setPointerCapture(e.pointerId); } catch { /* it still follows while over the picture */ }
+      }
+      const { t } = drag, stage = q('.wb-stage'), wall = t.wall && WALL[t.wall];
+      const p = pointAt(views[at], stage.clientWidth, stage.clientHeight, drag.foot[0] + dx, drag.foot[1] + dy, ...(wall ? (wall.dx ? [0, (wall.dx * size[0]) / 2] : [2, (wall.dz * size[2]) / 2]) : [1, t.y]));
+      if (!p) return;
+      const next = keepIn(place, room, { ...t, ...(wall ? { along: -wall.dz * p[0] + wall.dx * p[2], y: p[1] } : { x: p[0], z: p[2] }) }, maker.get(t).size), n = scene.node(t.id);
+      drag.next = next;
+      if (n) { n.at = poseOf(size, next).at; eye.draw(); lay(); }
+    }
+    function onUp(e) {
+      if (!drag || e.pointerId !== drag.by) return;
+      const d = drag; drag = null;
+      if (!d.on) return;
+      dragged = e.type === 'pointerup';           // the click that comes with letting go is not a press
+      win.setTimeout(() => { dragged = false; }, 0);
+      if (d.next && e.type === 'pointerup') change(changeThing(place, room, d.id, d.next));
+      bar(); redo();
+    }
+    const apply = (s = {}) => { cfg = { ...DEFAULTS }; for (const k of Object.keys(DEFAULTS)) if (s?.[k] !== undefined) cfg[k] = s[k]; };
+
+    return {
+      init() {
+        if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS }));
+        const row = (k) => { try { return ctx.makeState?.(k) || null; } catch { return null; } };
+        shared = row(TYPE); bricks = row(SHARED_KEY);
+        mount.innerHTML = `<div class="wb" aria-label="${TITLE}"></div>`;
+        el = mount.firstElementChild;
+        el.addEventListener('click', onClick); el.addEventListener('keydown', onKey);
+        el.addEventListener('pointerdown', onDown); el.addEventListener('pointermove', onMove);
+        el.addEventListener('pointerup', onUp); el.addEventListener('pointercancel', onUp);
+        apply(state?.get?.());
+        light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), setTimer: setT, clearTimer: clearT });
+        offLight = bindWalk(bus, TYPE, light);
+        load(); draw();
+        const sub = (h, fn) => { const off = h?.subscribe?.(fn); if (typeof off === 'function') offs.push(off); };
+        // Changed on another device: shown when nobody is inside. Inside, what this person is doing wins.
+        const again = () => { if (dead || page !== 'model') return; if ((Number(read(shared || state).home?.updated) || 0) > updated) { load(); undo = []; draw(); } };
+        sub(state, (s) => { apply(s); again(); });
+        if (shared && shared !== state) sub(shared, again);
+        const off = bus?.subscribe?.(`${TYPE}/back`, () => { if (page !== 'in') return; if (panel) DO.close(); else if (sel) DO.done(); else leave(); });
+        if (typeof off === 'function') offs.push(off);
+      },
+      onResize() {},                  // look_around3d.js watches its own size
+      onHide() { stopGoing(); drag = null; light?.sleep(); if (page === 'in') redo(); },
+      onShow() {},
+      destroy() {
+        dead = true; stopGoing();
+        offLight(); light?.destroy(); eye?.destroy(); eye = scene = null;
+        for (const off of offs) { try { off(); } catch { /* gone */ } }
+        try { shared?.flush?.(); } catch { /* gone */ }
+        mount.innerHTML = '';
+      },
+      __probe: () => ({ page, room, at, sel, panel, note, place, undo: undo.length, going: going != null, cut, side, on3d: !!eye?.on(), scene, views, size }),
+    };
+  },
+);

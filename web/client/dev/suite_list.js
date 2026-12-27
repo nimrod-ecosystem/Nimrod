@@ -21,7 +21,7 @@
 export const SUITES = [
   // 2026-12-24: thirteen suites that were on disk and never added here, found by suite_list_test.
   'ccda', 'data_dashboard', 'device_targets', 'fullscreen', 'lesson_tutor', 'push_notices', 'routine', 'scene_behind', 'shader',
-  'status_light', 'todo', 'todo_md', 'unit_host',
+  'status_light', 'light_cues', 'todo', 'todo_md', 'unit_host',
   'verse_more',   // row 2.714: more about the verse of the day
   'alpha',   // row 2.716: modules only some logins are shown
   'score_pass',   // row 2.727: game scores passed between two connected people
@@ -227,6 +227,8 @@ export const SUITES = [
   'escape_maker',
   // row 2.825 (2026-12-26): Game Maker, its file, its pieces, and the games that come with it.
   'game_maker',
+  // row 2.837 (2026-12-27): World Builder, the house as data, and what goes in it.
+  'world_builder',
   'escape_room',
   'brick_adventure',
   // row 2.767 (2026-12-24): Postcard Express, from the game jam.
@@ -416,6 +418,8 @@ export const SUITES = [
   'people_page',
   // 2026-10-04: "Edit my page" - Your people as sections you add, remove and move; About me and boxes from the library.
   'page_sections',
+  // The settings page answers a switch (page_switch.js, row 2.852).
+  'page_switch',
   // 2026-10-04: over Your people a change saves by itself (no Save, no "leave?"); off it, the draft and Save as before.
   'plain_autosave',
   // 2026-10-04: invite someone to take over a profile you made (the invite window, join.html, both sides' cards).
@@ -488,6 +492,7 @@ export const SUITES = [
   'voice_lock',
   // 2026-12-09 (note HY 2, row 2.469): who Home and the Modules page are for, chosen in the sidebar.
   'person_switch',
+  'bring_setup',   // (row 2.844) a setup made before signing in, into the account
   'show_on_device',
   'screen_sent',
   // 2026-12-10 (note IB 1, row 2.481): Do not disturb and notifications on Home, the Modules page and the library.

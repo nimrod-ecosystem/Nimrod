@@ -9,6 +9,7 @@
 // keyboard/switch sources that drive the counter also log presses — one more
 // demonstration that inputs are interchangeable across modules.
 
+import { hourOptions } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 
 registerModule(
@@ -31,7 +32,7 @@ registerModule(
       // cache.events is chronological; show the most recent few, newest first.
       for (const e of [...cache.events].reverse().slice(0, 6)) {
         const li = document.createElement('li');
-        const t = new Date(e.created_at).toLocaleTimeString();
+        const t = new Date(e.created_at).toLocaleTimeString(undefined, hourOptions());
         li.textContent = `${e.kind} · ${t}`;
         list.append(li);
       }
