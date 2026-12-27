@@ -31,7 +31,7 @@
 // keyboard, the mouse and the walk all reach everything.
 
 import { registerModule } from '../module.js';
-import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
+import { createControlWalk, WALK_SECTIONS, bindWalk, walkVerbs } from '../control_walk.js';
 import { createBus } from '../bus.js';
 import { listManifests } from '../module.js';
 import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
@@ -102,7 +102,7 @@ for (const page of PAGES) {
           root.dataset.settingsPage = page.tab;
           root.innerHTML = '<p class="spg-note">Loading…</p>';
           mount.append(style, root);
-          walk = createControlWalk(root);
+          walk = createControlWalk(root, { sections: WALK_SECTIONS });   // the page's own way round (row 2.854)
           offWalk = bindWalk(ctx.bus, page.type, walk);
           try { await ctx.personKnown?.whenSettled?.(); } catch { /* drawn without */ }
           if (torn) return;

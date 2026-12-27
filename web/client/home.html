@@ -378,6 +378,7 @@ applyTheme(document.documentElement, DEFAULT_THEME);
     const pageSwitch = mountPageSwitch({
       root: document.body, bus: pageBus, hint,
       skip: '.s-out *, .s-foot *, .h-banner *, [data-forward]',
+      leave: '[data-tab]',
       makeState: (pid) => makePersonState(pid, INPUTS_KEY),
       away: () => !!document.querySelector('[data-forward]')?.checked,
     });
