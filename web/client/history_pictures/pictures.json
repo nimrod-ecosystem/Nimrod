@@ -35,6 +35,16 @@
    "page": "https://commons.wikimedia.org/wiki/File:Roman_dodecahedron.jpg"
   },
   {
+   "key": "fender",
+   "item": "facts__space__126",
+   "w": 900,
+   "h": 898,
+   "alt": "A moon buggy with a fender made of maps and tape",
+   "by": "NASA, 1972",
+   "license": "Public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Duct_tape_apollo17.jpg"
+  },
+  {
    "key": "graham-island",
    "item": "facts__geography__129",
    "w": 1000,
@@ -54,6 +64,17 @@
    "license": "CC0",
    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
    "page": "https://commons.wikimedia.org/wiki/File:Graffito_of_Esmet-Akhom_(last_hieroglyphic_inscription).jpg"
+  },
+  {
+   "key": "hoba",
+   "item": "facts__space__131",
+   "w": 1000,
+   "h": 663,
+   "alt": "A huge flat meteorite in the ground, with low stone walls around it",
+   "by": "Olga Ernst",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Hoba_meteorite,_Namibia_(2014).jpg"
   },
   {
    "key": "jacquard",
@@ -159,6 +180,17 @@
    "page": "https://commons.wikimedia.org/wiki/File:Buckau_Flettner_Rotor_Ship_LOC_37764u.jpg"
   },
   {
+   "key": "sea-organ",
+   "item": "facts__music__125",
+   "w": 1000,
+   "h": 750,
+   "alt": "A long white stone waterfront beside the sea, with people walking on it",
+   "by": "Andrej Šalov",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Sea_organ_Zadar_1.jpg"
+  },
+  {
    "key": "seismoscope",
    "item": "facts__inventions__133",
    "w": 480,
@@ -168,6 +200,17 @@
    "license": "CC BY-SA 3.0",
    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
    "page": "https://commons.wikimedia.org/wiki/File:EastHanSeismograph.JPG"
+  },
+  {
+   "key": "sliding-rock",
+   "item": "facts__nature__106",
+   "w": 1000,
+   "h": 536,
+   "alt": "A big rock sitting on a dry, cracked lake bed",
+   "by": "Daniel Mayer",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Death_Valley_NP_-_Racetrack_Playa_-_sailing_stone_-_closeup.JPG"
   },
   {
    "key": "tipu",
