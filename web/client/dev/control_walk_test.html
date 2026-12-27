@@ -20,7 +20,7 @@ walk (control_walk.js) instead of one written per page.</p>
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { createControlWalk, walkStops, walkVerbs, bindWalk, WALK_LIT } from '../control_walk.js';
+import { createControlWalk, walkStops, walkVerbs, bindWalk, WALK_LIT, WALK_IN, WALK_SECTIONS } from '../control_walk.js';
 import { createBus } from '../bus.js';
 import { listParts, LIST_MOST } from '../ask_in_place.js';
 const out = document.getElementById('results');
@@ -176,6 +176,52 @@ const ids = (list) => list.map((e) => e.id || e.dataset.k).join(',');
       await open(); box.querySelector('.aip').remove(); await open();
       check('a list its page took away can be opened again', said().join() === 'a,b,Keep b', said().join());
       V2.destroy(); box.remove();
+    }
+
+    // SECTION BY SECTION (row 2.854).
+    {
+      const box = document.createElement('div');
+      box.innerHTML = `<ul data-walk-section><button id="t1">1</button><button id="t2">2</button><button id="t3">3</button></ul>
+        <button id="loose">loose</button>
+        <section id="one"><button id="only">a section with one thing</button></section>
+        <section id="s"><fieldset id="same"><button id="s1">1</button>
+          <table><tr id="r1"><td><button id="r1a">a</button><button id="r1b">b</button></td></tr><tr id="r2"><td><button id="r2a">a</button><button id="r2b">b</button></td></tr></table>
+          </fieldset></section>`;
+      host.append(box);
+      box.querySelector('ul').id = 'tabs';
+      const got = []; box.addEventListener('click', (e) => got.push(e.target.id));
+      const S = createControlWalk(box, { sections: WALK_SECTIONS, leave: '#tabs button', follow: false });
+      const turn = (n = 1) => { const seen = []; for (let i = 0; i < n; i++) seen.push(S.next()?.id); return seen.join(); };
+      S.select();
+      check('*** the first press lights the first section whole, and presses nothing ***', S.current()?.id === 'tabs' && !got.length
+        && box.querySelector('#tabs').classList.contains(WALK_LIT) && box.querySelector('#tabs').classList.contains(WALK_IN));
+      check('*** a turn goes section to section; one with a single thing is that thing; and round again ***', turn(4) === 'loose,only,s,tabs', S.current()?.id);
+      S.prev();
+      check('back past the first is the last', S.current()?.id === 's');
+      S.select();
+      check('*** a press goes in; a section that holds just what the one round it does is not another level ***', S.current()?.id === 's1' && !got.length
+        && !box.querySelector(`.${WALK_IN}`), S.current()?.id);
+      check('...its rows are one thing each, and past the last is the section itself: out, with no Back ***', turn(3) === 'r1,r2,s', S.current()?.id);
+      S.select(); S.next(); S.select();
+      check('a row is gone into the same way', S.current()?.id === 'r1a' && turn(2) === 'r1b,r1', S.current()?.id);
+      S.select(); S.prev();
+      check('back past the first thing inside is out too', S.current()?.id === 'r1', S.current()?.id);
+      check('...and on from there is the next row', turn() === 'r2');
+      turn(2);
+      check('*** out of the last section is the first again ***', S.current()?.id === 'tabs', S.current()?.id);
+      S.select(); S.next(); S.select();
+      check('*** a tab is pressed, and the light is back on the row: one turn from its page ***', got.join() === 't2' && S.current()?.id === 'tabs' && turn() === 'loose', got.join());
+      turn(2); S.select(); S.next();
+      const copy = box.querySelector('#s').cloneNode(true); for (const e of copy.querySelectorAll('.is-scan')) e.classList.remove('is-scan', 'is-walk-in');
+      box.querySelector('#s').replaceWith(copy);
+      S.select();
+      check('*** drawn again under the light: a press puts it back on the row in its place, and presses nothing ***', S.current()?.id === 'r1' && got.length === 1, S.current()?.id);
+      S.light(box.querySelector('#r2b'));
+      check('the light can be put on a stop, and goes on from there', S.current()?.id === 'r2b' && turn() === 'r2');
+      box.querySelector('#r2b').remove();
+      S.light(box.querySelector('#r2a'));
+      check('a row down to one thing is not a section any more', turn() === 's', S.current()?.id);
+      S.destroy(); box.remove();
     }
 
     // The verbs.

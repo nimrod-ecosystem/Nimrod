@@ -33,6 +33,8 @@ import {
   offerIsAudioOnly, isPhoneMicSignal, newSession, PHONE_MIC_PURPOSE, PHONE_MIC_TOPIC, PHONE_MIC_CONSTRAINTS,
 } from '../phone_mic.js';
 import { mountPhoneMic } from '../phone_mic_page.js';
+import { mountPageSwitch } from '../page_switch.js';
+import { twoKeys } from './two_keys.js';
 import { createCallTransport, STALL_MS } from '../call_transport.js';
 import { SIGNAL_KINDS } from '../drive.js';
 import { createBus } from '../bus.js';
@@ -402,6 +404,23 @@ try {
     await flush();
     check('*** Stop turns it off: the microphone is let go and the screen is told ***',
       root.dataset.live === '0' && media.tracks.every((t) => t.stopped) && recv.phones().length === 0);
+
+    // The same with the two keys a switch box sends (page_switch.js, row 2.852).
+    const sw = mountPageSwitch({ root, makeGamepads: null, view: () => root.dataset.view || '' });
+    const { key, lit, reach, settled } = twoKeys();
+    check('by switch: the help fold can be reached', await reach('[data-help] summary'));
+    await key('Enter');
+    check('...and opens', root.querySelector('[data-help]').open);
+    check('*** by switch: "Turn the microphone on" can be reached ***', await reach('[data-start]'));
+    await key('Enter');
+    check('*** ...and turns it on, with nothing lit in the new view ***', await settled(() => root.dataset.live === '1') && !lit(), lit()?.outerHTML?.slice(0, 80));
+    await key('Enter');
+    check('*** a press too many turns nothing off: it lights Stop ***', root.dataset.live === '1' && lit()?.matches('[data-stop]'), lit()?.outerHTML?.slice(0, 80));
+    await key('Enter');
+    check('*** Stop turns it off ***', await settled(() => root.dataset.live === '0') && media.tracks.every((t) => t.stopped) && !lit());
+    await key('Enter'); await flush();
+    check('...and a press too many does not turn it on again', root.dataset.live === '0' && root.dataset.view === 'setup' && !!lit());
+    sw.destroy();
     page.destroy();
 
     const root2 = document.createElement('div'); document.body.append(root2);

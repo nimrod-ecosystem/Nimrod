@@ -30,8 +30,9 @@
 <script type="module">
 import {
   mountCallPage, endText, CALLER_GIVE_UP_MS, CALLER_END_TEXT, CALL_MODES, CONNECT_MS, PRESENCE_MS,
-  GAME_ASK_WAIT_MS, GAME_NOTE_MS, GAME_ASK_GAME, CALL_GAMES, iceWords,
+  GAME_ASK_WAIT_MS, GAME_NOTE_MS, GAME_ASK_GAME, CALL_GAMES, iceWords, callSwitch,
 } from '../call_page.js';
+import { mountPageSwitch, mountAccountPageSwitch, SWITCH_HINT, PASSED } from '../page_switch.js';
 import { CALL_BLOCKED_TEXT, CALL_UP_FRONT, privateNetworkHTML, PRIVATE_NETWORK_URL } from '../private_network.js';
 import { createCallTransport, CALL_PURPOSE, CALL_CLAIM_MS, GATHER_TIMEOUT_MS, ANSWER_CONNECT_MS } from '../call_transport.js';
 import { SIGNAL_KINDS, connectDrive } from '../drive.js';
@@ -950,6 +951,70 @@ try {
   }
 
   // =====================================================================================
+  section('*** the whole page with the two keys a switch box sends (page_switch.js, row 2.852) ***');
+  {
+    const R = await mount({ fetchOpts: { people: { people: [{ id: 'p1', name: 'Alex' }, { id: 'p2', name: 'Sam' }] } } });
+    const S = screenOn(R.room);
+    const sw = mountPageSwitch({ root: document.body, makeGamepads: null, ...callSwitch(root) });
+    const key = async (k) => {
+      const at = document.activeElement || document.body;
+      at.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+      (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true, cancelable: true }));
+      await sleep(5);
+    };
+    const lit = () => document.querySelector('.is-scan');
+    const $ = (sel) => document.querySelector(sel);
+    // Turn until it is lit, going into a section that holds it; the limit is on getting lost.
+    const reach = async (sel) => {
+      for (let i = 0; i < 80; i++) { const l = lit(), w = $(sel); if (l && l === w) return true; await key(l && w && l.contains(w) ? 'Enter' : ' '); }
+      return false;
+    };
+    document.activeElement?.blur?.();
+    await key('Enter');
+    check('Enter lights the first thing: who to call', lit()?.matches('[data-person]'), lit()?.outerHTML?.slice(0, 80));
+    const first = lit(), seen = [];
+    for (let i = 0; i < 60; i++) { seen.push(lit()); await key(' '); if (lit() === first) break; }
+    check('*** once round reaches both calls, the microphones and the intercom, and no page of words ***', lit() === first
+      && ['[data-start="video"]', '[data-start="audio"]', '[data-mic-test]', '[data-words-mode]', '[data-intercom-link]'].every((s) => seen.some((e) => e?.matches(s)))
+      && !seen.some((e) => e?.matches('[data-how], [data-how-up-front]')), seen.map((e) => e?.textContent.trim().slice(0, 20)).join(' | '));
+    await key('Enter');
+    const sam = () => [...document.querySelectorAll('.aip button')].find((b) => b.textContent.trim() === 'Sam');
+    await settled(() => !!sam());
+    for (let i = 0; i < 10 && lit() !== sam(); i++) await key(lit()?.contains(sam()) ? 'Enter' : ' ');
+    await key('Enter');
+    check('*** two switches choose who to call ***', await settled(() => $('[data-person]').value === 'p2' && !$('.aip')), $('[data-person]').value);
+
+    await reach('[data-mic-test]'); await key('Enter');
+    check('the microphone window opens, and the light goes out', await settled(() => !!$('[data-mic-tester]')) && !lit());
+    await key('Enter');
+    check('*** a press lights the first thing in it, and it is still open ***', !!lit()?.closest('[data-mic-tester]'), lit()?.outerHTML?.slice(0, 80));
+    check('*** Close can be reached ***', await reach('[data-mic-close]'));
+    await key('Enter');
+    check('*** closed, and the light is back on the button that opened it ***', !$('[data-mic-tester]') && lit()?.matches('[data-mic-test]'));
+
+    check('"Video call" can be reached', await reach('[data-start="video"]'));
+    await key('Enter');
+    check('*** a press on it calls ***', await settled(() => R.page.state() === 'ringing' && S.rings.length === 1), R.page.state());
+    check('*** nothing is lit in the new view ***', !lit(), lit()?.textContent);
+    await key('Enter');
+    check('*** a press too many does not hang up ***', R.page.state() === 'ringing' && !!lit(), R.page.state());
+    await S.t.answer({ outgoing: { kind: 'video' } });
+    await settled(() => R.page.state() === 'answered');
+    R.peers.last().fire('connected');
+    await sleep(20);
+    check('(setup) in a call', R.page.state() === 'in-call', R.page.state());
+    check('Mute can be reached', await reach('[data-mute]'));
+    await key('Enter');
+    check('*** and mutes; the light stays on it ***', R.media.allTracks().filter((t) => t.kind === 'audio').every((t) => !t.enabled) && lit()?.matches('[data-mute]'));
+    const opened = R.page.opened().sockets;
+    check('Hang up can be reached', await reach('[data-hangup]'));
+    await key('Enter');
+    check('*** and ends the call ***', await settled(() => R.page.state() === 'idle') && !lit(), R.page.state());
+    await key('Enter'); await sleep(50);
+    check('*** a press too many does not call again ***', R.page.state() === 'idle' && R.page.opened().sockets === opened && !!lit());
+    sw.destroy(); R.page.destroy();
+  }
+
   section('*** LIVE, through the real server: a granted account calls; an ungranted one cannot ***');
   try {
     const OWNER = 'callpage-owner-' + Math.floor(Math.random() * 1e9);
@@ -1023,6 +1088,21 @@ try {
     S.destroy(); sLink.close();
   } catch (e) {
     check('live section ran', false, String((e && e.stack) || e));
+  }
+
+  section('call.html itself: signed in with somebody to call, it says how to start with a switch');
+  {
+    const html = await (await fetch('../call.html')).text();
+    check('the page mounts the switch moves, and only when there is somebody to call', /page\.people\(\)\.length\) window\.__callSwitch = mountAccountPageSwitch\(\{ app, \.\.\.callSwitch\(app\) \}\)/.test(html));
+    const app = document.createElement('div'); app.innerHTML = '<div class="beta-banner"><button>x</button></div><main><button data-b>Call</button></main>'; document.body.append(app);
+    const sw = mountAccountPageSwitch({ app, root: app, user: 'call-switch-' + Math.floor(Math.random() * 1e9), storage: null, makeGamepads: null });
+    await sw.ready;
+    check('*** a login’s own buttons are read, and with none set up the page says how to start ***', app.firstElementChild.matches('[data-switch-hint]:not([hidden])')
+      && app.firstElementChild.textContent === SWITCH_HINT && sw.runtime.input.listBindings().length > 0);
+    document.activeElement?.blur?.();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    check('*** the first press lights the page’s own first button, not the beta banner’s ***', !!PASSED && app.querySelector('.is-scan')?.matches('[data-b]'), app.querySelector('.is-scan')?.outerHTML);
+    sw.destroy(); app.remove();
   }
 
   section('the caller page is not indexed, and is reached from the intercom and the phone microphone pages');

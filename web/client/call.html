@@ -109,10 +109,16 @@
 <script src="load_watch.js"></script>
 <script type="module">
   import { applyTheme, getStoredTheme, resolveThemeId } from './theme.js';
-  import { mountCallPage } from './call_page.js';
+  import { mountCallPage, callSwitch } from './call_page.js';
+  import { mountAccountPageSwitch } from './page_switch.js';
   applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
-  mountCallPage(document.getElementById('app'))
-    .then((page) => { window.__call = page; })
+  const app = document.getElementById('app');
+  mountCallPage(app)
+    .then((page) => {
+      window.__call = page;
+      // Not signed in, or nobody to call: there is nothing on the page to press.
+      if (page.people().length) window.__callSwitch = mountAccountPageSwitch({ app, ...callSwitch(app) });
+    })
     .catch((err) => { console.error('call: failed to start', err); });
 </script>
 </body>

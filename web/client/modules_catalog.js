@@ -1534,8 +1534,8 @@ export const CATALOG = [
     use: 'touch',
     lead: 'A small house made of Nimrod bricks that opens up. Go in, walk from room to room, and decorate it any way you like.',
     needs: 'Nothing. It starts with a house of two rooms that already has furniture in it. Models you made in the Brick Builder can go in too.',
-    why: 'Change the wallpaper and the floors, move anything, and add a sofa, a grandfather clock, or a boat made of bricks. Give a brick model any material, and hide its holes. '
-      + 'Undo takes back any step. It is the first piece of something bigger: moving walls, more places, and going up a level come later. All of it can be done with one switch.',
+    why: 'Lay out your own house on a floor plan: move the walls, add rooms, and choose where the doors go. Change the wallpaper and the floors, move anything, and add a sofa, a grandfather clock, or a boat made of bricks. Give a brick model any material, and hide its holes. '
+      + 'Undo takes back any step. More places, and going up a level, come later. All of it can be done with one switch.',
   },
   // row 2.767 (2026-12-24): from the game jam.
   {
