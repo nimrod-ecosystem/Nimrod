@@ -157,13 +157,19 @@ try {
       mountInstance: async (def, h) => { made.push(def); const state = make(def.id); const instance = mountModule(def.type, { mount: h, bus, state, personId: null, instanceId: def.id, thing: def.thing, makeAudioContext: createFakeAudioContext }); instance.init(); return { ...def, el: h, instance, state, events: { destroy() {} } }; },
       destroyRec: (rec) => { if (rec) { gone.push(rec.id); rec.instance.destroy(); } } });
     arr.setProfile({ id: 'p1', name: 'P', modules: [{ id: 'panel1', type: 'thing_probe' }] });
-    // One ordinary panel as well: a dashboard with nothing placed on it has no layout, and so no room (layout.js resolveLayout).
+    // One ordinary panel as well; a dashboard that is only a room comes after.
     arr.resolve({ preset: 'full', slots: [null], scene: { kind: 'room', preset: 'kitchen' }, placed: [{ id: 'panel1', place: 'scene', x: 20, y: 40, surface: 'back', w: 16, h: 16 }] });
     arr.partition(); await arr.mountOverlays(); await arr.mountLayout();
     await until(() => made.length >= 3);
     check('a dashboard\'s room mounts its things too, each with a row of its own', made.some((d) => d.id === 'room-fridge--fridge_magnets') && made.every((d) => !!d.thing === (d.id !== 'panel1')), J(made.map((d) => d.id)));
     arr.roomScene().press('musicbox'); await until(() => made.some((d) => d.type === 'music_box'));
     check('...and opens the music box at a press', arr.roomScene().lifted() === 'musicbox' && !!root.querySelector('.rs-lift .mb'));
+    // Its last panel gone: only a room, and it is still a room (row 2.824).
+    arr.setProfile({ id: 'p1', name: 'P', modules: [] });
+    arr.resolve({ preset: 'full', slots: [null], scene: { kind: 'room', preset: 'kitchen' } });
+    await arr.applyModules(); await until(() => arr.roomScene()?.things?.().size === 4);
+    check('*** a dashboard that is only a room shows its room, and does not say it is empty ***', !!root.querySelector('.k-room .rs-item[data-id="fridge"]') && !root.querySelector('[data-empty]'));
+    check('...and a switch starts on something in it', arr.focusRing().length > 0);
     arr.destroy(); check('closing the dashboard closes them', J([...gone].sort()) === J(made.map((d) => d.id).sort()), J(gone));
   }
 

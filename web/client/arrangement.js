@@ -422,6 +422,8 @@ export function createArrangement({
   // Two repairs, and both are repairs rather than preferences:
   // The resolve-and-repair lives in layout.js, because the kiosk resolves a layout twice (boot
   // and screen swap) and view.js renders them too — one copy, or they drift.
+  // An ambient module is scenery, not a panel waiting for a place (`partition` below).
+  const spareOk = (m) => { try { return getManifest(m.type)?.mount !== 'ambient'; } catch { return true; } };
   // Called at boot and by a screen swap -- the same one line both used, so one copy.
   function resolve(savedLayout) {
     // Stage R: a PLACEMENT change that arrived before anything was mounted (the shell's boot gap,
@@ -431,7 +433,7 @@ export function createArrangement({
       if (layoutChange(savedLayout, lateLayout) === 'placement') savedLayout = lateLayout;
       lateLayout = undefined;
     }
-    layout = resolveLayout(savedLayout, profile.modules);
+    layout = resolveLayout(savedLayout, profile.modules, { spareOk });
   }
   let lateLayout;                           // see `applyPlaced`, before the first mount
 
@@ -595,7 +597,8 @@ export function createArrangement({
     await mountPlaced();
     // The room's ✎ corner: a room with nothing in it yet has no panel whose corners would draw it.
     try { ensureRoomCorner(); } catch { /* not load-bearing */ }
-    if (!slotRecs.length && !placedRecs.length) {
+    // (Row 2.824) A room that was drawn is not a screen with nothing on it.
+    if (!slotRecs.length && !placedRecs.length && (!roomScene || failedSlots.length)) {
       const empty = document.createElement('div');
       empty.setAttribute('data-empty', '');
       empty.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;'
@@ -1344,7 +1347,7 @@ export function createArrangement({
   async function applyPlaced(next) {
     const none = { applied: false, moved: [], added: [], removed: [] };
     if (!profile) { lateLayout = next; return { ...none, applied: true, deferred: true }; }
-    const r = resolveLayout(next, profile.modules);
+    const r = resolveLayout(next, profile.modules, { spareOk });
     const cur = layout;
     // Refused when the SHAPE differs: no layout on either side, another preset, another scene. The
     // slots are not compared: the caller classified the saved values already (`layoutChange`), and the
@@ -2402,7 +2405,7 @@ export function createArrangement({
    */
   async function redrawRoom(nextRaw) {
     if (!layout || !profile) return false;
-    const r = resolveLayout(nextRaw, profile.modules);
+    const r = resolveLayout(nextRaw, profile.modules, { spareOk });
     if (!r || !isRoomScene(r.scene)) return false;
     const oldScene = roomScene, oldHost = roomHost;
     dropPieceSubs();
