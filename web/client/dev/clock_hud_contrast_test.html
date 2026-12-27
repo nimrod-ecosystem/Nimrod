@@ -132,10 +132,12 @@ section('see-through panels');
   document.getElementById('rig').append(k);
   const at = (p) => getComputedStyle(k.querySelector(`[data-p="${p}"]`));
   const worstOn = (fg, bg) => Math.min(...[WHITE, BLACK].map((b) => contrast(hex(parseColor(fg)), hex(over(bg, b)))));
-  const low = [], solid = [], moved = [], board = [], same = [];
+  const low = [], solid = [], moved = [], board = [], same = [], gray = [];
   for (const id of Object.keys(THEMES)) {
     applyTheme(document.documentElement, id);
     const was = at('was').backgroundColor;
+    // What a still theme shows through the tint is its own page color, not kiosk.html's near-black.
+    if (hex(parseColor(getComputedStyle(k).backgroundColor)) !== THEMES[id].vars['--bg'].toLowerCase()) gray.push(`${id} ${getComputedStyle(k).backgroundColor}`);
     for (const p of ['screen', 'own', 'nest', 'inner']) {
       const s = at(p), bg = parseColor(s.backgroundColor), w = worstOn(s.color, bg);
       if (!(w >= 4.5)) low.push(`${id} ${p} ${w.toFixed(2)}`);
@@ -148,6 +150,7 @@ section('see-through panels');
   check('*** a see-through panel’s words read at 4.5:1 over white and black, in every theme ***', !low.length, low.join(' | '));
   check('...and the panel is still see-through', !solid.length, solid.join(' | '));
   check('*** a theme that already read looks exactly as it did ***', same.length > 0 && !moved.length, moved.join(' | '));
+  check('*** behind it is the theme’s own page color, so a light theme’s panel is light and not gray ***', !gray.length, gray.join(' | '));
   check('*** the talk board’s panel keeps the board’s own tint ***', !board.length, board.join(', '));
   k.remove();
 }
