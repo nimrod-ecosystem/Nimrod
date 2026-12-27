@@ -1610,6 +1610,8 @@ registerModule(
           + 'font:600 max(13px,2.2cqmin)/1.3 system-ui,sans-serif}'
           + '.m-call .call-lend[hidden]{display:none}'
           + '.m-call .call-dndask{bottom:auto;top:2cqmin;z-index:3}'
+          // In a short panel its last line sat on the lending buttons (seen at 480 by 320), so those wait until it is answered.
+          + '@container (max-height:420px){.m-call:has(.call-dndask:not([hidden])) .call-lend:not(.call-dndask){display:none}}'
           + '.m-call .call-dnd-note{font-weight:400;opacity:.85;flex-basis:100%;text-align:center}'
           // Distinct from `.call-idle` on purpose -- higher opacity, its own line -- because
           // this is information ("no answer", "could not connect"), not the ambient dimness of
