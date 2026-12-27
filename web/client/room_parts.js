@@ -349,7 +349,8 @@ FURNITURE.fridge = { label: 'Fridge', on: 'floor', box: [143, 250], color: '#eef
   svg: (c) => drawnAs(fridgeDoorSvg({ color: c }).replace(/<\/svg>$/, `${onFreezer('apple', 36, 46)}${onFreezer('cat', 104, 74)}${onFreezer('N', 172, 40)}</svg>`), '4 4 292 512') };
 FURNITURE.goodJar = { label: 'Good things jar', on: 'floor', box: [66, 80], color: '#c9963a', holds: 'good_jar',
   slips: [[22, 78, 24, 11, -12], [48, 79, 24, 11, 9], [34, 68, 24, 11, 16], [20, 60, 24, 11, 8], [52, 62, 24, 11, -14], [36, 50, 24, 11, -6], [22, 42, 24, 11, 14], [50, 43, 24, 11, 5]],
-  svg: (c) => drawnAs(jarSvg().replaceAll('#c9963a', c), '12 8 176 212') };
+  // Without the class names its panel's stylesheet (good_jar.css) colors: that is on the page too, and turned this lid black.
+  svg: (c) => drawnAs(jarSvg().replaceAll('#c9963a', c).replace(/ class="gj-[^"]*"/g, ''), '12 8 176 212') };
 // PIECES WITH A SCREEN (a place that works, room_presets.js ROOM_PLACES): `screen` is where on the piece it is, [left, top, width,
 // height] in shares of its box. It shows what the module it holds is showing - its words, or its picture - or, with `shows` on
 // the recipe's item, what another piece's is (the calculator's answer, up on the billboard).

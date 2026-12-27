@@ -124,7 +124,20 @@ try {
       check(`${part}: a whole drawing, not stretched`, !doc.querySelector('parsererror') && Math.abs(w / h - f.box[0] / f.box[1]) < 0.01, `${w / h} ${f.box[0] / f.box[1]}`);
       check(`${part}: takes a color, and two of them share no id`, two.includes('#123456') && !ids(one).some((i) => ids(two).includes(i)) && [...one.matchAll(/url\(#([^)]+)\)/g)].every((m) => ids(one).includes(m[1])), J(ids(one)));
     }
+    check('the jar in a room is not colored by the jar panel\'s stylesheet', !/class="gj-/.test(FURNITURE.goodJar.svg('#c9963a')));
     check('each music box is its own drawing', new Set(['musicBox', 'musicBoxTin', 'musicBoxHouse'].map((p) => FURNITURE[p].color)).size === 3);
+  }
+
+  section('names that would cover each other');
+  {
+    const host = box(), it = (id, x, y) => ({ id, kind: 'furniture', part: 'goodJar', x, y });
+    const s = mountRoomScene(host, { shell: 'flat', items: [it('a', 40, 80), it('b', 52, 81), it('c', 80, 80)] });
+    const r = (id) => host.querySelector(`[data-chip-for="${id}"]`).getBoundingClientRect();
+    const over = (p, q) => p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5;
+    const alone = r('c').top;
+    s.setThing('b', { note: '14 notes' });
+    check('*** both can be read, and one with room is not moved ***', !over(r('a'), r('b')) && !over(r('b'), r('c')) && r('c').top === alone, J([r('a'), r('b'), r('c')]));
+    s.destroy(); host.remove();
   }
 
   section('the window');
