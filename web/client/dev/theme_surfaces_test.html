@@ -24,16 +24,14 @@ a gap that gets filled fails until it is crossed off, so the lists only shrink.<
 
 <script type="module">
 import { themeSurfaces as designSurfaces, knownCoverage, siteThemes, codeSurfaces, codeCoverage, allSurfaces } from '../theme_surfaces.js';
-import { OUTFITS, OUTFIT_THEMES, COURT_PICK } from '../character_kit.js';
+import { OUTFIT_THEMES, COURT_PICK } from '../character_kit.js';
 import { TOWN_DRESS } from '../town.js';
 import { KIT, KIT_WORLDS } from '../theme_kits.js';
 // Design's lines and Code's (2026-10-12: the character outfits line, from Design's characters handoff).
 const themeSurfaces = allSurfaces;
-import { THEMES, applyTheme, panelHalo, onColor, worstContrast } from '../theme.js';
-import { BOARD_BASE } from '../live_themes.js';
-import { BRICK_COLOURS } from '../brick_colours.js';
+import { THEMES } from '../theme.js';
 import { cardThemes } from '../playing_cards.js';
-import { hasOwnDeck, cardArt } from '../card_deck.js';
+import { CHECKS } from './theme_coverage.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -46,7 +44,6 @@ function check(name, cond, detail = '') {
 }
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-const isHex = (v) => /^#[0-9a-f]{6}$/i.test(String(v || '').trim());
 
 // *** THE THEMES AS OF 2026-10-10, WRITTEN OUT, NOT READ FROM theme.js. *** A gap list that said "every theme" by
 // reading THEMES would quietly take in a theme added tomorrow, which is exactly the theme this suite exists to stop.
@@ -72,63 +69,8 @@ const ADDED_SINCE = Object.freeze({
 });
 const addedGaps = (row) => Object.keys(ADDED_SINCE).filter((id) => ADDED_SINCE[id].gaps.includes(row));
 
-// *** HOW EACH REQUIRED LINE IS ANSWERED, FROM DATA. *** true, or the reason it is not. A required line Design adds
-// that has no entry here fails the suite: somebody has to decide how it is checked (or say it cannot be).
-const PALETTE = ['--bg', '--surface', '--surface-alt', '--text', '--text-soft', '--text-muted', '--border', '--accent', '--link'];
-const BOARD_KEYS = Object.keys(BOARD_BASE);
-const scratch = document.createElement('div');
-const CHECKS = {
-  // bg, surface, surface-alt, text, text-soft, text-muted, border, accent, link as colours; on-accent and on-link
-  // (applyTheme derives them, theme.js onColor); and "whether it is dark" saying the same as its own --bg.
-  site: (id) => {
-    const t = THEMES[id], v = t.vars;
-    const missing = PALETTE.filter((k) => !isHex(v[k]));
-    if (missing.length) return `no ${missing.join(', ')}`;
-    applyTheme(scratch, id);
-    if (!scratch.style.getPropertyValue('--on-accent') || !scratch.style.getPropertyValue('--on-link')) return 'no on-accent / on-link';
-    const darkBg = onColor(v['--bg']) === '#ffffff';
-    if (!!t.dark !== darkBg) return `dark is ${!!t.dark} but its --bg ${v['--bg']} reads as ${darkBg ? 'dark' : 'light'}`;
-    return true;
-  },
-  scene: (id) => (THEMES[id].scene ? true : 'no live scene'),
-  // theme.js panelHalo: a scene theme's own --board-halo, else derived from its --text. Every theme gets one.
-  halo: (id) => (panelHalo(THEMES[id]) ? true : 'no halo'),
-  // Its own board tokens: every --board-* there, and not simply BASE's copy of the board's pinned defaults
-  // (which ARE the default theme's own).
-  tokens: (id) => {
-    const v = THEMES[id].vars;
-    if (!BOARD_KEYS.every((k) => v[k])) return 'missing board tokens';
-    return id === 'default' || BOARD_KEYS.some((k) => v[k] !== BOARD_BASE[k]) ? true : 'the board\'s pinned defaults, not tokens of its own';
-  },
-  cards: (id) => {
-    if (!hasOwnDeck(id)) return 'wears the Nimrod deck (none drawn for it)';
-    const back = cardArt({ s: 'S', r: 1, up: false }, id), face = cardArt({ s: 'H', r: 12, up: true }, id);
-    return back.includes('<pattern') && face.includes('>Q</text>') ? true : 'a back or a face did not draw';
-  },
-  // Brick colours (brick_colours.js, five a theme) AND the rhythm tiles (rhythm.css reads --floor-tile).
-  bricks: (id) => {
-    if (!own(BRICK_COLOURS, id)) return 'no brick colours of its own';
-    return THEMES[id].vars['--floor-tile'] ? true : 'no rhythm tile colours (--floor-tile)';
-  },
-  // Design's marks are drawn "from --good / --bad", each passing 3:1 on the theme's surfaces.
-  marks: (id) => {
-    const v = THEMES[id].vars;
-    if (!isHex(v['--good']) || !isHex(v['--bad'])) return 'no --good / --bad';
-    return worstContrast(v['--good'], v) >= 3 && worstContrast(v['--bad'], v) >= 3 ? true : '--good / --bad under 3:1';
-  },
-  // Brick materials (wall, wood, soft, accent: base, seam, finish) are not in the site's data for any theme yet:
-  // they are on Design's oct-2-asks sheet, not moved into a module. When they land, this line becomes the check.
-  materials: () => 'no brick materials in the site\'s data yet',
-  // Design's character kit (2026-10-12): the theme has outfits of its own in the wardrobe AND its court wears them
-  // (COURT_PICK). A theme without is dressed in the Royal robe in its deck's colours: Design's fallback, named below.
-  outfits: (id) => {
-    const d = siteThemes[id];
-    if (!d) return 'no Design id (a still theme Design has not drawn)';
-    const own = Object.values(OUTFITS).some((o) => o.theme === d);
-    if (!own) return 'no outfits of its own: its court wears the Royal robe in its deck\'s colours';
-    return COURT_PICK[d] && ['king', 'queen', 'jack', 'joker'].every((r) => OUTFITS[COURT_PICK[d][r]]) ? true : 'outfits, but its court is not dressed in them (COURT_PICK)';
-  },
-};
+// How each required line is answered, from data: theme_coverage.js (moved there 2026-12-26, so the report of what is
+// missing, dev/theme_missing_test.html, asks the same questions as this suite).
 
 // *** TODAY'S KNOWN GAPS, BY LINE, EACH WITH WHY. *** Named so they are seen, not hidden. A theme NOT on a line's list
 // must answer it; a theme on the list that now answers it fails too, so the list is crossed off rather than left to rot.

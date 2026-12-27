@@ -61,6 +61,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CLIENT = ROOT / 'web' / 'client'
 DEV = CLIENT / 'dev'
+# A page that reports and never fails: what is missing for each theme, and whose it is (Mike, 2026-12-26). Printed, never a gate.
+REPORT_SUITE = 'theme_missing'
+REPORT_TITLE = 'Missing for some themes'      # web.yml writes the same words
 CORE_SUITES = ('kiosk', 'speech', 'modules_catalog', 'screen_controls')
 MAX_BYTES = 95 * 1024 * 1024
 WARN_BYTES = 50 * 1024 * 1024
@@ -156,6 +159,9 @@ def suites_for(files: list[str]) -> list[str]:
     return sorted(n for n in names if (DEV / f'{n}_test.html').exists())
 
 
+SAID: list[str] = []     # what the report page said in this run
+
+
 def free_port() -> int:
     s = socket.socket()
     s.bind(('127.0.0.1', 0))
@@ -183,6 +189,7 @@ def run_client_suites(names: list[str]) -> list[str]:
         r = subprocess.run([sys.executable, str(ROOT / 'web' / 'tools' / 'run_suite.py'), *names], capture_output=True, text=True,
                            encoding='utf-8', errors='replace',
                            env={**os.environ, 'SUITE_BASE': f'http://127.0.0.1:{port}', 'SUITE_WAIT': '400', 'NIMROD_SHIP': '1'})
+        SAID[:] = [l[len('note    '):] for l in r.stdout.splitlines() if l.startswith('note    ')]
         if r.returncode == 0:
             return []
         lines = [l for l in r.stdout.splitlines() if l.startswith('FAIL') or l.startswith('        FAIL')]
@@ -245,6 +252,15 @@ def said_on_github(run_id) -> list[str]:
     return out
 
 
+def report_on_github(run_id) -> list[str]:
+    """What the report page said on GitHub (web.yml puts it in a notice), or [] when it cannot be read: it stops nothing."""
+    for job in (ask_github(f'actions/runs/{run_id}/jobs?per_page=50') or {}).get('jobs', []):
+        for a in ask_github(f"check-runs/{job.get('id')}/annotations") or []:
+            if a.get('title') == REPORT_TITLE:
+                return a.get('message', '').splitlines()
+    return []
+
+
 def push_to(sha: str, ref: str):
     """Push one commit to one branch ('' for sha takes the branch away), with every sign-in window forbidden."""
     env = {**os.environ, 'GCM_INTERACTIVE': 'never', 'GIT_TERMINAL_PROMPT': '0'}
@@ -275,6 +291,7 @@ def run_suites_on_github(sha: str) -> list[str]:
         if run.get('status') != 'completed':
             return [f'the suites did not finish on GitHub in {ASK_FOR // 60} minutes: {where}']
         if run.get('conclusion') == 'success':
+            SAID[:] = report_on_github(run.get('id'))
             return []
         return [f"the suites on GitHub: {run.get('conclusion')}, {where}", *said_on_github(run.get('id'))]
     finally:
@@ -363,12 +380,14 @@ def main(argv=None):
         if away and not fails:                                # nothing is made public for a change that already failed here
             fails = run_suites_on_github(sha)
         elif not away:
-            fails = run_client_suites(suites) + fails
+            fails = run_client_suites(suites + [REPORT_SUITE] if suites else suites) + fails
         ran = 'every client suite, on GitHub,' if away else f'{len(suites)} client suites'
         if fails:
             note(a.note, [f'4. Tests failed ({ran} run):' if not away else '4. Tests failed:', '; '.join(fails[:12])])
             return 1
         print(f'4. tests: {ran} and the Python tests beside the changes passed')
+    if SAID:
+        print('   missing for some themes (a report; the push goes on):\n     ' + '\n     '.join(SAID))
     twice = built_twice(files)
     print('   built twice: ' + ('nothing new' if not twice else 'look at these (the push goes on):\n     ' + '\n     '.join(twice[:20])))
     mixed = seen_but_not_sent(sha)
