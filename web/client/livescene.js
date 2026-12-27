@@ -3322,6 +3322,9 @@ if (!GROUND_THEMES.concert) {
       '--ab-sym-hot': '#e8b394', '--ab-sym-cold': '#bfd6ee', '--ab-sym-love': '#d3c4ee',
       '--ab-veil': 'rgba(11,14,24,.72)',
     },
+    // What real lights that follow this scene do (light_cues.js): the stage's own three light colors, in the order they hang
+    // (concert_stage.js LIGHTS), changing about as often as its beams take to swing across, 15 to 22 s.
+    lights: { colors: ['#8d7be0', '#e8a34c', '#5f8fe0'], everyMs: 18000 },
     halo: 'dark',
     render: ({ motion } = {}) => {
       const box = __lsh('div', { className: 'ls-concert' });
@@ -3353,6 +3356,25 @@ export const overlayForWeatherCode = weatherOverlay;
 /** [{value,label}] for a settings `choice`, in the order Design presents them. */
 export function listScenes() {
   return Object.entries(SCENES).map(([id, s]) => ({ value: id, label: s.label }));
+}
+/**
+ * (2026-12-27, light_cues.js) THE LIGHT A SCENE CASTS, for real lights in the room to follow: a cue. A scene says its own with
+ * `lights: { colors: ['#rrggbb', ...], everyMs }` beside its `tokens`; one that says nothing gives its lit color, steady.
+ */
+export function sceneLights(id) {
+  const s = SCENES[id];
+  if (!s) return null;
+  const lit = s.tokens?.['--ab-lit'];
+  return s.lights || (lit ? { color: lit } : null);
+}
+/** The scene showing on this page: the largest one drawn (a small preview is not it), the last of equals (a room's is inside). */
+export function shownScene(doc = document) {
+  let best = null, most = 0;
+  for (const el of doc.querySelectorAll('.ls[data-scene]')) {
+    const r = el.getBoundingClientRect(), a = r.width * r.height;
+    if (a > 0 && a >= most && el.dataset.scene !== NO_WORLD) { best = el.dataset.scene; most = a; }
+  }
+  return best;
 }
 export function listOverlays() {
   return Object.entries(OVERLAYS).map(([id, o]) => ({ value: id, label: o.label, group: o.group, note: o.note }));
