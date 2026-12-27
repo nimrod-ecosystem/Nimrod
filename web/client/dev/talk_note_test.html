@@ -108,7 +108,7 @@ try {
   check('a key typed here is not the screen\'s', leaked === 0);
   q(n, 'textarea').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   document.body.removeEventListener('keydown', leak);
-  check('Escape closes it', q(n, '.tn-box').hidden);
+  check('*** Escape closes it, and the next key is the screen\'s again ***', q(n, '.tn-box').hidden && !n.el.contains(document.activeElement));
 
   // ---- where it is, and off ----
   q(n, '.tn-open').click(); q(n, 'move').click();

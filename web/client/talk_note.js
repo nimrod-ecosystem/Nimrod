@@ -91,7 +91,8 @@ export function noteText(words, shows = '') {
 
 const SIDE = 'max(12px,env(safe-area-inset-left))';
 const CSS = `
-.talk-note{position:fixed;inset:0;pointer-events:none;z-index:${zVar('menus')};color:var(--text);font:400 1rem/1.4 system-ui,sans-serif}
+.talk-note{position:fixed;inset:0;pointer-events:none;z-index:${zVar('transport')};color:var(--text);font:400 1rem/1.4 system-ui,sans-serif}
+.talk-note[data-open]{z-index:${zVar('menus')}}      /* the button under an open menu, its window over everything */
 .talk-note [hidden]{display:none!important}
 .tn-open{position:absolute;bottom:max(96px,16%);pointer-events:auto;width:52px;height:52px;padding:0;border-radius:50%;border:2px solid var(--focus,currentColor);
   background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;opacity:.85}
@@ -132,13 +133,13 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
       <div class="tn-row"><button type="button" class="n-btn is-soft" data-tn="move">${W.move}</button><button type="button" class="n-btn is-soft" data-tn="hide">${W.hide}</button></div></div>`;
   const $ = (k) => el.querySelector(`[data-tn="${k}"]`);
   const btn = el.querySelector('.tn-open'), box = el.querySelector('.tn-box'), words = el.querySelector('textarea'), toast = el.querySelector('.tn-said');
-  let rec = null, before = '', cap = null, sentTimer = null, busy = false, dead = false, shows = '';
+  let rec = null, before = '', cap = null, sentTimer = null, busy = false, dead = false, shows = '', from = null;
   $('hears').textContent = canSpeak ? W.hears(maker) : W.noVoice;
   $('speak').hidden = !canSpeak;
 
   // A page in full screen draws only what is inside the thing that fills it, so this goes there and back.
   const house = () => { const to = doc.fullscreenElement || doc.webkitFullscreenElement || doc.body; if (el.parentNode !== to) to.append(el); };
-  const place = () => { const p = notePlace(); el.dataset.side = p === 'right' ? 'right' : 'left'; btn.hidden = p === 'off' || !box.hidden; };
+  const place = () => { const p = notePlace(); el.dataset.side = p === 'right' ? 'right' : 'left'; btn.hidden = p === 'off' || !box.hidden; el.toggleAttribute('data-open', !box.hidden); };
   const line = (t) => { $('line').textContent = t; };
   const say = (t) => { clearTimer(sentTimer); toast.textContent = t; if (t) sentTimer = setTimer(() => { toast.textContent = ''; }, SENT_MS); };
   const tellPage = (on) => { try { view.dispatchEvent(new CustomEvent(NOTE_LISTENING, { detail: { on } })); } catch (err) { console.error('comment', err); } };
@@ -172,6 +173,7 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
   function hush() { if (rec) { rec.drop(); ended(); } }
   function open() {
     if (!box.hidden) return;
+    from = doc.activeElement === btn ? null : doc.activeElement;
     shows = showsWords(whatShows(doc, view, path));     // as it was when pressed: a fact moves on while somebody talks
     $('shows').textContent = shows; $('with').checked = true;
     say(''); line(''); house();
@@ -182,7 +184,9 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
   function close() {
     const had = box.contains(doc.activeElement);
     hush(); words.value = ''; box.hidden = true; place();
-    if (had && !btn.hidden) btn.focus({ preventScroll: true });
+    // Back to where they were, not to this button: a dashboard's Space or Enter would open it again.
+    if (had) { doc.activeElement.blur(); if (from?.isConnected && from !== doc.body) from.focus({ preventScroll: true }); }
+    from = null;
   }
   async function send() {
     if (busy) return;
@@ -206,8 +210,8 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
   }, o);
   // What is pressed or typed here is not the screen's: a dashboard reads keys and touches as its own controls.
   for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel']) el.addEventListener(t, (e) => e.stopPropagation(), { ...o, passive: true });
-  el.addEventListener('keydown', (e) => { if (box.hidden && !e.target.closest('.tn-open')) return; e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } }, o);
-  el.addEventListener('keyup', (e) => e.stopPropagation(), o);
+  el.addEventListener('keydown', (e) => { if (box.hidden && e.key !== 'Enter' && e.key !== ' ') return; e.stopPropagation(); if (e.key === 'Escape' && !box.hidden) { e.preventDefault(); close(); } }, o);
+  el.addEventListener('keyup', (e) => { if (!box.hidden) e.stopPropagation(); }, o);
   for (const t of ['fullscreenchange', 'webkitfullscreenchange']) doc.addEventListener(t, house, o);
   doc.addEventListener('visibilitychange', () => { if (doc.hidden && rec) rec.stop(); }, o);
   view.addEventListener(NOTE_CHANGED, place, o);
