@@ -2,7 +2,9 @@
 //
 // A button for each person on the account but the one this screen is for: a press puts "come here when you have a
 // minute" in that person's mailbox (notify.js), and every screen of theirs shows it and says it once (notify_host.js).
-// The panel says "Sent to Robin." under the buttons.
+// The panel says "Sent to Robin." above the buttons, and it stays in sight when they scroll: under them, on a phone, the
+// control bar covered it (2026-12-26).
+// SAID ON A DASHBOARD WITHOUT THIS PANEL, "ask Robin to come" is come_ask.js's.
 //
 // WHAT THE BUTTONS SEND (step 2): a setting, "come here when you have a minute" by default, or "are you hungry?" (any
 // kind in notify.js). Each carries its answers; the reply shows on this person's own screens ("Robin: On my way").
@@ -90,7 +92,8 @@ const STYLE = `
 .ch-btn:hover:not(:disabled){background:var(--surface-alt)}
 .ch-btn:disabled{opacity:.5;cursor:default}
 .ch-root .is-scan{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
-.ch-said{min-height:1.4em;margin:12px 0 0;font-weight:700}
+.ch-said{position:sticky;top:0;z-index:1;min-height:1.4em;margin:0 0 10px;font-weight:700}
+.ch-said:not(:empty){background:var(--surface);border-radius:8px;padding:4px 8px}
 `;
 
 /**
@@ -116,8 +119,8 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
   // What it is for, at a glance: the module's own name for the usual kind, the question or alarm for the others.
   const titleWords = () => (KIND() === COME_HERE_DEFAULT_KIND ? 'Ask someone to come' : kindOf(KIND()).label);
   root.innerHTML = `<h2 data-ch-title>${esc(titleWords())}</h2><p class="ch-lead" data-ch-lead></p>`
-    + '<div class="ch-list" data-ch-list><p>Loading…</p></div><div class="ch-list ch-groups" data-ch-groups></div>'
     + '<p class="ch-said" data-ch-said role="status" aria-live="polite"></p>'
+    + '<div class="ch-list" data-ch-list><p>Loading…</p></div><div class="ch-list ch-groups" data-ch-groups></div>'
     + `<p class="ch-lead ch-bound" data-ch-boundary hidden>Only people on this account. ${esc(EMERGENCY_BOUNDARY)}</p>`;
   mount.append(style, root);
   const list = root.querySelector('[data-ch-list]');

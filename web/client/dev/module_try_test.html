@@ -784,6 +784,18 @@ const host = document.getElementById('host');
         check('...and an answer goes back, signed with their name', ans.length === 1 && ans[0].kind === 'reply' && ans[0].data.answer === 'On my way'
           && ans[0].data.fromName === 'TEST-other', JSON.stringify(ans));
         n.destroy();
+        // "ask Robin to come" heard on a dashboard that is showing something else (come_ask.js): the screen's own half, for real.
+        {
+          const { COME_ASK_TOPIC } = await import('../come_ask.js');
+          const before = (await mailbox()).length;
+          const v = await mountEmbeddedKiosk({ stage: st, user: USER, type: 'calculator', addIfMissing: false });
+          v.kiosk.bus().publish(COME_ASK_TOPIC, { name: 'test other', text: 'ask test other to come' });
+          for (let i = 0; i < 80 && (await mailbox()).length === before; i += 1) await sleep(100);
+          const now = await mailbox();
+          check('*** by voice, with no panel for it on the screen: it is in that person\'s mailbox ***', now.length === before + 1 && now[now.length - 1].kind === 'come-here'
+            && now[now.length - 1].data.to === other.id, JSON.stringify(now));
+          v.destroy();
+        }
         const out = await mountEmbeddedKiosk({ stage: st, type: 'come_here' });
         await settled(() => st.querySelector('[data-ch-why="no-account"]'), 8000);
         check('*** nobody signed in: it says so, with a link to sign in, and offers no names ***', !!st.querySelector('[data-ch-why="no-account"] a[href^="/auth/login"]')
