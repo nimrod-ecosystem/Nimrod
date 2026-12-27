@@ -6,6 +6,13 @@
 //                         an expired code gets a new one at once; this only bounds a poll that never hears back).
 //   JOIN_MS 20 s          how long joining the Wi-Fi may take before the setup page comes up instead.
 //   SETUP_MS 10 min       how long the setup page waits for somebody before trying the saved Wi-Fi again.
+//   RETRY_MS 60 s         (2026-12-27) with a network saved, how often the setup page tries it again by itself, while
+//                         nobody is on the setup network or the USB page; joined, it goes on without a restart. A Dial
+//                         went to "Set up Wi-Fi" on 2026-12-27 after a restart, with its Wi-Fi most likely still saved,
+//                         and would have sat there ten minutes. Short enough that a router back up is joined within a
+//                         minute; long enough that a phone joining the setup network has time to do it.
+//   FORGET_HOLD_MS 5 s    (2026-12-27) how much longer the start-up hold must last, with a countdown, before Wi-Fi and
+//                         pairing are forgotten. A press as it starts was enough before, and a knob in use is pressed.
 
 #include "NimrodDevice.h"
 #include <M5Unified.h>
@@ -27,6 +34,8 @@ static const uint32_t POLL_MS = 3000;
 static const uint32_t PAIR_WAIT_MS = 15UL * 60UL * 1000UL;
 static const uint32_t JOIN_MS = 20000;
 static const uint32_t SETUP_MS = 600000;
+static const uint32_t RETRY_MS = 60000;
+static const uint32_t FORGET_HOLD_MS = 5000;
 static const int MAX_PEOPLE = 8;
 
 static Preferences prefs;
@@ -183,18 +192,38 @@ static void setupPortal() {
   });
   web.begin();
   auto showPortal = [&]() {
-    face("Set up Wi-Fi", "On a phone, join", String("\"") + conf.setupSsid + "\"", cancelled ? "Hold to stop" : "or Add a device, by USB");
+    if (ssid.length())   // (2026-12-27) a saved network is still saved: say so, so nobody thinks it was lost
+      face("Can't join", ssid, "Still saved, trying again", String("Or join \"") + conf.setupSsid + "\"");
+    else
+      face("Set up Wi-Fi", "On a phone, join", String("\"") + conf.setupSsid + "\"", cancelled ? "Hold to stop" : "or Add a device, by USB");
   };
   showPortal();
-  uint32_t t0 = millis();
+  uint32_t t0 = millis(), lastTry = millis(), tryingSince = 0, lastBusy = millis();
   bool out = false;
   while (!saved && millis() - t0 < SETUP_MS) {
     dns.processNextRequest(); web.handleClient(); delay(5);
     if (wantsOut()) { out = true; break; }
+    // (2026-12-27) The saved network, tried again by itself while nobody is setting it up; joined, carry on, no restart.
+    if (WiFi.softAPgetStationNum() > 0) lastBusy = millis();
+    if (ssid.length() && !tryingSince && millis() - lastTry >= RETRY_MS && millis() - lastBusy >= RETRY_MS) {
+      WiFi.mode(WIFI_AP_STA);
+      WiFi.begin(ssid.c_str(), pass.c_str());
+      tryingSince = millis();
+    }
+    if (tryingSince) {
+      if (WiFi.status() == WL_CONNECTED) {
+        web.stop(); dns.stop(); WiFi.softAPdisconnect(true); WiFi.mode(WIFI_STA);
+        face("Wi-Fi", "Joined", ssid);
+        Serial.println("nimrod: joined the saved Wi-Fi from the setup page");
+        return;
+      }
+      if (millis() - tryingSince >= JOIN_MS) { WiFi.disconnect(false); tryingSince = 0; lastTry = millis(); }
+    }
     // (2026-12-21) The site's "Add a device" page over the USB cable works here too, not only from a phone: before this,
     // a device with no Wi-Fi yet sat in this loop and never answered the page ("The device did not answer").
     const int usb = usbInPortal();
     if (usb) {
+      lastBusy = millis();
       if (usb == USB_JOINED) {   // joined (saved) and the page has its claim link
         web.stop(); dns.stop(); WiFi.softAPdisconnect(true);
         waitUsbClaim();
@@ -265,29 +294,18 @@ static bool pickPerson(Chooser choose) {
   int c = request("GET", "/api/people", "", ans, true);
   if (c != 200) { face("People", "Could not list them", String("(") + c + ")"); delay(4000); return false; }
   String ids[MAX_PEOPLE], names[MAX_PEOPLE];
-  bool away[MAX_PEOPLE] = {};
   int n = 0, at = 0;
   while (n < MAX_PEOPLE) {
     int k = ans.indexOf("\"id\"", at);
     if (k < 0) break;
     ids[n] = jsonStr(ans, "id", k);
     names[n] = jsonStr(ans, "name", k);
-    // (2026-12-27) "home": false is a card whose profile lives on another login (joined, connected, shared;
-    // /api/people). A press goes to THIS account's screens for them, never that login's own screens, so the list says
-    // so: a Dial set to such a card said "sent" while the screen signed in as that person did not move.
-    int hk = ans.indexOf("\"home\"", k), nk = ans.indexOf("\"id\"", k + 4);
-    if (hk >= 0 && (nk < 0 || hk < nk)) away[n] = ans.substring(ans.indexOf(':', hk) + 1).startsWith("false");
-    if (away[n]) names[n] += " (own login)";
     at = k + 4;
     if (ids[n].length()) n++;
   }
   if (n == 0) { face("People", "Nobody on this", "account yet"); delay(4000); return false; }
   int i = n > 1 && choose ? choose(names, n) : 0;
   if (i < 0 || i >= n) i = 0;
-  if (away[i]) {
-    face(names[i], "Their own login's", "screens won't hear", "this Dial");
-    delay(4000);
-  }
   setId(person, ids[i]);
   setId(pname, names[i]);
   prefs.putString("person", person);
@@ -465,7 +483,24 @@ void begin(const Config &cfg) {
   // "Add a device" page said it did not answer. Opened here, so no sketch can forget it; opening it again is harmless.
   Serial.begin(115200);
   prefs.begin("nimrod", false);
-  if (cfg.forgetWifi) { prefs.clear(); face("Forgotten", "Wi-Fi and pairing", "are cleared"); delay(1500); }
+  const esp_reset_reason_t why = esp_reset_reason();
+  bool forget = cfg.forgetWifi && why != ESP_RST_SW;
+  if (forget && cfg.stillHeld) {   // (2026-12-27) a countdown, and letting go keeps everything
+    const uint32_t t0 = millis();
+    int shown = -1;
+    while (millis() - t0 < FORGET_HOLD_MS) {
+      if (!cfg.stillHeld()) { forget = false; face("Kept", "Wi-Fi and pairing", "are still saved"); delay(1200); break; }
+      const int left = (FORGET_HOLD_MS - (millis() - t0) + 999) / 1000;
+      if (left != shown) { shown = left; face("Forget Wi-Fi?", "Keep holding to forget", String(left) + " s", "Let go to keep it"); }
+      delay(50);
+    }
+  }
+  if (forget) { prefs.clear(); face("Forgotten", "Wi-Fi and pairing", "are cleared"); delay(1500); }
+  // (2026-12-27) What is saved, as yes or no only, never the values: "Set up Wi-Fi" after a restart is then a lost
+  // network or a failed join, told apart on the USB line without anybody guessing.
+  Serial.printf("nimrod: start (reset %d); saved Wi-Fi %s, key %s, person %s\n", (int)why,
+                prefs.getString("ssid", "").length() ? "yes" : "no", prefs.getString("key", "").length() ? "yes" : "no",
+                prefs.getString("person", "").length() ? "yes" : "no");
   ssid = prefs.getString("ssid", "");
   pass = prefs.getString("pass", "");
   if (!idLock) idLock = xSemaphoreCreateMutex();
@@ -521,8 +556,9 @@ bool connect(Chooser choose, Cancel cancel) {
   resumeFlag = false;
   bool ok = false;
   if (!ssid.length() || !joinWiFi()) {
-    if (!wantsOut()) setupPortal();   // restarts once a network is saved; returns only if cancelled
-  } else {
+    if (!wantsOut()) setupPortal();   // restarts once a network is saved; returns if cancelled or (2026-12-27) joined
+  }
+  if (WiFi.status() == WL_CONNECTED && !wantsOut()) {
     while (!key.length() && !wantsOut()) { if (pairNow()) break; }
     while (key.length() && !person.length() && !wantsOut()) { if (pickPerson(choose)) break; }
     ok = paired();

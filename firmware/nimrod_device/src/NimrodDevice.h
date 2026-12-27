@@ -24,6 +24,11 @@ struct Config {
   const char *setupSsid;    // its own network while it is being set up ("Nimrod Dial setup")
   const char *defaultBase;  // the site
   bool forgetWifi;          // the sketch saw the "forget everything" hold at start-up
+  // (2026-12-27) While the start-up hold goes on: is it still held? Given, the hold only forgets after FORGET_HOLD_MS more
+  // with a countdown on the face, and letting go keeps everything. Not given, a hold forgets at once, as before.
+  // Either way it is ignored after a software restart (an update, the setup page's own restart): a knob being used
+  // as the device restarts is not somebody asking to forget.
+  bool (*stillHeld)() = nullptr;
   const char *version = "0.3.7";   // told to the site's "Add a device" page (Improv's device information)
 };
 
