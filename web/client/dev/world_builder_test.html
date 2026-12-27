@@ -342,6 +342,7 @@ try {
   }
   {
     press('panel:walls'); check('the wallpapers are there, and the one it has is marked', q('[aria-pressed="true"][data-act^="walls:"]')?.dataset.act === 'walls:greenwall');
+    check('... with a way to the materials page, in a tab of its own, and not a stop for a switch', q('a[href="/materials.html"]')?.target === '_blank' && q('a[href="/materials.html"]').hasAttribute('data-walk-skip'));
     press('walls:brick'); press('close'); press('panel:floor'); press('floor:marble'); press('close');
     check('*** new wallpaper and a new floor, kept ***', saved()?.rooms.a.walls === 'brick' && saved().rooms.a.floor === 'marble' && saved().rooms.b.walls === 'bluewall', J(saved()?.rooms.a));
     const canvas = q('canvas');
