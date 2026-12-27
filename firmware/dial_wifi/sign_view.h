@@ -135,7 +135,9 @@ void drawTask(void *) {
     if (dt > 0.1f) dt = 0.1f;
     last = now;
     if (brightShown != brightIdx) { brightShown = brightIdx; FastLED.setBrightness(nsign::BRIGHT_LEVELS[brightShown % 4]); }
-    if (status && millis() - answeredAt > SIGN_STALE_MS) status = 0;   // here, so a backoff cannot keep it up longer
+    // Here, so a backoff cannot keep it up longer. Signed, so an answeredAt set on the other core a moment after this
+    // millis() reads as "just now", not as fifty days ago.
+    if (status && (int32_t)(millis() - answeredAt) > (int32_t)SIGN_STALE_MS) status = 0;
     nsign::clearFb();
     if (!on) {
       if (!wasOff) { nsign::showFb(); wasOff = true; }   // dark once, then left alone
@@ -203,9 +205,10 @@ void askTask(void *) {
       // The free memory with both connections open, said once on the USB serial line: two TLS sessions on a board
       // with no PSRAM is the one cost of asking on a connection of its own, and it has not been measured yet.
       if (!told) told = true, Serial.printf("sign: asked the site; free heap %u, least ever %u\n", ESP.getFreeHeap(), ESP.getMinFreeHeap());
-      status = ans.indexOf("\"dnd\"") >= 0 ? 1 : 0; answeredAt = millis(); wait = SIGN_POLL_MS;
+      answeredAt = millis();   // the time first, then the status: drawTask must never see a new status with an old time
+      status = ans.indexOf("\"dnd\"") >= 0 ? 1 : 0; wait = SIGN_POLL_MS;
     }
-    else if (code == 403 || code == 404) { status = 0; answeredAt = millis(); wait = SIGN_POLL_MS; }   // not ours, or not on the site yet
+    else if (code == 403 || code == 404) { answeredAt = millis(); status = 0; wait = SIGN_POLL_MS; }   // not ours, or not on the site yet
     else wait = min(wait * 2, SIGN_BACKOFF_MAX_MS);
     vTaskDelay(pdMS_TO_TICKS(wait));
   }
