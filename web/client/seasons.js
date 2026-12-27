@@ -329,6 +329,25 @@ export function weatherKind(reading) {
   return ICON_SKY[reading.icon] || null;
 }
 
+/**
+ * What lies on the ground there: 'snow', 'frost', 'bare', or null when the reading cannot say (row 2.781).
+ * SNOW IS THE MEASURED DEPTH, not "it snowed lately": the forecast gives the depth (`snowM`), so nothing here has to
+ * guess how long snow lasts. SNOW_LIES_M is one centimetre, the smallest step the service reports: FOR less, none can
+ * be told apart; AGAINST more, a thin white cover is already what somebody looking out would call snow on the ground.
+ * Snow falling now counts too, before the depth has caught up. FROST is a reading at or below freezing with no snow.
+ */
+export const GROUNDS = Object.freeze(['snow', 'frost', 'bare']);
+export const SNOW_LIES_M = 0.01;
+export function groundKind(reading) {
+  if (!reading || typeof reading !== 'object') return null;
+  const n = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+  const deep = n(reading.snowM);
+  if (weatherKind(reading) === 'snow' || (deep != null && deep >= SNOW_LIES_M)) return 'snow';
+  if (deep == null) return null;
+  const t = n(reading.tempC);
+  return t != null && t <= 0 ? 'frost' : 'bare';
+}
+
 // ---------------------------------------------------------------------------------------------
 // WHAT A SCENE SHOWS FOR A SKY
 // ---------------------------------------------------------------------------------------------
@@ -400,10 +419,41 @@ export const sceneTakesSky = (scene, table = SCENE_SKY) => !!(scene && table[sce
   && ((table[scene].weather || []).length || (table[scene].time || []).length));
 
 /**
+ * *** THE SEASON'S WEATHER, OR THE REAL ONE: A CHOICE PER THEME (row 2.781). *** Mike, 2026-12-25: "do I want it to
+ * show the real weather or show winter snow?" So each seasonal scene has its own choice, 'season' or 'real', and it
+ * STARTS where that scene already was, so nobody's screen changes by itself: Winter and Christmas start at their own
+ * snow, every other one at the real weather. ARGUED, one choice for every theme instead: FOR, one row; AGAINST, and it
+ * decides it, somebody may want real rain on Spring and still want Winter to look like winter.
+ * The GROUND is a separate choice (Design's suggestion): white ground is most of what makes Winter look like Winter, so
+ * snow can lie there while none falls. 'season' (the start), 'real' (only while snow really lies there), 'never'.
+ * With no reading (no Weather panel, or an old one) 'real' cannot know, and the scene stays as it is drawn.
+ */
+export const SNOW_SCENES = Object.freeze(['winter', 'christmas']);
+export const WEATHER_CHOICES = Object.freeze(['season', 'real']);
+export const GROUND_CHOICES = Object.freeze(['season', 'real', 'never']);
+/** Has this scene a choice between its season's weather and the real one? Night is no season: it just follows. */
+export const sceneHasSeason = (scene, table = SCENE_SKY) => scene !== 'night' && !!(table[scene]?.weather || []).length;
+export const weatherChoiceDefault = (scene) => (SNOW_SCENES.includes(scene) ? 'season' : 'real');
+const weatherChoice = (scene, own) => (WEATHER_CHOICES.includes(own?.weather) ? own.weather : weatherChoiceDefault(scene));
+// What a scene that snows by itself takes once it shows the real weather: everything but snow, which is its own flakes.
+const REAL_WINTER = Object.freeze(['cloudy', 'rain', 'fog', 'storm']);
+
+/** For a scene that draws its own snow: { falling, ground: 'snow' | 'frost' | 'bare' }, from the sky and its choices. */
+export function snowLook(scene, sky, own) {
+  const out = { falling: true, ground: 'snow' };
+  if (!SNOW_SCENES.includes(scene)) return out;
+  if (weatherChoice(scene, own) === 'real' && sky?.weather) out.falling = sky.weather === 'snow';
+  if (own?.ground === 'real' && sky?.ground) out.ground = sky.ground;
+  if (own?.ground === 'never') out.ground = sky?.ground === 'frost' ? 'frost' : 'bare';
+  return out;
+}
+
+/**
  * The shared layer's part for `scene` under `sky` ({ time, weather }, either may be null):
  * { overlays: [livescene overlay ids], tints: [TINTS keys] }. Empty for a scene that is not listed.
+ * `own`: the scene's own choices ({ weather, ground }, above); omitted, where each scene starts.
  */
-export function skyLook(scene, sky, table = SCENE_SKY) {
+export function skyLook(scene, sky, table = SCENE_SKY, own = null) {
   const e = table[scene];
   const out = { overlays: [], tints: [] };
   if (!e || !sky) return out;
@@ -416,6 +466,9 @@ export function skyLook(scene, sky, table = SCENE_SKY) {
   };
   // The time of day first, so its wash sits under the weather's.
   if (sky.time && (e.time || []).includes(sky.time)) add(sky.time);
-  if (sky.weather && (e.weather || []).includes(sky.weather)) add(sky.weather);
+  const choice = weatherChoice(scene, own);
+  const takes = SNOW_SCENES.includes(scene) ? (choice === 'real' ? REAL_WINTER : e.weather)
+    : (choice === 'real' || !sceneHasSeason(scene, table) ? e.weather : []);
+  if (sky.weather && (takes || []).includes(sky.weather)) add(sky.weather);
   return out;
 }
