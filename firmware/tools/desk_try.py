@@ -109,7 +109,8 @@ def main(argv=None):
     rf.write_manifest({'format': 'nimrod.firmware.v1', 'version': '0.0.1', 'targets': made + [broken(made[0])]})
     print(f"""
 The program to put on over USB is in {start}
-Start the copy twice, from {os.path.join(folder, 'web', 'server')}, with NIMROD_DB={os.path.join(folder, 'try.db')}:
+Start the copy twice, from {os.path.join(folder, 'web', 'server')}, with NIMROD_DB={os.path.join(folder, 'try.db')}.
+One at a time: both at once lock the new database, and one stops. Wait for "Application startup complete" before the second:
   for the device:   py -3.13 -m uvicorn app:app --host {a.address} --port {PORT} --ssl-certfile {folder}\\copy.pem --ssl-keyfile {folder}\\copy.key
   for the browser:  py -3.13 -m uvicorn app:app --host 127.0.0.1 --port {PAGE_PORT}""")
     return 0
