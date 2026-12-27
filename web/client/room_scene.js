@@ -2214,7 +2214,12 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     const list = scanTargets();
     if (focusIdx < 0 || !list.length) return false;
     const at = list[focusIdx % list.length];
-    pressStop(at);
+    pressStop(at, { light: (el) => {            // a drop-down's list, and back (control_walk.js)
+      if (destroyed) return;
+      const i = scanTargets().indexOf(el);
+      if (i >= 0) focusIdx = i;
+      paintScan();
+    } });
     // A module may have drawn itself again under the press: the light goes back on what is in that place now.
     if (lifted?.slotEl?.dataset.thing) { lifted.arm?.(); later(() => { if (!destroyed) paintScan(); }, 0); }
     return true;

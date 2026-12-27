@@ -1,0 +1,200 @@
+// world_place.js — A PLACE SOMEBODY BUILDS: rooms, walls, doors and the things in it, AS DATA (row 2.837). No page and no picture.
+//
+// Mike, 2026-12-27: "you make your house out of the Nimrod bricks and you stick a door on there, and then you have like the model
+// version of it, but that also opens up". So there is ONE small map, and both come from it: `modelOf` is the house in bricks
+// (a brick_builder.js build, so the Brick builder opens it and can count it for printing), and world_room3d.js is a room of it at full
+// size. Nothing is worked out twice, so the model and the inside agree.
+//
+// Checked first (register.py --find house / room / wall / door / level): brick_dungeon.js makes bricks from a map of letters, and this
+// uses the same helpers (brick_board.js). Its rooms have no names and its walls no wallpaper. room_*.js are a dashboard's flat rooms.
+// escape_design.js is one room with puzzles in it. None of them joins two rooms.
+//
+//   A PLACE: { format, id, kind: 'house', name, cell, high, map, rooms, inside }
+//     map     rows of letters, one a cell:  # wall   a to z the floor of that room   D a door between two rooms   > a door to outside
+//     cell    how many metres one cell is at full size: THE SCALE OF THIS LEVEL. In the model a cell is one 40 mm brick.
+//     inside  the id of the place this one stands in, or null. Not used yet: it is what "up a level" will follow.
+//     rooms   { a: { name, walls, floor, things: [...] } }
+//   A THING: { id, of, x, z, y, turn, size, mat, look }  on the floor: metres from the room's middle, y how high, turn in degrees
+//        or: { id, of, wall, along, y, size, mat, look }  on a wall: metres to the right of its middle (seen from inside)
+//     of      a world_things.js name, or 'brick:<model id>'.   mat  a material's name, or '' for its own.   look  '' or 'smooth'
+//
+// A ROOM IS A RECTANGLE, for now. FOR any shape: a map can draw one. AGAINST: standing in an L-shaped room and looking at a wall needs
+// more places to stand. It comes with moving walls.
+import { GRID, newId, normalizeBuild } from './brick_builder.js';
+import { mapRows, cutRuns, basePlates, settleOrder } from './brick_board.js';
+import { MATERIALS } from './scene3d.js';
+
+export const FORMAT = 'nimrod.place.v1';
+/** The most things in one room. A guess: nobody has measured it on a small computer. Raising it needs no other change. */
+export const THINGS_MAX = 40;
+export const SIZES = Object.freeze([0.5, 0.75, 1, 1.25, 1.5, 2]);      // small enough steps to see, few enough to press through
+export const TURN_STEP = 45;
+export const WALLS = Object.freeze(['north', 'east', 'south', 'west']);
+/** Each wall: which way it lies from the room, and the turn that makes a thing on it face the room (as props3d.js roomShell has them). */
+export const WALL = Object.freeze({
+  north: Object.freeze({ dx: 0, dz: -1, turn: 0 }), east: Object.freeze({ dx: 1, dz: 0, turn: -90 }),
+  south: Object.freeze({ dx: 0, dz: 1, turn: 180 }), west: Object.freeze({ dx: -1, dz: 0, turn: 90 }),
+});
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const num = (v, lo, hi, or) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or);
+const tidy = (v) => Math.round(v * 1000) / 1000 + 0;          // a millimetre at full size, and no -0
+
+// ---- the house to start from --------------------------------------------------------------------------------------------------
+const thing = (id, of, x, z, turn = 0, more = {}) => ({ id, of, x, z, y: 0, turn, size: 1, mat: '', look: '', ...more });
+const hung = (id, of, wall, along, y, more = {}) => ({ id, of, wall, along, y, size: 1, mat: '', look: '', ...more });
+/** Two rooms and a door between them. A cell is half a metre, so a door two cells wide is a real door, and the bricks stay few. */
+export function starterHouse() {
+  const side = '#'.repeat(21), row = (mid) => `#${'a'.repeat(10)}${mid}${'b'.repeat(8)}#`;
+  return {
+    format: FORMAT, id: 'home', kind: 'house', name: 'Starter house', cell: 0.5, high: 2.5, inside: null,
+    map: [side, row('#'), row('#'), row('#'), row('D'), row('D'), row('#'), row('#'), row('#'), `####>>${'#'.repeat(15)}`].join('\n'),
+    rooms: {
+      a: { name: 'Living room', walls: 'greenwall', floor: 'floorboards', things: [
+        thing('t1', 'rug', 0, 0), thing('t2', 'sofa', 0, -1.45), thing('t3', 'fireplace', -2.05, 0, 90), thing('t4', 'tallclock', 2.1, -1.7),
+        thing('t5', 'bookcase', -1.75, -1.78), thing('t6', 'armchair', -1.75, 1.3, 135), thing('t7', 'floorlamp', 1.35, -1.6), thing('t8', 'plant', 2.1, 1.6),
+        hung('t9', 'window', 'south', -1.3, 1.45), hung('t10', 'picture', 'north', 0, 1.65)] },
+      b: { name: 'Bedroom', walls: 'bluewall', floor: 'pine', things: [
+        thing('t1', 'brick:base-bed', 0.9, -1, 0, { mat: 'oak', look: 'smooth' }), thing('t2', 'rug', -0.3, 0.7), thing('t3', 'chest', 1.4, 1.6, 180),
+        thing('t4', 'cupboard', -1.3, -1.7), hung('t5', 'window', 'east', 0, 1.45), hung('t6', 'wallclock', 'south', 0, 1.8)] },
+    },
+  };
+}
+
+// ---- reading the map ----------------------------------------------------------------------------------------------------------
+const isRoom = (c) => c.length === 1 && c >= 'a' && c <= 'z';
+/** The cells of one room: { x, z, w, d } of the rectangle round them, and `full` when they fill it. */
+function cellsOf(map, letter) {
+  let x0 = Infinity, z0 = Infinity, x1 = -1, z1 = -1, n = 0;
+  for (let z = 0; z < map.d; z++) for (let x = 0; x < map.w; x++) if (map.is(x, z) === letter) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); n += 1; }
+  return n ? { x: x0, z: z0, w: x1 - x0 + 1, d: z1 - z0 + 1, full: n === (x1 - x0 + 1) * (z1 - z0 + 1) } : null;
+}
+/** A room at full size: [wide, high, deep] in metres. */
+export function sizeOf(place, id) { const c = cellsOf(mapRows(place.map), id); return [c.w * place.cell, place.high, c.d * place.cell]; }
+/**
+ * Every door seen from room `id`: [{ id, wall, along, wide, to }]. `along` metres to the right of the wall's middle, seen from inside;
+ * `to` the room it leads to, or null for outside. A door has the same id from both its sides.
+ */
+export function doorsOf(place, id) {
+  const map = mapRows(place.map), c = cellsOf(map, id), out = [];
+  if (!c) return out;
+  for (const wall of WALLS) {
+    const { dx, dz } = WALL[wall], long = dx ? c.d : c.w;
+    const at = (i) => (dx ? [dx > 0 ? c.x + c.w : c.x - 1, c.z + i] : [c.x + i, dz > 0 ? c.z + c.d : c.z - 1]);
+    for (let i = 0; i < long; i++) {
+      const letter = map.is(...at(i));
+      if (letter !== 'D' && letter !== '>') continue;
+      let n = 1; while (i + n < long && map.is(...at(i + n)) === letter) n += 1;
+      const [x, z] = at(i), far = map.is(x + dx, z + dz), mid = (i + n / 2 - long / 2) * place.cell;
+      // Right is toward +x on the north wall and +z on the east one, and the other way on the two across from them.
+      out.push({ id: `door_${x}_${z}`, wall, along: tidy(wall === 'north' || wall === 'east' ? mid : -mid), wide: tidy(n * place.cell), to: letter === 'D' && isRoom(far) ? far : null });
+      i += n - 1;
+    }
+  }
+  return out;
+}
+
+// ---- a place from anywhere ------------------------------------------------------------------------------------------------------
+const word = (v, or, most = 40) => (typeof v === 'string' && v.trim() ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, most) : or);
+const material = (v, or) => (typeof v === 'string' && own(MATERIALS, v) ? v : or);
+function cleanThing(t, i, taken) {
+  if (!t || typeof t !== 'object' || typeof t.of !== 'string' || !/^[\w:-]{1,60}$/.test(t.of)) return null;
+  let id = typeof t.id === 'string' && /^t\d{1,6}$/.test(t.id) ? t.id : `t${i + 1}`;
+  for (let n = 1; taken.has(id); n++) id = `t${n}`;
+  taken.add(id);
+  const both = { id, of: t.of, y: tidy(num(t.y, 0, 20, 0)), size: SIZES.includes(t.size) ? t.size : 1, mat: material(t.mat, ''), look: t.look === 'smooth' ? 'smooth' : '' };
+  if (typeof t.wall === 'string' && own(WALL, t.wall)) return { ...both, wall: t.wall, along: tidy(num(t.along, -50, 50, 0)) };
+  return { ...both, x: tidy(num(t.x, -50, 50, 0)), z: tidy(num(t.z, -50, 50, 0)), turn: ((Math.round(num(t.turn, -3600, 3600, 0) / TURN_STEP) * TURN_STEP) % 360 + 360) % 360 };
+}
+/** A place as kept, made safe; null when it cannot be stood in. Things past the most are left out. Pure. */
+export function readPlace(p) {
+  if (!p || typeof p !== 'object' || p.format !== FORMAT || typeof p.map !== 'string' || p.map.length > 5000 || !p.rooms || typeof p.rooms !== 'object') return null;
+  const map = mapRows(p.map), rooms = {};
+  if (map.w > 64 || map.d > 64) return null;              // 64 cells is the widest floor the Brick builder has
+  for (const id of [...new Set(p.map)].filter(isRoom).sort()) {
+    const c = cellsOf(map, id), r = own(p.rooms, id) && p.rooms[id] && typeof p.rooms[id] === 'object' ? p.rooms[id] : {}, taken = new Set();
+    if (!c?.full) return null;
+    rooms[id] = { name: word(r.name, `Room ${id.toUpperCase()}`), walls: material(r.walls, 'plaster'), floor: material(r.floor, 'floorboards'),
+      things: (Array.isArray(r.things) ? r.things : []).slice(0, THINGS_MAX).map((t, i) => cleanThing(t, i, taken)).filter(Boolean) };
+  }
+  if (!Object.keys(rooms).length) return null;
+  return { format: FORMAT, id: typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) ? p.id : 'home', kind: 'house', name: word(p.name, 'My house', 60),
+    cell: num(p.cell, 0.1, 5, 0.5), high: num(p.high, 1.5, 10, 2.5), inside: typeof p.inside === 'string' ? p.inside.slice(0, 40) : null, map: map.rows.join('\n'), rooms };
+}
+
+// ---- changing it: each gives a new place, and the old one is still good for Undo -----------------------------------------------------
+export const thingIn = (place, room, id) => place.rooms[room]?.things.find((t) => t.id === id) || null;
+const withRoom = (place, room, change) => ({ ...place, rooms: { ...place.rooms, [room]: { ...place.rooms[room], ...change } } });
+export const paintRoom = (place, room, part, name) => (['walls', 'floor'].includes(part) && own(MATERIALS, name) ? withRoom(place, room, { [part]: name }) : place);
+/** One more thing, in the room's middle or in the middle of `wall`: { place, id }, or null when the room has as many as it takes. */
+export function addThing(place, room, of, { wall = null, y = 0, turn = 0 } = {}) {
+  const { things } = place.rooms[room];
+  if (things.length >= THINGS_MAX) return null;
+  const id = `t${Math.max(0, ...things.map((t) => Number(t.id.slice(1)))) + 1}`;
+  return { id, place: withRoom(place, room, { things: [...things, wall ? hung(id, of, wall, 0, y) : thing(id, of, 0, 0, turn)] }) };
+}
+export const removeThing = (place, room, id) => withRoom(place, room, { things: place.rooms[room].things.filter((t) => t.id !== id) });
+export const changeThing = (place, room, id, change) => withRoom(place, room, { things: place.rooms[room].things.map((t) => (t.id === id ? { ...t, ...change } : t)) });
+/**
+ * Where a thing may stand, near where it was asked to: inside the walls. `box` is how big it is before turning, [wide, high, deep].
+ * Things may stand in each other. FOR stopping them: it looks tidier. AGAINST: a rug goes under a table and a lantern on it.
+ */
+export function keepIn(place, room, t, box) {
+  const [w, h, d] = sizeOf(place, room), [bw, bh, bd] = box.map((v) => v * t.size), slack = (long, wide) => Math.max(0, (long - wide) / 2);
+  if (t.wall) {
+    const m = slack(WALL[t.wall].dx ? d : w, bw);
+    return { ...t, along: tidy(num(t.along, -m, m, 0)), y: tidy(num(t.y, Math.min(bh / 2, h / 2), Math.max(h - bh / 2, h / 2), h / 2)) };
+  }
+  const a = (t.turn * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), mx = slack(w, bw * c + bd * s), mz = slack(d, bw * s + bd * c);
+  return { ...t, x: tidy(num(t.x, -mx, mx, 0)), z: tidy(num(t.z, -mz, mz, 0)), y: tidy(num(t.y, 0, Math.max(0, h - bh), 0)) };
+}
+
+/** How far a thing reaches from its middle, as it is turned: [x, z]. */
+function reach(t, box) {
+  const [w, , d] = box.map((v) => (v * t.size) / 2), a = (t.turn * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+  return [w * c + d * s, w * s + d * c];
+}
+/**
+ * A place on the floor for a new thing: the nearest to the room's middle where it stands in nothing else and in front of no door. The middle
+ * when there is none, or when it lies flat. `sizeOfThing(t)` gives a thing's box. Pure.
+ */
+export function openSpot(place, room, t, sizeOfThing, step = 0.25) {
+  const FLAT = 0.05, box = sizeOfThing(t);                 // metres: a rug, which things stand on
+  if (t.wall || box[1] * t.size < FLAT) return t;
+  const [w, , d] = sizeOf(place, room), [mx, mz] = reach(t, box), taken = [];
+  for (const o of place.rooms[room].things) {
+    if (o.wall || o.id === t.id) continue;
+    const b = sizeOfThing(o); if (b[1] * o.size >= FLAT) taken.push([o.x, o.z, ...reach(o, b)]);
+  }
+  for (const o of doorsOf(place, room)) {                  // a door as wide as it is, and as far into the room, to open and walk through
+    const { dx, dz } = WALL[o.wall], k = o.wide / 2;
+    taken.push([dx * (w / 2 - k) - dz * o.along, dz * (d / 2 - k) + dx * o.along, k, k]);
+  }
+  const spots = [];
+  for (let x = 0; x <= w / 2 - mx; x += step) for (let z = 0; z <= d / 2 - mz; z += step) spots.push([x, z], [-x, z], [x, -z], [-x, -z]);
+  spots.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  const free = spots.find(([x, z]) => taken.every(([ox, oz, rx, rz]) => Math.abs(x - ox) >= mx + rx || Math.abs(z - oz) >= mz + rz));
+  return free ? { ...t, x: tidy(free[0]), z: tidy(free[1]) } : t;
+}
+
+// ---- the model ----------------------------------------------------------------------------------------------------------------------
+const GROUND = 'theme1', WALL_COLOR = '#d9cfbb', DOOR = '#8a6040';       // the walls and doors are plain, so the rooms' own floors are what is seen
+/**
+ * The place in bricks. A door is a real gap, with the wall's top row laid across it. `cut`: every wall but the two at the back is
+ * one brick high, so the rooms can be seen; false for the whole of every wall. `base` false leaves out the plates under it all, for a picture:
+ * they are hidden there, and a flat drawing shows their corners through the floor. Pure.
+ */
+export function modelOf(place, { cut = true, base = true } = {}) {
+  const map = mapRows(place.map), { w, d, is } = map, parts = [];
+  const add = (part, x, z, cw, cl, h, colour) => parts.push({ id: `p${parts.length + 1}`, part, w: cw * GRID, l: cl * GRID, h, x: x * GRID, z: z * GRID, y: 0, rot: 0, colour });
+  if (base) basePlates(w, d, (x, z, cw, cl) => add('baseplate', x, z, cw, cl, 5, GROUND));
+  for (const [id, r] of Object.entries(place.rooms)) for (const q of cutRuns(map, id)) add('flat', q.x, q.z, q.w, q.d, 10, MATERIALS[r.floor].color);
+  const rows = Math.max(2, Math.round(place.high / place.cell)), low = (x, z) => cut && x > 0 && z > 0;
+  const lay = (test, h) => { for (const q of cutRuns({ w, d, is: (x, z) => (test(is(x, z), x, z) ? '#' : '.') }, '#')) add('brick', q.x, q.z, q.w, q.d, h, WALL_COLOR); };
+  lay((c, x, z) => c === '#' && low(x, z), GRID);
+  lay((c, x, z) => c === '#' && !low(x, z), (rows - 1) * GRID);
+  lay((c, x, z) => (c === '#' || c === 'D' || c === '>') && !low(x, z), GRID);
+  // A door's own floor goes in last, in single squares: laid before the row above it, that row would come to rest one step up.
+  const rest = settleOrder(parts), doors = [], y = base ? 5 : 0;
+  for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) if (is(x, z) === 'D' || is(x, z) === '>') doors.push({ id: `d${doors.length + 1}`, part: 'baseplate', w: GRID, l: GRID, h: 5, x: x * GRID, z: z * GRID, y, rot: 0, colour: DOOR });
+  return normalizeBuild({ id: newId(), name: place.name, floor: { w: w * GRID, d: d * GRID }, parts: [...rest, ...doors], dowels: { mode: 'practical' } });
+}

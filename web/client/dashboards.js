@@ -38,7 +38,7 @@ import { THEMES, DEFAULT_THEME, DEVICE_THEME, resolveThemeId } from './theme.js'
 import { roomPreset, DEFAULT_PRESET as ROOM_DEFAULT_PRESET } from './room_presets.js';
 // The 3D room's presets (data only; its renderer is loaded by the arrangement when a dashboard has one).
 import { ROOM3D_PRESETS, ROOM3D_DEFAULT_PRESET } from './room3d.js';
-import { STARTER_MODULES } from './modules_catalog.js';
+import { STARTER_MODULES, isOffered } from './modules_catalog.js';
 import { STARTER_SCHEDULE } from './local_store.js';
 import { profileSetup } from './game/game.js';
 import { PHRASES, ROUTES, spokenTable, normalize, routeAction, phraseControl, SPEECH_DEVICE } from './input_speech.js';
@@ -57,6 +57,8 @@ export const PREBUILT_DONE_KEY = 'prebuiltDone';
 // settings doc. A record names them by ref (`locked: ['nimrod', 'settings']`); the maker writes the ids.
 // What "locked" means is home_profile.js's to say (`isLocked`, and the Change tray that honours it).
 export const LOCKED_KEY = 'locked';
+// The pairs a dashboard's panels flip between (kiosk.js QUICK SWAP): { panel id: module type }. A record writes them by ref.
+export const QUICK_SWAPS_KEY = 'quickSwaps';
 // The panel a dashboard OPENS with being edited (2026-10-02, the builder; edit_mode.js reads it): its
 // INSTANCE id, on the dashboard's settings doc. A record names it by ref (`editPanel: 'editing'`). The same
 // string as edit_mode.js's own (dashboards_test checks the two agree); not imported, because edit_mode.js
@@ -271,19 +273,20 @@ export const PREBUILT_DASHBOARDS = Object.freeze({
   }),
   // *** THROUGH HISTORY (Mike, 2026-12-26; row 2.714). *** "Where one's a timeline, one module is a timeline, another module is a map. The
   // other module is whatever the verse is ... And then, the next module next to it could have any information or other notes about it."
-  // They follow the first one's choice (history_hub.js). It starts on religion and philosophy: "this could be a sort of an instance of
-  // that being the prefab, one that's kind of dialed in more towards the verses". Choose opens it to science, art, and the rest.
+  // They follow one choice (history_hub.js). It starts on everything (Mike, the same evening, having seen it on religion and philosophy: "I
+  // would start it out with like the selection module ... default with everything"), so the second panel is the chooser, and swaps with the map.
   history: Object.freeze({
     key: 'history', label: 'Through history', name: 'Through history', kind: 'static', title: 'Through history',
-    blurb: 'A verse or a saying, where it comes from on a map, when on a timeline, and what else was happening in the world then. '
-      + 'Choose science, art, or everything instead.',
+    blurb: 'A discovery, a song, a saying, or a verse, when it was on a timeline, and what else was happening in the world then. '
+      + 'Choose what comes up, shuffle, and swap the chooser for a map.',
     modules: [
-      { ref: 'history', type: 'history', state: { area: 'sayings' } },
-      { ref: 'map', type: 'history_map' },
+      { ref: 'history', type: 'history' },
+      { ref: 'choose', type: 'history_choose' },
       { ref: 'timeline', type: 'timeline', state: { source: 'history' } },
       { ref: 'notes', type: 'history_notes' },
     ],
-    layout: { preset: 'quad', slots: ['history', 'map', 'timeline', 'notes'] },
+    layout: { preset: 'quad', slots: ['history', 'choose', 'timeline', 'notes'] },
+    quickSwaps: { choose: 'history_map' },
     settings: { theme: DEVICE_THEME, panelSurface: 'clear' },   // the default look (see `people` above)
   }),
   // *** WORD QUESTS (Mike, 2026-12-24). *** The Quests panel and the games it counts, on ONE dashboard, because points are kept with a
@@ -693,6 +696,8 @@ export function recordSettings(rec, refs = {}) {
   if (rec?.kiosk && typeof rec.kiosk === 'object') out.kiosk = clone(rec.kiosk);
   if (Array.isArray(rec?.locked)) out[LOCKED_KEY] = lockedIds(rec, refs);
   if (rec?.editPanel && refs[rec.editPanel]) out[EDIT_PANEL_KEY] = refs[rec.editPanel];
+  // (row 2.714) Its panels that come with a quick swap: { ref: the other module's type }.
+  if (isObj(rec?.quickSwaps)) out[QUICK_SWAPS_KEY] = Object.fromEntries(Object.entries(rec.quickSwaps).filter(([r]) => refs[r]).map(([r, type]) => [refs[r], type]));
   return out;
 }
 
@@ -703,6 +708,7 @@ export function remapSettingsIds(row, map = {}) {
   const out = { ...row };
   if (Array.isArray(out[LOCKED_KEY])) out[LOCKED_KEY] = out[LOCKED_KEY].map((id) => map[id] || id);
   if (typeof out[EDIT_PANEL_KEY] === 'string' && map[out[EDIT_PANEL_KEY]]) out[EDIT_PANEL_KEY] = map[out[EDIT_PANEL_KEY]];
+  if (isObj(out[QUICK_SWAPS_KEY])) out[QUICK_SWAPS_KEY] = Object.fromEntries(Object.entries(out[QUICK_SWAPS_KEY]).map(([id, type]) => [map[id] || id, type]));
   return out;
 }
 
@@ -738,6 +744,10 @@ export function recordProblems(rec, { knownTypes = null } = {}) {
   // The panel it opens with being edited is one of its own, ON the dashboard.
   if (rec.editPanel !== undefined && !(typeof rec.editPanel === 'string' && usedRefs.includes(rec.editPanel))) {
     out.push(`editPanel names ${rec.editPanel}, which is not on the dashboard`);
+  }
+  for (const [r, type] of Object.entries(rec.quickSwaps || {})) {
+    if (!usedRefs.includes(r)) out.push(`quickSwaps names ${r}, which is not on the dashboard`);
+    if (knownTypes && !knownTypes.has(type)) out.push(`quick swap ${type} is not a registered module`);
   }
   const lay = layoutFor(rec, refs);
   const kept = [...lay.slots.filter(Boolean), ...(lay.placed || []).map((p) => p.id)];
@@ -860,6 +870,7 @@ export function createDashboardMaker({ profiles, makeSettings, makeInstanceState
     const refs = { ...(doc[PREBUILT_REFS_KEY] || {}) };
     for (const m of rec.modules) {
       if (refs[m.ref] && ids.has(refs[m.ref])) continue;
+      if (!isOffered(m.type)) continue;            // in alpha (alpha.js): made without it, its place left empty
       const mod = await profiles.addModule(pid, m.type);
       // Its starting settings go in BEFORE anything can mount it (game/game.js's order).
       if (m.state) await withDoc(makeInstanceState(pid, mod.id), (h) => { h.set({ ...m.state }); });

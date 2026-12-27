@@ -34,6 +34,7 @@ import { confirmInPlace, promptInPlace } from './ask_in_place.js';
 import { readTrialRecord, startTrial, startOver, backToMe, removeTrial, syncTrial, mountTrialBar } from './try_new.js';
 import { localScopeRows, clearLocalScope } from './local_store.js';
 import { exampleCards } from './dashboards.js';
+import { isOffered } from './modules_catalog.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -75,6 +76,9 @@ export async function mountHome(root, { email = '', profiles, manifests = [], on
                                        // settings sidebar (2026-10-08): the tab to open on, so a sidebar tab on
                                        // Home or Modules (/home.html?tab=inputs) lands on that tab. Unknown: Dashboards.
                                        startTab = null,
+                                       // (row 2.852) The page's own switch walk (page_switch.js): who it is for, now and at each
+                                       // change; and the Devices tab hears a press only while binding one, as in a dashboard.
+                                       onPerson = null, screenOwnsInput = false,
                                        navigate = (url) => {
                                          // A dev `?user=` rides along (a signed-in browser's cookie needs nothing).
                                          const u = new URLSearchParams(location.search).get('user');
@@ -131,7 +135,7 @@ export async function mountHome(root, { email = '', profiles, manifests = [], on
   // mount, as before (a person switch mounts the tab again).
   const mount = mountTab || ((id, host) => mountHomeTab(id, host, {
     profiles, manifests, onOpen, makeSettings, makeState, makeEvents, user, bus, makePersonState,
-    makeUserState, makeUserEvents, personId, personName, isSignedIn,
+    makeUserState, makeUserEvents, personId, personName, isSignedIn, screenOwnsInput,
   }));
 
   async function show(id) {
@@ -163,12 +167,14 @@ export async function mountHome(root, { email = '', profiles, manifests = [], on
       personId = (person && person.id) || '';
       personName = (person && person.name) || '';
       trialFollow();
+      onPerson?.(personId);
       if (panel) show(active);      // whoever is on screen is now showing the wrong person
     },
   });
   await people.refresh({ notify: false });
   personId = (people.current() || {}).id || '';
   personName = (people.current() || {}).name || '';
+  onPerson?.(personId);
 
   // ---- TRY IT AS SOMEONE NEW (try_new.js) ------------------------------------------------------------------
   // Here because this is where the account's people are: the sidebar's "Try it as someone new" makes (or resumes)
@@ -748,6 +754,7 @@ export async function mountScreens(root, {
   profiles, manifests = [], onOpen = null, makeSettings = null, personId = '', makePersonState = null,
 } = {}) {
   const catalog = moduleCatalog(manifests);
+  const offers = catalog.filter((m) => isOffered(m.type));     // to add; `catalog` also names what is already there (alpha.js)
   // (Mike, 2026-12-13) Kept for the whole account (the usual) or for each person: dashboards_scope.js argues it.
   let people = [];
   const scope = openDashboardsScope({
@@ -827,7 +834,7 @@ export async function mountScreens(root, {
         <div class="h-chips">${chips}</div>
         <div class="h-add">
           <select data-pick="${esc(p.id)}" aria-label="module to add">
-            ${catalog.map((m) => `<option value="${esc(m.type)}" title="${esc(m.description || '')}">${esc(m.title || m.type)}</option>`).join('')}
+            ${offers.map((m) => `<option value="${esc(m.type)}" title="${esc(m.description || '')}">${esc(m.title || m.type)}</option>`).join('')}
           </select>
           <button class="h-btn" data-add="${esc(p.id)}">Add module</button>
           ${mods.length ? '' : '<span class="h-hint">a dashboard needs at least one module before it can open</span>'}
@@ -837,7 +844,7 @@ export async function mountScreens(root, {
              none of them mean anything to somebody deciding whether this helps their mother.
              The descriptions were already declared in every module manifest and were read by
              NOTHING. This is that data, on screen, next to the decision it informs. -->
-        <p class="h-modwhat" data-modwhat="${esc(p.id)}">${esc(catalog[0]?.description || '')}</p>
+        <p class="h-modwhat" data-modwhat="${esc(p.id)}">${esc(offers[0]?.description || '')}</p>
         <!-- The description answers "what is this"; it cannot answer "what does it LOOK like",
              which is the other half of deciding whether it helps your mother.
 

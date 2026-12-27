@@ -784,6 +784,10 @@ class ScreenTargets:
         self._who.pop(id(conn), None)
         self._used.pop(id(conn), None)
 
+    def who(self, conn):
+        """(device id, name) for a screen that said which it is, else None (2026-12-27, the press's `to`)."""
+        return self._who.get(id(conn))
+
     def listing(self, screens) -> list[dict]:
         """The named screens online, one row per device (two tabs of one device are one screen), by name."""
         out, seen = [], set()

@@ -39,7 +39,7 @@ export const HOLD_MAX_MS = 30000, TAP_MS = 300, SETTLE_MS = 3000, NOTE_MS = 4000
 
 export const HOLD_WORDS = Object.freeze({
   label: 'Hold to talk', listening: 'Listening. Let go when you are done.', tap: 'Hold it down while you talk.', nothing: 'I did not hear anything.',
-  blocked: 'The microphone is blocked for this site. Allow it in the browser’s site settings.', failed: 'Voice typing did not answer. Is this device online?',
+  blocked: 'The microphone is blocked for this site. Allow it in the browser’s site settings.', noMic: 'No microphone was found, or another program is using it.', failed: 'Voice typing did not answer. Is this device online?',
   needsListening: 'Conversation mode needs Spoken commands turned on in Settings.',
   heard: (t) => `Heard: ${t}`, unknown: (t) => `“${t}” is not a command I know.`, near: (p) => `Did you mean “${p}”? Hold and say yes.`,
 });
@@ -48,7 +48,7 @@ export const HOLD_WORDS = Object.freeze({
 export function holdNote(text, h) {
   if (h?.say) return h.say;      // the host's own line, when it knows better
   if (h?.nearMiss) return HOLD_WORDS.near(h.nearMiss);
-  const did = h && (h.verb || h.route || h.open || h.playAs || h.switchTo || h.dnd || h.settings != null || h.intercom || h.conversation || h.confirm != null
+  const did = h && (h.verb || h.route || h.open || h.playAs || h.switchTo || h.dnd || h.settings != null || h.intercom || h.comeAsk || h.conversation || h.confirm != null
     || ((h.ask || h.answer) && h.sent));
   return did ? HOLD_WORDS.heard(text) : HOLD_WORDS.unknown(text);
 }
@@ -123,7 +123,7 @@ export function mountHoldToTalk(host, { hear, before = null, after = null, view 
       try { h = hear(text); } catch (err) { console.error('hold to talk: a command', err); }
       note(holdNote(text, h));
     } else if (now() - from < TAP_MS + SETTLE_MS && el.dataset.tap === '1') note(HOLD_WORDS.tap);
-    else note(error === 'not-allowed' || error === 'service-not-allowed' || error === 'audio-capture' ? HOLD_WORDS.blocked
+    else note(error === 'not-allowed' || error === 'service-not-allowed' ? HOLD_WORDS.blocked : error === 'audio-capture' ? HOLD_WORDS.noMic
       : error && error !== 'no-speech' && error !== 'aborted' ? HOLD_WORDS.failed : HOLD_WORDS.nothing);
   }
   function press() {

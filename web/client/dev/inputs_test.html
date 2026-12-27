@@ -440,7 +440,8 @@ const logText = (r) => r.q('[data-log]').textContent;
           // (quick swap, 2026-10-18, row 2.109, deliberately: twelve - "Quick swap", bindable to a switch or a key.)
           // (set notifications, 2026-12-01, row 2.387, deliberately: thirteen - the bar's "Set notifications", bindable.)
           // (Voice tab, 2026-12-10, Mike, deliberately: fourteen - "Settings menu: voice", the new Voice tab.)
-          MENU_ACTIONS.length === 14 && MENU_ACTIONS.every((a) => vals(inGroup('The settings menu')).includes(a.id))
+          // (Shuffle, 2026-12-26, row 2.714, Mike, deliberately: fifteen - the bar's Shuffle, bindable.)
+          MENU_ACTIONS.length === 15 && MENU_ACTIONS.every((a) => vals(inGroup('The settings menu')).includes(a.id))
           && MENU_ACTIONS.some((a) => a.id === 'menu/quick-swap') && MENU_ACTIONS.some((a) => a.id === 'menu/notify-space')
           && MENU_ACTIONS.some((a) => a.id === 'menu/tab-voice'));
         // 9 since row 2.780, deliberately: "A controller’s cross pad" (actions.js DIRECTION_ACTIONS).
@@ -984,6 +985,34 @@ const logText = (r) => r.q('[data-log]').textContent;
       r.q('[data-split-pairs]').click();
       r.saveClock.advance(5000);
       check('ticked: one each, saved with the person', r.saved().splitPairs === true && r.q('[data-split-pairs]').checked);
+      r.panel.destroy();
+    }
+
+    section('what sends Space and Enter (row 2.843)');
+    {
+      const r = rig();
+      await r.panel.refresh();
+      const on = () => r.qa('[data-key-set-id][aria-pressed="true"]').map((b) => b.dataset.keySetId).join();
+      const does = (control) => r.saved().bindings.filter((b) => b.control === control).map((b) => b.actionId).join();
+      check('a new setup says an ordinary keyboard', on() === 'keyboard', on());
+      const n = r.panel.bindings().length;
+      r.q('[data-key-set-id="space-next"]').click();
+      r.saveClock.advance(5000);
+      check('two switches, one press: Space is Next, Enter chooses, saved', does('key: ') === 'verb/next' && does('key:enter') === 'verb/select' && on() === 'space-next');
+      check('...and nothing else was taken away', r.panel.bindings().length === n);
+      const row = r.qa('[data-bid]').find((t) => t.dataset.bid === 'switch/space');
+      const pick = row.querySelector('[data-f="actionId"]');
+      pick.value = 'verb/menu'; pick.dispatchEvent(new Event('change', { bubbles: true }));
+      r.saveClock.advance(5000);
+      check('Space can be anything, and then no ready-made answer is lit', does('key: ') === 'verb/menu' && on() === '');
+      r.q('[data-key-set-id="keyboard"]').click();
+      const space = r.qa('[data-bid]').find((t) => t.dataset.bid === 'default/play-pause').querySelector('[data-f="actionId"]');
+      check('back to a keyboard: Space says both things it does', /Next while Step through is on/.test(space.selectedOptions[0].textContent));
+      space.value = 'shell/play-pause'; space.dispatchEvent(new Event('change', { bubbles: true }));
+      r.saveClock.advance(5000);
+      check('plain Pause or play is a choice, and is kept as one', r.saved().bindings.find((b) => b.control === 'key: ').own === true && on() === '');
+      r.q('[data-device-chip="pointer:mouse"]').click();
+      check('it is not asked on the mouse\'s card', r.q('[data-key-set]').hidden);
       r.panel.destroy();
     }
 

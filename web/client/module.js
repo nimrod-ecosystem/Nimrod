@@ -52,6 +52,7 @@
 //                   kiosk does. Use person_known.js's helpers rather than reading it by hand.
 
 import { readWithLegacy } from './settings_fields.js';
+import { isOffered } from './modules_catalog.js';
 
 const registry = new Map(); // type -> { manifest, factory }
 
@@ -64,6 +65,9 @@ export function registerModule(manifest, factory) {
 
 export function getManifest(type) { return registry.get(type)?.manifest; }
 export function listManifests() { return [...registry.values()].map((e) => e.manifest); }
+/** The ones to OFFER somebody: without the modules in alpha, unless this login is shown them (alpha.js). `listManifests` is for
+ *  naming what is already there. */
+export function offeredManifests() { return listManifests().filter((m) => isOffered(m.type)); }
 
 // ---------------------------------------------------------------------------------------
 // *** A NEW PANEL STARTS FROM A SIBLING, FOR THE KEYS ITS MODULE NAMES. ***

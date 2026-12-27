@@ -23,6 +23,7 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
+import { hour12 } from '../clock_hours.js';
 import { PLACES, knownPlaces, lookAt, whenWords, sayWords, placesFor, after, viewSvg, greetingAt, partWords, JUMPS } from '../hello_places.js';
 import { FACTS } from '../hello_facts.js';
 import { nearLon, spot, unpack, mapColors, MAP_STYLES, loadLand } from '../world_map.js';
@@ -214,7 +215,8 @@ try {
   a.inst.onHide();
   check('hidden, it waits for nothing', !a.p().planned);
   a.clock.t += 3600000; a.inst.onShow();
-  check('shown again, the time is right at once', a.p().planned && a.q('.hw-time').textContent === lookAt(by(a.p().at), new Date(a.clock.t)).time);
+  // Written as the clock on this device is set (clock_hours.js), which another test page may have set in the same browser.
+  check('shown again, the time is right at once', a.p().planned && a.q('.hw-time').textContent === lookAt(by(a.p().at), new Date(a.clock.t), { hour12: hour12() }).time);
 
   section('keeping towns, and the settings');
   a.btn('keep').click();

@@ -24,6 +24,7 @@ person's screens, said once, held while their Do not disturb is on, and the modu
 <script type="module">
 import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, NOTIFY_KINDS, notifyLetter, replyLetter, waiting, seenRow, keepMinOf, noticeWords, spokenWords, heldBy } from '../notify.js';
 import { createNotifyHost } from '../notify_host.js';
+import { applyTheme, contrast, noticeVeil, THEMES, TEXT_MIN } from '../theme.js';
 import { mountComeHere, COME_HERE_TYPE, COME_HERE_SETTINGS, EVERYBODY_ID } from '../modules/come_here.js';
 import { EMERGENCY_BOUNDARY, comesThrough, heldNow, throughRow, isUrgent, urgentRepeatSecOf } from '../notify.js';
 import { mountNotifyThrough } from '../notify_groups_panel.js';
@@ -186,6 +187,50 @@ function fakeState() {
       boxFor('b').push({ id: 21, kind: 'come-here', data: { from: '', fromName: '' }, created_at: iso(T) });
       check('from nobody in particular: OK only (nowhere to send an answer)', J([...host.querySelectorAll('.notify-live button')].map((x) => x.textContent)) === J(['OK']));
       HA.destroy();
+    }
+    // ---- from somebody with their own login (row 2.831) ----------------------------------------------------------------
+    {
+      const other = (id, more = {}, m = 0) => ({ id, kind: 'come-here', data: { from: 'c', fromName: 'Alex', login: 'other', ...more }, created_at: iso(T - m * MIN) });
+      const bx = fakeEvents(), sn = fakeState();
+      sn.put({ show: 'popup' });
+      const aloud = [], soft = [], lit = [];
+      let ph = 'off';
+      const HO = createNotifyHost({ host, selfId: () => 'b', makePersonEvents: () => bx, makePersonState: () => sn, popup: true, space: () => true,
+        say: (t) => aloud.push(t), quiet: (t) => soft.push(t), onShown: (x) => lit.push(x), dndPhase: () => ph, now: () => T, setInterval: () => 1, clearInterval: () => {} });
+      await HO.ready;
+      const live = (id) => host.querySelector(`[data-notify-id="${id}"]`);
+      bx.push(other(30));
+      check('*** in the corner, not the pop-up, though the pop-up is their choice ***', !!live(30)?.closest('.live-notices') && !HO.popup()?.shown, live(30)?.outerHTML);
+      check('*** told the quiet way, never said out loud ***', aloud.length === 0 && soft.length === 1, J([aloud, soft]));
+      sn.put({ show: 'space' });
+      bx.push(other(31));
+      check('...nor does it take the panel picked for notifications', !!live(31)?.closest('.live-notices'));
+      check('it has the same answers', live(31).querySelectorAll('[data-notify-answer]').length === 3);
+      ph = 'on';
+      bx.push(other(32)); bx.push(other(33, { always: true }));
+      check('*** Do not disturb: an ordinary one waits; one from a parent or guardian shows, without a sound ***', !live(32) && !!live(33) && soft.length === 2, J(soft));
+      check('*** (light_cues.js) each new one shown lights a light once, and nothing does while Do not disturb is on ***', J(lit) === J([{ urgent: false }, { urgent: false }]), J(lit));
+      check('*** a very short wait does not hide that one either ***', waiting([other(34, { always: true }, 20)], { keepMin: 1 }, T).length === 1
+        && waiting([other(35, {}, 20)], { keepMin: 1 }, T).length === 0 && waiting([other(36, { always: true }, 40)], { keepMin: 1 }, T).length === 0);
+      check('"always" means nothing without the server’s word that it came from another login', !waiting([other(37, { login: '', always: true })], {}, T)[0].always);
+      ph = 'off';
+      const ENDED_SAID = 'stopped sharing with you. You cannot ask each other to come now.';   // web/server/come_asks.py ENDED_WORDS
+      bx.push({ id: 38, kind: 'sharing-ended', data: { from: '', fromName: 'Alex', words: ENDED_SAID }, created_at: iso(T - 24 * 60 * MIN) });
+      check('*** a connection ended yesterday: still said, in the corner, quietly, with only OK ***', !!live(38)?.closest('.live-notices')
+        && live(38).querySelector('.ml-word').textContent.trim() === `Alex ${ENDED_SAID}`
+        && J([...live(38).querySelectorAll('button')].map((x) => x.textContent)) === J(['OK']) && aloud.length === 0, live(38)?.outerHTML);
+      const LONG = 'Alexandria Montgomery-Featherstonehaugh the Third';
+      bx.push({ id: 39, kind: 'sharing-ended', data: { from: '', fromName: LONG, words: ENDED_SAID }, created_at: iso(T - MIN) });
+      const lw = live(39)?.querySelector('.ml-word');
+      const fits = (word, box) => {
+        const r = document.createRange(); r.selectNodeContents(word);
+        const w = r.getBoundingClientRect(), b = box.getBoundingClientRect();
+        return w.width > 0 && w.left >= b.left - 1 && w.right <= b.right + 1 && w.top >= b.top - 1 && w.bottom <= b.bottom + 1;
+      };
+      check('*** with a long name, every word of it shows: nothing cut from the text, or hidden by its box ***', lw?.textContent.trim() === `${LONG} ${ENDED_SAID}`
+        && fits(lw, live(39)), lw && J([lw.textContent, live(39).scrollWidth, live(39).clientWidth, live(39).scrollHeight, live(39).clientHeight]));
+      check('...and nobody can send that kind from a page', notifyLetter('sharing-ended', { toId: 'b' }) === null);
+      HO.destroy();
     }
     // ---- while Do not disturb was on (step 4) -------------------------------------------------------------------------
     {
@@ -401,6 +446,10 @@ function fakeState() {
       const N1 = mountNotifications(pane, { personId: 'b' });
       check('no account to read through: it says so', !!pane.querySelector('[data-nf-why="no-account"]'));
       N1.destroy();
+      const N2 = mountNotifications(pane, { personId: '', signedIn: false, links: true });
+      check('*** nobody signed in: that is what it says, with a link, not that the screen is set to nobody ***',
+        !!pane.querySelector('[data-nf-why="no-account"] a[href^="/auth/login"]') && !pane.querySelector('[data-nf-why="nobody"]'));
+      N2.destroy();
     }
 
     // A screen with no person shows nothing and asks for nothing.
@@ -479,7 +528,25 @@ function fakeState() {
       const W = mountComeHere(panelEl, { people: async () => [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Robin' }, { id: 'c', name: 'Lee' }, { id: 'x', name: 'Pat', home: false }],
         self: () => ({ id: 'a', name: 'Sam' }), send: async () => {}, screens: async () => new Map([['b', 2]]), groups: () => null });
       await W.ready;
-      check('*** who is not offered, and why, in plain words ***', /Not offered: Pat\. Their profile is on their own login/.test(panelEl.querySelector('[data-ch-why="away"]')?.textContent || ''));
+      check('*** who is not offered, and why, in plain words ***', /Not offered: Pat\. They have their own login, and have not said this one may ask/.test(panelEl.querySelector('[data-ch-why="away"]')?.textContent || ''));
+      {
+        const elO = document.createElement('div'); document.body.append(elO);
+        const sentO = [];
+        const listO = async () => [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Robin' }, { id: 'c', name: 'Lee' }, { id: 'x', name: 'Pat', home: false, can_ask: true }];
+        const opts = { people: listO, self: () => ({ id: 'a', name: 'Sam' }), send: async (to) => { sentO.push(to); }, screens: async () => new Map([['b', 1]]), groups: () => null };
+        const O = mountComeHere(elO, opts);
+        await O.ready;
+        check('*** somebody with their own login who said yes has a button ***', !!elO.querySelector('[data-ch-to="x"]') && !elO.querySelector('[data-ch-why="away"]'));
+        elO.querySelector('[data-ch-to="x"]').click();
+        await until(() => /Sent to Pat/.test(elO.textContent));
+        check('...pressed: sent, with nothing said about screens this login cannot see', elO.querySelector('[data-ch-said]').textContent === 'Sent to Pat.' && J(sentO) === J(['x']));
+        check('*** Everybody is still this login’s own people ***', elO.querySelector(`[data-ch-group="${EVERYBODY_ID}"]`)?.title === 'Robin and Lee');
+        O.destroy();
+        const E = mountComeHere(elO, { ...opts, kind: () => 'emergency' });
+        await E.ready;
+        check('*** any other kind stays on this login ***', !elO.querySelector('[data-ch-to="x"]') && /Not offered: Pat/.test(elO.textContent));
+        E.destroy(); elO.remove();
+      }
       panelEl.querySelector('[data-ch-to="c"]').click();
       await until(() => /Sent to Lee/.test(panelEl.textContent));
       check('*** sent to somebody with no screen: said, with what to do ***', /Sent to Lee\. Lee has no screen yet, so it shows nowhere for Lee: make them a dashboard on My dashboards/.test(panelEl.querySelector('[data-ch-said]').textContent),
@@ -853,6 +920,35 @@ function fakeState() {
       await T3.ready;
       check('no person chosen: the choice is not offered', hostT.querySelector('[data-nt-show-row]').hidden === true);
       T3.destroy(); hostT.remove();
+    }
+    // *** WORDS ON A NOTICE READ IN EVERY THEME (2026-12-26). *** "Come here" was about 2 to 1 on a see-through screen in the
+    // default theme. Read from what the page draws, over white, black and gray, since anything can be behind a corner notice.
+    {
+      const k = document.createElement('div');
+      k.className = 'kiosk';
+      k.innerHTML = '<div class="live-notices"><div class="live-note notify-live"><span class="ml-word">Come here</span></div><div class="live-note dnd-live">Do not disturb</div>'
+        + '<div class="live-note notify-live" data-urgent>Help</div></div><div class="notify-pop">Come here</div><div class="dnd-live dnd-ask-big">Yes or no?</div>';
+      document.body.append(k);
+      const boxes = [...k.querySelectorAll('.live-note, .notify-pop, .dnd-ask-big')];
+      const nums = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+      const hex = (rgb) => `#${rgb.map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`;
+      const low = [], seeThrough = new Set();
+      for (const surface of ['solid', 'veil', 'clear']) {
+        k.dataset.panelSurface = surface;
+        for (const id of Object.keys(THEMES)) {
+          applyTheme(k, id);
+          for (const box of boxes) {
+            const s = getComputedStyle(box), bg = nums(s.backgroundColor), a = bg[3] ?? 1;
+            if (surface !== 'solid' && !('urgent' in box.dataset) && a < 1) seeThrough.add(id);
+            const worst = Math.min(...[0, 128, 255].map((b) => contrast(hex(nums(s.color).slice(0, 3)), hex(bg.slice(0, 3).map((c) => c * a + b * (1 - a))))));
+            if (!(worst >= TEXT_MIN)) low.push(`${surface} ${id} ${box.className.split(' ').pop()} ${worst.toFixed(2)}`);
+          }
+        }
+      }
+      check('*** every notice, pop-up and question reads at 4.5 to 1 or more, in every theme, whatever is behind it ***', boxes.length === 5 && !low.length, low.join(' | '));
+      check('...and is still see-through where the panels are', seeThrough.size === Object.keys(THEMES).length, Object.keys(THEMES).filter((id) => !seeThrough.has(id)).join(', '));
+      check('a theme somebody made with no veil of its own gets one from its surface', noticeVeil({ vars: { '--text': '#222222', '--surface': '#fafafa' } }).startsWith('rgba(250,250,250,'));
+      k.remove();
     }
   } catch (err) {
     check('the suite ran to the end', false, String(err && err.stack || err));

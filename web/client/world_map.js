@@ -6,6 +6,9 @@
 // says which one was pressed.
 //
 //   WHAT GOES IN    { places: [{ id, name, lat, lon }], at: id, onPick(id), style: 'plain' }
+//                   fill: true   the map covers its box from the start, instead of the whole world fitting inside it
+//                   under()      how many pixels at the foot of the box something else covers (buttons over the map): a place shown is put
+//                                in the middle of what is left
 //   WHAT COMES OUT  { show(id), zoom(+1 | -1), move(dx, dy), setPlaces(list), setStyle(name), draw(), destroy(), ready }   ready resolves true, or false
 //                   when the coastline did not load; the places are still drawn then
 //   LEFT ALONE      it stays where it is. No timer.
@@ -71,7 +74,7 @@ export function loadLand(fetchImpl = (...a) => globalThis.fetch(...a)) {
   return loading;
 }
 
-export function createWorldMap(host, { places = [], at = null, onPick = null, land = null, style = 'plain', fetchImpl } = {}) {
+export function createWorldMap(host, { places = [], at = null, onPick = null, land = null, style = 'plain', fill = false, under = () => 0, fetchImpl } = {}) {
   const doc = host.ownerDocument, win = doc.defaultView;
   const canvas = doc.createElement('canvas');
   canvas.setAttribute('role', 'img');
@@ -80,13 +83,14 @@ export function createWorldMap(host, { places = [], at = null, onPick = null, la
   let shapes = land, level = 0, chosen = at, gone = false, w = 0, h = 0;
   const look = { lon: 0, lat: 0, per: 1 };
   const size = () => { w = host.clientWidth; h = host.clientHeight; return w > 0 && h > 0; };
-  // At the start the whole world fits, whichever way round the box is.
-  const perFor = (n) => Math.min(w / 360, h / 180) * 2 ** n;
+  // At the start the whole world fits, whichever way round the box is; or it covers the box (`fill`), and what is off its sides is moved to.
+  const perFor = (n) => Math[fill ? 'max' : 'min'](w / 360, h / 180) * 2 ** n;
+  const covered = () => Math.max(0, Math.min(h / 2, Number(under()) || 0));
   function settle() {
     look.per = perFor(level);
     // The top and bottom of the world stay at the edge of the box, or in its middle when the box is taller.
     const room = Math.max(0, 90 - h / 2 / look.per);
-    look.lat = Math.max(-room, Math.min(room, look.lat));
+    look.lat = Math.max(-room - covered() / look.per, Math.min(room, look.lat));
     look.lon = ((look.lon + 540) % 360) - 180;
   }
   const find = (id) => places.find((p) => p.id === id);
@@ -158,7 +162,7 @@ export function createWorldMap(host, { places = [], at = null, onPick = null, la
   function show(id) {
     chosen = id;
     const p = find(id);
-    if (p) { look.lon = p.lon; look.lat = p.lat; }
+    if (p) { look.lon = p.lon; look.lat = p.lat; if (size()) look.lat -= covered() / 2 / perFor(level); }
     draw();
   }
   function zoom(by, about = null) {

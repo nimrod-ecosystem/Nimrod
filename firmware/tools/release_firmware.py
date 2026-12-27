@@ -18,6 +18,8 @@ controllers updated rarely, the repository is the simpler place; move them when 
 """
 import argparse, hashlib, json, os, shutil, subprocess, sys
 
+from sign_firmware import load_key, sign_target, verify_update
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, 'web', 'client', 'firmware')
@@ -25,7 +27,11 @@ LIB = os.path.join(ROOT, 'firmware', 'nimrod_device')
 # The shared driver for the units on a Dial's port (keyboard, joystick, Byte Button; 2026-12-21). Offered to every
 # build; a sketch that does not include it does not compile it.
 UNITS = os.path.join(ROOT, 'firmware', 'nimrod_units')
+# The Puzzle sign (a row of Puzzle units on a Dial's Port B; 2026-12-26), offered the same way.
+SIGN = os.path.join(ROOT, 'firmware', 'nimrod_sign')
 S3 = 'FlashSize=8M,PartitionScheme=default_8MB'
+# (2026-12-27) `updates: True` marks a program that carries the Wi-Fi updater, once it does (none yet): only those are
+# signed, so only those are ever offered over Wi-Fi. `board` is the end of its fqbn (board_of), part of what is signed.
 # What the page can install. `chip`: esptool-js's own name for the chip (ESPLoader chip.CHIP_NAME), which the page
 # reads from the device to offer only what fits it.
 TARGETS = [
@@ -68,6 +74,11 @@ def parse_flash_args(text):
     return parts
 
 
+def board_of(t):
+    """'m5stack:esp32:m5stack_dial' -> 'dial': the board a program was built for. Pure."""
+    return t['fqbn'].split(':')[2].removeprefix('m5stack_')
+
+
 def home_forms():
     """This computer's home folder, every way a build might write it. Read from the environment, so no folder name is
     written in this file (2026-12-04: the first build carried it, from M5Unified's and M5GFX's own file names in their
@@ -97,7 +108,8 @@ def leaks(data):
 def build(cli, config, t, work):
     bp = os.path.join(work, t['id'])
     flags = prefix_map_flags()
-    cmd = [cli, '--config-file', config, 'compile', '-b', t['fqbn'], '--library', LIB, '--library', UNITS, '--build-path', bp,
+    cmd = [cli, '--config-file', config, 'compile', '-b', t['fqbn'], '--library', LIB, '--library', UNITS, '--library', SIGN,
+           '--build-path', bp,
            '--build-property', f'compiler.c.extra_flags={flags}', '--build-property', f'compiler.cpp.extra_flags={flags}']
     if t['options']:
         cmd += ['--board-options', t['options']]
@@ -115,7 +127,12 @@ def main(argv=None):
     ap.add_argument('--config', default='', help='arduino-cli --config-file')
     ap.add_argument('--version', required=True, help='this release\'s version, e.g. 0.2.0 (what the device reports)')
     ap.add_argument('--work', default=os.path.join(os.environ.get('TEMP', '.'), 'nimrod_fw_release'))
+    ap.add_argument('--sign-key', default='', help='the release key (a PEM file kept off this repository), for updates '
+                    'over Wi-Fi; needed once a target has updates: True')
     a = ap.parse_args(argv)
+    key = load_key(a.sign_key) if a.sign_key else None
+    if not key and any(t.get('updates') for t in TARGETS):
+        raise SystemExit('a controller that updates over Wi-Fi needs --sign-key')   # before the builds, not after
     os.makedirs(OUT, exist_ok=True)
     manifest = {'format': 'nimrod.firmware.v1', 'version': a.version, 'targets': []}
     for t in TARGETS:
@@ -139,7 +156,12 @@ def main(argv=None):
             out_parts.append({'path': f'{t["id"]}/{fname}', 'offset': offset, 'bytes': len(data),
                               'sha256': hashlib.sha256(data).hexdigest()})
         extra = {k: t[k] for k in ('wifi', 'after') if k in t}
-        manifest['targets'].append({k: t[k] for k in ('id', 'label', 'chip')} | extra | {'parts': out_parts})
+        entry = {k: t[k] for k in ('id', 'label', 'chip')} | {'board': board_of(t)} | extra | {'parts': out_parts}
+        if t.get('updates'):
+            entry['update'] = sign_target(key, entry, a.version)
+            if not verify_update(key.public_key(), entry['update']):
+                raise SystemExit(f'{t["id"]}: its own signature does not check out; NOT written')
+        manifest['targets'].append(entry)
         print(t['id'], ', '.join(f'{p["path"]}@{hex(p["offset"])}' for p in out_parts), flush=True)
     with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(manifest, f, indent=2)

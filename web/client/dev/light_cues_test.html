@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>light_cues: real lights that follow what is going on: test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>light_cues (2026-12-27, row 2.850)</h1>
+<p>Runs light_cues.js against a simulated light on a pretend clock. The bridge's half is tested by kiosk_installer/deploy/test_ha_bridge.py.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createLightCues, cleanCue, colorAt, lightFields, lightGapMs, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY,
+  LIGHT_GAPS, LIGHT_GAP_DEFAULT_MS, LIGHT_RETRY_MS, NOTICE_MS, NOTICE_COLOR } from '../light_cues.js';
+import { sceneLights, listScenes } from '../livescene.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + JSON.stringify(detail) : ''}`; out.append(d);
+}
+/** A room: a pretend clock, one simulated light, and the hub. `go(ms)` lets time pass in 50 ms steps. */
+function room({ row = {}, sources = {}, flashLimit = Infinity, answer = () => ({ ok: true }), on = false, takesMs = 0 } = {}) {
+  const w = { t: 100000, row, sent: [], timers: new Map(), n: 0, flashLimit };
+  w.hub = createLightCues({ row: () => w.row, sources, flashLimit: () => w.flashLimit, now: () => w.t,
+    setTimeout: (f, ms) => { w.timers.set(++w.n, { f, at: w.t + ms }); return w.n; }, clearTimeout: (id) => w.timers.delete(id),
+    send: async (id, look) => { w.sent.push({ at: w.t, look }); w.t += takesMs; return answer(look, w); } });
+  w.settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+  w.go = async (ms) => {
+    for (const end = w.t + ms; w.t < end;) {
+      w.t += 50;
+      for (const [id, x] of [...w.timers]) if (x.at <= w.t) { w.timers.delete(id); x.f(); }
+      await w.settle();
+    }
+  };
+  w.hub.lights([{ id: 'light.a', on }]);
+  return w;
+}
+const F = FOLLOW_PREFIX + 'light.a', N = NOTICE_PREFIX + 'light.a';
+const last = (w) => w.sent.at(-1)?.look;
+(async () => {
+  try {
+    check('a cue needs a real color', cleanCue({ color: 'red' }) === null && cleanCue(null) === null && cleanCue({ color: '#FF0000' }).colors[0] === '#FF0000');
+    const two = cleanCue({ colors: ['#ff0000', '#0000ff'], everyMs: 4000 });
+    check('a list steps on the clock, the same for everybody', colorAt(two, 0) === '#ff0000' && colorAt(two, 4000) === '#0000ff' && colorAt(two, 8000) === '#ff0000');
+
+    let w = room();
+    w.hub.cue('game', { color: '#ff0000' }); w.hub.notice(); await w.go(5000);
+    check('*** nobody picked anything: the light is never touched ***', w.sent.length === 0, w.sent);
+    check('...and nothing keeps running', w.timers.size === 0);
+
+    w = room({ row: { [F]: 'game' } });
+    w.hub.cue('game', { color: '#FF0000', brightness: 50 }); await w.settle();
+    check('*** a light that follows the game takes its color, inside the brightness set (60%) ***', last(w)?.color === '#ff0000' && last(w).brightness === 30, w.sent);
+    await w.go(5000);
+    check('the same color is sent once', w.sent.length === 1, w.sent);
+    w.hub.cue('scene', { color: '#00ff00' }); await w.go(2000);
+    check('what it does not follow does nothing', w.sent.length === 1);
+    w.hub.cue('game', { on: false }); await w.go(2000);
+    check('a game can turn it off', last(w)?.off === true, last(w));
+    w.hub.cue('game', null); await w.go(2000);
+    check('*** the game lets go: put back ***', last(w) === null, w.sent);
+
+    w = room({ row: { [F]: 'game,scene' }, sources: { scene: () => ({ color: '#0000ff' }) } });
+    await w.go(1500);
+    check('the game, or the background: the background while no game has colors', last(w)?.color === '#0000ff', w.sent);
+    w.hub.cue('game', { color: '#ff0000', forMs: 3000 }); await w.go(1500);
+    check('...the game when it has', last(w)?.color === '#ff0000');
+    await w.go(4000);
+    check('...and a cue with a length ends by itself', last(w)?.color === '#0000ff', w.sent);
+
+    // *** NEVER FASTER THAN THE GAP, WHATEVER IS ASKED ***
+    const gaps = (x) => x.sent.slice(1).map((s, i) => s.at - x.sent[i].at);
+    for (const [name, opts, least] of [['by default', {}, LIGHT_GAP_DEFAULT_MS], ['at the fastest choice', { row: { [LIGHT_GAP_KEY]: 500 } }, 500],
+      ['with a made-up setting', { row: { [LIGHT_GAP_KEY]: 5 } }, LIGHT_GAP_DEFAULT_MS], ['with a strict flash limit', { flashLimit: 0.5 }, 2000],
+      ['when the light is slow to answer', { takesMs: 700 }, 1700]]) {
+      w = room({ ...opts, row: { [F]: 'game', ...(opts.row || {}) } });
+      for (let i = 0; i < 200; i++) { w.hub.cue('game', { color: i % 2 ? '#ff0000' : '#0000ff' }); await w.go(50); }
+      check(`*** a game flipping colors 20 times a second, ${name}: changes at least ${least} ms apart ***`,
+        w.sent.length > 2 && Math.min(...gaps(w)) >= least, gaps(w));
+    }
+    check('every choice stays under three flashes a second', LIGHT_GAPS.every((g) => 1000 / (2 * g) < 3));
+    check('a flash limit only makes it slower', lightGapMs(5000, 3) === 5000 && lightGapMs(500, 1) > 1000);
+    w = room({ row: { [F]: 'game' } });
+    for (const c of ['#111111', '#222222', '#333333']) w.hub.cue('game', { color: c });
+    await w.go(3000);
+    check('a light that is behind jumps to the newest', w.sent.map((s) => s.look.color).join() === '#111111,#333333', w.sent);
+
+    w = room({ row: { [N]: true, [F]: 'indoor' }, sources: { indoor: () => ({ color: '#ffc58a' }) } });
+    await w.go(1500); w.hub.notice(); await w.go(1500);
+    check('*** a notification colors a light that shows them ***', last(w)?.color === NOTICE_COLOR, w.sent);
+    await w.go(NOTICE_MS + 1500);
+    check('...then it goes back to what it follows, with no blinking', last(w)?.color === '#ffc58a' && w.sent.length === 3, w.sent);
+    w = room({ row: { [F]: 'game' } }); w.hub.notice(); await w.go(2000);
+    check('a light with notifications off ignores them', w.sent.length === 0);
+
+    w = room({ row: { [F]: 'game' }, answer: () => ({ ok: false }) });
+    w.hub.cue('game', { color: '#ff0000' }); await w.go(LIGHT_RETRY_MS - 1000);
+    check('*** a failed send is not tried again and again ***', w.sent.length === 1, w.sent.length);
+    await w.go(3000);
+    check('...but is, after a while', w.sent.length === 2, w.sent.length);
+    w = room({ row: { [F]: 'game' }, answer: (l, x) => (x.sent.length === 1 ? { ok: true, shown: false, waitMs: 5000 } : { ok: true }) });
+    w.hub.cue('game', { color: '#ff0000' }); await w.go(4000);
+    check('the status light has it: nothing is claimed', w.sent.length === 1 && w.hub.showing('light.a') === null);
+    await w.go(2500);
+    check('...and it is asked again when told to', w.sent.length === 2 && w.hub.showing('light.a')?.color === '#ff0000', w.sent);
+
+    w = room({ on: true }); await w.go(1500);
+    check('*** a light left colored by a page that is gone is put back ***', w.sent.length === 1 && last(w) === null, w.sent);
+    w = room({ row: { [F]: 'game' } }); w.hub.cue('game', { color: '#ff0000' }); await w.settle(); w.hub.destroy();
+    check('*** the screen goes away: put back ***', last(w) === null && w.timers.size === 0, w.sent);
+    w = room({ row: { [F]: 'game' } }); w.hub.cue('game', { color: '#ff0000' }); await w.go(1500); w.row = {}; w.hub.refresh(); await w.go(1500);
+    check('"follows nothing" picked: put back', last(w) === null, w.sent);
+
+    check('no lights: no rows in the menu', lightFields([]).length === 0);
+    const rows = lightFields([{ entity_id: 'light.a', name: 'Lamp' }]);
+    check('one light: what it follows, notifications, and the two shared rows', rows.map((r) => r.key).join() === [F, N, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY].join(), rows);
+    check('*** off until somebody picks ***', rows[0].default === '' && rows[1].default === false);
+    const bad = listScenes().filter((s) => !cleanCue(sceneLights(s.value))).map((s) => s.value);
+    check('*** every background has a color for a light ***', !bad.length, bad);
+  } catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
+  document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+  document.title = `${failed ? 'FAIL' : 'PASS'} ${passed}/${passed + failed} light_cues`;
+})();
+</script>
+</body>
+</html>

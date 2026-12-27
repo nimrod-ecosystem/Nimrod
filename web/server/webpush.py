@@ -153,7 +153,8 @@ def payload_for(kind: str, letter: dict, words_on: bool, urgent_kinds=("emergenc
         said = d.get("answer") if kind == "reply" else d.get("words")
         said = _CONTROL.sub("", str(said or ""))[:WORDS_MAX]
         if said:
-            body = f"{who}: {said}" if who else said
+            # an ended connection's words carry on from the name (come_asks.py ENDED_WORDS), as notify.js noticeWords has it
+            body = f"{who}{'' if kind == 'sharing-ended' else ':'} {said}" if who else said
     return {"title": title, "body": body, "url": "/home.html", "tag": f"nimrod-{kind}"[:64]}
 
 

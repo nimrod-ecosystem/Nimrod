@@ -44,6 +44,7 @@
 // a timer's minutes. Lost on purpose: a timer length is one menu row, and a turn that changed the kind while a timer was
 // counting would throw the count away (a kind starts clean), so while anything counts or rings a turn only says so.
 
+import { clockSays, hourOptions } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 
@@ -203,7 +204,7 @@ export function worldRows(cfg, now) {
     if (!zone) continue;
     let time;
     try {
-      time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', hour12: cfg.hour12, timeZone: zone }).format(now);
+      time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', ...hourOptions(cfg.hour12), timeZone: zone }).format(now);
     } catch { continue; }   // a zone this browser does not know: the row is left out, not shown wrong
     const there = wallParts(now, zone);
     const dayDiff = Math.round((Date.UTC(there.y, there.mo - 1, there.d) - Date.UTC(here.y, here.mo - 1, here.d)) / 86400000);
@@ -244,7 +245,7 @@ const SETTINGS = [
   // ESSENTIAL, all but one, and that is not inflation. Each row is about whether somebody can
   // READ the clock or whether it is telling them the truth, which is the whole module.
   { key: 'hour12', label: 'Clock style', default: true, level: 'essential',
-    onLabel: '12-hour (2:30 PM)', offLabel: '24-hour (14:30)' },
+    onLabel: '12-hour (2:30 PM)', offLabel: '24-hour (14:30)', note: 'Other times on this screen, like the weather’s hours, follow it.' },
   { key: 'showDate', label: 'Show the date', default: true, level: 'essential',
     onLabel: 'Yes', offLabel: 'No' },
   { key: 'size', label: 'Size', kind: 'choice', default: 'm', level: 'essential',
@@ -354,7 +355,7 @@ export function partOfDay(hour) {
 export function fmt(cfg, now) {
   const zone = cfg.tz ? { timeZone: cfg.tz } : {};
   const time = new Intl.DateTimeFormat(undefined, {
-    hour: 'numeric', minute: '2-digit', hour12: cfg.hour12,
+    hour: 'numeric', minute: '2-digit', ...hourOptions(cfg.hour12),
     ...(cfg.seconds ? { second: '2-digit' } : {}), ...zone,
   }).format(now);
   const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'long', ...zone }).format(now);
@@ -951,6 +952,7 @@ registerModule(
         // load, or another device via the poller), then repaint.
         state.subscribe((s) => {
           cfg = { ...DEFAULTS, ...s };
+          clockSays(s, DEFAULTS.hour12);   // every other time on the page follows (clock_hours.js)
           syncControls();
           syncModeState();
           paint();

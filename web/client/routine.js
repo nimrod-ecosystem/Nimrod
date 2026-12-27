@@ -41,6 +41,8 @@
 //   unfinished" (nobody pressed anything for a while; the panel went back to the list). [-] is Obsidian Tasks' cancelled
 //   sign, so a skipped step reads as one there too.
 
+import { shownTime } from './clock_hours.js';
+
 export const ROUTINE_SIGN = '🔁';
 export const TIMES_SIGN = '🕒';
 const RULE_RE = /🔁️?[ \t]*([^🕒📅⏳🛫➕❌✅🔺⏫🔼🔽⏬#^]*)/u;
@@ -110,7 +112,8 @@ export function routineTitle(text) {
 
 /** "Every day at 08:00 and 18:00", for the panel. */
 export function describe(r) {
-  const at = r.times.length ? ` at ${r.times.length > 1 ? `${r.times.slice(0, -1).join(', ')} and ${r.times[r.times.length - 1]}` : r.times[0]}` : '';
+  const times = r.times.map((t) => shownTime(t));   // as the clock is set
+  const at = times.length ? ` at ${times.length > 1 ? `${times.slice(0, -1).join(', ')} and ${times[times.length - 1]}` : times[0]}` : '';
   if (!r.rule.tracked) return `Repeats: ${r.rule.raw || 'no rule given'}${at}`;
   const rule = r.rule.raw.replace(/^every/i, 'Every');
   return `${rule}${at}`;

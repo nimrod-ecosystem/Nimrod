@@ -209,6 +209,11 @@ export const ROOM_PLACES = {
       ],
     },
   },
+  // (row 2.841) Nothing stands in it: its middle is left open for a panel, or for something real in front of the screen.
+  concertPlace: {
+    label: 'Concert stage (beta)',
+    recipe: { shell: 'room', light: 'day', behind: 'dark', backdrop: { kind: 'scene', scene: 'concert' }, items: [] },
+  },
 };
 /** A room or a place by its name, or null. */
 export const roomPreset = (key) => (Object.hasOwn(ROOM_PRESETS, key) ? ROOM_PRESETS[key] : Object.hasOwn(ROOM_PLACES, key) ? ROOM_PLACES[key] : null);

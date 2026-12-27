@@ -30,7 +30,7 @@ import { mergeLayoutSave } from '../doc_merge.js';
 import { targetsOf, parseTyped, typedRange } from '../edit_mode.js';
 import { normalizeField, displayValue } from '../settings_fields.js';
 import { sceneRecipe } from '../room_doors.js';
-import { openSceneEditor, SCENE_EDITOR_KIND, EDITOR_WORDS, transformWhy, changedCount, madeFromReady, rootMadeFrom, copiedSaved, tidied, dashboardSaveHelp } from '../editor.js';
+import { openSceneEditor, shiftIntoView, SCENE_EDITOR_KIND, EDITOR_WORDS, transformWhy, changedCount, madeFromReady, rootMadeFrom, copiedSaved, tidied, dashboardSaveHelp } from '../editor.js';
 import { PREBUILT_KEY, PREBUILT_REFS_KEY, prebuiltStartOf, prebuiltMadeFrom, prebuiltLayoutOf, prebuiltDefaultEntry, PREBUILT_DEFAULT_WORDS } from '../dashboards.js';
 import { SITE_DEFAULT_WORDS } from '../site_defaults.js';
 import { buildTree, nodeIdFor, ROOT_ID, splitSelection, PLACED_TRANSFORM_FIELDS, TRANSFORM_ORDER, presentField, presentFields } from '../editor_targets.js';
@@ -1203,6 +1203,8 @@ try {
     check('*** Save asks first, in the head of the settings, naming the board ***', await until(() => run('over') && run('cancel')
       && /save over your board “Snacks”/.test(e.el.querySelector('[data-se-help]')?.textContent || '')), e.el.querySelector('[data-se-help]')?.textContent);
     check('*** the light is on Cancel, so a second press changes nothing ***', await until(() => e.scan.current()?.dataset.emRun === 'cancel'), e.scan.current()?.outerHTML);
+    check('*** a switch goes round the answers only, and nothing is between the question and them ***', e.scan.stops().map((b) => b.dataset.emRun).join() === 'over,save-as,cancel'
+      && !sec(e, 't') && !sec(e, 'd'), e.scan.stops().map((b) => b.outerHTML).join());
     e.scan.select();
     check('...and it is back as it was, nothing saved', await until(() => run('save') && !run('over')) && rec().state.get().board.cells.length === 2);
     await to((el) => el?.dataset.emRun === 'save'); e.scan.select();
@@ -1211,7 +1213,43 @@ try {
     e.scan.select();
     check('*** Continue saves it, with the name that was typed ***', await until(() => rec().state.get().board.cells[4]?.word === 'Tea')
       && rec().state.get().board.name === 'Snacks and tea' && !rec().state.get().moreBoards, J(rec().state.get().board));
+    // ON A PHONE: the page here is as wide as it is, so the narrow layout is asked for by hand, over a board as tall as a phone.
+    const cell = rec().el.closest('[data-editing]') || rec().el;
+    const looks = document.createElement('style');
+    looks.textContent = '.kiosk{width:375px;height:760px}.se-main{flex-direction:column}.se-tree{width:auto;max-height:30%}.se-ins{width:auto;max-height:45%}.se[data-se-part] .se-tree{height:58px;max-height:none}';
+    document.head.append(looks);
+    const was = cell.getAttribute('style');
+    cell.style.cssText = 'position:absolute;left:0;top:0;width:375px;height:760px';
+    rec().el.style.height = '760px';
+    rec().instance.impl.onResize?.();
+    const inGap = () => { const g = e.el.querySelector('.se-gap').getBoundingClientRect(), c = rec().el.querySelector('[data-edit-selected]')?.getBoundingClientRect();
+      return !!c && c.height > 0 && (c.top >= g.top - 1) && (c.bottom <= g.bottom + 1 || c.height > g.height); };
+    const seen = () => { const g = e.el.querySelector('.se-gap').getBoundingClientRect(), c = rec().el.querySelector('[data-edit-selected]')?.getBoundingClientRect();
+      return J({ gap: [g.top, g.bottom], card: c && [c.top, c.bottom], translate: cell.style.translate }); };
+    for (const n of [0, 5]) {
+      rec().el.querySelectorAll('.ab-card')[n].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      check(`*** on a phone, ${n ? 'the last slot' : 'the first card'} is in view between the panels while it is changed ***`, await until(inGap), seen());
+    }
+    check('...the list is folded to the one row', e.el.hasAttribute('data-se-part') && e.el.querySelector('[data-se-tree]').getBoundingClientRect().height < 80);
+    row(e, 'panel:a1').click();
+    await until(() => run('delete'));
+    const ins = e.el.querySelector('[data-se-ins]');
+    await to((el) => el?.dataset.emRun === 'delete'); e.scan.select();
+    const whole = () => { const b = ins.getBoundingClientRect(); return ['delete-yes', 'cancel'].every((id) => { const r = run(id)?.getBoundingClientRect(); return r && r.height > 0 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1; }); };
+    check('*** on a phone, Delete it and Cancel are in view under the question, without scrolling ***', await until(() => whole() && ins.scrollTop === 0),
+      J([ins.scrollTop, ins.clientHeight, ins.scrollHeight]));
+    check('...the light on Cancel, and one press on is Delete it', e.scan.current()?.dataset.emRun === 'cancel' && (e.scan.next(), e.scan.current()?.dataset.emRun === 'delete-yes'));
+    e.scan.next(); e.scan.select();
+    check('...Cancel: the light is on Delete this board again, and the rest is back', await until(() => e.scan.current()?.dataset.emRun === 'delete' && e.scan.stops().length > 10));
+    check('...and the board goes back where it was when the board itself is chosen', await until(() => !cell.style.translate && !e.el.hasAttribute('data-se-part')), cell.style.translate);
+    rec().el.querySelectorAll('.ab-card')[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await until(() => !!cell.style.translate);
     e.close();
+    check('...and when the editor closes', !cell.style.translate, cell.style.translate);
+    if (was === null) cell.removeAttribute('style'); else cell.setAttribute('style', was);
+    looks.remove();
+    check('shiftIntoView: already in, above, below, too tall', [[20, 40], [0, 20], [90, 120], [30, 200]]
+      .map(([top, bottom]) => shiftIntoView({ top, bottom }, { top: 10, bottom: 100 })).join() === '0,10,-20,-20');
     b.arr.destroy();
   }
 } catch (err) {

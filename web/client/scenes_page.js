@@ -18,7 +18,7 @@ import {
   addItem, removeItem, renameItem, moveItem, itemName, itemMissing, itemAction, firstSceneItems, setItemSetting,
   itemSettingFields,
 } from './scenes.js';
-import { CATALOG, NOT_FOR_CAREGIVERS, titleFor, stageOf } from './modules_catalog.js';
+import { CATALOG, NOT_FOR_CAREGIVERS, titleFor, stageOf, isOffered } from './modules_catalog.js';
 import { splitStages } from './beta.js';
 import { confirmInPlace, promptInPlace } from './ask_in_place.js';
 
@@ -31,7 +31,8 @@ const esc = (s) => String(s == null ? '' : s)
  */
 export function sceneModuleChoices(manifests = [], { catalog = CATALOG, notFor = NOT_FOR_CAREGIVERS } = {}) {
   const reg = new Set((manifests || []).filter((m) => m && m.type).map((m) => m.type));
-  const offered = (catalog || []).filter((c) => c && c.type && reg.has(c.type) && !(notFor || {})[c.type]);
+  const offered = (catalog || []).filter((c) => c && c.type && reg.has(c.type) && !(notFor || {})[c.type]
+    && isOffered(c.type, catalog));
   const { live, beta } = splitStages(offered, (c) => stageOf(c.type, catalog));
   return [...live, ...beta].map((c) => ({ type: c.type, title: titleFor(c, manifests || []) || c.type }));
 }

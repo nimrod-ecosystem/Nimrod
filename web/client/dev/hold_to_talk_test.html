@@ -70,6 +70,8 @@ try {
     check('a quick tap says how it works', line.textContent === HOLD_WORDS.tap);
     press(b); go(2000); letGo(b); done({ text: '', error: 'not-allowed' });
     check('a blocked microphone is said', line.textContent === HOLD_WORDS.blocked);
+    press(b); go(2000); letGo(b); done({ text: '', error: 'audio-capture' });
+    check('no microphone, or a busy one, is not called blocked', line.textContent === HOLD_WORDS.noMic);
     press(b); go(HOLD_MAX_MS); check('*** a press nobody ended stops by itself ***', !h.holding());
     done({ text: '', error: null });
     b.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); check('a key held on it works', h.holding());

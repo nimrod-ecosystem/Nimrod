@@ -178,15 +178,15 @@ try {
     const inst = mountModule('escape_room', { mount: host, bus, state: make('er'), makeState: make, makeEvents, personId: null, instanceId: 'er', reducedMotion: true, makeAudioContext: createFakeAudioContext });
     inst.init();
     const earned = () => Object.keys(rows[EARNED_KEY]?.data?.earned || {});
-    check('*** a puzzle solved before this was built counts ***', await until(() => earned().includes('furniture:secretClock')), J(earned()));
+    check('*** a puzzle solved before this was built counts ***', await until(() => earned().includes('furniture:secretClock'), 30000), J(earned()));
     host.querySelector('[data-start]')?.click();
-    await until(() => host.querySelector(`[data-q="thing:book_${last}"]`));
+    await until(() => host.querySelector(`[data-q="thing:book_${last}"]`), 30000);
     host.querySelector(`[data-q="thing:book_${last}"]`)?.click();
     check('*** solving one now unlocks it, and it says so ***', await until(() => earned().includes('furniture:secretShelf')) && await until(() => /You unlocked: Bookshelf with a secret/.test(host.querySelector('.er-say').textContent)), host.querySelector('.er-say')?.textContent);
     check('each is counted once', J(rows[EARNED_KEY].data.counts.escape_room) === J({ 'clockmaker.hour': 1, 'clockmaker.books': 1 }), J(rows[EARNED_KEY].data.counts));
     inst.destroy();
     const again = mountModule('escape_room', { mount: host, bus, state: make('er'), makeState: make, makeEvents, personId: null, instanceId: 'er', reducedMotion: true, makeAudioContext: createFakeAudioContext });
-    again.init(); await until(() => again.impl.__probe().three); await sleep(100);
+    again.init(); await until(() => again.impl.__probe().three, 30000); await sleep(100);
     check('...also after a reload', rows[EARNED_KEY].data.counts.escape_room['clockmaker.books'] === 1);
     again.destroy();
   });

@@ -119,7 +119,14 @@
      seven live themes (see modules.css's own `.aboard.ab-veil` comment) -- one calibration
      serves both, rather than a second panel-specific color nobody has picked yet. `clear`'s halo
      is the identical text-shadow fallback for when there is no surface left to read against. */
-  .kiosk[data-panel-surface="veil"] .k-stage .k-mod{background:var(--board-veil,rgba(27,36,41,.72))}
+  /* (2026-12-26) SEE-THROUGH IS `--notice-veil` (theme.js noticeVeil), not `--board-veil` itself. That one goes with the
+     talk board's own words; six themes have dark words and a dark veil, so a see-through panel was dark on dark (about 2 to 1
+     in the default theme). It is the same veil in every theme whose words already read on it. The panel a talk board is in keeps
+     the board's tint, since its light words sit straight on it (not a dashboard with a board somewhere inside: `.k-mod` in
+     `.k-mod`). */
+  .k-stage .k-mod{--panel-veil:var(--notice-veil,var(--surface))}
+  .k-stage .k-mod:has(.aboard):not(:has(.k-mod)){--panel-veil:var(--board-veil,rgba(27,36,41,.72))}
+  .kiosk[data-panel-surface="veil"] .k-stage .k-mod{background:var(--panel-veil)}
   .kiosk[data-panel-surface="clear"] .k-stage .k-mod{background:transparent;
     text-shadow:var(--panel-halo,var(--board-halo,0 1px 2px rgba(0,0,0,.85),0 0 6px rgba(0,0,0,.6)))}
   /* (row 2.832) OVER A PLACE THAT IS LIGHT WHERE THE THEME IS DARK, OR THE OTHER WAY ROUND (room_presets.js ROOM_PLACES `behind`), a
@@ -137,7 +144,9 @@
      near-black (a full-bleed screen), so a clear panel over a theme with no scene showed dark green words on black.
      The screen now wears `--bg` behind its panels while they are clear; a moving scene (drawn inside `.kiosk`, the
      scene host) and a room still cover it, so they look as before. Not on an embed: there the page around it shows. */
-  .kiosk:not(.k-embed)[data-panel-surface="clear"]{background:var(--bg)}
+  /* (2026-12-27) SEE-THROUGH PANELS TOO. A light tint over that near-black came out mid-gray on every light still theme. AGAINST: the
+     gaps round see-through panels are lit too, where they were dark. Clear, the default, already does that. */
+  .kiosk:not(.k-embed):is([data-panel-surface="clear"],[data-panel-surface="veil"]){background:var(--bg)}
   /* THE SAME SETTING, ONE PANEL AT A TIME (Mike, 2026-09-23: "change it at different levels...
      if you only want it for certain modules"). `data-panel-surface` on the INDIVIDUAL `.k-mod`
      (kiosk.js's `mountInstance`, only ever written for an explicit solid/veil/clear choice, never
@@ -147,7 +156,7 @@
      screen-level pair. A `solid` override needs its own rule too, for a panel opting OUT of a
      screen that has picked veil/clear for everything else. */
   .kiosk .k-stage .k-mod[data-panel-surface="solid"]{background:var(--surface);text-shadow:none}
-  .kiosk .k-stage .k-mod[data-panel-surface="veil"]{background:var(--board-veil,rgba(27,36,41,.72))}
+  .kiosk .k-stage .k-mod[data-panel-surface="veil"]{background:var(--panel-veil)}
   .kiosk .k-stage .k-mod[data-panel-surface="clear"]{background:transparent;
     text-shadow:var(--panel-halo,var(--board-halo,0 1px 2px rgba(0,0,0,.85),0 0 6px rgba(0,0,0,.6)))}
   /* WHICH PANEL THE NEXT PRESS WILL ACT ON. Drawn on the CELL, outside the panel's own box, so
@@ -233,6 +242,8 @@
       grid-auto-rows:62%;overflow-x:hidden;overflow-y:auto}
     .kiosk:not([data-promoted-panel]) .k-stage.k-grid[data-stack-on-phone] > .k-cell{grid-area:auto !important}
     .kiosk:not([data-promoted-panel]) .k-stage.k-grid[data-stack-on-phone] > .k-cell:empty{display:none}
+    /* The bar took a third of a phone, and a row of that was what Shuffle keeps the same. Choose from history has those buttons too. */
+    .kiosk .k-actions [data-act^="shufflekeep"],.kiosk .tb-actions [data-act^="shufflekeep"]{display:none !important}
   }
   /* `overflow:auto` was here and is now on `mod-host`, for every host rather than this one. */
   .k-stage.k-grid .k-cell .k-mod{flex:1;min-width:0;display:flex}
@@ -411,6 +422,7 @@
   .tb-bar[data-game="folded"],.tb-bar[data-game="open"]{padding:6px 8px}
   /* 44px, a fingertip: these are the game's own buttons, pressed every turn, not a bar somebody visits now and then. */
   .tb-actions.tb-game button{min-height:44px;font-size:.95rem;font-weight:700;border-color:rgba(255,255,255,.5);color:#f3f7f4}
+  .tb-actions.tb-game button:disabled{opacity:.6;font-weight:400;border-style:dashed;cursor:default}
   .tb-actions.tb-game button[data-lit="1"]{outline:4px solid #f3f7f4;outline-offset:2px}
   .tb-actions.tb-game button[data-lit="1"]::before{content:"\25B8\00a0"}
   .view > .v-dock-left,.view > .v-dock-right{position:absolute;top:0;bottom:0;width:min(420px,60%);

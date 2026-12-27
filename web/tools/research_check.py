@@ -24,6 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SCHEMA_PATH = HERE / 'research_pack.schema.json'
+NOT_PACKS = {'index.json', 'weights.json'}   # the list of them, and how well known each dated fact is (research_weights.py)
 PACKS = HERE.parent / 'client' / 'research'
 KNOWN = {'$schema', '$id', 'title', 'description', '$defs', 'type', 'const', 'enum', 'required', 'properties', 'items',
          '$ref', 'pattern', 'minLength', 'maxLength', 'minimum', 'maximum', 'maxItems'}
@@ -162,7 +163,7 @@ def check_packs(files, schema=None):
 def main(argv):
     quiet = '--quiet' in argv
     args = [a for a in argv if a != '--quiet']
-    files = [Path(a) for a in args] if args else sorted(p for p in PACKS.glob('*.json') if p.name != 'index.json')
+    files = [Path(a) for a in args] if args else sorted(p for p in PACKS.glob('*.json') if p.name not in NOT_PACKS)
     report = check_packs(files)
     bad = 0
     for name, r in report.items():

@@ -22,6 +22,7 @@ import { getManifest } from './module.js';
 import { mountCatHelp, selectionFrom } from './cat_help.js';
 import { panelVolumeFrom, toggleMutePatch } from './panel_sound.js';
 import { verbTopic, BAR_SCAN_TOPIC } from './actions.js';
+import { SHUFFLE_KEEPS } from './shell_verbs.js';
 
 export const HELP_ACT = 'help';
 
@@ -710,11 +711,29 @@ export const BAR_GROUP_NAMES = Object.freeze({
 export const BAR_ACT_GROUPS = Object.freeze({
   who: 'go', gohome: 'go', home: 'go',
   back: 'play', playpause: 'play', next: 'play', pageprev: 'play', pagenext: 'play', panel: 'play',
+  shuffle: 'play', shufflekeep0: 'play', shufflekeep1: 'play', shufflekeep2: 'play',
   mediarewind: 'play', mediastop: 'play', mediaforward: 'play', mediatrackprev: 'play', mediatracknext: 'play',
   arrange: 'arrange', switch: 'arrange', save: 'arrange', swap: 'arrange', notifyspace: 'arrange', bigger: 'arrange', smaller: 'arrange',
   editpanel: 'arrange', mirror: 'arrange',
   hush: 'screen', help: 'screen', settings: 'screen', fs: 'screen', hidebar: 'screen',
 });
+
+/** Shuffle and what it keeps the same (row 2.714; shell_verbs.js SHELL_SHUFFLE), on either bar: hidden while the picked panel has none. */
+export function paintShuffle(bar, s) {
+  const go = bar?.querySelector?.('[data-act="shuffle"]');
+  if (go) {
+    go.hidden = !s; go.disabled = !s?.others;
+    go.title = s?.others ? `one at random, from ${s.others}` : 'nothing else matches: turn off one of the things kept the same';
+  }
+  for (let n = 0; n < SHUFFLE_KEEPS; n++) {
+    const b = bar?.querySelector?.(`[data-act="shufflekeep${n}"]`), k = s?.keep?.[n];
+    if (!b) continue;
+    b.hidden = !k;
+    if (!k) continue;
+    b.textContent = `${k.on ? '✓ ' : ''}${k.label}`; b.title = `Shuffle keeps this the same: ${k.on ? 'on' : 'off'}`;
+    b.setAttribute('aria-pressed', String(k.on)); b.dataset.on = k.on ? '1' : '0';
+  }
+}
 
 /** Which group a bar button belongs to (both bars: the plain one and the placed module). */
 export function barGroupOf(el) {

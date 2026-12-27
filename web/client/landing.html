@@ -989,7 +989,11 @@ mountVersionChip();
 //
 // `modules_catalog.js` is data only — no module imports — so this costs one small file, not the
 // twenty-one module implementations.
-import { CATALOG, GROUPS, USE, STARTER_MODULES } from './modules_catalog.js';
+import { CATALOG as EVERY, GROUPS, USE, STARTER_MODULES, isOffered } from './modules_catalog.js';
+// A module in alpha is not on this page (alpha.js asks the server which those are).
+import { loadAlpha } from './alpha.js';
+await loadAlpha();
+const CATALOG = EVERY.filter((c) => isOffered(c.type));
 // This page's own `:root{}` block above is a hand-copied snapshot of the DEFAULT theme's
 // values (there is no signed-in person here to have a preference for) — applying the real
 // theme explicitly, 2026-09-21, means it stays correct if that theme ever changes instead of
@@ -1024,7 +1028,7 @@ if (def) {
 // rather than an empty list of finished ones.
 const live = document.getElementById('mods-live');
 if (live) {
-  const isLive = (c) => c.stage !== 'beta';
+  const isLive = (c) => c.stage === 'live';
   const anyLive = CATALOG.some(isLive);
   const shown = anyLive ? isLive : () => true;
   const head = document.getElementById('mods-live-head');

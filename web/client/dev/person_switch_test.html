@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>who this page is for — the sidebar's person switch — test</title>
+<link rel="stylesheet" href="../layers.css">
 <link rel="stylesheet" href="../site_nav.css">
 <style>
   body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
@@ -23,6 +24,7 @@ account with two people or more can change it there.</p>
 import { siteSideHTML, mountPersonSwitch } from '../site_nav.js';
 import { createProfilesClient } from '../profile.js';
 import { LAST_PERSON_KEY } from '../people.js';
+import { createControlWalk } from '../control_walk.js';
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
 function check(name, cond, detail = '') {
@@ -45,27 +47,40 @@ const settled = async (fn, ms = 9000) => { const end = Date.now() + ms; while (D
     check('no people at all: nothing drawn', mountPersonSwitch(nav, { people: [] }) === null && !nav.querySelector('.s-person'));
     const picks = [], writes = [], reloads = [];
     const two = [{ id: 'a', name: 'Robin' }, { id: 'b', name: 'Sam <3' }];
-    let sel = mountPersonSwitch(nav, { people: two, personId: 'b', write: (id) => writes.push(id), reload: (id) => reloads.push(id),
+    // A press on the button asks; the answers are buttons under it (ask_in_place.js).
+    const asked = (root) => root.querySelector('.s-person + .aip');
+    const answer = (root, words) => [...(asked(root)?.querySelectorAll('button') || [])].find((b) => b.textContent === words);
+    let btn = mountPersonSwitch(nav, { people: two, personId: 'b', write: (id) => writes.push(id), reload: (id) => reloads.push(id),
       onPick: (id) => { picks.push(id); return true; } });
-    check('*** two people: "For" and a list, right under the brand ***', !!sel && nav.querySelector('.s-brand').nextElementSibling?.classList.contains('s-person')
+    check('*** two people: "For" and who, right under the brand ***', !!btn && nav.querySelector('.s-brand').nextElementSibling?.classList.contains('s-person')
       && nav.querySelector('.s-person-lab')?.textContent === 'For');
-    check('...naming everybody on the account, the one the page is for chosen', sel.options.length === 2 && sel.value === 'b'
-      && sel.options[1].textContent === 'Sam <3', [...sel.options].map((o) => o.textContent).join());
-    check('...named for a screen reader', sel.getAttribute('aria-label') === 'Who this page is for');
-    check('...a 44px target', sel.getBoundingClientRect().height >= 44 || document.hidden, String(sel.getBoundingClientRect().height));
-    sel.value = 'a'; sel.dispatchEvent(new Event('change'));
+    check('...a button that says who the page is for', btn.tagName === 'BUTTON' && btn.textContent === 'Sam <3', btn.outerHTML);
+    check('...named for a screen reader, with the name that shows', btn.getAttribute('aria-label') === 'This page is for Sam <3. Change who');
+    check('...a 44px target', btn.getBoundingClientRect().height >= 44 || document.hidden, String(btn.getBoundingClientRect().height));
+    btn.click();
+    check('a press asks right under it, with a button for everybody else and one to keep it', btn.getAttribute('aria-expanded') === 'true'
+      && [...asked(nav).querySelectorAll('button')].map((b) => b.textContent).join('|') === 'Robin|Keep Sam <3', asked(nav)?.outerHTML);
+    answer(nav, 'Keep Sam <3').click(); await sleep(0);
+    check('...keeping it changes nothing', !asked(nav) && !picks.length && !writes.length && btn.getAttribute('aria-expanded') === 'false');
+    // ONE SWITCH: the walk every page uses, next and select and nothing else.
+    const walk = createControlWalk(nav.querySelector('.s-person').parentElement, { selector: '.s-person button, .s-person + .aip button' });
+    walk.next(); walk.select(); walk.next(); walk.select(); await sleep(0);
+    walk.destroy();
+    check('*** with one switch: open the list, move to a person, press; it is saved and the page reloads as theirs ***', picks.join() === 'a' && writes.join() === 'a' && reloads.join() === 'a', JSON.stringify({ picks, writes, reloads }));
+    picks.length = 0; writes.length = 0; reloads.length = 0;
+    btn.click(); answer(nav, 'Robin').click(); await sleep(0);
     check('*** picking somebody saves the pick and reloads the page as theirs ***',
       picks.join() === 'a' && writes.join() === 'a' && reloads.join() === 'a', JSON.stringify({ picks, writes, reloads }));
-    // Refused (Home with unsaved changes): the list goes back, nothing saved, no reload.
+    // Refused (Home with unsaved changes): it stays, nothing saved, no reload.
     nav = fresh();
     writes.length = 0; reloads.length = 0;
-    sel = mountPersonSwitch(nav, { people: two, personId: 'a', write: (id) => writes.push(id), reload: (id) => reloads.push(id), onPick: () => false });
-    sel.value = 'b'; sel.dispatchEvent(new Event('change'));
-    check('*** refused (unsaved changes): the list goes back to who it was; nothing saved, nothing reloaded ***',
-      sel.value === 'a' && writes.length === 0 && reloads.length === 0);
+    btn = mountPersonSwitch(nav, { people: two, personId: 'a', write: (id) => writes.push(id), reload: (id) => reloads.push(id), onPick: () => false });
+    btn.click(); answer(nav, 'Sam <3').click(); await sleep(0);
+    check('*** refused (unsaved changes): it stays who it was; nothing saved, nothing reloaded ***',
+      btn.textContent === 'Robin' && writes.length === 0 && reloads.length === 0);
     check('a second call redraws, never two lists', (mountPersonSwitch(nav, { people: two, personId: 'a' }), nav.querySelectorAll('.s-person').length === 1));
     check('a remembered person who is gone: the first person is shown',
-      mountPersonSwitch(nav, { people: two, personId: 'zzz' })?.value === 'a');
+      mountPersonSwitch(nav, { people: two, personId: 'zzz' })?.dataset.person === 'a');
     host.innerHTML = '';
 
     // ---- 2. ON THE REAL PAGES, signed in (the dev `?user=`) ------------------------------------------------------------
@@ -91,13 +106,25 @@ const settled = async (fn, ms = 9000) => { const end = Date.now() + ms; while (D
     for (const [label, src] of [['the Modules page', `/modules?user=${encodeURIComponent(USER)}`], ['Home', `/home?user=${encodeURIComponent(USER)}`]]) {
       f = await frame(src);
       const pick = () => f.contentDocument.querySelector('.s-person-pick');
-      check(`*** ${label}, two people: the list, with the remembered person chosen ***`,
-        await settled(() => pick()?.options.length === 2) && pick().value === people[0].id, pick()?.value || 'no list');
-      pick().value = second.id;
-      pick().dispatchEvent(new Event('change'));
+      check(`*** ${label}, two people: the button, with the remembered person on it ***`,
+        await settled(() => pick()?.dataset.person === people[0].id), pick()?.outerHTML || 'no button');
+      pick().click();
+      answer(f.contentDocument, second.name)?.click();
       // It reloads: wait for the new document, whose list now shows the second person.
       check(`*** ${label}: picking the second person reloads the page as theirs ***`,
-        await settled(() => pick()?.value === second.id && localStorage.getItem(LAST_PERSON_KEY) === second.id), pick()?.value || 'no list');
+        await settled(() => pick()?.dataset.person === second.id && localStorage.getItem(LAST_PERSON_KEY) === second.id), pick()?.outerHTML || 'no button');
+      // The same choice in the dashboard's own ⚙ menu, where a switch reaches it: the menu's four moves and nothing else.
+      if (label === 'Home') {
+        const menu = () => f.contentWindow.__home?.kiosk?.menu;
+        check('*** Home, the dashboard’s menu: "Someone else is using this page" ***',
+          await settled(() => menu()?.items().some((i) => i.id === 'who-pick' && i.hint === `now: ${second.name}`), 30000), JSON.stringify(menu()?.items?.().map((i) => i.id)));
+        menu().open(); menu().openPage('who');
+        const lit = () => f.contentDocument.querySelector('[data-page-body] [data-person].on')?.dataset.person;
+        check('...its list opens with a person lit', await settled(() => lit() === people[0].id), String(lit()));
+        menu().select();
+        check('*** ...and one press makes the page theirs ***',
+          await settled(() => localStorage.getItem(LAST_PERSON_KEY) === people[0].id && pick()?.dataset.person === people[0].id, 30000), pick()?.outerHTML || 'no button');
+      }
       localStorage.setItem(LAST_PERSON_KEY, people[0].id);
       f.remove();
     }

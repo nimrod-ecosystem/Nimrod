@@ -385,11 +385,14 @@ def main() -> None:
           "name" in dk_what and "when it was added" in dk_what and "last checked in" in dk_what, dk_what)
     # 2026-12-09: what a device shows and can show (test_screen_shows.py).
     check("...and what a device is set to show and says it can show", "set to show" in dk_what and "can show" in dk_what, dk_what)
+    # 2026-12-27: a controller's program and the one asked for (test_device_updates.py).
+    check("...and which program a controller runs and which one was asked for", "which program it runs" in dk_what
+          and "asked it to install" in dk_what, dk_what)
     with fstore._tx() as cur:
         cur.execute("PRAGMA table_info(device_keys)")
         dk_cols = sorted(r[1] for r in cur.fetchall())
-    check("...and device_keys has no column beyond those (key, user, name, added, last seen, shows, can show) - a new one "
-          "fails here until the line above says it", dk_cols == ["can_show", "created_at", "key", "label", "last_seen", "shows", "user_id"],
+    check("...and device_keys has no column beyond those (key, user, name, added, last seen, shows, can show, firmware, its choice) - a new one "
+          "fails here until the line above says it", dk_cols == ["can_show", "created_at", "firmware", "firmware_want", "key", "label", "last_seen", "shows", "user_id"],
           str(dk_cols))
 
     section("naming, renaming and (this one), in the store")

@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>world_builder — a house as data, in bricks, and from the inside — test</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../buttons.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .host{position:relative;width:900px;height:620px;margin-top:12px;border:1px solid #e4e0c2}
+</style>
+</head>
+<body>
+<h1>world_builder — a house you can go into</h1>
+<div id="summary">running…</div>
+<div id="show" class="host"></div>
+<div id="results"></div>
+
+<script type="module">
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { GRID, normalizeBuild, MAX_PARTS } from '../brick_builder.js';
+import { modelById, BUILD_PREFIX } from '../brick_models.js';
+import { MATERIALS, fovFor, node, part, box, bake } from '../scene3d.js';
+import { sofa, fridge, sink, floorLamp } from '../props3d.js';
+import { WALL, WALLS, SIZES, THINGS_MAX, starterHouse, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, keepIn, openSpot, modelOf } from '../world_place.js';
+import { THINGS, shelf, labelOf, canWear, forWall, brickNode, boundsOf, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS } from '../world_things.js';
+import { roomScene, poseOf, viewsOf, waysIn, pointAt, wallFrame } from '../world_room3d.js';
+import { TYPE, SURE_MS, STEP } from '../modules/world_builder.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  out.append(Object.assign(document.createElement('div'), { className: ok ? 'pass' : 'fail', textContent: `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}` }));
+}
+const section = (t) => out.append(Object.assign(document.createElement('h2'), { textContent: t }));
+window.addEventListener('error', (e) => check('nothing uncaught', false, e.error?.stack || e.message));
+const J = JSON.stringify, sorted = (o) => J(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)), copy = (o) => structuredClone(o), near = (a, b, by = 1e-3) => a.every((v, i) => Math.abs(v - b[i]) < by);
+const walk = (n, f) => { f(n); for (const k of n.kids || []) walk(k, f); };
+
+/** scene3d.js without a picture: the names, the places, and where a point is seen. The eye's sums are scene3d.js's own, by way of `pointAt`'s test below. */
+function fakeScene(canvas, { root }) {
+  let cam = { eye: [0, 0, 1], look: [0, 0, 0] }, by = new Map(), draws = 0, puts = 0;
+  const fill = (r) => { by = new Map(); walk(r, (n) => { if (!n.name) return; if (by.has(n.name)) throw new Error(`two called ${n.name}`); by.set(n.name, n); }); };
+  fill(root);
+  const spotOf = (p) => {
+    const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a.reduce((t, v, i) => t + v * b[i], 0), unit = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
+    const z = unit(sub(cam.eye, cam.look)), x = unit([z[2], 0, -z[0]]), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+    const d = sub(p, cam.eye), far = -dot(d, z), W = canvas.clientWidth, H = canvas.clientHeight, f = Math.tan(fovFor(cam, W / H) * Math.PI / 360);
+    return far <= 0.05 ? null : [(dot(d, x) / far / f / (W / H) * 0.5 + 0.5) * W, (0.5 - dot(d, y) / far / f * 0.5) * H, far];
+  };
+  return {
+    camera(c) { cam = { ...cam, ...c }; }, eye: () => ({ ...cam }), light() {}, node: (n) => by.get(n) || null, repaint() {}, ready: () => true, render() { draws++; },
+    replace(r) { fill(r); puts++; }, spotOf, destroy() {}, names: () => [...by.keys()], count: () => ({ draws, puts }),
+    rectOf(q) { const n = by.get(q); if (!n) return null; const s = spotOf([n.at[0], n.at[1] + 0.4, n.at[2]]); return s && s[0] > 0 && s[0] < canvas.clientWidth && s[1] > 0 && s[1] < canvas.clientHeight ? { x: s[0] - 30, y: s[1] - 30, w: 60, h: 60, far: s[2] } : null; },
+  };
+}
+
+try {
+  section('the house as data');
+  const house = starterHouse(), maker = createMaker();
+  {
+    const read = readPlace(house);
+    check('*** the starter house reads back exactly as it was written ***', J(read) === J(readPlace(read)) && sorted(read.rooms) === sorted(house.rooms) && read.map === house.map, J(read?.rooms));
+    check('its rooms are the size a room is', J(sizeOf(house, 'a')) === '[5,2.5,4]' && J(sizeOf(house, 'b')) === '[4,2.5,4]', J([sizeOf(house, 'a'), sizeOf(house, 'b')]));
+    const a = doorsOf(house, 'a'), b = doorsOf(house, 'b');
+    check('*** the living room has a door to the bedroom and one outside, and the bedroom has the same door back ***',
+      a.length === 2 && a.find((d) => d.wall === 'east').to === 'b' && a.find((d) => d.wall === 'south').to === null && b.length === 1 && b[0].wall === 'west' && b[0].to === 'a' && b[0].id === a.find((d) => d.wall === 'east').id, J([a, b]));
+    check('a door is as wide as its cells', a.every((d) => d.wide === 1), J(a));
+    // Both sides of one door are one place in the house: worked out from each room's own middle.
+    const mid = { a: [1 + 5, 1 + 4], b: [12 + 4, 1 + 4] }, spot = (room, d) => { const p = poseOf(sizeOf(house, room), { wall: d.wall, along: d.along, y: 0, size: 1 }).at; return [p[0] / house.cell + mid[room][0], p[2] / house.cell + mid[room][1]]; };
+    const p = spot('a', a.find((d) => d.wall === 'east')), q = spot('b', b[0]);
+    check('... in the same place from both sides, a wall apart', q[0] - p[0] === 1 && p[1] === q[1], J([p, q]));
+    for (const [id, r] of Object.entries(house.rooms)) {
+      const off = r.things.filter((t) => J(keepIn(house, id, t, maker.get(t).size)) !== J(t)).map((t) => [t.of, keepIn(house, id, t, maker.get(t).size)]);
+      check(`everything in the ${r.name.toLowerCase()} is inside its walls`, !off.length, J(off));
+      check('... and is on a shelf, by a name', r.things.every((t) => labelOf(t.of) !== 'Something that is gone'));
+    }
+  }
+  {
+    const bad = [null, {}, [], 'x', { ...house, format: 'x' }, { ...house, map: 5 }, { ...house, map: '####' }, { ...house, map: 'aa\na' }, { ...house, map: `${'a'.repeat(65)}` }, { ...house, map: 'a'.repeat(5001) }, { ...house, rooms: null }];
+    check('what is not a house you can stand in is refused', bad.every((x) => readPlace(x) === null), J(bad.map((x) => !!readPlace(x))));
+    const odd = copy(house);
+    odd.rooms.a = { name: ' ', walls: 'constructor', floor: 7, things: [{ id: 't1', of: 'sofa', x: 1e9, z: NaN, turn: 50, size: 3, mat: 'toString', look: 1 }, { id: 't1', of: 'rug', wall: 'constructor' }, null, { of: '<b>' }, { id: 't9', of: 'window', wall: 'west', along: '4', y: -3 }] };
+    const r = readPlace(odd).rooms.a;
+    check('... and anything odd in one is made safe', r.name === 'Room A' && r.walls === 'plaster' && r.floor === 'floorboards' && r.things.length === 3 && new Set(r.things.map((t) => t.id)).size === 3
+      && r.things[0].size === 1 && r.things[0].mat === '' && r.things[0].turn === 45 && r.things[1].wall === undefined && r.things[2].y === 0 && r.things[2].along === 0, J(r));
+    const full = copy(house); full.rooms.a.things = Array.from({ length: THINGS_MAX + 5 }, (_, i) => ({ id: `t${i}`, of: 'cat' }));
+    check('a room holds only so many', readPlace(full).rooms.a.things.length === THINGS_MAX && addThing(readPlace(full), 'a', 'cat') === null);
+  }
+  {
+    const before = J(house), add = addThing(house, 'a', 'cat'), moved = changeThing(add.place, 'a', add.id, { x: 99, turn: 90 });
+    check('adding, changing, painting and taking away each leave the old house as it was', add.id === 't11' && thingIn(moved, 'a', 't11').x === 99 && !thingIn(removeThing(moved, 'a', 't11'), 'a', 't11') && paintRoom(house, 'a', 'walls', 'brick').rooms.a.walls === 'brick' && J(house) === before);
+    check('a wallpaper there is not changes nothing', paintRoom(house, 'a', 'walls', 'nope') === house && paintRoom(house, 'a', 'name', 'brick') === house);
+    const size = [2, 1, 1], kept = keepIn(house, 'a', thingIn(moved, 'a', 't11'), size);
+    check('a thing stops at the wall, and turned it stops by its other side', kept.x === 2 && keepIn(house, 'a', { ...kept, x: 99, turn: 0 }, size).x === 1.5, J(kept));
+    check('a thing too big for the room stands in the middle', keepIn(house, 'a', { ...kept, x: 3 }, [50, 1, 50]).x === 0);
+  }
+
+  {
+    const box = (t) => maker.get(t).size, add = (p, of) => { const r = addThing(p, 'a', of), t = openSpot(r.place, 'a', thingIn(r.place, 'a', r.id), box); return [changeThing(r.place, 'a', r.id, t), t]; };
+    let p = house; const at = [], bad = [];
+    for (const of of ['stool', 'brick:base-chair', 'smalltable', 'fridge']) { let t; [p, t] = add(p, of); at.push(t); if (J(keepIn(p, 'a', t, box(t))) !== J(t)) bad.push(of); }
+    const hit = (a, b) => { const [aw, , ad] = box(a), [bw, , bd] = box(b); return Math.abs(a.x - b.x) < (aw + bw) / 2 - 1e-6 && Math.abs(a.z - b.z) < (ad + bd) / 2 - 1e-6; };
+    check('*** new things go beside each other, not in each other, and inside the walls ***', !bad.length && at.every((a, i) => at.slice(i + 1).every((b) => !hit(a, b))) && !at.some((t) => hit(t, thingIn(house, 'a', 't2'))), J([bad, at]));
+    check('... and not in a doorway', at.every((t) => !(t.x > 1.5 && Math.abs(t.z) < 0.5)));
+    check('... and a rug goes in the middle, under things', (([, t]) => t.x === 0 && t.z === 0)(add(p, 'rug')));
+  }
+
+  section('the house in bricks');
+  for (const cut of [true, false]) {
+    const m = modelOf(house, { cut }), again = normalizeBuild(m), top = Math.max(...m.parts.map((p) => p.y + p.h));
+    check(`${cut ? 'cut away' : 'whole'}: it is a model the Brick Builder opens, and nothing in it falls`, m.parts.length < MAX_PARTS && J(again.parts) === J(m.parts), `${m.parts.length} parts`);
+    check('... as high as the walls are', top === 5 + (house.high / house.cell) * GRID, top);
+    const at = (x, z) => m.parts.filter((p) => p.x <= x * GRID && p.x + p.w > x * GRID && p.z <= z * GRID && p.z + p.l > z * GRID).sort((a, b) => a.y - b.y);
+    const doorCell = at(11, 4), front = at(4, 9);
+    if (!cut) check('*** a door is a gap with the wall going over it ***', [doorCell, front].every((c) => c.at(-1).y === 165 && c.at(-2).y + c.at(-2).h <= 10), J([doorCell, front]));
+    else check('*** with the walls cut away the door is an open gap ***', doorCell.at(-1).y + doorCell.at(-1).h <= 10, J(doorCell));
+    const bare = modelOf(house, { cut, base: false });
+    check('... and for a picture the same without the plates under it', !bare.parts.some((q) => q.part === 'baseplate' && q.w > GRID) && Math.max(...bare.parts.map((q) => q.y + q.h)) === top - 5 && J(normalizeBuild(bare).parts) === J(bare.parts));
+    check('no two parts share a space', at(0, 0).every((p, i, l) => !i || p.y >= l[i - 1].y + l[i - 1].h) && at(5, 5).every((p, i, l) => !i || p.y >= l[i - 1].y + l[i - 1].h));
+  }
+
+  section('the things');
+  {
+    const slow = [];
+    for (const [of, t] of Object.entries(THINGS)) {
+      const g = maker.get({ of, mat: '', look: '' }), n = g.node('t'), b = boundsOf(n);
+      const ok = g.size.every((v, i) => (i === 1 ? v >= 0 : v > 0.004) && v < 4) && Math.abs(b.lo[0] + b.hi[0]) < 0.01 && (t.wall ? Math.abs(b.lo[1] + b.hi[1]) < 0.01 : b.lo[1] >= -0.01 && b.lo[1] <= 0.02 && Math.abs(b.lo[2] + b.hi[2]) < 0.01);
+      if (!ok) slow.push(`${of} ${J(g.size)} ${J(b)}`);
+      if (t.wears) { try { bake((() => { const l = []; walk(maker.get({ of, mat: 'marble', look: '' }).node('u'), (q) => l.push(...q.parts)); return l; })()); } catch (e) { slow.push(`${of} in marble: ${e.message}`); } }
+    }
+    check('*** every thing is a sensible size, stands on the floor or hangs by its middle, and can wear another material ***', !slow.length, slow.join('\n'));
+    check('*** a rug is a little above the floor, so the two do not flicker ***', boundsOf(maker.get({ of: 'rug', mat: '', look: '' }).node('r')).lo[1] > 0.004);
+    check('there is a sofa, a fridge and a sink to choose now', [sofa, fridge, sink, floorLamp].every((f) => boundsOf(f({ name: 'x' })).hi[1] > 0.5));
+    check('a lamp gives light', !!maker.get({ of: 'floorlamp', mat: '', look: '' }).light && !maker.get({ of: 'sofa', mat: '', look: '' }).light);
+    check('every look is a material there is, with a name', [...WALL_LOOKS, ...FLOOR_LOOKS, ...THING_LOOKS].every((l) => MATERIALS[l.id] && l.label));
+    check('what hangs on a wall knows how high', forWall('window').up > 1 && forWall('sofa') === null && forWall('brick:base-bed') === null && forWall('constructor') === null);
+    const groups = shelf();
+    check('the shelf has our things and the brick models', groups.flatMap((g) => g.items).some((i) => i.of === 'tallclock' && i.label === 'Grandfather clock') && groups.find((g) => g.group === 'Brick models').items.length >= 12, J(groups.map((g) => [g.group, g.items.length])));
+    const bed = modelById('base-bed').build, rough = brickNode(bed, { cell: 0.15 }), smooth = brickNode(bed, { cell: 0.15, smooth: true, mat: 'oak' });
+    check('*** a brick model has its holes, and smooth it has none, in one material ***', rough.parts.some((p) => p.material === 'soot') && smooth.parts.every((p) => p.material === 'oak') && smooth.parts.length < rough.parts.length, `${rough.parts.length} ${smooth.parts.length}`);
+    check('... and is the same size either way', near(maker.get({ of: 'brick:base-bed', mat: '', look: '' }).size, maker.get({ of: 'brick:base-bed', mat: 'oak', look: 'smooth' }).size, 0.02));
+    check('a model that was deleted is a plain box, and says so', maker.get({ of: 'brick:gone', mat: '', look: '' }).size[0] > 0 && labelOf('brick:gone') === 'Something that is gone' && canWear({ of: 'brick:gone' }));
+    const turned = boundsOf(node('', { turn: [0, 90, 0], scale: 2, parts: [part(box(1, 1, 3, 0), 'oak')] }));
+    check('a box is measured as it is turned and sized', near(turned.hi, [3, 1, 1]), J(turned));
+  }
+
+  section('a room at full size');
+  for (const id of ['a', 'b']) {
+    const s = roomScene(house, id, maker), names = [], bad = [];
+    walk(s.root, (n) => { if (n.name) names.push(n.name); for (const p of n.parts) if (typeof p.material === 'string' && !MATERIALS[p.material]) bad.push(p.material); });
+    check(`${id}: no two things have the same name, and every material is one there is`, new Set(names).size === names.length && !bad.length, J([names.filter((n, i) => names.indexOf(n) !== i), bad]));
+    check('... its things and doors are in it', house.rooms[id].things.every((t) => names.includes(t.id)) && doorsOf(house, id).every((d) => names.includes(`${d.id}.leaf`) && names.includes(`${d.id}.beyond`)));
+  }
+  {
+    const size = [5, 2.5, 4], v = viewsOf(size);
+    check('from each wall, right and left lead round the room', WALLS.every((w) => v[v[w].right].left === w) && v.north.right === 'east');
+    check('a thing on a wall faces into the room, on that wall', WALLS.every((w) => { const p = poseOf(size, { wall: w, along: 0, y: 1, size: 1 }), a = p.turn[1] * Math.PI / 180; return near([p.at[0], p.at[2]], [WALL[w].dx * 2.5, WALL[w].dz * 2]) && near([Math.sin(a), Math.cos(a)], [-WALL[w].dx, -WALL[w].dz]); }));
+    check('right, looking at a wall, is right along that wall', WALLS.every((w) => J(waysIn(w).right.map((n) => n + 0)) === J([wallFrame(size, w).right[0], wallFrame(size, w).right[2]].map((n) => n + 0))));
+    const c = Object.assign(document.createElement('canvas'), { style: 'position:absolute;left:-9999px;width:800px;height:500px' }); document.body.append(c);
+    const s = fakeScene(c, { root: node('') }), off = [];
+    for (const [k, view] of Object.entries(v)) { s.camera(view); for (const p of [[0.4, 0, -0.3], [-0.6, 0, 0.5]]) { const q = s.spotOf(p), back = q && pointAt(view, 800, 500, q[0], q[1], 1, 0); if (q && !(back && near(back, p))) off.push([k, p, back]); } }
+    check('*** the place under a finger is the place that is seen there ***', !off.length, J(off));
+    check('and above the far edge of the floor there is none', pointAt(v.north, 800, 500, 400, 0, 1, 0) === null);
+    c.remove();
+  }
+
+  section('the module, with a picture');
+  const host = document.getElementById('show'), q = (s) => host.querySelector(s), all = (s) => [...host.querySelectorAll(s)];
+  const kept = (row = {}) => { const subs = new Set(); return { get: () => row, subscribe(f) { subs.add(f); return () => subs.delete(f); },
+    set(p) { row = { ...row, ...p }; for (const k of Object.keys(row)) if (row[k] === null) delete row[k]; for (const f of [...subs]) f(row); } }; };
+  let t = 1e6, timers = [], ids = 0, mode = 'point', bus = null, m = null, make = fakeScene, less = false;
+  const wait = (ms) => { const end = t + ms; for (;;) { const n = timers.filter((x) => x.at <= end).sort((a, b) => a.at - b.at)[0]; if (!n) { t = end; return; } timers = timers.filter((x) => x !== n); t = n.at; n.f(); } };
+  let rows = { world_builder: kept(), brick_builder: kept() }, state = kept();
+  const start = () => {
+    bus = createBus();
+    m = mountModule(TYPE, { mount: host, bus, personId: null, instanceId: 'wb', state, makeState: (k) => rows[k], chooseMode: () => mode, clock: { now: () => t }, makeScene: make, reducedMotion: less,
+      setTimer: (f, ms) => { timers.push({ f, at: t + ms, id: ++ids }); return ids; }, clearTimer: (h) => { timers = timers.filter((x) => x.id !== h); } });
+    m.init();
+  };
+  const p = () => m.impl.__probe(), has = (act) => all('[data-act]').find((x) => x.dataset.act === act);
+  const press = (act) => { const b = has(act); if (!b) throw new Error(`no button ${act}: ${all('[data-act]').map((x) => x.dataset.act).join(' ')}`); b.click(); };
+  const saved = () => rows.world_builder.get().home?.place;
+  {
+    start();
+    check('it opens on the house in bricks, and keeps nothing until something is changed', p().page === 'model' && !!q('.wb-model svg') && !saved() && !timers.length);
+    press('side'); press('cut'); check('the model turns, and its walls go up', p().side === 1 && !p().cut && !!q('.wb-model svg'));
+    press('enter:a');
+    check('*** go in: the living room, and what is in it can be pressed ***', p().page === 'in' && p().on3d && /Living room/.test(q('.wb-where').textContent) && all('.wb-spot').length > 3, q('.wb').textContent.slice(0, 200));
+    check('every one is big enough for a finger and has a name', all('.wb-spot').every((b) => b.offsetWidth >= 48 && b.offsetHeight >= 48 && b.textContent.trim()));
+    press('look:right'); check('look right: the wall with the door', p().at === 'east');
+  }
+  {
+    // Glides are look_around3d.js's own, by the real clock. The door is by the clock here.
+    await new Promise((r) => setTimeout(r, 900));
+    const door = all('.wb-spot[data-door]')[0];
+    check('the door says where it goes', door?.textContent === 'Door to: Bedroom', door?.textContent);
+    door.click(); check('a press opens it, and you are still in the room', p().room === 'a' && p().going && p().scene.node(`${door.dataset.act.slice(5)}.beyond`).show === true);
+    wait(1000);
+    check('*** and then you are in the bedroom, looking the way you were going ***', p().room === 'b' && p().at === 'east' && !p().going && /Bedroom/.test(q('.wb-where').textContent), J([p().room, p().at]));
+    press('look:left'); press('look:left'); check('the same door is behind you', p().at === 'west');
+    await new Promise((r) => setTimeout(r, 900));
+    check('... and leads back', all('.wb-spot[data-door]')[0]?.textContent === 'Door to: Living room');
+    press('model'); press('enter:a');
+  }
+  {
+    press('panel:walls'); check('the wallpapers are there, and the one it has is marked', q('[aria-pressed="true"][data-act^="walls:"]')?.dataset.act === 'walls:greenwall');
+    press('walls:brick'); press('close'); press('panel:floor'); press('floor:marble'); press('close');
+    check('*** new wallpaper and a new floor, kept ***', saved()?.rooms.a.walls === 'brick' && saved().rooms.a.floor === 'marble' && saved().rooms.b.walls === 'bluewall', J(saved()?.rooms.a));
+    const canvas = q('canvas');
+    press('panel:add'); press('add:sofa');
+    const id = p().sel;
+    check('something added is chosen, with its own buttons', thingIn(p().place, 'a', id)?.of === 'sofa' && !!has('done') && !has('panel:walls') && !!p().scene.node(id));
+    const s0 = thingIn(saved(), 'a', id); press('move:right'); press('move:right'); press('move:away'); let s = thingIn(saved(), 'a', id);
+    check('*** right is right, and farther is farther, as you see it ***', near([s.x - s0.x, s.z - s0.z], [2 * STEP, -STEP]), J([s0, s]));
+    for (let i = 0; i < 40; i++) press('move:right');
+    s = thingIn(saved(), 'a', id); const wide = maker.get(s).size[0];
+    check('it stops at the wall, and says so', Math.abs(s.x + wide / 2 - 2.5) < 0.002 && /as far as it goes/.test(q('.wb-bar').textContent), J(s));
+    press('spin'); press('bigger'); press('panel:mat'); press('mat:leather'); press('close'); s = thingIn(saved(), 'a', id);
+    check('turned, bigger, and in leather', s.turn === 45 && s.size === SIZES[SIZES.indexOf(1) + 1] && s.mat === 'leather', J(s));
+    press('take'); check('taken away', !thingIn(saved(), 'a', id) && !p().sel);
+    press('undo'); check('... and Undo brings it back', thingIn(saved(), 'a', id)?.mat === 'leather');
+    check('all that in the same picture, never a new one', q('canvas') === canvas && p().scene.count().puts > 5);
+    press('panel:add'); press('add:window'); const w = p().sel;
+    check('a window goes on the wall you look at', thingIn(saved(), 'a', w).wall === 'north' && !!has('nextwall') && !has('spin'));
+    press('nextwall'); check('and to the next, and you look there', thingIn(saved(), 'a', w).wall === 'east' && p().at === 'east'); press('take');
+    press('above'); check('from above the ceiling is off', p().at === 'above' && p().scene.node('ceiling').show === false);
+    press('panel:add'); press('add:brick:base-chair'); const c = p().sel; press('smooth');
+    check('*** a chair made of bricks goes in, and can be smooth ***', thingIn(saved(), 'a', c).look === 'smooth' && !!has('smooth')); press('done');
+    press('above'); check('and standing up it is back on', p().at === 'north' && p().scene.node('ceiling').show === true);
+  }
+  {
+    await new Promise((r) => setTimeout(r, 900));
+    press('above'); await new Promise((r) => setTimeout(r, 900));
+    press('thing:t8');                    // chosen already, so the picture is one size from beginning to end
+    const spot = has('thing:t8'), r = spot.getBoundingClientRect(), ev = (type, el, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, clientX: x, clientY: y, button: 0 }));
+    const was = thingIn(p().place, 'a', 't8'), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    ev('pointerdown', spot, x, y); ev('pointermove', spot, x - 3, y); ev('pointerup', spot, x - 3, y);
+    check('a hand that shakes is not a drag', thingIn(p().place, 'a', 't8') === was);
+    ev('pointerdown', spot, x, y); ev('pointermove', spot, x - 40, y); ev('pointermove', spot, x - 90, y - 60); ev('pointerup', spot, x - 90, y - 60);
+    const is = thingIn(saved(), 'a', 't8'), seen = p().scene.spotOf(poseOf(p().size, is).at), wasAt = p().scene.spotOf(poseOf(p().size, was).at);
+    check('*** dragged, a thing goes just as far as the finger ***', near([seen[0] - wasAt[0], seen[1] - wasAt[1]], [-90, -60], 1), J([seen, wasAt]));
+    check('... as one step to undo', (() => { press('undo'); return J(thingIn(p().place, 'a', 't8')) === J(was); })());
+    press('done');
+    const cat = has('thing:t1'), c = cat.getBoundingClientRect(), high = q('.wb-stage').clientHeight;
+    ev('pointerdown', cat, c.left + 30, c.top + 30); ev('pointermove', cat, c.left + 60, c.top + 30);
+    check('*** one that was not chosen is, by dragging it, and the picture keeps its size under the finger ***', p().sel === 't1' && q('.wb-stage').clientHeight === high && !has('done'));
+    ev('pointercancel', cat, c.left + 60, c.top + 30); check('... and a drag that is broken off changes nothing', thingIn(p().place, 'a', 't1').x === 0 && !!has('done')); press('done');
+  }
+  {
+    bus.publish(`${TYPE}/back`); check('Back goes out to the model', p().page === 'model');
+    press('copy'); const made = Object.entries(rows.brick_builder.get()).find(([k]) => k.startsWith(BUILD_PREFIX));
+    check('a copy goes to the Brick Builder, whole walls and all', made && made[0] === BUILD_PREFIX + made[1].id && normalizeBuild(made[1]).parts.length > 60 && /Brick Builder/.test(q('[role=status]').textContent));
+    press('fresh'); check('Start over asks first', saved().rooms.a.walls === 'brick');
+    t += SURE_MS + 1; press('fresh'); check('... a second press too late only asks again', saved().rooms.a.walls === 'brick');
+    press('fresh'); check('... and the second press does it', saved().rooms.a.walls === 'greenwall'); press('undo'); check('... and it can be undone', saved().rooms.a.walls === 'brick');
+    m.destroy(); check('it leaves nothing running', !host.innerHTML && !timers.length);
+    start(); press('enter:a'); check('*** next time the house is as it was left ***', p().place.rooms.a.walls === 'brick' && p().place.rooms.a.floor === 'marble'); m.destroy();
+    rows.world_builder = kept({ home: { place: { format: 'odd' }, updated: 5 } }); start();
+    check('a kept house that cannot be read is not written over', p().place.name === 'Starter house' && rows.world_builder.get().home.place.format === 'odd');
+    rows.world_builder.set({ home: { place: paintRoom(house, 'a', 'walls', 'pink'), updated: t + 5 } }); check('one changed on another device shows here', p().place.rooms.a.walls === 'pink');
+    m.destroy();
+  }
+
+  section('one switch, and no 3D');
+  {
+    make = () => null; less = true; mode = 'step'; rows = { world_builder: kept(), brick_builder: kept() }; start();
+    const tap = () => bus.publish(`${TYPE}/select`), lit = () => q('.is-scan');
+    const reach = (act) => { for (let i = 0; i < 90 && lit()?.dataset.act !== act; i++) wait(1000); const ok = lit()?.dataset.act === act; if (!ok) check(`the light comes to ${act}`, false, `${lit()?.dataset.act} of ${all('[data-act]').map((x) => x.dataset.act).join(' ')}`); if (ok) tap(); return ok; };
+    tap(); check('the first press only lights the first button', lit()?.dataset.act === 'enter:a' && p().page === 'model', lit()?.outerHTML);
+    tap(); check('the next one goes in: with no 3D, a plain list of names', p().page === 'in' && !p().on3d && all('.wb-spot').length === house.rooms.a.things.length + 2 && q('canvas').hidden);
+    check('... with nothing in it that needs a picture', !has('look:left') && !has('above'));
+    const door = all('.wb-spot[data-door]').find((b) => /Bedroom/.test(b.textContent)).dataset.act;
+    check('*** through the door with one switch ***', reach(door) && p().room === 'b');
+    check('*** and new wallpaper with it ***', reach('panel:walls') && reach('walls:pink') && saved()?.rooms.b.walls === 'pink' && reach('close'));
+    check('a thing is chosen, and the light goes round its buttons only', reach('thing:t3') && p().sel === 't3' && lit()?.dataset.act === 'done');
+    const at = thingIn(p().place, 'b', 't3').x; check('... moved', reach('move:left') && thingIn(saved(), 'b', 't3').x < at);
+    check('... the light is still on the same button, so the next press moves it again', lit()?.dataset.act === 'move:left', lit()?.outerHTML);
+    check('... and let go', reach('done') && !p().sel);
+    m.destroy(); mode = 'point';
+  }
+  {
+    // Last, with the real picture where this browser has one: it is left showing, to look at.
+    make = undefined; less = true; rows = { world_builder: kept(), brick_builder: kept() }; start(); press('enter:a');
+    check('it goes in with the real picture too, or the plain list', p().page === 'in' && all('[data-act]').length > 8, p().on3d ? '3D' : 'plain');
+  }
+} catch (err) { check('the suite ran', false, err.stack || String(err)); }
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>

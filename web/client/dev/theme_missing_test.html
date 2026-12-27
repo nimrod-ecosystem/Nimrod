@@ -22,7 +22,9 @@ let n = 0;
 try {
   const { coverage, reportLines } = await import('./theme_coverage.js');
   const c = coverage();
-  reportLines(c).forEach(say);
+  // How many places use each piece. Without it the list is the same, in Design's order.
+  const use = await import('./piece_use.js').then((m) => m.pieceUse()).catch((err) => { say(`could not count where pieces are used: ${err && err.message}`); return null; });
+  reportLines(c, use).forEach(say);
   const table = document.getElementById('table');
   const row = (cells, tag) => { const tr = document.createElement('tr'); cells.forEach((t) => { const e = document.createElement(tag); e.textContent = t; tr.append(e); }); table.append(tr); };
   row(['Theme', 'Missing', 'Plain on purpose', 'Borrowing'], 'th');
