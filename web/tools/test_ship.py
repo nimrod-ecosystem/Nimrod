@@ -2,6 +2,7 @@
 touches.   Run: py -3.13 web/tools/test_ship.py
 """
 import contextlib
+import datetime
 import io
 import subprocess
 import sys
@@ -173,7 +174,8 @@ class PushesWhatItCheckedTest(unittest.TestCase):
             branches.append(self.g('branch', '--list', 'check/*', at='far'))
             run = answer(checked, len(asks))
             return run and {'workflow_runs': [{'id': 1, 'path': '.github/workflows/web.yml', 'head_branch': f'check/{checked[:12]}',
-                                               'head_sha': checked, 'html_url': 'the-run', **run}]}
+                                               'head_sha': checked, 'html_url': 'the-run',
+                                               'created_at': datetime.datetime.now(datetime.timezone.utc).isoformat(), **run}]}
         code, far, said = self.ship(argv=['--on-github'], github=github, **k)
         self.assertEqual(self.g('branch', '--list', 'check/*', at='far'), '', 'the side branch is taken away')
         return code, far == checked, said, asks, branches
@@ -209,6 +211,7 @@ class PushesWhatItCheckedTest(unittest.TestCase):
             'never finishes': lambda sha, n: {'status': 'in_progress', 'conclusion': None},
             'another commit': lambda sha, n: {'status': 'completed', 'conclusion': 'success', 'head_sha': 'f' * 40},
             'another workflow': lambda sha, n: {'status': 'completed', 'conclusion': 'success', 'path': '.github/workflows/names.yml'},
+            'an earlier run of the same commit': lambda sha, n: {'status': 'completed', 'conclusion': 'success', 'created_at': '2026-12-01T00:00:00Z'},
             'another branch': lambda sha, n: {'status': 'completed', 'conclusion': 'success', 'head_branch': 'main'},
         }.items():
             with self.subTest(name):

@@ -1514,6 +1514,18 @@ export const CATALOG = [
     why: 'A game is a short list of rules like “when Star is pressed, add 1 to Stars”, and you can read all of them. Every game is checked before it is kept, '
       + 'and if something is wrong it says what, in plain words. A game can be played with one switch. Making one needs a keyboard.',
   },
+  // row 2.838 (2026-12-26): a puzzle from the escape rooms, used to hide something of your own.
+  {
+    type: 'puzzle_lock',
+    stage: 'beta',
+    title: 'Hidden behind a puzzle',
+    group: 'comfort',
+    use: 'touch',
+    lead: 'Hide another module behind a bookshelf, a grandfather clock, a piano, or a row of bells. Only the right books, time, tune, or bells open it.',
+    needs: 'Nothing. You choose what it hides and what the answer is.',
+    why: 'In a room it looks like ordinary furniture. Every part of it works with one switch, and it can help you remember the answer. '
+      + 'It is for fun, not security: anybody who can open the settings can get in.',
+  },
   // row 2.837 (2026-12-27): a house in bricks that you can go into.
   {
     type: 'world_builder',
@@ -1522,8 +1534,8 @@ export const CATALOG = [
     use: 'touch',
     lead: 'A small house made of Nimrod bricks that opens up. Go in, walk from room to room, and decorate it any way you like.',
     needs: 'Nothing. It starts with a house of two rooms that already has furniture in it. Models you made in the Brick Builder can go in too.',
-    why: 'Change the wallpaper and the floors, move anything, and add a sofa, a grandfather clock, or a boat made of bricks. Give a brick model any material, and hide its holes. '
-      + 'Undo takes back any step. It is the first piece of something bigger: moving walls, more places, and going up a level come later. All of it can be done with one switch.',
+    why: 'Lay out your own house on a floor plan: move the walls, add rooms, and choose where the doors go. Change the wallpaper and the floors, move anything, and add a sofa, a grandfather clock, or a boat made of bricks. Give a brick model any material, and hide its holes. '
+      + 'Undo takes back any step. More places, and going up a level, come later. All of it can be done with one switch.',
   },
   // row 2.767 (2026-12-24): from the game jam.
   {

@@ -704,23 +704,25 @@ try {
 
   section('drawing: tiles from theme properties; reduced motion');
   {
-    // (row 2.830) Design's four tiles in the themes that have them. Which tile is lit is the game, so a lit one keeps standing out.
+    // (row 2.830) Four tiles in every theme but High contrast: Design's in three, the rule's in the rest. Which tile is lit is the game, so a lit one keeps standing out.
     const { THEMES, applyTheme, contrast } = await import('../theme.js');
     const { FLOOR_TILES } = await import('../sheet_colours.js');
+    const tilesOf = (id) => [1, 2, 3, 4].map((i) => THEMES[id].vars[`--floor-tile-${i}`]);
     const hex = (c) => '#' + c.match(/\d+/g).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('');
     const themed = scratch(960, 540);
     applyTheme(themed, 'cyberpunk');
     const g = mount({ host: themed });
     await cssReady(themed);
     const drawn = () => [...themed.querySelectorAll('.rh-tile')].map((el) => hex(getComputedStyle(el).backgroundColor)).join();
-    for (const id of Object.keys(FLOOR_TILES)) {
+    check('the three sets Design drew are kept', Object.entries(FLOOR_TILES).every(([id, t]) => tilesOf(id).join() === t.join()));
+    for (const id of Object.keys(THEMES).filter((x) => x !== 'contrast')) {
       applyTheme(themed, id); await sleep(150);
-      check(`*** ${id}: the four tiles are the theme's own ***`, drawn() === FLOOR_TILES[id].join(), drawn());
-      const low = Math.min(...FLOOR_TILES[id].map((c) => contrast(c, THEMES[id].vars['--highlight'])));
+      check(`*** ${id}: the four tiles are the theme's own ***`, drawn() === tilesOf(id).join(), `${drawn()} not ${tilesOf(id).join()}`);
+      const low = Math.min(...tilesOf(id).map((c) => contrast(c, THEMES[id].vars['--highlight'])));
       check(`${id}: a lit tile stands out from every resting one (${low.toFixed(2)}:1)`, low >= 3);
     }
-    applyTheme(themed, 'winter'); await sleep(150);
-    check('a theme with no tiles of its own keeps the brown ones, and none of the last theme\'s', drawn() === Array(4).fill('#9a6a42').join(), drawn());
+    applyTheme(themed, 'contrast'); await sleep(150);
+    check('High contrast, plain on purpose, keeps the brown ones, and none of the last theme\'s', drawn() === Array(4).fill('#9a6a42').join(), drawn());
     g.inst.destroy();
   }
   {

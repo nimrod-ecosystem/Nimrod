@@ -234,6 +234,7 @@ export function openMicTester(host, { list = knownMics(), current = '', open, cl
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = doc.createElement('div');
   el.dataset.micTester = '';
+  el.dataset.walkOnly = '';      // open over a page, it is all a switch's light walks (page_switch.js)
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', 'Test the microphones');
   // As tall as what is in it, and no wider than a comfortable line to read (44rem, the width private_network.js uses).
