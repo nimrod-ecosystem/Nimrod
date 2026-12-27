@@ -27,8 +27,9 @@
 //
 // THE HARDWARE, from M5Stack's pages and their unit libraries (MIT), read 2026-12-20/21:
 //   * Puzzle unit: no chip; 64 WS2812E LEDs, data in on the YELLOW wire of Grove IN, on through Grove OUT. The order of
-//     the 64 LEDs is not published, so it is three settings picked by eye (Turn, Order, Zigzag), tested with 1 2 3 4
-//     drawn one per unit: they must stand up and read 1 2 3 4 left to right.
+//     the 64 LEDs is drawn on M5Stack's page (corrected 2026-12-26: firmware/nimrod_sign says how, and its default layout,
+//     a row on its side with the cable at the left); how the row is held is still settings picked by eye (Turn, Order,
+//     Zigzag), tested with 1 2 3 4 drawn one per unit: they must stand up and read 1 2 3 4 left to right.
 //   * The Dial: Port A G13 yellow, G15 white (the I2C units); Port B G2 yellow, G1 white (the Puzzles: yellow = G2). The
 //     buzzer and the BM8563 clock are M5Unified's (M5.Speaker, M5.Rtc); the knob is the M5Dial library's encoder.
 //   * The AtomS3R: ONE Grove plug (G2 yellow, G1 white) and a BMI270 tilt sensor. The units' I2C data is the yellow wire,

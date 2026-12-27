@@ -12,7 +12,10 @@
 // turn to change it and press to keep it. "Done", or SETTINGS_IDLE_MS untouched, goes back.
 //   Sign         on or off. On by default: with nothing on Port B the data wire goes nowhere, and somebody who plugs a
 //                sign in should not have to find a menu first.
-//   Turn, Order, Zigzag   the layout, by eye: the sign shows 1 2 3 4, which must stand up and read left to right.
+//   Cable side   the plain choice for a row of units on their sides: the cable going in at the left (the default,
+//                Mike's row) or at the right. It sets Turn and Order together (nsign::setCableSide).
+//   Turn, Order, Zigzag   the layout for any other build, by eye: the sign shows 1 2 3 4 while any of these four is
+//                chosen, which must stand up and read left to right.
 //   Brightness   5, 10, 20 or 30% (default 10%, M5Stack's advice).
 //   Clock        12-hour, 24-hour or off. The time comes from the internet (NTP) once the Wi-Fi is on.
 //   Time zone    a short list (TIME_ZONES), default Eastern: the account this was built for. A person elsewhere picks
@@ -147,13 +150,14 @@ void begin() {
 }
 
 // ---- the settings, on the Dial's own screen (core 1, the sketch's loop waits here) ----
-enum Item { I_ON, I_TURN, I_ORDER, I_ZIGZAG, I_BRIGHT, I_CLOCK, I_ZONE, I_MESSAGE, I_WIRE, I_DONE, ITEM_COUNT };
-const char *const ITEM_NAMES[] = {"Sign", "Turn", "Order", "Zigzag", "Brightness", "Clock", "Time zone", "Message",
+enum Item { I_ON, I_CABLE, I_TURN, I_ORDER, I_ZIGZAG, I_BRIGHT, I_CLOCK, I_ZONE, I_MESSAGE, I_WIRE, I_DONE, ITEM_COUNT };
+const char *const ITEM_NAMES[] = {"Sign", "Cable side", "Turn", "Order", "Zigzag", "Brightness", "Clock", "Time zone", "Message",
                                   "LED wire", "Done"};
 
 String valueOf(int it, uint8_t wirePick) {
   switch (it) {
     case I_ON: return on ? "On" : "Off";
+    case I_CABLE: return nsign::CABLE_NAMES[nsign::cableSide()];
     case I_TURN: return String(nsign::turnSet + 1) + " of 8";
     case I_ORDER: return nsign::orderSet ? "Reversed" : "Normal";
     case I_ZIGZAG: return nsign::zigzagSet ? "On" : "Off";
@@ -170,6 +174,7 @@ void change(int it, int d, uint8_t &wirePick) {
   auto step = [d](int v, int n) { return (uint8_t)(((v + d) % n + n) % n); };
   switch (it) {
     case I_ON: on ^= 1; break;
+    case I_CABLE: nsign::setCableSide(nsign::cableSide() == 0 ? 1 : 0); break;
     case I_TURN: nsign::turnSet = step(nsign::turnSet, 8); break;
     case I_ORDER: nsign::orderSet ^= 1; break;
     case I_ZIGZAG: nsign::zigzagSet ^= 1; break;
@@ -251,12 +256,12 @@ void settings(int32_t &knobAt, int32_t stepsPerClick) {
         saveAll();
       }
     }
-    test = item == I_TURN || item == I_ORDER || item == I_ZIGZAG;
+    test = item == I_CABLE || item == I_TURN || item == I_ORDER || item == I_ZIGZAG;
     String said = String(item) + (inItem ? "+" : "-") + valueOf(item, wirePick);
     if (said != last) {
       last = said;
       if (!inItem) nimrod::face("Sign settings", String("> ") + ITEM_NAMES[item], valueOf(item, wirePick), "Turn: next. Press: choose");
-      else if (test) nimrod::face(String(ITEM_NAMES[item]) + ": " + valueOf(item, wirePick), "The sign should read", "1 2 3 4, standing up", "Turn: change. Press: keep");
+      else if (test) nimrod::face(ITEM_NAMES[item], valueOf(item, wirePick), "Sign: 1 2 3 4, standing up", "Turn: change. Press: keep");
       else nimrod::face(ITEM_NAMES[item], valueOf(item, wirePick), "Turn: change", "Press: keep");
     }
     delay(10);
