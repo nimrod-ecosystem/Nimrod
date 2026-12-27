@@ -112,16 +112,17 @@ export function walkStops(root, { selector = WALK_SELECTOR } = {}) {
  *   `follow`    true: a pointer press on a stop moves the light there
  *   `sections`  what counts as a section (WALK_SECTIONS); absent, every stop one at a time
  *   `leave`     stops whose press also leaves their section: a tab, whose page is what the person wants next
+ *   `within`    () => a window open over the page, whose stops are then the only ones; null when there is none
  *   `onPress`   (el) => true to say "handled": a page with its own idea of what a stop's press does
  * Returns { next, prev, select, current, stops, light, clear, destroy }.
  */
 export function createControlWalk(root, { selector = WALK_SELECTOR, lit = WALK_LIT, wrap = true, follow = true,
-  onPress = null, sections = null, leave = null } = {}) {
+  onPress = null, sections = null, leave = null, within = null } = {}) {
   let cur = null;          // the lit element: a stop, or a section
   let curAt = -1;          // where it was, for a redraw that took it away
   let curIn = false;       // it is a section
   let gone = false;
-  const stops = () => walkStops(root, { selector });
+  const stops = () => walkStops(within?.() || root, { selector });
   function paint(el) {
     for (const o of root?.querySelectorAll?.(`.${lit}`) || []) if (o !== el) o.classList.remove(lit, WALK_IN);
     cur = el || null;

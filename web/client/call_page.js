@@ -203,6 +203,13 @@ export const WORDS_SHOWN = 6;
 // the caller cannot be heard for a second or two. Not yet measured either way [training knowledge].
 export const WORDS_HOLD_MAX_MS = 8000;
 
+/**
+ * THE PAGE BY SWITCH (page_switch.js, row 2.852): what its light goes past, and when the page is showing something else.
+ *   LINKS lead to pages that do not answer a switch yet, or to words, with no way back by switch.
+ *   A GAME BESIDE THE VIDEO is a page of its own in a frame, and a switch cannot play in it. "Not now" and "Close" are reached.
+ */
+export const callSwitch = (root) => ({ skip: 'a[href], [data-game-ask], [data-game-join]', view: () => root.dataset.view || '' });
+
 export async function mountCallPage(root, {
   fetchImpl = (typeof fetch !== 'undefined' ? fetch.bind(globalThis) : null),
   connect = connectDrive,
