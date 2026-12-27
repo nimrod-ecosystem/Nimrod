@@ -77,6 +77,7 @@ import { TRACKS, TRACK_LEVELS, TRACK_RATE, chartOf, renderTrack } from '../rhyth
 import { encodeWav } from '../recorder.js';
 import { howLate, timingFrom, CHECK_BEAT_MS, CHECK_BEATS, LATE_MIN, LATE_MAX, SHOW_MIN, SHOW_MAX, STEP_MS } from '../rhythm_timing.js';
 import { createControlWalk } from '../control_walk.js';
+import { filterWith, searchBoxHTML } from '../sort_filter.js';
 import { boundByPerson, isTyping } from '../input_keyboard.js';
 import { createSongRun, tileOfNote, lightTimes, PLAY_MODES, PLAY_MODE_DEFAULT, LEAD_CHOICES, LEAD_DEFAULT, GAP_CHOICES,
   WAIT_CHOICES, WAIT_DEFAULT, GIVE_UP_CHOICES, GIVE_UP_DEFAULT } from '../rhythm_song.js';
@@ -750,7 +751,7 @@ registerModule(
       own = { ...own, dir, state: 'ready' };
       scanFolder(dir);
     }
-    const matches = () => { const q = find.trim().toLowerCase(); return q ? own.levels.filter((l) => `${l.title} ${l.artist} ${l.mapper}`.toLowerCase().includes(q)) : own.levels; };
+    const matches = () => filterWith(own.levels, { query: find, text: (l) => `${l.title} ${l.artist} ${l.mapper}` });
     const levelWords = (d) => { const base = d.difficulty === 'ExpertPlus' ? 'Expert+' : d.difficulty; const n = d.label || base;
       return d.characteristic && d.characteristic !== 'Standard' ? `${n} (${d.characteristic})` : n; };
     function levelsHtml() {
@@ -780,7 +781,7 @@ registerModule(
           + `<button type="button" data-rh-folder>${own.dir ? 'Choose another folder…' : 'Choose a folder…'}</button><button type="button" data-rh-pick-files>Choose files…</button>`
           + `${own.dir && own.state === 'ready' && !own.busy ? '<button type="button" data-rh-again>Look again</button>' : ''}${own.dir ? '<button type="button" data-rh-forget-folder>Forget the folder</button>' : ''}</div>`
           + '<input type="file" multiple accept=".zip,application/zip" data-rh-files hidden aria-label="Beat Saber maps, as .zip files"><input type="file" webkitdirectory multiple data-rh-folder-files hidden aria-label="A folder of Beat Saber maps">'
-          + `<p data-rh-own-say role="status">${esc(own.said)}</p>${own.levels.length > 12 ? `<input type="search" data-rh-find placeholder="Find a song" aria-label="Find a song" value="${esc(find)}">` : ''}`
+          + `<p data-rh-own-say role="status">${esc(own.said)}</p>${own.levels.length > 12 ? searchBoxHTML({ attr: 'data-rh-find', label: 'Find a song', placeholder: 'Find a song', value: find }) : ''}`
           + `<ul data-rh-list>${levelsHtml()}</ul>`);
       songsEl.hidden = false;
       songsEl.scrollTop = top;

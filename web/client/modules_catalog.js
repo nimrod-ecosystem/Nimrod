@@ -1793,7 +1793,8 @@ export const CATALOG = [
     // want to restrict the site on certain people's needs by default."
     why: 'One switch can play it, and so can two buttons, four keys, a mouse or a touch. It is forgiving by default, '
       + 'and it can check how late your presses land and allow for it. The photosensitivity setting limits how fast it '
-      + 'flashes. A hit shows as a mark and words, not only a color. A plain beat is there for practice.',
+      + 'flashes. A hit shows as a mark and words, not only a color. A plain beat is '
+      + 'there for practice, one beat a second by default.',
   },
   {
     type: 'sprint',

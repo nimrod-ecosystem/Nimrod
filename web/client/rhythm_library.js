@@ -16,6 +16,7 @@
 
 import { readMapZip, readMapFolder, whyNot } from './beatmap.js';
 import { rememberFolder, recallFolder, forgetFolder } from './fs_sink.js';
+import { available, pickToRead, permissionOf, allowAgain } from './user_folders.js';
 
 export const LEVELS_KEY = 'rhythm-levels';
 // THE CAPS, argued. 1,000 levels: about 5 GB of zips and a list nobody scrolls to the end of; past it the list says it stopped.
@@ -100,16 +101,13 @@ export async function levelsFromFiles(files, opts = {}) {
   return { levels: await readAll(found, opts), more };
 }
 
-export const canKeepFolder = (view = (typeof window !== 'undefined' ? window : null)) => typeof view?.showDirectoryPicker === 'function';
+export const canKeepFolder = available;
 
 /** Ask for the folder and keep it on this device. ONLY FROM A PRESS (the browser refuses otherwise). Null when nobody chose one. */
 export async function pickLevelsFolder({ view = window, remember = rememberFolder } = {}) {
-  let dir;
-  try { dir = await view.showDirectoryPicker({ id: LEVELS_KEY, mode: 'read' }); } catch (err) {
-    if (err?.name === 'AbortError') return null;
-    throw err;
-  }
-  await remember(dir, { key: LEVELS_KEY });
+  // The first time it opens at Downloads, where a level lands; after that the browser opens it where it was.
+  const dir = await pickToRead({ id: LEVELS_KEY, startIn: 'downloads', view });
+  if (dir) await remember(dir, { key: LEVELS_KEY });
   return dir;
 }
 
@@ -118,14 +116,10 @@ export async function keptFolder({ recall = recallFolder } = {}) {
   const { handle } = await recall({ key: LEVELS_KEY });
   if (!handle) return { dir: null, state: 'none' };
   // Asked for reading only: `recallFolder`'s own answer is about writing, which this folder is not opened for.
-  let p = 'prompt';
-  try { p = await handle.queryPermission({ mode: 'read' }); } catch { /* ask */ }
-  return { dir: handle, state: p === 'granted' ? 'ready' : 'ask' };
+  return { dir: handle, state: await permissionOf(handle) === 'granted' ? 'ready' : 'ask' };
 }
 
 /** Let the browser open the kept folder again. ONLY FROM A PRESS. */
-export async function allowFolder(dir) {
-  try { return await dir.requestPermission({ mode: 'read' }) === 'granted'; } catch { return false; }
-}
+export const allowFolder = async (dir) => await allowAgain(dir) === 'granted';
 
 export const forgetLevelsFolder = ({ forget = forgetFolder } = {}) => forget({ key: LEVELS_KEY });

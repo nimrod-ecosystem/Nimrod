@@ -222,7 +222,7 @@ try {
     const chart = chartOf(TRACKS[0].id, 'Easy');
     last().currentTime = chart[0].ms / 1000; t.pub('select'); t.clock.tick(16);
     check('a press on its first note is Perfect', t.probe().stage.pops[0]?.word === 'Perfect' && t.probe().round.hits === 1, J(t.probe().stage.pops));
-    last().fire('ended'); await sleep(0);
+    last().fire('ended'); await sleep(0); t.clock.run(1000);
     const res = btn(t, '[data-rh-result]');
     check('*** it ends with stars, points and what was hit ***', !res.hidden && /points/.test(res.textContent) && !!res.querySelector('.rh-stars[aria-label]'), res.textContent);
     check('the best is kept, and the counts from before are too', Object.keys(t.state.get().stats || {}).some((k) => k.startsWith('best:')) && t.probe().stats.songs === 1, J(t.state.get().stats));
