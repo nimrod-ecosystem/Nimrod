@@ -1054,17 +1054,20 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   let outside = null;        // the moving scene drawn in place of the walls (a `scene` backdrop)
 
   // ------------------------------------------------------------------ fitting the stage
-  // ON A SCREEN HELD UPRIGHT (row 2.832) the whole room across is a thin band with words too small to read. There it is drawn at
-  // its own size (1: its labels are then the 12px they were drawn for), or as big as the height takes, and moves sideways: with
-  // a finger, or by itself to what the switch is on. A close-up is a view of its own, so it fits as it does anywhere.
+  // ON A SCREEN HELD UPRIGHT (row 2.832) the whole room across is a thin band with words too small to read. There it is
+  // as tall as the screen, and moves sideways: with a finger, or by itself to what the switch is on. A close-up is a view of its
+  // own, so it fits as it does anywhere. On a very narrow strip it stops growing while a quarter of the room is still in view (a
+  // best guess: about the width of its largest pieces), but not below its own size, 1, where its labels are the 12px they were drawn for.
+  const IN_VIEW = 1 / 4;
   let scale = 1;
   let middle = 0.5;          // which part of the room is in the middle of an upright screen, 0 to 1 across
+  let bringing = false;      // it is on its way to what the switch is on: `middle` is where it is going, not where it is
   function fit() {
     const r = root.getBoundingClientRect();
     const whole = Math.min(r.width / W, r.height / H);
     if (!(whole > 0)) return scale;
     const upright = r.height > r.width && !cam;
-    const k = upright ? Math.max(whole, Math.min(1, r.height / H)) : whole;
+    const k = upright ? Math.max(whole, Math.min(r.height / H, Math.max(1, r.width / (W * IN_VIEW)))) : whole;
     const wide = W * k > r.width + 1;
     scale = k;
     pan.toggleAttribute('data-wide', wide);
@@ -1075,13 +1078,18 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     return scale;
   }
   pan.addEventListener('scroll', () => {
-    if (pan.hasAttribute('data-wide') && pan.clientWidth) middle = (pan.scrollLeft + pan.clientWidth / 2) / (W * scale);
+    if (!bringing && pan.hasAttribute('data-wide') && pan.clientWidth) middle = (pan.scrollLeft + pan.clientWidth / 2) / (W * scale);
   }, { passive: true });
-  /** On an upright screen, bring piece `rec` to the middle. */
+  for (const ev of ['scrollend', 'pointerdown', 'wheel']) pan.addEventListener(ev, () => { bringing = false; }, { passive: true });
+  /** On an upright screen, bring piece `rec` to the middle. Lit before the room has its size, or while it is changing, it is
+      still what fit() puts in the middle: the first light of a page is lit that early. */
   function bringIn(rec) {
-    if (!rec?.box || !pan.hasAttribute('data-wide')) return;
+    if (!rec?.box) return;
     const v = rec.box.visible;
-    pan.scrollTo({ left: (v.left + v.w / 2) * scale - pan.clientWidth / 2, behavior: animated() ? 'smooth' : 'auto' });
+    middle = (v.left + v.w / 2) / W;
+    if (!pan.hasAttribute('data-wide')) return;
+    bringing = true;
+    pan.scrollTo({ left: middle * W * scale - pan.clientWidth / 2, behavior: animated() ? 'smooth' : 'auto' });
   }
   const ro = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(() => { if (!destroyed) fit(); }) : null;
   ro?.observe(root);

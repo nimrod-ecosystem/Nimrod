@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Film and TV trivia (hard)",
- "description": "117 hard questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "141 hard questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -2165,6 +2165,442 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Benshi",
     "title": "Wikipedia: Benshi"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Iranian film Chess of the Wind was banned after the 1979 revolution, and its reels were declared lost. Where did the director come across the negatives in 2015?",
+   "answers": [
+    "At a flea market",
+    "In a bank vault",
+    "In a mosque library",
+    "At a French embassy"
+   ],
+   "correct": "At a flea market",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Mohammad Reza Aslani found them by chance at a market selling old film costumes and accessories. He bought the reels and sent them to France to be restored.",
+   "source": {
+    "url": "https://www.film-foundation.org/chess-of-the-wind",
+    "title": "Chess of the Wind, The Film Foundation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where was Ingmar Bergman when he wrote the story of his film Persona, about a nurse and an actress who stops speaking?",
+   "answers": [
+    "In a hospital bed",
+    "On a sea voyage",
+    "In a tax office",
+    "At a monastery"
+   ],
+   "correct": "In a hospital bed",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "In 1965 he was recovering from double pneumonia and penicillin poisoning. The title draws on a word for a mask.",
+   "source": {
+    "url": "https://www.bfi.org.uk/lists/persona-films-inspired-ingmar-bergman-60th-anniversary",
+    "title": "Persona: 5 films inspired by Ingmar Bergman's masterpiece, BFI"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 2019 documentary Talking About Trees, what are four veteran filmmakers in Sudan trying to do?",
+   "answers": [
+    "Reopen an outdoor movie theater",
+    "Finish a film begun in their youth",
+    "Find the grave of a lost colleague",
+    "Smuggle old film reels to Egypt"
+   ],
+   "correct": "Reopen an outdoor movie theater",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The four belong to the Sudanese Film Group, and the theater is in Khartoum. They also act out their past political imprisonment, filming it on their phones.",
+   "source": {
+    "url": "https://www.bfi.org.uk/lists/10-great-east-african-films",
+    "title": "10 great East African films, BFI"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1975 Chronicle of the Years of Fire became the first African film to win the Palme d'Or at Cannes. Which country's road to independence does it follow?",
+   "answers": [
+    "Algeria",
+    "Senegal",
+    "Angola",
+    "Tunisia"
+   ],
+   "correct": "Algeria",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Mohammed Lakhdar-Hamina directed the epic, which runs for almost three hours. The Film Foundation later helped to restore it.",
+   "source": {
+    "url": "https://www.bfi.org.uk/lists/10-great-african-films",
+    "title": "10 great African films, BFI"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 1983 miniseries The Thorn Birds is a family saga set in Australia. Where was it filmed?",
+   "answers": [
+    "California",
+    "New Zealand",
+    "South Africa",
+    "Argentina"
+   ],
+   "correct": "California",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The series came from Colleen McCullough's bestselling novel about a priest and a forbidden love. It won six Emmy Awards.",
+   "source": {
+    "url": "https://www.bfi.org.uk/lists/10-great-tv-miniseries-1980s",
+    "title": "10 great TV miniseries of the 1980s, BFI"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Robert Altman's series Tanner '88 sent a made-up candidate out among real politicians in a presidential race. Which cartoonist created it with him?",
+   "answers": [
+    "Garry Trudeau",
+    "Jules Feiffer",
+    "Berkeley Breathed",
+    "Matt Groening"
+   ],
+   "correct": "Garry Trudeau",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The series followed a former Michigan congressman seeking the 1988 Democratic nomination. It mixed scripted scenes with improvisation.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.bfi.org.uk/lists/10-great-tv-miniseries-1980s",
+    "title": "10 great TV miniseries of the 1980s, BFI"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Alan Bleasdale's 1982 drama Boys from the Blackstuff, about unemployed men in Liverpool, what is the \"black stuff\" of the title?",
+   "answers": [
+    "Tarmac",
+    "Coal",
+    "Stout",
+    "Engine oil"
+   ],
+   "correct": "Tarmac",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The five main characters had worked together in a gang laying it. The series was so well received on BBC2 that BBC1 repeated it nine weeks later.",
+   "source": {
+    "url": "https://www.bfi.org.uk/lists/10-great-tv-miniseries-1980s",
+    "title": "10 great TV miniseries of the 1980s, BFI"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did Polish police seize the footage that Krzysztof Kieślowski had shot for his documentary Railway Station?",
+   "answers": [
+    "It might have held evidence of a crime",
+    "It showed a secret military train",
+    "It made fun of a government minister",
+    "It had been shot without a permit"
+   ],
+   "correct": "It might have held evidence of a crime",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "They thought he might have filmed a murder suspect's doings by accident, but he had not. The experience helped turn him from documentaries to fiction.",
+   "source": {
+    "url": "https://www.bfi.org.uk/features/where-begin-with-krzysztof-kieslowski",
+    "title": "Where to begin with Krzysztof Kieślowski, BFI"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Kieślowski's film Blind Chance shows three different versions of a medical student's life. What does the difference depend on?",
+   "answers": [
+    "Whether he catches a train",
+    "Whether he passes an exam",
+    "Whether he answers a phone",
+    "Whether he mails a letter"
+   ],
+   "correct": "Whether he catches a train",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The same idea later drove the film Sliding Doors.",
+   "source": {
+    "url": "https://www.bfi.org.uk/features/where-begin-with-krzysztof-kieslowski",
+    "title": "Where to begin with Krzysztof Kieślowski, BFI"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Aki Kaurismäki's comedy Calamari Union, a band of men set out to escape a run-down part of Helsinki. What do nearly all of them have in common?",
+   "answers": [
+    "The name Frank",
+    "A glass eye",
+    "The same father",
+    "A fear of water"
+   ],
+   "correct": "The name Frank",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The odd one out is a hanger-on named Pekka.",
+   "source": {
+    "url": "https://www.bfi.org.uk/features/where-begin-with-aki-kaurismaki",
+    "title": "Where to begin with Aki Kaurismäki, BFI"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Finnish film Hamlet Goes Business moves Shakespeare's play into a modern company. What does the company turn to making?",
+   "answers": [
+    "Rubber ducks",
+    "Garden gnomes",
+    "Sauna stoves",
+    "Frozen fish"
+   ],
+   "correct": "Rubber ducks",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Aki Kaurismäki's version puts the tragedy in the boardroom, with Hamlet as the majority shareholder.",
+   "source": {
+    "url": "https://www.bfi.org.uk/features/where-begin-with-aki-kaurismaki",
+    "title": "Where to begin with Aki Kaurismäki, BFI"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Wong Kar Wai shot his hit Chungking Express quickly, during a break from editing which other film?",
+   "answers": [
+    "Ashes of Time",
+    "Happy Together",
+    "Fallen Angels",
+    "Days of Being Wild"
+   ],
+   "correct": "Ashes of Time",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The low-budget side project became his first major international success. Quentin Tarantino distributed it in the United States.",
+   "source": {
+    "url": "https://www.bfi.org.uk/features/where-begin-with-wong-kar-wai",
+    "title": "Where to begin with Wong Kar Wai, BFI"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Agnès Varda's film Cléo from 5 to 7 follows a singer around Paris almost minute by minute. What is she waiting for?",
+   "answers": [
+    "Medical test results",
+    "A record contract",
+    "Her lover's release",
+    "A train to Marseille"
+   ],
+   "correct": "Medical test results",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The story unfolds in real time as she waits to hear about a biopsy. Varda made films for more than sixty years.",
+   "source": {
+    "url": "https://www.bfi.org.uk/features/where-begin-with-agnes-varda",
+    "title": "Where to begin with Agnès Varda, BFI"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the New Zealand road movie Goodbye Pork Pie, three misfits are chased by police down the length of the country. What are they driving?",
+   "answers": [
+    "A yellow Mini",
+    "A red Beetle",
+    "A green Land Rover",
+    "A blue Morris van"
+   ],
+   "correct": "A yellow Mini",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The journey starts in Kaitaia, in the far north, and heads for Invercargill, at the other end of the country. On the way the car even boards a moving train.",
+   "source": {
+    "url": "https://www.nzonscreen.com/title/goodbye-pork-pie-1981",
+    "title": "Goodbye Pork Pie, NZ On Screen"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The BBC objected to swearing in a script for The Clangers, the children's series about knitted creatures in space. How did its writer, Oliver Postgate, defend the line?",
+   "answers": [
+    "It would only be whistled",
+    "It was an old Welsh word",
+    "It would be cut for repeats",
+    "It was a term from sailing"
+   ],
+   "correct": "It would only be whistled",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The Clangers speak in the sound of swanee whistles, which followed the rhythm of a full English script.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Clangers",
+    "title": "Clangers, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The English sketch Dinner for One is a New Year's Eve ritual on German television. What does the butler keep tripping over?",
+   "answers": [
+    "The head of a tiger skin",
+    "The tail of a sleeping dog",
+    "The leg of a dining chair",
+    "The hem of a long curtain"
+   ],
+   "correct": "The head of a tiger skin",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Freddie Frinton plays the butler. In German-speaking countries the sketch is usually shown in English, without dubbing or subtitles.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dinner_for_One",
+    "title": "Dinner for One, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Little Mole, a much-loved Czech cartoon character, first appeared in a 1950s film made to teach children about what?",
+   "answers": [
+    "How flax becomes cloth",
+    "How coal is mined",
+    "How to cross the road",
+    "How to brush their teeth"
+   ],
+   "correct": "How flax becomes cloth",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "In the story the mole gets himself a pair of trousers. Zdeněk Miler chose a mole as his hero after stumbling over a molehill on a walk.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mole_(Zden%C4%9Bk_Miler_character)",
+    "title": "Mole (Zdeněk Miler character), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Senegalese film Hyenas, a rich woman returns to her poor home village with a terrible offer. Whose play is it based on?",
+   "answers": [
+    "Friedrich Dürrenmatt",
+    "Bertolt Brecht",
+    "Eugène Ionesco",
+    "Wole Soyinka"
+   ],
+   "correct": "Friedrich Dürrenmatt",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Djibril Diop Mambéty moved the Swiss writer's play The Visit to Africa. The woman is said to be as rich as the World Bank.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hyenas_(1992_film)",
+    "title": "Hyenas (1992 film), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A long-lost print of the silent classic The Passion of Joan of Arc turned up in 1981. Where was it found?",
+   "answers": [
+    "In a Norwegian hospital closet",
+    "In a Danish church tower",
+    "Under a French theater stage",
+    "In a Swedish school attic"
+   ],
+   "correct": "In a Norwegian hospital closet",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "A janitor came across the film canisters during a cleanup at Dikemark Hospital. The print had been sent there from Copenhagen, addressed to the hospital's director.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Passion_of_Joan_of_Arc",
+    "title": "The Passion of Joan of Arc, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The negatives of the Australian film Wake in Fright were tracked down in Pittsburgh after a search lasting years. What was written on their container?",
+   "answers": [
+    "For Destruction",
+    "Property Unknown",
+    "Return to Sydney",
+    "Training Films"
+   ],
+   "correct": "For Destruction",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The film's editor, Anthony Buckley, had been hunting for an uncut copy since 1994. The story follows a schoolteacher stranded in a harsh outback mining town.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wake_in_Fright",
+    "title": "Wake in Fright, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1931 German thriller M, the villain played by Peter Lorre is known by his whistling. Who actually did the whistling?",
+   "answers": [
+    "Fritz Lang",
+    "Peter Lorre",
+    "Kurt Weill",
+    "Conrad Veidt"
+   ],
+   "correct": "Fritz Lang",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Lorre could not whistle, so his director did it for him. The tune is In the Hall of the Mountain King, by Edvard Grieg.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/M_(1931_film)",
+    "title": "M (1931 film), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The \"Wilhelm scream\" is a stock sound effect heard in hundreds of films. In the 1951 film it was first recorded for, what makes the man scream?",
+   "answers": [
+    "An alligator bites him",
+    "He falls off a cliff",
+    "An arrow hits his leg",
+    "A snake drops on him"
+   ],
+   "correct": "An alligator bites him",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The film was Distant Drums. Sound designer Ben Burtt later named the effect after Private Wilhelm, a character in a 1953 western.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wilhelm_scream",
+    "title": "Wilhelm scream, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Yugoslav cartoon Surogat won an Academy Award in 1962. What is odd about the things its hero takes to the beach?",
+   "answers": [
+    "They are all inflatable",
+    "They are all invisible",
+    "They are all edible",
+    "They are all alive"
+   ],
+   "correct": "They are all inflatable",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "He pumps up whatever he needs, even a woman and a shark. In the end he turns out to be inflatable himself.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Surogat",
+    "title": "Surogat, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Vittorio De Sica's Umberto D., about a poor pensioner and his dog, was attacked in an open letter for making Italy look bad. Which politician wrote it?",
+   "answers": [
+    "Giulio Andreotti",
+    "Aldo Moro",
+    "Bettino Craxi",
+    "Palmiro Togliatti"
+   ],
+   "correct": "Giulio Andreotti",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "He was the minister responsible for cinema at the time. De Sica said the film was unpopular in Italy but did well abroad.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Umberto_D.",
+    "title": "Umberto D., Wikipedia"
    },
    "ai_written": true
   }

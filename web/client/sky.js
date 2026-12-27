@@ -22,7 +22,7 @@
 // A HIDDEN PAGE DOES NO WORK: the minute's check is skipped while the document is hidden, and runs once
 // the moment it is shown again. (The scene's own movement is CSS; a hidden page paints nothing.)
 
-import { timeOfDay, weatherKind, setSeasonContext, seasonContext, seasonalKey, HOLIDAYS, HOLIDAY_IDS,
+import { timeOfDay, weatherKind, groundKind, sceneHasSeason, weatherChoiceDefault, SNOW_SCENES, SCENE_SKY, WEATHER_CHOICES, GROUND_CHOICES, setSeasonContext, seasonContext, seasonalKey, HOLIDAYS, HOLIDAY_IDS,
   holidayWindow } from './seasons.js';
 import { setSceneSky, claimSceneSky } from './livescene.js';
 
@@ -55,6 +55,53 @@ export const SKY_FIELD = Object.freeze({
     { value: 'off', label: 'Neither' },
   ],
 });
+
+/**
+ * *** THE SEASON'S WEATHER OR THE REAL ONE, PER THEME, AND THE SNOW ON THE GROUND (row 2.781; seasons.js argues both). ***
+ * One key per scene (`weatherInWinter`), so each keeps its own. The weather row shows only on a seasonal scene, and only
+ * while the wallpaper follows the weather at all (SKY_FIELD): with that off it would change nothing. The ground row
+ * shows on Winter and Christmas; it is ONE key for both, argued: the ground outside is the same ground whichever of
+ * the two is on. AGAINST: somebody may want a white Christmas and a green January; the keys can split later.
+ */
+export const sceneWeatherKey = (scene) => `weatherIn${scene.charAt(0).toUpperCase()}${scene.slice(1)}`;
+export const SNOW_GROUND_KEY = 'snowOnGround';
+export const SNOW_GROUND_FIELD = Object.freeze({
+  key: SNOW_GROUND_KEY, label: 'Snow on the ground', kind: 'choice', level: 'standard', default: 'season',
+  note: '“Only after real snow” needs a Weather panel on this screen. Without one, the snow stays.',
+  options: [
+    { value: 'season', label: 'Always, for the season' },
+    { value: 'real', label: 'Only after real snow' },
+    { value: 'never', label: 'Never' },
+  ],
+});
+export function sceneWeatherField(scene) {
+  const snows = SNOW_SCENES.includes(scene);
+  return { key: sceneWeatherKey(scene), label: 'Rain and snow in this theme', kind: 'choice', level: 'standard',
+    default: weatherChoiceDefault(scene),
+    note: 'For this theme only. The real weather comes from a Weather panel on this screen.',
+    options: [{ value: 'season', label: snows ? 'Always snowing' : 'None' }, { value: 'real', label: 'The real weather' }] };
+}
+const SEASON_SCENES = Object.keys(SCENE_SKY).filter((s) => sceneHasSeason(s));
+/** Every key above, for the levels a scene's choices are read and written at. */
+export const SCENE_WEATHER_KEYS = Object.freeze([...SEASON_SCENES.map(sceneWeatherKey), SNOW_GROUND_KEY]);
+/** The rows to show for the scene on screen. `mode` is SKY_FIELD's value. */
+export function sceneWeatherFields(scene, mode) {
+  const m = skyModeOf(mode);
+  return [
+    ...(scene && sceneHasSeason(scene) && (m === 'both' || m === 'weather') ? [sceneWeatherField(scene)] : []),
+    ...(SNOW_SCENES.includes(scene) ? [{ ...SNOW_GROUND_FIELD, options: SNOW_GROUND_FIELD.options.map((o) => ({ ...o })) }] : []),
+  ];
+}
+/** A settings row -> livescene's `sceneSettings` for these scenes ({ winter: { weather, ground }, ... }). PURE. */
+export function sceneWeatherFrom(row) {
+  const out = {};
+  for (const s of SEASON_SCENES) {
+    const w = row?.[sceneWeatherKey(s)];
+    out[s] = { weather: WEATHER_CHOICES.includes(w) ? w : weatherChoiceDefault(s) };
+    if (SNOW_SCENES.includes(s)) out[s].ground = GROUND_CHOICES.includes(row?.[SNOW_GROUND_KEY]) ? row[SNOW_GROUND_KEY] : SNOW_GROUND_FIELD.default;
+  }
+  return out;
+}
 
 /**
  * *** ONE ROW PER HOLIDAY (2026-10-05, Design's seasons-holidays handoff): "Each holiday is its own
@@ -135,7 +182,7 @@ export function nightThemeFor(id, choice, time) {
  * The sky to draw, from a reading and the time. Pure, so the suite checks it without a bus or a clock.
  *   reading  the last `weather/now` ({ code, icon, isDay, lat, lon, at }), or null
  *   mode     SKY_MODES
- * Returns { time, weather, lat, lon }.
+ * Returns { time, weather, lat, lon }, and `ground` (seasons.js groundKind) when the reading can say.
  */
 export function skyFrom(reading, { now = Date.now(), mode = 'both' } = {}) {
   const r = reading && typeof reading === 'object' ? reading : null;
@@ -147,7 +194,8 @@ export function skyFrom(reading, { now = Date.now(), mode = 'both' } = {}) {
   const time = m === 'both' || m === 'time'
     ? timeOfDay(new Date(now), { lat, lon, isDay: fresh && typeof r.isDay === 'boolean' ? r.isDay : undefined }) : null;
   const weather = (m === 'both' || m === 'weather') && fresh ? weatherKind(r) : null;
-  return { time, weather, lat, lon };
+  const ground = weather ? groundKind(r) : null;
+  return { time, weather, lat, lon, ...(ground ? { ground } : {}) };
 }
 
 /**
@@ -200,7 +248,7 @@ export function followSky({ bus, read = () => ({}), subscribe = null, onTheme = 
     try { mine = place?.() || null; } catch { mine = null; }
     const next = skyFrom(mine ? { ...reading, lat: mine.lat, lon: mine.lon } : reading, { now: t, mode: cfg[SKY_FOLLOW_KEY] });
     state = next;
-    try { setSky({ time: next.time, weather: next.weather }); } catch (err) { console.error('sky: scene', err); }
+    try { setSky({ time: next.time, weather: next.weather, ...(next.ground ? { ground: next.ground } : {}) }); } catch (err) { console.error('sky: scene', err); }
     // (2026-11-28) Every check, for the screen's own clock-driven looks (the after-dark theme): told the place and the time.
     try { onTick?.({ lat: next.lat, lon: next.lon, at: t }); } catch (err) { console.error('sky: tick', err); }
     setSeasonContext({ lat: next.lat, holidays: holidaysFrom(cfg) });
@@ -227,7 +275,7 @@ export function followSky({ bus, read = () => ({}), subscribe = null, onTheme = 
       offs.push(bus.subscribe('weather/now', (p) => {
         if (!p || typeof p !== 'object') return;
         // `at` is when the panel last got the weather; a reading without one counts from now.
-        reading = { code: p.code, icon: p.icon, isDay: p.isDay, lat: p.lat, lon: p.lon,
+        reading = { code: p.code, icon: p.icon, isDay: p.isDay, lat: p.lat, lon: p.lon, snowM: p.snowM, tempC: p.tempC,
           at: Number.isFinite(p.at) ? p.at : now() };
         sync();
       }));

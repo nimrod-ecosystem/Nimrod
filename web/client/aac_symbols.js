@@ -400,6 +400,47 @@ export const SYMBOLS = {
 /** Every symbol name, for a picker and for the vocabulary validator. */
 export const SYMBOL_NAMES = Object.keys(SYMBOLS);
 
+/** A symbol's name as a person reads it: `all_done` is "all done", `witchHat` is "witch hat". */
+export const symbolLabel = (name) => String(name || '').replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+
+// OTHER WORDS FOR A DRAWING WE HAVE (Mike, 2026-12-27: "suggested symbol on any word that you try using"). Only words the
+// drawing would be read as: a near miss on a talking board says the wrong thing, so when in doubt a word is left out and
+// gets no suggestion.
+const ALSO = {
+  yes: 'yeah, yep, yup', no: 'nope, nah', okay: 'ok, alright', hi: 'hello, hey', bye: 'goodbye', thanks: 'thank you, thank',
+  love: 'i love you', stop: 'halt', wait: 'hold on, pause', pain: 'hurt, sore, ache, ouch', help: 'help me', cold: 'chilly, freezing',
+  tired: 'sleepy, exhausted', keyboard: 'type, typing', more: 'again', all_done: 'finished, done, im done', music: 'song',
+  mom: 'mum, mommy, mummy, mama, mother', dad: 'daddy, papa, father', i: 'me', my: 'mine', you: 'your', go: 'leave, going',
+  look: 'see, watch', good: 'great, nice', bad: 'awful, terrible', little: 'small, tiny', eat: 'food, meal',
+  drink: 'water, juice, tea, coffee', candy: 'sweets', other: 'something else',
+};
+const tidyWord = (s) => String(s || '').toLowerCase().replace(/[’'`]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const MEANS = new Map();
+for (const n of SYMBOL_NAMES) MEANS.set(tidyWord(symbolLabel(n)), n);
+for (const [n, list] of Object.entries(ALSO)) for (const w of list.split(', ')) if (!MEANS.has(w)) MEANS.set(w, n);
+/** One word's drawing: as written, else without a plural or verb ending ("drinks", "stopped", "eating"). */
+function meansOf(w) {
+  if (MEANS.has(w)) return MEANS.get(w);
+  for (const end of ['s', 'es', 'ed', 'ing']) {
+    if (!w.endsWith(end) || w.length - end.length < 3) continue;
+    const stem = w.slice(0, -end.length);
+    for (const t of [stem, `${stem}e`, stem.replace(/(.)\1$/, '$1')]) if (MEANS.has(t)) return MEANS.get(t);
+  }
+  return null;
+}
+// In something of several words these say little about the picture ("I want a drink" is want, and drink).
+const SMALL_WORDS = new Set(['i', 'me', 'my', 'mine', 'you', 'your', 'it', 'that', 'in', 'on', 'do', 'some', 'up', 'out', 'off', 'down', 'not', 'get', 'go', 'put']);
+/** The drawings we have for what somebody typed, best first. `max` 3, argued: enough to choose from, and few enough that a
+ *  switch is soon past them. */
+export function suggestSymbols(text, { max = 3 } = {}) {
+  const t = tidyWord(text);
+  if (!t) return [];
+  const words = t.split(' ');
+  const out = [meansOf(t)];
+  if (words.length > 1) for (const w of words.filter((x) => !SMALL_WORDS.has(x)).sort((a, b) => b.length - a.length)) out.push(meansOf(w));
+  return [...new Set(out.filter(Boolean))].slice(0, max);
+}
+
 /** The markup for a symbol, or '' — a missing symbol renders as a word-only card, never as a
  *  broken box. A card with no picture still says what it says. */
 export function symbolSvg(name) {

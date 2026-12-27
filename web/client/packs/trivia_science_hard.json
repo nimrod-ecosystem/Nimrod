@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Science trivia (hard)",
- "description": "125 hard questions about physics, chemistry, biology, astronomy, the human body, inventions. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "149 hard questions about physics, chemistry, biology, astronomy, the human body, inventions. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -2274,6 +2274,441 @@
    "source": {
     "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Ulugh_Beg/",
     "title": "Ulugh Beg, MacTutor History of Mathematics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Astronomers at the Parkes radio telescope in Australia were puzzled by brief radio bursts they called perytons. What was causing them?",
+   "answers": [
+    "Radar aboard the passing airliners",
+    "Phones left on by the visitors",
+    "Microwave ovens opened too soon",
+    "Spark plugs in old farm trucks"
+   ],
+   "correct": "Microwave ovens opened too soon",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Opening the oven door before the timer finished let out a short burst of radio waves. The name comes from a fictional winged stag that casts the shadow of a man.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Peryton_(astronomy)",
+    "title": "Peryton (astronomy), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the Nazis invaded Denmark, the chemist George de Hevesy had to hide two gold Nobel medals belonging to German physicists. What did he do with them?",
+   "answers": [
+    "Dissolved them in acid",
+    "Buried them in a garden",
+    "Painted them to look like lead",
+    "Sealed them in a beer cask"
+   ],
+   "correct": "Dissolved them in acid",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The liquid sat undisturbed on a laboratory shelf until after the war. He then recovered the gold, and the medals were made again for Max von Laue and James Franck.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/George_de_Hevesy",
+    "title": "George de Hevesy, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1803 the English chemist William Hyde Wollaston discovered the metal palladium. How did he first let the world know about it?",
+   "answers": [
+    "He sent it to a rival chemist by mail",
+    "He offered it for sale anonymously",
+    "He gave it to the king as a gift",
+    "He hid its name in a coded letter"
+   ],
+   "correct": "He offered it for sale anonymously",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "A handbill in a London shop window advertised it as a new silver. Wollaston did not admit that he was the discoverer until 1805.",
+   "source": {
+    "url": "https://periodic-table.rsc.org/element/46/palladium",
+    "title": "Palladium, Royal Society of Chemistry"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1811 Bernard Courtois of Paris added acid to seaweed ash, saw purple fumes, and so discovered iodine. What was his business using the ash to make?",
+   "answers": [
+    "Soap for laundries",
+    "Glass for wine bottles",
+    "Fertilizer for the vineyards",
+    "Saltpeter for gunpowder"
+   ],
+   "correct": "Saltpeter for gunpowder",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The seaweed ash was his source of potassium. Iodine takes its name from a Greek word for violet, after the color of its vapor.",
+   "source": {
+    "url": "https://periodic-table.rsc.org/element/53/iodine",
+    "title": "Iodine, Royal Society of Chemistry"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The cancer drug cisplatin was discovered by accident when bacteria in Barnett Rosenberg's laboratory stopped dividing. What was he testing on them?",
+   "answers": [
+    "An electric field",
+    "Ultraviolet light",
+    "High-pitched sound",
+    "A near vacuum"
+   ],
+   "correct": "An electric field",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The field was not what stopped the cells from dividing. The cause was a platinum compound that had come off the electrodes.",
+   "source": {
+    "url": "https://www.cancer.gov/research/progress/discovery/cisplatin",
+    "title": "The Discovery of Cisplatin, National Cancer Institute"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A hollow in the base of the human skull is called the sella turcica, which is Latin for Turkish saddle. Which gland sits in it?",
+   "answers": [
+    "The pineal gland",
+    "The thyroid gland",
+    "The pituitary gland",
+    "The parotid gland"
+   ],
+   "correct": "The pituitary gland",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The saddle shape is part of the sphenoid bone. The pituitary gland is also known as the hypophysis.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sella_turcica",
+    "title": "Sella turcica, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Features on the surface of Venus are named after women, with just three exceptions. One is a mountain range about 11 kilometers high. Which man does it honor?",
+   "answers": [
+    "Heinrich Hertz",
+    "James Clerk Maxwell",
+    "Percival Lowell",
+    "Christian Doppler"
+   ],
+   "correct": "James Clerk Maxwell",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "His work predicted radio waves, which made it possible to study the surface of Venus by radar. The other two exceptions are Alpha Regio and Beta Regio.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Maxwell_Montes",
+    "title": "Maxwell Montes, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The American biologist Nettie Stevens worked out that a small chromosome, now called Y, decides whether offspring are male. Which insects gave her the key evidence?",
+   "answers": [
+    "Honeybees",
+    "Silkworms",
+    "Grasshoppers",
+    "Mealworms"
+   ],
+   "correct": "Mealworms",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "She saw that male mealworms make two kinds of sperm, one with a large chromosome and one with a small one. Those with the small one produced males.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nettie_Stevens",
+    "title": "Nettie Stevens, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Japanese chemist Jokichi Takamine helped give Washington, D.C., its cherry trees. Which hormone did he isolate and purify in 1901?",
+   "answers": [
+    "Adrenaline",
+    "Thyroxine",
+    "Cortisone",
+    "Melatonin"
+   ],
+   "correct": "Adrenaline",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "He obtained it from animal glands, and it became an effective treatment for asthma. He also developed a starch-digesting enzyme from the mold used to make soy sauce and miso.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jokichi_Takamine",
+    "title": "Jokichi Takamine, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "People who breathe in even tiny amounts of the element tellurium can develop \"tellurium breath\". What does it smell of?",
+   "answers": [
+    "Rotten eggs",
+    "Garlic",
+    "Bitter almonds",
+    "Fresh hay"
+   ],
+   "correct": "Garlic",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Tellurium was discovered in 1783 at Sibiu, in what is now Romania, in an ore that also contained gold. Its name comes from the Latin word for Earth.",
+   "source": {
+    "url": "https://periodic-table.rsc.org/element/52/tellurium",
+    "title": "Tellurium, Royal Society of Chemistry"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Nicolas Bourbaki is the author of a famous series of books setting out modern mathematics. What is unusual about him?",
+   "answers": [
+    "He gave up mathematics at 25",
+    "He was blind from early childhood",
+    "He was really a group of people",
+    "He wrote it all in a monastery"
+   ],
+   "correct": "He was really a group of people",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The name was a pseudonym shared by a group of mainly French mathematicians. The founders included André Weil and Henri Cartan.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Bourbaki/",
+    "title": "Nicolas Bourbaki, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The fraction 355 over 113 gives pi correctly to six decimal places. Which Chinese mathematician of the 400s is known for finding it?",
+   "answers": [
+    "Liu Hui",
+    "Guo Shoujing",
+    "Zhang Heng",
+    "Zu Chongzhi"
+   ],
+   "correct": "Zu Chongzhi",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "He also designed a new calendar that the emperor approved. The emperor died before it could be introduced, and his successor canceled it.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Zu_Chongzhi/",
+    "title": "Zu Chongzhi, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1932 the Polish mathematician Marian Rejewski was stuck on how the German army's Enigma machine connected its keyboard to its rotors. In what order did he correctly guess the keys were wired?",
+   "answers": [
+    "In alphabetical order",
+    "In order of the keyboard",
+    "In reverse alphabetical order",
+    "In order of letter frequency"
+   ],
+   "correct": "In alphabetical order",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The commercial version of Enigma followed the order of the German keyboard. British codebreakers had dismissed alphabetical order as too obvious, but Rejewski tried it, and he said the answers then came from his pencil as if by magic.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Marian_Rejewski",
+    "title": "Marian Rejewski, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The gene-editing tool CRISPR grew out of odd repeated DNA that Francisco Mojica of Spain studied in microbes. What did he suggest in 2003 that the repeats were for?",
+   "answers": [
+    "Timing when cells divide",
+    "Defending against infection",
+    "Sensing salt in the water nearby",
+    "Storing energy for later"
+   ],
+   "correct": "Defending against infection",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "He proposed that CRISPR was a built-in immune system for microbes. He had studied it in single-celled organisms called archaea.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Francisco_Mojica",
+    "title": "Francisco Mojica, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the year 997 the scholar al-Biruni, in Central Asia, and Abu'l-Wafa, in Baghdad, agreed to time the same lunar eclipse. What did comparing their times tell them?",
+   "answers": [
+    "How far away the Moon was",
+    "How long a lunar month lasts",
+    "How wide the shadow of the Earth was",
+    "Their difference in longitude"
+   ],
+   "correct": "Their difference in longitude",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Al-Biruni watched from Kath and Abu'l-Wafa from Baghdad, and comparing their timings gave the difference in longitude between the two cities. Al-Biruni also worked out a radius for the Earth of about 6,340 kilometers.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Al-Biruni/",
+    "title": "Al-Biruni, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which scientist discovered the element francium at the Curie Institute in Paris in 1939?",
+   "answers": [
+    "Marguerite Perey",
+    "Irène Joliot-Curie",
+    "Ida Noddack",
+    "Lise Meitner"
+   ],
+   "correct": "Marguerite Perey",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "She had purified some actinium and noticed radioactivity that no known element could explain. She first proposed calling the new element catium.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://periodic-table.rsc.org/element/87/francium",
+    "title": "Francium, Royal Society of Chemistry"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1817 Jöns Jacob Berzelius found selenium in the sludge at a Swedish acid works. Which other element did he first think it was?",
+   "answers": [
+    "Antimony",
+    "Tellurium",
+    "Arsenic",
+    "Bismuth"
+   ],
+   "correct": "Tellurium",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The sludge gave off a strong smell of radishes when it was heated, which misled him. Selenium is named after the Greek word for the Moon.",
+   "source": {
+    "url": "https://periodic-table.rsc.org/element/34/selenium",
+    "title": "Selenium, Royal Society of Chemistry"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1938 the mathematician Mary Cartwright took on some badly behaved equations, and her work pointed the way to chaos theory. Which technology did the equations come from?",
+   "answers": [
+    "Jet engines",
+    "Code machines",
+    "Radio and radar",
+    "Suspension bridges"
+   ],
+   "correct": "Radio and radar",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "She worked on them with J. E. Littlewood, and what they found is linked to the butterfly effect. She later became the first woman president of the London Mathematical Society.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mary_Cartwright",
+    "title": "Mary Cartwright, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A bell-shaped curve in a 1748 textbook by the Italian mathematician Maria Agnesi is known in English as the \"witch of Agnesi\". What is the usual explanation?",
+   "answers": [
+    "Its outline looked like a witch's hat",
+    "Church officials condemned her book",
+    "Her rivals accused her of sorcery",
+    "A translator mixed up two words"
+   ],
+   "correct": "A translator mixed up two words",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "John Colson mistook the Italian name of the curve, la versiera, for a similar word meaning a witch or she-devil. The original name came from a rope that turns a sail.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Agnesi/",
+    "title": "Maria Agnesi, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Haumea, a dwarf planet beyond Neptune, is shaped more like a football than a ball. What is the reason?",
+   "answers": [
+    "It spins extremely fast",
+    "It is too small to be round",
+    "Neptune's gravity stretches it",
+    "It is two worlds stuck together"
+   ],
+   "correct": "It spins extremely fast",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Haumea is one of the fastest rotating large objects in the solar system. It is named after the Hawaiian goddess of fertility, and it has two known moons and a ring.",
+   "source": {
+    "url": "https://science.nasa.gov/dwarf-planets/haumea/",
+    "title": "Haumea, NASA Science"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The American chemist Percy Julian made his name by building physostigmine, a drug found in the Calabar bean, from scratch. What had it been used to treat since the 1800s?",
+   "answers": [
+    "Malaria",
+    "Glaucoma",
+    "Gout",
+    "Asthma"
+   ],
+   "correct": "Glaucoma",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "His team was the first to make the whole drug in the laboratory. Julian also saw that a substance in soybeans could be a starting point for making hormones.",
+   "source": {
+    "url": "https://www.sciencehistory.org/education/scientific-biographies/percy-lavon-julian/",
+    "title": "Percy Lavon Julian, Science History Institute"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The hole in the ozone layer over Antarctica opens up every spring. Why then?",
+   "answers": [
+    "Plankton blooms absorb the ozone",
+    "Storms blow the ozone out to sea",
+    "Returning sunlight drives the reactions",
+    "Melting ice releases trapped chlorine"
+   ],
+   "correct": "Returning sunlight drives the reactions",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Clouds in the bitterly cold winter help turn chlorine from man-made chemicals into a more reactive form. Once the Sun is back, about 1 percent of the ozone is destroyed each day.",
+   "source": {
+    "url": "https://www.bas.ac.uk/data/our-data/publication/the-ozone-layer/",
+    "title": "The Ozone Layer, British Antarctic Survey"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a 2010 study, a slime mold was given oat flakes laid out like a city and 36 towns around it. It grew links much like the real rail network. Which city was it?",
+   "answers": [
+    "Berlin",
+    "Paris",
+    "Moscow",
+    "Tokyo"
+   ],
+   "correct": "Tokyo",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The mold's network was about as efficient and reliable as the real one. The same species can also find the shortest route through a maze between two pieces of food.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Physarum_polycephalum",
+    "title": "Physarum polycephalum, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The vagus nerve runs from the brain down to the heart, lungs, and gut. What does its Latin name mean?",
+   "answers": [
+    "Hidden",
+    "Wandering",
+    "Tangled",
+    "Far-reaching"
+   ],
+   "correct": "Wandering",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The words vague and vagrant come from the same root. The nerve helps control heart rate, breathing, and digestion without our having to think about it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Vagus_nerve",
+    "title": "Vagus nerve, Wikipedia"
    },
    "ai_written": true
   }

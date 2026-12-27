@@ -3,8 +3,8 @@
 // docs/for_chat/proposal_board_in_editor_20261102.md, after its Goldfish gate.
 //
 // PURE: every function takes a board and returns a new one; nothing here touches the screen or storage. modules/board.js
-// keeps the draft (`boardDraft` on the panel's row, as the board maker always did) and makes it the board only on "Use
-// this board" - a board somebody is talking with is never half-made.
+// keeps the draft (`boardDraft` on the panel's row, as the board maker always did) and makes it the board only on Save
+// - a board somebody is talking with is never half-made.
 //
 // The rules are the board maker's own (board_editor.js), moved here so the one editor and the old form cannot differ:
 //   * A CARD WITH NO WORD IS NOT A CARD: emptying the word empties the slot.
@@ -13,6 +13,7 @@
 //   * A HOLE STAYS A HOLE: removing a word leaves its slot empty, so no other card moves (aac_vocab.js).
 
 import { normalizeBoard, gridOf, firstFree } from './aac_vocab.js';
+import { cleanName, suggestNames } from './home_dashboard.js';   // Home's own Save as: the same names, tidied the same way
 
 export const MAX_DIM = 12;               // aac_vocab.js's bound on a stored board (board_editor.js MAX_DIM)
 // How many steps Undo remembers. 50, argued: more than a person makes in one sitting on one board, and a draft of a 12 × 12
@@ -27,7 +28,7 @@ let seq = 0;
 const newId = () => `c-${Date.now().toString(36)}-${(++seq).toString(36)}`;
 const lastFilled = (b) => { for (let i = b.cells.length - 1; i >= 0; i--) if (b.cells[i]) return i; return -1; };
 
-/** A deep copy of a board as a draft to work on (its own id kept, so "Use this board" replaces what it came from). */
+/** A deep copy of a board as a draft to work on (its own id kept, so Save replaces what it came from). */
 export function draftOf(board) {
   return normalizeBoard(JSON.parse(JSON.stringify(board || {})));
 }
@@ -95,6 +96,92 @@ export function removeCell(board, i) {
   const cells = b.cells.slice();
   cells[i] = null;
   return normalizeBoard({ ...b, cells });
+}
+
+/** The empty slots of a board, as slot numbers, in reading order. */
+export function emptySlots(board) {
+  const b = normalizeBoard(board);
+  const out = [];
+  for (let i = 0; i < gridOf(b).cells; i++) if (!b.cells[i]) out.push(i);
+  return out;
+}
+
+// =====================================================================================================
+// SAVE AND SAVE AS (Mike, 2026-12-27: "if you save it, maybe have like save and save as").
+//
+// A panel used to hold ONE board of its own (`board` on its row), and saving anything replaced it. It still does, under the
+// same key ('custom'), so a board saved before today is read exactly as it was and nothing is moved. Save as puts more
+// beside it, in `moreBoards`, each chosen by `own:<its id>`.
+// =====================================================================================================
+export const CUSTOM_KEY = 'custom';
+const OWN_PREFIX = 'own:';
+
+/** Every board of the person's own on this panel's row: [{ key, board }], the first one (`board`) first. */
+export function ownBoards(row) {
+  const r = row || {};
+  const out = [];
+  if (r.board && r.board.cells) out.push({ key: CUSTOM_KEY, board: normalizeBoard(r.board) });
+  for (const raw of Array.isArray(r.moreBoards) ? r.moreBoards : []) {
+    if (!raw || !raw.cells || !raw.id) continue;
+    const key = OWN_PREFIX + raw.id;
+    if (!out.some((x) => x.key === key)) out.push({ key, board: normalizeBoard(raw) });
+  }
+  return out;
+}
+
+/** Put `board` on the row: over the one at `key`, or as a new one when `key` is null or gone. Nothing else of the person's
+ *  is touched. Returns { key, patch }: where it is now, and what to write. */
+export function putBoard(row, key, board) {
+  const b = normalizeBoard(board);
+  const own = ownBoards(row);
+  const more = own.filter((x) => x.key !== CUSTOM_KEY);
+  if (key && own.some((x) => x.key === key)) {
+    if (key === CUSTOM_KEY) return { key, patch: { board: b } };
+    return { key, patch: { moreBoards: more.map((x) => (x.key === key ? { ...b, id: x.board.id } : x.board)) } };
+  }
+  if (more.length === own.length) return { key: CUSTOM_KEY, patch: { board: b } };      // the first one of their own
+  const made = { ...b, id: `own-${newId()}` };
+  return { key: OWN_PREFIX + made.id, patch: { moreBoards: [...more.map((x) => x.board), made] } };
+}
+
+export const sameName = (a, b) => cleanName(a).toLowerCase() === cleanName(b).toLowerCase();
+const nameless = (b) => JSON.stringify({ ...normalizeBoard(b), name: '', id: '' });
+
+/**
+ * What pressing Save does:
+ *   'empty'    no card has a word yet            'nothing'  it is as it was saved
+ *   'new'      keep it as a new board            'name'     ask for a name first (Save as)
+ *   'rename'   only the name changed             'ask'      it would replace the saved board: ask first
+ *   'taken'    another board has that name
+ * `saved`: the person's own board as it is saved. `builtIn`: the board that came with Nimrod, when that is what was opened.
+ * Neither: a new board. `names`: the person's OTHER boards.
+ */
+export function saveStep({ draft, saved = null, builtIn = null, names = [] } = {}) {
+  const d = normalizeBoard(draft);
+  if (!d.cells.some(Boolean)) return 'empty';
+  const taken = names.some((n) => sameName(n, d.name));
+  const from = builtIn ? normalizeBoard(builtIn) : saved ? normalizeBoard(saved) : null;
+  if (!from) return taken ? 'name' : 'new';
+  const cards = nameless(d) !== nameless(from);
+  const renamed = d.name !== from.name;
+  if (!cards && !renamed) return 'nothing';
+  if (builtIn) return taken || sameName(d.name, from.name) ? 'name' : 'new';
+  if (renamed && taken) return 'taken';
+  return cards ? 'ask' : 'rename';
+}
+
+/** `name`, or `name 2`, `name 3`... when one of `names` has it. */
+export function freeName(name, names = []) {
+  const base = cleanName(name) || 'My board';
+  let out = base;
+  for (let n = 2; names.some((x) => sameName(x, out)); n++) out = `${base} ${n}`;
+  return out;
+}
+
+/** Ready names for Save as, each one free: a switch cannot type, so a name has to be one press. */
+export function boardNames(name, names = []) {
+  const now = cleanName(name) || 'My board';
+  return suggestNames({ current: now, saved: { [now]: {} } }).filter((n) => !sameName(n, now) && !names.some((x) => sameName(x, n)));
 }
 
 /** An undo stack: push the board before a change; `back()` gives the one before, or null. */

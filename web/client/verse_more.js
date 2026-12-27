@@ -19,8 +19,8 @@
 
 import { cleanWhen, cleanPlace, placeWords, whenKnownWords, readPack, buildIndex, RESEARCH_SCHEMA, NEVER_SHOWN } from './research_index.js';
 import { creditWords } from './definition_credit.js';
+import { esc } from './esc.js';
 
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
 const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
 const web = (v) => (/^https:\/\//i.test(str(v)) ? str(v) : '');

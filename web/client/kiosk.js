@@ -329,7 +329,8 @@ import { paintedTheme, isFollowTheme, followsSeasons, DEVICE_THEME, isDeviceThem
 // "Best for this device" (2026-10-07): the default theme, and why it picked what it did on this device.
 import { setDeviceHints, startingTheme, settleStartingTheme, readDeviceSignals } from './theme_default.js';
 import { followSky, SKY_FIELD, HOLIDAY_FIELDS, SKY_FOLLOW_KEY, HOLIDAYS_KEY, holidayRowLabel, NIGHT_THEME_FIELD,
-  NIGHT_THEME_KEY, nightThemeFor } from './sky.js';
+  NIGHT_THEME_KEY, nightThemeFor,
+  SCENE_WEATHER_KEYS, sceneWeatherFields, sceneWeatherFrom } from './sky.js';
 import { sceneTakesSky, seasonsWhy, seasonContext, timeOfDay } from './seasons.js';
 import { cachedFetch } from './cache.js';
 import { createPersonKnown, PERSON_KNOWN, PERSON_WAIT_MS } from './person_known.js';
@@ -537,11 +538,12 @@ export const VILLAGE_LOOK_FIELD = Object.freeze({ key: VILLAGE_LOOK_KEY, label: 
 export const VILLAGE_PEOPLE_KEY = 'villagePeople';
 export const VILLAGE_PEOPLE_FIELD = Object.freeze({ key: VILLAGE_PEOPLE_KEY, label: 'People in the village', kind: 'toggle',
   level: 'standard', default: true, onLabel: 'Shown', offLabel: 'None' });
-/** The scenes' own settings from a screen's row ({ medieval: { look, frame, cast } }). Pure; exported for suites. */
+/** The scenes' own settings from a screen's row ({ medieval: { look, frame, cast }, winter: { weather, ground }, ... }).
+ *  (row 2.781) The seasonal scenes' weather is sky.js's. Pure; exported for suites. */
 export function sceneSettingsFrom(row) {
   const look = VILLAGE_LOOKS[row?.[VILLAGE_LOOK_KEY]] || VILLAGE_LOOKS.framed;
   const cast = typeof row?.[VILLAGE_PEOPLE_KEY] === 'boolean' ? row[VILLAGE_PEOPLE_KEY] : VILLAGE_PEOPLE_FIELD.default;
-  return { medieval: { ...look, cast } };
+  return { ...sceneWeatherFrom(row), medieval: { ...look, cast } };
 }
 /** Which path a real screen boots on, from its settings row and the default. Pure; exported for suites. */
 export function dashboardPathFor(row, fallback = DASHBOARD_MODULE_DEFAULT) {
@@ -965,8 +967,8 @@ export async function mountKiosk(root, {
     try { return resolveLevel(key, levelLayers(), { from: 'person', order: LOOK_ORDER }).value; }
     catch { try { return settings.get()?.[key]; } catch { return undefined; } }
   }
-  const sceneRow = () => ({ [VILLAGE_LOOK_KEY]: sceneSetting(VILLAGE_LOOK_KEY), [VILLAGE_PEOPLE_KEY]: sceneSetting(VILLAGE_PEOPLE_KEY) });
-  const SCENE_KEYS = [SCENE_MOTION_KEY, VILLAGE_LOOK_KEY, VILLAGE_PEOPLE_KEY];
+  const SCENE_KEYS = [SCENE_MOTION_KEY, VILLAGE_LOOK_KEY, VILLAGE_PEOPLE_KEY, ...SCENE_WEATHER_KEYS];
+  const sceneRow = () => Object.fromEntries(SCENE_KEYS.map((k) => [k, sceneSetting(k)]));
   function sceneMotion() {
     let chosen = 'auto';
     try { const v = sceneSetting(SCENE_MOTION_KEY); if (SCENE_MOTIONS.includes(v)) chosen = v; } catch { chosen = 'auto'; }
@@ -3287,6 +3289,7 @@ export async function mountKiosk(root, {
     const fields = [
       ...(slotField ? [slotField] : []),
       ...(scene && sceneTakesSky(scene) ? [SKY_FIELD] : []),
+      ...sceneWeatherFields(scene, settings.get()?.[SKY_FOLLOW_KEY]),   // (row 2.781)
       ...(scene ? [SCENE_MOTION_FIELD] : []),
       ...(scene === 'medieval' ? [VILLAGE_LOOK_FIELD, VILLAGE_PEOPLE_FIELD] : []),
     ].map(copy);
@@ -5277,6 +5280,7 @@ export async function mountKiosk(root, {
     [SMALL_CLOCK_KEY]: ['display', 0], [CLOCK_GAMES_KEY]: ['display', 0],
     [PANEL_RING_FIELD.key]: ['display', 0],   // panel ring: "How it looks", with the panels' framing
     [PANEL_CORNERS_FIELD.key]: ['display', 0],   // row 2.191: the corner buttons, beside the ring
+    ...Object.fromEntries(SCENE_WEATHER_KEYS.map((k) => [k, ['theme', 0]])),   // (row 2.781) with the sky's
     [HOLIDAYS_KEY]: ['theme', 0], [SKY_FOLLOW_KEY]: ['theme', 0],   // seasons and the sky (sky.js); themes: on Theme
     [NIGHT_THEME_KEY]: ['theme', 0],   // (2026-11-28) the after-dark theme, with the sky's
     [SCENE_MOTION_KEY]: ['theme', 0],   // (2026-11-02) the scene's movement, with the scene
@@ -6073,6 +6077,8 @@ export async function mountKiosk(root, {
     // (2026-11-07, row 2.241) ...and now ONE row, "Holiday looks", a list of ticks (screenItems' 'holiday-looks' and
     // `holidayLooksPage`): Mike, "Kind of like how you filter in Excel". The keys and what they hold are unchanged.
     ...(sceneTakesSky(paintedTheme(shownTheme()).scene) ? [{ ...SKY_FIELD, options: SKY_FIELD.options.map((o) => ({ ...o })) }] : []),
+    // (row 2.781) This theme's own rain and snow, and the snow on Winter's and Christmas's ground.
+    ...sceneWeatherFields(paintedTheme(shownTheme())?.scene, settings.get()?.[SKY_FOLLOW_KEY]),
     // (2026-11-28, row 2.361) "After dark, change the theme to": on every theme, since it is the one way the time of day
     // reaches a theme with no scene. Off by default (sky.js argues it).
     { ...NIGHT_THEME_FIELD, options: NIGHT_THEME_FIELD.options.map((o) => ({ ...o })) },
@@ -7355,7 +7361,7 @@ export async function mountKiosk(root, {
         .catch(() => fin({ ok: false, why: EDITOR_ADD_WORDS.failed }));
     });
   }
-  /** `settings` (stage 2): a scene is a module with one choice made (library.js `sceneItems`), made on the new panel's
+  /** `settings` (stage 2): some cards are a module with choices made (library.js `presetItems`), made on the new panel's
    *  row as a switch does (`doSwitch`). A pick counts toward the library's Recent and Most used, as a switch's does. */
   async function addFromEditor(type, { settings = null } = {}) {
     const r = await addFromEditorNow(type);
@@ -7471,7 +7477,7 @@ export async function mountKiosk(root, {
     try { ok = !!(await arr.switchPanel(id, type)); } catch (err) { console.error('kiosk: switch module', err); ok = false; }
     if (ok) {
       rememberSwitch(type);
-      // A scene is a module with one choice made (library.js `sceneItems`): made on the panel's new row.
+      // Some cards are a module with choices made (library.js `presetItems`): made on the panel's new row.
       if (apply && typeof apply === 'object') {
         try { menuPanelRecs().find((r) => r.id === id)?.state?.set?.(apply); } catch (err) { console.error('kiosk: a scene’s setting', err); }
       }

@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Words trivia (medium)",
- "description": "97 medium questions about word meanings, origins, spelling, idioms, grammar. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "146 medium questions about word meanings, origins, spelling, idioms, grammar. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1765,6 +1765,889 @@
    "source": {
     "url": "https://www.phrases.org.uk/meanings/the-writing-is-on-the-wall.html",
     "title": "The Phrase Finder: The writing is on the wall"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 'wiki' in Wikipedia goes back to a shuttle bus at an airport, where the inventor of the first wiki website heard the word. What does 'wiki wiki' mean in Hawaiian?",
+   "answers": [
+    "Very quick",
+    "All together",
+    "Many hands",
+    "Come aboard"
+   ],
+   "correct": "Very quick",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Ward Cunningham was told to take the wiki wiki bus between terminals. He later thought 'wiki wiki web' was more fun to say than 'quick web'.",
+   "source": {
+    "url": "https://c2.com/doc/etymology.html",
+    "title": "Correspondence on the Etymology of Wiki"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The right side of a ship is called 'starboard'. What did the 'star' part originally refer to?",
+   "answers": [
+    "Steering",
+    "Stars",
+    "Storage",
+    "Starting"
+   ],
+   "correct": "Steering",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The word joins two Old English words, one for steering and one for the side of a boat. Early boats were guided by an oar on the right side.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/port-starboard.html",
+    "title": "Why do ships use port and starboard instead of left and right? (NOAA)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The left side of a ship used to be called 'larboard'. Why did sailors change it to 'port'?",
+   "answers": [
+    "It sounded too much like 'starboard'",
+    "It was a rude word in the French navy",
+    "It was too long to paint on the ships",
+    "It was thought to bring them bad luck"
+   ],
+   "correct": "It sounded too much like 'starboard'",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Larboard meant the loading side. The new name probably came from that side facing the port, so supplies could be carried aboard.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/port-starboard.html",
+    "title": "Why do ships use port and starboard instead of left and right? (NOAA)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "People often say 'flotsam and jetsam' together, but they are two different things. What makes something jetsam?",
+   "answers": [
+    "It was thrown overboard on purpose",
+    "It sank and stayed on the seabed",
+    "It fell from the ship by accident",
+    "It drifted in from another country"
+   ],
+   "correct": "It was thrown overboard on purpose",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "A crew in distress may throw things overboard to lighten the ship. Flotsam is debris that was not thrown over deliberately, often from a wreck.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/flotsam-jetsam.html",
+    "title": "What are flotsam and jetsam? (NOAA)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The weather pattern El Niño was named by South American fishermen who noticed unusually warm water, often around Christmas. What does 'El Niño' mean in Spanish?",
+   "answers": [
+    "The little boy",
+    "The warm wind",
+    "The late guest",
+    "The holy night"
+   ],
+   "correct": "The little boy",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The full name they used was El Niño de Navidad, because the warming usually peaks around December. Its cooler opposite is La Niña, the little girl.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/ninonina.html",
+    "title": "What are El Niño and La Niña? (NOAA)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name of the Swahili language comes from an Arabic word. What kind of place does that word describe?",
+   "answers": [
+    "A coast",
+    "A desert",
+    "A market",
+    "A mountain"
+   ],
+   "correct": "A coast",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The Arabic word 'sahil' means coast, and Swahili comes from its plural, 'sawahil'. Contact with Arabic-speaking traders also gave Swahili many of its words.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/swahili.htm",
+    "title": "Swahili language, alphabet and pronunciation (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Guaraní is a native language of South America. In which of these countries is it an official language alongside Spanish?",
+   "answers": [
+    "Paraguay",
+    "Venezuela",
+    "Chile",
+    "Uruguay"
+   ],
+   "correct": "Paraguay",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Smaller communities of Guaraní speakers live in Bolivia, Brazil, and Argentina.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/guarani.htm",
+    "title": "Guaraní language, alphabet and pronunciation (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In written Thai, what does a blank space usually tell the reader?",
+   "answers": [
+    "A clause or sentence has ended",
+    "A new word is about to begin",
+    "The next word is a name",
+    "The voice should rise"
+   ],
+   "correct": "A clause or sentence has ended",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Thai is written with no spaces between words. By tradition, its alphabet was created by King Ramkhamhaeng.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/thai.htm",
+    "title": "Thai language and alphabet (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ned Maddrell, who died in 1974, is usually called the last native speaker of a Celtic language that has since been revived in schools. Which language was it?",
+   "answers": [
+    "Manx",
+    "Welsh",
+    "Breton",
+    "Cornish"
+   ],
+   "correct": "Manx",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Manx was declared extinct, but children can now learn it in playgroups and at a Manx primary school. It is closely related to Irish and Scottish Gaelic.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/manx.htm",
+    "title": "Manx language, alphabet and pronunciation (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Madagascar lies just off Africa, but the closest relatives of its Malagasy language are found far across the ocean. On which island are they spoken?",
+   "answers": [
+    "Borneo",
+    "Sri Lanka",
+    "Tasmania",
+    "Crete"
+   ],
+   "correct": "Borneo",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Malagasy is especially close to Ma'anyan, a language of Borneo. It belongs to the same wide family as languages of Indonesia, Malaysia, and the Philippines.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/malagasy.htm",
+    "title": "Malagasy language, alphabet and pronunciation (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the year 405, the scholar Mesrop Mashtots presented his king with a brand new alphabet. Which language was it made for?",
+   "answers": [
+    "Armenian",
+    "Hungarian",
+    "Bulgarian",
+    "Persian"
+   ],
+   "correct": "Armenian",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "King Vramshapuh had asked Mashtots, an official in his chancellery, to create it.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/armenian.htm",
+    "title": "Armenian language, alphabet and pronunciation (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which modern people can read the old Norse sagas in the original without too much difficulty, because their own language has stayed so close to it?",
+   "answers": [
+    "Icelanders",
+    "Danes",
+    "Swedes",
+    "Finns"
+   ],
+   "correct": "Icelanders",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The settlers who arrived around the year 870 mainly spoke Old Norse. Iceland was later ruled by Norway and then Denmark, and both of their languages were used there to some extent.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/icelandic.htm",
+    "title": "Icelandic language, alphabet and pronunciation (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Papiamento is a creole language with elements of Spanish, Portuguese, Dutch, English, and French. On which Caribbean island would you hear it?",
+   "answers": [
+    "Aruba",
+    "Jamaica",
+    "Barbados",
+    "Martinique"
+   ],
+   "correct": "Aruba",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "It is also spoken on Curaçao and Bonaire, where it is known as Papiamentu.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/papiamento.php",
+    "title": "Papiamento language, alphabet and pronunciation (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tagalog is a major language of the Philippines. Its name comes from words meaning a person who lives beside what?",
+   "answers": [
+    "A river",
+    "A volcano",
+    "A rice field",
+    "A forest"
+   ],
+   "correct": "A river",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The name comes from 'tagá-ílog', meaning resident beside the river. Filipino, the national language, is based on Tagalog.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/tagalog.htm",
+    "title": "Tagalog language, alphabet and pronunciation (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which language belongs to the same family branch as German but is traditionally written in the Hebrew alphabet?",
+   "answers": [
+    "Yiddish",
+    "Aramaic",
+    "Maltese",
+    "Ladino"
+   ],
+   "correct": "Yiddish",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "It grew out of the everyday speech of Ashkenazic Jews. Its name is probably short for a phrase meaning Jewish German.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/yiddish.htm",
+    "title": "Yiddish language, alphabet and pronunciation (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In casual talk, Hindi speakers can generally understand speakers of another language, even though it is written in a script based on Persian and Arabic. Which language is it?",
+   "answers": [
+    "Urdu",
+    "Tamil",
+    "Pashto",
+    "Turkish"
+   ],
+   "correct": "Urdu",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Informally the two have few significant differences. Linguists treat standard Hindi and standard Urdu as formal versions of the same speech.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/urdu.htm",
+    "title": "Urdu language, alphabet and pronunciation (Omniglot)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Shop signs that say 'Ye Olde' use a Y in place of an old English letter called thorn. How was that 'Ye' really meant to be said?",
+   "answers": [
+    "The",
+    "Yay",
+    "He",
+    "My"
+   ],
+   "correct": "The",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Thorn stood for the 'th' sound, and a Y took its place in print because the two looked similar. Icelandic still uses thorn.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ye_olde",
+    "title": "Ye olde"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before a linguist turned Klingon into a full language, a Star Trek actor helped make up its first few words and its basic sound. Who was he?",
+   "answers": [
+    "James Doohan",
+    "Leonard Nimoy",
+    "William Shatner",
+    "George Takei"
+   ],
+   "correct": "James Doohan",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Doohan worked out the first words with producer Jon Povill. The linguist Marc Okrand later developed Klingon into a full language.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Klingon_language",
+    "title": "Klingon language"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How is the traditional Mongolian script written?",
+   "answers": [
+    "In columns, from top to bottom",
+    "In rows, from right to left",
+    "In spirals, from the center out",
+    "In columns, from bottom to top"
+   ],
+   "correct": "In columns, from top to bottom",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The columns run from left to right across the page. Tradition credits Tata-tonga, a scribe captured by Genghis Khan, with adapting the script for Mongolian.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mongolian_script",
+    "title": "Mongolian script"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Tok Pisin, a language of Papua New Guinea, a restaurant is a 'haus kaikai', or house of food. What is a 'haus sik'?",
+   "answers": [
+    "A hospital",
+    "A bank",
+    "A prison",
+    "A school"
+   ],
+   "correct": "A hospital",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "It literally means house of sick. The name Tok Pisin comes from the English words 'talk' and 'pidgin'.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tok_Pisin",
+    "title": "Tok Pisin"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The meerkat lives in dry parts of southern Africa, which makes its Afrikaans name rather odd. What does 'meerkat' literally mean?",
+   "answers": [
+    "Lake cat",
+    "Snow cat",
+    "Tree cat",
+    "Moon cat"
+   ],
+   "correct": "Lake cat",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Afrikaans gave English other animal names too. Springbok, for example, literally means jumping buck.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/List_of_English_words_of_Afrikaans_origin",
+    "title": "List of English words of Afrikaans origin"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'meander', to wander along a winding path, comes from the name of a real winding river. Which country is that river in today?",
+   "answers": [
+    "Turkey",
+    "Italy",
+    "Egypt",
+    "Portugal"
+   ],
+   "correct": "Turkey",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The ancient Greeks called the river Maiandros. Its modern name is the Büyük Menderes.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/B%C3%BCy%C3%BCk_Menderes_River",
+    "title": "Büyük Menderes River"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The cravat, a forerunner of the necktie, takes its name from soldiers who wore one while serving France in the 1600s. Where were they from?",
+   "answers": [
+    "Croatia",
+    "Scotland",
+    "Corsica",
+    "Crimea"
+   ],
+   "correct": "Croatia",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "An 1828 book on tying cravats says the new neckwear was first called a Croat, and that the word was later changed to cravat.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cravat_(early)",
+    "title": "Cravat (early)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The color magenta got its name in 1860, when makers of a new dye wanted to honor something in the news. What was it?",
+   "answers": [
+    "A battle in Italy",
+    "A royal wedding in Spain",
+    "A volcano in Iceland",
+    "A new opera in Vienna"
+   ],
+   "correct": "A battle in Italy",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "French and Sardinian forces had beaten the Austrians at Magenta in 1859. A French version of the dye was first called fuchsine, after the fuchsia flower.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Magenta",
+    "title": "Magenta"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1960s, workers at Bell Telephone Laboratories came up with the name 'octothorpe'. What is an octothorpe?",
+   "answers": [
+    "The # sign, or hash mark",
+    "The * sign, or asterisk",
+    "The @ sign, or at sign",
+    "The % sign, or percent sign"
+   ],
+   "correct": "The # sign, or hash mark",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The name was made up for one of the extra symbols on the telephone keypad. The sign itself is thought to come from an abbreviation of the Roman term 'libra pondo', meaning pound weight.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Number_sign",
+    "title": "Number sign"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Toki Pona is an invented language that first appeared online in 2001. About how many words does it have?",
+   "answers": [
+    "About 130",
+    "About 1,300",
+    "About 5,000",
+    "About 13,000"
+   ],
+   "correct": "About 130",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Canadian translator Sonja Lang designed it around minimalism. Its name can be read as 'good language' or 'simple language'.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Toki_Pona",
+    "title": "Toki Pona"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 'sword of Damocles' stands for a danger that could strike at any moment. In the story, what held the sword up over his head?",
+   "answers": [
+    "A single horsehair",
+    "A rusty iron chain",
+    "A thin silk ribbon",
+    "A strand of ivy"
+   ],
+   "correct": "A single horsehair",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Damocles was a courtier who got to try out the life of Dionysius, the ruler of Syracuse. He soon asked to leave.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Damocles",
+    "title": "Damocles"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A 'Pyrrhic victory' costs the winner so much that it feels like a defeat. Which enemy was King Pyrrhus fighting when he won battles that way?",
+   "answers": [
+    "The Romans",
+    "The Persians",
+    "The Egyptians",
+    "The Spartans"
+   ],
+   "correct": "The Romans",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Pyrrhus was king of Epirus. He won costly battles at Heraclea in 280 BC and at Asculum in 279 BC.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pyrrhic_victory",
+    "title": "Pyrrhic victory"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'ostracize' goes back to votes in ancient Athens to send someone into exile. What did citizens write the person's name on?",
+   "answers": [
+    "Broken pottery",
+    "Olive leaves",
+    "Strips of leather",
+    "Flat seashells"
+   ],
+   "correct": "Broken pottery",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The Greek word 'ostraka' referred to pieces of pottery. A person named by enough voters was banished for ten years.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/ostracize",
+    "title": "Ostracize: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'berserk' comes from fierce Norse warriors called berserkers. What were they said to wear into battle?",
+   "answers": [
+    "Bearskins",
+    "Horned helmets",
+    "Eagle feathers",
+    "Golden masks"
+   ],
+   "correct": "Bearskins",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "They were also said to have superhuman strength and to bite their iron shields in a frenzy before a fight.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/berserk",
+    "title": "Berserk: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Nepotism' means giving jobs and favors to your own family. It comes from the Italian word for which relative?",
+   "answers": [
+    "Nephew",
+    "Brother",
+    "Cousin",
+    "Uncle"
+   ],
+   "correct": "Nephew",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "In the 1600s, many people helped their nephews into powerful positions ahead of other candidates.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/nepotism",
+    "title": "Nepotism: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "To 'kowtow' to someone is to be far too eager to please them. What does the Chinese word behind it literally mean?",
+   "answers": [
+    "Knock the head",
+    "Kiss the ring",
+    "Carry the bags",
+    "Lower the eyes"
+   ],
+   "correct": "Knock the head",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "It named the custom of kneeling and touching the forehead to the ground as a sign of respect.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/kowtow",
+    "title": "Kowtow: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'tantalize' comes from Tantalus, who was punished in Greek myth. What was his punishment?",
+   "answers": [
+    "Food and water always moved out of reach",
+    "He pushed a boulder uphill again and again",
+    "He held up the heavens on his shoulders",
+    "Everything he touched turned into gold"
+   ],
+   "correct": "Food and water always moved out of reach",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "He stood in water that drained away whenever he bent to drink. Fruit hung above him, but he could never pick it.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/tantalize",
+    "title": "Tantalize: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "If a shopkeeper in New Orleans gives you some 'lagniappe', what are you getting?",
+   "answers": [
+    "A little something extra for free",
+    "A bill to be paid next month",
+    "A bowl of spicy seafood stew",
+    "A friendly warning about thieves"
+   ],
+   "correct": "A little something extra for free",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The word traveled a long way. Spanish speakers took it from Quechua, a native language of South America, and Louisiana gave it a French look.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/lagniappe",
+    "title": "Lagniappe: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'auspicious' goes back to a Roman 'auspex', who claimed to see the future. What did an auspex watch?",
+   "answers": [
+    "Birds in flight",
+    "Smoke from fires",
+    "Ripples in water",
+    "Shadows on walls"
+   ],
+   "correct": "Birds in flight",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The related word 'auspice' meant a sign from the gods. Something auspicious is a sign that things will go well.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/auspicious",
+    "title": "Auspicious: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A 'quisling' is a traitor who helps an enemy occupy his own country. The word comes from the name of a World War II politician in which country?",
+   "answers": [
+    "Norway",
+    "Belgium",
+    "Denmark",
+    "Hungary"
+   ],
+   "correct": "Norway",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Vidkun Quisling volunteered to help the Nazis rule his country. He was tried for treason when the war ended.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/quisling",
+    "title": "Quisling: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A 'googol' is the number one followed by 100 zeros. Who came up with its funny name?",
+   "answers": [
+    "A mathematician's young nephew",
+    "A group of computer engineers",
+    "A writer of science fiction",
+    "A radio quiz show host"
+   ],
+   "correct": "A mathematician's young nephew",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The boy's uncle was Edward Kasner, who was a co-author of the 1940 book Mathematics and the Imagination.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/googol",
+    "title": "Googol: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "We call happy, peaceful times 'halcyon days', after a bird in Greek myth. What was the halcyon able to do?",
+   "answers": [
+    "Calm the waves of the sea",
+    "Bring the dead back to life",
+    "Sing crying babies to sleep",
+    "Turn winter into summer"
+   ],
+   "correct": "Calm the waves of the sea",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The bird stilled the ocean so that it could nest there. That is why the word now suggests peace and quiet.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/halcyon",
+    "title": "Halcyon: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "An 'ombudsman' looks into complaints from the public. Which language gave English this word?",
+   "answers": [
+    "Swedish",
+    "Dutch",
+    "German",
+    "Yiddish"
+   ],
+   "correct": "Swedish",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "In its first language the word means 'legal representative'. English borrowed it without changing it.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/ombudsman",
+    "title": "Ombudsman: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 'hund' in 'dachshund' is German for 'dog'. What does the 'dachs' part mean?",
+   "answers": [
+    "Badger",
+    "Sausage",
+    "Short",
+    "Rabbit"
+   ],
+   "correct": "Badger",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The name tells you the dog's old job. The breed was developed in Germany to hunt these burrowing animals.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/dachshund",
+    "title": "Dachshund: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'infant' goes back to a Latin word describing something a baby cannot do. What is it?",
+   "answers": [
+    "Speak",
+    "Walk",
+    "Chew",
+    "See"
+   ],
+   "correct": "Speak",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "As an adjective, the Latin word meant 'unable to speak'. As a noun, it meant a babe in arms.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/infant",
+    "title": "Infant: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The South African language Xhosa is famous for its click sounds. How did it most likely get them?",
+   "answers": [
+    "From contact with Khoisan peoples",
+    "From copying the calls of birds",
+    "From signals used by gold miners",
+    "From sailors who came from India"
+   ],
+   "correct": "From contact with Khoisan peoples",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Xhosa belongs to the Bantu family and is closely related to Zulu. Its speakers lived alongside Khoisan peoples for a long time.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/xhosa.htm",
+    "title": "Xhosa language and alphabet: Omniglot"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Michael Ventris cracked the ancient script called Linear B in the 1950s. What did most of its clay tablets turn out to be?",
+   "answers": [
+    "Accounting records",
+    "Prayers to the gods",
+    "Letters between kings",
+    "Tales of sea voyages"
+   ],
+   "correct": "Accounting records",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The tablets list materials and goods. They are written in Mycenaean, an early form of Greek.",
+   "source": {
+    "url": "https://www.omniglot.com/writing/linearb.htm",
+    "title": "Linear B: Omniglot"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A 'lingua franca' is a language shared by people who have different native tongues. Who used the original Lingua Franca?",
+   "answers": [
+    "Traders around the Mediterranean",
+    "Monks in the Swiss Alps",
+    "Fur trappers in Canada",
+    "Diplomats in Vienna"
+   ],
+   "correct": "Traders around the Mediterranean",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "It was based mostly on the languages of northern Italy and was in use from the 11th to the 19th century. The name meant 'language of the Franks', a term then used for all western Europeans.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mediterranean_Lingua_Franca",
+    "title": "Mediterranean Lingua Franca"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "German has a special letter for a sharp S sound, which looks a little like a capital B. In which country do German speakers usually write a double S instead?",
+   "answers": [
+    "Switzerland",
+    "Austria",
+    "Germany",
+    "Belgium"
+   ],
+   "correct": "Switzerland",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The letter is called Eszett or 'sharp S'. It had no officially accepted capital form until 2017.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/%C3%9F",
+    "title": "ß"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'chauvinism' comes from Nicolas Chauvin, a soldier said to be extremely patriotic. Which leader is he supposed to have served?",
+   "answers": [
+    "Napoleon",
+    "Louis XIV",
+    "Charlemagne",
+    "Joan of Arc"
+   ],
+   "correct": "Napoleon",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The word first described excessive love of one's country. People now also use it for a belief that one's own group, such as one's own sex, is better.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/chauvinism",
+    "title": "Chauvinism: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Your 'doppelganger' is someone who looks just like you. What does the German word literally mean?",
+   "answers": [
+    "Double walker",
+    "Mirror face",
+    "Second shadow",
+    "Lost twin"
+   ],
+   "correct": "Double walker",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "The word first meant something spookier than a lookalike. It was a ghostly double of a person.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/doppelganger",
+    "title": "Doppelganger: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'mesmerize' comes from the name of Franz Mesmer, who lived in the 1700s. What was his profession?",
+   "answers": [
+    "Physician",
+    "Magician",
+    "Composer",
+    "Clergyman"
+   ],
+   "correct": "Physician",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Mesmer believed that a powerful magnetic pull linked everything in the world. His idea became known as mesmerism.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/mesmerize",
+    "title": "Mesmerize: Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When a TV series runs out of good ideas, people say it has 'jumped the shark'. Which show had a character who really did jump over a shark?",
+   "answers": [
+    "Happy Days",
+    "Gilligan's Island",
+    "Baywatch",
+    "The Love Boat"
+   ],
+   "correct": "Happy Days",
+   "difficulty": "medium",
+   "category": "Words",
+   "explain": "Fonzie made the jump on water skis in a 1977 episode. The phrase itself was coined in 1985 by Jon Hein and his college roommate.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jumping_the_shark",
+    "title": "Jumping the shark"
    },
    "ai_written": true
   }

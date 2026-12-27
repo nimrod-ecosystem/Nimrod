@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Religions trivia (hard)",
- "description": "124 hard questions about the world's religions, large and small: beliefs, practices, holidays, history; respectful, no claims about which is true. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "149 hard questions about the world's religions, large and small: beliefs, practices, holidays, history; respectful, no claims about which is true. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -2265,6 +2265,458 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Udvada_Atash_Behram",
     "title": "Udvada Atash Behram, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Grand Magal, a huge yearly pilgrimage to Touba in Senegal, marks which event in the history of the Mouride brotherhood of Sufis?",
+   "answers": [
+    "Its founder's exile by the French",
+    "Its founder's journey to Mecca",
+    "Its founder's victory in battle",
+    "The opening of its first school"
+   ],
+   "correct": "Its founder's exile by the French",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The French colonial government sent Amadou Bamba to Gabon in 1895. The pilgrimage also celebrates his life and teachings.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Grand_Magal_of_Touba",
+    "title": "Grand Magal of Touba"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Each September in Addis Ababa, the patriarch of the Ethiopian Orthodox Church lights a great bonfire at the festival of Maskel. What does the festival commemorate?",
+   "answers": [
+    "The finding of the True Cross",
+    "The arrival of the Ark of the Covenant",
+    "The baptism of Ethiopia's first Christian king",
+    "The flight of the Holy Family into Egypt"
+   ],
+   "correct": "The finding of the True Cross",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The festival recalls the unearthing of the cross on which Christ died. The bonfire is called the Damera.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/commemoration-feast-of-the-finding-of-the-true-holy-cross-of-christ-00858",
+    "title": "Commemoration feast of the finding of the True Holy Cross of Christ"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A stone monument from the year 781, now kept in the Chinese city of Xi'an, tells in Chinese and Syriac of the spread of the \"Luminous Religion\" in China. Which faith is it describing?",
+   "answers": [
+    "Zoroastrianism",
+    "Christianity",
+    "Manichaeism",
+    "Judaism"
+   ],
+   "correct": "Christianity",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "It records communities of the Church of the East, whose missionary Alopen won recognition from the emperor in 635. The stone was later buried and not found again until the 1620s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Xi%27an_Stele",
+    "title": "Xi'an Stele"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Caribbean observance of Hosay, people parade colorful model tombs called tadjahs in memory of Husayn, the grandson of Muhammad. What traditionally happens to the tadjahs at the end?",
+   "answers": [
+    "They are burned on a hilltop",
+    "They are buried in a garden",
+    "They are cast into the sea",
+    "They are kept in the mosque"
+   ],
+   "correct": "They are cast into the sea",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The tadjahs are carried to the water on the final day. Husayn was killed at the Battle of Karbala, and the name Hosay comes from his.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hosay",
+    "title": "Hosay"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "To consecrate the highest grade of Zoroastrian sacred fire, priests must combine 16 different kinds of fire, including a potter's and a goldsmith's. Which kind can they only wait for nature to supply?",
+   "answers": [
+    "Fire from a volcano",
+    "Fire from natural gas",
+    "Fire from a meteorite",
+    "Fire from lightning"
+   ],
+   "correct": "Fire from lightning",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Embers are collected from a tree or plant that has been struck. The final union of the fires cannot take place without them.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Atash_Behram",
+    "title": "Atash Behram"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Coptic Church of Egypt numbers its years by the \"Era of the Martyrs.\" The count begins in the year which Roman emperor came to power?",
+   "answers": [
+    "Diocletian",
+    "Nero",
+    "Decius",
+    "Constantine"
+   ],
+   "correct": "Diocletian",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "He took the throne in 284. Many Christians were tortured and killed during his reign, especially in Egypt.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Coptic_calendar",
+    "title": "Coptic calendar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After Turkey closed the lodges of the Sufi orders in the 1920s, the Bektashi order moved its headquarters to which city?",
+   "answers": [
+    "Sarajevo",
+    "Tirana",
+    "Skopje",
+    "Cairo"
+   ],
+   "correct": "Tirana",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The order left its old center at Hacıbektaş in Anatolia for the Albanian capital. It had once been the official order of the Ottoman sultan's Janissary troops.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bektashism",
+    "title": "Bektashism"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to Sri Lanka's chronicles, the monk Mahinda, son of the emperor Ashoka, brought Buddhism to the island. What was the Sri Lankan king doing when the two first met?",
+   "answers": [
+    "Leading an army",
+    "Bathing in a river",
+    "Hunting in the hills",
+    "Praying at a shrine"
+   ],
+   "correct": "Hunting in the hills",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "King Devanampiya Tissa met the monk at Mihintale and became a Buddhist. Pilgrims traditionally visit the mountain in June, the month called Poson in the old Sinhala calendar.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mahinda_(Buddhist_monk)",
+    "title": "Mahinda (Buddhist monk)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1660s, many Jewish communities believed that Shabbetai Zvi of Smyrna was the Messiah. What did he do when he was brought before the Ottoman sultan's court?",
+   "answers": [
+    "He converted to Islam",
+    "He chose to be executed",
+    "He fled by ship to Venice",
+    "He became a Christian monk"
+   ],
+   "correct": "He converted to Islam",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "He was offered a choice between death and giving up his faith, and he put on a turban to show his decision. He was then given the honorary title Keeper of the Palace Gates.",
+   "source": {
+    "url": "https://www.jewishvirtuallibrary.org/shabbetai-zvi",
+    "title": "Shabbetai Zvi"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Karaite Jews follow the Hebrew Bible without accepting the Talmud as binding. What traditionally set their homes apart from those of other Jews on the Sabbath?",
+   "answers": [
+    "Their doors were left open",
+    "Their tables were left bare",
+    "Their floors were strewn with straw",
+    "Their rooms were kept dark"
+   ],
+   "correct": "Their rooms were kept dark",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Karaites read the Bible as forbidding any flame on the Sabbath. Other Jews allowed flames lit before the Sabbath to go on burning.",
+   "source": {
+    "url": "https://www.jewishvirtuallibrary.org/karaites",
+    "title": "Karaites"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Christianity was banned in Japan, hidden believers kept images of the Virgin Mary that were modeled on which figure?",
+   "answers": [
+    "Amaterasu",
+    "Kannon",
+    "Benzaiten",
+    "Jizo"
+   ],
+   "correct": "Kannon",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Kannon is a much loved Buddhist figure, and these images are known as Maria Kannon. The believers also adapted their prayers to sound like Buddhist chant.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kakure_Kirishitan",
+    "title": "Kakure Kirishitan"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Seneca prophet Handsome Lake began preaching a moral code to his people after visions in 1799. Which US president gave the code his endorsement?",
+   "answers": [
+    "George Washington",
+    "James Madison",
+    "Thomas Jefferson",
+    "Andrew Jackson"
+   ],
+   "correct": "Thomas Jefferson",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Handsome Lake visited Washington, D.C., in 1802. His code blends Haudenosaunee traditions with new moral teachings, and it is still followed among the Seneca.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Handsome_Lake",
+    "title": "Handsome Lake"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Maori leader Te Kooti founded the Ringatū faith in New Zealand in 1868, after being held prisoner on the Chatham Islands. What does the name Ringatū refer to?",
+   "answers": [
+    "An upraised hand",
+    "A rising sun",
+    "A chosen people",
+    "A guiding star"
+   ],
+   "correct": "An upraised hand",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The name joins the Maori words for hand and raised. Services are usually held in tribal meeting houses, where members recite scripture, chants, and hymns from memory.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ringat%C5%AB",
+    "title": "Ringatū"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Bulgarian village of Bulgari, dancers called Nestinari tread on glowing embers at a yearly feast. Which pair of saints does it honor?",
+   "answers": [
+    "Cyril and Methodius",
+    "Constantine and Helena",
+    "Cosmas and Damian",
+    "Peter and Paul"
+   ],
+   "correct": "Constantine and Helena",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The feast falls on June 3 and 4. Villagers carry icons of the two saints to a spring, where holy water and candles are handed out for good health.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/nestinarstvo-messages-from-the-past-the-panagyr-of-saints-constantine-and-helena-in-the-village-of-bulgari-00191",
+    "title": "Nestinarstvo, messages from the past"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Orthodox Christian families in Serbia hold a yearly feast called Slava, when wine is poured over a decorated cake. What does the feast honor?",
+   "answers": [
+    "The baptism of the eldest child",
+    "The founding of the Serbian church",
+    "The end of the grain harvest",
+    "The family's own patron saint"
+   ],
+   "correct": "The family's own patron saint",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Families believe that the saint protects them. The cake is cut crosswise by the host and an honored guest, then broken into four parts.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/slava-celebration-of-family-saint-patrons-day-01010",
+    "title": "Slava, celebration of family saint patron's day"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On the feast of Corpus Christi in Venezuela, dancers in devil masks follow the procession of the Blessed Sacrament. How do they dance to show their penitence?",
+   "answers": [
+    "Backward",
+    "Blindfolded",
+    "On their knees",
+    "In complete silence"
+   ],
+   "correct": "Backward",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The dancers finally give way before the Sacrament, which stands for the triumph of good over evil. They wear crosses and blessed palm leaves for protection.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/dancing-devils-of-corpus-christi-00639",
+    "title": "Dancing Devils of Corpus Christi"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Each May at the Jongmyo Shrine in Seoul, 64 dancers in eight lines take part in a rite for the kings of the Joseon dynasty. To which tradition does the rite belong?",
+   "answers": [
+    "Daoism",
+    "Buddhism",
+    "Confucianism",
+    "Cheondoism"
+   ],
+   "correct": "Confucianism",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "UNESCO calls it a unique example of a Confucian ritual that is no longer celebrated in China. Descendants of the royal family still organize it.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/royal-ancestral-ritual-in-the-jongmyo-shrine-and-its-music-00016",
+    "title": "Royal ancestral ritual in the Jongmyo shrine and its music"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Kutiyattam, an ancient form of Sanskrit theater, is traditionally performed inside Hindu temples in Kerala. What does the oil lamp placed on the stage stand for?",
+   "answers": [
+    "The souls of past actors",
+    "A divine presence",
+    "The victory of Rama",
+    "The light of learning"
+   ],
+   "correct": "A divine presence",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The plays were once open only to a few because they were sacred. A complete performance may last up to 40 days.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/kutiyattam-sanskrit-theatre-00010",
+    "title": "Kutiyattam, Sanskrit theatre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Ajivikas were an Indian religious movement that once rivaled the early Buddhists and Jains. What was their best-known teaching?",
+   "answers": [
+    "Fate decides everything",
+    "One god made the world",
+    "The soul dies with the body",
+    "Good deeds end rebirth"
+   ],
+   "correct": "Fate decides everything",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "They believed that rebirth followed a cosmic principle called niyati, or destiny, and they rejected both karma and free will. Their leader Gosala is said to have once been a friend of Mahavira.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ajivika",
+    "title": "Ajivika"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Lingayats of India, who worship Shiva and wear a small linga at all times, do not cremate their dead as most Hindus do. What is their custom?",
+   "answers": [
+    "Burial in a standing position",
+    "Placing the body in a river",
+    "Placing the body in a cave",
+    "Burial in a meditating position"
+   ],
+   "correct": "Burial in a meditating position",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The personal linga is placed in the left hand of the person who has died. The movement grew from the reforms of Basavanna, who opposed the caste system in the 12th century.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Lingayatism",
+    "title": "Lingayatism"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The secret rites of Demeter and Persephone at Eleusis in ancient Greece were open to men, women, and even slaves. Apart from being free of blood guilt, what did a person need in order to join?",
+   "answers": [
+    "A parent already initiated",
+    "The ability to speak Greek",
+    "A home within Athens",
+    "A blessing from Delphi"
+   ],
+   "correct": "The ability to speak Greek",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "People who did not speak the language were called barbarians and were kept out. Those who joined were forbidden ever to speak of what they saw in the hall.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Eleusinian_Mysteries",
+    "title": "Eleusinian Mysteries"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Many people in Vietnam worship the Mother Goddesses of Three Realms. Two of the realms are heaven and water. What is the third?",
+   "answers": [
+    "Mountains and forests",
+    "Fields and harvests",
+    "Fire and the hearth",
+    "Dreams and the night"
+   ],
+   "correct": "Mountains and forests",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "One of those honored is Liễu Hạnh, a nymph said to have come to earth, lived as a human, and become a Buddhist nun. Spirit possession rituals are part of the worship.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/practices-related-to-the-viet-beliefs-in-the-mother-goddesses-of-three-realms-01064",
+    "title": "Practices related to the Viet beliefs in the Mother Goddesses of Three Realms"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Coastal communities in southern China and in Melaka, Malaysia, hold a ceremony with a model barge for the god Ong Yah. Who are the lonely \"good brothers\" that the ceremony tries to help?",
+   "answers": [
+    "Monks who guard the temple",
+    "Fishermen too old to sail",
+    "People who died at sea",
+    "Gods who lost their shrines"
+   ],
+   "correct": "People who died at sea",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "They are thought to become wandering souls. Ong Yah himself is believed to protect people and their lands from disasters.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/ong-chun-wangchuan-wangkang-ceremony-01608",
+    "title": "Ong Chun/Wangchuan/Wangkang ceremony"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Byzantine chant has been part of Greek Orthodox worship for many centuries. Which of these does it traditionally do without?",
+   "answers": [
+    "A set system of modes",
+    "Texts in Greek",
+    "Male singers",
+    "Musical instruments"
+   ],
+   "correct": "Musical instruments",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "It is purely vocal music, built on a single line of melody. The chants are organized in a system of eight modes.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/byzantine-chant-01508",
+    "title": "Byzantine chant"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bhai Mardana, who was born a Muslim, traveled for years with Guru Nanak, the founder of Sikhism. Which instrument did he play while the Guru sang his hymns?",
+   "answers": [
+    "The sarangi",
+    "The rabab",
+    "The sitar",
+    "The tabla"
+   ],
+   "correct": "The rabab",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The rabab is a stringed instrument. Mardana became one of the Guru's first disciples.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bhai_Mardana",
+    "title": "Bhai Mardana"
    },
    "ai_written": true
   }

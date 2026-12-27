@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Nature trivia (hard)",
- "description": "118 hard questions about animals, plants, weather, ecosystems. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "143 hard questions about animals, plants, weather, ecosystems. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -2132,6 +2132,456 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Richat_Structure",
     "title": "Richat Structure (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Père David's deer died out in its native China. All of those alive today descend from a herd kept at which English estate?",
+   "answers": [
+    "Chatsworth House",
+    "Longleat",
+    "Woburn Abbey",
+    "Blenheim Palace"
+   ],
+   "correct": "Woburn Abbey",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Herbrand Russell built up a breeding herd in the deer park at his home in Bedfordshire. The deer is named after Armand David, the French missionary who made it known to Western science in 1866.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/P%C3%A8re_David%27s_deer",
+    "title": "Père David's deer (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Nepenthes lowii is a pitcher plant from the mountains of Borneo. Where do mature plants get most of the nitrogen in their leaves?",
+   "answers": [
+    "Tree shrew droppings",
+    "Ants drowned inside it",
+    "Rotting fruit from trees",
+    "Leaves that fall into it"
+   ],
+   "correct": "Tree shrew droppings",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Tree shrews come to feed on a sugary white substance under the pitcher's lid. A 2009 study found that their droppings supplied at least 57 percent of the nitrogen in the leaves of mature plants.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nepenthes_lowii",
+    "title": "Nepenthes lowii (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Morning Glory is a rolling, tube-shaped cloud that can stretch for hundreds of miles. Over which body of water can it be seen regularly?",
+   "answers": [
+    "The Gulf of Thailand",
+    "The Gulf of Carpentaria",
+    "The Bay of Bengal",
+    "The Great Australian Bight"
+   ],
+   "correct": "The Gulf of Carpentaria",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The cloud appears off northern Australia, mostly from late September to early November. Glider pilots travel to the small town of Burketown hoping to ride it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Morning_Glory_cloud",
+    "title": "Morning Glory cloud (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lake Nyos in Cameroon had a deadly outburst in 1986, and a system was later installed to make the lake safer. Which gas does it remove from the water?",
+   "answers": [
+    "Methane",
+    "Hydrogen sulfide",
+    "Sulfur dioxide",
+    "Carbon dioxide"
+   ],
+   "correct": "Carbon dioxide",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The gas had built up in the deep water and burst out suddenly. Afterward the lake turned deep red, as iron-rich water rose from below and met the air.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lake_Nyos_disaster",
+    "title": "Lake Nyos disaster (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Okavango Delta in Botswana is dotted with islands. What did most of them begin as?",
+   "answers": [
+    "Rocky outcrops",
+    "Beds of papyrus",
+    "Termite mounds",
+    "Sand dunes"
+   ],
+   "correct": "Termite mounds",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "About 70 percent of the islands started this way, with a tree taking root on the mound. The water that surrounds them comes from rain that fell in the highlands of Angola.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Okavango_Delta",
+    "title": "Okavango Delta (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Darwin's frog, found in Chile and Argentina, the father carries the growing tadpoles. Where does he keep them?",
+   "answers": [
+    "In his vocal sac",
+    "In his stomach",
+    "In pits on his back",
+    "In pouches on his hips"
+   ],
+   "correct": "In his vocal sac",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The tadpoles stay there until they have changed into little frogs. They feed on their yolk and on fluids from the wall of the sac.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Darwin%27s_frog",
+    "title": "Darwin's frog (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Pilobolus is a tiny fungus that grows on the dung of grazing animals and can shoot its spores as far as 10 feet. How does it take aim?",
+   "answers": [
+    "It leans away from the wind",
+    "It bends toward the light",
+    "It tilts away from heat",
+    "It turns toward moisture"
+   ],
+   "correct": "It bends toward the light",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The spores must land away from the dung, where another grazing animal will eat them. Young lungworms, which are parasites, climb the fungus and get launched along with the spores.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pilobolus",
+    "title": "Pilobolus (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Osedax worms live on the skeletons of dead whales on the seafloor, but they have no mouth or gut. How do they get into the bone?",
+   "answers": [
+    "They drill with hard bristles",
+    "They grind it with sand",
+    "They squeeze in through cracks",
+    "They dissolve it with acid"
+   ],
+   "correct": "They dissolve it with acid",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The acid comes from root-like tissues that hold helpful microbes, which the worm depends on for food. The name Osedax is Latin for \"bone devourer.\"",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Osedax",
+    "title": "Osedax (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Lord Howe Island stick insect was thought to be extinct until a few were found in 2001. Where were they living?",
+   "answers": [
+    "In a cave on Norfolk Island",
+    "Under a shrub on a sea stack",
+    "In a hollow log in New Caledonia",
+    "On a sandbar near Fiji"
+   ],
+   "correct": "Under a shrub on a sea stack",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Only 24 were found on Ball's Pyramid, a steep rock in the sea. Black rats from a ship that ran aground in 1918 had probably wiped them out on Lord Howe Island itself.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dryococelus_australis",
+    "title": "Dryococelus australis (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For a few months each year, the Colombian river Caño Cristales glows bright red. What causes the color?",
+   "answers": [
+    "Iron-rich clay",
+    "Floating algae",
+    "A water plant",
+    "Tiny shrimp"
+   ],
+   "correct": "A water plant",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Great numbers of the plants grow on the riverbed. The river runs through a range called the Serranía de la Macarena.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ca%C3%B1o_Cristales",
+    "title": "Caño Cristales (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The organism that causes late blight in potatoes looks like a fungus but is not one. Which living things is it closer to?",
+   "answers": [
+    "Algae",
+    "Bacteria",
+    "Mosses",
+    "Sponges"
+   ],
+   "correct": "Algae",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "It is a water mold, and its cell walls are made of cellulose, while those of true fungi are made of chitin. Part of its scientific name, Phytophthora, comes from a Greek word for decay or ruin.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Phytophthora_infestans",
+    "title": "Phytophthora infestans (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The golomyanka is a fish found in only one lake in the world. Which seal lives mainly on it?",
+   "answers": [
+    "Caspian seal",
+    "Ladoga seal",
+    "Saimaa seal",
+    "Baikal seal"
+   ],
+   "correct": "Baikal seal",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "In winter and spring this fish makes up more than 90 percent of the seal's diet. The seals are thought to have lived in Lake Baikal for about two million years.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Baikal_seal",
+    "title": "Baikal seal (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which New Zealand bird, presumed extinct for decades, was found alive in 1948 in the mountains above Lake Te Anau?",
+   "answers": [
+    "Huia",
+    "Takahē",
+    "Moa",
+    "Weka"
+   ],
+   "correct": "Takahē",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "A party led by Geoffrey Orbell, a physician from Invercargill, found the birds in high tussock grassland. The takahē feeds mostly on the starchy leaf bases of tussock and sedge plants.",
+   "source": {
+    "url": "https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/takahe/",
+    "title": "Takahē (New Zealand Department of Conservation)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The binturong, a tree-climbing mammal related to civets, is known for its distinctive smell. What does it smell like?",
+   "answers": [
+    "Buttered popcorn",
+    "Burnt sugar",
+    "Freshly cut grass",
+    "Ripe bananas"
+   ],
+   "correct": "Buttered popcorn",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The smell comes from a chemical in its urine. The end of its thick tail can grip branches like an extra hand.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/binturong",
+    "title": "Binturong (San Diego Zoo Wildlife Alliance)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A precious opal flashes with shifting colors as it moves. What inside the stone splits the light this way?",
+   "answers": [
+    "Thin flakes of mica",
+    "Traces of several metals",
+    "Tiny spheres in a grid",
+    "Needles of another mineral"
+   ],
+   "correct": "Tiny spheres in a grid",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Light bends as it passes between the spheres and breaks up into the colors of the rainbow. The size of the spheres decides which colors appear.",
+   "source": {
+    "url": "https://www.gia.edu/opal-description",
+    "title": "Opal Description (Gemological Institute of America)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Alexandrite looks green in sunlight and red in lamplight. It is a rare variety of which mineral?",
+   "answers": [
+    "Corundum",
+    "Chrysoberyl",
+    "Tourmaline",
+    "Spinel"
+   ],
+   "correct": "Chrysoberyl",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The gem was first found in Russia's Ural Mountains in the 1830s. It was named after Czar Alexander II.",
+   "source": {
+    "url": "https://www.gia.edu/alexandrite",
+    "title": "Alexandrite (Gemological Institute of America)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The gemstone turquoise gets its name from French words. What did they mean?",
+   "answers": [
+    "Sky stone",
+    "Peacock stone",
+    "Sea stone",
+    "Turkish stone"
+   ],
+   "correct": "Turkish stone",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The name goes back to the 1200s, and the gem probably first reached Europe from Turkish sources. Chinese artisans were carving it more than 3,000 years ago.",
+   "source": {
+    "url": "https://www.gia.edu/turquoise-history-lore",
+    "title": "Turquoise History and Lore (Gemological Institute of America)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Weddell seals spend the winter beneath Antarctic sea ice and need holes to breathe through. How do they keep the holes open?",
+   "answers": [
+    "They scrape with their teeth",
+    "They dig with their claws",
+    "They ram with their heads",
+    "They melt it with their breath"
+   ],
+   "correct": "They scrape with their teeth",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The seals rasp away new ice with their canine and incisor teeth. The work can wear the teeth down so much that a seal may in time be unable to feed.",
+   "source": {
+    "url": "https://www.antarctica.gov.au/about-antarctica/animals/seals/weddell-seals/",
+    "title": "Weddell seals (Australian Antarctic Program)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The babirusa is a wild pig from Sulawesi and nearby islands in Indonesia. What is odd about the male's upper tusks?",
+   "answers": [
+    "They fall out every year",
+    "They are hollow like straws",
+    "They grow up through its snout",
+    "They cross beneath its chin"
+   ],
+   "correct": "They grow up through its snout",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The tusks then curve back toward the forehead and look a little like antlers. The name babirusa means \"pig deer\" in Malay.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/babirusa",
+    "title": "Babirusa (San Diego Zoo Wildlife Alliance)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The takin is a stocky mountain animal of Asia with a snout like a moose. Which animals are its closest relatives?",
+   "answers": [
+    "Cattle",
+    "Sheep",
+    "Deer",
+    "Camels"
+   ],
+   "correct": "Sheep",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The takin was once grouped with the musk ox, but DNA studies point to sheep. Its big snout warms the cold air that it breathes in.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Takin",
+    "title": "Takin (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Caecilians are legless creatures of the tropics that look like big worms or snakes. What do they have that no other amphibians have?",
+   "answers": [
+    "Tentacles",
+    "Gills",
+    "Teeth",
+    "Lungs"
+   ],
+   "correct": "Tentacles",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The tentacles sit between the eyes and nostrils and help the animal find food and make its way around. Its eyes are tiny, and in some kinds they are hidden under skin or bone.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/caecilian",
+    "title": "Caecilian (San Diego Zoo Wildlife Alliance)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Joshua tree of the Mojave Desert relies on one kind of animal to pollinate its flowers. Which one?",
+   "answers": [
+    "A long-nosed bat",
+    "A hummingbird",
+    "A carpenter bee",
+    "A yucca moth"
+   ],
+   "correct": "A yucca moth",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The moth gathers pollen while laying its eggs in the flower. Its young then eat some of the seeds as they develop.",
+   "source": {
+    "url": "https://www.nps.gov/jotr/learn/nature/jtrees.htm",
+    "title": "Joshua Trees (US National Park Service)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Antarctica's crabeater seal has unusual teeth with extra projections. What are they for?",
+   "answers": [
+    "Cracking crab shells",
+    "Gripping slippery squid",
+    "Straining krill from seawater",
+    "Scraping algae off the sea ice"
+   ],
+   "correct": "Straining krill from seawater",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Despite its name, this seal does not eat crabs. The name comes from a German word that covers crustaceans in general.",
+   "source": {
+    "url": "https://www.antarctica.gov.au/about-antarctica/animals/seals/crabeater-seals/",
+    "title": "Crabeater seals (Australian Antarctic Program)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The pronghorn of North America is a superb runner. What does it often do when it comes to a fence?",
+   "answers": [
+    "Leaps over it",
+    "Crawls under it",
+    "Kicks it down",
+    "Turns back"
+   ],
+   "correct": "Crawls under it",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "For all its speed, the pronghorn is a poor jumper. It also sheds the outer covering of its horns every year.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/pronghorn",
+    "title": "Pronghorn (San Diego Zoo Wildlife Alliance)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which volcano produced the largest eruption of the 20th century?",
+   "answers": [
+    "Novarupta, in Alaska",
+    "Pinatubo, in the Philippines",
+    "El Chichón, in Mexico",
+    "Mount St. Helens, in Washington"
+   ],
+   "correct": "Novarupta, in Alaska",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "It erupted in 1912 in what is now Katmai National Park. Fast flows of hot ash and rock buried about 46 square miles of land.",
+   "source": {
+    "url": "https://www.nps.gov/katm/learn/nature/volcanoes.htm",
+    "title": "Volcanoes of Katmai (US National Park Service)"
    },
    "ai_written": true
   }

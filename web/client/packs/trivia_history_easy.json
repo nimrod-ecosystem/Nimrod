@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "History trivia (easy)",
- "description": "99 easy questions about world and US history, from ancient times to about 2000. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "123 easy questions about world and US history, from ancient times to about 2000. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1807,6 +1807,442 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Amelia_Earhart",
     "title": "Amelia Earhart, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Cartoons love to show Viking helmets with something that real ones almost certainly did not have. What is it?",
+   "answers": [
+    "Horns",
+    "Spikes",
+    "Plumes",
+    "Crowns"
+   ],
+   "correct": "Horns",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "No horned helmet from the Viking age has been found. A costume designer for Wagner's operas in the 1870s helped to spread the idea.",
+   "source": {
+    "url": "https://www.history.com/articles/did-vikings-really-wear-horned-helmets",
+    "title": "Did Vikings Really Wear Horned Helmets? (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Some plague doctors in old Europe wore masks with long beaks. What did they put inside the beak to protect themselves?",
+   "answers": [
+    "Charcoal and ash",
+    "Wool and feathers",
+    "Herbs and spices",
+    "Salt and sand"
+   ],
+   "correct": "Herbs and spices",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "They thought that poisoned air spread the plague, and that the herbs would clean the air they breathed. The masks did not really protect them.",
+   "source": {
+    "url": "https://www.nationalgeographic.com/history/article/plague-doctors-beaked-masks-coronavirus",
+    "title": "Plague doctors and their beaked masks (National Geographic)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which French king was known as the Sun King?",
+   "answers": [
+    "Francis I",
+    "Louis XIV",
+    "Henry IV",
+    "Louis XVI"
+   ],
+   "correct": "Louis XIV",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "He chose the sun as his personal emblem. He died in 1715 after 72 years on the throne.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.chateauversailles.fr/discover/history/great-characters/louis-xiv",
+    "title": "Louis XIV (Palace of Versailles)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The old island prison of Alcatraz stands in the bay of which American city?",
+   "answers": [
+    "San Diego",
+    "Seattle",
+    "Boston",
+    "San Francisco"
+   ],
+   "correct": "San Francisco",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Alcatraz was a federal prison from 1934 to 1963. Before that it was a fortress and a military prison, and it also had the first lighthouse on the West Coast.",
+   "source": {
+    "url": "https://www.history.com/articles/alcatraz",
+    "title": "Alcatraz (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "British experts at Bletchley Park worked against Germany's Enigma during World War II. What was Enigma?",
+   "answers": [
+    "A long-range rocket",
+    "A code machine",
+    "A spy network",
+    "A radar station"
+   ],
+   "correct": "A code machine",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Enigma looked a little like a typewriter, and the Germans believed its codes could not be broken. Polish experts had first broken it in 1932, and they shared what they knew with the British.",
+   "source": {
+    "url": "https://bletchleypark.org.uk/our-story/enigma/",
+    "title": "Enigma (Bletchley Park)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1588, King Philip II of Spain sent the Spanish Armada to remove which English ruler from the throne?",
+   "answers": [
+    "Elizabeth I",
+    "Queen Victoria",
+    "Richard III",
+    "William III"
+   ],
+   "correct": "Elizabeth I",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The plan failed. On the way home, the fleet was battered by storms as it rounded Scotland and the west coast of Ireland.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.history.com/articles/spanish-armada",
+    "title": "Spanish Armada (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How many times did King Henry VIII of England marry?",
+   "answers": [
+    "Four",
+    "Five",
+    "Six",
+    "Eight"
+   ],
+   "correct": "Six",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The pope would not end his first marriage, to Catherine of Aragon. That quarrel led to a separate Church of England.",
+   "source": {
+    "url": "https://www.history.com/articles/henry-viii",
+    "title": "Henry VIII (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Eiffel Tower was built in Paris for which kind of event in 1889?",
+   "answers": [
+    "An Olympic Games",
+    "A royal wedding",
+    "A peace conference",
+    "A world's fair"
+   ],
+   "correct": "A world's fair",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The tower was meant to be temporary. The city kept it because it was useful as a radiotelegraph station.",
+   "source": {
+    "url": "https://www.history.com/articles/eiffel-tower",
+    "title": "Eiffel Tower (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Hindenburg was destroyed by fire in New Jersey in 1937. What was it?",
+   "answers": [
+    "An airship",
+    "An ocean liner",
+    "A passenger train",
+    "A grand hotel"
+   ],
+   "correct": "An airship",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The giant German airship caught fire while it was landing. It was filled with hydrogen, which burns easily, although it had been designed for helium.",
+   "source": {
+    "url": "https://www.history.com/articles/hindenburg",
+    "title": "The Hindenburg Disaster (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "During the Great Depression, homeless Americans built shantytowns that were mockingly named after which president?",
+   "answers": [
+    "Calvin Coolidge",
+    "Herbert Hoover",
+    "Woodrow Wilson",
+    "Warren Harding"
+   ],
+   "correct": "Herbert Hoover",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The shantytowns were called Hoovervilles because many people blamed him for the hard times. Newspapers used to keep warm were called Hoover blankets.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.history.com/articles/hoovervilles",
+    "title": "Hoovervilles (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Suez Canal in Egypt opened in 1869. It joined the Mediterranean Sea with which other sea?",
+   "answers": [
+    "The Black Sea",
+    "The Caspian Sea",
+    "The Red Sea",
+    "The Baltic Sea"
+   ],
+   "correct": "The Red Sea",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Through the Red Sea, the canal connects the Mediterranean to the Indian Ocean. It was officially opened on November 17, 1869.",
+   "source": {
+    "url": "https://www.history.com/articles/suez-canal",
+    "title": "Suez Canal (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Marie Antoinette became queen of France, but she was not French. In which country was she born?",
+   "answers": [
+    "Austria",
+    "Russia",
+    "Portugal",
+    "Sweden"
+   ],
+   "correct": "Austria",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "She was born in Vienna in 1755. There is no evidence that she ever said that hungry peasants should eat cake.",
+   "source": {
+    "url": "https://www.history.com/articles/marie-antoinette",
+    "title": "Marie Antoinette (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In May 1927, Charles Lindbergh took off from New York and flew alone across the Atlantic without stopping. Near which city did he land?",
+   "answers": [
+    "London",
+    "Dublin",
+    "Madrid",
+    "Paris"
+   ],
+   "correct": "Paris",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The flight in the Spirit of St. Louis took about 33 and a half hours and covered about 3,610 miles.",
+   "source": {
+    "url": "https://airandspace.si.edu/collection-objects/ryan-nyp-spirit-st-louis-charles-lindbergh/nasm_A19280021000",
+    "title": "Ryan NYP Spirit of St. Louis (National Air and Space Museum)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "About half a million people turned up for the Woodstock music festival in 1969. On what kind of land was it held?",
+   "answers": [
+    "A racetrack",
+    "An old airfield",
+    "A dairy farm",
+    "A college campus"
+   ],
+   "correct": "A dairy farm",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The dairy farmer Max Yasgur rented part of his land in Bethel, New York, to the organizers.",
+   "source": {
+    "url": "https://www.history.com/articles/woodstock",
+    "title": "Woodstock (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why was the palace of the Chinese emperors in Beijing called the Forbidden City?",
+   "answers": [
+    "It was built on a burial ground",
+    "Most people could not enter",
+    "It stood empty for a century",
+    "No one was allowed to paint it"
+   ],
+   "correct": "Most people could not enter",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Entry was strictly limited, and going in without permission could be punished by death. The palace was home to 24 emperors of the Ming and Qing dynasties.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Forbidden_City",
+    "title": "Forbidden City (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Japan is said to have been saved from Mongol fleets in 1274 and 1281 by what the Japanese called \"kamikaze.\" What does the word mean?",
+   "answers": [
+    "Divine wind",
+    "Rising sun",
+    "Angry ocean",
+    "Falling star"
+   ],
+   "correct": "Divine wind",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Storms are said to have struck both fleets. They had been sent by the Mongol ruler Kublai Khan, who tried twice to invade Japan.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kamikaze_(typhoon)",
+    "title": "Kamikaze (typhoon) (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A man named Temujin united the nomadic tribes of the Mongolian plateau. By what name is he better known?",
+   "answers": [
+    "Attila the Hun",
+    "Ivan the Terrible",
+    "Saladin",
+    "Genghis Khan"
+   ],
+   "correct": "Genghis Khan",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "After uniting the tribes, he conquered huge parts of central Asia and China. Nobody knows where he is buried.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.history.com/articles/genghis-khan",
+    "title": "Genghis Khan (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The famous Hollywood sign first read \"Hollywoodland.\" What was it put up to advertise?",
+   "answers": [
+    "A movie studio",
+    "A theme park",
+    "New homes",
+    "A grand theater"
+   ],
+   "correct": "New homes",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The sign advertised a housing development in the hills. It was meant to stay up for only about a year and a half.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hollywood_Sign",
+    "title": "Hollywood Sign (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The discovery of gold near the Klondike River in 1896 set off a famous gold rush. In which country is the Klondike?",
+   "answers": [
+    "Australia",
+    "Canada",
+    "South Africa",
+    "Russia"
+   ],
+   "correct": "Canada",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The gold was found in Canada's Yukon Territory. People heading there had to bring a year's worth of gear and supplies over the mountains.",
+   "source": {
+    "url": "https://www.nps.gov/klgo/learn/goldrush.htm",
+    "title": "Klondike Gold Rush (National Park Service)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1928, Alexander Fleming returned from vacation and found something growing in a laboratory dish. It led to penicillin. What was it?",
+   "answers": [
+    "Mold",
+    "Moss",
+    "Seaweed",
+    "Yeast"
+   ],
+   "correct": "Mold",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Fleming had left a dish of bacteria on his bench for two weeks. A stray mold spore had landed in it and grown.",
+   "source": {
+    "url": "https://www.sciencehistory.org/education/scientific-biographies/alexander-fleming/",
+    "title": "Alexander Fleming (Science History Institute)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "During World War II, millions of Americans planted \"victory gardens.\" What were the gardens mainly for?",
+   "answers": [
+    "Hiding air raid shelters",
+    "Honoring lost soldiers",
+    "Making medicines",
+    "Growing food"
+   ],
+   "correct": "Growing food",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Americans tended more than 20 million of these gardens between 1942 and 1945. They helped with shortages of food and labor.",
+   "source": {
+    "url": "https://www.nationalww2museum.org/war/articles/victory-gardens-world-war-ii",
+    "title": "Victory Gardens in World War II (The National WWII Museum)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The system of racial separation called apartheid was the law in which country until the 1990s?",
+   "answers": [
+    "Kenya",
+    "Nigeria",
+    "South Africa",
+    "Egypt"
+   ],
+   "correct": "South Africa",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "Apartheid means \"apartness\" in the Afrikaans language. Elections in 1994 marked its official end.",
+   "source": {
+    "url": "https://www.history.com/articles/apartheid",
+    "title": "Apartheid (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After losing its American colonies, Britain chose Australia as the place for what kind of settlement?",
+   "answers": [
+    "A whaling station",
+    "A prison colony",
+    "A religious refuge",
+    "A naval academy"
+   ],
+   "correct": "A prison colony",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "British jails were overcrowded, and prisoners could no longer be sent to America. Most of the people shipped to Australia had been convicted of theft, usually of small things.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Convicts_in_Australia",
+    "title": "Convicts in Australia (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Henry Ford joked that customers could have a Model T in any color they wanted, as long as it was which color?",
+   "answers": [
+    "Black",
+    "Green",
+    "Gray",
+    "Red"
+   ],
+   "correct": "Black",
+   "difficulty": "easy",
+   "category": "History",
+   "explain": "The Model T went on sale in 1908 and was sold until 1927. Its nickname was the Tin Lizzie.",
+   "source": {
+    "url": "https://www.history.com/articles/model-t",
+    "title": "Model T (History.com)"
    },
    "ai_written": true
   }
