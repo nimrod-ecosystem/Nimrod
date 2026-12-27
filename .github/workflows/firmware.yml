@@ -121,6 +121,54 @@ jobs:
             - source-path: ./firmware/nimrod_sign
           enable-deltas-report: false
 
+  updater:
+    # (2026-12-27) The programs that update over Wi-Fi, compiled WITH the updater (NimrodUpdate.cpp): it is only in a build
+    # that is told what it is, as firmware/tools/release_firmware.py tells it, so the other jobs here leave it out.
+    name: Updater (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: dial_wifi, board: dial, sketch: dial_wifi, options: ':FlashSize=8M,PartitionScheme=default_8MB'}
+          - {target: atoms3r_buttons, board: atoms3r, sketch: dual_buttons, options: ':FlashSize=8M,PartitionScheme=default_8MB'}
+          - {target: core2_buttons, board: core2, sketch: dual_buttons, options: ''}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: m5stack:esp32:m5stack_${{ matrix.board }}${{ matrix.options }}
+          platforms: |
+            - name: m5stack:esp32
+              source-url: https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          sketch-paths: |
+            - firmware/${{ matrix.sketch }}
+          libraries: |
+            - name: M5Dial
+            - name: M5Unified
+            - name: M5GFX
+            - name: FastLED
+              version: 3.10.3
+            - source-path: ./firmware/nimrod_device
+            - source-path: ./firmware/nimrod_units
+            - source-path: ./firmware/nimrod_sign
+          cli-compile-flags: |
+            - --build-property
+            - compiler.cpp.extra_flags=-DNIMROD_BOARD=${{ matrix.board }} -DNIMROD_TARGET=${{ matrix.target }} -DNIMROD_VERSION=0.0.1
+          enable-deltas-report: false
+
+  ticket:
+    # The controller's own check of a signed update, compiled here and given good and bad ones.
+    name: update signatures
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y libmbedtls-dev && pip install cryptography
+      - run: python firmware/tools/test_ticket.py
+
   protocol:
     # The wire format is the thing both ends copy from, so it is checked on every push
     # regardless of which board changed. No dependencies, no board, about a second.

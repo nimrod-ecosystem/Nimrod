@@ -30,19 +30,19 @@ UNITS = os.path.join(ROOT, 'firmware', 'nimrod_units')
 # The Puzzle sign (a row of Puzzle units on a Dial's Port B; 2026-12-26), offered the same way.
 SIGN = os.path.join(ROOT, 'firmware', 'nimrod_sign')
 S3 = 'FlashSize=8M,PartitionScheme=default_8MB'
-# (2026-12-27) `updates: True` marks a program that carries the Wi-Fi updater, once it does (none yet): only those are
+# (2026-12-27) `updates: True` marks a program that carries the Wi-Fi updater (its loop calls nimrod::serveUpdate): only those are
 # signed, so only those are ever offered over Wi-Fi. `board` is the end of its fqbn (board_of), part of what is signed.
 # What the page can install. `chip`: esptool-js's own name for the chip (ESPLoader chip.CHIP_NAME), which the page
 # reads from the device to offer only what fits it.
 TARGETS = [
     {'id': 'core2_buttons', 'label': 'Dual Button on a Core2', 'chip': 'ESP32', 'fqbn': 'm5stack:esp32:m5stack_core2',
-     'options': '', 'sketch': 'dual_buttons'},
+     'options': '', 'sketch': 'dual_buttons', 'updates': True},
     {'id': 'atoms3r_buttons', 'label': 'Dual Button on an AtomS3R', 'chip': 'ESP32-S3',
-     'fqbn': 'm5stack:esp32:m5stack_atoms3r', 'options': S3, 'sketch': 'dual_buttons'},
+     'fqbn': 'm5stack:esp32:m5stack_atoms3r', 'options': S3, 'sketch': 'dual_buttons', 'updates': True},
     {'id': 'dial_buttons', 'label': 'Dual Button on a Dial', 'chip': 'ESP32-S3', 'fqbn': 'm5stack:esp32:m5stack_dial',
-     'options': S3, 'sketch': 'dual_buttons'},
+     'options': S3, 'sketch': 'dual_buttons', 'updates': True},
     {'id': 'dial_wifi', 'label': 'Dial on Wi-Fi (turn, press, hold)', 'chip': 'ESP32-S3',
-     'fqbn': 'm5stack:esp32:m5stack_dial', 'options': S3, 'sketch': 'dial_wifi'},
+     'fqbn': 'm5stack:esp32:m5stack_dial', 'options': S3, 'sketch': 'dial_wifi', 'updates': True},
     # `wifi: False`: a USB keyboard or mouse. It has no Improv, so the page does not ask it for Wi-Fi; `after` is what
     # the page says instead. Built with the board's own flash size (their sketches' notes), not S3's 8 MB scheme.
     {'id': 'dial_keyboard', 'label': 'Dial as a USB keyboard (no Wi-Fi)', 'chip': 'ESP32-S3',
@@ -105,9 +105,17 @@ def leaks(data):
     return ''
 
 
-def build(cli, config, t, work):
+def own_name_flags(t, version):
+    """What the program is, told to the program itself (NimrodUpdate.cpp): without these it carries no updater. No quotes:
+    the program makes the text. Pure."""
+    if not t.get('updates'):
+        return ''
+    return f' -DNIMROD_BOARD={board_of(t)} -DNIMROD_TARGET={t["id"]} -DNIMROD_VERSION={version}'
+
+
+def build(cli, config, t, work, version):
     bp = os.path.join(work, t['id'])
-    flags = prefix_map_flags()
+    flags = prefix_map_flags() + own_name_flags(t, version)
     cmd = [cli, '--config-file', config, 'compile', '-b', t['fqbn'], '--library', LIB, '--library', UNITS, '--library', SIGN,
            '--build-path', bp,
            '--build-property', f'compiler.c.extra_flags={flags}', '--build-property', f'compiler.cpp.extra_flags={flags}']
@@ -136,7 +144,7 @@ def main(argv=None):
     os.makedirs(OUT, exist_ok=True)
     manifest = {'format': 'nimrod.firmware.v1', 'version': a.version, 'targets': []}
     for t in TARGETS:
-        bp, parts = build(a.cli, a.config, t, a.work)
+        bp, parts = build(a.cli, a.config, t, a.work, a.version)
         dest = os.path.join(OUT, t['id'])
         if os.path.isdir(dest):
             shutil.rmtree(dest)

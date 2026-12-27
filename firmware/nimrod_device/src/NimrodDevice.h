@@ -14,6 +14,9 @@
 #pragma once
 #include <Arduino.h>
 
+#define NIMROD_AS_TEXT_(x) #x
+#define NIMROD_AS_TEXT(x) NIMROD_AS_TEXT_(x)
+
 namespace nimrod {
 
 // Choose one of `n` names; returns its index. The sketch's own input (the Dial's knob, the Core2's touch buttons).
@@ -24,7 +27,13 @@ struct Config {
   const char *setupSsid;    // its own network while it is being set up ("Nimrod Dial setup")
   const char *defaultBase;  // the site
   bool forgetWifi;          // the sketch saw the "forget everything" hold at start-up
-  const char *version = "0.3.7";   // told to the site's "Add a device" page (Improv's device information)
+  // Told to the site's "Add a device" page (Improv's device information). A release says its own (NIMROD_VERSION, from
+  // firmware/tools/release_firmware.py, 2026-12-27); a build by hand says this.
+#ifdef NIMROD_VERSION
+  const char *version = NIMROD_AS_TEXT(NIMROD_VERSION);
+#else
+  const char *version = "0.3.7";
+#endif
 };
 
 // The words a press answered: how many of the person's screens heard it, or why not.
@@ -76,9 +85,17 @@ String personId();   // (2026-12-27) whose screens, as the site's person id (the
 int call(const char *method, const String &path, const String &json, String &answer, uint32_t waitMs = 8000);
 // (2026-12-27) A GET on a SECOND connection of its own, for one task of the sketch's that is not the loop (the Dial's
 // sign asking for its person's status): `call` and `press` share one connection, and only one task may use each. The
-// same answers as `call`. Its own connection costs one more TLS session of memory, held while it is open.
+// same answers as `call`. Its own connection costs one more TLS session of memory, held while it is open. It waits its
+// turn when the updater is asking on it (serveUpdate).
 int callAside(const String &path, String &answer, uint32_t waitMs = 5000);
 bool hasKey();                        // the site gave it a key (pairing's first half), whoever's screens it presses for
+// (2026-12-27) A NEW PROGRAM OVER WI-FI (NimrodUpdate.cpp): call it from loop() when nothing is being pressed. It asks
+// the site now and then, on a task of its own, and installs what a signed-in person chose there. Nearly always it
+// returns at once. An install holds the loop for a minute or so with the face saying so, and ends in a restart; if it did
+// not work, this returns true, so the sketch redraws.
+// `installing(true)` comes just before and `installing(false)` after one that did not work: anything the sketch runs
+// beside the loop has to rest in between, because writing flash stops both cores for moments at a time.
+bool serveUpdate(void (*installing)(bool) = nullptr);
 // The face: a title and up to three lines, centred.
 void face(const String &title, const String &l1 = "", const String &l2 = "", const String &l3 = "");
 // A press, said back on the face: "Yes: sent", "No: no screen is on", "Not allowed: pair again".

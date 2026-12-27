@@ -16,6 +16,7 @@
 #include <HTTPClient.h>
 #include <Preferences.h>
 #include "NimrodVoice.h"
+#include "NimrodInside.h"
 
 // The core is built with the full default certificate bundle (CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL).
 extern const uint8_t x509_crt_bundle_start[] asm("_binary_x509_crt_bundle_start");
@@ -39,6 +40,7 @@ static String base, ssid, pass, key, person, pname;
 // memory, so a copy taken mid-change could read freed memory. Every change takes idLock, and every read from another
 // task takes a copy under it. The loop's own reads need no lock: only the loop changes them.
 static SemaphoreHandle_t idLock = nullptr;
+static SemaphoreHandle_t asideLock = nullptr;   // (2026-12-27) tlsAside, one question at a time: the sign's, or the updater's
 static void setId(String &field, const String &v) {
   if (idLock) xSemaphoreTake(idLock, portMAX_DELAY);
   field = v;
@@ -458,6 +460,7 @@ void begin(const Config &cfg) {
   ssid = prefs.getString("ssid", "");
   pass = prefs.getString("pass", "");
   if (!idLock) idLock = xSemaphoreCreateMutex();
+  if (!asideLock) asideLock = xSemaphoreCreateMutex();
   setId(base, prefs.getString("base", cfg.defaultBase));
   setId(key, prefs.getString("key", ""));
   setId(person, prefs.getString("person", ""));
@@ -466,6 +469,7 @@ void begin(const Config &cfg) {
   if (resumeFlag) prefs.remove("resume");
   tls.setCACertBundle(x509_crt_bundle_start, x509_crt_bundle_end - x509_crt_bundle_start);
   tlsAside.setCACertBundle(x509_crt_bundle_start, x509_crt_bundle_end - x509_crt_bundle_start);
+  inside::updateBegin();
 }
 
 void ensureReady(Chooser choose) {
@@ -541,7 +545,9 @@ bool say(const char *word, uint8_t volume) {
   return false;
 }
 
+static uint32_t pressedAt = 0;
 Sent press(const char *device, const char *word, uint32_t waitMs) {
+  pressedAt = millis() | 1;
   String ans;
   Sent s{0, 0};
   s.http = request("POST", "/api/device/press/" + person,
@@ -569,12 +575,28 @@ int call(const char *method, const String &path, const String &json, String &ans
   if (WiFi.status() != WL_CONNECTED) return -3;
   return request(method, path, json, answer, true, waitMs);
 }
-int callAside(const String &path, String &answer, uint32_t waitMs) {
+static int aside(const char *method, const String &path, const String &json, String &answer, uint32_t waitMs, bool close) {
   const String site = copyId(base), devKey = copyId(key);
   if (!devKey.length()) return -2;
   if (WiFi.status() != WL_CONNECTED) return -3;
-  return requestOn(tlsAside, site, devKey, "GET", path, "", answer, true, waitMs);
+  if (asideLock) xSemaphoreTake(asideLock, portMAX_DELAY);
+  const int code = requestOn(tlsAside, site, devKey, method, path, json, answer, true, waitMs);
+  if (close) tlsAside.stop();
+  if (asideLock) xSemaphoreGive(asideLock);
+  return code;
 }
+int callAside(const String &path, String &answer, uint32_t waitMs) { return aside("GET", path, "", answer, waitMs, false); }
+
+// For NimrodUpdate.cpp (NimrodInside.h).
+namespace inside {
+String site() { return copyId(base); }
+NetworkClientSecure &loopClient() { return tls; }
+uint32_t lastPressAt() { return pressedAt; }
+String jsonText(const String &body, const char *name) { return jsonStr(body, name); }
+int askAside(const char *method, const String &path, const String &json, String &answer, uint32_t waitMs) {
+  return aside(method, path, json, answer, waitMs, true);
+}
+}  // namespace inside
 bool hasKey() { return key.length() > 0; }
 
 void showSent(const String &said, const Sent &s) {
