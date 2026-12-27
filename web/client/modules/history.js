@@ -18,7 +18,7 @@
 
 import { registerModule } from '../module.js';
 import { esc } from '../esc.js';
-import { historyHub, AREAS, TRADITIONS, areasOf, traditionOf, alsoThen, cleanChoice } from '../history_hub.js';
+import { historyHub, shownLog, AREAS, TRADITIONS, areasOf, traditionOf, alsoThen, cleanChoice } from '../history_hub.js';
 import { sharedResearch } from '../research_load.js';
 import { itemLine, whenKnownWords, placeWords } from '../research_index.js';
 import { createWordLevel } from '../word_filter.js';
@@ -69,7 +69,7 @@ function panel(type, { draw, act = () => {}, settings = null, more = () => {}, s
         const off = state?.subscribe?.(() => { const now = settings ? settings(p) : JSON.stringify(p.row()); if (now !== was) { was = now; redraw(); } });
         if (typeof off === 'function') offs.push(off);
         redraw();
-        hub.start(ctx.getIndex || sharedResearch, dayNumber(new Date()));
+        hub.start(ctx.getIndex || sharedResearch, dayNumber(new Date()), shownLog(ctx));
       },
       onResize() { sized(p); },
       onShow() { sized(p); },
@@ -94,6 +94,9 @@ export const HISTORY_SETTINGS = [
   { key: 'whose', label: 'Whose', kind: 'choice', default: '', level: 'essential',
     options: [{ value: '', label: 'Everybody’s' }, ...TRADITIONS.map((t) => ({ value: t, label: t }))],
     note: 'Choose one to see only its own sayings. Those from outside the Bible show once each has been checked.' },
+  { key: 'opens', label: 'When it opens', kind: 'choice', default: 'new', level: 'standard',
+    options: [{ value: 'new', label: 'Something new each time' }, { value: 'day', label: 'One for the day, the same all day' }],
+    note: 'Something new: what was shown here lately waits its turn. What was shown is kept on this device only.' },
   { key: 'readAloud', label: 'Read each one aloud', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Read it' },
   { key: 'showSource', label: 'Say where it came from', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
 ];
@@ -116,7 +119,7 @@ registerModule(
     description: 'Verses, sayings, and discoveries through history, one at a time. Choose the part of history and whose, and the map, the timeline, and the notes beside it follow.',
     settings: HISTORY_SETTINGS },
   panel(HISTORY_TYPE, {
-    settings: (p) => { const r = p.row(); const w = wanted(r); if (JSON.stringify(w) !== p.kept) { p.kept = JSON.stringify(w); p.hub.set(w); } return JSON.stringify([w, r.showSource !== false]); },
+    settings: (p) => { const r = p.row(); p.hub.setOpens(r.opens); const w = wanted(r); if (JSON.stringify(w) !== p.kept) { p.kept = JSON.stringify(w); p.hub.set(w); } return JSON.stringify([w, r.showSource !== false]); },
     more(p) {
       p.mount.innerHTML = `<div class="dyk hs" data-hs><p class="hs-top" data-hs-top></p><div class="hs-body" data-hs-body aria-live="polite"></div><div class="dyk-bar">
         ${button('prev', 'Earlier')}${button('next', 'Later')}${button('say', 'Read it')}${button('choose', 'Choose', ' aria-expanded="false"')}</div></div>`;
