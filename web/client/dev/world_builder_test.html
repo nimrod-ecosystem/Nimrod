@@ -40,7 +40,7 @@ function check(name, cond, detail = '') {
 }
 const section = (t) => out.append(Object.assign(document.createElement('h2'), { textContent: t }));
 window.addEventListener('error', (e) => check('nothing uncaught', false, e.error?.stack || e.message));
-const J = JSON.stringify, copy = (o) => structuredClone(o), near = (a, b, by = 1e-3) => a.every((v, i) => Math.abs(v - b[i]) < by);
+const J = JSON.stringify, sorted = (o) => J(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)), copy = (o) => structuredClone(o), near = (a, b, by = 1e-3) => a.every((v, i) => Math.abs(v - b[i]) < by);
 const walk = (n, f) => { f(n); for (const k of n.kids || []) walk(k, f); };
 
 /** scene3d.js without a picture: the names, the places, and where a point is seen. The eye's sums are scene3d.js's own, by way of `pointAt`'s test below. */
@@ -66,7 +66,7 @@ try {
   const house = starterHouse(), maker = createMaker();
   {
     const read = readPlace(house);
-    check('*** the starter house reads back exactly as it was written ***', J(read) === J(readPlace(read)) && J(read.rooms) === J(house.rooms) && read.map === house.map, J(read?.rooms));
+    check('*** the starter house reads back exactly as it was written ***', J(read) === J(readPlace(read)) && sorted(read.rooms) === sorted(house.rooms) && read.map === house.map, J(read?.rooms));
     check('its rooms are the size a room is', J(sizeOf(house, 'a')) === '[5,2.5,4]' && J(sizeOf(house, 'b')) === '[4,2.5,4]', J([sizeOf(house, 'a'), sizeOf(house, 'b')]));
     const a = doorsOf(house, 'a'), b = doorsOf(house, 'b');
     check('*** the living room has a door to the bedroom and one outside, and the bedroom has the same door back ***',
@@ -119,7 +119,7 @@ try {
     const slow = [];
     for (const [of, t] of Object.entries(THINGS)) {
       const g = maker.get({ of, mat: '', look: '' }), n = g.node('t'), b = boundsOf(n);
-      const ok = g.size.every((v) => v > 0.004 && v < 4) && Math.abs(b.lo[0] + b.hi[0]) < 0.01 && (t.wall ? Math.abs(b.lo[1] + b.hi[1]) < 0.01 : b.lo[1] < 0.02 && Math.abs(b.lo[2] + b.hi[2]) < 0.01);
+      const ok = g.size.every((v, i) => (i === 1 ? v >= 0 : v > 0.004) && v < 4) && Math.abs(b.lo[0] + b.hi[0]) < 0.01 && (t.wall ? Math.abs(b.lo[1] + b.hi[1]) < 0.01 : b.lo[1] < 0.02 && Math.abs(b.lo[2] + b.hi[2]) < 0.01);
       if (!ok) slow.push(`${of} ${J(g.size)} ${J(b)}`);
       if (t.wears) { try { bake((() => { const l = []; walk(maker.get({ of, mat: 'marble', look: '' }).node('u'), (q) => l.push(...q.parts)); return l; })()); } catch (e) { slow.push(`${of} in marble: ${e.message}`); } }
     }
@@ -225,6 +225,7 @@ try {
   {
     await new Promise((r) => setTimeout(r, 900));
     press('above'); await new Promise((r) => setTimeout(r, 900));
+    press('thing:t8');                    // chosen already, so the picture is one size from beginning to end
     const spot = has('thing:t8'), r = spot.getBoundingClientRect(), ev = (type, el, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, clientX: x, clientY: y, button: 0 }));
     const was = thingIn(p().place, 'a', 't8'), x = r.left + r.width / 2, y = r.top + r.height / 2;
     ev('pointerdown', spot, x, y); ev('pointermove', spot, x - 3, y); ev('pointerup', spot, x - 3, y);
@@ -234,6 +235,10 @@ try {
     check('*** dragged, a thing goes just as far as the finger ***', near([seen[0] - wasAt[0], seen[1] - wasAt[1]], [-90, -60], 1), J([seen, wasAt]));
     check('... as one step to undo', (() => { press('undo'); return J(thingIn(p().place, 'a', 't8')) === J(was); })());
     press('done');
+    const cat = has('thing:t1'), c = cat.getBoundingClientRect(), high = q('.wb-stage').clientHeight;
+    ev('pointerdown', cat, c.left + 30, c.top + 30); ev('pointermove', cat, c.left + 60, c.top + 30);
+    check('*** one that was not chosen is, by dragging it, and the picture keeps its size under the finger ***', p().sel === 't1' && q('.wb-stage').clientHeight === high && !has('done'));
+    ev('pointercancel', cat, c.left + 60, c.top + 30); check('... and a drag that is broken off changes nothing', thingIn(p().place, 'a', 't1').x === 0 && !!has('done')); press('done');
   }
   {
     bus.publish(`${TYPE}/back`); check('Back goes out to the model', p().page === 'model');

@@ -273,6 +273,8 @@ registerModule(
       if (eye.on()) { eye.settle(); if (!eye.rectOf(id)) at = t.wall || 'above'; }       // chosen from the list, and behind you
       bar(); eye.show({ view: at, pose: ceiling() });
     }
+    /** The wall in front of you. With no picture nobody is looking anywhere, so left and right stay the same in every room. */
+    const facing = () => (eye.on() && at !== 'above' ? at : 'north');
     const DO = {
       enter(id) { if (place.rooms[id]) enter(id, 'north'); },
       side() { side = (side + 1) % 4; draw(); },
@@ -308,7 +310,7 @@ registerModule(
       floor(m) { change(paintRoom(place, room, 'floor', m)); bar(); redo(); },
       mat(m) { if (thingIn(place, room, sel)?.mat !== (m || '')) alter({ mat: m || '' }); },
       add(of) {
-        const wall = forWall(of), on = at === 'above' ? 'north' : at, r = addThing(place, room, of, wall ? { wall: on, y: wall.up } : { turn: (WALL[on].turn + 360) % 360 });
+        const wall = forWall(of), on = facing(), r = addThing(place, room, of, wall ? { wall: on, y: wall.up } : { turn: (WALL[on].turn + 360) % 360 });
         if (!r) { note = `A room holds ${THINGS_MAX} things, and this one is full.`; bar(); return; }
         const t = thingIn(r.place, room, r.id);
         change(changeThing(r.place, room, r.id, keepIn(r.place, room, t, maker.get(t).size)), wall ? 'It is on the wall. Move it where you like.' : 'It is in the middle of the room. Move it where you like.');
@@ -319,7 +321,7 @@ registerModule(
         const up = { up: RISE, down: -RISE }[way];
         if (up) { alter({ y: t.y + up }); return; }
         if (t.wall) { alter({ along: t.along + (way === 'right' ? STEP : -STEP) }); return; }
-        const w = waysIn(at), [x, z] = way === 'left' || way === 'right' ? w.right : w.away, k = way === 'right' || way === 'away' ? STEP : -STEP;
+        const w = waysIn(facing()), [x, z] = way === 'left' || way === 'right' ? w.right : w.away, k = way === 'right' || way === 'away' ? STEP : -STEP;
         alter({ x: t.x + x * k, z: t.z + z * k });
       },
       spin() { const t = thingIn(place, room, sel); if (t && !t.wall) alter({ turn: (t.turn + TURN_STEP) % 360 }); },
@@ -360,7 +362,7 @@ registerModule(
       const dx = e.clientX - drag.from[0], dy = e.clientY - drag.from[1];
       if (!drag.on) {
         if (Math.hypot(dx, dy) < DRAG_FROM) return;
-        drag.on = true; sel = drag.id; panel = ''; note = ''; bar();
+        drag.on = true; sel = drag.id; panel = ''; note = '';       // its buttons come when it is let go: a new bar makes the picture another size under the finger
         try { q('.wb-stage').setPointerCapture(e.pointerId); } catch { /* it still follows while over the picture */ }
       }
       const { t } = drag, stage = q('.wb-stage'), wall = t.wall && WALL[t.wall];
