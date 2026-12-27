@@ -2546,7 +2546,7 @@ export function createArrangement({
           let s = base.scene;
           if ('opens' in patch) s = withDoor(s, o.id, patch.opens || null) || s;
           if (built && 'look' in patch) s = withLook(s, o.id, patch.look) || s;
-          if (arrange && ['x', 'y', 'size', 'rotate', 'facing', 'wall', 'holds'].some((k) => k in patch)) {
+          if (arrange && ['x', 'y', 'size', 'rotate', 'facing', 'wall', 'holds', 'style'].some((k) => k in patch)) {
             const r = ed.withPieceEdit(sceneRecipe(s), o.id, patch);
             if (r) s = { ...clone(s), recipe: r };
           }

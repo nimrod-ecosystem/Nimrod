@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>say_aloud - how a lesson's line is said - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>say_aloud - the words given to the voice for a lesson's written line</h1>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { toSay, spokenFor, yearWords } from '../say_aloud.js';
+import { withLocalVoice } from '../local_voice.js';
+import { createSpeechChannel } from '../output_channels.js';
+import { COURSES } from '../lessons/courses_index.js';
+import { spokenLines } from '../modules/lesson_player.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const says = (written, said) => { const got = toSay(written); check(`"${written}" is said "${said}"`, got === said, `got "${got}"`); };
+
+// Math signs.
+says('Solve x² = 9.', 'Solve x squared = 9.');
+says('What is 2³ × 2⁻⁵?', 'What is 2 cubed × 2 to the power of negative 5?');
+says('It is 3 × 10^-7.', 'It is 3 × 10 to the power of negative 7.');
+says('What is 4^(3/2)?', 'What is 4 to the power of 3 halves?');
+says('What is (x + 3)²?', 'What is the quantity x + 3, squared?');
+says('The point is (3, -2).', 'The point is (3, −2).');
+says('It is 3x - 4.', 'It is 3x − 4.');
+says('So x > 3.', 'So x is greater than 3.');
+says('So 1 ≤ x < 4.', 'So 1 is less than or equal to x, which is less than 4.');
+says('Harriot invented the < sign.', 'Harriot invented the less than sign.');
+says('Draw y = |x| + 3.', 'Draw y = the absolute value of x, + 3.');
+says('It is 2(x + 3).', 'It is 2 times the quantity x + 3.');
+says('Now 4(2)(−5).', 'Now 4 times 2 times −5.');
+says('Find f(3).', 'Find f of 3.');
+says('The slope is 1/2.', 'The slope is 1 half.');
+says('The slope is 8/4 = 2.', 'The slope is 8 over 4 = 2.');
+says('Is it 4 1/2?', 'Is it 4 and 1 half?');
+says('It holds 90 cm³.', 'It holds 90 cubic centimeters.');
+says('So V = πr²h.', 'So V = π r squared h.');
+says('Find a₃.', 'Find A sub 3.');
+says('A shirt costs $30, and a hat $12.50.', 'A shirt costs 30 dollars, and a hat 12 dollars and 50 cents.');
+says('There is a $5 fee.', 'There is a 5 dollar fee.');
+// A hyphen is a minus, a range, a named triangle, or just a hyphen.
+says('5-3 is 2.', '5 − 3 is 2.');
+says('About 25-30 million people.', 'About 25 to 30 million people.');
+says('The 5-12-13 triangle.', 'The 5 12 13 triangle.');
+says('A well-known x-axis.', 'A well-known x-axis.');
+// Letters with marks.
+says('Baháʼís honor the Báb.', "Bahá'ís honor the Báb.");
+says('In Hawaiʻi.', 'In Hawaii.');
+// Roman numerals, and the word I.
+says('Henry VIII broke with Rome.', 'Henry the eighth broke with Rome.');
+says('Then World War I and World War II.', 'Then World War 1 and World War 2.');
+says('Charles I lost his throne.', 'Charles the first lost his throne.');
+says('Though I agree, the V opens up.', 'Though I agree, the V opens up.');
+says('It means the nth root.', 'It means the enth root.');
+// Years, and numbers that are not years.
+says('It was printed in 1543.', 'It was printed in fifteen forty-three.');
+says('He lived from 1405 to 1433.', 'He lived from fourteen oh five to fourteen thirty-three.');
+says('In the 1850s it grew.', 'In the eighteen fifties it grew.');
+says('It was built 1792–1750 BCE.', 'It was built seventeen ninety-two to seventeen fifty BCE.');
+says('The 1918 flu spread.', 'The nineteen eighteen flu spread.');
+says('About 1,543 people came.', 'About 1,543 people came.');
+says('Around 1200 people lived there.', 'Around 1200 people lived there.');
+says('It melts at around 1250 degrees.', 'It melts at around 1250 degrees.');
+says('The risk is 1 in 1500.', 'The risk is 1 in 1500.');
+says('It took 1450 years.', 'It took 1450 years.');
+says('In 2006 it changed.', 'In 2006 it changed.');
+check('years by themselves', yearWords('1066') === 'ten sixty-six' && yearWords('1900') === 'nineteen hundred' && yearWords('2026') === 'twenty twenty-six');
+
+// Plain words come back exactly the same, so their recordings are still good.
+const plain = 'Call 911. Tell them where you are, and stay on the line.';
+check('a plain line is untouched', toSay(plain) === plain);
+check('nothing in, nothing out', toSay('') === '' && toSay(null) === '');
+// Only a lesson's line is read this way; somebody's own message is not.
+check('a message that is not a lesson is untouched', spokenFor({ text: 'on 12/25, -5 out, I <3 you' }) === 'on 12/25, -5 out, I <3 you');
+
+// Every line of every class: no working mark or silent sign left behind.
+let n = 0; const left = [];
+for (const course of COURSES) for (const k of course.classes) {
+  const raw = await (await fetch(`../lessons/courses/${course.id}/${k.file}`)).json();
+  for (const l of spokenLines(raw, {})) {
+    n += 1; const s = toSay(l.text);
+    if (/[\uE000-\uE003^<>|·→≅₀-₉⁰-⁹²³ʼʻ$£]/.test(s)) left.push(s.slice(0, 160));
+    if (!s.trim() && l.text.trim()) left.push(`EMPTY: ${l.text}`);
+  }
+}
+check(`no silent sign left in any of ${n} lesson lines`, n > 0 && !left.length, `${left.length}: ${left[0]}`);
+
+// The live voices: this computer's voice program, and the browser's. The message itself keeps the written words.
+const asked = [], shown = [];
+const item = { text: 'Solve x² = 9.', data: { readAs: 'lesson' } };
+await new Promise((done) => {
+  const chan = { present: (it, o) => { shown.push(it.text); o.done(); return () => {}; } };
+  withLocalVoice(chan, { enabled: () => true, speak: async (t) => { asked.push(t); return { ok: true, blob: new Blob(['x']) }; } }, { createURL: () => 'blob:x', revokeURL: () => {} })
+    .present(item, { done });
+});
+check('the voice program is given the words to say', asked[0] === 'Solve x squared = 9.', asked[0]);
+check('and the message keeps the written words', shown[0] === 'Solve x² = 9.', shown[0]);
+const spoke = [];
+class U { constructor(t) { this.text = t; } }
+const synth = { speaking: false, pending: false, paused: false, getVoices: () => [], cancel() {}, speak: (u) => { spoke.push(u.text); } };
+const stop = createSpeechChannel({ synth, Utterance: U, makeAudio: null }).present(item, { done: () => {} });
+check("the browser's voice is too", spoke[0] === 'Solve x squared = 9.', spoke[0]);
+if (typeof stop === 'function') stop();
+
+const sum = document.getElementById('summary');
+sum.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+sum.className = failed ? 'fail' : 'pass';
+sum.dataset.passed = passed; sum.dataset.failed = failed; sum.dataset.done = 'true';
+</script>
+</body>
+</html>

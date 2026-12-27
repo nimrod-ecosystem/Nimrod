@@ -61,6 +61,7 @@ import { STAGE, ROOM_SHELLS, WALL_FINISHES, FLOOR_FINISHES, FURNITURE, ROOM_LIGH
   MOUNT_KINDS, MODULE_LABELS, frameSpec, buildFurniture, buildPictureFrame, buildNameSign, buildWallClock,
   buildWallCalendar, buildCat, applyStyle } from './room_parts.js';
 import { mountScene } from './livescene.js';
+import { themeOn, THEME_PAINTED_EVENT } from './theme.js';
 import { seasonOf, seasonContext } from './seasons.js';
 import { iconSvg } from './weather_icons.js';
 import { getManifest } from './module.js';
@@ -1029,6 +1030,20 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   }
   const onVis = () => { docHidden = !!doc.hidden; syncClock(); };
   doc.addEventListener('visibilitychange', onVis);
+  // A piece drawn for the theme (FURNITURE `themed`) is drawn again when the theme round this room changes; nothing else moves.
+  const lookFor = (it) => ({ theme: it.theme || themeOn(host) || 'default', style: it.style || '' });
+  const onTheme = () => {
+    const t = themeOn(host);
+    if (destroyed || t === themeNow) return;
+    themeNow = t;
+    for (const r of recs) {
+      if (r.look !== 'drawn' || !r.art || !FURNITURE[r.it.part]?.themed) continue;
+      const art = buildFurniture(doc, r.it.part, r.it.color, lookFor(r.it));
+      r.art.replaceWith(art); r.art = art;
+    }
+  };
+  let themeNow = themeOn(host);
+  doc.addEventListener(THEME_PAINTED_EVENT, onTheme);
   const io = typeof win.IntersectionObserver === 'function'
     ? new win.IntersectionObserver((es) => { const e = es[es.length - 1]; if (!e || destroyed) return; offscreen = !e.isIntersecting; syncClock(); })
     : null;
@@ -1086,6 +1101,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     const camT = cam ? ` translate(${W / 2}px, ${H / 2}px) scale(${cam.z}) translate(${-cam.cx}px, ${-cam.cy}px)` : '';
     stage.style.transform = `translate(${wide ? 0 : (r.width - W * k) / 2}px, ${(r.height - H * k) / 2}px) scale(${k})${camT}`;
     pan.scrollLeft = wide ? middle * W * k - r.width / 2 : 0;
+    spreadChips();
     return scale;
   }
   pan.addEventListener('scroll', () => {
@@ -1197,7 +1213,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
         art.replaceWith(drawn);
         if (rec.art === art) { rec.art = drawn; rec.look = 'drawn'; }
       } }) : null;
-      if (!rec.art) { rec.art = buildFurniture(doc, it.part, color); rec.look = 'drawn'; }
+      if (!rec.art) { rec.art = buildFurniture(doc, it.part, color, def.themed ? lookFor(it) : {}); rec.look = 'drawn'; }
       el.append(rec.art);
       if (def.view) rec.panes = buildPanes(it, box);
       if (def.screen) rec.screen = buildScreen(it, box, def.screen);
@@ -1567,6 +1583,20 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     if (pickedId === rec.it.id && !rec.role) pickedId = null;
     built();
   }
+  /** Two names that would cover each other: the higher one moves up until both can be read ("Good things jar: 14 notes" hid its neighbor's). */
+  function spreadChips() {
+    const at = recs.filter((r) => r.chip).map(({ chip }) => { chip.style.marginTop = '';
+      return { chip, x: chip.offsetLeft - chip.offsetWidth / 2, w: chip.offsetWidth, h: chip.offsetHeight, top: chip.offsetTop - chip.offsetHeight }; });
+    const done = [];
+    for (const c of at.filter((a) => a.w).sort((a, b) => b.top - a.top)) {
+      const from = c.top;
+      // From the lowest up, and each move is upward, so one pass over those already placed (lowest first) is enough.
+      for (const d of done.sort((a, b) => b.top - a.top)) if (c.x < d.x + d.w && d.x < c.x + c.w && c.top < d.top + d.h && d.top < c.top + c.h) c.top = d.top - c.h - 2;
+      if (c.top < 0) c.top = from;           // off the top of the picture is worse than touching
+      if (c.top !== from) c.chip.style.marginTop = `${c.top - from}px`;
+      done.push(c);
+    }
+  }
   /** Tell the host the pieces are drawn, so it can put the things' modules in theirs (room_things.js `sync`). */
   function built() { try { o.onBuilt?.(api); } catch (err) { console.error('room: onBuilt', err); } }
   /**
@@ -1580,7 +1610,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     const words = String(note || '').trim().slice(0, 40);
     shown.set(id, { note: words, picture });
     paintScreens();
-    if (rec.chip) rec.chip.textContent = words ? `${rec.role.label}: ${words}` : rec.role.label;
+    if (rec.chip) { rec.chip.textContent = words ? `${rec.role.label}: ${words}` : rec.role.label; spreadChips(); }
     rec.button?.setAttribute('aria-label', words ? `${rec.role.label}. ${words}` : rec.role.label);
     rec.el.querySelector('.rs-slips')?.remove();
     const places = FURNITURE[rec.it.part]?.slips || [];
@@ -2529,6 +2559,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
       io?.disconnect();
       mo?.disconnect();
       doc.removeEventListener('visibilitychange', onVis);
+      doc.removeEventListener(THEME_PAINTED_EVENT, onTheme);
       for (const r of recs) { try { r.scene?.destroy(); } catch { /* gone */ } }
       try { outside?.destroy(); } catch { /* gone */ }
       recs = [];

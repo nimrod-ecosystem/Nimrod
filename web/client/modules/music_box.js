@@ -30,6 +30,8 @@ import {
   springSpeed, stepOf, passed, nearestStep, GIVEN, givenDrum, givenWith, nextNote,
 } from '../music_box.js';
 
+import { MUSIC_BOXES } from '../jam_objects.js';
+
 export const TYPE = 'music_box';
 export const TITLE = 'Peg Music Box';
 // The same line is in actions.js MODULE_VERBS.
@@ -38,7 +40,11 @@ export const VERBS = Object.freeze({
   launch: `${TYPE}/peg`, down: `${TYPE}/peg`, pause: `${TYPE}/stop`, play: `${TYPE}/play`,
 });
 export const VOICE = Object.freeze({ play: 'play', stop: 'pause', note: 'launch' });
-export const DEFAULTS = Object.freeze({ drum: DRUMS[0].id, windMs: 180000, speed: 1, mySteps: 16, volume: 0.5 });
+export const DEFAULTS = Object.freeze({ drum: DRUMS[0].id, windMs: 180000, speed: 1, mySteps: 16, volume: 0.5, box: 'auto' });
+// The piece of a room it is in -> its box (room_parts.js), so what opens is made of what was pressed.
+const BOX_OF = { musicBox: 'chest', musicBoxTin: 'tin', musicBoxHouse: 'house' };
+/** The color of the wood round the drum, or '' for the theme's. PURE. */
+export const woodFor = (box, part = '') => MUSIC_BOXES[box === 'auto' ? BOX_OF[part] : box]?.wood || '';
 
 export const SETTINGS = [
   { key: 'drum', label: 'Which drum is in it', kind: 'choice', default: DEFAULTS.drum, level: 'essential',
@@ -53,6 +59,8 @@ export const SETTINGS = [
     options: MY_STEPS.map((n) => ({ value: n, label: `${n} notes` })), note: 'Pegs past the end of a shorter drum are kept, and not played.' },
   { key: 'volume', label: 'How loud', kind: 'choice', default: DEFAULTS.volume, level: 'standard',
     options: [{ value: 0.15, label: 'Very quiet' }, { value: 0.3, label: 'Quiet' }, { value: 0.5, label: 'Usual' }, { value: 0.8, label: 'Loud' }] },
+  { key: 'box', label: 'What the box is made of', kind: 'choice', default: DEFAULTS.box, level: 'standard',
+    options: [{ value: 'auto', label: 'Like the one in the room, or the theme' }, ...Object.entries(MUSIC_BOXES).map(([value, b]) => ({ value, label: b.label }))] },
 ];
 
 /** The settings in force, from whatever was saved. PURE. */
@@ -91,7 +99,7 @@ const CSS = `
 .mb-name{margin:0;text-align:center;font-weight:800;font-size:clamp(18px, 3vmin, 34px);color:var(--text-strong, var(--text))}
 .mb-stage{position:relative;flex:1 1 0;min-height:0;overflow:hidden;touch-action:manipulation}
 .mb-stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.mb-wood{fill:color-mix(in srgb, var(--accent-warm-deep, #a85f52) 70%, var(--text, #0A3323));}
+.mb-wood{fill:var(--mb-wood, color-mix(in srgb, var(--accent-warm-deep, #a85f52) 70%, var(--text, #0A3323)))}
 .mb-inside{fill:color-mix(in srgb, var(--text, #0A3323) 88%, black)}
 .mb-brass{fill:color-mix(in srgb, var(--surface, Canvas) 72%, var(--accent-warm-deep, #a85f52))}
 .mb-hole{fill:var(--text, currentColor);opacity:.28}
@@ -133,7 +141,7 @@ registerModule(
     let size = { w: 16, h: 10 }, geo = null, lastTooth = null, news = '';
     const lit = new Array(TEETH).fill(0);        // how long each tooth still shows it was plucked, in ms
     const el = {}, slots = [];
-    const drawn = { name: '', say: '', play: '', clear: '', view: '' };
+    const drawn = { wood: '', name: '', say: '', play: '', clear: '', view: '' };
     const plays = createPlayWatch(bus, ctx);     // "being used" lapses a while after the last press, so music left on holds no update back
     let tones = null, unSpeaker = null, walk = null, unWalk = null;
 
@@ -289,6 +297,8 @@ registerModule(
         if (told !== running) { told = running; ctx.thing.now({ on: running, note: running ? 'playing' : '' }); }
         if (!ctx.thing.open()) return;
       }
+      const wood = woodFor(cfg.box, ctx.thing?.part);
+      if (drawn.wood !== wood) { drawn.wood = wood; if (wood) el.root.style.setProperty('--mb-wood', wood); else el.root.style.removeProperty('--mb-wood'); }
       const at = shownPos(), first = Math.floor(at) - 2;
       for (let i = 0; i < SLOTS; i++) {
         const s = first + i, slot = slots[stepOf(s, SLOTS)], a = COMB_AT - (s - at) * ROW;

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>roadside: roads, trees, lamps, fences, mailboxes, benches and signs in every theme - test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .strip{max-width:900px;margin:0 0 10px}
+</style>
+</head>
+<body>
+<h1>The roadside, in every theme's own kind (row 2.830)</h1>
+<p>Design's drawings (roadside.js) through the file the site calls (roadside_art.js). The strips below are for looking at.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="look"></div>
+<script type="module">
+import { THEMES } from '../theme.js';
+import { ROADSIDE_KINDS, THEME_ROADSIDE, roadsideFor } from '../roadside.js';
+import { ROADSIDE_PIECES, ROADSIDE_ORIGINAL, ROAD_SURFACES, STRIP_SKIES, roadsideKinds, roadsidePiece, roadsideInner, roadsideSvg, roadSvg, roadsideStripSvg } from '../roadside_art.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+// Broken as XML, or a value nobody gave it written into the picture.
+const wrong = (svg) => (new DOMParser().parseFromString(svg, 'image/svg+xml').querySelector('parsererror') ? 'does not parse' : /undefined|NaN|null|="[^"]*\$\{/.exec(svg)?.[0] || '');
+// Nothing in a drawing may reach outside it, or run.
+const reaches = (svg) => /<script|<image|<foreignObject|href=|\son\w+=|url\((?!#rs)/i.exec(svg)?.[0] || '';
+
+try {
+  const ids = Object.keys(THEMES), pieces = Object.keys(ROADSIDE_PIECES);
+  check('*** every theme has a roadside set and a sky ***', ids.every((id) => own(THEME_ROADSIDE, id) && own(STRIP_SKIES, id)), ids.filter((id) => !own(THEME_ROADSIDE, id) || !own(STRIP_SKIES, id)).join(', '));
+  check('the pieces here are the pieces Design drew', pieces.join() === Object.keys(ROADSIDE_KINDS).join(), Object.keys(ROADSIDE_KINDS).join());
+  const badKind = ids.flatMap((id) => pieces.filter((p) => !own(ROADSIDE_KINDS[p], roadsideFor(id)[p].kind)).map((p) => `${id} ${p}`)).concat(ids.filter((id) => !own(ROAD_SURFACES, roadsideFor(id).road)));
+  check('a theme names only kinds and roads there are', !badKind.length, badKind.join(', '));
+  const lost = ids.flatMap((id) => pieces.flatMap((p) => Object.keys(roadsideFor(id)[p].props).filter((k) => !own(ROADSIDE_PIECES[p].props, k)).map((k) => `${id} ${p} ${k}`)));
+  check('...and only colors a piece has', !lost.length, lost.join(', '));
+
+  const bad = [], out1 = [];
+  let n = 0;
+  for (const id of ids) for (const p of pieces) for (const { id: kind } of roadsideKinds(p)) {
+    const svg = roadsideSvg(p, { theme: id, kind }); n += 1;
+    const w = wrong(svg), r = reaches(svg);
+    if (w) bad.push(`${id} ${p} ${kind}: ${w}`);
+    if (r) out1.push(`${id} ${p} ${kind}: ${r}`);
+  }
+  check(`*** every kind draws in every theme (${n} drawings), with nothing left out ***`, n > 500 && !bad.length, bad.slice(0, 8).join(' | '));
+  check('*** ...and none reaches outside itself ***', !out1.length, out1.slice(0, 8).join(' | '));
+
+  // In its box, near enough: a glow and a blur may spill.
+  const rig = document.createElement('div'); rig.style.cssText = 'position:absolute;left:0;top:0;width:400px;opacity:0;pointer-events:none'; document.body.append(rig);
+  const spill = [];
+  for (const id of ids) for (const p of pieces) {
+    const [w, h] = ROADSIDE_PIECES[p].box;
+    rig.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><g>${roadsideInner(p, { theme: id })}</g></svg>`;
+    const b = rig.querySelector('g').getBBox();
+    if (!(b.width > w * 0.2 && b.height > h * 0.3)) spill.push(`${id} ${p} is ${Math.round(b.width)} by ${Math.round(b.height)}`);
+    if (b.y + b.height < h * 0.9) spill.push(`${id} ${p} does not stand on the ground`);
+  }
+  rig.remove();
+  check('each theme\'s own is a real size and stands on its bottom edge', !spill.length, spill.slice(0, 8).join(' | '));
+
+  check('*** "the original look" is the first drawing in every theme ***', ids.every((id) => pieces.every((p) => {
+    const a = roadsidePiece(p, { theme: id, look: 'own' }), b = roadsidePiece(p, { theme: 'default' });
+    return a.kind === ROADSIDE_ORIGINAL[p] && JSON.stringify(a) === JSON.stringify(b);
+  })));
+  check('a theme changes the picture: Christmas has a snowy pine, Ocean a clam to post in', roadsidePiece('tree', { theme: 'christmas' }).kind === 'pine'
+    && !!roadsidePiece('tree', { theme: 'christmas' }).props.snow && roadsidePiece('mailbox', { theme: 'ocean' }).kind === 'clam');
+  check('any kind in any theme', roadsidePiece('mailbox', { theme: 'christmas', kind: 'clam' }).kind === 'clam' && roadsideKinds('mailbox').length === 6);
+  check('a theme somebody made wears what it was made from, and one nobody knows wears the default\'s', roadsidePiece('tree', { theme: { id: 'mine-1', from: 'winter' } }).kind === 'pine'
+    && roadsidePiece('tree', { theme: 'nope' }).kind === 'round' && roadsidePiece('tree', { theme: null }).kind === 'round');
+
+  // A shared room can carry any words in its settings.
+  const evil = '"/><script>window.__ran=1<\/script>';
+  const tried = roadsideSvg('mailbox', { theme: evil, kind: evil, props: { box: evil, flag: 'url(http://x)', post: 'red', snow: evil, up: evil, more: evil } });
+  check('*** only a color, a known kind and yes or no get into the drawing ***', !tried.includes('script') && !tried.includes('http://x') && !tried.includes('red"') && !wrong(tried) && tried.includes('#2f5a9a'), tried.slice(0, 200));
+  check('a color somebody picks is used', roadsideSvg('mailbox', { props: { box: '#123456' } }).includes('#123456'));
+  check('a road\'s verge and surface are checked too', !roadSvg({ verge: evil, surface: evil }).includes('script'));
+  check('a piece there is none of is nothing, not an error', roadsideSvg('spaceship') === '' && roadsidePiece('__proto__') === null && roadsideKinds('spaceship').length === 0);
+
+  const idsIn = (svg) => [...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  const two = roadsideStripSvg('cyberpunk') + roadsideStripSvg('cyberpunk'), all = idsIn(two);
+  check('two of the same on a page do not share an id (each glow is its own)', all.length > 4 && new Set(all).size === all.length, all.join(' '));
+  check('...and every glow a drawing asks for is there', [...two.matchAll(/url\(#([^)]+)\)/g)].every((m) => all.includes(m[1])));
+
+  const roads = Object.keys(ROAD_SURFACES).filter((s) => wrong(roadSvg({ surface: s })));
+  check('every road surface draws', !roads.length, roads.join(', '));
+  const strips = ids.filter((id) => wrong(roadsideStripSvg(id)) || reaches(roadsideStripSvg(id)));
+  check('*** a whole roadside draws for every theme ***', !strips.length, strips.join(', '));
+  const look = document.getElementById('look');
+  for (const id of ids) { const h = document.createElement('h2'); h.textContent = THEMES[id].label || id; const d = document.createElement('div'); d.className = 'strip'; d.innerHTML = roadsideStripSvg(id); look.append(h, d); }
+} catch (err) {
+  check('the suite ran to the end without throwing', false, String(err && err.stack || err));
+}
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body>
+</html>
