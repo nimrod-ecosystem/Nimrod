@@ -21,6 +21,10 @@
 // A SWITCH REACHES EVERYTHING: next / prev walk every button in reading order and wrap, select presses
 // the lit one (the first select only shows the highlight), back closes the list editor. Typing a name
 // or a link needs a keyboard, and the editor says so.
+//   THE EDITOR'S BOXES AND DROP-DOWNS ARE STOPS TOO (row 2.851, 2026-12-27; the light went past them, so a switch could reach
+//   "Add this favorite" and never fill anything in). A drop-down lists its choices as buttons (ask_in_place.js). A whole music
+//   folder can be added with no typing at all: a name left empty is the folder's own. AGAINST: "D:/Music/new" makes a poor
+//   thing to say; a helper can type a better one, and the list shows what it was called.
 //
 // DEFAULTS CHOSEN HERE - each a setting, each on Mike's list with its argument:
 //   * a near miss ASKS ("Did you mean ...?") rather than playing - input_speech.js's rule;
@@ -88,6 +92,8 @@ import { createSpotify, createSpotifyPlayer, SPOTIFY_MESSAGES, FEATURE_WORDS, ca
 import { SPOTIFY_JAM_WORDS } from '../music_spotify.js';
 import { connectHelperHtml, copyText, CONNECT_WORDS } from '../spotify_connect.js';
 import { createSearchKeyClient, KEY_LEVEL_WORDS } from '../search_key.js';
+import { chooseInPlace } from '../ask_in_place.js';
+import { pressStop } from '../control_walk.js';
 import { themeQrColours, hasBrowserWindow } from '../page_links.js';
 import { createMusicPicker } from '../music_pick.js';
 import { panelPlays, devicePlays, pagePlays } from '../plays.js';
@@ -924,20 +930,20 @@ registerModule(
       return `
         <p class="mu-head">Favorites</p>
         <p class="mu-hint" data-whose>${esc(whoseListWords(!!personFor))}</p>
-        <p class="mu-hint">Typing needs a keyboard. Each favorite is a name to say and where its music is.</p>
-        <label class="mu-field">Name to say <input type="text" data-fav-name maxlength="${MAX_NAME}" value="${esc(draft.name)}" placeholder="the Beatles"></label>
-        <label class="mu-field">A YouTube, Spotify or Internet Archive link <input type="text" data-fav-link value="${esc(draft.link)}" placeholder="https://…"></label>
+        <p class="mu-hint">Each favorite is a name to say and where its music is. Typing needs a keyboard. With a switch, choose a music folder, then “a whole folder”: with no name typed, it takes the folder’s.</p>
+        <label class="mu-field">Name to say <input type="text" data-walk data-fav-name maxlength="${MAX_NAME}" value="${esc(draft.name)}" placeholder="the Beatles"></label>
+        <label class="mu-field">A YouTube, Spotify or Internet Archive link <input type="text" data-walk data-fav-link value="${esc(draft.link)}" placeholder="https://…"></label>
         <p class="mu-hint" data-songs-how>To have any Spotify playlist shuffled the site’s way, paste its songs instead of its link:
           in Spotify’s app on a computer, open the playlist, click a song, press Ctrl+A then Ctrl+C, and paste here. Songs
           added to the playlist later need pasting again.</p>
         <p class="mu-hint">Or music on a connected folder (set up in Media):</p>
         <div class="mu-row">
-          <select data-fav-source aria-label="music folder"><option value="">no folder</option>${opts}</select>
-          <select data-fav-kind aria-label="one file or a whole folder">
+          <select data-walk data-fav-source aria-label="music folder"><option value="">no folder</option>${opts}</select>
+          <select data-walk data-fav-kind aria-label="one file or a whole folder">
             <option value="file"${draft.kind === 'file' ? ' selected' : ''}>one file</option>
             <option value="folder"${draft.kind === 'folder' ? ' selected' : ''}>a whole folder</option>
           </select>
-          <input type="text" data-fav-path value="${esc(draft.path)}" placeholder="Songs/song.mp3 or Songs" aria-label="file or folder name">
+          <input type="text" data-walk data-fav-path value="${esc(draft.path)}" placeholder="Songs/song.mp3 or Songs" aria-label="file or folder name">
         </div>
         <div class="mu-btns">${btn('add', 'Add this favorite')}</div>
         ${editMsg ? `<p class="mu-msg" role="status">${esc(editMsg)}</p>` : ''}
@@ -946,8 +952,13 @@ registerModule(
         <div class="mu-btns">${btn('close', 'Done')}</div>`;
     }
 
+    // A drop-down's choices, open as buttons. Music starting or stopping must not draw them away: the drawing waits for the answer.
+    const openList = () => rootEl?.querySelector('.aip') || null;
+    let drawLater = false;
     function render() {
       if (dead || !rootEl) return;
+      if (view === 'edit' && openList()) { drawLater = true; return; }
+      drawLater = false;
       const had = mount.ownerDocument?.activeElement;
       const focusSel = had && mount.contains(had) && had.matches?.('[data-fav-name],[data-fav-link],[data-fav-path],[data-sp-id]')
         ? ['[data-fav-name]', '[data-fav-link]', '[data-fav-path]', '[data-sp-id]'].find((s) => had.matches(s)) : null;
@@ -957,14 +968,25 @@ registerModule(
       paintLit();
     }
 
-    const walk = () => [...mount.querySelectorAll('[data-walk]')].filter((b) => !b.disabled && !b.closest('[hidden]'));
+    const walk = () => [...(openList()?.querySelectorAll('button') || mount.querySelectorAll('[data-walk]'))].filter((b) => !b.disabled && !b.closest('[hidden]'));
     function paintLit() {
       const list = walk();
       if (lit >= list.length) lit = list.length ? list.length - 1 : -1;
-      list.forEach((b, i) => { if (i === lit) { b.dataset.on = '1'; b.setAttribute('aria-current', 'true'); } else { delete b.dataset.on; b.removeAttribute('aria-current'); } });
+      const own = !openList();       // in a drop-down's list the mark says which one it is now, not which is lit
+      list.forEach((b, i) => {
+        if (i === lit) b.dataset.on = '1'; else delete b.dataset.on;
+        if (own) { if (i === lit) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
+      });
     }
     function moveLit(d) { const n = walk().length; if (!n) return; lit = lit < 0 ? (d > 0 ? 0 : n - 1) : ((lit + d) % n + n) % n; paintLit(); }
-    function selectLit() { const list = walk(); if (!list.length) return; if (lit < 0) { lit = 0; paintLit(); return; } act(list[lit]); }
+    function selectLit() { const list = walk(); if (!list.length) return; if (lit < 0) { lit = 0; paintLit(); return; }
+      const b = list[lit];
+      if (b.tagName === 'SELECT') {
+        const light = (el) => { if (dead) return; lit = Math.max(0, walk().indexOf(el)); paintLit(); };
+        chooseInPlace(b, { light }).catch((err) => console.error('music: a drop-down', err)).then(() => { if (drawLater) render(); });
+      } else if (b.dataset.act) act(b);
+      else pressStop(b);
+    }
 
     // ---- actions -------------------------------------------------------------------------------
     async function loadSources() {
@@ -973,8 +995,11 @@ registerModule(
       if (!dead && view === 'edit') render();
     }
 
+    /** A whole folder's own name: the last part of the folder typed, else what the music folder is called. */
+    const folderName = () => (String(draft.link || '').trim() || !draft.sourceId || draft.kind !== 'folder' ? ''
+      : (String(draft.path || '').split(/[\\/]/).filter((x) => x.trim()).pop() || sourcesList.find((s) => s.id === draft.sourceId)?.label || '').trim().slice(0, MAX_NAME));
     function addFromDraft() {
-      const name = String(draft.name || '').trim();
+      const name = String(draft.name || '').trim() || folderName();
       if (!name) { editMsg = 'Give it a name to say.'; render(); return; }
       let source = null;
       if (String(draft.link || '').trim()) {
@@ -1225,7 +1250,7 @@ registerModule(
         bus.subscribe('music/next', () => moveLit(1));
         bus.subscribe('music/prev', () => moveLit(-1));
         bus.subscribe('music/select', () => selectLit());
-        bus.subscribe('music/back', () => { if (view !== 'main') { view = 'main'; lit = -1; render(); } });
+        bus.subscribe('music/back', () => { const keep = openList()?.querySelector('[data-aip-cancel]'); if (keep) { keep.click(); return; } if (view !== 'main') { view = 'main'; lit = -1; render(); } });
         offPerson = followPerson(ctx, usePerson);
         render();
         // backup source: the folders here, read once in the background, so the settings row (which paints at once and

@@ -1187,6 +1187,33 @@ const FAVS = normalizeFavourites([
       mm.destroy(); el.remove();
     }
 
+    // (row 2.851) A favorite added with a switch and no typing: in a panel of its own.
+    {
+      const el = document.createElement('div'); document.body.append(el);
+      const b2 = createBus();
+      const mm = mountModule('music', ctxFor(el, 'mu-sw', { bus: b2, rootBus: b2, personId: 'psw' }));
+      mm.init(); await tick();
+      const lit = () => el.querySelector('[data-on="1"]');
+      const go = async (v) => { b2.publish(`music/${v}`); await tick(); };
+      const reach = async (sel) => { for (let i = 0; i < 60; i++) { if (lit()?.matches(sel)) return true; await go(lit() ? 'next' : 'select'); } return false; };
+      await reach('[data-act="edit"]'); await go('select'); await tick();
+      check('*** the editor’s boxes and drop-downs are stops ***', await reach('[data-fav-name]') && await reach('[data-fav-link]') && await reach('[data-fav-source]'), lit()?.outerHTML);
+      const label = [...el.querySelector('[data-fav-source]').options].find((o) => o.value === 's1').textContent;
+      await go('select');
+      check('a press lists the music folders, the light on the one it is now', !!lit()?.closest('.aip') && lit()?.getAttribute('aria-current') === 'true', lit()?.outerHTML);
+      b2.publish('music/back'); await tick();
+      check('*** Back closes the list and stays in the editor ***', !el.querySelector('.aip') && lit()?.matches('[data-fav-source]') && el.querySelector('[data-view="edit"]') !== null);
+      const pick = async (words) => { for (let i = 0; i < 20 && lit()?.textContent.trim() !== words; i++) await go('next'); const ok = lit()?.textContent.trim() === words; await go('select'); return ok; };
+      await go('select');
+      check('a folder is chosen', await pick(label) && el.querySelector('[data-fav-source]').value === 's1' && lit()?.matches('[data-fav-source]'), lit()?.outerHTML);
+      await reach('[data-fav-kind]'); await go('select');
+      check('...and "a whole folder"', await pick('a whole folder') && el.querySelector('[data-fav-kind]').value === 'folder');
+      await reach('[data-act="add"]'); await go('select');
+      const got = person.get(`psw:${FAVOURITES_KEY}`)?.get()?.favourites || [];
+      check('*** added with no typing: the whole folder, under the folder’s own name ***', got.length === 1 && got[0].name === label.trim() && got[0].source.kind === 'folder' && got[0].source.sourceId === 's1', J(got));
+      mm.destroy(); el.remove();
+    }
+
     // The switch walk.
     rootBus.publish('music/select');
     check('the first select only shows the highlight', probe().lit === 0);
