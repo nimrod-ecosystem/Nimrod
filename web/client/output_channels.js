@@ -24,6 +24,7 @@
 import { speak, cancel as cancelSpeech } from './voice.js';
 import { createRemoteChannel } from './output_remote.js';
 import { withTone, withAside } from './tone.js';
+import { spokenFor } from './say_aloud.js';
 
 // ---------------------------------------------------------------------------------
 // SPEECH - the one that must be exclusive.
@@ -204,7 +205,8 @@ export function createSpeechChannel({
       if (item.data && item.data.aside) toned = withAside(toned.pref, toned.volume);
       const v = toned.pref;
       if (toned.volume !== undefined) opts.volume = toned.volume;
-      const u = speak(item.text, v, opts);
+      // (say_aloud.js) a lesson's line is given to the voice as it should sound; the message keeps the written words.
+      const u = speak(spokenFor(item), v, opts);
       if (!u) { done(); return null; }
 
       // Ducked for the sentence, and released on EVERY exit below - including the watchdog.
