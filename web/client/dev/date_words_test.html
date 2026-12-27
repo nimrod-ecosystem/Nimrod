@@ -17,7 +17,7 @@
 <script type="module">
 import { dateLocale, dayMonth, isoWords, datesInText, DAY_FIRST } from '../date_words.js';
 import { whenWords, itemLine } from '../research_index.js';
-import { asOfWords } from '../modules/didyouknow.js';
+import { asOfWords, cardHtml } from '../modules/didyouknow.js';
 import { packToTriviaBank, makeQuestion, triviaId } from '../modules/trivia.js';
 import { triviaClues } from '../clues.js';
 
@@ -52,6 +52,10 @@ try {
   // ---- history
   check('*** a history entry: "March 15, 1820" ***', whenWords({ from: '1820-03-15', precision: 'day' }) === 'March 15, 1820', whenWords({ from: '1820-03-15', precision: 'day' }));
   check('...and before year one', whenWords({ from: '-0044-03-15', precision: 'day' }) === 'March 15, 44 BC', whenWords({ from: '-0044-03-15', precision: 'day' }));
+
+  const when = (w) => { const el = document.createElement('div'); el.innerHTML = cardHtml({ id: 'x', kind: 'fact', text: 'A fact.', tags: [], when: w }, { showSource: false }); return el.querySelector('[data-dyk-when]')?.textContent; };
+  check('*** the "When" line on a Did you know card ***', when({ from: '1798-02-01', precision: 'day' }) === 'When: February 1, 1798'
+    && when({ from: '1798-02-01', precision: 'day', known: 'record' })?.startsWith('When: February 1, 1798'), when({ from: '1798-02-01', precision: 'day' }));
 
   // ---- a written sentence
   bad = all(datesInText, [
