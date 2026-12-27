@@ -45,12 +45,22 @@
     <button type="button" class="n-btn" id="own">Its own color</button>
   </div>
   <div id="all"></div>
+  <div class="row">
+    <b>Your own</b>
+    <button type="button" class="n-btn" id="bring">Bring in a material</button>
+    <button type="button" class="n-btn" id="bringfolder">Bring in a folder</button>
+    <input type="file" id="files" multiple accept=".glb,.gltf,.bin,.zip,.jpg,.jpeg,.png,.webp" hidden>
+    <input type="file" id="folder" webkitdirectory hidden>
+  </div>
+  <p class="lead">A .glb from Blender, or a zip or folder of a material's pictures (color, normal, roughness). They stay on this device, and only until you close this page. Blender's own patterns, such as noise and marble, don't come along unless you bake them to pictures first.</p>
+  <ul id="notes" role="status"></ul>
   <div id="stage"><canvas id="three" role="img" aria-label="A ball, a box, and a vase made of the material"></canvas></div>
   <p id="said" role="status"></p>
 </main>
 <script type="module">
 import { applyTheme, getStoredTheme, resolveThemeId } from './theme.js';
-import { BUILDING, LEVELS, DEFAULT_LEVEL, dress, levelOf, material, material3d } from './materials.js';
+import { BUILDING, LEVELS, DEFAULT_LEVEL, addMaterial, dress, levelOf, material, material3d } from './materials.js';
+import { readMaterials } from './material_import.js';
 import { createScene3d, node, part, ball, box, lathe, sheet } from './scene3d.js';
 applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
 
@@ -63,11 +73,24 @@ const button = (into, words, press) => {
   return b;
 };
 const levels = Object.entries(LEVELS).map(([k, label]) => [k, button($('levels'), label, () => { now.level = k; show(); })]);
-const cards = Object.entries(BUILDING).map(([k, m]) => {
+const card = ([k, m]) => {
   const b = button($('all'), m.label, () => { now.name = k; show(); }), swatch = Object.assign(document.createElement('span'), { className: 'swatch' });
   b.prepend(swatch); b.dataset.material = k;
   return [k, b, swatch];
-});
+};
+const cards = Object.entries(BUILDING).map(card);
+async function bring(files) {
+  if (!files.length) return;
+  $('notes').replaceChildren(Object.assign(document.createElement('li'), { textContent: 'Reading…' }));
+  const { materials, notes } = await readMaterials([...files]);
+  for (const m of materials) cards.push(card([addMaterial(m), m]));
+  $('notes').replaceChildren(...notes.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+  if (materials.length) { now.name = materials[0].name; now.color = null; if (now.level === 'flat') now.level = DEFAULT_LEVEL; show(); }
+}
+for (const [press, box] of [['bring', 'files'], ['bringfolder', 'folder']]) {
+  $(press).addEventListener('click', () => $(box).click());
+  $(box).addEventListener('change', async () => { const chosen = [...$(box).files]; $(box).value = ''; await bring(chosen); });
+}
 $('plain').addEventListener('click', () => { now.plain = !now.plain; show(); });
 $('color').addEventListener('input', () => { now.color = $('color').value; show(); });
 $('own').addEventListener('click', () => { now.color = null; show(); });
@@ -86,7 +109,7 @@ async function show() {
   $('plain').setAttribute('aria-pressed', String(now.plain));
   $('color').value = m.color;
   const drawn = cards.map(([k, b, swatch]) => { b.setAttribute('aria-pressed', String(k === now.name)); return dress(swatch, k, { ...options(), px: 128 }); });
-  const missing = now.level === 'real' && levelOf(now.name, 'real') !== 'real';
+  const missing = now.level === 'real' && now.name in BUILDING && levelOf(now.name, 'real') !== 'real';
   const root = things(await material3d(now.name, options()));
   await Promise.all(drawn);
   if (mine !== turn) return;                    // something else was pressed meanwhile

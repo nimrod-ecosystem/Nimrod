@@ -271,7 +271,7 @@ export function bake(parts, layerOf = () => 0) {
     if (!mat) throw new Error(`scene3d: no material called ${q.material}`);
     const m = place(q.at, q.turn, q.scale), k = Array.isArray(q.scale) ? q.scale : [q.scale, q.scale, q.scale];
     const c1 = hex(mat.color), c2 = hex(mat.two || mat.color), { p, n } = q.shape;
-    const extra = [mat.tile ? TILED + layerOf(mat.tile) : PATTERN[mat.pattern || 'none'] || 0, (mat.tile ? mat.size : mat.fine) || 1, mat.shine ?? 0.2, (mat.metal ? 1 : 0) + (mat.glow ? 2 : 0)];
+    const extra = [mat.tile ? TILED + layerOf(mat.tile) : PATTERN[mat.pattern || 'none'] || 0, (mat.tile ? mat.size : mat.fine) || 1, mat.shine ?? 0.2, (mat.metal ? 1 : 0) + (mat.glow ? 2 : 0) + (mat.tile?.own && mat.own ? 4 : 0)];      // 4: the picture after it is its own colors
     for (let i = 0; i < p.length; i += 3) {
       const v = apply(m, [p[i], p[i + 1], p[i + 2]]);
       const w = unit(apply(m, [n[i] / (k[0] * k[0]), n[i + 1] / (k[1] * k[1]), n[i + 2] / (k[2] * k[2])], 0).slice(0, 3));
@@ -320,10 +320,10 @@ vec3 tileAt(int k, vec3 p, vec3 n, float s){ vec3 a=dFdx(p), b=dFdy(p); mat3x2 m
 vec3 env(vec3 r){ float u=r.y*.5+.5; vec3 c=mix(uGround*1.2,uSky*1.6,smoothstep(.2,.9,u)); c+=vec3(1.,.82,.55)*smoothstep(.75,.98,dot(r,normalize(vec3(.4,.8,.45))))*1.4*uWarm; c+=vec3(.5,.62,.85)*smoothstep(.85,.99,dot(r,normalize(vec3(-.8,.3,.3))))*.7; c*=.75+.5*ns(r*3.); return c; }
 void main(){
  vec3 N=normalize(vN), V=normalize(uEye-vP); if(dot(N,V)<0.&&uUse<.5) N=-N;
- int k=int(vX.x+.5); float shine=vX.z; bool metal=mod(vX.w,2.)>.5; bool glow=vX.w>1.5;
+ int k=int(vX.x+.5); float shine=vX.z; bool metal=mod(vX.w,2.)>.5; bool glow=mod(vX.w,4.)>1.5;
  vec3 base;
  if(uUse>.5){ vec4 t=texture(uTex,vec2(vL.x/uSize.x+.5,.5-vL.y/uSize.y)); if(t.a<.02) discard; base=pow(t.rgb,vec3(2.2)); shine=.1; if(uBlend>.5){ o=vec4(t.rgb*uGlow,t.a); return; } }
- else { vec3 side=normalize(cross(dFdx(vL),dFdy(vL))); vec2 t; if(k>=100){ vec3 q=tileAt(k,vL,side,vX.y); t=q.xy; shine=clamp(shine*q.z*2.,0.,1.); } else t=pat(k,vL,side,vX.y); base=max(mix(vC,vD,t.x),0.);
+ else { vec3 side=normalize(cross(dFdx(vL),dFdy(vL))); vec2 t; if(k>=100){ vec3 q=tileAt(k,vL,side,vX.y); t=q.xy; shine=clamp(shine*q.z*2.,0.,1.); } else t=pat(k,vL,side,vX.y); base=vX.w>3.5 ? vC*pow(tileAt(k+1,vL,side,vX.y),vec3(2.2)) : max(mix(vC,vD,t.x),0.);
   if(t.y!=0.){ vec3 dx=dFdx(vP), dy=dFdy(vP); vec3 r1=cross(dy,N), r2=cross(N,dx); float det=dot(dx,r1); vec3 g=sign(det)*(dFdx(t.y)*r1+dFdy(t.y)*r2); float far=smoothstep(7.,1.,length(uEye-vP)); N=normalize(abs(det)*N-g*.006*far); } }
  if(uBlend>.5){ float f=pow(abs(dot(N,V)),1.5); o=vec4(pow(base,vec3(.4545))*uGlow*f,1.); return; }
  if(glow&&uUse<.5){ o=vec4(pow(min(base*(.35+1.25*uGlow),1.),vec3(.4545)),1.); return; }
@@ -455,7 +455,11 @@ export function createScene3d(canvas, { root, light = {}, room = null, dots = 2,
   /** Every pattern that is a picture, once each, in one stack: a part says which by number, so a mesh of six materials is one drawing. */
   function stackTiles() {
     const all = new Map();
-    for (const it of list) for (const q of it.src.parts || []) if (q.material?.tile) all.set(q.material.tile.key, q.material.tile);
+    for (const it of list) for (const q of it.src.parts || []) if (q.material?.tile) {
+      const t = q.material.tile;                          // one with colors of its own takes two places: the pattern, then the colors
+      all.set(t.key, t);
+      if (t.own) all.set(`${t.key}/own`, { n: t.n, data: t.own });
+    }
     layers = new Map([...all.keys()].map((k, i) => [k, i]));
     if (!all.size) return;
     const n = Math.max(...[...all.values()].map((t) => t.n)), data = new Uint8Array(n * n * 4 * all.size);

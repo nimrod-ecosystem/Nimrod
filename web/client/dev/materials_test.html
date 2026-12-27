@@ -19,6 +19,8 @@ on a 3D part; and the test page, pressed.</p>
 <div id="summary">running…</div>
 <script type="module">
 import * as M from '../materials.js';
+import { openGlb, readMaterials, whatIs, heightsFrom } from '../material_import.js';
+import { zipBlob } from '../zip_store.js';
 import { MATERIALS, bake, box, part, node, ball, createScene3d } from '../scene3d.js';
 let passed = 0, failed = 0, skipped = 0;
 const line = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; document.getElementById('results').append(d); };
@@ -57,6 +59,50 @@ const names = Object.keys(M.BUILDING);
     check('a photo file: pattern, height, shine side by side become one tile', [...M.tileFromStrip('x', 2, strip).data].join() === [0, 20, 40, 255, 10, 30, 50, 255, 60, 80, 100, 255, 70, 90, 110, 255].join());
     const photos = names.filter((n) => M.BUILDING[n].photo), real = await Promise.all(photos.map((n) => M.tileOf(n, 'real')));
     check('every photo is there, and is the size a scene keeps them at', real.every((t, i) => t.key === `${photos[i]}/real/${M.PHOTO_SIZE}`), real.map((t) => t.key).join());
+
+    // ---- people's own, from the usual files ----
+    check('a picture is known by a word in its name', [['Wood049_1K-JPG_Color.jpg', 'color'], ['curly_teddy_natural_diff_1k.jpg', 'color'], ['T_Brick_BaseColor.png', 'color'], ['rock_nor_gl_4k.jpg', 'normal'],
+      ['rock_nor_dx_4k.jpg', 'normaldx'], ['x_NormalDX.jpg', 'normaldx'], ['oak_arm_2k.jpg', 'packed'], ['a/Oak-Roughness.png', 'rough'], ['Wood049.png', undefined], ['x_AmbientOcclusion.jpg', undefined]].every(([n, k]) => whatIs(n)?.kind === k));
+    {
+      const n = 32, w = (2 * Math.PI) / n, h = [], across = [], down = [];
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { h.push(3 * Math.sin(3 * w * x + 2 * w * y)); across.push(9 * w * Math.cos(3 * w * x + 2 * w * y)); down.push(6 * w * Math.cos(3 * w * x + 2 * w * y)); }
+      check('heights come back from slopes', heightsFrom(across, down, n).every((v, i) => Math.abs(v - h[i]) < 1e-4));
+    }
+    // Made-up pictures: stripes of two colors, a wave that leans left then right, and one shade all over.
+    const picture = (dot) => new Promise((done) => { const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d'), d = g.createImageData(64, 64);
+      for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) d.data.set([...dot(x, y), 255], (y * 64 + x) * 4);
+      g.putImageData(d, 0, 0); c.toBlob(done, 'image/png'); });
+    const stripes = await picture((x) => (x % 32 < 16 ? [220, 60, 40] : [30, 60, 120])), lean = await picture((x) => [128 + 60 * Math.cos((x / 64) * 2 * Math.PI), 128, 240]);
+    const near = (c, want) => [1, 3, 5].every((i) => Math.abs(parseInt(c.slice(i, i + 2), 16) - parseInt(want.slice(i, i + 2), 16)) < 6);      // the edge between two stripes is soft
+    const even = await picture(() => [50, 50, 50]), wave = await picture((x) => { const v = 128 + 100 * Math.sin((x / 64) * 2 * Math.PI); return [v, v, v]; }), slope = await picture((x) => [x * 4, 60, 60]);
+    const bytes = async (b) => new Uint8Array(await b.arrayBuffer());
+    const zip = new File([zipBlob([{ name: 'Rug_Color.png', bytes: await bytes(stripes) }, { name: 'Rug_NormalGL.png', bytes: await bytes(lean) }, { name: 'Rug_Roughness.png', bytes: await bytes(even) },
+      { name: 'Ramp_Color.png', bytes: await bytes(slope) }, { name: 'Rug.blend', bytes: new Uint8Array(4) }])], 'set.zip');
+    const got = await readMaterials([zip]), rug = got.materials.find((m) => m.label === 'Rug'), mid = (t, x, k = 0) => t.data[(100 * t.n + x) * 4 + k];
+    check('*** a zip of pictures becomes materials, sorted by name ***', got.materials.length === 2 && !!rug, JSON.stringify([got.notes, got.materials.map((m) => m.label)]));
+    check('...with its own colors, and how much of the second one', near(rug.color, '#dc3c28') && near(rug.two, '#1e3c78') && mid(rug.tile, 64) === 0 && mid(rug.tile, 192) === 255, `${rug.color} ${rug.two}`);
+    check('...how shiny is roughness turned over, and it is not metal', Math.abs(rug.shine - (1 - 50 / 255)) < 0.01 && rug.metal === 0 && Math.abs(mid(rug.tile, 9, 2) - 128) < 2, rug.shine);
+    check('...it is high where the lean turns over', mid(rug.tile, 384, 1) > mid(rug.tile, 128, 1) + 100, `${mid(rug.tile, 384, 1)} over ${mid(rug.tile, 128, 1)}`);
+    check('...and one whose edges don\'t meet is said', got.notes.length === 1 && /^Ramp: its edges/.test(got.notes[0]), got.notes.join(' | '));
+    const glb = async (json, blobs) => { const parts = await Promise.all(blobs.map(bytes)); let at = 0; json.bufferViews = parts.map((p) => { const v = { buffer: 0, byteOffset: at, byteLength: p.length }; at += p.length; return v; });
+      const j = new TextEncoder().encode(JSON.stringify(json).padEnd(Math.ceil(JSON.stringify(json).length / 4) * 4)), size = Math.ceil(at / 4) * 4, v = new DataView(new ArrayBuffer(28 + j.length + size)), u = new Uint8Array(v.buffer);
+      [0x46546c67, 2, v.byteLength, j.length, 0x4e4f534a].forEach((x, i) => v.setUint32(i * 4, x, true)); u.set(j, 20); v.setUint32(20 + j.length, size, true); v.setUint32(24 + j.length, 0x004e4942, true);
+      parts.forEach((p, i) => u.set(p, 28 + j.length + json.bufferViews[i].byteOffset)); return v.buffer; };
+    const file = await glb({ asset: { version: '2.0' }, images: [0, 1].map((i) => ({ bufferView: i, mimeType: 'image/png' })), textures: [{ source: 0 }, { source: 1 }], materials: [
+      { name: 'Cloth', pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 0.4 }, normalTexture: { index: 1 } },
+      { name: 'Marble', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.5 } }] }, [stripes, wave]);
+    check('a glb opens into its two parts', openGlb(file).json.materials.length === 2 && openGlb(file).bin.length > 0);
+    const from = await readMaterials([new File([file], 'things.glb')]), [cloth, marble] = from.materials;
+    check('*** a glb from Blender: its pictures, and how rough and how metal it says ***', cloth?.label === 'Cloth' && near(cloth.color, '#dc3c28') && cloth.metal === 0 && Math.abs(cloth.shine - 0.6) < 0.01, JSON.stringify(from.notes));
+    check('...a height picture called a normal map is still a height picture', mid(cloth.tile, 128, 1) > mid(cloth.tile, 384, 1) + 100, `${mid(cloth.tile, 128, 1)} over ${mid(cloth.tile, 384, 1)}`);
+    check('...one with no picture is one plain color, and is said', marble.tile === null && marble.color === '#ffffff' && from.notes.some((t) => /^Marble: no color picture/.test(t)), from.notes.join(' | '));
+    const bad = await readMaterials([new File(['x'], 'a.glb'), new File(['x'], 'b.zip'), new File(['x'], 'c.blend')]);
+    check('files that can\'t be read are said, one line each', bad.materials.length === 0 && bad.notes.length === 3, bad.notes.join(' | '));
+    M.addMaterial(rug); M.addMaterial(marble);
+    let taken = false; try { M.addMaterial({ name: 'oak' }); } catch { taken = true; }
+    check('it is a material like any other, but may not take the name of one', M.material(rug.name).label === 'Rug' && M.materialNames().includes(rug.name) && taken && M.levelOf(rug.name) === 'real' && M.levelOf(rug.name, 'flat') === 'flat' && M.levelOf(marble.name) === 'flat');
+    const seen = M.tint(rug.tile, null, null, false);
+    check('...in its own colors, until one is picked for it', [...seen.slice((100 * 512 + 64) * 4, (100 * 512 + 64) * 4 + 3)].join() === '220,60,40' && [...M.tint(rug.tile, '#00ff00', '#000000', false).slice((100 * 512 + 64) * 4, (100 * 512 + 64) * 4 + 3)].join() === '0,255,0', seen.slice((100 * 512 + 64) * 4, (100 * 512 + 64) * 4 + 3).join());
 
     // ---- flat things ----
     const tile = M.drawnTile('gravel', 32), alone = M.tint(tile, '#ff0000', '#0000ff', false), lit = M.tint(tile, '#ff0000', '#0000ff', true);
@@ -99,6 +145,12 @@ const names = Object.keys(M.BUILDING);
       const big = M.drawnTile('gravel', 512), mixed = await M.material3d('gravel'); mixed.tile = big;
       s.replace(await look(oak, mixed));
       check('a photo-sized tile beside a drawn one', s.render() && gl.getError() === 0);
+      s.replace(await look(await M.material3d(rug.name)));
+      const many = dots(), reds = []; for (let i = 0; i < many.length; i += 4) { reds.push(many[i] - many[i + 2]); }
+      check('*** somebody\'s own keeps its own colors in 3D: some red and some blue ***', Math.max(...reds) > 40 && Math.min(...reds) < -20 && s.tiles().length === 2 && gl.getError() === 0, `${Math.min(...reds)} to ${Math.max(...reds)}`);
+      s.replace(await look(await M.material3d(rug.name, { color: '#20a040' })));
+      const green = dots(); let most = 0; for (let i = 0; i < green.length; i += 4) if (green[i + 1] > green[i] && green[i + 1] > green[i + 2]) most++;
+      check('...and takes a picked one', most > (green.length / 4) * 0.8, most);
       s.destroy();
     }
     canvas.remove();
@@ -114,7 +166,10 @@ const names = Object.keys(M.BUILDING);
     check('...a press shows another, and says when there is no photo', await until(() => shown() === 'gravel/real') && (M.BUILDING.gravel.photo || /no photo/.test(d.getElementById('said').textContent)), d.getElementById('said').textContent);
     press('Flat');
     check('...flat has no pictures', await until(() => shown() === 'gravel/flat') && [...d.querySelectorAll('.swatch')].every((x) => x.style.backgroundImage === 'none'));
-    check('...and every control is a real button or box, over 44 px high', [...d.querySelectorAll('button, input')].every((x) => x.getBoundingClientRect().height >= 44));
+    check('...and every control is a real button or box, over 44 px high', [...d.querySelectorAll('button, input:not([hidden])')].every((x) => x.getBoundingClientRect().height >= 44));
+    const chosen = new f.contentWindow.DataTransfer(); chosen.items.add(new f.contentWindow.File([zip], 'set.zip'));
+    d.getElementById('files').files = chosen.files; d.getElementById('files').dispatchEvent(new f.contentWindow.Event('change'));
+    check('...a zip brought in gets cards, and the first is shown', await until(() => /^mine-/.test(shown() || '')) && d.querySelectorAll('[data-material]').length === names.length + 2, d.getElementById('notes').textContent);
     const three = d.getElementById('three'), pen = d.getElementById('stage').hidden ? null : three.getContext('webgl2');
     if (pen) check('...and nothing went wrong in its 3D drawing', pen.getError() === 0); else skip('the page in 3D', 'this browser has no WebGL 2');
     f.remove();

@@ -22,6 +22,9 @@
 // A TILE is three gray pictures in one: red says how much of the second color, green how high the surface stands, blue how
 // shiny it is there (half is as the material says). A PHOTO FILE is those three side by side in gray, in that order, so that
 // what a program such as Blender bakes out (color, height, roughness turned over) can be put in one without changing this file.
+// A tile may also have `own`, a second picture: the material in its own full colors, shown until somebody picks a color for it.
+//
+// PEOPLE'S OWN: material_import.js reads them from the usual files, and `addMaterial` puts them on the list.
 
 import { MATERIALS } from './scene3d.js';
 
@@ -112,13 +115,31 @@ export const BUILDING = {
     } },
 };
 
+// People's own, for as long as the page is open: { name, label, color, two, shine, metal, size, tile }.
+const MINE = new Map();
+/** One more material on the list, from material_import.js. Its name may not be one the site uses. */
+export function addMaterial(m) {
+  if (Object.hasOwn(BUILDING, m.name) || Object.hasOwn(MATERIALS, m.name)) throw new Error(`materials: ${m.name} is already the name of one here`);
+  MINE.set(m.name, m);
+  return m.name;
+}
+/** Does a line show where a tile repeats? The join is much rougher than the roughest line inside it. PURE. */
+export function seamShows({ n, data, own }) {
+  const d = own || data, apart = (a, b, along, over) => { let t = 0; for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) t += Math.abs(d[(a * over + i * along) * 4 + k] - d[(b * over + i * along) * 4 + k]); return t; };
+  return [[1, n], [n, 1]].some(([along, over]) => {
+    let most = 0;
+    for (let i = 1; i < n; i++) most = Math.max(most, apart(i - 1, i, along, over));
+    return apart(n - 1, 0, along, over) > most * 1.25 + n;        // a quarter more, and a step of a third per dot: under that nobody sees it
+  });
+}
+
 /** The material by name, `two` made to go with a changed color. Null when there is none of that name. */
 export function material(name, { color, two } = {}) {
-  const own = (o) => (Object.prototype.hasOwnProperty.call(o, name) ? o[name] : null), m = own(BUILDING) || own(MATERIALS);
+  const own = (o) => (Object.prototype.hasOwnProperty.call(o, name) ? o[name] : null), m = own(BUILDING) || own(MATERIALS) || MINE.get(name);
   if (!m) return null;
   return { ...m, name, label: m.label || name, color: color || m.color, two: two || (color ? darker(color) : m.two || m.color) };
 }
-export const materialNames = () => [...new Set([...Object.keys(BUILDING), ...Object.keys(MATERIALS)])];
+export const materialNames = () => [...new Set([...Object.keys(BUILDING), ...Object.keys(MATERIALS), ...MINE.keys()])];
 
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -159,6 +180,7 @@ const tiles = new Map();
 /** The level a material really has: a photo it does not have is its drawn one, and one of scene3d's own names is flat outside 3D. */
 export function levelOf(name, level = DEFAULT_LEVEL) {
   const m = BUILDING[name];
+  if (level !== 'flat' && MINE.get(name)?.tile) return 'real';       // somebody's own has the one level it came with
   if (!m || level === 'flat') return 'flat';
   return level === 'real' && m.photo ? 'real' : 'drawn';
 }
@@ -166,6 +188,7 @@ export function levelOf(name, level = DEFAULT_LEVEL) {
 export function tileOf(name, level = DEFAULT_LEVEL) {
   const l = levelOf(name, level);
   if (l === 'flat') return Promise.resolve(null);
+  if (MINE.has(name)) return Promise.resolve(MINE.get(name).tile);
   const key = `${name}/${l}`;
   if (!tiles.has(key)) {
     tiles.set(key, l === 'drawn' ? Promise.resolve(drawnTile(name))
@@ -174,14 +197,14 @@ export function tileOf(name, level = DEFAULT_LEVEL) {
   return tiles.get(key);
 }
 
-/** A tile in two colors, as a flat picture's dots. `bumps`: lit from the top left, as drawn things here are. PURE. */
-export function tint({ n, data }, color, two, bumps = true) {
-  const a = rgb(color), b = rgb(two), out = new Uint8ClampedArray(n * n * 4);
+/** A tile in two colors (or, with no color, its own), as a flat picture's dots. `bumps`: lit from the top left, as drawn things here are. PURE. */
+export function tint({ n, data, own }, color, two, bumps = true) {
+  const a = color && rgb(color), b = color && rgb(two), out = new Uint8ClampedArray(n * n * 4);
   const up = (x, y) => data[(wrap(y, n) * n + wrap(x, n)) * 4 + 1] / 255;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const o = (y * n + x) * 4, t = data[o] / 255;
     const lit = bumps ? Math.min(1.35, Math.max(0.65, 1 + 0.6 * (up(x + 1, y + 1) - up(x - 1, y - 1)))) : 1;
-    for (let k = 0; k < 3; k++) out[o + k] = mix(a[k], b[k], t) * lit;
+    for (let k = 0; k < 3; k++) out[o + k] = (color ? mix(a[k], b[k], t) : own[o + k]) * lit;
     out[o + 3] = 255;
   }
   return out;
@@ -197,10 +220,10 @@ export async function materialCss(name, { level, color, two, bumps = true, px = 
   if (!m) throw new Error(`materials: no material called ${name}`);
   const tile = await tileOf(name, level), base = { backgroundColor: m.color, backgroundImage: 'none', backgroundSize: 'auto' };
   if (!tile || !HEX.test(m.color) || !HEX.test(m.two)) return base;
-  const key = [tile.key, m.color, m.two, bumps].join();
+  const its = tile.own && !color, key = [tile.key, ...(its ? ['own'] : [m.color, m.two]), bumps].join();
   if (!pictures.has(key)) {
     const c = Object.assign(document.createElement('canvas'), { width: tile.n, height: tile.n });
-    c.getContext('2d').putImageData(new ImageData(tint(tile, m.color, m.two, bumps), tile.n, tile.n), 0, 0);
+    c.getContext('2d').putImageData(new ImageData(tint(tile, its ? null : m.color, m.two, bumps), tile.n, tile.n), 0, 0);
     if (pictures.size >= PICTURES_KEPT) pictures.delete(pictures.keys().next().value);
     pictures.set(key, `url("${c.toDataURL('image/webp', 0.85)}")`);
   }
@@ -222,12 +245,13 @@ export async function dress(el, name, options) {
 export async function material3d(name, { level, color, two, bumps = true, upright = false, size } = {}) {
   const m = material(name, { color, two });
   if (!m) throw new Error(`materials: no material called ${name}`);
-  const own = !BUILDING[name], l = levelOf(name, level);
+  const own = !BUILDING[name] && !MINE.has(name), l = levelOf(name, level);
   const look = { color: m.color, two: m.two, shine: bumps ? m.shine : 0.05, metal: bumps ? m.metal || 0 : 0, glow: m.glow || 0 };
   if (own) return level === 'flat' ? { ...look, two: m.color } : { ...look, pattern: m.pattern, fine: m.fine };   // scene3d draws its own
   if (l === 'flat') return { ...look, two: m.color };
   let tile = await tileOf(name, l);
   if (!bumps) tile = plain(tile);
+  if (tile.own && !color) { look.color = look.two = '#ffffff'; look.own = true; }      // its picture, as it is
   return { ...look, tile, size: (size || m.size) * (upright ? -1 : 1) };
 }
 const plains = new Map();
@@ -235,7 +259,7 @@ function plain(tile) {
   if (!plains.has(tile.key)) {
     const data = new Uint8ClampedArray(tile.data);
     for (let i = 0; i < data.length; i += 4) { data[i + 1] = 0; data[i + 2] = 128; }
-    plains.set(tile.key, { key: `${tile.key}/plain`, n: tile.n, data });
+    plains.set(tile.key, { ...tile, key: `${tile.key}/plain`, data });
   }
   return plains.get(tile.key);
 }
