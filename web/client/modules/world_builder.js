@@ -92,6 +92,8 @@ const CSS = `
 `;
 const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${esc(label)}</button>`;
 const pick = (act, looks, now) => looks.map((l) => `<button type="button" class="n-btn" data-act="${esc(`${act}:${l.id}`)}" aria-pressed="${l.id === now}">${l.color ? `<span class="wb-dot" style="background:${l.color}"></span>` : ''}${esc(l.label)}${l.id === now ? ' ✓' : ''}</button>`).join('');
+// Under every list of materials. In a tab of its own, so the house stays as it is; not a stop for a switch, which couldn't come back from there.
+const UP_CLOSE = '<p><a class="n-btn" href="/materials.html" target="_blank" rel="noopener" data-walk-skip>See the materials up close ↗</a></p>';
 
 registerModule(
   { type: TYPE, title: TITLE, core: 'new', dependsOn: 'local', importance: 'optional',
@@ -317,11 +319,11 @@ registerModule(
     function barHtml() {
       const r = place.rooms[room], t = sel && thingIn(place, room, sel), gate = t ? null : gateOf(sel), one = t || gate, say = `<p role="status">${esc(note)}</p>`;
       const on = !!eye?.on(), look = on ? [btn('above', at === 'above' ? 'Stand up in the room' : 'Look from above')] : [];
-      if (panel === 'walls') return say + row(btn('close', '◀ Done', ' is-go'), pick('walls', WALL_LOOKS, r.walls));
-      if (panel === 'floor') return say + row(btn('close', '◀ Done', ' is-go'), pick('floor', FLOOR_LOOKS, r.floor));
+      if (panel === 'walls') return say + row(btn('close', '◀ Done', ' is-go'), pick('walls', WALL_LOOKS, r.walls)) + UP_CLOSE;
+      if (panel === 'floor') return say + row(btn('close', '◀ Done', ' is-go'), pick('floor', FLOOR_LOOKS, r.floor)) + UP_CLOSE;
       const came = (act, on, words = 'As it came') => btn(`${act}:`, words, ` aria-pressed="${on}"`), shut = btn('close', '◀ Done', ' is-go');
-      if (panel === 'mat' && one) return say + row(shut, came('mat', !one.mat, t && isBrick(t.of) ? 'Its own colors' : undefined), pick('mat', THING_LOOKS, one.mat));
-      if (panel === 'frame' && gate) return say + row(shut, came('frame', !gate.frame), pick('frame', THING_LOOKS, gate.frame));
+      if (panel === 'mat' && one) return say + row(shut, came('mat', !one.mat, t && isBrick(t.of) ? 'Its own colors' : undefined), pick('mat', THING_LOOKS, one.mat)) + UP_CLOSE;
+      if (panel === 'frame' && gate) return say + row(shut, came('frame', !gate.frame), pick('frame', THING_LOOKS, gate.frame)) + UP_CLOSE;
       if (panel === 'shape' && one) return say + row(shut, pick('shape', gate ? DOOR_LOOKS : WINDOW_LOOKS, one.shape || 'square'));
       if (panel === 'view' && t) return say + row(shut, pick('view', WINDOW_VIEWS, t.view || ''));
       if (panel === 'cloth' && t) return say + row(shut, pick('cloth', [{ id: 'none', label: 'No curtains' }, ...CLOTH_LOOKS], t.cloth || 'linen'));
