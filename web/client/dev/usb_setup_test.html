@@ -182,7 +182,7 @@ try {
         { path: 'core2_buttons/bootloader.bin', offset: 0x1000, sha256: await sha256Hex(boot) },
         { path: 'core2_buttons/app.bin', offset: 0x10000, sha256: bad ? '00' : await sha256Hex(app) }] },
       { id: 'dial_buttons', label: 'Dual Button on a Dial', chip: 'ESP32-S3', parts: [] }] });
-    async function run({ chip = 'ESP32', bad = false, extra = [] } = {}) {
+    async function run({ chip = 'ESP32', bad = false, extra = [], reopenFails = false } = {}) {
       const stage = document.getElementById('stage');
       const dev = fakeDevice();
       const written = [], steps = [];
@@ -206,9 +206,9 @@ try {
         },
       });
       const page = mountAddDevice(stage, { nav: { serial: { requestPort: async () => ({}) } }, fetchImpl, origin: 'https://site.test',
-        open: async () => { opened++; return dev.io; }, esptool, wait: async () => {} });
+        open: async () => { opened++; if (reopenFails) throw new Error('gone'); return dev.io; }, esptool, wait: async () => {} });
       stage.querySelector('[data-install]').click();
-      for (let i = 0; i < 80 && !['wifi', 'wifi-only', 'failed', 'pick'].includes(page.step); i++) await tick(5);
+      for (let i = 0; i < 80 && !['wifi', 'wifi-only', 'failed', 'pick', 'installed'].includes(page.step); i++) await tick(5);
       return { page, stage, written, steps, dev, opened: () => opened };
     }
     const r1 = await run();
@@ -218,6 +218,13 @@ try {
       r1.written.opts.eraseAll === false && r1.written.opts.flashMode === 'keep' && r1.written.opts.flashSize === 'keep' && r1.written.opts.compress === true);
     check('...then restarted and let go of, in that order', J(r1.steps) === J([`main@${FLASH_BAUD}`, 'write', 'hard_reset', 'disconnect']), J(r1.steps));
     check('*** and straight on to the Wi-Fi, talking to the new firmware ***', r1.page.step === 'wifi' && /Nimrod buttons/.test(r1.stage.textContent), r1.page.step);
+    // An ESP32-S3 comes back as a new USB device the page cannot reach until it is chosen again (2026-12-26: the old
+    // wording was one changed line on the first card, read as finished, and the Dial was left with no Wi-Fi).
+    const r1b = await run({ reopenFails: true });
+    check('*** installed, but the device has to be chosen again: its own step, saying so, with Connect ***',
+      r1b.page.step === 'installed' && /One more step: its Wi-Fi/.test(r1b.stage.textContent)
+      && /chosen once more/.test(r1b.stage.textContent) && !!r1b.stage.querySelector('[data-connect]')
+      && !r1b.stage.querySelector('[data-install]'), `${r1b.page.step} ${r1b.stage.textContent.trim().slice(0, 160)}`);
     const r2 = await run({ bad: true });
     check('*** a part that arrives damaged: nothing is written ***', r2.page.step === 'failed' && r2.written.length === 0 && /damaged/.test(r2.stage.textContent));
     const r3 = await run({ chip: 'ESP32-C6' });
