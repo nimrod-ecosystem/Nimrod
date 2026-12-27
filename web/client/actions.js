@@ -648,7 +648,7 @@ export const MODULE_VERBS = {
                    launch: 'word_finder/listen' },
   didyouknow:    { next: 'didyouknow/next', prev: 'didyouknow/prev', select: 'didyouknow/select' },
   // row 2.772: How big is it? `select` goes up a size (one switch is enough), prev goes down.
-  history:       { next: 'history/next', prev: 'history/prev', select: 'history/select' },   // row 2.714
+  history:       { next: 'history/next', prev: 'history/prev', select: 'history/select', play: 'history/play', pause: 'history/pause' },   // row 2.714: play and pause are its slideshow
   history_choose: { next: 'history_choose/next', prev: 'history_choose/prev', select: 'history_choose/select' },
   history_map:   { next: 'history_map/next', prev: 'history_map/prev', select: 'history_map/select' },
   history_notes: { next: 'history_notes/next', prev: 'history_notes/prev', select: 'history_notes/select' },

@@ -30,6 +30,7 @@ import { readPack, buildIndex, RESEARCH_SCHEMA } from '../research_index.js';
 import { loadResearch } from '../research_load.js';
 import { createPlays, memoryPlayStore } from '../plays.js';
 import { mulberry32 } from '../rng.js';
+import { PLAY_STATE_TOPIC } from '../game_start.js';
 import { createHistoryHub, openers, shownLog, areasOf, traditionOf, choose, historyItems, alsoThen, dayPick, cleanChoice, likeIt, kmApart, shuffleOn, AREAS, TRADITIONS, ALSO_MAX } from '../history_hub.js';
 
 const out = document.getElementById('results');
@@ -102,10 +103,10 @@ try {
   const said = [];
   const rowOf = (s) => { let v = { ...s }; const subs = new Set(); return { get: () => v, set: (p) => { v = { ...v, ...p }; for (const f of [...subs]) f(v); }, subscribe: (f) => { subs.add(f); return () => subs.delete(f); }, flush() {}, load: async () => v }; };
   const made = {};
-  const mount = (type, saved = {}) => {
+  const mount = (type, saved = {}, more = {}) => {
     const el = document.createElement('div'); el.className = 'host'; document.getElementById('stage').append(el);
     const bus = createBus(), state = rowOf(saved);
-    const h = mountModule(type, { mount: el, bus, state, instanceId: `${type}1`, personId: null, user: 'u', historyHub: hub, getIndex, output: { say: (t) => said.push(t) } });
+    const h = mountModule(type, { mount: el, bus, state, instanceId: `${type}1`, personId: null, user: 'u', historyHub: hub, getIndex, output: { say: (t) => said.push(t) }, ...more });
     h.init();
     return (made[type] = { el, bus, state, h, press: (a) => el.querySelector(`[data-hs-act="${a}"]`).click() });
   };
@@ -144,6 +145,33 @@ try {
     check('*** it stays near the one that was open when it was turned on ***', J(h2.same()) === J({ place: true }) && near.every((x) => ['stoic', 'bible', 'stoic2'].includes(x)), J(near));
     h2.open('song'); h2.setSame({ time: true });
     check('nothing else like it: Shuffle has nowhere to go, and says so', !shuffleOn(h2).others && h2.shuffle() === false && h2.current().id === 'song');
+  }
+
+  section('the slideshow');
+  {
+    // Its own hub, and a clock moved by hand.
+    let at = 0; const timers = new Map(); let n = 0;
+    const clock = { setTimer: (fn, ms) => { timers.set(++n, { fn, due: at + ms }); return n; }, clearTimer: (id) => timers.delete(id) };
+    const go = (ms) => { const end = at + ms; for (;;) { const next = [...timers].filter(([, x]) => x.due <= end).sort((a, b) => a[1].due - b[1].due)[0]; if (!next) break; timers.delete(next[0]); at = next[1].due; next[1].fn(); } at = end; };
+    const h3 = createHistoryHub({ clock: () => 1e12 + at }), told = [];
+    const s = mount(HISTORY_TYPE, { slideshow: true, slideMs: 60000 }, { historyHub: h3, plays: createPlays({ store: memoryPlayStore(), now: () => 1e12 + at }), ...clock });
+    s.bus.subscribe(PLAY_STATE_TOPIC, (x) => told.push(x.playing));
+    await until(() => h3.status() === 'ready');
+    const id = () => h3.current().id, bar = () => s.el.querySelector('.dyk-bar').getClientRects().length > 0;
+    const came = [id()]; go(59000);
+    check('it waits its minute', id() === came[0]);
+    go(1000); came.push(id()); for (let i = 0; i < 6; i++) { go(60000); came.push(id()); }
+    check('*** it changes by itself every minute, and never to one it just showed ***', came.every((x, i) => !i || x !== came[i - 1]) && came.every((x, i) => i < 2 || x !== came[i - 2]) && new Set(came).size > 3, J(came));
+    check('its buttons are put away, and a screen reader is not told of each', !bar() && s.el.querySelector('[data-hs-body]').getAttribute('aria-live') === 'off');
+    const held = id(); s.bus.publish('history/next', {}); go(4 * 60000);
+    check('*** a switch’s press holds it, and its buttons are there to walk ***', id() === held && bar() && !!s.el.querySelector('.dyk-bar .is-scan') && told.at(-1) === false, J([id(), held, bar(), told]));
+    go(60000); check('five minutes with no press, and it goes on', !bar() && told.at(-1) === true); go(60000); check('...to the next', id() !== held);
+    s.press('choose'); go(5 * 60000); check('a chooser somebody left open closes, so it does not stop for good', !s.el.querySelector('[data-hs-q]') && !bar());
+    const kept = id(); s.bus.publish('history/pause', {}); go(29 * 60000); check('Pause holds it longer', id() === kept && bar());
+    s.bus.publish('history/play', {}); go(60000); check('Play goes on at once', id() !== kept);
+    s.state.set({ slideshow: false }); const last = id(); go(3600000); check('turned off, it stays', id() === last && bar());
+    s.bus.publish('history/play', {}); go(60000); check('the bar’s Play starts one with the setting off', id() !== last);
+    s.h.destroy(); s.el.remove(); check('gone, no timer is left', !timers.size, timers.size);
   }
 
   section('the chooser as a panel of its own');

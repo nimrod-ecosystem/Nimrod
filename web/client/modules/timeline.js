@@ -402,7 +402,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       if (m < v.lo || m > v.hi) patch.center = m;
     }
     state?.set?.(patch);
-    past()?.open(e.item.id);
+    past()?.touch(); past()?.open(e.item.id);
     render();
     try { onChoose(e); } catch (err) { console.error('timeline: onChoose', err); }
     if (cfg().readAloud) sayNow();

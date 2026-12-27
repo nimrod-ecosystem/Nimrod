@@ -26,12 +26,14 @@ import { SHELL_SHUFFLE_CHANGED } from '../shell_verbs.js';
 import { sharedResearch } from '../research_load.js';
 import { itemLine, whenKnownWords, placeWords } from '../research_index.js';
 import { createWordLevel } from '../word_filter.js';
-import { createControlWalk, bindWalk } from '../control_walk.js';
+import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
 import { searchBoxHTML } from '../sort_filter.js';
 import { createWorldMap, CREDIT as MAP_CREDIT, MAP_STYLES } from '../world_map.js';
 import { mountVerseMore } from '../verse_more.js';
 import { linksOpenHere } from '../page_links.js';
 import { cardHtml, cardWords, dayNumber } from './didyouknow.js';
+import { createAfterWait } from '../advance.js';
+import { createPlayReporter, gameIdleMsOf } from '../game_start.js';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const areaLabel = (id) => AREAS.find((a) => a.id === id)?.label || '';
@@ -57,13 +59,17 @@ function panel(type, { draw, act = () => {}, settings = null, more = () => {}, s
     const words = createWordLevel({ makeState: ctx.makeState, who: ctx });
     const offs = [];
     let walk = null;
-    const p = { ctx, hub, mount, state, row: () => state?.get?.() || {}, say: (text) => { try { ctx.output?.say?.(text, { source: type }); } catch (err) { console.error(`${type}: say`, err); } } };
+    const p = { ctx, hub, mount, state, row: () => state?.get?.() || {}, say: (text) => { try { return ctx.output?.say?.(text, { source: type }); } catch (err) { console.error(`${type}: say`, err); } } };
+    const touch = () => hub.touch(), TOUCHES = ['pointerdown', 'click', 'keydown', 'input'];
     const redraw = () => { try { draw(p); } catch (err) { console.error(`${type}: draw`, err); } };
     const onClick = (e) => { const b = e.target?.closest?.('[data-hs-act]'); if (b && mount.contains(b) && !b.disabled) { act(p, b.dataset.hsAct, b); } };
     return {
       init() {
         p.redraw = redraw;
         more(p);
+        // Before the walk below, so the buttons a slideshow put away are back when a switch's press looks for them.
+        for (const e of TOUCHES) mount.addEventListener(e, touch, true);
+        for (const v of Object.values(walkVerbs(type))) offs.push(bus.subscribe(v, touch));
         mount.addEventListener('click', onClick);
         words.load().then(() => hub.setWords(words.get()));
         offs.push(words.subscribe(() => hub.setWords(words.get())), hub.subscribe(redraw));
@@ -77,9 +83,10 @@ function panel(type, { draw, act = () => {}, settings = null, more = () => {}, s
         hub.start(ctx.getIndex || sharedResearch, dayNumber(new Date()), shownLog(ctx));
       },
       onResize() { sized(p); },
-      onShow() { sized(p); },
-      onHide() { state?.flush?.(); },
+      onShow() { p.show?.away(false); sized(p); },
+      onHide() { p.show?.away(true); state?.flush?.(); },
       destroy() {
+        for (const e of TOUCHES) mount.removeEventListener(e, touch, true);
         for (const off of offs) { try { off(); } catch { /* gone */ } }
         gone(p); walk?.destroy(); mount.removeEventListener('click', onClick);
         try { words.destroy(); } catch { /* gone */ }
@@ -103,9 +110,60 @@ export const HISTORY_SETTINGS = [
   { key: 'opens', label: 'When it opens', kind: 'choice', default: 'new', level: 'standard',
     options: [{ value: 'new', label: 'Something new each time' }, { value: 'day', label: 'One for the day, the same all day' }],
     note: 'Something new: what was shown here lately waits its turn. What was shown is kept on this device only.' },
+  { key: 'slideshow', label: 'Change by itself', default: false, level: 'essential', onLabel: 'Yes, a slideshow', offLabel: 'No, only when pressed',
+    note: 'The timeline, the map, and the notes beside it change with it. Its buttons are put away until somebody presses it.' },
+  { key: 'slideMs', label: 'Change every', kind: 'choice', default: 30000, level: 'standard',
+    options: [{ value: 15000, label: '15 seconds' }, { value: 30000, label: '30 seconds' }, { value: 60000, label: '1 minute' },
+      { value: 2 * 60000, label: '2 minutes' }, { value: 5 * 60000, label: '5 minutes' }, { value: 15 * 60000, label: '15 minutes' }],
+    note: 'A long one stays up until there has been time to read it.' },
   { key: 'readAloud', label: 'Read each one aloud', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Read it' },
   { key: 'showSource', label: 'Say where it came from', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
 ];
+/**
+ * THE SLIDESHOW (Mike, 2026-12-26: the words full screen, or the whole dashboard, changing "every 30 seconds or however long you set it",
+ * by the same randomizer as the pictures). It is Shuffle on a timer, so it keeps the same what Shuffle keeps the same, and everything that
+ * follows the hub changes with it. The timer is the shared one (advance.js): never before there was time to read it, or the voice is done.
+ * Anybody's press on any of the panels holds it still, until nobody has pressed for as long as a game waits (gameIdleMsOf). The bar's Pause
+ * holds it as long as Photos' does by default (30 minutes, argued there): a stray press never leaves a screen on one picture for good.
+ */
+const PAUSE_MS = 30 * 60 * 1000;
+function createShow(p) {
+  const { ctx, hub, mount } = p, setT = ctx.setTimer || ((fn, ms) => setTimeout(fn, ms)), clearT = ctx.clearTimer || ((id) => clearTimeout(id));
+  const wait = createAfterWait({ setTimer: setT, clearTimer: clearT }), report = createPlayReporter(ctx.bus, ctx, { kind: 'slideshow' });
+  let asked = null, hold = null, paused = false, away = false, was = null, forId = null;
+  const on = () => asked ?? p.row().slideshow === true;
+  const free = () => { if (hold !== null) { clearT(hold); hold = null; } };
+  const stop = () => { wait.stop(); forId = null; };
+  function sync(spoken = null) {
+    const it = hub.current(), going = on() && hold === null;
+    mount.querySelector('[data-hs]')?.toggleAttribute('data-hs-show', going);
+    // A screen reader is not told of each one: nobody asked for it.
+    mount.querySelector('[data-hs-body]')?.setAttribute('aria-live', going ? 'off' : 'polite');
+    report(going);
+    if (!going || away || !it) { stop(); return; }
+    if (forId === it.id && wait.pending()) return;
+    forId = it.id;
+    const every = Number(p.row().slideMs);
+    wait.start({ cfg: { afterBeatMs: 0 }, text: cardWords(it), spoken, holdMs: every > 0 ? every : 30000, onDone: () => { if (!hub.shuffle()) { forId = null; sync(); } } });
+  }
+  function holdFor(ms) {
+    free(); stop();
+    hold = setT(() => { hold = null; paused = false; if (p.choosing) p.openChooser(false); sync(); }, ms);
+    sync();
+  }
+  const offs = [hub.onTouch(() => { if (on() && !(hold !== null && paused)) holdFor(gameIdleMsOf(ctx)); }),
+    ctx.bus.subscribe('history/play', () => { paused = false; free(); asked = true; if (p.choosing) p.openChooser(false); sync(); }),
+    ctx.bus.subscribe('history/pause', () => { if (!on()) return; paused = true; holdFor(PAUSE_MS); })];
+  return {
+    sync,
+    /** The settings changed: they win over what the bar's Play asked for, and a new time starts now. */
+    set(slideshow, ms) { const now = JSON.stringify([slideshow, ms]); if (was !== null && now !== was) { asked = null; paused = false; free(); stop(); } was = now; sync(); },
+    away(gone) { away = gone; sync(); },
+    on: () => on() && hold === null,
+    destroy() { free(); wait.stop(); report(false); for (const off of offs) { try { off(); } catch { /* gone */ } } },
+  };
+}
+
 const wanted = (row) => { const c = cleanChoice(row); return { area: c.area, whose: c.whose }; };
 
 /** Choose: the parts of history, then whose, then a search. PURE. */
@@ -127,13 +185,15 @@ registerModule(
     description: 'Verses, sayings, and discoveries through history, one at a time. Choose the part of history and whose, and the map, the timeline, and the notes beside it follow.',
     settings: HISTORY_SETTINGS },
   panel(HISTORY_TYPE, {
-    settings: (p) => { const r = p.row(); p.hub.setOpens(r.opens); const w = wanted(r); if (JSON.stringify(w) !== p.kept) { p.kept = JSON.stringify(w); p.hub.set(w); } return JSON.stringify([w, r.showSource !== false]); },
+    settings: (p) => { const r = p.row(); p.hub.setOpens(r.opens); const w = wanted(r); if (JSON.stringify(w) !== p.kept) { p.kept = JSON.stringify(w); p.hub.set(w); } p.show?.set(r.slideshow === true, r.slideMs); return JSON.stringify([w, r.showSource !== false]); },
     more(p) {
       if (p.row()[SAME_KEY]) p.hub.setSame(p.row()[SAME_KEY]);
       p.mount.innerHTML = `<div class="dyk hs" data-hs><p class="hs-top" data-hs-top></p><div class="hs-body" data-hs-body aria-live="polite"></div><div class="dyk-bar">
         ${button('prev', 'Earlier')}${button('next', 'Later')}${button('say', 'Read it')}${button('choose', 'Choose', ' aria-expanded="false"')}</div></div>`;
       p.find = (e) => { const q = e.target?.closest?.('[data-hs-q]'); if (q) p.hub.set({ q: q.value }); };
       p.mount.addEventListener('input', p.find);
+      p.openChooser = (open) => { p.choosing = open; p.mount.querySelector('[data-hs-body]').innerHTML = ''; p.redraw(); };
+      p.show = createShow(p);
     },
     draw(p) {
       // What was chosen in the chooser's panel is kept here too, in one place, so the two never bring back different choices.
@@ -151,22 +211,24 @@ registerModule(
         // The list is drawn once and then kept up to date, so a redraw does not take the box somebody is typing in.
         if (!body.querySelector('[data-hs-q]')) body.innerHTML = chooserHtml(hub);
         paintChooser(body, hub);
+        p.show.sync();
         return;
       }
       const html = it ? historyCard(it, { showSource: p.row().showSource !== false }) : `<p>${esc(waiting(hub))}</p>`;
       if (html !== p.drawn || !body.firstChild) { body.innerHTML = html; body.scrollTop = 0; }
       p.drawn = html;
-      if (it && p.last && p.last !== it.id && p.row().readAloud === true) p.say(cardWords(it));
+      const spoken = it && p.last && p.last !== it.id && p.row().readAloud === true ? p.say(cardWords(it)) : null;
       p.last = it?.id || p.last;
+      p.show.sync(spoken);
     },
     act(p, a, b) {
       if (a === 'next') p.hub.step(1); else if (a === 'prev') p.hub.step(-1);
       else if (a === 'say') { const it = p.hub.current(); if (it) p.say(cardWords(it)); }
-      else if (a === 'choose') { p.choosing = !p.choosing; p.mount.querySelector('[data-hs-body]').innerHTML = ''; p.redraw(); }
+      else if (a === 'choose') p.openChooser(!p.choosing);
       else if (a === 'area') keep(p, { area: b.dataset.id });
       else if (a === 'whose') keep(p, { whose: b.dataset.id });
     },
-    gone(p) { p.mount.removeEventListener('input', p.find); },
+    gone(p) { p.show?.destroy(); p.mount.removeEventListener('input', p.find); },
   }),
 );
 

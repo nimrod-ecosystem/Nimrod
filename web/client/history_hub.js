@@ -130,7 +130,7 @@ export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) 
   }
   const note = () => { if (sel && sel !== noted) { noted = sel; if (log) log.played(sel); else seen = record(seen, sel, clock()); } };
   let index = null, status = 'none', words = null, choice = cleanChoice(), sel = null, opened = false, day = 0, all = null, list = null;
-  const subs = new Set();
+  const subs = new Set(), touched = new Set();
   const tell = () => { for (const fn of [...subs]) { try { fn(hub); } catch (err) { console.error('history hub', err); } } };
   const pool = () => (all ||= index ? historyItems(index, { wordsAllowed: words }) : []);
   const chosen = () => (list ||= choose(pool(), choice));
@@ -192,6 +192,9 @@ export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) 
       if (!chosen().some((x) => x.item.id === id)) { choice = cleanChoice(); list = null; }
       sel = id; opened = true; like = null; note(); tell(); return true; },
     step(d) { const l = chosen(), i = l.findIndex((x) => x.item.id === sel), to = l[i + d]; return !!to && hub.open(to.item.id); },
+    /** Somebody pressed one of the panels: a slideshow holds still for them (modules/history.js). */
+    touch() { for (const fn of [...touched]) { try { fn(); } catch (err) { console.error('history hub: touch', err); } } },
+    onTouch(fn) { touched.add(fn); return () => touched.delete(fn); },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
     status: () => status, choice: () => choice, items: chosen, all: pool,
     current: () => chosen().find((x) => x.item.id === sel)?.item || null,
@@ -208,7 +211,7 @@ export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) 
 
 /** The hub as a panel's `shuffle()` (shell_verbs.js SHELL_SHUFFLE), and `tell` called when the bar should ask for it again. */
 export const shuffleOn = (hub) => ({ others: hub.others().length, keep: SAME.map((s) => ({ ...s, on: !!hub.same()[s.key] })),
-  go: () => hub.shuffle(), set: (key) => hub.setSame({ ...hub.same(), [key]: !hub.same()[key] }) });
+  go: () => { hub.touch(); return hub.shuffle(); }, set: (key) => hub.setSame({ ...hub.same(), [key]: !hub.same()[key] }) });
 export function tellShuffle(hub, tell) {
   const now = () => JSON.stringify([hub.same(), hub.others().length]);
   let was = '';
