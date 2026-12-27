@@ -34,10 +34,12 @@
 //     the real keyboard starts typing in it at once, with nothing to turn off.
 //   AGAINST: somebody typing by keyboard while Step through is on, who opened the box with Enter, has a first Space or arrow
 //     read as a switch's. One letter first ends that.
-//   NOT COVERED: a helper types in the box and leaves the keyboard there. The switch's keys type again until somebody presses
-//     elsewhere.
+// A HELPER WHO TYPES AND LEAVES THE KEYBOARD THERE: the same switch key three times in a row moves on (box_exit.js argues it).
+//   Only for a key that types something (Space, Enter), or one the person set themselves: a shipped arrow pressed three times is
+//   somebody moving through their own words.
 
 import { ROLE_CYCLE_ACTION, PLAY_PAUSE_TOPIC, PLAY_OR_NEXT_ACTION, verbTopic } from './actions.js';
+import { createBoxExit } from './box_exit.js';
 
 export const KEYBOARD_DEVICE = 'keyboard';
 
@@ -176,6 +178,7 @@ export function attachKeyboard(input, { target = window, device = KEYBOARD_DEVIC
 
   // On the way DOWN to the box, before its own keys see the press: some boxes keep every key to themselves (chat.js).
   let bySwitch = false;                 // was the last thing pressed a switch's key?
+  const exit = createBoxExit();
   const onFirst = (e) => {
     const control = keyControl(e);
     if (!control || input.isCapturing()) return;
@@ -183,16 +186,20 @@ export function attachKeyboard(input, { target = window, device = KEYBOARD_DEVIC
     const inBox = isTyping(e.target);
     if (e.repeat) {                     // a switch held down does not fill the box with spaces
       if (inBox && bySwitch && mine) { e.preventDefault(); e.stopPropagation(); }
+      else if (inBox && mine) exit.held(e.target, e.key);
       return;
     }
-    const act = inBox && bySwitch && mine;
+    let act = inBox && bySwitch && mine;
+    if (inBox && mine && !act && (e.key === 'Enter' || e.key.length === 1 || boundByPerson(e))) act = exit.press(e.target, e.key);
+    else exit.clear();
     bySwitch = mine && (act || !inBox);
     if (!act) return;
     e.preventDefault();
     e.stopPropagation();                // one press, one meaning: the box does not also send or save on it
     input.down(device, control);
   };
-  const onPoint = () => { bySwitch = false; };
+  const onPoint = () => { bySwitch = false; exit.clear(); };
+  const onLeave = () => exit.clear();          // the keyboard went somewhere else
 
   const onDown = (e) => {
     if (e.repeat || isTyping(e.target)) return;
@@ -231,6 +238,7 @@ export function attachKeyboard(input, { target = window, device = KEYBOARD_DEVIC
 
   target.addEventListener('keydown', onFirst, true);
   target.addEventListener('pointerdown', onPoint, true);
+  target.addEventListener('focusout', onLeave, true);
   target.addEventListener('keydown', onDown);
   target.addEventListener('keyup', onUp);
   target.addEventListener('blur', onBlur);
@@ -239,6 +247,8 @@ export function attachKeyboard(input, { target = window, device = KEYBOARD_DEVIC
     attached.delete(me);
     target.removeEventListener('keydown', onFirst, true);
     target.removeEventListener('pointerdown', onPoint, true);
+    target.removeEventListener('focusout', onLeave, true);
+    exit.clear();
     target.removeEventListener('keydown', onDown);
     target.removeEventListener('keyup', onUp);
     target.removeEventListener('blur', onBlur);

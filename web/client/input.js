@@ -384,6 +384,7 @@ export function createInputBus({
   // IS THIS KEY A SWITCH'S RIGHT NOW (input_keyboard.js "A TEXT BOX IS NOT A TRAP")? One somebody said a switch box types; one
   // somebody set to move, choose or go back; or, while the person steps through choices, a shipped key that does.
   function switchKey(device, control) {
+    if (onlyWhileCapturing) return false;       // the binder in a panel: the screen's own bus answers for the page
     return activeFor(device, control).some((b) => b.fromSwitch === true
       || ((b.own === true || !String(b.id).startsWith('default/') || steps())
         && (SWITCH_WALK_ACTIONS.includes(meaningOf(b)) || meaningOf(b) === verbTopic('back'))));
