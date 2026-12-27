@@ -69,7 +69,8 @@ void forgetPairing();                 // forget the key and whose screens, and s
 bool canSpeak();
 bool say(const char *word, uint8_t volume);
 const String &personName();
-const String &personId();   // (2026-12-27) whose screens, as the site's person id (the sign asks for its status)
+String personId();   // (2026-12-27) whose screens, as the site's person id (the sign asks for its status); a copy,
+                     // safe from another task (the ids are changed under a lock, below in the .cpp)
 // (2026-12-09) Any other request to the site with the device's key (POST with a JSON body, or GET). The HTTP status, or
 // -2 with no key yet, -3 with no Wi-Fi, another negative number when nothing reached the site.
 int call(const char *method, const String &path, const String &json, String &answer, uint32_t waitMs = 8000);

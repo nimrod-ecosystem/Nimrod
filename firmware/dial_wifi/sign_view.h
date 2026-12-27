@@ -100,6 +100,7 @@ Preferences prefs;
 volatile uint8_t on = 1, notices = 1, brightIdx = 1, clockStyle = 0, zoneIdx = 0, wireSet = 0;
 volatile bool test = false;          // the layout test (1 2 3 4) instead of the message
 volatile uint8_t status = 0;         // the site's word for the person: 0 none, 1 Do not disturb
+volatile uint32_t answeredAt = 0;    // when the site last answered (askTask); drawTask drops a status older than SIGN_STALE_MS
 volatile bool typingNow = false;     // the message being typed: its last few letters, still
 SemaphoreHandle_t textLock;
 String message = nsign::DEFAULT_MESSAGE, typed;
@@ -134,6 +135,7 @@ void drawTask(void *) {
     if (dt > 0.1f) dt = 0.1f;
     last = now;
     if (brightShown != brightIdx) { brightShown = brightIdx; FastLED.setBrightness(nsign::BRIGHT_LEVELS[brightShown % 4]); }
+    if (status && millis() - answeredAt > SIGN_STALE_MS) status = 0;   // here, so a backoff cannot keep it up longer
     nsign::clearFb();
     if (!on) {
       if (!wasOff) { nsign::showFb(); wasOff = true; }   // dark once, then left alone
@@ -186,9 +188,9 @@ void startClock() {
 
 // The site's word, asked by a task of its own (core 0, its own connection), never from the loop.
 void askTask(void *) {
-  uint32_t answeredAt = 0, wait = SIGN_POLL_MS;
+  uint32_t wait = SIGN_POLL_MS;
+  bool told = false;
   for (;;) {
-    if (status && millis() - answeredAt > SIGN_STALE_MS) status = 0;
     if (!on || !notices || !nimrod::online() || !nimrod::personId().length()) {
       status = 0; wait = SIGN_POLL_MS;
       vTaskDelay(pdMS_TO_TICKS(1000));
@@ -200,7 +202,7 @@ void askTask(void *) {
     if (code == 200) {
       // The free memory with both connections open, said once on the USB serial line: two TLS sessions on a board
       // with no PSRAM is the one cost of asking on a connection of its own, and it has not been measured yet.
-      if (!answeredAt) Serial.printf("sign: asked the site; free heap %u, least ever %u\n", ESP.getFreeHeap(), ESP.getMinFreeHeap());
+      if (!told) told = true, Serial.printf("sign: asked the site; free heap %u, least ever %u\n", ESP.getFreeHeap(), ESP.getMinFreeHeap());
       status = ans.indexOf("\"dnd\"") >= 0 ? 1 : 0; answeredAt = millis(); wait = SIGN_POLL_MS;
     }
     else if (code == 403 || code == 404) { status = 0; answeredAt = millis(); wait = SIGN_POLL_MS; }   // not ours, or not on the site yet

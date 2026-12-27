@@ -34,6 +34,22 @@ static NetworkClientSecure tls;
 static NetworkClientSecure tlsAside;   // callAside's own (2026-12-27)
 static Config conf;
 static String base, ssid, pass, key, person, pname;
+// (2026-12-27) base, key, person and pname are read by a second task now (callAside, personId: the Dial's sign asks on a
+// task of its own), while the loop's pairing and the USB page can change them. A String being replaced frees its old
+// memory, so a copy taken mid-change could read freed memory. Every change takes idLock, and every read from another
+// task takes a copy under it. The loop's own reads need no lock: only the loop changes them.
+static SemaphoreHandle_t idLock = nullptr;
+static void setId(String &field, const String &v) {
+  if (idLock) xSemaphoreTake(idLock, portMAX_DELAY);
+  field = v;
+  if (idLock) xSemaphoreGive(idLock);
+}
+static String copyId(const String &field) {
+  if (idLock) xSemaphoreTake(idLock, portMAX_DELAY);
+  String c = field;
+  if (idLock) xSemaphoreGive(idLock);
+  return c;
+}
 
 // ---- the face ---------------------------------------------------------------------------------------------------------
 void face(const String &title, const String &l1, const String &l2, const String &l3) {
@@ -104,14 +120,14 @@ static String htmlEsc(const String &s) {
 }
 
 // ---- the site ---------------------------------------------------------------------------------------------------------
-static int requestOn(NetworkClientSecure &client, const char *method, const String &path, const String &json,
-                     String &answer, bool withKey, uint32_t waitMs) {
+static int requestOn(NetworkClientSecure &client, const String &site, const String &devKey, const char *method,
+                     const String &path, const String &json, String &answer, bool withKey, uint32_t waitMs) {
   HTTPClient http;
   http.setReuse(true);          // the connection stays open between presses: most of what a socket would save
   http.setTimeout(waitMs);
   http.setConnectTimeout(waitMs);
-  if (!http.begin(client, base + path)) return -1;
-  if (withKey) http.addHeader("X-Device-Key", key);
+  if (!http.begin(client, site + path)) return -1;
+  if (withKey) http.addHeader("X-Device-Key", devKey);
   int code;
   if (strcmp(method, "POST") == 0) { http.addHeader("Content-Type", "application/json"); code = http.POST(json); }
   else code = http.GET();
@@ -121,7 +137,7 @@ static int requestOn(NetworkClientSecure &client, const char *method, const Stri
 }
 static int request(const char *method, const String &path, const String &json, String &answer, bool withKey,
                    uint32_t waitMs = 8000) {
-  return requestOn(tls, method, path, json, answer, withKey, waitMs);
+  return requestOn(tls, base, key, method, path, json, answer, withKey, waitMs);
 }
 
 // ---- 1. Wi-Fi, from a phone ---------------------------------------------------------------------------------------------
@@ -229,7 +245,7 @@ static bool waitClaimed(const String &code, const String &poll) {
     if (request("POST", "/api/screen-pair/status", "{\"code\":\"" + code + "\",\"poll_token\":\"" + jsonEsc(poll) + "\"}", st, false) != 200) continue;
     String state = jsonStr(st, "state");
     if (state == "claimed") {
-      key = jsonStr(st, "device_key");
+      setId(key, jsonStr(st, "device_key"));
       if (key.length()) { prefs.putString("key", key); face("Paired", "It is on your", "account now"); delay(1500); return true; }
     }
     if (state == "expired" || state == "unknown") return false;   // a new code
@@ -261,8 +277,8 @@ static bool pickPerson(Chooser choose) {
   if (n == 0) { face("People", "Nobody on this", "account yet"); delay(4000); return false; }
   int i = n > 1 && choose ? choose(names, n) : 0;
   if (i < 0 || i >= n) i = 0;
-  person = ids[i];
-  pname = names[i];
+  setId(person, ids[i]);
+  setId(pname, names[i]);
   prefs.putString("person", person);
   prefs.putString("pname", pname);
   return true;
@@ -441,10 +457,11 @@ void begin(const Config &cfg) {
   if (cfg.forgetWifi) { prefs.clear(); face("Forgotten", "Wi-Fi and pairing", "are cleared"); delay(1500); }
   ssid = prefs.getString("ssid", "");
   pass = prefs.getString("pass", "");
-  base = prefs.getString("base", cfg.defaultBase);
-  key = prefs.getString("key", "");
-  person = prefs.getString("person", "");
-  pname = prefs.getString("pname", "");
+  if (!idLock) idLock = xSemaphoreCreateMutex();
+  setId(base, prefs.getString("base", cfg.defaultBase));
+  setId(key, prefs.getString("key", ""));
+  setId(person, prefs.getString("person", ""));
+  setId(pname, prefs.getString("pname", ""));
   resumeFlag = prefs.getBool("resume", false);
   if (resumeFlag) prefs.remove("resume");
   tls.setCACertBundle(x509_crt_bundle_start, x509_crt_bundle_end - x509_crt_bundle_start);
@@ -544,7 +561,7 @@ void forgetPairing() {
 }
 
 const String &personName() { return pname; }
-const String &personId() { return person; }
+String personId() { return copyId(person); }
 
 // (2026-12-09) Any other question for the site, with the device's key: the Core Ink asks what it should show.
 int call(const char *method, const String &path, const String &json, String &answer, uint32_t waitMs) {
@@ -553,9 +570,10 @@ int call(const char *method, const String &path, const String &json, String &ans
   return request(method, path, json, answer, true, waitMs);
 }
 int callAside(const String &path, String &answer, uint32_t waitMs) {
-  if (!key.length()) return -2;
+  const String site = copyId(base), devKey = copyId(key);
+  if (!devKey.length()) return -2;
   if (WiFi.status() != WL_CONNECTED) return -3;
-  return requestOn(tlsAside, "GET", path, "", answer, true, waitMs);
+  return requestOn(tlsAside, site, devKey, "GET", path, "", answer, true, waitMs);
 }
 bool hasKey() { return key.length() > 0; }
 
