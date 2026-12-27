@@ -160,7 +160,9 @@ export function siteSideHTML({ here = 'dashboards', active = null, signedIn = fa
       + `<a class="s-signout s-acct" data-acct="claude" href="${esc(CLAUDE_PAGE)}">Claude on this account</a>`
       + `<a class="s-signout s-acct" data-acct="reviews" href="${esc(REVIEWS_PAGE)}">Review questions</a>`
       + '<a class="s-signout s-acct" data-acct="handoffs" href="/handoffs.html">Hand-over list</a>'
-      + (owner ? '<a class="s-signout s-acct" data-acct="accounts" href="/site_accounts.html">Accounts on this site</a>' : '')
+      + (owner ? '<a class="s-signout s-acct" data-acct="accounts" href="/site_accounts.html">Accounts on this site</a>'
+        // (row 2.856) The team room, which was only a long way down Home. The Modules page opens with it beside the module.
+        + `<a class="s-signout s-acct" data-acct="team" href="${link('/library.html?team=1')}">Team room</a>` : '')
       + footExtra
       // TRY AS A GUEST: ?demo=1 boots the kiosk on a local throwaway backend that touches no account.
       + '<a class="s-signout" href="/kiosk.html?demo=1">Try as a guest</a>'
