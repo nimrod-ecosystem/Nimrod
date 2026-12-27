@@ -61,6 +61,7 @@ import { STAGE, ROOM_SHELLS, WALL_FINISHES, FLOOR_FINISHES, FURNITURE, ROOM_LIGH
   MOUNT_KINDS, MODULE_LABELS, frameSpec, buildFurniture, buildPictureFrame, buildNameSign, buildWallClock,
   buildWallCalendar, buildCat, applyStyle } from './room_parts.js';
 import { mountScene } from './livescene.js';
+import { seasonOf, seasonContext } from './seasons.js';
 import { iconSvg } from './weather_icons.js';
 import { getManifest } from './module.js';
 import { renderAvatar, normalizeRecord } from './avatar.js';
@@ -197,7 +198,9 @@ export function wallAt(shell, x) {
 }
 
 /** What the window looks out on: a live scene key, or `auto` following the light (Design). */
-export function viewFor(view, light) {
+export function viewFor(view, light, date = new Date()) {
+  // 'outdoors' (room_presets.js livingPlace): the season's own outdoors by day and in the evening, and the night sky at night.
+  if (view === 'outdoors') return light === 'night' ? 'night' : seasonOf(date, Number(seasonContext().lat) < 0 ? 'south' : 'north');
   if (view && view !== 'auto') return view;
   return light === 'night' ? 'night' : light === 'evening' ? 'fall' : 'cozy';
 }
@@ -990,7 +993,11 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   stage.append(roomL, veilL, glowL, contentL, overL);
   const liftL = doc.createElement('div');
   liftL.className = 'rs-liftlayer';
-  root.append(stage, liftL);
+  // The stage is in a box that can be moved sideways, for a screen held upright (fit()); what is lifted stays outside it.
+  const pan = doc.createElement('div');
+  pan.className = 'rs-pan';
+  pan.append(stage);
+  root.append(pan, liftL);
   host.append(root);
 
   // ------------------------------------------------------------------ the motion clock
@@ -1047,16 +1054,34 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   let outside = null;        // the moving scene drawn in place of the walls (a `scene` backdrop)
 
   // ------------------------------------------------------------------ fitting the stage
+  // ON A SCREEN HELD UPRIGHT (row 2.832) the whole room across is a thin band with words too small to read. There it is drawn at
+  // its own size (1: its labels are then the 12px they were drawn for), or as big as the height takes, and moves sideways: with
+  // a finger, or by itself to what the switch is on. A close-up is a view of its own, so it fits as it does anywhere.
   let scale = 1;
+  let middle = 0.5;          // which part of the room is in the middle of an upright screen, 0 to 1 across
   function fit() {
     const r = root.getBoundingClientRect();
-    const k = Math.min(r.width / W, r.height / H);
-    if (!(k > 0)) return scale;
+    const whole = Math.min(r.width / W, r.height / H);
+    if (!(whole > 0)) return scale;
+    const upright = r.height > r.width && !cam;
+    const k = upright ? Math.max(whole, Math.min(1, r.height / H)) : whole;
+    const wide = W * k > r.width + 1;
     scale = k;
+    pan.toggleAttribute('data-wide', wide);
     // A close-up is one more transform after the fit: the area's centre to the stage's centre, grown.
     const camT = cam ? ` translate(${W / 2}px, ${H / 2}px) scale(${cam.z}) translate(${-cam.cx}px, ${-cam.cy}px)` : '';
-    stage.style.transform = `translate(${(r.width - W * k) / 2}px, ${(r.height - H * k) / 2}px) scale(${k})${camT}`;
+    stage.style.transform = `translate(${wide ? 0 : (r.width - W * k) / 2}px, ${(r.height - H * k) / 2}px) scale(${k})${camT}`;
+    pan.scrollLeft = wide ? middle * W * k - r.width / 2 : 0;
     return scale;
+  }
+  pan.addEventListener('scroll', () => {
+    if (pan.hasAttribute('data-wide') && pan.clientWidth) middle = (pan.scrollLeft + pan.clientWidth / 2) / (W * scale);
+  }, { passive: true });
+  /** On an upright screen, bring piece `rec` to the middle. */
+  function bringIn(rec) {
+    if (!rec?.box || !pan.hasAttribute('data-wide')) return;
+    const v = rec.box.visible;
+    pan.scrollTo({ left: (v.left + v.w / 2) * scale - pan.clientWidth / 2, behavior: animated() ? 'smooth' : 'auto' });
   }
   const ro = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(() => { if (!destroyed) fit(); }) : null;
   ro?.observe(root);
@@ -1141,7 +1166,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
         pane.append(vh);
         el.append(pane);
         rec.viewHost = vh;
-        try { rec.scene = mountScene(vh, { scene: viewFor(recipe.view, light), motion: motion(), flashLimit: o.flashLimit }); } catch (err) { console.error('room: window view', err); }
+        try { rec.scene = mountScene(vh, { scene: viewFor(recipe.view, light, now()), motion: motion(), flashLimit: o.flashLimit }); } catch (err) { console.error('room: window view', err); }
       }
       // A piece built from Nimrod bricks (brick_builds.js) is drawn as its build's baked picture, tinted with
       // the piece's own colour -- unless its look is 'drawn', or the picture will not load (then Design's
@@ -1735,7 +1760,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
         glowL.prepend(s);
       }
     }
-    const view = viewFor(recipe.view, light);
+    const view = viewFor(recipe.view, light, now());
     if (views) for (const r of recs) if (r.scene) { try { r.scene.set({ scene: view, motion: motion() }); } catch { /* keep the old view */ } }
     // A visit is not shown at night unless 'anytime' was chosen: the light changing can hide or show it.
     if (views) paintPanes();
@@ -2127,6 +2152,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     if (wrap) {
       const rec = recOf(wrap.dataset.id);
       rec?.zoomOn?.();
+      bringIn(rec);
       // The scan landing on a thing picks it for Nimrod; landing on an animal does not (he is how
       // you ASK about what is picked, so scanning past him must not forget it).
       if (rec && rec.role?.role !== 'pet') pickedId = rec.it.id;

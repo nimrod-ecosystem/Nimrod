@@ -176,6 +176,21 @@ try {
     things.destroy(); scene.destroy(); check('closing the place leaves nothing', host.innerHTML === '');
   }
 
+  section('on a screen held upright');
+  {
+    const host = box('phone'); const scene = mountRoomScene(host, presetRecipe('livingPlace'), { bus: createBus(), reducedMotion: true });
+    const pan = host.querySelector('.rs-pan'); await until(() => getComputedStyle(pan).overflowX === 'auto');
+    scene.fit();
+    check('*** the room is drawn at its own size, so its labels can be read, and moves sideways ***', scene.scale === 1 && pan.scrollWidth > pan.clientWidth * 2, `${scene.scale} ${pan.scrollWidth}/${pan.clientWidth}`);
+    check('it starts in the middle', Math.abs(pan.scrollLeft + pan.clientWidth / 2 - 480) < 3, String(pan.scrollLeft));
+    const inView = scene.scanTargets().map(() => { const r = scene.focusNext().getBoundingClientRect(), h = host.getBoundingClientRect(); const mid = r.left + r.width / 2; return mid >= h.left && mid <= h.right; });
+    check('*** a switch brings each thing onto the screen ***', inView.length > 4 && inView.every(Boolean), J(inView));
+    host.style.width = '960px'; host.style.height = '540px'; scene.fit();
+    check('turned on its side, all of it fits again', scene.scale === 1 && !pan.hasAttribute('data-wide') && pan.scrollLeft === 0);
+    host.style.width = '360px'; host.style.height = '240px'; scene.fit(); check('a small wide panel shows all of it, as before', Math.abs(scene.scale - 0.375) < 0.001);
+    scene.destroy();
+  }
+
   section('on a dashboard');
   {
     const root = box(); const el = (c) => { const d = document.createElement('div'); d.className = c; d.style.cssText = 'position:absolute;inset:0'; root.append(d); return d; };

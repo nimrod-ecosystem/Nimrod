@@ -60,6 +60,10 @@
   -webkit-user-select: none; user-select: none;
 }
 .rs[data-motion="calm"]{ --rs-slow: 1.8; }
+/* Upright screens: the room is wider than the screen and moves sideways (room_scene.js fit). */
+.rs-pan{ position: absolute; inset: 0; overflow: hidden; }
+.rs-pan[data-wide]{ overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+[data-editing] .rs-pan[data-wide]{ touch-action: none; }     /* a finger moves the piece, not the room */
 .rs-stage{ position: absolute; left: 0; top: 0; width: 960px; height: 540px; transform-origin: 0 0; }
 .rs-layer{ position: absolute; inset: 0; }
 /* The veil, the glows and the interface layers never take a press; their children opt back in. */

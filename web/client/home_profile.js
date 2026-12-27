@@ -424,7 +424,7 @@ export function applyScene(layout, choiceId, { theme = null, ids = [] } = {}) {
 // its own colour (room_parts.js); a colour picker for walls is a later change, on Mike's list.
 export const ROOM_LIGHTS = Object.freeze([['auto', 'The real time'], ['day', 'Day'], ['evening', 'Evening'], ['night', 'Night']]);
 export function roomViews() {
-  return [['auto', 'Follow the light'],
+  return [['auto', 'Follow the light'], ['outdoors', 'Outdoors, by the season'],
     ...Object.entries(THEMES).filter(([, t]) => t.scene).map(([k, t]) => [t.scene, (t.label || k).split(' — ')[0]])];
 }
 export const ROOM_ROWS = Object.freeze([

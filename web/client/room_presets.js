@@ -176,7 +176,7 @@ export const ROOM_PLACES = {
     label: 'Living room where things work (beta)',
     recipe: {
       shell: 'room', wall: { finish: 'sprig', color: '#e6dcc4', wainscot: '#8f9c7a' }, floor: { finish: 'boards', color: '#9a6a42' },
-      light: 'auto', view: 'auto', behind: 'light',
+      light: 'auto', view: 'outdoors', behind: 'light',
       items: [
         { id: 'window', kind: 'furniture', part: 'window', x: 36, y: 30, holds: 'weather', awake: true },
         { id: 'rug', kind: 'furniture', part: 'rug', x: 50, y: 94 },
