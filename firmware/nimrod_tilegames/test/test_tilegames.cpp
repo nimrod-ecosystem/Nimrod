@@ -14,20 +14,26 @@ static const float DT = 0.025f;   // the Dial draws every 25 ms
 
 // THE FLASH RULE, measured on what is shown: how many times a second a quarter of the lights go up by a tenth of full
 // light and come back down (or the other way round) together. Three is the usual limit; this asks for none over it.
+// "Together" is within TOGETHER, not in one picture: RISE spreads a rise over several pictures.
+static const float TOGETHER = 0.2f;
+typedef Rgb (*Picture)(int, int);
 struct Flashes {
-  float low[W * H], high[W * H]; int way[W * H]; std::vector<float> turns; int most = 0; float now = 0; bool begun = false;
-  int lastWay = 0;
-  void look() {
+  float low[W * H], high[W * H], turned[W * H]; int way[W * H]; std::vector<float> turns; int most = 0; float now = 0;
+  bool begun = false; int lastWay = 0;
+  void look(Picture shown = at) {
     now += DT;
     int up = 0, down = 0;
     for (int i = 0; i < W * H; i++) {
-      const Rgb c = at(i % W, i / W);
+      const Rgb c = shown(i % W, i / W);
       const float v = std::fmax(c.r, std::fmax(c.g, c.b)) / 255.0f;
-      if (!begun) { low[i] = high[i] = v; way[i] = 0; continue; }
+      if (!begun) { low[i] = high[i] = v; way[i] = 0; turned[i] = -9; continue; }
       if (v < low[i]) low[i] = v;
       if (v > high[i]) high[i] = v;
-      if (v - low[i] >= 0.1f) { way[i] = 1; high[i] = low[i] = v; up++; }
-      else if (high[i] - v >= 0.1f) { way[i] = -1; high[i] = low[i] = v; down++; }
+      if (way[i] != 1 && v - low[i] >= 0.1f) { way[i] = 1; turned[i] = now; high[i] = v; }
+      else if (way[i] != -1 && high[i] - v >= 0.1f) { way[i] = -1; turned[i] = now; low[i] = v; }
+      if (way[i] == 1) low[i] = v < high[i] ? low[i] : v;      // still going up: the next turn is measured from the top
+      if (way[i] == -1) high[i] = v > low[i] ? high[i] : v;
+      if (now - turned[i] < TOGETHER) { up += way[i] == 1; down += way[i] == -1; }
     }
     begun = true;
     const int w = up >= W * H / 4 ? 1 : down >= W * H / 4 ? -1 : 0;
@@ -37,6 +43,12 @@ struct Flashes {
     if (n > most) most = n;
   }
 };
+// Pictures that DO flash, so a zero from the games means something: all of it, and a third of it, on and off.
+static int tickNow = 0;
+static Rgb blinks(int, int) { const uint8_t v = tickNow / 4 % 2 ? 200 : 0; return {v, v, v}; }
+static Rgb ramps(int, int t) { const int p = tickNow % 8, u = p < 4 ? p : 8 - p; const uint8_t v = (uint8_t)(t < 11 ? u * 40 : 0); return {v, v, v}; }
+static Rgb fewer(int, int t) { const uint8_t v = t < 6 && tickNow / 4 % 2 ? 200 : 0; return {v, v, v}; }
+static int flashesOf(Picture p) { Flashes f; for (tickNow = 0; tickNow < 200; tickNow++) f.look(p); return f.most; }
 
 // A simple player, which sees only the picture, as a person does.
 static Input player(int g, int frame) {
@@ -74,6 +86,10 @@ int main() {
   printf("the games' state: %u bytes\n", stateBytes());
   check(stateBytes() < 4096, "the state is under 4 KB");
   check(signX(0, H - 1) == 0 && signX(0, 0) == H - 1 && signY(7, 0) == 7, "the bottom is the sign's left end");
+  check(flashesOf(blinks) >= 9, "the flash count sees the whole picture blink");
+  check(flashesOf(ramps) >= 9, "the flash count sees a third of it blink softly");
+  check(flashesOf(fewer) == 0, "the flash count leaves a small part alone");
+  printf("flash changes in a second, on pictures that flash: %d and %d\n", flashesOf(blinks), flashesOf(ramps));
   for (int g = 0; g < GAME_COUNT; g++) {
     const char *who = gameName(g);
     check(strlen(who) > 0 && strlen(gameHint(g)) > 0, "has a name and a hint", who);
@@ -120,7 +136,9 @@ int main() {
       for (int go = 0; go < 2; go++) {
         start(g, seed);
         for (int k = 0; k < 1500; k++) { Input in; in.x = std::sin(k * 0.05f); in.down = k % 30 == 0; step(DT, in);
-          for (int a = 0; a < W; a++) for (int t = 0; t < H; t++) sums[go] = sums[go] * 31 + at(a, t).r + at(a, t).g * 3 + at(a, t).b * 7; }
+          sums[go] = sums[go] * 31 + (uint32_t)(score() * 9 + lives());
+          // The picture from 2.5 s on: a new game brightens from however light the picture before it was (show(), RISE).
+          if (k >= 100) for (int a = 0; a < W; a++) for (int t = 0; t < H; t++) sums[go] = sums[go] * 31 + at(a, t).r + at(a, t).g * 3 + at(a, t).b * 7; }
       }
       check(sums[0] == sums[1], "a game can be played again exactly", who);
     }
