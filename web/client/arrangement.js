@@ -2977,7 +2977,7 @@ export function createArrangement({
     if (!dir && !grow) return;
     if (!roomHandles || typeof roomHandles.nudge !== 'function') {
       // (Edit step 4, 2026-11-26) A thing with no handles whose module moves it with its own buttons -- an AAC board's
-      // card ("◂ Move left", into the board editor's draft, which reaches the board only on "Use this board", Undo and
+      // card ("◂ Move left", into the board editor's draft, which reaches the board only on Save, Undo and
       // all): an arrow presses the button that way, through the selection (which finds the card again once redrawn).
       if (!dir) return;
       const way = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];

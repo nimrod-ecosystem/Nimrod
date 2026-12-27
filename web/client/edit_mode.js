@@ -34,6 +34,18 @@
 //             and what a press on nothing else chooses. List it LAST (it holds every other target).
 //     redraws (row 2.184, 2026-11-02) true: the module draws this element again on every change (an AAC board's card), so
 //             after a write or one of its buttons the targets are found again; one that is gone chooses the panel.
+//     (2026-12-27, the AAC board's Save, slots and symbols; all of it for a `redraws` target)
+//             * its help, fields and buttons are read AGAIN each time its options are drawn, so a button can turn the card
+//               into a question ("Save over it?") and back;
+//             * a button's `run()` may answer { select: <target id>, focus: <field key> }: that thing is chosen next, with
+//               its text box ready when the press was a pointer's (never for a switch, whose keys would go into the box);
+//             * a button's `at`: the id whose place it takes, so the switch's light stays where it was;
+//             * `becomes()` the id to choose when this one is gone (an empty slot that is a card now);
+//             * `suggest` { key, for(text) -> [{ id, label, art }], pick(id, text) }: choices under that text row while it is
+//               typed in. `art` is markup from our own drawings, never from a person;
+//             * `keepsTyping` true: words typed and not yet kept are kept when a button is pressed or another thing chosen;
+//             * `asking` true: the help is a question, read out;
+//             * `unlisted` true: chosen by pressing it, and left out of the editor's list (a board's empty slots).
 //     handles (2026-10-25) drag / scale / turn handles on it while chosen, room_handles.js, drawn by the
 //             dashboard (arrangement.js): `{ el, piece, floor?, movable?, geometry?: 'svg', onCommit(patch) }`.
 //             The village's pieces use them, so a room and a village are moved by the same editor.
@@ -257,10 +269,13 @@ export function selectionFor(rec, target = null, { pressed = null } = {}) {
     // drawn under the rows as ordinary links that open in a new tab. Not settings: nothing is written.
     // And its BUTTONS (row 2.110, 2026-10-21: a room piece's "Take it out" and "Undo"): `{ id, label, run, note? }`,
     // a press that does one thing and is not a setting with a value to step through.
+    suggest: target?.suggest && typeof target.suggest.for === 'function' ? target.suggest : null,
+    keepsTyping: target?.keepsTyping === true,
+    asking: target?.asking === true,
     actions: [...(Array.isArray(target?.actions) ? target.actions : []), ...keptAction]
       .filter((a) => a && a.id && a.label && (typeof a.run === 'function' || (typeof a.href === 'string' && /^(\/|https?:)/.test(a.href))))
       .map((a) => ({ id: String(a.id), label: String(a.label),
-        ...(typeof a.run === 'function' ? { run: a.run } : { href: a.href }), note: a.note ? String(a.note) : '' })),
+        ...(typeof a.run === 'function' ? { run: a.run } : { href: a.href }), note: a.note ? String(a.note) : '', at: String(a.at || a.id) })),
     values: () => { try { return read() || {}; } catch { return {}; } },
     set: (key, value) => { try { write({ [key]: value }); return true; } catch (err) { console.error('edit mode: set', err); return false; } },
     // (row 2.145 step 5, 2026-10-31) Several keys in ONE write: "Put back the site default" writes a setting and the key
@@ -360,6 +375,11 @@ export function parseTyped(field, raw) {
   return { ok: true, value: v };
 }
 
+// The options on show now, wherever they are drawn (the panel's card, the one editor, the Options panel), so words typed in
+// one of them can be kept before something else is chosen (`keepsTyping`).
+const VIEWS = new Set();
+function keepTypingIn(panelId) { for (const v of [...VIEWS]) if (v.panelId === panelId) v.keep(); }
+
 /**
  * Draw `sel`'s options into `host` (replacing what is there). `onDone`: the Done button. `level`: which
  * rows. Returns { refresh, destroy }. Every press writes through `sel.set` and redraws.
@@ -375,6 +395,13 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
   const doc = host.ownerDocument || document;
   ensureEditCss(doc);
   let torn = false;
+  // The choices under a text row, for what is in its box now (`suggest`, the contract above).
+  function suggestions(text) {
+    let list = [];
+    try { list = sel.suggest.for(String(text ?? '')) || []; } catch (err) { console.error('edit mode: suggest', err); }
+    return list.map((s) => `<button type="button" class="n-btn is-soft em-btn em-sugb" data-em-sugpick="${esc(s.id)}" data-em-focus="sug:${esc(s.id)}">${s.art
+      ? `<span class="em-art" aria-hidden="true">${s.art}</span>` : ''}<span>${esc(s.label)}</span></button>`).join('');
+  }
   // (row 2.145 step 5) The site default under a changed row, or '' (never throws: a row is drawn either way).
   const defWords = { changed: 'Changed from the site default', putBack: 'Put back the site default', ...(defaults?.words || {}) };
   function defaultLine(r, vals) {
@@ -387,13 +414,14 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
   }
   function draw() {
     if (torn) return;
+    try { sel.refresh?.(); } catch (err) { console.error('edit mode: refresh', err); }
     const rows = optionRows(sel, { level });
     const vals = defaults ? sel.values() : null;
     const keepFocus = doc.activeElement && host.contains(doc.activeElement) ? doc.activeElement.dataset.emFocus || null : null;
     host.innerHTML = `<div class="em-opts" role="group" aria-label="${esc(`Options: ${sel.label}`)}" data-em-opts>
       <div class="em-head">${onDone ? `<button type="button" class="n-btn is-soft em-btn em-done" data-em="done" data-em-focus="done">${esc(doneLabel)}</button>` : ''}
         <strong class="em-title" data-em-title>${esc(sel.label)}</strong></div>
-      ${sel.help ? `<p class="em-help" data-em-help>${esc(sel.help)}</p>` : ''}
+      ${sel.help ? `<p class="em-help${sel.asking ? ' em-ask' : ''}" data-em-help${sel.asking ? ' role="alert"' : ''}>${esc(sel.help)}</p>` : ''}
       <div class="em-rows">${rows.length ? rows.map((r) => `<div class="em-row" data-em-row="${esc(r.key)}">
           <span class="em-l">${esc(r.label)}</span>
           <span class="em-v" data-em-value>${esc(r.shown)}</span>
@@ -414,10 +442,11 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
                 + `<button type="button" class="n-btn is-soft em-btn" data-em-keep="${esc(r.key)}" data-em-focus="${esc(r.key)}:k" aria-label="${esc(`Keep ${r.label}`)}">✓</button>`
               : r.picture
                 ? `<button type="button" class="n-btn is-soft em-btn" data-em-pick="${esc(r.key)}" data-em-focus="${esc(r.key)}:p">Choose…</button>`
-                : `<small>${esc(r.why)}</small>`}</span>${defaultLine(r, vals)}</div>`).join('')
-        : '<p class="em-none" data-em-none>Nothing to set on this one.</p>'}</div>${(sel.actions || []).map((a) => `<div class="em-act" data-em-act="${esc(a.id)}">
+                : `<small>${esc(r.why)}</small>`}</span>${sel.suggest?.key === r.key
+                ? `<div class="em-sug" data-em-sug role="group" aria-label="Suggested symbols">${suggestions(r.value)}</div>` : ''}${defaultLine(r, vals)}</div>`).join('')
+        : sel.asking ? '' : '<p class="em-none" data-em-none>Nothing to set on this one.</p>'}</div>${(sel.actions || []).map((a) => `<div class="em-act" data-em-act="${esc(a.id)}">
           ${a.note ? `<span class="em-v">${esc(a.note)}</span>` : ''}${a.run
-            ? `<button type="button" class="n-btn is-soft em-btn" data-em-run="${esc(a.id)}" data-em-focus="act:${esc(a.id)}">${esc(a.label)}</button>`
+            ? `<button type="button" class="n-btn is-soft em-btn" data-em-run="${esc(a.id)}" data-em-focus="act:${esc(a.at || a.id)}">${esc(a.label)}</button>`
             : `<a class="n-btn is-soft em-btn" href="${esc(a.href)}" target="_blank" rel="noopener" data-em-focus="act:${esc(a.id)}">${esc(a.label)}</a>`}</div>`).join('')}</div>`;
     if (keepFocus) host.querySelector(`[data-em-focus="${keepFocus}"]`)?.focus();
   }
@@ -444,8 +473,16 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
       return;
     }
     if (ds.emRun) {
+      if (sel.keepsTyping) keepTyping();
       const a = (sel.actions || []).find((x) => x.id === ds.emRun && typeof x.run === 'function');
-      try { a?.run(); } catch (err) { console.error('edit mode: action', err); }
+      // A real pointer's press (a switch presses with .click(), and a key's press has no `detail`).
+      try { a?.run({ pointer: e.isTrusted && e.detail > 0 }); } catch (err) { console.error('edit mode: action', err); }
+      if (!torn) draw();
+      return;
+    }
+    if (ds.emSugpick) {
+      const box = textBox(sel.suggest?.key);
+      try { sel.suggest?.pick(ds.emSugpick, box ? box.value.trim() : ''); } catch (err) { console.error('edit mode: suggested', err); }
       if (!torn) draw();
       return;
     }
@@ -465,9 +502,19 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
       try { item?.run(); } catch (err) { console.error('edit mode: picture', err); }
     }
   }
+  const textBox = (key) => (key ? host.querySelector(`[data-em-text="${CSS.escape ? CSS.escape(key) : key}"]`) : null);
+  /** Keep whatever is typed and not yet kept (`keepsTyping`). */
+  function keepTyping() {
+    for (const key of [...host.querySelectorAll('[data-em-text]')].filter(textTyped).map((b) => b.dataset.emText)) keepText(key);
+  }
+  function onInput(e) {
+    if (torn || !sel.suggest || !(e.target instanceof Element) || e.target.dataset.emText !== sel.suggest.key) return;
+    const at = host.querySelector('[data-em-sug]');
+    if (at) at.innerHTML = suggestions(e.target.value);
+  }
   function keepText(key) {
     const f = rowField(key);
-    const box = host.querySelector(`[data-em-text="${CSS.escape ? CSS.escape(key) : key}"]`);
+    const box = textBox(key);
     if (!f || !box) return;
     const item = fieldItems([f], { values: () => sel.values(), level: 'advanced', onStep: (k, v) => { sel.set(k, v); } })[0];
     if (item?.commit(box.value)) draw();
@@ -530,13 +577,18 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
   host.addEventListener('click', onClick);
   host.addEventListener('keydown', onKey);
   host.addEventListener('focusout', onLeave);
+  host.addEventListener('input', onInput);
   draw();
+  const mine = { panelId: sel.panelId, keep: () => { if (!torn && sel.keepsTyping) keepTyping(); } };
+  VIEWS.add(mine);
   return {
     refresh: draw,
     /** (row 2.145 step 2) The typed box's Enter, for a host or a suite: keep what is in `key`'s box. */
     keepTyped,
     destroy() {
       torn = true;
+      VIEWS.delete(mine);
+      host.removeEventListener('input', onInput);
       host.removeEventListener('click', onClick); host.removeEventListener('keydown', onKey); host.removeEventListener('focusout', onLeave);
       host.innerHTML = '';
     },
@@ -594,6 +646,12 @@ export function ensureEditCss(doc = (typeof document !== 'undefined' ? document 
 .em-num:focus-visible{outline:3px solid var(--focus, var(--accent));outline-offset:2px}
 .em-num[aria-invalid="true"]{border:2px dashed var(--text)}
 .em-none{margin:4px 0;color:var(--text-soft,var(--text))}
+.em-ask{padding:10px 12px;border:2px solid var(--focus, var(--accent));border-radius:10px;color:var(--text);font-size:1rem}
+.em-sug{grid-column:1/-1;grid-row:3;display:flex;flex-wrap:wrap;gap:6px}
+.em-sug:empty{display:none}
+.em-sugb{display:inline-flex;align-items:center;gap:8px;min-height:48px}
+.em-art{display:block;width:40px;height:40px;flex:none;border-radius:6px;overflow:hidden}
+.em-art>*{display:block;width:100%;height:100%}
 .em-act{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:8px}
 .em-def{grid-column:1/-1;grid-row:3;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:.85rem;font-style:italic}
 .k-editc{position:absolute;right:calc(56px + var(--k-corner-shift, 0px));bottom:calc(6px + var(--k-corner-lift, 0px));z-index:calc(var(--z-panel-contents,300) + 20);width:44px;height:44px;
@@ -682,6 +740,7 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
   /** Choose `targetId` (null: the whole panel) and publish it; draw the in-panel card if nobody claims it. */
   function select(targetId = null, pressed = null) {
     if (!active) return null;
+    keepTypingIn(active.id);
     // The targets are found again on each choice: a module redraws (a sign's words change), and a stale
     // element would choose nothing.
     unmark(active);
@@ -708,21 +767,45 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
     // the same way; a thing a button took away is gone, and the panel itself is chosen instead.
     if (t && (t.handles || t.redraws)) {
       const id = t.id;
-      const again = () => setTimer(() => {
+      const again = (want = null) => setTimer(() => {
         if (!active || active.chosen !== id) return;
         unmark(active);
         active.targets = targetsOf(active.rec);
         markTargets();
+        if (want?.select && active.targets.some((x) => x.id === want.select)) {
+          select(want.select);
+          const box = want.focus ? doc.querySelector(`[data-em-text="${want.focus}"]`) : null;
+          try { box?.focus(); box?.select(); } catch { /* not focusable here */ }
+          return;
+        }
         const now = active.targets.find((x) => x.id === id);
-        if (!now && t.redraws) { select(null); return; }
+        if (!now && t.redraws) {
+          let to = null;
+          try { to = t.becomes?.() || null; } catch { to = null; }
+          select(to && active.targets.some((x) => x.id === to) ? to : null);
+          return;
+        }
         if (now && !now.whole && now.el) { now.el.dataset.editSelected = ''; now.el.dataset.editHelp = sel.help; now.el.dataset.editLabel = sel.label; }
         tell();
       }, 0);
-      const set = sel.set, patch = sel.patch;
-      sel.set = (k, v) => { const ok = set(k, v); if (ok) again(); return ok; };
-      sel.patch = (p) => { const ok = patch(p); if (ok) again(); return ok; };
-      if (t.redraws) sel.actions = (sel.actions || []).map((a) => (typeof a.run === 'function'
-        ? { ...a, run: () => { const r = a.run(); again(); return r; } } : a));
+      const dress = (s) => {
+        const set = s.set, patch = s.patch, suggest = s.suggest;
+        s.set = (k, v) => { const ok = set(k, v); if (ok) again(); return ok; };
+        s.patch = (p) => { const ok = patch(p); if (ok) again(); return ok; };
+        if (t.redraws) s.actions = (s.actions || []).map((a) => (typeof a.run === 'function'
+          ? { ...a, run: (how) => { const r = a.run(how); again(r?.select ? { select: r.select, focus: how?.pointer ? r.focus : null } : null); return r; } } : a));
+        if (suggest) s.suggest = { ...suggest, pick: (...x) => { const r = suggest.pick(...x); again(); return r; } };
+        return s;
+      };
+      dress(sel);
+      // `this`, not `sel`: the choice is also handed on as a copy (published below), and each copy brings itself up to date.
+      if (t.redraws) sel.refresh = function refresh() {
+        if (!active || active.sel !== sel) return;
+        const now = targetsOf(active.rec).find((x) => x.id === id);
+        if (!now) return;
+        const fresh = dress(selectionFor(active.rec, now, { pressed }));
+        for (const o of new Set([sel, this])) for (const k of ['label', 'help', 'fields', 'actions', 'suggest', 'asking']) o[k] = fresh[k];
+      };
     }
     if (t && !t.whole) {
       t.el.dataset.editSelected = ''; t.el.dataset.editHelp = sel.help; t.el.dataset.editLabel = sel.label;
@@ -836,6 +919,7 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
 
   function leave(reason = 'done') {
     if (!active) return false;
+    keepTypingIn(active.id);
     const a = active;
     active = null;
     if (a.timer != null) clearTimer(a.timer);
@@ -856,7 +940,7 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
     active: () => (active ? { id: active.id, target: active.chosen } : null),
     /** The chosen target itself, as its module listed it (a village piece's `handles`, below arrangement.js), or null. */
     chosenTarget: () => (active && active.chosen ? active.targets.find((t) => t.id === active.chosen) || null : null),
-    selection: () => active?.sel || null,
+    selection: () => { active?.sel?.refresh?.(); return active?.sel || null; },
     /** Somebody did something here that edit mode did not see (a key that moved the chosen thing): the idle wait starts again. */
     touch: () => { armIdle(); },
     /** The panel being edited was remounted, swapped or removed: follow it, or leave. */
