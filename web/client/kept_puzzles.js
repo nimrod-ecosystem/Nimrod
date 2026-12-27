@@ -15,6 +15,8 @@ import { SCALES, hzOf } from './music_box.js';
 const BOOKS = [['red', '#a8342b'], ['blue', '#2f5f9e'], ['green', '#3d7a4b'], ['yellow', '#d9b23a'], ['purple', '#6a4590'], ['white', '#f4f2ec']];
 const TAKE = 4;                                          // as many as in the escape rooms, so it is the puzzle they solved
 const KEYS = SCALES.plain.map((l) => (l === 'c' ? 'high C' : l));      // the music room's piano has the same eight
+// [color, its paint, its note]: the music room's five, low to high, so each is bigger than the next.
+const BELLS = [['red', '#a8342b', 0], ['blue', '#2f5f9e', 2], ['green', '#3d7a4b', 4], ['yellow', '#d9b23a', 5], ['white', '#f4f2ec', 7]];
 const HOURS = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
 const PAST = ["o'clock", 'quarter past', 'half past', 'quarter to'];
 const timeWords = ([h, m]) => (m === 0 ? `${HOURS[h]} ${PAST[0]}` : `${PAST[m]} ${HOURS[m === 3 ? (h + 1) % 12 : h]}`);
@@ -54,12 +56,24 @@ export const KEPT = Object.freeze({
     words: (a) => a.map((v) => KEYS[v]).join(', '),
     first: (a) => `The tune starts on ${KEYS[a[0]]}.`,
   }),
+  // Nor these: every bell has its color in words on it, is a size of its own, and hangs lower once it is rung.
+  bells: Object.freeze({
+    label: 'Bells', piece: 'secretBells', room: 'The music room', colors: BELLS,
+    puzzle: { kind: 'order', take: TAKE, next: 'The bell rings, and its ribbon stays down.', again: 'The ribbons all go back up.',
+      inputs: BELLS.map(([c]) => ({ id: c, label: `The ${c} bell`, word: c })) },
+    say: (i) => `${BELLS[i][0][0].toUpperCase()}${BELLS[i][0].slice(1)}. `, tone: (i) => hzOf('plain', BELLS[i][2]),
+    quiet: 'Five bells on a beam.', set: 'Ring four different bells, in the order that will open it.', solved: 'The last bell rings on and on, and something clicks behind it.',
+    blank: [],
+    good: inOrder(BELLS.length),
+    words: (a) => a.map((v) => BELLS[v][0]).join(', '),
+    first: (a) => `The ${BELLS[a[0]][0]} bell comes first.`,
+  }),
 });
 export const keptOf = (id) => (Object.hasOwn(KEPT, id) ? KEPT[id] : null);
 export const goodAnswer = (id, a) => Array.isArray(a) && !!keptOf(id)?.good(a);
 
-// How much may be tried before help is offered. Books and piano: three wrong goes. The clock has no wrong go, so once round with each hand.
-export const HINT_AFTER = Object.freeze({ books: 3, clock: 16, piano: 3 });
+// How much may be tried before help is offered. Books, piano and bells: three wrong goes. The clock has no wrong go, so once round with each hand.
+export const HINT_AFTER = Object.freeze({ books: 3, clock: 16, piano: 3, bells: 3 });
 
 /** One go at a kept puzzle with this answer: { press(input), state(), solved(), stuck(), hint() }. No drawing, no clock. */
 export function createGo(id, answer) {
