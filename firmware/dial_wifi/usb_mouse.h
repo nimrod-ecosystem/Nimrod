@@ -19,9 +19,11 @@
 // (dial_keyboard's "No serial data received"); not added until somebody needs it.
 //
 // THE WAY OUT WITHOUT THE MENU: hold the knob in while the Dial starts (plugged in again). In USB mouse that sets the
-// stick back to this screen's cursor before the USB is started, and says so; letting go then keeps the Wi-Fi and pairing,
-// and holding on goes into the usual 5-second countdown to forget them. So a Dial whose menu cannot be reached (no
-// Wi-Fi at start, a hang) always comes back without its boot button.
+// stick back to this screen's cursor before the USB is started, and says so ("Wi-Fi and pairing kept"). That start
+// forgets nothing, however long the hold (the coordinator, 2026-12-27: leaving the mouse must not risk the Wi-Fi and
+// pairing; it first ran on into the 5-second countdown to forget them); forgetting them takes a second start with the
+// knob held, which gets the usual countdown. So a Dial whose menu cannot be reached (no Wi-Fi at start, a hang) always
+// comes back without its boot button.
 //
 // ORDER AT START (dial_wifi setup()): the way out is read first; then, as the screen's cursor, giveBack() (below); the
 // mouse starts after nimrod::begin() and BEFORE ensureReady(), so it works while the Dial joins the Wi-Fi, and with none.

@@ -40,7 +40,9 @@
 //   7. THE JOYSTICK AS A USB MOUSE (2026-12-27, usb_mouse.h). In the settings, Joystick: Screen's cursor (the default, 5
 //      above) or USB mouse, a real mouse on the computer the Dial is plugged into, which goes on working with no Wi-Fi.
 //      Never both. As a USB mouse the Dial has no serial port, so to install or use the "Add a device" page, set it back
-//      first, or hold the knob in while it starts. Built exactly as before: nothing changes for a Dial that never picks it.
+//      first, or hold the knob in while it starts (that start sets the stick back and forgets nothing: the Wi-Fi and
+//      pairing are kept however long the hold; forgetting them takes a second start with the knob held). Built exactly
+//      as before: nothing changes for a Dial that never picks it.
 //
 // NOT YET: the site's own faces on this screen (dial_screens.js draws them; sending them here is the next step); the
 // a call and an emergency on the sign (the site keeps them on the screen; Do not disturb is there since 2026-12-27);
@@ -79,6 +81,7 @@ int32_t lastCount = 0;
 uint32_t downAt = 0;
 bool held = false;
 bool signHint = false;   // the face has said "let go now" for the sign's settings
+bool pressSeen = false;  // the loop has seen the knob go in at least once (a hold from the start is not timed)
 
 // Whose screens: turn to a name, press.
 int chooseByKnob(const String *names, int n) {
@@ -189,18 +192,18 @@ void setup() {
   M5Dial.update();
   const bool heldAtStart = M5Dial.BtnA.isPressed();
   // (2026-12-27) The USB mouse's way out, read before anything is started: held in at start while it is a USB mouse, the
-  // stick goes back to this screen's cursor (usb_mouse.h), and the hold goes on into the usual countdown below.
+  // stick goes back to this screen's cursor (usb_mouse.h), and that start forgets nothing.
   const bool backToCursor = usbmouse::wayOut(heldAtStart);
   signview::begin();   // first, so the sign is lit through the Wi-Fi and pairing steps too
   if (backToCursor) {
-    // The countdown to forget the Wi-Fi runs only after a real power-up (nimrod::begin ignores a hold after a restart).
-    const bool powerUp = esp_reset_reason() != ESP_RST_SW;
-    nimrod::face("Joystick", "Screen's cursor again", "Let go: carry on", powerUp ? "Keep holding: forget Wi-Fi" : "");
+    // This start forgets nothing (the coordinator, 2026-12-27): the hold that leaves the mouse is not also the countdown
+    // to forget the Wi-Fi and pairing. Forgetting them from here takes a second start with the knob held.
+    nimrod::face("Joystick", "Screen's cursor again", "Wi-Fi and pairing kept", "");
     delay(1500);
   }
   usbmouse::giveBack();   // as the screen's cursor: the USB back to the serial port, if a USB mouse had it
                           // (before nimrod::begin's Serial.begin; usb_mouse.h, ORDER AT START)
-  nimrod::Config dev{ "Nimrod Dial", "Nimrod Dial setup", "https://nimrodecosystem.com", heldAtStart };
+  nimrod::Config dev{ "Nimrod Dial", "Nimrod Dial setup", "https://nimrodecosystem.com", heldAtStart && !backToCursor };
   dev.stillHeld = []() { M5Dial.update(); return M5Dial.BtnA.isPressed(); };   // the start-up hold counts down first
   nimrod::begin(dev);   // its Serial.begin() comes before the USB mouse's USB.begin() (usb_mouse.h, ORDER AT START)
   // Port A (M5Unified's "external" I2C). Left alone if this board has none. (2026-12-27: before the Wi-Fi now, so the
@@ -235,7 +238,10 @@ void loop() {
     int32_t dir = clicks * TURN;
     for (int32_t k = 0; k < abs(dir); k++) send(dir > 0 ? "next" : "prev");
   }
-  if (M5Dial.BtnA.wasPressed()) { downAt = millis(); held = false; signHint = false; }
+  if (M5Dial.BtnA.wasPressed()) { downAt = millis(); held = false; signHint = false; pressSeen = true; }
+  // (2026-12-27) Only a press this loop saw start: a hold carried over from the start (the mouse's way out, which no
+  // longer waits for the knob to be let go) would otherwise time from 0 and forget the pairing, or open the settings.
+  if (!pressSeen) { delay(5); return; }   // (the loop's own pause, below, kept)
   if (M5Dial.BtnA.isPressed() && !held) {
     const uint32_t d = millis() - downAt;
     if (d >= FORGET_MS) { held = true; nimrod::forgetPairing(); }
