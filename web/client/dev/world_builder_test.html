@@ -266,7 +266,7 @@ try {
     check('... slid along too, and taken away it leaves nothing', doorsOf(slide, 'b')[0].shape === 'arch' && J(withPlan(slide, dropDoor(planOf(slide), Object.keys(slide.doors)[0]), box).place.doors) === '{}', J(slide.doors));
     const odd = copy(house); odd.doors = { [id.slice(5)]: { shape: 'constructor', mat: 'toString', frame: 5 }, '99_99': { shape: 'arch' }, constructor: 1 }; odd.rooms.b.things = [{ id: 't1', of: 'window', wall: 'east', shape: 'toString', view: 7, cloth: 'nope' }];
     const r = readPlace(odd), w = r.rooms.b.things[0];
-    check('anything odd about a door or a window is made safe', J(r.doors) === '{}' && w.shape === 'square' && w.view === '' && w.cloth === '', J([r.doors, w]));
+    check('anything odd about a door or a window is made safe', J(r.doors) === '{}' && !('shape' in w) && !('view' in w) && !('cloth' in w), J([r.doors, w]));
     check('a house kept before doors had looks still opens', (() => { const was = copy(house); delete was.doors; const got = readPlace(was); return got && J(got.doors) === '{}' && doorsOf(was, 'a').length === 2 && !!withPlan(was, planOf(was), box); })());
   }
   {
@@ -361,7 +361,7 @@ try {
     {
       press('panel:add'); press('add:window'); const id = p().sel, w0 = maker.get(thingIn(saved(), 'a', id)).size;
       press('panel:shape'); press('shape:tall'); press('close'); press('panel:mat'); press('mat:steel'); press('close'); press('panel:cloth'); press('cloth:none'); press('close'); press('panel:view'); press('view:stars'); press('close');
-      const w = thingIn(saved(), 'a', id); check('*** a window has a shape, a frame, a view, and curtains to choose ***', w.shape === 'tall' && w.mat === 'steel' && w.cloth === 'none' && w.view === 'stars' && maker.get(w).size[1] > w0[1], J(w));
+      const w = thingIn(saved(), 'a', id); check('*** a window has a shape, a frame, a view, and curtains to choose ***', w.shape === 'tall' && w.mat === 'steel' && w.cloth === 'none' && w.view === 'stars' && maker.get(w).size[0] < w0[0] / 2 + 0.1 && J(thingIn(readPlace(saved()), 'a', id)) === J(thingIn(readPlace(readPlace(saved())), 'a', id)) && thingIn(readPlace(saved()), 'a', id).view === 'stars', J(w));
       press('panel:view'); const steps = p().undo; press('view:stars'); check('... the one it has already changes nothing', p().undo === steps && has('view:stars').getAttribute('aria-pressed') === 'true'); press('close'); press('take');
       const d = doorsOf(p().place, 'a').find((x) => x.to === 'b'); press('panel:list'); press(`dress:${d.id}`);
       check('a door is chosen from the list, and you look at it', p().sel === d.id && p().at === d.wall && !!has('panel:frame') && !has('take') && /Door to: Bedroom/.test(q('.wb-bar').textContent));

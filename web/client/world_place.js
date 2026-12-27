@@ -103,7 +103,11 @@ const word = (v, or, most = 40) => (typeof v === 'string' && v.trim() ? v.replac
 const material = (v, or) => (typeof v === 'string' && onTheList(v) ? v : or);
 /** A door's own look, made safe: { shape, mat, frame }. Pure. */
 export const cleanDoor = (d) => ({ shape: DOOR_SHAPES.includes(d?.shape) ? d.shape : DOOR_SHAPES[0], mat: material(d?.mat, ''), frame: material(d?.frame, '') });
-const cleanWindow = (t) => ({ shape: typeof t.shape === 'string' && own(WINDOW_SHAPES, t.shape) ? t.shape : 'square', view: WINDOW_VIEWS.some((v) => v.id === t.view) ? t.view : '', cloth: t.cloth === 'none' ? 'none' : material(t.cloth, '') });
+/** What a window has of its own; what is as it came is left out. */
+function cleanWindow(t) {
+  const cloth = t.cloth === 'none' ? 'none' : material(t.cloth, '');
+  return { ...(typeof t.shape === 'string' && own(WINDOW_SHAPES, t.shape) && t.shape !== 'square' ? { shape: t.shape } : {}), ...(t.view && WINDOW_VIEWS.some((v) => v.id === t.view) ? { view: t.view } : {}), ...(cloth ? { cloth } : {}) };
+}
 function cleanThing(t, i, taken) {
   if (!t || typeof t !== 'object' || typeof t.of !== 'string' || !/^[\w:-]{1,60}$/.test(t.of)) return null;
   let id = typeof t.id === 'string' && /^t\d{1,6}$/.test(t.id) ? t.id : `t${i + 1}`;
