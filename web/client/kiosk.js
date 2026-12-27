@@ -508,6 +508,12 @@ export const PANEL_GAP_FIELD = Object.freeze({ key: 'panelGap', label: 'Space be
   level: 'standard', default: PANEL_GAP_DEFAULT,
   options: [{ value: 'none', label: 'None: each panel takes its full share' }, { value: 'thin', label: 'Thin' },
     { value: 'roomy', label: 'Roomy' }] });
+// *** "LINES BETWEEN SEE-THROUGH PANELS" (Mike, 2026-12-27: "I don't need to see where the edge of the module is ... Maybe you
+// can have it as an option, but I would leave it off by default"). *** kiosk.css draws it and argues it. Solid panels keep
+// their line either way: with one ground behind them all, it is what says there are four.
+export const PANEL_LINES_KEY = 'panelLines';
+export const PANEL_LINES_FIELD = Object.freeze({ key: PANEL_LINES_KEY, label: 'Lines between see-through panels', kind: 'toggle',
+  level: 'standard', default: false, onLabel: 'Shown', offLabel: 'None, except while you arrange them' });
 // *** "MOVING THEME SCENE" (2026-11-02), the screen's: the motion ladder livescene.js already takes (gentle | calm | still). ***
 // Measured on a Pi 400 at 1920x1080 with the fall scene: Chromium at 238% CPU (of 400) moving, 27% with nothing in the
 // scene moving, and most of it is the few large layers that cross the whole screen (canopy, haze, light), not the leaves:
@@ -3573,7 +3579,7 @@ export async function mountKiosk(root, {
     if (key === 'theme' && keptTheme()) { themeDoc().set({ theme: value }); return; }
     const from = resolveLevel(key, levelLayers(), { from: 'person', order: LOOK_ORDER }).at;
     const mine = lookRow();
-    if ((from === 'person' || key === 'panelSurface') && typeof mine?.set === 'function') {
+    if ((from === 'person' || key === 'panelSurface' || key === PANEL_LINES_KEY) && typeof mine?.set === 'function') {
       try { mine.set({ [key]: value }); }
       catch (err) { console.error('kiosk: person look', err); themeDoc().set({ [key]: value }); }
       return;
@@ -3622,6 +3628,7 @@ export async function mountKiosk(root, {
     // that re-applies the look after a swap or a change calls this).
     const g = shownPanelGap(s);
     kioskEl.dataset.panelGap = PANEL_GAPS.includes(g) ? g : PANEL_GAP_DEFAULT;
+    kioskEl.dataset.panelLines = shownPanelLines(s) ? 'on' : 'off';
   }
   // *** SPACE BETWEEN PANELS (Mike, 2026-10-02 evening: "Why are there always gaps between the modules? Can't
   // they each take up a quarter?"). *** `panelGap`: 'none' (the default: the panels meet, each exactly its share
@@ -3636,6 +3643,16 @@ export async function mountKiosk(root, {
       if (PANEL_GAPS.includes(v)) return v;
     }
     return PANEL_GAP_DEFAULT;
+  }
+  /** "Lines between see-through panels": the same chain, and a main setting like the backgrounds it goes with. */
+  function shownPanelLines(s) {
+    const L = levelLayers();
+    if (s && typeof s === 'object') L.screen = s;
+    for (const lv of LOOK_ORDER) {
+      const v = L[lv] && L[lv][PANEL_LINES_KEY];
+      if (typeof v === 'boolean') return v;
+    }
+    return PANEL_LINES_FIELD.default;
   }
   // *** STAGE 4: THE THEME IS THE SHOWING DASHBOARD'S (row 2.34, ruled; the plan's R3). *** On a real
   // screen on the dashboard path, a swap brings in another dashboard and its own Colours; going back
@@ -5350,7 +5367,7 @@ export async function mountKiosk(root, {
   ];
   // Which tab (and section) each of the screen's own rows is on.
   const SCREEN_FIELD_TABS = {
-    theme: ['theme', 0], burnIn: ['display', 0], panelSurface: ['display', 0], panelGap: ['display', 0],   // themes: theme on Theme
+    theme: ['theme', 0], burnIn: ['display', 0], panelSurface: ['display', 0], panelGap: ['display', 0], [PANEL_LINES_KEY]: ['display', 0],   // themes: theme on Theme
     ...Object.fromEntries(QUIET_FIELDS.map((f) => [f.key, ['display', 0]])),   // quiet hours: beside burn-in's dim
     [SMALL_CLOCK_KEY]: ['display', 0], [CLOCK_GAMES_KEY]: ['display', 0],
     [PANEL_RING_FIELD.key]: ['display', 0],   // panel ring: "How it looks", with the panels' framing
@@ -5562,7 +5579,7 @@ export async function mountKiosk(root, {
   const CHOICE_ROW_IDS = new Set([`set:${MY_PLACE_KEY}`, 'place-find', `set:${CHOOSE_MODE_KEY}`, `set:${BAR_SCAN_FIELD.key}`, `set:${BETA_KEY}`, `set:${DIAL_POPUP_KEY}`]);
   const ACCOUNT_THEME_ID = 'account:theme';   // (row 2.781)
   const LEVEL_LOOK_IDS = new Set(['set:theme', 'set:panelSurface']);
-  const LOOK_ROW_IDS = new Set([...LEVEL_LOOK_IDS, 'set:panelGap', ...SCENE_KEYS.map((k) => `set:${k}`)]);
+  const LOOK_ROW_IDS = new Set([...LEVEL_LOOK_IDS, 'set:panelGap', `set:${PANEL_LINES_KEY}`, ...SCENE_KEYS.map((k) => `set:${k}`)]);
   function rowScope(slot, it) {
     const id = String(it.id || '');
     if (id === ACCOUNT_THEME_ID) return 'account';
@@ -5590,7 +5607,7 @@ export async function mountKiosk(root, {
     if (PERSON_ROW_IDS.has(id)) return 'person';
     if (LOOK_ROW_IDS.has(id)) {   // `lookWrite`'s own rule
       const from = id === 'set:theme' && keptTheme() ? 'dashboard' : resolveLevel(id.slice(4), levelLayers(), { from: 'person', order: LOOK_ORDER }).at;
-      if ((from === 'person' || id === 'set:panelSurface') && typeof lookRow()?.set === 'function') return 'person';
+      if ((from === 'person' || id === 'set:panelSurface' || id === `set:${PANEL_LINES_KEY}`) && typeof lookRow()?.set === 'function') return 'person';
       return dashDistinct() ? 'dashboard' : 'screen';
     }
     if (dashDistinct() && ['edit-view', 'scene-editor', 'edit-room', 'edit-background', `set:${BAR_PLACE_FIELD.key}`].includes(id)) return 'dashboard';
@@ -6165,6 +6182,7 @@ export async function mountKiosk(root, {
       { ...VILLAGE_PEOPLE_FIELD }] : []),
     // Space between panels (2026-10-02 evening): none by default, so four up is four quarters.
     { ...PANEL_GAP_FIELD, options: PANEL_GAP_FIELD.options.map((o) => ({ ...o })) },
+    { ...PANEL_LINES_FIELD },
     // panel ring (2026-10-09; panel_ring.js argues it): "Show which panel is selected" -- always, for a while after a
     // press (the default), or never. Beside "Space between panels": both are about how the panels are framed. The
     // SCREEN's, as "Grow the panel the cursor is on" is: what a room's screen shows is the place's to choose.
@@ -7825,7 +7843,7 @@ export async function mountKiosk(root, {
       drawArrangeToggle(actionsEl, () => { arrangeOpen = !arrangeOpen; paintGroups(); });
       let b = null;
       try { b = biggerState(); } catch { b = null; }
-      paintBarGroups(actionsEl, { open: arrangeOpen || arrangeOpenFrom(settings.get() || {}, arrangeOpenDefault), waiting: arrangeWaiting(saveState(), b) });
+      paintBarGroups(actionsEl, { open: arrangeOpen || arrangeOpenFrom(settings.get() || {}, arrangeOpenDefault), byHand: arrangeOpen, waiting: arrangeWaiting(saveState(), b) });
     } catch { /* not built yet: the next repaint draws it */ }
   }
   // `both`: the switch scan let go, which is about whichever bar it held, so a placed bar is told too. The plain bar's own
@@ -8884,7 +8902,7 @@ export async function mountKiosk(root, {
         // Everywhere but a real screen's dashboard path that is this screen's own row, as it always was.)
         // (Row 2.34: "Panel backgrounds" likewise -- the showing dashboard's, `shownPanelSurface`.)
         values: () => ({ ...(settings.get() || {}), theme: shownTheme(), panelSurface: shownPanelSurface(settings.get()),
-          panelGap: shownPanelGap(settings.get()), [MIC_KEY]: micValue(), [SMALL_CLOCK_KEY]: smallClockNow(), [CLOCK_GAMES_KEY]: clockOverGames(layoutDoc().get?.()), menuSearch: menuQuery,
+          panelGap: shownPanelGap(settings.get()), [PANEL_LINES_KEY]: shownPanelLines(settings.get()), [MIC_KEY]: micValue(), [SMALL_CLOCK_KEY]: smallClockNow(), [CLOCK_GAMES_KEY]: clockOverGames(layoutDoc().get?.()), menuSearch: menuQuery,
           ...Object.fromEntries(SCENE_KEYS.map((k) => [k, sceneSetting(k)])) }),
         // NOT filtered by `complexity()`. Both rows are declared `essential`, so passing the
         // active level would change nothing today — but passing `advanced` here would be the
@@ -8893,7 +8911,7 @@ export async function mountKiosk(root, {
         onStep: (key, value) => {
           // (row 2.94) the search is this menu's, this visit: never written to the screen's row.
           if (key === 'menuSearch') { menuQuery = String(value == null ? '' : value).trim(); return; }
-          if (key === 'theme' || key === 'panelSurface' || key === 'panelGap') lookWrite(key, value);
+          if (key === 'theme' || key === 'panelSurface' || key === 'panelGap' || key === PANEL_LINES_KEY) lookWrite(key, value);
           // (2026-11-26) the scene's own settings: the person's, as the theme is (`sceneSetting`).
           else if (SCENE_KEYS.includes(key)) { lookWrite(key, value); try { syncShownTheme(); } catch { /* painted on the next change */ } }
           // (2026-10-03: not a key of its own -- the corner clock's corner, or a clock added; `smallClockHere`.)
@@ -9709,7 +9727,7 @@ export async function mountKiosk(root, {
   function plainMenu() { return !viewNow && !menuAll && hostAsksPlain(); }
   const PLAIN_PART = 'This panel';
   const PLAIN_MENU_DROPS = new Set(['switch-module', 'edit-panel', 'promote', 'demote', 'play-pause', 'scan-lap', 'piece-edit',
-    'set:instancePanelSurface', 'set:panelSurface', `set:${PANEL_GAP_FIELD.key}`, `set:${ZOOM_FOCUS_FIELD.key}`,
+    'set:instancePanelSurface', 'set:panelSurface', `set:${PANEL_GAP_FIELD.key}`, `set:${PANEL_LINES_KEY}`, `set:${ZOOM_FOCUS_FIELD.key}`,
     `set:${SMALL_CLOCK_KEY}`, `set:${CLOCK_GAMES_KEY}`, `set:${HIDE_ASK_TIMEOUT_FIELD.key}`, 'edit-view', 'dashboard-map', 'scene-editor',
     `set:${PANEL_RING_FIELD.key}`]);   // panel ring: acts only on the panels, like Grow the panel the cursor is on
   const PLAIN_MENU_WORDS = {

@@ -46,7 +46,7 @@ HEX = re.compile(r"#[0-9a-fA-F]{6}")
 THEME_ID = re.compile(r"[a-z0-9-]{1,48}")
 
 DASHBOARD_KEYS = frozenset({
-    "theme", "panelSurface", "complexity", "burnIn", "questMode", "barWhilePlaying", "masterVolume", "faderSfx", "panelGap",
+    "theme", "panelSurface", "complexity", "burnIn", "questMode", "barWhilePlaying", "masterVolume", "faderSfx", "panelGap", "panelLines",
     "quietHours", "quietFrom", "quietTo", "reduceMotion", "sceneMotion", "barQuietMs", "barShowsItself", "editIdleMs",
     "dashboardOffers", "dashboardTrayMs", "nestLiveDepth", "skyFollow", "flashLimitPerSecond", "gameOn", "learningOn",
     "holidayDiwali", "holidayNewYear", "holidayLunarNewYear", "holidayValentines", "holidayStPatricks", "holidayEaster",

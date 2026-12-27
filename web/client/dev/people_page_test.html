@@ -549,7 +549,7 @@ try {
   check('(setup) "How much this menu shows" is back where it was, and "The usual" was walked', levelNow() === startLevel && !!usual, `${startLevel} -> ${levelNow()}`);
   check('*** "All settings…" on every tab, at every level, just before the ways out ***', !tabsWithoutAll.length, J(tabsWithoutAll));
   const usualRows = Object.values(usual || {}).flatMap((t) => t.rows);
-  const panelOnly = ['switch-module', 'edit-panel', 'promote', 'demote', 'set:instancePanelSurface', 'set:panelSurface', 'set:panelGap',
+  const panelOnly = ['switch-module', 'edit-panel', 'promote', 'demote', 'set:instancePanelSurface', 'set:panelSurface', 'set:panelGap', 'set:panelLines',
     'edit-view', 'home:picker', 'home:editpanel', 'home:switch', 'home:editbar'];
   check('*** what only acts on a panel is left out, not dimmed (Switch, Edit this panel, bigger, panel backgrounds, Edit this dashboard...) ***',
     usualRows.length > 20 && !panelOnly.some((id) => usualRows.includes(id)), J(panelOnly.filter((id) => usualRows.includes(id))));
