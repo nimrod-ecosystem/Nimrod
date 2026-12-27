@@ -178,8 +178,8 @@ registerModule(
   panel(HISTORY_MAP_TYPE, {
     settings: (p) => JSON.stringify(p.row().mapStyle || 'plain'),
     more(p) {
-      p.mount.innerHTML = `<div class="dyk hs fills" data-hs><div class="vm-world fills-view" data-hs-world></div><div class="fills-over"><p class="hs-top" data-hs-where aria-live="polite"></p></div>
-        <div class="fills-over fills-low" data-hs-low><p class="vm-small">${esc(MAP_CREDIT)}</p><div class="dyk-bar">${button('prev', 'Earlier place')}${button('next', 'Later place')}${button('in', 'Zoom in')}${button('out', 'Zoom out')}</div></div></div>`;
+      p.mount.innerHTML = `<div class="dyk hs fills" data-hs><div class="vm-world fills-view" data-hs-world></div><div class="fills-over"><p class="hs-top words-over" data-hs-where aria-live="polite"></p></div>
+        <div class="fills-over fills-low" data-hs-low><p class="vm-small words-over">${esc(MAP_CREDIT)}</p><div class="dyk-bar">${button('prev', 'Earlier place')}${button('next', 'Later place')}${button('in', 'Zoom in')}${button('out', 'Zoom out')}</div></div></div>`;
       p.map = createWorldMap(p.mount.querySelector('[data-hs-world]'), { places: [], fetchImpl: p.ctx.fetch, style: p.row().mapStyle,
         fill: true, under: () => p.mount.querySelector('[data-hs-low]')?.offsetHeight || 0,
         onPick: (id) => { const to = pickAt(p.places || [], id, p.hub.current()?.id); if (to) p.hub.open(to); } });
@@ -226,7 +226,7 @@ export function notesHtml(item, also, later) {
   if (later.length) parts.push(`<h3>When it mattered again</h3>${later.map((l) => `<div class="vm-item" data-hn-later><b>${esc(whenWords(l.when))}</b><p>${esc(l.text)}</p>
     <p class="vm-small">From ${esc(host(l.source))}${l.status === 'verified' ? '' : ' <b data-vm-unchecked>Not checked yet.</b>'}</p></div>`).join('')}`);
   if (also.length) parts.push(`<h3>What else was happening then</h3>${also.map(({ item: x }) => `<button type="button" class="hs-also" data-hs-act="open" data-id="${esc(x.id)}">
-    <b>${esc(cap(whenWords(x.when)))} · ${esc(traditionOf(x) || areaLabel(areasOf(x)[0]))}</b><span>${esc(shortLine(x))}</span></button>`).join('')}`);
+    <b class="words-over">${esc(cap(whenWords(x.when)))} · ${esc(traditionOf(x) || areaLabel(areasOf(x)[0]))}</b><span class="words-over">${esc(shortLine(x))}</span></button>`).join('')}`);
   if (!parts.length) parts.push(`<p>${item.when ? 'Nothing else is here from close to that time yet.' : 'This one has no date yet, so there is nothing to put beside it.'}</p>`);
   return `<p class="hs-top">${esc(item.kind === 'verse' ? item.reference : cap(whenWords(item.when)))}${item.kind === 'verse' && item.when ? `: ${esc(whenKnownWords(item.when))}` : ''}</p>${parts.join('')}`;
 }

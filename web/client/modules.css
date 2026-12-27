@@ -1899,7 +1899,7 @@ html[data-live-scene] body{background:transparent}
 /* A PICTURE THAT FILLS ITS PANEL, WITH ITS WORDS AND BUTTONS OVER IT (row 2.714; Mike, 2026-12-26: "The map itself should be taking whatever amount of space
    is there, and the buttons should be over it. That should be true of pretty much anything with an image like that"). For any module: `fills` on the
    panel's own box, `fills-view` on the picture, `fills-over` on what sits over it (`fills-low` at the foot). A press between the buttons goes to the picture.
-   The words wear the theme's own halo (theme.js panelHalo), whatever the panel's background is set to. */
+   Give the words themselves `words-over` (or `words-over-big`), which reads over any picture; the shadow here is only for words without it. */
 .fills.fills{position:relative;padding:0;overflow:hidden}
 .fills>.fills-view{position:absolute;inset:0;border-radius:0}
 .fills>.fills-over{position:relative;z-index:1;pointer-events:none;box-sizing:border-box;padding:clamp(8px,2.4cqmin,18px);display:flex;flex-direction:column;gap:6px;
@@ -2042,10 +2042,9 @@ html[data-live-scene] body{background:transparent}
 .hs-chips button{min-height:48px;padding:6px 14px;border-radius:10px;border:max(1px,.3cqmin) solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
 .hs-chips button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 max(2px,.5cqmin) var(--accent);font-weight:700}
 .hs-body input{min-height:48px;box-sizing:border-box;width:100%;padding:0 12px;border-radius:10px;border:max(1px,.3cqmin) solid var(--border);background:var(--surface);color:var(--text);font:inherit}
-/* Words straight on the panel, no box (Mike, 2026-12-26: "without the little background for each blurb"); the colored title and its mark say it opens.
-   A see-through panel's halo (kiosk.css) is what keeps them readable. flex:none: squashed, its words ran over the next one. */
+/* Words straight on the panel, no box (Mike, 2026-12-26: "without the little background for each blurb"); the bold title and its mark say it opens.
+   `words-over` (words_over.js) is what keeps them readable, so no color or shadow is set here. flex:none: squashed, its words ran over the next one. */
 .hs-also{display:block;flex:none;width:100%;min-height:48px;margin:0 0 10px;padding:4px 0;border:0;background:none;color:var(--text);font:inherit;text-align:left;text-shadow:inherit;cursor:pointer}
-.hs-also b{color:var(--link,var(--accent))}
 .hs-also b::after{content:" ›"}
 .hs-also:hover b{text-decoration:underline}
 .hs-body>*{flex-shrink:0}
