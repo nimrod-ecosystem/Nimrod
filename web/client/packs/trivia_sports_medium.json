@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Sports trivia (medium)",
- "description": "99 medium questions about rules, famous athletes, events and records that no longer change. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "122 medium questions about rules, famous athletes, events and records that no longer change. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1812,6 +1812,420 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Pato",
     "title": "Pato, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Olympic race walking, what separates a legal walk from an illegal run?",
+   "answers": [
+    "One foot must always touch the ground",
+    "Both arms must stay below the shoulders",
+    "Each step must be shorter than a meter",
+    "The heel must never leave the ground"
+   ],
+   "correct": "One foot must always touch the ground",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Losing contact with the ground is called lifting. The leading leg must also straighten as it touches down and stay straight until it passes under the body.",
+   "source": {
+    "url": "https://worldathletics.org/disciplines/race-walks/20-kilometres-race-walk",
+    "title": "20 Kilometres Race Walk, World Athletics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Race walking traces its roots to the 17th and 18th centuries, when wealthy people bet on contests between which workers?",
+   "answers": [
+    "Mail carriers",
+    "Footmen",
+    "Shepherds",
+    "Night watchmen"
+   ],
+   "correct": "Footmen",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Footmen walked beside their masters' coaches, so they were strong walkers. In the 19th century the sport grew into a professional one called pedestrianism.",
+   "source": {
+    "url": "https://worldathletics.org/disciplines/race-walks/20-kilometres-race-walk",
+    "title": "20 Kilometres Race Walk, World Athletics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Eric Liddell, the Scottish runner who won the 400 meters at the 1924 Paris Olympics, was born in which country?",
+   "answers": [
+    "India",
+    "Kenya",
+    "China",
+    "Canada"
+   ],
+   "correct": "China",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "He was born in Tianjin in North China. After his Olympic win he went back to China as a missionary teacher.",
+   "source": {
+    "url": "https://www.ericliddell.org/about-eric-liddell/",
+    "title": "About Eric Liddell, The Eric Liddell Community"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before his 1924 Olympic gold medal in running, Eric Liddell also played for Scotland in which other sport?",
+   "answers": [
+    "Rugby",
+    "Curling",
+    "Cricket",
+    "Field hockey"
+   ],
+   "correct": "Rugby",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "He played for the Scottish national rugby team seven times. At the Paris Olympics he gave up the 100 meters because the heats were on a Sunday.",
+   "source": {
+    "url": "https://www.ericliddell.org/about-eric-liddell/",
+    "title": "About Eric Liddell, The Eric Liddell Community"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did Scotland's parliament ban golf in 1457?",
+   "answers": [
+    "Players were damaging farmers' crops",
+    "Men were skipping military training",
+    "Games were being played on Sundays",
+    "Gambling was ruining noble families"
+   ],
+   "correct": "Men were skipping military training",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Under King James II, Scotland was getting ready to defend itself against England. People largely ignored the ban and went on playing.",
+   "source": {
+    "url": "https://www.historic-uk.com/HistoryUK/HistoryofScotland/The-History-of-Golf/",
+    "title": "The History of Golf, Historic UK"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1971, astronaut Alan Shepard hit golf balls on the Moon. What did he use as the handle of his club?",
+   "answers": [
+    "A tool for collecting samples",
+    "The pole of the American flag",
+    "A spare antenna from the lander",
+    "A leg from a camera tripod"
+   ],
+   "correct": "A tool for collecting samples",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "He had smuggled the head of a six-iron aboard Apollo 14 and fixed it to the handle. He joked that his second ball went for miles and miles, but it traveled about 40 yards.",
+   "source": {
+    "url": "https://www.nasa.gov/history/50-years-ago-apollo-14-lands-at-fra-mauro/",
+    "title": "50 Years Ago: Apollo 14 Lands at Fra Mauro, NASA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "While Alan Shepard played golf on the Moon, his Apollo 14 crewmate Edgar Mitchell imitated which track and field event?",
+   "answers": [
+    "Shot put",
+    "Long jump",
+    "Javelin",
+    "Discus"
+   ],
+   "correct": "Javelin",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Mitchell threw a staff that had held a solar wind experiment. It landed in the same crater as Shepard's first golf ball.",
+   "source": {
+    "url": "https://www.nasa.gov/history/50-years-ago-apollo-14-lands-at-fra-mauro/",
+    "title": "50 Years Ago: Apollo 14 Lands at Fra Mauro, NASA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Squash balls are marked with small colored dots. What do the dots tell a player?",
+   "answers": [
+    "How heavy the ball is",
+    "How fast the ball is",
+    "How old the ball is",
+    "How large the ball is"
+   ],
+   "correct": "How fast the ball is",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "A blue dot marks a fast ball and a red dot a medium one. Two yellow dots mark the extra slow ball used in competitions.",
+   "source": {
+    "url": "https://www.rulesofsport.com/sports/squash.html",
+    "title": "Squash Rules, Rules of Sport"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Colombia's traditional sport of tejo, players throw a metal disc at a target. What makes a good hit so dramatic?",
+   "answers": [
+    "A bell rings above the target",
+    "Colored flour bursts out",
+    "A jet of water shoots up",
+    "Packets of gunpowder explode"
+   ],
+   "correct": "Packets of gunpowder explode",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The little pouches of gunpowder are called mechas. They sit on a metal ring that serves as the target.",
+   "source": {
+    "url": "https://www.topendsports.com/sport/list/tejo.htm",
+    "title": "Tejo, Topend Sports"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Pesäpallo is Finland's version of baseball. How does the pitcher deliver the ball?",
+   "answers": [
+    "Straight up in the air",
+    "Rolled along the ground",
+    "Bounced once off the plate",
+    "Thrown from behind the batter"
+   ],
+   "correct": "Straight up in the air",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The pitcher stands right beside the hitter and tosses the ball at least a meter above the batter's head. Pesäpallo is the national sport of Finland.",
+   "source": {
+    "url": "https://www.topendsports.com/sport/list/pesapallo.htm",
+    "title": "Pesäpallo, Topend Sports"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The men's javelin was redesigned in 1986. What problem was the new design meant to fix?",
+   "answers": [
+    "Shafts were snapping in the air",
+    "Too many throws were landing flat",
+    "Metal tips were injuring throwers",
+    "Grips were slippery in the rain"
+   ],
+   "correct": "Too many throws were landing flat",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The women's javelin was redesigned in a similar way in 1999. Javelin throwing was part of the pentathlon at the ancient Olympics.",
+   "source": {
+    "url": "https://worldathletics.org/disciplines/throws/javelin-throw",
+    "title": "Javelin Throw, World Athletics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which sport, developed in England in the 1950s, is also known as Octopush?",
+   "answers": [
+    "Synchronized swimming",
+    "Surf lifesaving",
+    "Canoe polo",
+    "Underwater hockey"
+   ],
+   "correct": "Underwater hockey",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Players in masks, snorkels, and fins push a puck along the bottom of a pool. The puck weighs about 1.3 kilograms so that it stays down.",
+   "source": {
+    "url": "https://www.topendsports.com/sport/list/underwater-hockey.htm",
+    "title": "Underwater Hockey, Topend Sports"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In rowing, what makes sculling different from sweep rowing?",
+   "answers": [
+    "Each rower uses two oars",
+    "Each rower faces forward",
+    "The rowers stand up",
+    "The boat has no seats"
+   ],
+   "correct": "Each rower uses two oars",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "A sculler holds one oar in each hand. In sweep rowing each rower works a single, larger oar.",
+   "source": {
+    "url": "https://www.rulesofsport.com/sports/rowing.html",
+    "title": "Rowing Rules, Rules of Sport"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In snooker the black ball is worth the most points. Which color comes second?",
+   "answers": [
+    "Blue",
+    "Pink",
+    "Brown",
+    "Green"
+   ],
+   "correct": "Pink",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The black is worth seven points and the pink six. After them come blue, brown, green, yellow, and red.",
+   "source": {
+    "url": "https://www.rulesofsport.com/sports/snooker.html",
+    "title": "Snooker Rules, Rules of Sport"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The football huddle is credited to an 1890s team at Gallaudet, a university in Washington, D.C. Why did the players gather in a circle?",
+   "answers": [
+    "To keep warm between plays",
+    "To pray before each play",
+    "To hide their sign language",
+    "To hear over a noisy crowd"
+   ],
+   "correct": "To hide their sign language",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Gallaudet is a school for the deaf. Quarterback Paul Hubbard worried that rival teams were reading his signs and stealing the plays.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Huddle",
+    "title": "Huddle, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Melbourne hosted the 1956 Summer Olympics, but the horse riding events were held in Stockholm, Sweden. Why?",
+   "answers": [
+    "Melbourne's stadium was not finished",
+    "Australia had strict animal quarantine rules",
+    "European riders refused to travel so far",
+    "The Australian summer was too hot"
+   ],
+   "correct": "Australia had strict animal quarantine rules",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The riders competed in Stockholm about five months before the rest of the Games began in Melbourne.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/1956_Summer_Olympics",
+    "title": "1956 Summer Olympics, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "John Ian Wing of Melbourne suggested a change to the closing ceremony of the 1956 Olympics that is still followed. What was it?",
+   "answers": [
+    "Handing a flag to the next host city",
+    "Putting out the flame to music",
+    "Releasing doves over the stadium",
+    "Letting athletes of all nations mix"
+   ],
+   "correct": "Letting athletes of all nations mix",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Until then the teams had marched behind their own national flags. In Melbourne the athletes walked around the arena together.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/1956_Summer_Olympics",
+    "title": "1956 Summer Olympics, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do the highest-ranking sumo referees carry to show how seriously they take their decisions?",
+   "answers": [
+    "A dagger",
+    "A mirror",
+    "A scroll",
+    "A bell"
+   ],
+   "correct": "A dagger",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Only the top two referees carry the dagger, called a tanto. Sumo referees also hold a wooden war fan like those once used by Japanese generals.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gy%C5%8Dji",
+    "title": "Gyōji, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Qatar and the United Arab Emirates, small remote-controlled robots serve as jockeys. Which animals do they ride?",
+   "answers": [
+    "Ostriches",
+    "Donkeys",
+    "Camels",
+    "Horses"
+   ],
+   "correct": "Camels",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The robots replaced human jockeys, who were often young children. Operators steer them from vehicles driving beside the track.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Robot_jockey",
+    "title": "Robot jockey, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Swimmer Eric Moussambani of Equatorial Guinea won his heat at the 2000 Sydney Olympics in a very slow time. How did he win it?",
+   "answers": [
+    "The other swimmers stopped to help him",
+    "His rivals were disqualified for false starts",
+    "The timing system failed during the race",
+    "His rivals swam the wrong stroke"
+   ],
+   "correct": "His rivals were disqualified for false starts",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "He swam the 100 meters freestyle alone and was nicknamed Eric the Eel. He had taken up swimming only eight months before the Games.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Eric_Moussambani",
+    "title": "Eric Moussambani, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The first known softball game was played in Chicago in 1887 with a broom handle for a bat. What was used as the ball?",
+   "answers": [
+    "A rolled-up sock",
+    "A bag of beans",
+    "A leather purse",
+    "A boxing glove"
+   ],
+   "correct": "A boxing glove",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "Football fans were waiting at a boat club for the result of the Yale and Harvard game. One threw the glove at another, who swung at it, and a new game was born.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Softball",
+    "title": "Softball, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "From 1912 to 1948 the Olympics gave medals for the arts as well as sports. Which of these was NOT one of the art categories?",
+   "answers": [
+    "Dance",
+    "Architecture",
+    "Literature",
+    "Music"
+   ],
+   "correct": "Dance",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "The five categories were architecture, literature, music, painting, and sculpture. Every entry had to be inspired by sport.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Art_competitions_at_the_Summer_Olympics",
+    "title": "Art competitions at the Summer Olympics, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In figure skating, what sets the Axel apart from the other basic jumps?",
+   "answers": [
+    "The skater lands on both feet",
+    "The skater takes off facing forward",
+    "The skater spins with arms raised",
+    "The skater jumps from a standstill"
+   ],
+   "correct": "The skater takes off facing forward",
+   "difficulty": "medium",
+   "category": "Sports",
+   "explain": "All the other basic jumps take off backward. The Axel is named after the Norwegian skater Axel Paulsen, who first performed it in Vienna in 1882.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Axel_jump",
+    "title": "Axel jump, Wikipedia"
    },
    "ai_written": true
   }

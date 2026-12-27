@@ -62,7 +62,7 @@ check('*** your cards stay where you put them when the site answers, and the new
 check('a new hand starts with none of the last one', friendGame(view({ round: 1 }), layOf(g1)).spelling.length === 0);
 const w1 = friendGame(view({ turn: 1 }));
 check('*** on their turn your own cards can still be moved, and no card taken ***', w1.phase === 'wait' && R.addLetter(w1, 1) && !R.take(w1, 'deck'));
-const pts = R.parsePoints(''), common = R.vocabulary({ tier: 2 });
+const pts = R.parsePoints(R.FIRST_POINTS_TEXT), common = R.vocabulary({ tier: 2 });
 const lastTurn = friendGame(view({ phase: 'play', out: 1, hand: [...view().hand, { id: 4, f: 'z' }] }));
 check('*** on the last turn, a word you had and did not press is counted for you ***', layFor(lastTurn, 4, { common, pts }).flat().length === 3);
 check('...not when you chose to count only what you set down', layFor(lastTurn, 4, { common, pts, countForMe: false }).length === 0);
@@ -107,7 +107,7 @@ function fakeState(initial = {}) {
 }
 const lines = {};
 function news(user) { const p = lines[user] ||= createPush({ user }); return { on: (path, fn) => p.subscribe(path, fn), up: () => p.isConnected() }; }
-function mount(id, user, { state = fakeState({ lastHand: 5, letterPoints: '' }), bus = createBus(), type = 'word_hands', extra = {} } = {}) {
+function mount(id, user, { state = fakeState({ lastHand: 5, letterPoints: R.FIRST_POINTS_TEXT }), bus = createBus(), type = 'word_hands', extra = {} } = {}) {
   const el = document.getElementById(id); el.innerHTML = '';
   const kept = [], paid = [], told = new Set();
   const inst = mountModule(type, { mount: el, bus, state, user, personId: me[user], siteNews: news(user), instanceId: `${id}1`, isScreen: false,

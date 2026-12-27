@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Music trivia (medium)",
- "description": "99 medium questions about composers, instruments, genres, famous songs and musicians (no lyrics quoted). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "124 medium questions about composers, instruments, genres, famous songs and musicians (no lyrics quoted). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1808,6 +1808,458 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/The_Carnival_of_the_Animals",
     "title": "The Carnival of the Animals (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Alexander Borodin, who wrote the opera Prince Igor, composed mostly in his spare time. What was his main profession?",
+   "answers": [
+    "Chemist",
+    "Lawyer",
+    "Architect",
+    "Naval officer"
+   ],
+   "correct": "Chemist",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Borodin was a brilliant research chemist and lecturer. He worked on Prince Igor for years but did not live to complete it.",
+   "source": {
+    "url": "https://www.classicfm.com/composers/borodin/",
+    "title": "Classic FM: Borodin"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Gnawa music, played with drums and castanets in ceremonies that can last all night, is part of the culture of which country?",
+   "answers": [
+    "Vietnam",
+    "Morocco",
+    "Iceland",
+    "Bolivia"
+   ],
+   "correct": "Morocco",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Gnawa goes back to enslaved people of at least the 16th century. It mixes African, Arab-Muslim, and Berber traditions.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/gnawa-01170",
+    "title": "UNESCO Intangible Cultural Heritage: Gnawa"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The songs of the Bauls, wandering mystic singers of rural Bengal, had a strong influence on which winner of the Nobel Prize?",
+   "answers": [
+    "Rudyard Kipling",
+    "Pablo Neruda",
+    "Rabindranath Tagore",
+    "Hermann Hesse"
+   ],
+   "correct": "Rabindranath Tagore",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The Bauls live in Bangladesh and in West Bengal, India. They often sing to the ektara, a simple instrument with a single string.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/baul-songs-00107",
+    "title": "UNESCO Intangible Cultural Heritage: Baul songs"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Congolese rumba is said to come from an old dance called nkumba. The word nkumba means which part of the body?",
+   "answers": [
+    "Shoulder",
+    "Heel",
+    "Elbow",
+    "Waist"
+   ],
+   "correct": "Waist",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The word comes from the Kikongo language. The rumba is played for both celebration and mourning in the two Congo republics.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/congolese-rumba-01711",
+    "title": "UNESCO Intangible Cultural Heritage: Congolese rumba"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ennio Morricone's music for Sergio Leone's Westerns is full of gunshots, whip cracks, and whistling. What pushed him to use such everyday sounds?",
+   "answers": [
+    "A lack of money",
+    "A musicians' strike",
+    "A bet with Leone",
+    "A studio fire"
+   ],
+   "correct": "A lack of money",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Budgets were too tight for full orchestral arrangements. Morricone went on to write music for more than 400 films.",
+   "source": {
+    "url": "https://www.polarmusicprize.org/laureates/ennio-morricone",
+    "title": "Polar Music Prize: Ennio Morricone"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Scottish percussionist Evelyn Glennie is profoundly deaf. What does she often do on stage to help her feel the vibrations of the music?",
+   "answers": [
+    "Wear thick gloves",
+    "Play in bare feet",
+    "Kneel on the floor",
+    "Close both her eyes"
+   ],
+   "correct": "Play in bare feet",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Glennie began to lose her hearing at the age of 8 but did not give up music. She senses sound through her whole body.",
+   "source": {
+    "url": "https://www.polarmusicprize.org/laureates/evelyn-glennie",
+    "title": "Polar Music Prize: Evelyn Glennie"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to a famous story, Bach wrote the Goldberg Variations for a count who had which problem?",
+   "answers": [
+    "He was losing his sight",
+    "He was afraid of storms",
+    "He could not sleep",
+    "He could not dance"
+   ],
+   "correct": "He could not sleep",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The count had his musician, Johann Goldberg, play in the next room through his sleepless nights. The work has 30 variations.",
+   "source": {
+    "url": "https://www.classicfm.com/composers/bach/music/goldberg-variations/",
+    "title": "Classic FM: Goldberg Variations"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "As a teenager, Mozart is said to have heard Allegri's Miserere in the Sistine Chapel. What did he supposedly do next?",
+   "answers": [
+    "Asked to join the choir",
+    "Challenged the organist",
+    "Sang it for the pope",
+    "Wrote it all down from memory"
+   ],
+   "correct": "Wrote it all down from memory",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The story says he hurried home and put the entire work on paper. The Miserere is a piece for choir by Gregorio Allegri.",
+   "source": {
+    "url": "https://www.classicfm.com/composers/allegri/miserere-mei-lyrics-origins/",
+    "title": "Classic FM: Allegri's Miserere"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Jimi Hendrix claimed that \"Purple Haze\" was inspired by a dream. Where was he walking in the dream?",
+   "answers": [
+    "Under the sea",
+    "On the Moon",
+    "Over a volcano",
+    "Through a desert"
+   ],
+   "correct": "Under the sea",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Hendrix gave this account of the song himself. He is in the Rock and Roll Hall of Fame with his band, the Jimi Hendrix Experience.",
+   "source": {
+    "url": "https://www.rockhall.com/inductees/jimi-hendrix-experience",
+    "title": "Rock and Roll Hall of Fame: The Jimi Hendrix Experience"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to legend, which great composer kissed the young Franz Liszt on the forehead after hearing him play?",
+   "answers": [
+    "Johann Sebastian Bach",
+    "Ludwig van Beethoven",
+    "George Frideric Handel",
+    "Claudio Monteverdi"
+   ],
+   "correct": "Ludwig van Beethoven",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The boy is said to have played one of Beethoven's own trios from memory. Liszt grew up to stun audiences all over Europe.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.classicfm.com/composers/liszt/",
+    "title": "Classic FM: Liszt"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Puccini opera was left unfinished when he died, and was completed by another composer?",
+   "answers": [
+    "Tosca",
+    "Madama Butterfly",
+    "Turandot",
+    "La bohème"
+   ],
+   "correct": "Turandot",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Franco Alfano completed it from Puccini's sketches, and it was first performed in 1926. It includes the famous aria \"Nessun dorma\".",
+   "source": {
+    "url": "https://www.classicfm.com/composers/puccini/",
+    "title": "Classic FM: Puccini"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What setback did Giuseppe Verdi, later Italy's most celebrated opera composer, suffer in Milan in 1832?",
+   "answers": [
+    "He lost his first opera in a fire",
+    "He was jailed for his debts",
+    "He was booed off the stage at La Scala",
+    "He failed a music school entrance exam"
+   ],
+   "correct": "He failed a music school entrance exam",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The Milan Conservatory turned him down. When he died in 1901, Italy mourned him in the way it might have mourned a king.",
+   "source": {
+    "url": "https://www.classicfm.com/composers/verdi/",
+    "title": "Classic FM: Verdi"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the single year of 1815, when he was still a teenager, Franz Schubert wrote more than 140 of what?",
+   "answers": [
+    "Songs",
+    "Waltzes",
+    "Operas",
+    "Symphonies"
+   ],
+   "correct": "Songs",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Schubert wrote about 600 songs in all. He was only 31 when he died.",
+   "source": {
+    "url": "https://www.classicfm.com/composers/schubert/",
+    "title": "Classic FM: Schubert"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The composer and pianist Sergei Rachmaninoff left Russia for good after the 1917 revolution. In which country did he finally settle?",
+   "answers": [
+    "The Netherlands",
+    "The United States",
+    "New Zealand",
+    "South Africa"
+   ],
+   "correct": "The United States",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "He went to Helsinki first. He died in Beverly Hills, California, in 1943.",
+   "source": {
+    "url": "https://www.classicfm.com/composers/rachmaninov/",
+    "title": "Classic FM: Rachmaninov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The country of Georgia is famous for songs in several voices, sung even while working in the fields. Some of them are linked to the ancient worship of which plant?",
+   "answers": [
+    "The olive tree",
+    "The tea bush",
+    "The grapevine",
+    "The sunflower"
+   ],
+   "correct": "The grapevine",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Singing was once part of every area of daily life in Georgia. One song, Chakrulo, includes a yodel and a sound like a rooster's crow.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/georgian-polyphonic-singing-00008",
+    "title": "UNESCO Intangible Cultural Heritage: Georgian polyphonic singing"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1842, Queen Victoria told Felix Mendelssohn that she loved one of his songs. What did he have to confess?",
+   "answers": [
+    "He had never finished it",
+    "He had copied a folk tune",
+    "He had written it as a joke",
+    "His sister had written it"
+   ],
+   "correct": "His sister had written it",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The song was Italien, by Fanny Mendelssohn. Six of her songs were published under her brother's name.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fanny_Mendelssohn",
+    "title": "Wikipedia: Fanny Mendelssohn"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Russian folk song \"Korobeiniki\", about a traveling peddler, became known around the world as the theme of which video game?",
+   "answers": [
+    "Tetris",
+    "Pac-Man",
+    "Space Invaders",
+    "Donkey Kong"
+   ],
+   "correct": "Tetris",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The tune was arranged for the Game Boy version of the game in 1989. The song is based on a poem by Nikolay Nekrasov from 1861.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Korobeiniki",
+    "title": "Wikipedia: Korobeiniki"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The opera star Nellie Melba, who gave her name to peach Melba, made up her stage name. What did she take it from?",
+   "answers": [
+    "Her mother's first name",
+    "Her home city",
+    "Her favorite opera",
+    "Her husband's ship"
+   ],
+   "correct": "Her home city",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Melba is short for Melbourne, in Australia. The French chef Auguste Escoffier created the peach dessert and Melba toast in her honor.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nellie_Melba",
+    "title": "Wikipedia: Nellie Melba"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Deep Purple song \"Smoke on the Water\" tells of a real fire in Switzerland in 1971. What kind of building burned?",
+   "answers": [
+    "A castle",
+    "A train station",
+    "A casino",
+    "A ski lodge"
+   ],
+   "correct": "A casino",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The fire broke out in Montreux during a Frank Zappa concert. The band watched the smoke spread over Lake Geneva from their hotel.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Smoke_on_the_Water",
+    "title": "Wikipedia: Smoke on the Water"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is unusual about Spain's national anthem, the Marcha Real?",
+   "answers": [
+    "It is played only on the guitar",
+    "It was written by a child",
+    "It lasts for only ten seconds",
+    "It has no official words"
+   ],
+   "correct": "It has no official words",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "Many sets of words have been written for it, but none is official. The tune was printed in 1761 as a military march.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Marcha_Real",
+    "title": "Wikipedia: Marcha Real"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Finland's national epic, the Kalevala, the hero makes the first kantele, a plucked string instrument. What does he use for its body?",
+   "answers": [
+    "The jawbone of a giant fish",
+    "The antlers of a reindeer",
+    "The skull of a brown bear",
+    "The shield of a dead king"
+   ],
+   "correct": "The jawbone of a giant fish",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The hero Väinämöinen uses the jaw of a giant pike and hairs from a stallion. Early real kanteles had five or six strings.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kantele",
+    "title": "Wikipedia: Kantele"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "El Sistema, founded in 1975, teaches children through playing together in orchestras and choirs. In which country did it begin?",
+   "answers": [
+    "The Philippines",
+    "Venezuela",
+    "Portugal",
+    "Cuba"
+   ],
+   "correct": "Venezuela",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "It was founded by the educator and musician José Antonio Abreu. The conductor Gustavo Dudamel began his training there.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/El_Sistema",
+    "title": "Wikipedia: El Sistema"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1919, the world-famous pianist Ignacy Jan Paderewski took on a very different job in Poland. What was it?",
+   "answers": [
+    "Head of the national bank",
+    "Archbishop of Warsaw",
+    "Prime minister",
+    "Chief of police"
+   ],
+   "correct": "Prime minister",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "He was also foreign minister, and he signed the Treaty of Versailles, which recognized Poland's independence.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ignacy_Jan_Paderewski",
+    "title": "Wikipedia: Ignacy Jan Paderewski"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1737, the Italian opera star Farinelli was brought to the Spanish court and sang for King Philip V night after night. What was his singing meant to do?",
+   "answers": [
+    "Teach the king Italian",
+    "Impress foreign ambassadors",
+    "Help the royal children sleep",
+    "Ease the king's depression"
+   ],
+   "correct": "Ease the king's depression",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "The queen believed his voice might cure her husband. Farinelli stayed in the service of the Spanish court for 22 years.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Farinelli",
+    "title": "Wikipedia: Farinelli"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Paul McCartney dreamed the tune of \"Yesterday\" before he had any real words for it. What was the song's working title?",
+   "answers": [
+    "Scrambled Eggs",
+    "Buttered Toast",
+    "Cold Porridge",
+    "Strawberry Jam"
+   ],
+   "correct": "Scrambled Eggs",
+   "difficulty": "medium",
+   "category": "Music",
+   "explain": "McCartney is the only Beatle on the recording. He sings and plays guitar with a string quartet.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Yesterday_(song)",
+    "title": "Wikipedia: Yesterday (song)"
    },
    "ai_written": true
   }

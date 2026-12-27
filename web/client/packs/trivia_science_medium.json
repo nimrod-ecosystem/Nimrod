@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Science trivia (medium)",
- "description": "98 medium questions about physics, chemistry, biology, astronomy, the human body, inventions. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "123 medium questions about physics, chemistry, biology, astronomy, the human body, inventions. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1781,6 +1781,458 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Seven_Bridges_of_K%C3%B6nigsberg",
     "title": "Seven Bridges of Königsberg, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1878 the chemist Constantin Fahlberg came home from the laboratory, sat down to dinner, and found that his bread roll tasted oddly sweet. What had he discovered?",
+   "answers": [
+    "Aspartame",
+    "Saccharin",
+    "Vanillin",
+    "Glucose"
+   ],
+   "correct": "Saccharin",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "He had spilled a chemical on his hands that day. He went back and tasted everything on his worktable until he found the source.",
+   "source": {
+    "url": "https://www.sciencehistory.org/stories/magazine/the-pursuit-of-sweet/",
+    "title": "The Pursuit of Sweet, Science History Institute"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1845 the Dutch scientist Buys Ballot tested the Doppler effect, the change in pitch as a sound moves past you. Where did he put his musicians?",
+   "answers": [
+    "On a moving train",
+    "On a canal barge",
+    "In a church tower",
+    "In a hot-air balloon"
+   ],
+   "correct": "On a moving train",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The musicians played a set note as they rode the line between Utrecht and Amsterdam. Buys Ballot also gave his name to a law about wind and air pressure.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/C._H._D._Buys_Ballot",
+    "title": "C. H. D. Buys Ballot, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1700s the Chinese astronomer Wang Zhenyi worked out lunar eclipses using a round table as the Earth and a hanging lamp as the Sun. What did she use as the Moon?",
+   "answers": [
+    "A paper fan",
+    "A silver coin",
+    "A round mirror",
+    "A porcelain bowl"
+   ],
+   "correct": "A round mirror",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "She moved the three objects around in a garden pavilion to see how the shadows fell. A crater on Venus is named after her.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wang_Zhenyi_(astronomer)",
+    "title": "Wang Zhenyi (astronomer), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A platypus shuts its eyes, ears, and nostrils when it looks for food underwater. Besides pressure, what can its bill sense?",
+   "answers": [
+    "Magnetism",
+    "Color",
+    "Starlight",
+    "Electricity"
+   ],
+   "correct": "Electricity",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The bill is its main sense organ and is full of tiny receptors. The male also has venomous spurs on its ankles.",
+   "source": {
+    "url": "https://australian.museum/learn/animals/mammals/platypus/",
+    "title": "Platypus, Australian Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "An adult platypus has no teeth. What does it scoop up from the riverbed to help it mash its food?",
+   "answers": [
+    "Gravel",
+    "Driftwood",
+    "Snail shells",
+    "Water weeds"
+   ],
+   "correct": "Gravel",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The bits of gravel do the job of teeth. The animal is so odd that the first scientists to examine one thought it was a hoax.",
+   "source": {
+    "url": "https://www.nationalgeographic.com/animals/mammals/facts/platypus",
+    "title": "Platypus, National Geographic"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Until 2019, the exact mass of a kilogram was set by a single object. What was it?",
+   "answers": [
+    "A gold bar in a London bank",
+    "A metal cylinder near Paris",
+    "A quartz block in Washington",
+    "A steel ball in Geneva"
+   ],
+   "correct": "A metal cylinder near Paris",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The small cylinder of platinum and iridium was kept in a triple-locked vault. The kilogram is now based on a constant of nature instead.",
+   "source": {
+    "url": "https://www.nist.gov/si-redefinition/kilogram-introduction",
+    "title": "Kilogram: Introduction, NIST"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Scottish mathematician John Napier is remembered for a set of rods called Napier's bones. What were they used for?",
+   "answers": [
+    "Predicting the tides",
+    "Telling the time",
+    "Multiplying numbers",
+    "Measuring land"
+   ],
+   "correct": "Multiplying numbers",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The rods were made of ivory, so they looked like bones. Napier also invented logarithms, and some of his neighbors thought he was a warlock.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Napier/",
+    "title": "John Napier, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 2014 Maryam Mirzakhani became the first woman to win the Fields Medal, a top prize in mathematics. In which country was she born?",
+   "answers": [
+    "Turkey",
+    "Iran",
+    "Egypt",
+    "Pakistan"
+   ],
+   "correct": "Iran",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "She was born in Tehran and later worked in America. She called herself a slow thinker who needed a lot of time to clear up her ideas.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Mirzakhani/",
+    "title": "Maryam Mirzakhani, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Give a strip of paper a half twist, join the ends, and you have a Möbius strip. What is strange about it?",
+   "answers": [
+    "It can never be torn",
+    "It has no edge at all",
+    "It always rolls uphill",
+    "It has only one side"
+   ],
+   "correct": "It has only one side",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "August Möbius was a professor of astronomy in Leipzig. Another mathematician, Johann Listing, actually found the strip before him.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Mobius/",
+    "title": "August Ferdinand Möbius, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1913 the self-taught mathematician Srinivasa Ramanujan wrote from India to a famous professor in England. What was Ramanujan's job at the time?",
+   "answers": [
+    "Clerk at a port",
+    "Village teacher",
+    "Railroad guard",
+    "Temple priest"
+   ],
+   "correct": "Clerk at a port",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "He worked in the accounts section of the Madras Port Trust. His letter to G. H. Hardy admitted that he had no university education.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Ramanujan/",
+    "title": "Srinivasa Ramanujan, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Joseph Priestley is known as one of the discoverers of oxygen. What else did he create, after studying the gas given off by fermenting beer?",
+   "answers": [
+    "Baking powder",
+    "Carbonated water",
+    "Instant coffee",
+    "Safety matches"
+   ],
+   "correct": "Carbonated water",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "He found a way to dissolve the gas, now called carbon dioxide, in water. Science was not his main work, as he was primarily a minister.",
+   "source": {
+    "url": "https://www.sciencehistory.org/education/scientific-biographies/joseph-priestley/",
+    "title": "Joseph Priestley, Science History Institute"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1938 Marjorie Courtenay-Latimer, who worked at a small South African museum, spotted a strange fish in a trawler's catch. Why did it amaze scientists?",
+   "answers": [
+    "It was able to walk on land",
+    "It had fur instead of scales",
+    "It was thought to be long extinct",
+    "It normally lived only in rivers"
+   ],
+   "correct": "It was thought to be long extinct",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The fish was a coelacanth, believed to have died out about 65 million years ago. Its scientific name, Latimeria, honors her.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Marjorie_Courtenay-Latimer",
+    "title": "Marjorie Courtenay-Latimer, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "During World War II, the future Nobel Prize winner Rita Levi-Montalcini studied how nerves grow in chicken embryos. Where in Turin was her laboratory?",
+   "answers": [
+    "In a convent cellar",
+    "In a bakery",
+    "In a train station",
+    "In her bedroom"
+   ],
+   "correct": "In her bedroom",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "She studied how nerve fibers grow. In 1986 she shared the Nobel Prize with her colleague Stanley Cohen.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rita_Levi-Montalcini",
+    "title": "Rita Levi-Montalcini, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1200s the doctor Ibn al-Nafis, who worked in Cairo, corrected an ancient belief about the heart. He said blood gets from its right side to its left by going through what?",
+   "answers": [
+    "The lungs",
+    "The liver",
+    "The brain",
+    "The kidneys"
+   ],
+   "correct": "The lungs",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The ancient doctor Galen had taught that blood seeped through invisible holes in the wall of the heart. Ibn al-Nafis argued that the wall was solid.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ibn_al-Nafis",
+    "title": "Ibn al-Nafis, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The dark patches we can see on the Moon are called maria. What does that Latin word mean?",
+   "answers": [
+    "Shadows",
+    "Seas",
+    "Forests",
+    "Valleys"
+   ],
+   "correct": "Seas",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "They are really huge basins, blasted out by impacts and later filled with lava.",
+   "source": {
+    "url": "https://science.nasa.gov/moon/facts/",
+    "title": "Moon Facts, NASA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to the leading theory, how did our Moon form?",
+   "answers": [
+    "Earth's gravity captured a passing comet",
+    "A piece of the Sun broke off and cooled",
+    "A body the size of Mars hit the Earth",
+    "Two smaller moons slowly melted together"
+   ],
+   "correct": "A body the size of Mars hit the Earth",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Debris from the crash gathered together to make the Moon. It is still moving away from us by about an inch a year.",
+   "source": {
+    "url": "https://science.nasa.gov/moon/facts/",
+    "title": "Moon Facts, NASA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Around 1669 Hennig Brand of Hamburg was trying to find a way to make gold when he discovered the glowing element phosphorus. What had he been boiling down?",
+   "answers": [
+    "Seawater",
+    "Vinegar",
+    "Red wine",
+    "Urine"
+   ],
+   "correct": "Urine",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "He was looking for the philosopher's stone, which was believed to turn ordinary metals into gold. Instead he got glowing fumes and a liquid that burst into flames.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hennig_Brand",
+    "title": "Hennig Brand, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Physicist Murray Gell-Mann settled the spelling of \"quark,\" the name of a tiny particle, after seeing the word in a book by which author?",
+   "answers": [
+    "James Joyce",
+    "Lewis Carroll",
+    "Jonathan Swift",
+    "Franz Kafka"
+   ],
+   "correct": "James Joyce",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The word appears in Finnegans Wake, in a line about three quarks. Gell-Mann liked that, because the number three fitted the way quarks occur in nature.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Quark",
+    "title": "Quark, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ernst Chladni found a way to make sound visible by drawing a violin-style bow along a metal plate. What did he scatter on the plate to show the patterns?",
+   "answers": [
+    "Sand",
+    "Oil",
+    "Feathers",
+    "Iron nails"
+   ],
+   "correct": "Sand",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The sand gathers along the lines of the plate that stay still while the rest shakes. The shapes are known as Chladni figures.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ernst_Chladni",
+    "title": "Ernst Chladni, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which surgeon led the first transplant of a heart from one person to another, in Cape Town in December 1967?",
+   "answers": [
+    "Michael DeBakey",
+    "Denton Cooley",
+    "Christiaan Barnard",
+    "Norman Shumway"
+   ],
+   "correct": "Christiaan Barnard",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The operation took place in the early hours of a Sunday morning at Groote Schuur Hospital. Journalists soon flooded the hospital.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Christiaan_Barnard",
+    "title": "Christiaan Barnard, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1794 the German scientist Ernst Chladni published an idea about meteorites that other scientists laughed at. What did he say?",
+   "answers": [
+    "They come from space",
+    "They grow underground",
+    "They are made by lightning",
+    "They are thrown out by volcanoes"
+   ],
+   "correct": "They come from space",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "A report on a shower of meteorites at L'Aigle in France later helped to win people over. Chladni also invented musical instruments, including one played on glass rods.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ernst_Chladni",
+    "title": "Ernst Chladni, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ambergris is a rare substance that has been used to make the scent of perfume last longer. Which animal produces it?",
+   "answers": [
+    "The musk deer",
+    "The giant squid",
+    "The elephant seal",
+    "The sperm whale"
+   ],
+   "correct": "The sperm whale",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "It builds up in the whale's intestines over many years. Early Arab civilizations burned it as incense and used it as medicine.",
+   "source": {
+    "url": "https://www.nhm.ac.uk/discover/what-is-ambergris.html",
+    "title": "What is ambergris?, Natural History Museum, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The axolotl is a salamander that normally never grows out of its tadpole form and can regrow lost limbs. In which capital city do the last wild ones live?",
+   "answers": [
+    "Lima",
+    "Mexico City",
+    "Manila",
+    "Buenos Aires"
+   ],
+   "correct": "Mexico City",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "They live in canals left over from lakes that have been drained. The name is thought to come from Xolotl, the Aztec god of fire and lightning.",
+   "source": {
+    "url": "https://www.nhm.ac.uk/discover/axolotls-amphibians-that-never-grow-up.html",
+    "title": "Axolotls: Amphibians that never grow up, Natural History Museum, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Planetary nebulae are glowing shells of gas thrown off by dying stars. Why are they called \"planetary\"?",
+   "answers": [
+    "They looked like planets in small telescopes",
+    "They slowly turn into new planets",
+    "They are found only between the planets",
+    "They are about the size of a planet"
+   ],
+   "correct": "They looked like planets in small telescopes",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "William Herschel described them this way in the 1700s, because they appear as faint disks. They have nothing to do with planets.",
+   "source": {
+    "url": "https://www.atnf.csiro.au/outreach/education/senior/astrophysics/stellarevolution_deathlow.html",
+    "title": "The Death of Stars, CSIRO Australia Telescope National Facility"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What happens when a particle of matter meets its antimatter twin?",
+   "answers": [
+    "They freeze in place",
+    "They merge into an atom",
+    "They destroy each other",
+    "They swap electric charges"
+   ],
+   "correct": "They destroy each other",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Only energy is left behind. The British physicist Paul Dirac wrote the equation that pointed to antimatter in 1928, and the first antiparticle was found in 1932.",
+   "source": {
+    "url": "https://home.cern/science/physics/antimatter",
+    "title": "Antimatter, CERN"
    },
    "ai_written": true
   }

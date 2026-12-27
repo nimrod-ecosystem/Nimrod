@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Sports trivia (easy)",
- "description": "100 easy questions about rules, famous athletes, events and records that no longer change. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "125 easy questions about rules, famous athletes, events and records that no longer change. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1816,6 +1816,458 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Darts",
     "title": "Darts, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Japanese martial art of kendo, what are the practice swords made of?",
+   "answers": [
+    "Bamboo",
+    "Ivory",
+    "Rubber",
+    "Bronze"
+   ],
+   "correct": "Bamboo",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The bamboo sword is called a shinai. Because the players really do strike each other with it, they wear protective armor.",
+   "source": {
+    "url": "https://www.kendo-fik.org/kendo",
+    "title": "Kendo, International Kendo Federation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which sport does a player called the \"jammer\" score points by lapping her opponents?",
+   "answers": [
+    "Speed skating",
+    "Roller derby",
+    "Synchronized swimming",
+    "Track cycling"
+   ],
+   "correct": "Roller derby",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The jammer wears a star on her helmet cover. Many skaters compete under joke names full of puns and wordplay.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Roller_derby",
+    "title": "Roller Derby, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In ancient Greece, what did city-states that were at war do when the Olympics came around?",
+   "answers": [
+    "They held rival games",
+    "They stayed at home",
+    "They called a truce",
+    "They traded prisoners"
+   ],
+   "correct": "They called a truce",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The truce let athletes from dueling city-states take part in the Games. Only men were allowed to compete.",
+   "source": {
+    "url": "https://kids.nationalgeographic.com/history/article/first-olympics",
+    "title": "The First Olympics, National Geographic Kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The trophy given to the winners of the Super Bowl is named after which football coach?",
+   "answers": [
+    "Tom Landry",
+    "Don Shula",
+    "Paul Brown",
+    "Vince Lombardi"
+   ],
+   "correct": "Vince Lombardi",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The trophy was made by Tiffany & Company and took the late coach's name before Super Bowl V. It shows a full-size silver football in a kicking position.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.profootballhof.com/football-history/vince-lombardi-trophy/",
+    "title": "Vince Lombardi Trophy, Pro Football Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which game, born on an island in Washington State in 1965, blends tennis, badminton, and table tennis?",
+   "answers": [
+    "Racquetball",
+    "Pickleball",
+    "Squash",
+    "Paddleball"
+   ],
+   "correct": "Pickleball",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The island was Bainbridge Island. Pickleball is played with a solid paddle and a plastic ball full of holes.",
+   "source": {
+    "url": "https://usapickleball.org/what-is-pickleball/",
+    "title": "What Is Pickleball?, USA Pickleball"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which racehorse beat the Triple Crown winner War Admiral in a famous one-on-one race in 1938?",
+   "answers": [
+    "Seabiscuit",
+    "Whirlaway",
+    "Affirmed",
+    "Citation"
+   ],
+   "correct": "Seabiscuit",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Seabiscuit won by four lengths at Pimlico in Maryland. George Woolf rode him because his usual jockey, Red Pollard, was injured.",
+   "source": {
+    "url": "https://www.pbs.org/wgbh/americanexperience/features/seabiscuit-biography/",
+    "title": "Seabiscuit, American Experience, PBS"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the winter sport of skeleton, how do athletes ride their sleds down the ice?",
+   "answers": [
+    "Sitting up, in pairs",
+    "On their backs, feet first",
+    "Kneeling, facing backward",
+    "Face down, head first"
+   ],
+   "correct": "Face down, head first",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Racers sprint, dive onto the sled, and steer by shifting their bodies slightly. They can go faster than 80 miles per hour.",
+   "source": {
+    "url": "https://www.teamusa.com/sports/skeleton",
+    "title": "Skeleton, Team USA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In golf, what is a score of one stroke under par on a hole called?",
+   "answers": [
+    "A bogey",
+    "An eagle",
+    "A birdie",
+    "A mulligan"
+   ],
+   "correct": "A birdie",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The word comes from American slang of the early 1900s, when \"bird\" meant anything excellent. The eagle, for two under par, followed soon after.",
+   "source": {
+    "url": "https://www.scottishgolfhistory.org/origin-of-golf-terms/bogey/",
+    "title": "Bogey, Par, Birdie, Eagle, Scottish Golf History"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1800s, the craze for billiards strained the supply of which natural material?",
+   "answers": [
+    "Ivory",
+    "Amber",
+    "Pearl",
+    "Coral"
+   ],
+   "correct": "Ivory",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "A New York firm offered $10,000 for a substitute. That inspired John Wesley Hyatt to invent the plastic called celluloid in 1869.",
+   "source": {
+    "url": "https://www.sciencehistory.org/education/classroom-activities/role-playing-games/case-of-plastics/history-and-future-of-plastics/",
+    "title": "History and Future of Plastics, Science History Institute"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before the word \"caddie\" was tied to golf, what did a caddie do in 18th-century Scotland?",
+   "answers": [
+    "Trained horses",
+    "Ran errands",
+    "Herded sheep",
+    "Mended nets"
+   ],
+   "correct": "Ran errands",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Caddies were general porters who often delivered water. The word comes from the French \"le cadet,\" meaning the boy or the youngest of the family.",
+   "source": {
+    "url": "https://www.scottishgolfhistory.org/origin-of-golf-terms/caddie/",
+    "title": "Caddie, Scottish Golf History"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1858, Tom Wills called for a new winter game that led to Australian football. Which athletes did he want to keep fit?",
+   "answers": [
+    "Rowers",
+    "Boxers",
+    "Jockeys",
+    "Cricketers"
+   ],
+   "correct": "Cricketers",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The next year, Wills and three other men met at a hotel in East Melbourne and wrote ten rules. Today's game grew from them.",
+   "source": {
+    "url": "https://www.afl.com.au/about-afl/history",
+    "title": "History, Australian Football League"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lord's, a famous sports ground in London, is known as the home of which sport?",
+   "answers": [
+    "Rugby",
+    "Cricket",
+    "Polo",
+    "Tennis"
+   ],
+   "correct": "Cricket",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "It takes its name from Thomas Lord, who founded a cricket ground in 1787. A Father Time weather vane was given to the club there in 1926.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lord%27s",
+    "title": "Lord's, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the winner of the Masters golf tournament receive along with the prize money?",
+   "answers": [
+    "A silver putter",
+    "A gold watch",
+    "A green jacket",
+    "A white cap"
+   ],
+   "correct": "A green jacket",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The jacket became a tradition in 1949. The Masters is played in Augusta, Georgia, on a course where every hole is named after a plant.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Masters_Tournament",
+    "title": "Masters Tournament, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Kentucky Derby is known as \"The Run for the\" what?",
+   "answers": [
+    "Roses",
+    "Riches",
+    "Ribbons",
+    "Lilies"
+   ],
+   "correct": "Roses",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The winning horse is draped in a blanket of 554 red roses. The race is run at Churchill Downs in Louisville.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kentucky_Derby",
+    "title": "Kentucky Derby, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which drink, made with bourbon and sugar syrup, is the traditional refreshment at the Kentucky Derby?",
+   "answers": [
+    "Whiskey sour",
+    "Old fashioned",
+    "Manhattan",
+    "Mint julep"
+   ],
+   "correct": "Mint julep",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Most people at the track sip it from souvenir glasses that list every past Derby winner. The traditional cup is frosted silver.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kentucky_Derby",
+    "title": "Kentucky Derby, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A whistled version of which tune is the theme song of the Harlem Globetrotters?",
+   "answers": [
+    "\"In the Mood\"",
+    "\"Sweet Georgia Brown\"",
+    "\"Take the 'A' Train\"",
+    "\"Puttin' on the Ritz\""
+   ],
+   "correct": "\"Sweet Georgia Brown\"",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The recording is by Brother Bones. Despite the name Harlem, the basketball team actually began on the South Side of Chicago in 1926.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Harlem_Globetrotters",
+    "title": "Harlem Globetrotters, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Soccer fans at the 2010 World Cup in South Africa filled the stadiums with the sound of the vuvuzela. What is it?",
+   "answers": [
+    "A wooden rattle",
+    "A steel drum",
+    "A plastic horn",
+    "A brass bell"
+   ],
+   "correct": "A plastic horn",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "A vuvuzela plays one loud note, usually around B flat. Soccer's governing body thought about banning it, but then let the fans blow on.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Vuvuzela",
+    "title": "Vuvuzela, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which sports legend lit the Olympic cauldron at the 1996 Games in Atlanta?",
+   "answers": [
+    "Muhammad Ali",
+    "Mark Spitz",
+    "Carl Lewis",
+    "Michael Jordan"
+   ],
+   "correct": "Muhammad Ali",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Ali set the flame to a device that carried it up a wire from the stadium to the cauldron.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Olympic_flame",
+    "title": "Olympic Flame, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At Olympia in Greece, how is the flame for the modern Olympic Games traditionally lit?",
+   "answers": [
+    "By striking two flints",
+    "By rubbing dry sticks",
+    "By lighting an oil lamp",
+    "By focusing the sun's rays"
+   ],
+   "correct": "By focusing the sun's rays",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "A curved mirror gathers the sunlight at the Temple of Hera. On its later travels the flame has gone by canoe, camel, and Concorde.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Olympic_flame",
+    "title": "Olympic Flame, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Muay Thai fighters strike with their fists, elbows, knees, and shins. Their sport is known as \"The Art of\" how many limbs?",
+   "answers": [
+    "Four",
+    "Eight",
+    "Ten",
+    "Twelve"
+   ],
+   "correct": "Eight",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "This combat sport from Thailand is also called Thai boxing. Fighters perform a ritual called the Ram Muay before a match.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Muay_Thai",
+    "title": "Muay Thai, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Italian game of bocce, what do players try to get their balls closest to?",
+   "answers": [
+    "A wooden peg",
+    "An iron hoop",
+    "A smaller ball",
+    "A chalk circle"
+   ],
+   "correct": "A smaller ball",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The little target ball is often called the pallino. Bocce took its present form in Italy, but it goes back to games played in the Roman Empire.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bocce",
+    "title": "Bocce, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The skiing word \"slalom\" comes from which language?",
+   "answers": [
+    "Norwegian",
+    "German",
+    "Italian",
+    "French"
+   ],
+   "correct": "Norwegian",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "It joins two dialect words, one for a gently sloping hillside and one for the track left by skis.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Slalom_skiing",
+    "title": "Slalom Skiing, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country both hosted and won the first soccer World Cup, in 1930?",
+   "answers": [
+    "Italy",
+    "Brazil",
+    "France",
+    "Uruguay"
+   ],
+   "correct": "Uruguay",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "Uruguay beat Argentina 4 to 2 in the final. The teams could not agree on a ball, so they used a different one in each half.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/1930_FIFA_World_Cup",
+    "title": "1930 FIFA World Cup, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In ten-pin bowling, what are three strikes in a row called?",
+   "answers": [
+    "A pigeon",
+    "A turkey",
+    "A rooster",
+    "A goose"
+   ],
+   "correct": "A turkey",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "A strike means knocking down all the pins with the first ball of a frame. Three in the first three frames is sometimes called a sizzling turkey.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Strike_(bowling)",
+    "title": "Strike (Bowling), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The artificial grass called AstroTurf was named after a stadium in which American city?",
+   "answers": [
+    "Orlando",
+    "Atlanta",
+    "Houston",
+    "Denver"
+   ],
+   "correct": "Houston",
+   "difficulty": "easy",
+   "category": "Sports",
+   "explain": "The Astrodome put in artificial turf in 1966 after its real grass died. The domed stadium was nicknamed the Eighth Wonder of the World.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Astrodome",
+    "title": "Astrodome, Wikipedia"
    },
    "ai_written": true
   }

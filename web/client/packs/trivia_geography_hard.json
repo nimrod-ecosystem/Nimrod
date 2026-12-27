@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Geography trivia (hard)",
- "description": "116 hard questions about countries, capitals, rivers, mountains, landmarks, maps. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "140 hard questions about countries, capitals, rivers, mountains, landmarks, maps. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -2099,6 +2099,439 @@
    "source": {
     "url": "https://www.newworldencyclopedia.org/entry/Tierra_del_Fuego",
     "title": "Tierra del Fuego, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 2013 the Norwegian town of Rjukan put up giant mirrors on a mountainside. What are they for?",
+   "answers": [
+    "Melting snow off the only road",
+    "Sending sunlight to the town square",
+    "Guiding small planes to the airfield",
+    "Making power for a fertilizer plant"
+   ],
+   "correct": "Sending sunlight to the town square",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "A tall mountain to the south, Gaustatoppen, blocks the low winter sun. The town gets no direct sunlight between September and March.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rjukan",
+    "title": "Rjukan, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Q'eswachaka bridge hangs over a gorge of the Apurimac River in Peru. What do the nearby Quechua communities do every year?",
+   "answers": [
+    "Take it down before the rains",
+    "Drive their llamas across it",
+    "Weave it again out of straw",
+    "Coat its stones in fresh lime"
+   ],
+   "correct": "Weave it again out of straw",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Families twist straw into thin ropes, and the bridge is renewed with traditional Inca techniques. The ropes are fixed to stone bases on each side.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/knowledge-skills-and-rituals-related-to-the-annual-renewal-of-the-qeswachaka-bridge-00594",
+    "title": "Knowledge, skills and rituals related to the annual renewal of the Q'eswachaka bridge, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On the South Korean island of Jeju, women called haenyeo make a living by diving without oxygen masks. What do they mainly bring up?",
+   "answers": [
+    "Pearls",
+    "Shellfish",
+    "Sponges",
+    "Red coral"
+   ],
+   "correct": "Shellfish",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "They gather abalone, sea urchins, and other seafood about 10 meters down, holding their breath for around a minute at a time.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/culture-of-jeju-haenyeo-women-divers-01068",
+    "title": "Culture of Jeju Haenyeo (women divers), UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At Oostduinkerke, on the coast of Belgium, some people still catch shrimp in an old way. How do they work the surf?",
+   "answers": [
+    "Walking on tall stilts",
+    "Poling flat wooden rafts",
+    "Pushing sleds over mud",
+    "Riding big draft horses"
+   ],
+   "correct": "Riding big draft horses",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The horses wade chest deep, pulling funnel-shaped nets. A chain dragged over the sand makes the shrimp jump into the net.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/shrimp-fishing-on-horseback-in-oostduinkerke-00673",
+    "title": "Shrimp fishing on horseback in Oostduinkerke, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Pacific nation of Vanuatu is known for a tradition of drawing patterns on the ground in sand or volcanic ash. How is a drawing made?",
+   "answers": [
+    "By dripping colored water",
+    "By pressing carved blocks",
+    "With one unbroken finger line",
+    "With a comb of shark teeth"
+   ],
+   "correct": "With one unbroken finger line",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The drawings are also a way to communicate among some 80 different language groups in the central and northern islands.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/vanuatu-sand-drawings-00073",
+    "title": "Vanuatu sand drawings, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On the small Baltic island of Kihnu, women became the keepers of local tradition because the men were so often away at sea. Which country is Kihnu part of?",
+   "answers": [
+    "Estonia",
+    "Latvia",
+    "Finland",
+    "Sweden"
+   ],
+   "correct": "Estonia",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The men went to sea to hunt seals and fish, while the women farmed and ran the households. The women's woolen clothing is the best-known sign of the island's culture.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/kihnu-cultural-space-00042",
+    "title": "Kihnu cultural space, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the country of Georgia, wine is traditionally made in egg-shaped clay vessels called qvevri. Where are the vessels put while the wine ferments?",
+   "answers": [
+    "High in the rafters",
+    "Under the ground",
+    "In mountain streams",
+    "On sunny rooftops"
+   ],
+   "correct": "Under the ground",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The qvevri is sealed and buried. The same vessel is used for making, aging, and storing the wine.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/ancient-georgian-traditional-qvevri-wine-making-method-00870",
+    "title": "Ancient Georgian traditional Qvevri wine-making method, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Garifuna people live along the Caribbean coast of Central America, from Belize to Nicaragua. Which island were their ancestors forced to leave in the 1700s?",
+   "answers": [
+    "Barbados",
+    "Martinique",
+    "Curaçao",
+    "Saint Vincent"
+   ],
+   "correct": "Saint Vincent",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Garifuna have both indigenous Caribbean and African roots. Their language belongs to the Arawakan family.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/language-dance-and-music-of-the-garifuna-00001",
+    "title": "Language, dance and music of the Garifuna, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the desert oases of Touat and Tidikelt in Algeria, villages have long relied on experts called water measurers. What is their main task?",
+   "answers": [
+    "Setting the price of well water",
+    "Working out each user's share",
+    "Finding new springs by sound",
+    "Forecasting the winter floods"
+   ],
+   "correct": "Working out each user's share",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The water runs through channels called foggaras. The measurers also repair the combs that split the flow among users.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/knowledge-and-skills-of-the-water-measurers-of-the-foggaras-or-water-bailiffs-of-touat-and-tidikelt-01274",
+    "title": "Knowledge and skills of the water measurers of the foggaras of Touat and Tidikelt, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Caribbean country's blue flag carries two triangles that stand for its pair of volcanic cones?",
+   "answers": [
+    "Antigua and Barbuda",
+    "Saint Kitts and Nevis",
+    "Saint Lucia",
+    "Trinidad and Tobago"
+   ],
+   "correct": "Saint Lucia",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "A smaller yellow triangle sits in front of a black one edged in white, in the middle of the flag. They are also said to represent unity.",
+   "source": {
+    "url": "https://www.worldatlas.com/flags/saint-lucia",
+    "title": "Flags, Symbols and Currency of Saint Lucia, WorldAtlas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The flag of Palau has a plain yellow disk on a light blue field. What does the disk stand for?",
+   "answers": [
+    "The rising sun",
+    "The full moon",
+    "A coral atoll",
+    "A gold coin"
+   ],
+   "correct": "The full moon",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Palauans consider the full moon the best time for human activity. The blue around it represents the ocean.",
+   "source": {
+    "url": "https://www.worldatlas.com/flags/palau",
+    "title": "Flags, Symbols and Currency of Palau, WorldAtlas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A white dragon stretches across the flag of Bhutan. What is it holding in its claws?",
+   "answers": [
+    "Jewels",
+    "Lightning bolts",
+    "Prayer scrolls",
+    "Lotus flowers"
+   ],
+   "correct": "Jewels",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The jewels, called norbu, stand for the wealth of the nation. The dragon's white color stands for purity.",
+   "source": {
+    "url": "https://www.worldatlas.com/flags/bhutan",
+    "title": "Flags, Symbols and Currency of Bhutan, WorldAtlas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the middle of the flag of Angola are a star, half of a cogwheel, and which tool?",
+   "answers": [
+    "A sickle",
+    "A pickax",
+    "A hammer",
+    "A machete"
+   ],
+   "correct": "A machete",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The emblem is gold to stand for the country's mineral wealth. Behind it are two bands, one red and one black.",
+   "source": {
+    "url": "https://www.worldatlas.com/flags/angola",
+    "title": "Flags, Symbols and Currency of Angola, WorldAtlas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which dry wind, blowing down the slopes of the Alps, is nicknamed the \"snow-eater\"?",
+   "answers": [
+    "Sirocco",
+    "Föhn",
+    "Mistral",
+    "Bora"
+   ],
+   "correct": "Föhn",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "It is a downslope wind that develops as air descends over the Alps, and it gives central Europe a warmer climate.",
+   "source": {
+    "url": "https://education.nationalgeographic.org/resource/wind/",
+    "title": "Wind, National Geographic Education"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Las Vegas, Nevada, grew up around a desert oasis. What does its Spanish name mean?",
+   "answers": [
+    "The meadows",
+    "The springs",
+    "The stars",
+    "The crossroads"
+   ],
+   "correct": "The meadows",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Mexican merchants came upon the oasis in 1829. Its springs once fed the Colorado River, but development drained them.",
+   "source": {
+    "url": "https://education.nationalgeographic.org/resource/oasis/",
+    "title": "Oasis, National Geographic Education"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Until 2015, scattered pieces of India and Bangladesh lay inside each other like a patchwork. According to popular legend, how did the pieces first come about?",
+   "answers": [
+    "They were gifts at royal weddings",
+    "A mapmaker spilled ink on a map",
+    "They were stakes in chess or cards",
+    "A river kept changing its course"
+   ],
+   "correct": "They were stakes in chess or cards",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The real cause was apparently a muddled treaty in 1713. One piece, Dahala Khagrabari, was a bit of India inside Bangladesh, inside India, inside Bangladesh. Nearly all the enclaves were exchanged in 2015.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/India%E2%80%93Bangladesh_enclaves",
+    "title": "India–Bangladesh enclaves, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What are the Halligen, found off the North Sea coast of Germany?",
+   "answers": [
+    "Sandbars where seals raise pups",
+    "Brick lighthouses on wooden piles",
+    "Deep channels dug for ferries",
+    "Small islands with no sea dikes"
+   ],
+   "correct": "Small islands with no sea dikes",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Homes there stand on mounds made by people, about a meter high, to keep them safe when storm tides flood the land.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hallig",
+    "title": "Hallig, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Arctic islands of Svalbard belong to Norway. What does a treaty signed in Paris in 1920 allow people from all the other member countries to do there?",
+   "answers": [
+    "Vote in the local elections",
+    "Live and do business",
+    "Build their own naval bases",
+    "Claim any unmapped island"
+   ],
+   "correct": "Live and do business",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The treaty also bans naval bases and fortifications. Norway and Russia are the countries that have used the business rights, mainly to mine coal.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Svalbard_Treaty",
+    "title": "Svalbard Treaty, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The island of Yap in Micronesia is famous for huge stone disks used as money. From which other islands was most of the stone brought by sea?",
+   "answers": [
+    "Palau",
+    "Samoa",
+    "Tonga",
+    "Fiji"
+   ],
+   "correct": "Palau",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "A stone did not have to move to change owners. One that sank on the way was still traded, because everyone agreed it must still be there.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rai_stones",
+    "title": "Rai stones, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Madagascar has a landscape of needle-sharp limestone spires known as tsingy. What does the Malagasy word mean in English?",
+   "answers": [
+    "Where the wind sings at night",
+    "Forest that was turned to stone",
+    "Where one cannot walk barefoot",
+    "Teeth of the sleeping crocodile"
+   ],
+   "correct": "Where one cannot walk barefoot",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Groundwater carved caverns and cracks into the limestone, and erosion left the spires standing between them.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tsingy_de_Bemaraha_National_Park",
+    "title": "Tsingy de Bemaraha National Park, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The flag of Papua New Guinea shows a bird-of-paradise and the Southern Cross. Whose design won the national contest for it?",
+   "answers": [
+    "A retired sea captain's",
+    "A teenage schoolgirl's",
+    "A village woodcarver's",
+    "A missionary teacher's"
+   ],
+   "correct": "A teenage schoolgirl's",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Susan Karike was 15 when her design won. The bird flies across a red triangle, and the stars shine on a black one.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_of_Papua_New_Guinea",
+    "title": "Flag of Papua New Guinea, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Baltic territory has Swedish as its only official language, yet was left under the rule of Helsinki by the League of Nations in 1921?",
+   "answers": [
+    "Gotland",
+    "Saaremaa",
+    "Bornholm",
+    "Åland"
+   ],
+   "correct": "Åland",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "In return, Finland had to give the islands political autonomy. They are also demilitarized and politically neutral.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/%C3%85land",
+    "title": "Åland, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Büsingen is a German village completely surrounded by Switzerland. In 1918, 96 percent of its voters chose to become Swiss. Why did that not happen?",
+   "answers": [
+    "Switzerland had no suitable land to swap",
+    "The village church refused to change sides",
+    "The ballots were lost on the way to Berlin",
+    "The Swiss wanted a toll bridge as payment"
+   ],
+   "correct": "Switzerland had no suitable land to swap",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The village still leans toward its neighbor. People there pay mostly in Swiss francs, and the local soccer club plays in the Swiss league.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/B%C3%BCsingen_am_Hochrhein",
+    "title": "Büsingen am Hochrhein, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The bleak Kerguelen Islands, in the southern Indian Ocean, belong to France. Which explorer called them the Desolation Islands?",
+   "answers": [
+    "Abel Tasman",
+    "Ernest Shackleton",
+    "James Cook",
+    "Vasco da Gama"
+   ],
+   "correct": "James Cook",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "He found the landscape sterile. One plant that does grow there, the Kerguelen cabbage, was a good source of vitamin C for sailors.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kerguelen_Islands",
+    "title": "Kerguelen Islands, Wikipedia"
    },
    "ai_written": true
   }

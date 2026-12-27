@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Religions trivia (easy)",
- "description": "100 easy questions about the world's religions, large and small: beliefs, practices, holidays, history; respectful, no claims about which is true. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "125 easy questions about the world's religions, large and small: beliefs, practices, holidays, history; respectful, no claims about which is true. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1818,6 +1818,460 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Namaste",
     "title": "Namaste, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why were eggs once such a special treat for Christians at Easter?",
+   "answers": [
+    "They had been forbidden during Lent",
+    "They were sold only by monasteries",
+    "They were given to pay church taxes",
+    "They had been blessed by the pope"
+   ],
+   "correct": "They had been forbidden during Lent",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "People decorated eggs to mark the end of the 40 days of fasting, then ate them on Easter. For Christians, the egg also came to stand for Jesus coming out of the tomb.",
+   "source": {
+    "url": "https://www.history.com/articles/easter-symbols",
+    "title": "Easter symbols (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which rock star came from a Parsi family and had a funeral led by a Zoroastrian priest?",
+   "answers": [
+    "Freddie Mercury",
+    "George Harrison",
+    "Cat Stevens",
+    "David Bowie"
+   ],
+   "correct": "Freddie Mercury",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The lead singer of Queen was of Parsi descent. His Zoroastrian funeral was held in London.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.history.com/topics/religion/zoroastrianism",
+    "title": "Zoroastrianism (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Islamic belief, which angel brought God's words to Muhammad?",
+   "answers": [
+    "Gabriel",
+    "Michael",
+    "Raphael",
+    "Uriel"
+   ],
+   "correct": "Gabriel",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Muslims believe the angel first came to Muhammad in the year 610, while he was meditating in a cave.",
+   "source": {
+    "url": "https://www.history.com/topics/religion/islam",
+    "title": "Islam (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the Arabic word \"Islam\" mean?",
+   "answers": [
+    "Submission to God",
+    "Journey to Mecca",
+    "Book of wisdom",
+    "Light of the East"
+   ],
+   "correct": "Submission to God",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The word can also be translated as surrender. It reflects the aim of complete devotion to Allah.",
+   "source": {
+    "url": "https://www.history.com/topics/religion/islam",
+    "title": "Islam (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Muslim festival of Eid al-Adha honors which figure's willingness to sacrifice his son for God?",
+   "answers": [
+    "Abraham",
+    "Moses",
+    "Noah",
+    "Solomon"
+   ],
+   "correct": "Abraham",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The festival remembers Abraham's complete devotion to God. Muslims honor him as a prophet.",
+   "source": {
+    "url": "https://www.history.com/topics/religion/islam",
+    "title": "Islam (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The top two floors of Kinkakuji, a famous Zen temple in Kyoto, are completely covered in what?",
+   "answers": [
+    "Gold leaf",
+    "White marble",
+    "Blue tiles",
+    "Green jade"
+   ],
+   "correct": "Gold leaf",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "It began as the retirement villa of a shogun and became a temple after his death in 1408. The present building dates from 1955, because the one before it was burned down.",
+   "source": {
+    "url": "https://www.japan-guide.com/e/e3908.html",
+    "title": "Kinkakuji (Japan Guide)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Zen rock garden at Ryoanji temple in Kyoto has 15 rocks. What is unusual about the way they are placed?",
+   "answers": [
+    "At least one is always hidden from view",
+    "They line up with the rising sun",
+    "Together they spell out a prayer",
+    "They are moved to new spots each day"
+   ],
+   "correct": "At least one is always hidden from view",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Wherever a visitor stands, at least one rock cannot be seen. The rocks sit in small groups on patches of moss, in a plot of pebbles.",
+   "source": {
+    "url": "https://www.japan-guide.com/e/e3909.html",
+    "title": "Ryoanji Temple (Japan Guide)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Hanuman, the mighty Hindu hero devoted to Rama, takes the form of which animal?",
+   "answers": [
+    "A monkey",
+    "A tiger",
+    "A bull",
+    "An eagle"
+   ],
+   "correct": "A monkey",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Hanuman belongs to the Vanaras, a race of intelligent monkey warriors. He is often shown opening his chest to reveal Rama and Sita where his heart should be.",
+   "source": {
+    "url": "https://www.hinduamerican.org/blog/5-things-to-know-about-hanuman/",
+    "title": "5 Things to Know About Hanuman (Hindu American Foundation)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a Hindu story, the young Hanuman leaps into the sky to grab what he thinks is a piece of fruit. What is it really?",
+   "answers": [
+    "The sun",
+    "A rainbow",
+    "A storm cloud",
+    "A sleeping bird"
+   ],
+   "correct": "The sun",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Indra, the king of heaven, felt threatened by his power and struck him down with a thunderbolt. The god Brahma later brought him back to life.",
+   "source": {
+    "url": "https://www.hinduamerican.org/blog/5-things-to-know-about-hanuman/",
+    "title": "5 Things to Know About Hanuman (Hindu American Foundation)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The hamsa is a good luck symbol treasured by both Jews and Muslims. What does it look like?",
+   "answers": [
+    "An open hand",
+    "A crescent moon",
+    "A flying dove",
+    "A knotted rope"
+   ],
+   "correct": "An open hand",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The hand often has an eye in its palm. It has long been used as protection against the Evil Eye.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hamsa",
+    "title": "Hamsa (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why are potato pancakes and jelly doughnuts popular foods at Hanukkah?",
+   "answers": [
+    "They are fried in oil",
+    "They are round like coins",
+    "They contain no yeast",
+    "They can be eaten cold"
+   ],
+   "correct": "They are fried in oil",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Fried foods recall the Hanukkah miracle, when a single jar of oil lasted for eight days.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/hanukkah-foods/",
+    "title": "Hanukkah Foods (My Jewish Learning)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which language was the Gutenberg Bible printed?",
+   "answers": [
+    "Latin",
+    "German",
+    "Greek",
+    "English"
+   ],
+   "correct": "Latin",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "It was printed in Mainz, Germany, in the 1450s. It showed that a press using separate pieces of metal type could produce books in quantity.",
+   "source": {
+    "url": "https://www.hrc.utexas.edu/gutenberg-bible/",
+    "title": "The Gutenberg Bible (Harry Ransom Center, University of Texas)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which architect is famous for his work on the Sagrada Família, the great church in Barcelona?",
+   "answers": [
+    "Antoni Gaudí",
+    "Gustave Eiffel",
+    "Le Corbusier",
+    "Christopher Wren"
+   ],
+   "correct": "Antoni Gaudí",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The cornerstone was laid in 1882. After Gaudí died in 1926, his follower Domènec Sugranyes took over the work.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://sagradafamilia.org/en/history-of-the-temple",
+    "title": "History of the Temple (Sagrada Família)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1858, Bernadette Soubirous said that a lady in white had appeared to her in a grotto. Which town became a place of pilgrimage as a result?",
+   "answers": [
+    "Lourdes",
+    "Avignon",
+    "Chartres",
+    "Assisi"
+   ],
+   "correct": "Lourdes",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Bernadette told of 18 appearances between February and July of that year. Before the first one, she heard a sound like gusts of wind.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Our_Lady_of_Lourdes",
+    "title": "Our Lady of Lourdes (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A famous English translation of the Bible, published in 1611, is known by the name of which king?",
+   "answers": [
+    "King James",
+    "King Henry",
+    "King Charles",
+    "King George"
+   ],
+   "correct": "King James",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "He authorized the translation in 1604, hoping to settle religious differences in his kingdom. A team of 47 scholars and theologians worked on it.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.history.com/articles/king-james-bible-most-popular",
+    "title": "The King James Bible (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who led a large group of Mormon pioneers to Utah's Salt Lake Valley in 1847?",
+   "answers": [
+    "Brigham Young",
+    "William Penn",
+    "John Wesley",
+    "Roger Williams"
+   ],
+   "correct": "Brigham Young",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The group had been persecuted in Illinois and set out in search of religious freedom.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.history.com/topics/religion/mormons",
+    "title": "Mormons (History.com)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do Jehovah's Witnesses call the place where they meet for worship?",
+   "answers": [
+    "Kingdom Hall",
+    "Friends House",
+    "Gospel Temple",
+    "Trinity Chapel"
+   ],
+   "correct": "Kingdom Hall",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The halls are usually plain and practical, with no religious symbols. Jehovah's Witnesses are also well known for visiting people's homes to share their beliefs.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jehovah%27s_Witnesses",
+    "title": "Jehovah's Witnesses (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why does a person reading from a Torah scroll in a synagogue follow the words with a special pointer?",
+   "answers": [
+    "To avoid touching the holy scroll",
+    "To show the singers when to join in",
+    "To keep the heavy scroll from closing",
+    "To count how many lines have been read"
+   ],
+   "correct": "To avoid touching the holy scroll",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The pointer is called a yad, which is the Hebrew word for hand.",
+   "source": {
+    "url": "https://www.jewishvirtuallibrary.org/yad",
+    "title": "Yad (Jewish Virtual Library)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Certain Jewish prayers need a group called a minyan. How many adults make up a minyan?",
+   "answers": [
+    "Ten",
+    "Three",
+    "Seven",
+    "Forty"
+   ],
+   "correct": "Ten",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Traditionally all ten were men, but many progressive communities count women as well.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/minyan-the-congregational-quorum/",
+    "title": "Minyan: The Congregational Quorum (My Jewish Learning)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Istanbul's Blue Mosque is not blue on the outside. Where does its popular name come from?",
+   "answers": [
+    "The decoration inside",
+    "The sea beside it",
+    "The robes of its imams",
+    "The family who built it"
+   ],
+   "correct": "The decoration inside",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The inside is decorated with Iznik tiles and painted flowers, and much of the paint is blue. Sultan Ahmed I had the mosque built in the early 1600s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Blue_Mosque,_Istanbul",
+    "title": "Blue Mosque, Istanbul (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Many people keep a Saint Christopher medal in the car. Of whom is he the patron saint?",
+   "answers": [
+    "Travelers",
+    "Teachers",
+    "Farmers",
+    "Musicians"
+   ],
+   "correct": "Travelers",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "According to legend, he carried a child across a river, and the child turned out to be Jesus. The name Christopher means bearer of Christ.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Saint_Christopher",
+    "title": "Saint Christopher (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On December 13, a girl in Sweden may be chosen to play Saint Lucy in a procession. What does she traditionally wear on her head?",
+   "answers": [
+    "A crown of candles",
+    "A tall white bonnet",
+    "A hood of red velvet",
+    "A band of silver bells"
+   ],
+   "correct": "A crown of candles",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "One legend says Lucy wore candles on her head to light her way as she took food to Christians hiding in the catacombs.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Saint_Lucy%27s_Day",
+    "title": "Saint Lucy's Day (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The giant statue of Christ the Redeemer stands with open arms above which city?",
+   "answers": [
+    "Rio de Janeiro",
+    "Buenos Aires",
+    "Mexico City",
+    "Lisbon"
+   ],
+   "correct": "Rio de Janeiro",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The statue was dedicated in 1931 on top of Corcovado mountain. It is made of reinforced concrete covered with soapstone.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Christ_the_Redeemer_(statue)",
+    "title": "Christ the Redeemer (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On New Year's Eve, many Brazilians offer white flowers to Iemanjá, a goddess with roots in West Africa. Where do they leave them?",
+   "answers": [
+    "In the sea",
+    "On rooftops",
+    "At crossroads",
+    "Under trees"
+   ],
+   "correct": "In the sea",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "Iemanjá is honored as the Queen of the Ocean and the protector of fishermen. Other gifts for her include perfume, combs, and mirrors.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Yem%E1%BB%8Dja",
+    "title": "Yemọja (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The six-pointed Star of David has a Hebrew name, Magen David. What does it literally mean?",
+   "answers": [
+    "Shield of David",
+    "Crown of David",
+    "City of David",
+    "Harp of David"
+   ],
+   "correct": "Shield of David",
+   "difficulty": "easy",
+   "category": "Religions",
+   "explain": "The star is made of two overlapping triangles with equal sides. It is the central symbol on the flag of Israel.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Star_of_David",
+    "title": "Star of David (Wikipedia)"
    },
    "ai_written": true
   }

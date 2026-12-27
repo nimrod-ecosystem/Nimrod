@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Ancient world trivia (medium)",
- "description": "99 medium questions about prehistory and the early civilizations: Mesopotamia, Egypt, the Indus, China, the Americas. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "124 medium questions about prehistory and the early civilizations: Mesopotamia, Egypt, the Indus, China, the Americas. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1805,6 +1805,458 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Iron_pillar_of_Delhi",
     "title": "Iron pillar of Delhi - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Newgrange, a tomb in Ireland more than 5,000 years old, has a special opening above its door. What does it let in?",
+   "answers": [
+    "Sunrise at midwinter",
+    "Moonlight at harvest time",
+    "Rainwater for a sacred pool",
+    "Fresh air for the burial chamber"
+   ],
+   "correct": "Sunrise at midwinter",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Around December 21, the rising sun shines through the roof box and down the passage to the inner chamber. The show lasts only about 17 minutes.",
+   "source": {
+    "url": "https://www.newgrange.com/winter_solstice.htm",
+    "title": "Winter Solstice at Newgrange"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Michael Ventris cracked Linear B, a script used in Greece more than 3,000 years ago. What was his profession?",
+   "answers": [
+    "Architect",
+    "Priest",
+    "Surgeon",
+    "Banker"
+   ],
+   "correct": "Architect",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The young British architect solved the puzzle in 1952. The language turned out to be a very early form of Greek.",
+   "source": {
+    "url": "https://www.classics.cam.ac.uk/research/projects/mycep/decipherment",
+    "title": "The Decipherment of Linear B, University of Cambridge"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Imhotep, who is credited with designing Egypt's first step pyramid, was later worshipped as a god of what?",
+   "answers": [
+    "Medicine",
+    "The harvest",
+    "War",
+    "The sea"
+   ],
+   "correct": "Medicine",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "He served King Djoser as royal chancellor. The Greeks later identified him with Asclepius, their own god of healing.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Imhotep",
+    "title": "Imhotep, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Queen Himiko was a shaman who ruled part of Japan in the third century AD. How do we know most of what we know about her?",
+   "answers": [
+    "From a Chinese history",
+    "From her own diary",
+    "From a Buddhist temple bell",
+    "From paintings in her tomb"
+   ],
+   "correct": "From a Chinese history",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The account draws on reports by Chinese envoys. It says she rarely appeared in public and had one thousand women as attendants, but only one man.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Himiko",
+    "title": "Himiko, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Ajanta Caves in India, cut into solid rock and filled with paintings, were made as monasteries for followers of which religion?",
+   "answers": [
+    "Buddhism",
+    "Sikhism",
+    "Islam",
+    "Zoroastrianism"
+   ],
+   "correct": "Buddhism",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Many of the paintings tell stories of the Buddha's past lives. British officers came across the caves by chance in 1819.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Ajanta_Caves",
+    "title": "Ajanta Caves, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to Aristotle, the philosopher Thales once made a fortune by predicting a big harvest. What did he take control of beforehand?",
+   "answers": [
+    "Olive presses",
+    "Grain ships",
+    "Wine jars",
+    "Beehives"
+   ],
+   "correct": "Olive presses",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "When the bumper olive crop came in, he had all the presses. Another story says he fell into a ditch while gazing at the sky.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Thales/",
+    "title": "Thales of Miletus, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "King Ptolemy of Egypt once asked Euclid for a shorter way to learn geometry. What did Euclid tell him?",
+   "answers": [
+    "There is no royal road",
+    "Know thyself",
+    "Give me a place to stand",
+    "Nothing in excess"
+   ],
+   "correct": "There is no royal road",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Euclid meant that even a king had to do the work. He taught at Alexandria, and his book the Elements shaped mathematics for 2,000 years.",
+   "source": {
+    "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Euclid/",
+    "title": "Euclid of Alexandria, MacTutor, University of St Andrews"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Trung Sisters led a famous revolt against Chinese rule around AD 40. In which modern country are they national heroines?",
+   "answers": [
+    "Vietnam",
+    "Mongolia",
+    "South Korea",
+    "Sri Lanka"
+   ],
+   "correct": "Vietnam",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The two sisters held off the Chinese for three years. They are often pictured riding into battle on elephants.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Trưng_Sisters",
+    "title": "Trưng Sisters, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Japan's prehistoric Jomon people are named after the pattern on their clay pots. What was pressed into the wet clay to make it?",
+   "answers": [
+    "Cord",
+    "Seashells",
+    "Bamboo leaves",
+    "Grains of rice"
+   ],
+   "correct": "Cord",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The word jomon means cord pattern. The pots were baked in open fires and may be among the oldest in the world.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Jomon_Period",
+    "title": "Jomon Period, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "As the story is usually told, the first Dead Sea Scrolls were found in the 1940s after a shepherd threw a rock into a cave. What did he hear?",
+   "answers": [
+    "Pottery breaking",
+    "A deep splash",
+    "Bats taking flight",
+    "A metallic clang"
+   ],
+   "correct": "Pottery breaking",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "He was trying to drive out a missing animal. Inside the cave, he found jars holding old scrolls wrapped in linen.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Dead_Sea_scrolls",
+    "title": "Dead Sea Scrolls, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "One of the Dead Sea Scrolls is made of thin copper instead of animal skin. What is written on it?",
+   "answers": [
+    "A list of hiding places",
+    "A set of temple songs",
+    "A calendar of feast days",
+    "A family tree of the kings of Israel"
+   ],
+   "correct": "A list of hiding places",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The Copper Scroll names 64 underground hiding places. They may have held treasures of the Temple, put there for safekeeping.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Dead_Sea_scrolls",
+    "title": "Dead Sea Scrolls, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Skara Brae, a Stone Age village in the Orkney Islands of Scotland, lay hidden for thousands of years. What uncovered it in 1850?",
+   "answers": [
+    "A violent storm",
+    "A farmer's plow",
+    "A railroad crew",
+    "A burrowing badger"
+   ],
+   "correct": "A violent storm",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The storm stripped the earth from a mound and showed the outlines of houses. Inside were stone cupboards, dressers, and seats.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Skara_Brae",
+    "title": "Skara Brae, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Phoenicians, seafaring traders from what is now Lebanon, passed something on to the Greeks that all of Europe later built on. What was it?",
+   "answers": [
+    "An alphabet",
+    "A calendar",
+    "A set of numerals",
+    "A system of coins"
+   ],
+   "correct": "An alphabet",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Phoenician letters spread around the Mediterranean through trade. The Phoenicians were also famous for their purple dye.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Phoenicia",
+    "title": "Phoenicia, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Seleucus, one of the heirs of Alexander the Great, gave up lands near India to the emperor Chandragupta. What did he get in return?",
+   "answers": [
+    "500 elephants",
+    "1,000 chariots",
+    "A fleet of ships",
+    "A shipload of rubies"
+   ],
+   "correct": "500 elephants",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Chandragupta founded the Mauryan Empire. Late in life he gave up his throne and became a Jain ascetic.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Chandragupta_Maurya",
+    "title": "Chandragupta Maurya, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which chieftain united the Gauls against Julius Caesar in 52 BC, only to be defeated at Alesia?",
+   "answers": [
+    "Vercingetorix",
+    "Arminius",
+    "Spartacus",
+    "Alaric"
+   ],
+   "correct": "Vercingetorix",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Caesar surrounded him at Alesia, then built a second line facing outward to hold off the Gallic army that came to the rescue. Vercingetorix surrendered.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Battle_of_Alesia",
+    "title": "Battle of Alesia, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The great ruined city of Teotihuacan in Mexico was given its name long after it was abandoned. Who named it?",
+   "answers": [
+    "The Aztecs",
+    "The Spanish",
+    "The Olmecs",
+    "The Incas"
+   ],
+   "correct": "The Aztecs",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The name is often translated as birthplace of the gods, because the city played a part in Aztec creation stories.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Teotihuacan",
+    "title": "Teotihuacan, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Roman emperor, the son of Marcus Aurelius, appeared in the Colosseum as a gladiator?",
+   "answers": [
+    "Commodus",
+    "Tiberius",
+    "Trajan",
+    "Claudius"
+   ],
+   "correct": "Commodus",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "He took the arena in AD 192 and was murdered by courtiers on the last day of that same year. He also had himself portrayed as Hercules.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.livius.org/articles/person/commodus/",
+    "title": "Commodus, Livius"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Between the paws of Egypt's Great Sphinx stands a stone set up by King Thutmose the Fourth, telling of a dream. In it, what does the Sphinx complain about?",
+   "answers": [
+    "Being covered in sand",
+    "Being robbed by thieves",
+    "Losing its nose",
+    "Having no one to talk to"
+   ],
+   "correct": "Being covered in sand",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The stone is known as the Dream Stela. The Sphinx was already very old by then, and its face is believed to be that of the pharaoh Khafre.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Sphinx",
+    "title": "Sphinx, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The oldest known mummies made on purpose are not from Egypt. The Chinchorro people made them about 7,000 years ago on the edge of which desert?",
+   "answers": [
+    "The Atacama",
+    "The Gobi",
+    "The Kalahari",
+    "The Mojave"
+   ],
+   "correct": "The Atacama",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The Chinchorro lived on the Pacific coast of what is now Chile and southern Peru. They mummified men, women, and children from across their communities.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Chinchorro_mummies",
+    "title": "Chinchorro mummies, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Thespis of ancient Greece gave us the word \"thespian.\" What is he said to have been the first person to do?",
+   "answers": [
+    "Act as a character in a play",
+    "Write down the rules of a sport",
+    "Sing while playing the lyre",
+    "Give a speech without notes"
+   ],
+   "correct": "Act as a character in a play",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Before him, performers spoke as themselves. He is also said to have toured with his costumes, masks, and props in a horse-drawn wagon.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Thespis",
+    "title": "Thespis, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Royalty of China's Han dynasty were sometimes buried in full suits made from small plates sewn together with metal thread. What were the plates made of?",
+   "answers": [
+    "Jade",
+    "Ivory",
+    "Amber",
+    "Porcelain"
+   ],
+   "correct": "Jade",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Gold thread was meant for emperors, with silver and copper for lower ranks. A later emperor banned the suits in AD 223 because they attracted tomb robbers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jade_burial_suit",
+    "title": "Jade burial suit, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Silphium made the ancient city of Cyrene rich and even appeared on its coins, but it is thought to have died out in Roman times. What was it?",
+   "answers": [
+    "A plant used as a seasoning",
+    "A bird with bright feathers",
+    "A fish with golden scales",
+    "A small breed of horse"
+   ],
+   "correct": "A plant used as a seasoning",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "It was also used as a perfume and a medicine. Pliny wrote that the last known stalk was given to the emperor Nero as a curiosity.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Silphium_(antiquity)",
+    "title": "Silphium (antiquity), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Around 256 BC, long before explosives, Chinese engineers had to cut through a mountain for the Dujiangyan irrigation system. How did they crack the rock?",
+   "answers": [
+    "By heating and then cooling it",
+    "By soaking it in vinegar",
+    "By dropping iron weights on it",
+    "By growing tree roots into it"
+   ],
+   "correct": "By heating and then cooling it",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Li Bing, who led the project, used fire and water because hand tools were too slow. The system still waters farmland in Sichuan.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dujiangyan",
+    "title": "Dujiangyan, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the fourth century AD, King Ezana of Aksum, in East Africa, replaced the disc and crescent on his coins with a new symbol. What was it?",
+   "answers": [
+    "A cross",
+    "A lion",
+    "An elephant",
+    "A six-pointed star"
+   ],
+   "correct": "A cross",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "Ezana was the first ruler of Aksum to become a Christian. He was converted by Frumentius, who had been his teacher.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ezana_of_Axum",
+    "title": "Ezana of Axum, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Chinese legend, the empress Leizu discovered silk when something dropped into her cup of tea. What was it?",
+   "answers": [
+    "A cocoon",
+    "A spider",
+    "A mulberry",
+    "A feather"
+   ],
+   "correct": "A cocoon",
+   "difficulty": "medium",
+   "category": "Ancient world",
+   "explain": "The hot tea loosened the cocoon, and she found that it unwound into a long, fine thread.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Leizu",
+    "title": "Leizu, Wikipedia"
    },
    "ai_written": true
   }

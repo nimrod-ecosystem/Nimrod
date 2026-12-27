@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Geography trivia (easy)",
- "description": "99 easy questions about countries, capitals, rivers, mountains, landmarks, maps. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "123 easy questions about countries, capitals, rivers, mountains, landmarks, maps. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1791,6 +1791,438 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Tokyo",
     "title": "Tokyo, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Asian country has a name that means \"Lion City\"?",
+   "answers": [
+    "Malaysia",
+    "Sri Lanka",
+    "Singapore",
+    "Philippines"
+   ],
+   "correct": "Singapore",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "In the 14th century, a visiting prince spotted what he thought was a lion on the island. He named the place Singapura, \"The Lion City.\"",
+   "source": {
+    "url": "https://kids.nationalgeographic.com/geography/countries/article/singapore",
+    "title": "Singapore, National Geographic Kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Japan has four main islands. Which of these is not one of them?",
+   "answers": [
+    "Honshu",
+    "Hokkaido",
+    "Kyushu",
+    "Okinawa"
+   ],
+   "correct": "Okinawa",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The four main islands are Hokkaido, Honshu, Shikoku, and Kyushu. Japan also has thousands of smaller islands.",
+   "source": {
+    "url": "https://kids.nationalgeographic.com/geography/countries/article/japan",
+    "title": "Japan, National Geographic Kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mongolia lies between two much larger countries. Which two?",
+   "answers": [
+    "Russia and China",
+    "China and India",
+    "Russia and Iran",
+    "India and Pakistan"
+   ],
+   "correct": "Russia and China",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Russia lies to the north and China to the south. In the 13th century, Genghis Khan and his sons built an empire from here that took in much of Asia and Europe.",
+   "source": {
+    "url": "https://kids.nationalgeographic.com/geography/countries/article/mongolia",
+    "title": "Mongolia, National Geographic Kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which famously cold desert covers much of southern Mongolia?",
+   "answers": [
+    "The Gobi",
+    "The Kalahari",
+    "The Negev",
+    "The Mojave"
+   ],
+   "correct": "The Gobi",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The Gobi is one of the coldest deserts on Earth. The small, tough Mongolian horse copes well with the country's harsh temperatures.",
+   "source": {
+    "url": "https://kids.nationalgeographic.com/geography/countries/article/mongolia",
+    "title": "Mongolia, National Geographic Kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country, known for its love of saunas, is nicknamed the \"land of a thousand lakes\"?",
+   "answers": [
+    "Austria",
+    "Finland",
+    "Scotland",
+    "Hungary"
+   ],
+   "correct": "Finland",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The nickname is far too modest. Finland actually has 187,888 lakes.",
+   "source": {
+    "url": "https://kids.nationalgeographic.com/geography/countries/article/finland",
+    "title": "Finland, National Geographic Kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country divides the job of capital among three cities: Pretoria, Cape Town, and Bloemfontein?",
+   "answers": [
+    "Zimbabwe",
+    "Botswana",
+    "South Africa",
+    "Mozambique"
+   ],
+   "correct": "South Africa",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Pretoria is the administrative capital, Cape Town the legislative one, and Bloemfontein the judicial one.",
+   "source": {
+    "url": "https://kids.nationalgeographic.com/geography/countries/article/south-africa",
+    "title": "South Africa, National Geographic Kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Nairobi, a city high above the Great Rift Valley, is the seat of government of which African country?",
+   "answers": [
+    "Uganda",
+    "Ethiopia",
+    "Ghana",
+    "Kenya"
+   ],
+   "correct": "Kenya",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Nairobi stands in the highlands, about 5,500 feet up. West of the city, the land drops down to the Great Rift Valley.",
+   "source": {
+    "url": "https://kids.nationalgeographic.com/geography/countries/article/kenya",
+    "title": "Kenya, National Geographic Kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Many people guess Istanbul, but which city is really the capital of Turkey?",
+   "answers": [
+    "Ankara",
+    "Izmir",
+    "Antalya",
+    "Bursa"
+   ],
+   "correct": "Ankara",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Turkey is a large peninsula that bridges Europe and Asia. It has sea on three sides: the Black Sea, the Mediterranean, and the Aegean.",
+   "source": {
+    "url": "https://kids.nationalgeographic.com/geography/countries/article/turkey",
+    "title": "Turkey, National Geographic Kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which European country does about a quarter of the land lie below sea level?",
+   "answers": [
+    "Denmark",
+    "United Kingdom",
+    "Netherlands",
+    "Portugal"
+   ],
+   "correct": "Netherlands",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The country's name literally means \"lower countries.\" Most of the areas below sea level are polders, land reclaimed from the water in work that began in the 14th century.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Netherlands",
+    "title": "Netherlands, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the largest island in the Caribbean Sea?",
+   "answers": [
+    "Jamaica",
+    "Cuba",
+    "Barbados",
+    "Puerto Rico"
+   ],
+   "correct": "Cuba",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Cuba is a long and narrow island. Its capital is Havana.",
+   "source": {
+    "url": "https://kids.nationalgeographic.com/geography/countries/article/cuba",
+    "title": "Cuba, National Geographic Kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which long, narrow Asian country is shaped like the letter S?",
+   "answers": [
+    "Cambodia",
+    "Mongolia",
+    "Bangladesh",
+    "Vietnam"
+   ],
+   "correct": "Vietnam",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Hanoi is its capital. In the northeast, Ha Long Bay has more than 1,600 islands and inlets.",
+   "source": {
+    "url": "https://kids.nationalgeographic.com/geography/countries/article/vietnam",
+    "title": "Vietnam, National Geographic Kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Canary Islands lie out in the Atlantic Ocean. Which European country governs them?",
+   "answers": [
+    "Portugal",
+    "France",
+    "Spain",
+    "Italy"
+   ],
+   "correct": "Spain",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Spain has a second well-known group on its other side, the Balearic Islands in the Mediterranean.",
+   "source": {
+    "url": "https://kids.nationalgeographic.com/geography/countries/article/spain",
+    "title": "Spain, National Geographic Kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the highest mountain in Greece?",
+   "answers": [
+    "Mount Olympus",
+    "Mount Etna",
+    "Mount Ararat",
+    "Mount Sinai"
+   ],
+   "correct": "Mount Olympus",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Mount Olympus rises 9,570 feet above sea level.",
+   "source": {
+    "url": "https://kids.nationalgeographic.com/geography/countries/article/greece",
+    "title": "Greece, National Geographic Kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Kingston is the capital of which island country?",
+   "answers": [
+    "The Bahamas",
+    "Jamaica",
+    "Trinidad and Tobago",
+    "Barbados"
+   ],
+   "correct": "Jamaica",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "About one third of all Jamaicans live in Kingston. The country's official language is English.",
+   "source": {
+    "url": "https://kids.nationalgeographic.com/geography/countries/article/jamaica",
+    "title": "Jamaica, National Geographic Kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The prime meridian, the line of zero degrees longitude, is named after which part of London?",
+   "answers": [
+    "Westminster",
+    "Kensington",
+    "Wimbledon",
+    "Greenwich"
+   ],
+   "correct": "Greenwich",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Delegates chose it at a conference in Washington, D.C., in 1884. Nearly two-thirds of the world's ships were already using charts based on Greenwich.",
+   "source": {
+    "url": "https://www.rmg.co.uk/stories/topics/what-prime-meridian-why-it-greenwich",
+    "title": "What is the Prime Meridian and why is it in Greenwich?, Royal Museums Greenwich"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Furnace Creek, where the air once reached a record 134 degrees Fahrenheit, is in Death Valley. Which U.S. state is it in?",
+   "answers": [
+    "California",
+    "New Mexico",
+    "Texas",
+    "Utah"
+   ],
+   "correct": "California",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The record was set on July 10, 1913. Four major mountain ranges stand between the valley and the ocean, so very little rain gets through.",
+   "source": {
+    "url": "https://www.nps.gov/deva/learn/nature/weather-and-climate.htm",
+    "title": "Weather and Climate, Death Valley National Park, National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which European capital got its name when separate towns on opposite banks of the Danube were joined in 1873?",
+   "answers": [
+    "Belgrade",
+    "Bucharest",
+    "Budapest",
+    "Vienna"
+   ],
+   "correct": "Budapest",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Hilly Buda is on the west bank and flat Pest is on the east. A third town, Óbuda, joined them at the same time.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Budapest",
+    "title": "Budapest, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which river flows through the middle of Paris?",
+   "answers": [
+    "The Rhône",
+    "The Seine",
+    "The Loire",
+    "The Garonne"
+   ],
+   "correct": "The Seine",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The Seine is crossed by 37 bridges in Paris. It flows on to reach the English Channel at Le Havre.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Seine",
+    "title": "Seine, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Only two countries have a square national flag. One is Vatican City. Which is the other?",
+   "answers": [
+    "Belgium",
+    "Denmark",
+    "Austria",
+    "Switzerland"
+   ],
+   "correct": "Switzerland",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The Swiss flag is a white cross on red. The Red Cross emblem was made by swapping those two colors.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_of_Switzerland",
+    "title": "Flag of Switzerland, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On the green, white, and orange flag of Ireland, what does the white stripe stand for?",
+   "answers": [
+    "Peace",
+    "Snow",
+    "Wealth",
+    "Learning"
+   ],
+   "correct": "Peace",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Green stands for Roman Catholics and orange for Protestants. The white between them stands for lasting peace and the hope of union.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_of_Ireland",
+    "title": "Flag of Ireland, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which group of stars, easily seen in southern skies, appears on the flag of Australia?",
+   "answers": [
+    "Orion",
+    "The Big Dipper",
+    "The Southern Cross",
+    "Cassiopeia"
+   ],
+   "correct": "The Southern Cross",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "The flag also carries a larger star. It began with six points for the six colonies that joined together, and a seventh was added in 1908.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_of_Australia",
+    "title": "Flag of Australia, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "People say \"from here to Timbuktu\" to mean somewhere very far away. On which continent is the real Timbuktu?",
+   "answers": [
+    "Asia",
+    "Africa",
+    "South America",
+    "Australia"
+   ],
+   "correct": "Africa",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Timbuktu is a city in Mali. It grew rich from trade in salt, gold, and ivory, and hundreds of thousands of manuscripts were collected there.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Timbuktu",
+    "title": "Timbuktu, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Niagara Falls lies on the border between the U.S. state of New York and which Canadian province?",
+   "answers": [
+    "Quebec",
+    "Manitoba",
+    "Nova Scotia",
+    "Ontario"
+   ],
+   "correct": "Ontario",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Niagara is really three waterfalls: Horseshoe Falls, American Falls, and Bridal Veil Falls. The river there carries water from Lake Erie to Lake Ontario.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Niagara_Falls",
+    "title": "Niagara Falls, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Rio de Janeiro is named after the time of year when Europeans first reached its bay. What does the name mean?",
+   "answers": [
+    "River of January",
+    "River of Easter",
+    "River of Summer",
+    "River of Christmas"
+   ],
+   "correct": "River of January",
+   "difficulty": "easy",
+   "category": "Geography",
+   "explain": "Europeans first reached the bay on January 1, 1502. People from the city are known as cariocas.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rio_de_Janeiro",
+    "title": "Rio de Janeiro, Wikipedia"
    },
    "ai_written": true
   }

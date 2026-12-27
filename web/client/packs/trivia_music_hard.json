@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Music trivia (hard)",
- "description": "122 hard questions about composers, instruments, genres, famous songs and musicians (no lyrics quoted). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "146 hard questions about composers, instruments, genres, famous songs and musicians (no lyrics quoted). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -2247,6 +2247,444 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Tropic%C3%A1lia",
     "title": "Tropicália, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Conlon Nancarrow, a composer who was born in the United States and settled in Mexico City, wrote music too complex for human hands. Which instrument did he write most of it for?",
+   "answers": [
+    "The player piano",
+    "The Hammond organ",
+    "The barrel organ",
+    "The vibraphone"
+   ],
+   "correct": "The player piano",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "He bought a machine so that he could punch the paper rolls by hand. A book by the composer Henry Cowell led him to explore layers of different tempos.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Conlon_Nancarrow",
+    "title": "Conlon Nancarrow"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which American composer invented instruments such as the Chromelodeon and the Diamond Marimba to play his own scale of 43 tones?",
+   "answers": [
+    "Henry Cowell",
+    "Harry Partch",
+    "Lou Harrison",
+    "John Cage"
+   ],
+   "correct": "Harry Partch",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "He spent several years riding the rails as a hobo, and the journals he kept then became texts for some of his works.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.encyclopedia.com/people/literature-and-arts/music-history-composers-and-performers-biographies/harry-partch",
+    "title": "Harry Partch"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The composer Ethel Smyth was jailed during the campaign for women's votes. What did she use to conduct her March of the Women in Holloway prison?",
+   "answers": [
+    "A wooden spoon",
+    "A hairbrush",
+    "A toothbrush",
+    "A knitting needle"
+   ],
+   "correct": "A toothbrush",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "She wrote the march as a battle song for the suffrage movement. Her operas include The Wreckers and The Boatswain's Mate.",
+   "source": {
+    "url": "https://www.encyclopedia.com/people/literature-and-arts/music-history-composers-and-performers-biographies/dame-ethel-mary-smyth",
+    "title": "Dame Ethel Mary Smyth"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Estonian composer Arvo Pärt calls his spare, quiet style tintinnabuli. The name comes from the Latin word for what?",
+   "answers": [
+    "A falling drop",
+    "A silver thread",
+    "A whispered prayer",
+    "A little bell"
+   ],
+   "correct": "A little bell",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The style first appeared in 1976 in a short piano piece called Für Alina.",
+   "source": {
+    "url": "https://www.arvopart.ee/en/arvo-part/biography/",
+    "title": "Arvo Pärt: Biography"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In northern Guinea, a family of griots guards a sacred instrument, the Sosso-Bala, said to have belonged to King Sumaoro Kanté. What kind of instrument is it?",
+   "answers": [
+    "A type of xylophone",
+    "A calabash harp",
+    "A pair of war drums",
+    "An ivory trumpet"
+   ],
+   "correct": "A type of xylophone",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "It is a balafon about five feet long. Only the head of the family plays it, and only on major occasions.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/cultural-space-of-sosso-bala-00009",
+    "title": "Cultural space of Sosso-Bala"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the folk singing of Albania known as iso-polyphony, which part of the music is the iso?",
+   "answers": [
+    "The leader's opening call",
+    "The drone beneath the solo voices",
+    "The stamping of the dancers",
+    "The high yodeled refrain"
+   ],
+   "correct": "The drone beneath the solo voices",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The word is related to the ison of Byzantine church music. Some groups stagger their breathing so that the drone never stops.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/albanian-folk-iso-polyphony-00155",
+    "title": "Albanian folk iso-polyphony"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did Stax Records, the Memphis soul label, get its name?",
+   "answers": [
+    "From the street where its studio stood",
+    "From the piles of records in its shop",
+    "From its founders' two last names",
+    "From a slang word for a saxophone"
+   ],
+   "correct": "From its founders' two last names",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Jim Stewart and Estelle Axton each gave two letters. The label was first called Satellite Records, and its Memphis studio was a former movie theater.",
+   "source": {
+    "url": "https://staxmuseum.org/1957-1968/",
+    "title": "Stax Museum: 1957-1968"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Chopin made the piano nocturne famous, but another composer invented both the style and the name. Who was he?",
+   "answers": [
+    "Muzio Clementi",
+    "Johann Hummel",
+    "Ignaz Moscheles",
+    "John Field"
+   ],
+   "correct": "John Field",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Field was born in Dublin and settled in Russia. As a young man he worked in the salesrooms of Muzio Clementi's music business.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.encyclopedia.com/people/literature-and-arts/music-history-composers-and-performers-biographies/john-field",
+    "title": "John Field"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Brazilian composer Heitor Villa-Lobos once shaped a melody by following the outline of something in a photograph. What was it?",
+   "answers": [
+    "The New York skyline",
+    "The Golden Gate Bridge",
+    "The Eiffel Tower",
+    "The Egyptian pyramids"
+   ],
+   "correct": "The New York skyline",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "He used the outlines of drawings and photographs as a guide for where the notes should go.",
+   "source": {
+    "url": "https://www.encyclopedia.com/people/literature-and-arts/music-history-composers-and-performers-biographies/heitor-villa-lobos",
+    "title": "Heitor Villa-Lobos"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The imzad is a one-stringed fiddle of the Tuareg people of the Sahara. By tradition, who plays it?",
+   "answers": [
+    "Blacksmiths",
+    "Women",
+    "Camel drivers",
+    "Village chiefs"
+   ],
+   "correct": "Women",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Women also build the instrument from half a gourd, while men sing or recite the poetry. The music is also played to ease the pain of the sick.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/practices-and-knowledge-linked-to-the-imzad-of-the-tuareg-communities-of-algeria-mali-and-niger-00891",
+    "title": "Practices and knowledge linked to the Imzad of the Tuareg communities of Algeria, Mali and Niger"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The semsemiah is a harp-like instrument popular with sailors and fishermen. It is most closely linked with the communities along which waterway?",
+   "answers": [
+    "The Bosporus",
+    "The Strait of Gibraltar",
+    "The Suez Canal",
+    "The Strait of Hormuz"
+   ],
+   "correct": "The Suez Canal",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Players in Egypt and Saudi Arabia usually build their own, from natural or recycled materials such as wood or metal.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/semsemiah-instrument-crafting-and-playing-02119",
+    "title": "Semsemiah, instrument crafting and playing"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The guarania is a slow, soulful style of song from Paraguay. Which dance, in its Paraguayan form, inspired it?",
+   "answers": [
+    "The polka",
+    "The waltz",
+    "The mazurka",
+    "The fandango"
+   ],
+   "correct": "The polka",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The guarania was created in the early 1900s. It is sung in the Guarani language and is often accompanied by guitar and double bass.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/guarania-sound-of-paraguayan-soul-02128",
+    "title": "Guarania, sound of Paraguayan soul"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Frevo is the fast, leaping music and dance of the Carnival of Recife in Brazil. Whose skills did the dance grow out of?",
+   "answers": [
+    "Circus acrobats",
+    "Cattle herders",
+    "Stilt walkers",
+    "Capoeira fighters"
+   ],
+   "correct": "Capoeira fighters",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The music itself blends many styles, including marches, Brazilian tango, square dance, and polka.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/frevo-performing-arts-of-the-carnival-of-recife-00603",
+    "title": "Frevo, performing arts of the Carnival of Recife"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On Christmas Eve in churches across Majorca, a boy or girl sings the ancient Chant of the Sybil. What does the young singer hold upright in front of the face?",
+   "answers": [
+    "A candle",
+    "A sword",
+    "A mirror",
+    "An olive branch"
+   ],
+   "correct": "A sword",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Two or more altar boys or girls go with the singer, and they are the ones who carry the candles.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/chant-of-the-sybil-on-majorca-00360",
+    "title": "Chant of the Sybil on Majorca"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The oldest nearly complete piece of written music is a hymn on a clay tablet, about 3,400 years old. In which present-day country was it dug up?",
+   "answers": [
+    "Iraq",
+    "Egypt",
+    "Syria",
+    "Greece"
+   ],
+   "correct": "Syria",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "It was found in the royal palace of the ancient city of Ugarit. The hymn is addressed to Nikkal, a goddess of orchards.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hurrian_songs",
+    "title": "Hurrian songs"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The saxophonist Paul Desmond wrote the jazz hit \"Take Five.\" When he died in 1977, who was left his performance royalties from it?",
+   "answers": [
+    "The American Red Cross",
+    "The Salvation Army",
+    "The Juilliard School",
+    "The Library of Congress"
+   ],
+   "correct": "The American Red Cross",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Desmond wrote the tune after Joe Morello, the drummer in the Dave Brubeck Quartet, challenged him to compose something with five beats to the bar.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Take_Five",
+    "title": "Take Five"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word \"Wimoweh\" came from an American folk singer who misheard the chorus of Solomon Linda's South African record \"Mbube.\" Who was the singer?",
+   "answers": [
+    "Woody Guthrie",
+    "Burl Ives",
+    "Harry Belafonte",
+    "Pete Seeger"
+   ],
+   "correct": "Pete Seeger",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Mbube is the Zulu word for lion. In 1961, the Tokens turned the same melody into \"The Lion Sleeps Tonight.\"",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mbube_(song)",
+    "title": "Mbube (song)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Joseph Haydn wrote about 175 works for a rare stringed instrument, because his patron, Prince Nikolaus Esterházy, loved to play it. Which instrument?",
+   "answers": [
+    "The baryton",
+    "The arpeggione",
+    "The viola d'amore",
+    "The theorbo"
+   ],
+   "correct": "The baryton",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "It is bowed at the front, while the left thumb can pluck a second set of strings from behind the neck.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Baryton",
+    "title": "Baryton"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mulatu Astatke is known as the father of Ethiopian jazz. What did his family send him to Britain to study as a young man?",
+   "answers": [
+    "Medicine",
+    "Engineering",
+    "Law",
+    "Theology"
+   ],
+   "correct": "Engineering",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "He turned to music in London and then in Boston. He brought the vibraphone and conga drums into Ethiopian popular music.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mulatu_Astatke",
+    "title": "Mulatu Astatke"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1963, Dutch television was due to show the premiere of György Ligeti's piece for 100 ticking metronomes, but the broadcast was canceled. What did viewers see instead?",
+   "answers": [
+    "A piano recital",
+    "A royal wedding",
+    "A soccer game",
+    "A cooking show"
+   ],
+   "correct": "A soccer game",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The metronomes are set going together and run down at different times. The piece usually ends with just one still ticking.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Po%C3%A8me_symphonique",
+    "title": "Poème symphonique"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Charles Mingus wrote \"Goodbye Pork Pie Hat\" as a farewell to which jazz musician?",
+   "answers": [
+    "Charlie Parker",
+    "Coleman Hawkins",
+    "Art Tatum",
+    "Lester Young"
+   ],
+   "correct": "Lester Young",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Young was a saxophonist. Mingus, a bass player, also wrote a guide to teaching a cat to use the toilet.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Charles_Mingus",
+    "title": "Charles Mingus"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1913, who became the first woman to win the Grand Prix de Rome for composition, with a cantata based on the story of Faust?",
+   "answers": [
+    "Lili Boulanger",
+    "Nadia Boulanger",
+    "Cécile Chaminade",
+    "Germaine Tailleferre"
+   ],
+   "correct": "Lili Boulanger",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "She died in 1918, leaving an opera unfinished. Her older sister, Nadia, was also a composer and became a noted teacher of composition.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lili_Boulanger",
+    "title": "Lili Boulanger"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the finale of Carl Nielsen's Fourth Symphony, known as The Inextinguishable, two players or groups fight a kind of duel across the orchestra. What do they play?",
+   "answers": [
+    "Trumpets",
+    "Timpani",
+    "Snare drums",
+    "Trombones"
+   ],
+   "correct": "Timpani",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The Danish composer finished the symphony in 1916, during World War I. He wrote of the elemental will to live.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Symphony_No._4_(Nielsen)",
+    "title": "Symphony No. 4 (Nielsen)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which composer worked for the architect Le Corbusier and handled much of the work on the curving Philips Pavilion at the 1958 World's Fair in Brussels?",
+   "answers": [
+    "Karlheinz Stockhausen",
+    "Pierre Boulez",
+    "Iannis Xenakis",
+    "Luciano Berio"
+   ],
+   "correct": "Iannis Xenakis",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "One of his own orchestral pieces influenced the design. Inside, visitors heard Edgard Varèse's Poème électronique.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Philips_Pavilion",
+    "title": "Philips Pavilion"
    },
    "ai_written": true
   }

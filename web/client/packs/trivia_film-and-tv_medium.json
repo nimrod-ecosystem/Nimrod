@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Film and TV trivia (medium)",
- "description": "98 medium questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "146 medium questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1799,6 +1799,874 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Black_Panther_(film)",
     "title": "Black Panther (film), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "During the Second World War, the film star Hedy Lamarr helped invent a radio system that kept hopping between channels. What was it meant to do?",
+   "answers": [
+    "Guide torpedoes",
+    "Detect submarines",
+    "Land planes in fog",
+    "Find buried mines"
+   ],
+   "correct": "Guide torpedoes",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Sender and receiver changed channels together, so the signal was hard to intercept. Her partner in the invention was the composer George Antheil.",
+   "source": {
+    "url": "https://www.womenshistory.org/education-resources/biographies/hedy-lamarr",
+    "title": "Hedy Lamarr, National Women's History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The giant-screen film system IMAX grew out of experiments shown at a world's fair in 1967. In which country was it developed?",
+   "answers": [
+    "Canada",
+    "Japan",
+    "France",
+    "Belgium"
+   ],
+   "correct": "Canada",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Its founders had worked on multiple-screen films for Expo 67 in Montreal. The first IMAX film, Tiger Child, was made for the 1970 world's fair in Osaka.",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/imax-systems-corporation",
+    "title": "IMAX Corporation, The Canadian Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Sound designer Ben Burtt made the hum of the Star Wars lightsaber by blending the buzz of a television set with the sound of what?",
+   "answers": [
+    "A film projector motor",
+    "An electric razor",
+    "A swarm of bees",
+    "A dentist's drill"
+   ],
+   "correct": "A film projector motor",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "He then played the hum through a speaker and swept a microphone past it, which made the sword seem to move through the air.",
+   "source": {
+    "url": "https://www.filmsound.org/starwars/burtt-interview.htm",
+    "title": "Ben Burtt interview, FilmSound.org"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before she became a film star, the teenage Greta Garbo left school and went to work in what kind of business in Stockholm?",
+   "answers": [
+    "A barbershop",
+    "A bakery",
+    "A fish market",
+    "A flower shop"
+   ],
+   "correct": "A barbershop",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "After her father died, she worked there full time as a lather girl. She later became a clerk in a department store.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Greta_Garbo",
+    "title": "Greta Garbo, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Marx Brothers got the stage names Groucho, Harpo, and Chico from a fellow performer. What were they all doing at the time?",
+   "answers": [
+    "Playing poker",
+    "Riding a train",
+    "Eating breakfast",
+    "Rehearsing a song"
+   ],
+   "correct": "Playing poker",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The monologist Art Fisher came up with the names during a card game while the performers were on the road.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Marx_Brothers",
+    "title": "Marx Brothers, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which French film director did Steven Spielberg cast as a scientist in Close Encounters of the Third Kind?",
+   "answers": [
+    "François Truffaut",
+    "Jean-Luc Godard",
+    "Louis Malle",
+    "Claude Chabrol"
+   ],
+   "correct": "François Truffaut",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Spielberg said he needed a man with the soul of a child. Truffaut had made his name with The 400 Blows, a landmark of the French New Wave.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Francois_Truffaut",
+    "title": "Francois Truffaut, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The silent film star Mary Pickford was known as \"America's Sweetheart.\" In which city was she actually born?",
+   "answers": [
+    "Toronto",
+    "Dublin",
+    "Glasgow",
+    "Sydney"
+   ],
+   "correct": "Toronto",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "She was born there in 1892. She went on to win the Academy Award for Best Actress for Coquette.",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/mary-pickford",
+    "title": "Mary Pickford, The Canadian Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Robert Flaherty went back to the Arctic to shoot his 1922 documentary Nanook of the North. What had happened to the footage he shot on an earlier expedition?",
+   "answers": [
+    "It burned in a fire",
+    "It sank with a ship",
+    "It froze and cracked",
+    "It was stolen by a rival"
+   ],
+   "correct": "It burned in a fire",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The footage was destroyed while he was editing it. The film he made next became famous, although many of its scenes of Inuit life were staged.",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/nanook-of-the-north",
+    "title": "Nanook of the North, The Canadian Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which silent comedy star was nicknamed \"The Great Stone Face\" because he never seemed to smile?",
+   "answers": [
+    "Buster Keaton",
+    "Harold Lloyd",
+    "Charlie Chaplin",
+    "Stan Laurel"
+   ],
+   "correct": "Buster Keaton",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "As a child in his family's stage act, he found that audiences laughed less if he laughed himself, so he learned to keep a straight face.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Buster_Keaton",
+    "title": "Buster Keaton, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Eadweard Muybridge's photographs of a galloping horse helped lead the way to motion pictures. What did they prove about the horse?",
+   "answers": [
+    "All four hooves leave the ground",
+    "Its front legs move together",
+    "It never bends its back knees",
+    "It holds its breath at full speed"
+   ],
+   "correct": "All four hooves leave the ground",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Leland Stanford, a California businessman, believed a horse was completely off the ground at one point in its stride. He hired Muybridge, whose rapid series of 12 pictures showed he was right.",
+   "source": {
+    "url": "https://www.pbs.org/wgbh/americanexperience/features/pickford-early-history-motion-pictures/",
+    "title": "Early History of Motion Pictures, PBS American Experience"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Marlene Dietrich entertained Allied troops in the Second World War, which unusual instrument did she play for them?",
+   "answers": [
+    "The musical saw",
+    "The glass harmonica",
+    "The bagpipes",
+    "The theremin"
+   ],
+   "correct": "The musical saw",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "She had once hoped to be a concert violinist, but a wrist injury ended that plan. The United States gave her the Medal of Freedom for her war work.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Marlene_Dietrich",
+    "title": "Marlene Dietrich, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Alfred Hitchcock liked to appear briefly in his own films. How did he manage it in Lifeboat, which takes place entirely in a small boat at sea?",
+   "answers": [
+    "In a newspaper advertisement",
+    "As a voice on the radio",
+    "As a face in a locket",
+    "In a passing rowboat"
+   ],
+   "correct": "In a newspaper advertisement",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "His picture is seen in a made-up advertisement for a weight loss product.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Alfred_Hitchcock",
+    "title": "Alfred Hitchcock, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "American networks turned down The Muppet Show, thinking it would appeal only to children. In which country was the series finally made?",
+   "answers": [
+    "The United Kingdom",
+    "The Netherlands",
+    "Australia",
+    "Ireland"
+   ],
+   "correct": "The United Kingdom",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The British impresario Lew Grade agreed to pay for it. By 1978 it was reportedly being watched by 235 million people a week in 106 countries.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Jim_Henson",
+    "title": "Jim Henson, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before his music career took off, which rapper played a school athlete named Jimmy in the Canadian teen drama Degrassi: The Next Generation?",
+   "answers": [
+    "Drake",
+    "Kanye West",
+    "Pharrell Williams",
+    "Kendrick Lamar"
+   ],
+   "correct": "Drake",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "He was credited under his birth name, Aubrey Graham. The Degrassi shows follow Toronto teenagers through realistic high school experiences.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/degrassi",
+    "title": "Degrassi, The Canadian Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was odd about Iceland's national television service from its start in 1966 until 1987?",
+   "answers": [
+    "It did not broadcast on Thursdays",
+    "It showed only foreign programs",
+    "It went off the air all winter",
+    "It was broadcast without sound"
+   ],
+   "correct": "It did not broadcast on Thursdays",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Icelanders got their first full week of television in October 1987. In the early years there was no television in July either.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/RÚV_(TV_channel)",
+    "title": "RÚV (TV channel), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The village built as a set for the 1980 film Popeye, starring Robin Williams, is still a tourist attraction. On which Mediterranean island does it stand?",
+   "answers": [
+    "Malta",
+    "Cyprus",
+    "Corsica",
+    "Crete"
+   ],
+   "correct": "Malta",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Hundreds of logs were brought from the Netherlands to build it, and the roof shingles came from Canada.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Popeye_Village",
+    "title": "Popeye Village, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "FESPACO, a great festival of African film, gives a top prize called the Golden Stallion of Yennenga. Which country hosts it?",
+   "answers": [
+    "Burkina Faso",
+    "South Africa",
+    "Ethiopia",
+    "Morocco"
+   ],
+   "correct": "Burkina Faso",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The festival is held in the capital, Ouagadougou. Yennenga was a legendary princess seen as the founder of the Mossi empire.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/FESPACO",
+    "title": "FESPACO, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The energetic dance number \"Naatu Naatu\" from the Indian film RRR was shot in 2021 outside a presidential palace. In which country?",
+   "answers": [
+    "Ukraine",
+    "Turkey",
+    "Portugal",
+    "Poland"
+   ],
+   "correct": "Ukraine",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "It was filmed at the Mariinskyi Palace in Kyiv and took 15 days. It later won the Academy Award for Best Original Song.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Naatu_Naatu",
+    "title": "Naatu Naatu, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Doctor Who, the wheezing sound of the TARDIS began with a house key being scraped along what?",
+   "answers": [
+    "Piano strings",
+    "A bicycle wheel",
+    "A cheese grater",
+    "A metal radiator"
+   ],
+   "correct": "Piano strings",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Brian Hodgson of the BBC Radiophonic Workshop used his mother's key and an old piano, then changed the speed of the tape.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/TARDIS",
+    "title": "TARDIS, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The \"Tech\" in the name of the color film company Technicolor was a nod to a school where two of its founders had studied. Which one?",
+   "answers": [
+    "Massachusetts Institute of Technology",
+    "California Institute of Technology",
+    "Georgia Institute of Technology",
+    "Illinois Institute of Technology"
+   ],
+   "correct": "Massachusetts Institute of Technology",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Herbert Kalmus and Daniel Comstock both graduated from there in 1904 and later taught there.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Technicolor",
+    "title": "Technicolor, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the German film Good Bye, Lenin!, a young man goes to great lengths to hide some news from his mother, who has just come out of a coma. What is the news?",
+   "answers": [
+    "The Berlin Wall has fallen",
+    "Her husband has remarried",
+    "The family home has been sold",
+    "Her favorite singer has died"
+   ],
+   "correct": "The Berlin Wall has fallen",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Her doctor warns that any shock could kill her, so her son puts Western food into old East German jars and helps make fake news broadcasts.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Good_Bye,_Lenin!",
+    "title": "Good Bye, Lenin!, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Danish film Babette's Feast, a French housekeeper cooks a magnificent dinner for a small, strict community. How does she pay for it?",
+   "answers": [
+    "With a lottery win",
+    "By selling her jewels",
+    "With a rich uncle's legacy",
+    "By borrowing from the church"
+   ],
+   "correct": "With a lottery win",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "A friend in Paris had renewed her ticket every year, and she won 10,000 francs. It was the first Danish film to win the Academy Award for Best Foreign Language Film.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Babette's_Feast",
+    "title": "Babette's Feast, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 1959 film Black Orpheus moves an ancient Greek love story to modern times. During which famous celebration does it take place?",
+   "answers": [
+    "Carnival in Rio de Janeiro",
+    "Mardi Gras in New Orleans",
+    "Day of the Dead in Mexico",
+    "Bastille Day in Paris"
+   ],
+   "correct": "Carnival in Rio de Janeiro",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "In this version Orpheus drives a trolley. The film won both the Palme d'Or at Cannes and the Academy Award for Best Foreign Language Film.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Black_Orpheus",
+    "title": "Black Orpheus, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before the reality show Survivor reached American screens in 2000, the format had already been a series called Expedition Robinson. Which country showed it first?",
+   "answers": [
+    "Sweden",
+    "Japan",
+    "Spain",
+    "Australia"
+   ],
+   "correct": "Sweden",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "It began there in 1997. The name is a nod to two tales of shipwreck, Robinson Crusoe and The Swiss Family Robinson.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Expedition_Robinson",
+    "title": "Expedition Robinson, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Story of the Weeping Camel, set in the Gobi Desert, a mother camel rejects her newborn calf. How does the family bring the two together?",
+   "answers": [
+    "They have music played to her",
+    "They give her a second calf",
+    "They walk her to a holy lake",
+    "They cover the calf in salt"
+   ],
+   "correct": "They have music played to her",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "A musician plays a traditional Mongolian stringed instrument while a woman of the family sings. The camel sheds tears and accepts her calf.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Story_of_the_Weeping_Camel",
+    "title": "The Story of the Weeping Camel, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In November 1968 the American network NBC cut away from the last minute of a close football game, and angry fans missed a dramatic comeback. What did it show instead?",
+   "answers": [
+    "A film of Heidi",
+    "A moon launch",
+    "A beauty contest",
+    "A speech by the president"
+   ],
+   "correct": "A film of Heidi",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Oakland scored two touchdowns after the broadcast ended and beat the New York Jets. NBC later put in a special hotline, known as the Heidi phone, so staff could still talk if the switchboard jammed.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Heidi_Game",
+    "title": "Heidi Game - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Magic Roundabout began as a French children's series. How did Eric Thompson create the scripts for the much-loved English version?",
+   "answers": [
+    "He made up new stories to fit the pictures",
+    "He translated the French scripts line by line",
+    "He let a class of children invent the words",
+    "He adapted a set of old English folk tales"
+   ],
+   "correct": "He made up new stories to fit the pictures",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Thompson worked from the visuals alone and did all the voices himself. He was the father of the actress Emma Thompson.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Magic_Roundabout",
+    "title": "The Magic Roundabout - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The green, bowl-shaped home of the Teletubbies was built on an English farm. What did the owner do with the site in 2013, after years of trespassing fans?",
+   "answers": [
+    "Flooded it to make a pond",
+    "Planted it with Christmas trees",
+    "Turned it into a campsite",
+    "Paved it for a parking lot"
+   ],
+   "correct": "Flooded it to make a pond",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The farm is in Warwickshire. The owner, Rosemary Harding, said she was glad to see the back of it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Teletubbies",
+    "title": "Teletubbies - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Pierre Boulle received the Academy Award for the English-language screenplay of The Bridge on the River Kwai. Why was that so odd?",
+   "answers": [
+    "He did not speak English",
+    "He had died years earlier",
+    "He had never written a book",
+    "He was the film's lead actor"
+   ],
+   "correct": "He did not speak English",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Boulle wrote the original French novel. The real screenwriters, Carl Foreman and Michael Wilson, were on the Hollywood blacklist, and the Academy did not put the record right until 1984.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Bridge_on_the_River_Kwai",
+    "title": "The Bridge on the River Kwai - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Mexican film comedian Cantinflas inspired a Spanish verb, cantinflear, which is now in the dictionary. What does it mean?",
+   "answers": [
+    "To talk without making sense",
+    "To walk with a comic limp",
+    "To sneak in without paying",
+    "To laugh at your own jokes"
+   ],
+   "correct": "To talk without making sense",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "His characters could muddle a conversation until nobody could follow it. Spain's Royal Academy added the verb to its dictionary in 1992.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cantinflas",
+    "title": "Cantinflas - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Carmen Miranda, the singing film star in the fruit-covered hats, became a symbol of Brazil. In which country was she actually born?",
+   "answers": [
+    "Portugal",
+    "Mexico",
+    "Cuba",
+    "Italy"
+   ],
+   "correct": "Portugal",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "She was born in a village in northern Portugal. The fruit on her famous hats was never real.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Carmen_Miranda",
+    "title": "Carmen Miranda - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was George Miller's profession before he became known as the Australian director of the Mad Max films?",
+   "answers": [
+    "Doctor",
+    "Lawyer",
+    "Architect",
+    "Police officer"
+   ],
+   "correct": "Doctor",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Miller worked as a physician for several years before going into films. He later won an Academy Award for something much gentler, the penguin cartoon Happy Feet.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/George_Miller_(filmmaker)",
+    "title": "George Miller (filmmaker) - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Australian cartoon Bluey, what does Bluey's playful father, Bandit, do for a living?",
+   "answers": [
+    "He is an archaeologist",
+    "He is a dentist",
+    "He is a firefighter",
+    "He is a school principal"
+   ],
+   "correct": "He is an archaeologist",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "It is a fitting job for a dog, since it involves so much digging. Bluey's mother, Chilli, works part time in airport security.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bluey_(TV_series)",
+    "title": "Bluey (TV series) - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The French short film The Red Balloon has almost no spoken words. Which Academy Award did it surprisingly win?",
+   "answers": [
+    "Best Original Screenplay",
+    "Best Supporting Actor",
+    "Best Costume Design",
+    "Best Original Song"
+   ],
+   "correct": "Best Original Screenplay",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "It is the only short film to have won that award. The boy who is followed through Paris by the balloon was played by the director's son, Pascal.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Red_Balloon",
+    "title": "The Red Balloon - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Grave of the Fireflies, a heartbreaking Japanese cartoon about two children in wartime, was first shown in 1988 as a double feature. Which gentle film was it paired with?",
+   "answers": [
+    "My Neighbor Totoro",
+    "Kiki's Delivery Service",
+    "Whisper of the Heart",
+    "Ponyo"
+   ],
+   "correct": "My Neighbor Totoro",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Both came from Studio Ghibli and were aimed at families, but the sad film put many people off. Totoro toys later sold so well that they helped keep the studio steady.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Grave_of_the_Fireflies",
+    "title": "Grave of the Fireflies - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1949 British comedy Kind Hearts and Coronets, how many members of the same aristocratic family does Alec Guinness play?",
+   "answers": [
+    "Eight",
+    "Three",
+    "Five",
+    "Twelve"
+   ],
+   "correct": "Eight",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "In one shot he appears as six of them at once. The film was exposed again and again over several days, with Guinness in a different place each time.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kind_Hearts_and_Coronets",
+    "title": "Kind Hearts and Coronets - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1949 comedy Passport to Pimlico, people in a London neighborhood find that they do not legally live in Britain at all. Which region do they belong to?",
+   "answers": [
+    "Burgundy",
+    "Normandy",
+    "Bavaria",
+    "Tuscany"
+   ],
+   "correct": "Burgundy",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "British law no longer applies, so the neighborhood soon needs its own border. Much of the outdoor set was built on a real wartime bombsite in Lambeth.",
+   "source": {
+    "url": "https://bfi.org.uk/features/passport-pimlico-locations-ealing-comedy",
+    "title": "Passport to Pimlico at 70: in search of the locations for the classic Ealing comedy - BFI"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ray Harryhausen animated a giant octopus for the 1955 film It Came from Beneath the Sea. How did he save time and money on the creature?",
+   "answers": [
+    "He gave it only six tentacles",
+    "He filmed a live octopus in a tank",
+    "He showed only its shadow",
+    "He borrowed a model from King Kong"
+   ],
+   "correct": "He gave it only six tentacles",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Harryhausen used stop motion, moving a model a tiny bit for every frame. Two fewer tentacles meant a great deal less work.",
+   "source": {
+    "url": "https://www.mentalfloss.com/entertainment/movies/ray-harryhausen-facts",
+    "title": "Ray Harryhausen facts - Mental Floss"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Jason and the Argonauts, three men fight a gang of skeletons in a scene lasting about four minutes. Roughly how long did Ray Harryhausen spend animating it?",
+   "answers": [
+    "Over four months",
+    "Just nine days",
+    "About three weeks",
+    "Nearly six years"
+   ],
+   "correct": "Over four months",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "There were seven miniature skeletons, and they had to be matched to the movements of the real actors. Harryhausen had fallen in love with stop motion as a child when he saw King Kong.",
+   "source": {
+    "url": "https://www.mentalfloss.com/entertainment/movies/ray-harryhausen-facts",
+    "title": "Ray Harryhausen facts - Mental Floss"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Australian film Picnic at Hanging Rock, about schoolgirls who vanish on an outing, has a soft, dreamlike glow. What was stretched across the camera lens to create it?",
+   "answers": [
+    "A bridal veil",
+    "A silk stocking",
+    "A spider's web",
+    "A sheet of waxed paper"
+   ],
+   "correct": "A bridal veil",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The girls disappear on a Valentine's Day trip, and the film never explains what became of them.",
+   "source": {
+    "url": "https://cinema.wisc.edu/2025/11/05/retreating-into-the-australian-sublime-picnic-at-hanging-rock",
+    "title": "Retreating into the Australian Sublime: Picnic at Hanging Rock - University of Wisconsin Cinematheque"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Indian classic Awaara, director and star Raj Kapoor plays a tramp who is really the son of a stern judge. Whom did he cast as the judge?",
+   "answers": [
+    "His own father",
+    "His old schoolteacher",
+    "A real retired judge",
+    "His older brother"
+   ],
+   "correct": "His own father",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Prithviraj Kapoor hesitated at first, saying that he did not play the role of the hero's father. The film became a huge hit in the Soviet Union and the Middle East as well as in India.",
+   "source": {
+    "url": "https://www.tcm.com/articles/27950/awaara",
+    "title": "Awaara - Turner Classic Movies"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Charles Van Doren became a national star on the American quiz show Twenty-One, then admitted that he had been given the answers. What was his regular job?",
+   "answers": [
+    "University teacher",
+    "Radio announcer",
+    "Trial lawyer",
+    "Newspaper editor"
+   ],
+   "correct": "University teacher",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "He taught English at Columbia University and won $138,000 on the show. In 1959 he told a committee of Congress that he had been deeply involved in a deception.",
+   "source": {
+    "url": "https://www.pbs.org/wgbh/americanexperience/features/quizshow-charles-van-doren/",
+    "title": "Charles Van Doren - American Experience, PBS"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which actress became the first Asian American to lead a US television show, playing the title role in The Gallery of Madame Liu-Tsong?",
+   "answers": [
+    "Anna May Wong",
+    "Nancy Kwan",
+    "Miyoshi Umeki",
+    "Merle Oberon"
+   ],
+   "correct": "Anna May Wong",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The series was made in the 1950s, long after her silent film days. Tired of discrimination in Hollywood, she had earlier moved to Europe to find better parts.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.womenshistory.org/education-resources/biographies/anna-may-wong",
+    "title": "Anna May Wong - National Women's History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before she was a Hollywood star of the 1920s, Anna May Wong helped out in her family's business in Los Angeles. What kind of business was it?",
+   "answers": [
+    "A laundry",
+    "A bakery",
+    "A flower shop",
+    "A photography studio"
+   ],
+   "correct": "A laundry",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Her first film job, in 1919, was as an extra carrying a lantern. By about seventeen she had a leading role, in The Toll of the Sea.",
+   "source": {
+    "url": "https://www.womenshistory.org/education-resources/biographies/anna-may-wong",
+    "title": "Anna May Wong - National Women's History Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The French crime film Rififi is famous for a robbery scene that lasts nearly half an hour. What is unusual about the scene?",
+   "answers": [
+    "It has no talking or music",
+    "It is shown in reverse order",
+    "It takes place in total darkness",
+    "It was filmed in a real bank at night"
+   ],
+   "correct": "It has no talking or music",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The director, Jules Dassin, was an American who had been blacklisted in Hollywood. He also played one of the crooks himself, under a made-up name, after another actor dropped out.",
+   "source": {
+    "url": "https://www.tcm.com/articles/362725/rififi",
+    "title": "Rififi - Turner Classic Movies"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Japanese comedy Tampopo, two truck drivers help a struggling woman turn her business around. What does she sell?",
+   "answers": [
+    "Noodles",
+    "Kimonos",
+    "Sushi",
+    "Flowers"
+   ],
+   "correct": "Noodles",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "The film was advertised as the first ramen western, a play on the term spaghetti western. In one side story, a class on eating spaghetti quietly falls apart when the women see a man slurping his noodles.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tampopo",
+    "title": "Tampopo - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1965 film Doctor Zhivago, the lovers shelter in a country house that is frozen inside and out. What was most of the \"ice\" made from?",
+   "answers": [
+    "Wax",
+    "Glass",
+    "Sugar",
+    "Salt"
+   ],
+   "correct": "Wax",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "Some of the wintry scenes were shot in Finland, only 75 miles from the Soviet border.",
+   "source": {
+    "url": "https://www.tcm.com/articles/71632/trivia-doctor-zhivago-1965",
+    "title": "Doctor Zhivago: Trivia and Other Fun Stuff - Turner Classic Movies"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Great Escape, Steve McQueen's character flees on a motorcycle. Thanks to clever editing, who else does McQueen play in the chase?",
+   "answers": [
+    "A German soldier pursuing him",
+    "A farmer who waves him on",
+    "A guard at the border fence",
+    "A fellow prisoner on foot"
+   ],
+   "correct": "A German soldier pursuing him",
+   "difficulty": "medium",
+   "category": "Film and TV",
+   "explain": "McQueen loved motorcycles and suggested the chase, which was not part of the real escape. The big jump over the fence was done by his friend Bud Ekins after McQueen crashed trying it.",
+   "source": {
+    "url": "https://www.tcm.com/articles/21852/the-great-escape",
+    "title": "The Great Escape - Turner Classic Movies"
    },
    "ai_written": true
   }

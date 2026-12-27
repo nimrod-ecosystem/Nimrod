@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Religions trivia (medium)",
- "description": "100 medium questions about the world's religions, large and small: beliefs, practices, holidays, history; respectful, no claims about which is true. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "125 medium questions about the world's religions, large and small: beliefs, practices, holidays, history; respectful, no claims about which is true. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1817,6 +1817,456 @@
    "source": {
     "url": "https://www.nps.gov/tuma/learn/historyculture/eusebio-francisco-kino.htm",
     "title": "Eusebio Francisco Kino"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At the Loy Krathong festival, held under a full moon in Thailand, what do people do with small decorated containers made of leaves?",
+   "answers": [
+    "Float them on water",
+    "Hang them in temples",
+    "Burn them at midnight",
+    "Bury them in rice fields"
+   ],
+   "correct": "Float them on water",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Loy means to float. Many Thais use the festival to thank the goddess of water, and it is also seen as a way to honor the Buddha.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Loy_Krathong",
+    "title": "Loy Krathong"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The golden Shwedagon Pagoda in Yangon, Myanmar, is said to hold which relic of the Buddha?",
+   "answers": [
+    "Strands of his hair",
+    "His wooden alms bowl",
+    "One of his sandals",
+    "A bone from his finger"
+   ],
+   "correct": "Strands of his hair",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Eight strands of the Buddha's hair are believed to be kept there. The gold on the outside is made of real gold plates, given by monarchs and ordinary people.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Shwedagon_Pagoda",
+    "title": "Shwedagon Pagoda"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "During the Onam festival in Kerala, India, who is believed to come back each year to visit the people?",
+   "answers": [
+    "A demon king who once ruled them",
+    "A sea goddess who made the land",
+    "A poet who wrote their holy songs",
+    "A prince who was sent into exile"
+   ],
+   "correct": "A demon king who once ruled them",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "His name is Mahabali. He is believed to visit his old subjects every year around the time of the festival.",
+   "source": {
+    "url": "https://www.keralatourism.org/onam/",
+    "title": "Onam, Kerala Tourism"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The fifth-century Syrian saint Simeon Stylites became famous for spending more than 35 years living where?",
+   "answers": [
+    "On top of a pillar",
+    "At the bottom of a well",
+    "Inside a hollow tree",
+    "In a boat on a lake"
+   ],
+   "correct": "On top of a pillar",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Crowds of pilgrims had left him little time to pray, so he moved upward. His last pillar is said to have been more than 15 meters high, with a platform about one meter square.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Simeon_Stylites",
+    "title": "Simeon Stylites"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Muslims face Mecca when they pray. Which city did Muhammad and his followers in Medina face before that?",
+   "answers": [
+    "Jerusalem",
+    "Damascus",
+    "Alexandria",
+    "Baghdad"
+   ],
+   "correct": "Jerusalem",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The direction of prayer is called the qibla. Inside a mosque, it is marked by a niche in the wall known as a mihrab.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Qibla",
+    "title": "Qibla"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In some neighborhoods, a thin wire strung between poles forms a boundary called an eruv. What does it allow observant Jews to do on the Sabbath?",
+   "answers": [
+    "Carry things in public",
+    "Drive to the synagogue",
+    "Cook a hot family meal",
+    "Answer their telephones"
+   ],
+   "correct": "Carry things in public",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Inside the eruv, people may take along needed things such as house keys, reading glasses, or books. The poles stand for doorposts, and the wire stands for the beam across the top.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/eruv/",
+    "title": "Eruv, My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Golden Temple in Amritsar, India, has entrances on all four sides. What do they signify?",
+   "answers": [
+    "People of every kind are welcome",
+    "The four seasons of the year",
+    "The first four Sikh teachers",
+    "Four rivers meet at the site"
+   ],
+   "correct": "People of every kind are welcome",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The temple was also built lower than the land around it, as a lesson in equality and humility.",
+   "source": {
+    "url": "https://www.goldentempleamritsar.org/",
+    "title": "Golden Temple Amritsar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Saint Catherine's Monastery stands at the foot of Mount Sinai in Egypt. Which Bible story is said to have happened on the spot?",
+   "answers": [
+    "Moses and the burning bush",
+    "Jonah and the great fish",
+    "Daniel in the lions' den",
+    "David's fight with Goliath"
+   ],
+   "correct": "Moses and the burning bush",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "A very old bramble on the grounds is considered to be the bush itself. The monastery's library is recognized as the oldest in the world that has never stopped operating.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/St._Catherine%27s_Monastery",
+    "title": "Saint Catherine's Monastery"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Visitors to a Jain temple are asked to leave certain belongings outside. Items made from which material are not allowed in?",
+   "answers": [
+    "Leather",
+    "Cotton",
+    "Silver",
+    "Glass"
+   ],
+   "correct": "Leather",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "That rules out many belts and purses. Visitors also leave all footwear outside, even socks, and do not chew anything while they are there.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jain_temple",
+    "title": "Jain temple"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Old Believers broke with the Russian Orthodox Church over reforms made in the 1650s. How many fingers do they hold up to make the sign of the cross?",
+   "answers": [
+    "Two",
+    "One",
+    "Three",
+    "Five"
+   ],
+   "correct": "Two",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The reforms of Patriarch Nikon called for three fingers instead. Old Believer men also kept untrimmed beards, even when Peter the Great's reign made shaving common.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Old_Believers",
+    "title": "Old Believers"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to a popular story, clergy in Venice condemned a new drink, but Pope Clement VIII tasted it and gave his approval. What was it?",
+   "answers": [
+    "Coffee",
+    "Cider",
+    "Rum",
+    "Tea"
+   ],
+   "correct": "Coffee",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Another legend says that an Ethiopian abbot shared coffee with his fellow monks after he found that it kept him alert through long evening prayers.",
+   "source": {
+    "url": "https://www.aboutcoffee.org/origins/history-of-coffee/",
+    "title": "The History of Coffee, National Coffee Association"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A Jewish prayer shawl has knotted fringes called tzitzit at its four corners. What is their purpose?",
+   "answers": [
+    "To remind the wearer of God",
+    "To show the wearer's age",
+    "To count the prayers said",
+    "To keep the shawl in place"
+   ],
+   "correct": "To remind the wearer of God",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "They have been compared to a string tied around a finger as a reminder. The Torah says that a cord of blue should be attached to the fringe at each corner.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/tzitzit/",
+    "title": "Tzitzit, My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "By long custom, what do many Jewish visitors place on a grave to show that they have been there?",
+   "answers": [
+    "A small stone",
+    "A white ribbon",
+    "A silver coin",
+    "A sprig of ivy"
+   ],
+   "correct": "A small stone",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Stones last, so they can stand for lasting memory. The Hebrew word for pebble also means bond.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/ask-the-expert-stones-on-graves/",
+    "title": "Ask the Expert: Stones on Graves, My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On New Year's Eve, Buddhist temples in Japan ring their bells 108 times. What does the number 108 stand for?",
+   "answers": [
+    "Worldly desires",
+    "Names of the Buddha",
+    "Sacred mountains",
+    "Years of peace"
+   ],
+   "correct": "Worldly desires",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Buddhism has a concept of 108 worldly desires, and there is one ring of the bell for each of them.",
+   "source": {
+    "url": "https://www.japan-guide.com/e/e2058.html",
+    "title": "Japanese Temples, Japan Guide"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Jewish legend, Rabbi Judah Loew of Prague brought a creature called a golem to life. What is a golem made of?",
+   "answers": [
+    "Clay",
+    "Straw",
+    "Iron",
+    "Wax"
+   ],
+   "correct": "Clay",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "In the story, the golem became fearsome and violent, and the rabbi was forced to destroy it. Rabbi Loew was a real scholar who died in 1609.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/golem/",
+    "title": "Golem, My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At a Japanese shrine, you draw a paper fortune called an omikuji, and it predicts bad luck. What can you do to leave the bad luck behind?",
+   "answers": [
+    "Tie it to a tree branch",
+    "Drop it in a sacred well",
+    "Fold it into a paper crane",
+    "Give it to a total stranger"
+   ],
+   "correct": "Tie it to a tree branch",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The slips are drawn at random and range from great good luck to great bad luck. Tying up the paper is said to leave the bad fortune behind.",
+   "source": {
+    "url": "https://www.japan-guide.com/e/e2059.html",
+    "title": "Shinto Shrines, Japan Guide"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Every spring on Ascension Day, more than 1,700 people in Bruges, Belgium, take part in a grand procession. Which relic is it held to honor?",
+   "answers": [
+    "Blood of Jesus",
+    "A veil worn by Mary",
+    "Saint Peter's chains",
+    "A nail from the Cross"
+   ],
+   "correct": "Blood of Jesus",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "A citizen is said to have brought the relic back from a crusade. Townspeople walk, ride, and act out scenes from the Bible and from the history of Bruges.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/procession-of-the-holy-blood-in-bruges-00263",
+    "title": "Procession of the Holy Blood in Bruges, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Stone statues of the kindly Buddhist figure Jizo stand along roadsides all over Japan. As he protects children, what are the statues often dressed in?",
+   "answers": [
+    "Bibs",
+    "Belts",
+    "Mittens",
+    "Slippers"
+   ],
+   "correct": "Bibs",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Jizo is also a guardian of travelers and pilgrims. He is known for his vow to put off becoming a Buddha until all the hells are empty.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/K%E1%B9%A3itigarbha",
+    "title": "Kshitigarbha"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Haitian Vodou, why is the spirit Papa Legba called upon at the start of every ceremony?",
+   "answers": [
+    "He allows contact with the spirits",
+    "He is the maker of the whole world",
+    "He keeps rain and storms far away",
+    "He is the ancestor of all the priests"
+   ],
+   "correct": "He allows contact with the spirits",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "He stands at a spiritual crossroads as a go-between for God and people. He is usually pictured as an old man with a cane and a wide straw hat.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Papa_Legba",
+    "title": "Papa Legba"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Shortly before the Lunar New Year, some Chinese families smear honey on the lips of a paper picture of the Kitchen God. Why?",
+   "answers": [
+    "So he says nothing bad about them",
+    "So bees will visit in the spring",
+    "So food will never run short",
+    "So he wakes from his winter sleep"
+   ],
+   "correct": "So he says nothing bad about them",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The Kitchen God is said to go to heaven to report on the household to the Jade Emperor. The honey either sweetens his words or sticks his lips together.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kitchen_God",
+    "title": "Kitchen God"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Todaiji temple in Nara, Japan, visitors try to squeeze through a hole in a wooden pillar. The hole is said to be the same size as which part of the temple's giant Buddha?",
+   "answers": [
+    "His nostril",
+    "His ear",
+    "His open palm",
+    "His navel"
+   ],
+   "correct": "His nostril",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Those who fit through are said to be granted enlightenment in their next life. The seated bronze Buddha is 15 meters tall.",
+   "source": {
+    "url": "https://www.japan-guide.com/e/e4100.html",
+    "title": "Todaiji Temple, Japan Guide"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Hebrew letters also serve as numbers, and 18 is a special number in Jewish tradition. The letters of which word add up to 18?",
+   "answers": [
+    "Life",
+    "Peace",
+    "Truth",
+    "Wisdom"
+   ],
+   "correct": "Life",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The Hebrew word for life is chai, spelled with just two letters. Finding meaning in the number values of words is called gematria.",
+   "source": {
+    "url": "https://www.myjewishlearning.com/article/chai/",
+    "title": "Chai Ceremony, My Jewish Learning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Khachkars are outdoor stones carved with an ornate cross, used for worship and as memorials. Which country's Christian tradition are they from?",
+   "answers": [
+    "Armenia",
+    "Portugal",
+    "Ethiopia",
+    "Finland"
+   ],
+   "correct": "Armenia",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Once blessed, a khachkar is believed to offer protection and to help the soul toward salvation. Armenian communities around the world carve them too.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/khachkars-armenian-cross-stones-art-00434",
+    "title": "Armenian Cross-Stones Art, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The monasteries of Meteora in Greece sit on top of towering rocks. Apart from climbing long ladders, how did people once get up to them?",
+   "answers": [
+    "Hauled up in a net",
+    "Carried up by mules",
+    "Through a deep tunnel",
+    "Over a rope bridge"
+   ],
+   "correct": "Hauled up in a net",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "Monks used large nets to pull up both goods and people. One of the monasteries appears in the 1981 James Bond movie For Your Eyes Only.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Meteora",
+    "title": "Meteora"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Corn flakes were invented by the Kellogg brothers at a sanitarium in Battle Creek, Michigan. Which church's pioneers helped make breakfast cereal popular?",
+   "answers": [
+    "Seventh-day Adventists",
+    "Christian Scientists",
+    "Jehovah's Witnesses",
+    "Primitive Methodists"
+   ],
+   "correct": "Seventh-day Adventists",
+   "difficulty": "medium",
+   "category": "Religions",
+   "explain": "The church is also known for keeping its Sabbath on Saturday. It grew out of a movement that had expected Christ to return in October 1844.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Seventh-day_Adventist_Church",
+    "title": "Seventh-day Adventist Church"
    },
    "ai_written": true
   }
