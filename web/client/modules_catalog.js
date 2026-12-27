@@ -1087,10 +1087,11 @@ export const CATALOG = [
     title: 'Ask someone to come',
     group: 'practice',
     use: 'touch',
-    lead: 'A button for each person on this account.',
-    needs: 'Other people on this account.',
-    why: 'A press asks them, on their own screens, to come here when they have a minute: shown and said once, '
-      + 'held while their Do not disturb is on. A household message, not a way to call for help.',
+    lead: 'Press a name, and their screen asks them to come to you.',
+    needs: 'Somebody else on your account, with a screen of their own.',
+    why: 'Instead of shouting up the stairs. Their screen shows and says “come here when you have a minute”, and their '
+      + 'answer (“On my way”) comes back to yours. It waits while their Do not disturb is on. It is a message around the '
+      + 'house, not a way to call for help.',
   },
   // 2026-12-01 (row 2.387, chat note HK 2): what is waiting for the screen's person, as a panel.
   {

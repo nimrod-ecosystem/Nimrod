@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Music trivia (easy)",
- "description": "99 easy questions about composers, instruments, genres, famous songs and musicians (no lyrics quoted). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "124 easy questions about composers, instruments, genres, famous songs and musicians (no lyrics quoted). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1807,6 +1807,461 @@
    "source": {
     "url": "https://www.guinnessworldrecords.com/world-records/best-selling-single",
     "title": "Best-selling single, Guinness World Records"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "\"O Canada\" was first performed in Quebec City in 1880. In which language were its original words written?",
+   "answers": [
+    "English",
+    "French",
+    "Latin",
+    "Gaelic"
+   ],
+   "correct": "French",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Adolphe-Basile Routhier wrote the French words and Calixa Lavallée wrote the music. It became Canada's official anthem a hundred years later, in 1980.",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/o-canada",
+    "title": "O Canada, The Canadian Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1995, Dolly Parton started a program in her home county in Tennessee that mails free gifts to young children. What does it send?",
+   "answers": [
+    "Toys",
+    "Books",
+    "Shoes",
+    "Guitars"
+   ],
+   "correct": "Books",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Her Imagination Library mails free books to children from birth to age five, whatever their family's income.",
+   "source": {
+    "url": "https://imaginationlibrary.com/about-us/",
+    "title": "About Us, Dolly Parton's Imagination Library"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Whose 1960 hit version of \"Georgia on My Mind\" went on to become the official song of the state of Georgia?",
+   "answers": [
+    "Ray Charles",
+    "Sam Cooke",
+    "Fats Domino",
+    "Marvin Gaye"
+   ],
+   "correct": "Ray Charles",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Ray Charles was born in Albany, Georgia, and the song became his signature piece. Georgia made it the state song in 1979.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.georgiaencyclopedia.org/articles/arts-culture/ray-charles-1930-2004/",
+    "title": "Ray Charles, New Georgia Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The young Johann Sebastian Bach badly wanted to hear a famous organist who played more than 200 miles away. How did he get there?",
+   "answers": [
+    "He rode a horse",
+    "He sailed on a barge",
+    "He walked",
+    "He took a mail coach"
+   ],
+   "correct": "He walked",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Bach walked 213 miles to hear the organist he admired, and then he walked the same distance home again.",
+   "source": {
+    "url": "https://www.classicfm.com/composers/bach/",
+    "title": "Johann Sebastian Bach, Classic FM"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which composer won Academy Awards for the music of Jaws, Star Wars, and E.T.?",
+   "answers": [
+    "Hans Zimmer",
+    "John Williams",
+    "Ennio Morricone",
+    "Henry Mancini"
+   ],
+   "correct": "John Williams",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "John Williams also won for Schindler's List and for adapting the music of Fiddler on the Roof for the screen.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.classicfm.com/composers/williams/",
+    "title": "John Williams, Classic FM"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Gladys Knight hit \"Midnight Train to Georgia\" started out with a different title. What was it?",
+   "answers": [
+    "Midnight Bus to Memphis",
+    "Midnight Boat to Savannah",
+    "Midnight Plane to Houston",
+    "Midnight Train to Chicago"
+   ],
+   "correct": "Midnight Plane to Houston",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Jim Weatherly wrote the song, and the title was changed when Cissy Houston recorded it. Gladys Knight and the Pips then took it to number one in 1973.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Midnight_Train_to_Georgia",
+    "title": "Midnight Train to Georgia, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Aretha Franklin had a huge hit with \"Respect\" in 1967. Which singer's song was she covering?",
+   "answers": [
+    "Otis Redding",
+    "Wilson Pickett",
+    "Little Richard",
+    "Smokey Robinson"
+   ],
+   "correct": "Otis Redding",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "\"Respect\" was Otis Redding's own song before Aretha Franklin turned it into a major pop hit.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.georgiaencyclopedia.org/articles/arts-culture/otis-redding-1941-1967/",
+    "title": "Otis Redding, New Georgia Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did Otis Redding never get to enjoy the success of \"(Sittin' On) The Dock of the Bay\", his only number one record?",
+   "answers": [
+    "He had lost his hearing",
+    "He had become a monk",
+    "He had left the country",
+    "He had already died"
+   ],
+   "correct": "He had already died",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "He wrote the song with the guitarist Steve Cropper in 1967 and died that December. The record came out after his death.",
+   "source": {
+    "url": "https://www.georgiaencyclopedia.org/articles/arts-culture/otis-redding-1941-1967/",
+    "title": "Otis Redding, New Georgia Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "George Frideric Handel spent most of his career in England and died in London. In which country was he born?",
+   "answers": [
+    "Italy",
+    "Denmark",
+    "Germany",
+    "France"
+   ],
+   "correct": "Germany",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Handel was born in the city of Halle in 1685. He later moved to England for good and wrote his Water Music for a royal boat outing.",
+   "source": {
+    "url": "https://www.classicfm.com/composers/handel/",
+    "title": "George Frideric Handel, Classic FM"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The great Italian performer Niccolò Paganini earned a fortune but gambled much of it away. What did he once have to pawn?",
+   "answers": [
+    "His piano",
+    "His violin",
+    "His carriage",
+    "His gold medals"
+   ],
+   "correct": "His violin",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Paganini was one of the most dazzling violinists who ever lived, but gambling cost him so much that he had to pawn the tool of his trade.",
+   "source": {
+    "url": "https://www.classicfm.com/composers/paganini/",
+    "title": "Niccolò Paganini, Classic FM"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The mbira of Zimbabwe and Malawi is a small wooden board with metal keys. How is it usually played?",
+   "answers": [
+    "By plucking with the thumbs",
+    "By striking with mallets",
+    "By rubbing with a bow",
+    "By blowing across the keys"
+   ],
+   "correct": "By plucking with the thumbs",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Players use the thumbs, or the thumbs and fingers together. The keys can be made from spoon handles or bicycle spokes.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/01541",
+    "title": "Art of crafting and playing Mbira/Sansi, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A carillon, a proud tradition in the towns of Belgium, makes music with a set of what?",
+   "answers": [
+    "Whistles",
+    "Glasses",
+    "Drums",
+    "Bells"
+   ],
+   "correct": "Bells",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The musicians are called carillonneurs, and they traditionally play on market days and holidays.",
+   "source": {
+    "url": "https://ich.unesco.org/en/BSP/01017",
+    "title": "Safeguarding the carillon culture, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before he was famous as a smooth singer, Nat King Cole made his name in jazz playing which instrument?",
+   "answers": [
+    "Trumpet",
+    "Clarinet",
+    "Piano",
+    "Drums"
+   ],
+   "correct": "Piano",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "His mother taught him the piano, and he played jazz in his brother's group. He later hosted his own television variety show on NBC.",
+   "source": {
+    "url": "https://encyclopediaofalabama.org/article/nat-king-cole/",
+    "title": "Nat King Cole, Encyclopedia of Alabama"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The rumba, a festive mix of music and dance, grew up in the poorer neighborhoods of cities such as Havana and Matanzas. Which country is it from?",
+   "answers": [
+    "Cuba",
+    "Panama",
+    "Venezuela",
+    "Colombia"
+   ],
+   "correct": "Cuba",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Its roots are mainly African, with touches of Spanish flamenco. The percussion can be played on real drums or on ordinary things from the kitchen or workplace.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/01185",
+    "title": "Rumba in Cuba, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which stage musical, first seen in 1999, is built around the songs of ABBA?",
+   "answers": [
+    "Jersey Boys",
+    "Mamma Mia!",
+    "We Will Rock You",
+    "Rock of Ages"
+   ],
+   "correct": "Mamma Mia!",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The show toured all over the world. ABBA had formed in Stockholm in 1972, long before it reached the stage.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/ABBA",
+    "title": "ABBA, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The oud is a stringed instrument played in countries such as Syria and Iran. Which fruit is its body shaped like?",
+   "answers": [
+    "A banana",
+    "An apple",
+    "A pear",
+    "A pineapple"
+   ],
+   "correct": "A pear",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The oud is a kind of lute with a pear-shaped sound box, and it usually has five pairs of strings.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/01867",
+    "title": "Crafting and playing the Oud, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Alabama musician, the composer of \"St. Louis Blues\", is known as the Father of the Blues?",
+   "answers": [
+    "Duke Ellington",
+    "Louis Armstrong",
+    "Chuck Berry",
+    "W. C. Handy"
+   ],
+   "correct": "W. C. Handy",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "A museum in Florence, Alabama, has the piano on which he wrote \"St. Louis Blues\", along with his trumpet.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://encyclopediaofalabama.org/article/w-c-handy/",
+    "title": "W. C. Handy, Encyclopedia of Alabama"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the famous surprise in Joseph Haydn's Surprise Symphony?",
+   "answers": [
+    "A choir stands up and sings",
+    "A sudden loud chord",
+    "A solo for a toy trumpet",
+    "A long silence at the end"
+   ],
+   "correct": "A sudden loud chord",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The chord bursts in on a very quiet tune in the second movement. Haydn denied that he meant to wake up the audience and said he just wanted to do something new.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Symphony_No._94_(Haydn)",
+    "title": "Symphony No. 94 (Haydn), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1990, Luciano Pavarotti's recording of the opera aria \"Nessun dorma\" became a hit with the public as the BBC's theme music for which event?",
+   "answers": [
+    "The Winter Olympics",
+    "The Tour de France",
+    "The soccer World Cup",
+    "The Monaco Grand Prix"
+   ],
+   "correct": "The soccer World Cup",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The World Cup was held in Italy that year. The aria comes from Puccini's Turandot, and its title means \"Let no one sleep\".",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nessun_dorma",
+    "title": "Nessun dorma, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The bandleader Glenn Miller vanished in December 1944 when his plane was lost. Over which body of water was he flying?",
+   "answers": [
+    "The Mediterranean Sea",
+    "The English Channel",
+    "The Gulf of Mexico",
+    "The Pacific Ocean"
+   ],
+   "correct": "The English Channel",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "Miller was on his way from England to France. In February 1942 he had been given the first gold record, for \"Chattanooga Choo Choo\".",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Glenn_Miller",
+    "title": "Glenn Miller, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where does the name of the Swedish pop group ABBA come from?",
+   "answers": [
+    "A street in Stockholm",
+    "The members' first initials",
+    "A children's rhyme",
+    "Their manager's pet dog"
+   ],
+   "correct": "The members' first initials",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The letters stand for the four members' first names. A Swedish fish-canning company already had the same name, so the group had to ask to use it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/ABBA",
+    "title": "ABBA, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Andrew Lloyd Webber's musical Cats is based on a book of playful poems by which writer?",
+   "answers": [
+    "T. S. Eliot",
+    "Edward Lear",
+    "Lewis Carroll",
+    "Ogden Nash"
+   ],
+   "correct": "T. S. Eliot",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "The book is Old Possum's Book of Practical Cats, from 1939. The best-known song in the show is \"Memory\", sung by the cat Grizabella.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cats_(musical)",
+    "title": "Cats (musical), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On the cover of the Beatles album Abbey Road, the four men walk over a crosswalk. What is unusual about Paul McCartney?",
+   "answers": [
+    "He is facing backward",
+    "He is holding an umbrella",
+    "He is wearing a top hat",
+    "He is barefoot"
+   ],
+   "correct": "He is barefoot",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "He is also out of step with the other three. The front cover showed neither the name of the band nor the title of the album.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Abbey_Road",
+    "title": "Abbey Road, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do concert audiences traditionally do during the Radetzky March by Johann Strauss the elder?",
+   "answers": [
+    "Clap along with the beat",
+    "Wave white handkerchiefs",
+    "Hum the main melody",
+    "Hold up lit candles"
+   ],
+   "correct": "Clap along with the beat",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "People clap softly the first time the tune is played and thunderously the second time. The march is a traditional encore at the New Year's Concert in Vienna.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Radetzky_March",
+    "title": "Radetzky March, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Australian song \"Waltzing Matilda\", what is the Matilda?",
+   "answers": [
+    "A dancing partner",
+    "A stolen sheep",
+    "A traveler's bundle",
+    "A faithful horse"
+   ],
+   "correct": "A traveler's bundle",
+   "difficulty": "easy",
+   "category": "Music",
+   "explain": "To go waltzing Matilda was slang for traveling on foot with your belongings slung over your back. The poet Banjo Paterson wrote the words in 1895.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Waltzing_Matilda",
+    "title": "Waltzing Matilda, Wikipedia"
    },
    "ai_written": true
   }

@@ -800,6 +800,9 @@ const settingsHandle = (profiles, pid) => createState({ url: profiles.stateURL(p
         const r = worstContrast(toHexA(cs.color), { '--bg': toHexA(cs.backgroundColor) });
         check(`${id}: ${what} is readable, colour-blind too (${r.toFixed(2)}:1)`, r >= TEXT_MIN,
           `${cs.color} on ${cs.backgroundColor}`);
+        const mark = getComputedStyle(el.querySelector('.ans-mark')).color;
+        const m = worstContrast(toHexA(mark), { '--bg': toHexA(cs.backgroundColor) });
+        check(`${id}: ${what}: its mark shows, colour-blind too (${m.toFixed(2)}:1)`, m >= 3, `${mark} on ${cs.backgroundColor}`);
         check(`${id}: ${what} is drawn at full opacity`, Number(cs.opacity) === 1, cs.opacity);
       }
       box.remove();

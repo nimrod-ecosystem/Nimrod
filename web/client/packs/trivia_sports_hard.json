@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Sports trivia (hard)",
- "description": "120 hard questions about rules, famous athletes, events and records that no longer change. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "145 hard questions about rules, famous athletes, events and records that no longer change. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -2203,6 +2203,456 @@
    "source": {
     "url": "https://www.newworldencyclopedia.org/entry/Judo",
     "title": "Judo, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Japanese teammates Shuhei Nishida and Sueo Oe tied for second in the pole vault at the 1936 Olympics and were given a silver and a bronze. What did they do with the medals back in Japan?",
+   "answers": [
+    "Threw them into the sea together",
+    "Had them cut in half and rejoined",
+    "Gave them to the emperor's museum",
+    "Swapped them on every anniversary"
+   ],
+   "correct": "Had them cut in half and rejoined",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "A jeweler joined the halves into two new medals, each half silver and half bronze. They became known as the friendship medals.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Shuhei_Nishida",
+    "title": "Shuhei Nishida"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Japanese runner Shizo Kanakuri vanished during the 1912 Olympic marathon in Stockholm. Where did the exhausted runner stop after he left the course?",
+   "answers": [
+    "At a garden party",
+    "At a public bathhouse",
+    "In a village church",
+    "At a fishing hut"
+   ],
+   "correct": "At a garden party",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "He went home to Japan without telling the race officials. Swedish television invited him back in 1967 to finish the race, more than 54 years after he started it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Shizo_Kanakuri",
+    "title": "Shizo Kanakuri"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A missionary brought cricket to the Trobriand Islands, near New Guinea, in 1903, and the islanders remade it in their own way. By custom, who wins a match there?",
+   "answers": [
+    "The team with more players",
+    "The visiting team",
+    "The home team",
+    "The team with the best dances"
+   ],
+   "correct": "The home team",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The missionary hoped the game would reduce fighting between rival groups. Teams can have 40 or 50 players, and they celebrate each out with a dance.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Trobriand_cricket",
+    "title": "Trobriand cricket"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Belgian pastime of vinkensport, competitors sit beside a row of small cages, each holding a finch. How is the winning bird decided?",
+   "answers": [
+    "It flies home the fastest",
+    "It sings the most times in an hour",
+    "It has the brightest feathers",
+    "It holds one note the longest"
+   ],
+   "correct": "It sings the most times in an hour",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Only songs that end with the proper final flourish count. Each one is marked in chalk on a long wooden stick.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Vinkensport",
+    "title": "Vinkensport"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does an athlete do in fierljeppen, a traditional sport of the Frisian people in the Netherlands?",
+   "answers": [
+    "Skates while pulling a loaded sled",
+    "Races a flat boat with a single oar",
+    "Walks on stilts across tidal mud",
+    "Vaults over a canal on a long pole"
+   ],
+   "correct": "Vaults over a canal on a long pole",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The name means far leaping. It is believed to have begun with farmers crossing the small channels between their fields.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fierljeppen",
+    "title": "Fierljeppen"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "New baseballs are slick, so they are rubbed before a major league game to give pitchers a better grip. What have they traditionally been rubbed with?",
+   "answers": [
+    "River mud from New Jersey",
+    "Pine resin from Georgia",
+    "Crushed chalk from Vermont",
+    "Clay dust from Alabama"
+   ],
+   "correct": "River mud from New Jersey",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Lena Blackburne, a coach and former player, went looking for a better mud in 1938 after an umpire complained. Earlier methods, such as tobacco juice and shoe polish, could damage the leather.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Baseball_Rubbing_Mud",
+    "title": "Baseball Rubbing Mud"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Soviet pentathlete Boris Onishchenko was caught cheating in the fencing at the 1976 Montreal Olympics. What was wrong with his sword?",
+   "answers": [
+    "Its blade was longer than allowed",
+    "Its tip was coated to slip off guards",
+    "It had a hidden switch to score hits",
+    "It was weighted with lead in the grip"
+   ],
+   "correct": "It had a hidden switch to score hits",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The switch closed the electrical circuit, so the scoring box showed a touch that had not happened. The British team protested during his bout with Jim Fox.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Boris_Onishchenko",
+    "title": "Boris Onishchenko"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1939, England and South Africa met in Durban for a cricket match with no time limit. Why was it given up as a draw after nine days of play?",
+   "answers": [
+    "The pitch had crumbled away",
+    "England had to catch their ship",
+    "War had just been declared",
+    "The umpires refused to go on"
+   ],
+   "correct": "England had to catch their ship",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "England had been set 696 runs to win and had reached 654 when they had to leave for home. It was the last of the timeless Test matches.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Timeless_Test",
+    "title": "Timeless Test"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Chess boxing alternates rounds of chess with rounds of boxing. Where did Dutch artist Iepe Rubingh get the idea for the contests he staged?",
+   "answers": [
+    "From a Soviet army training manual",
+    "From a Dutch television quiz show",
+    "From a bet between two boxers",
+    "From a French comic book"
+   ],
+   "correct": "From a French comic book",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The comic, by Enki Bilal, appeared in 1992 and showed a chess boxing world championship. A player can win by knockout or by checkmate.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Chess_boxing",
+    "title": "Chess boxing"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Spartan princess Cynisca became an Olympic champion in 396 BC, when the athletes were all men. How did she do it?",
+   "answers": [
+    "Her horses won the chariot race",
+    "She ran disguised as her brother",
+    "She won a footrace for priestesses",
+    "She beat a champion wrestler"
+   ],
+   "correct": "Her horses won the chariot race",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "She trained the horses and employed men to drive them. She won the same event again in 392 BC and set up bronze statues at Olympia to mark her success.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cynisca",
+    "title": "Cynisca"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The game of roque had its only Olympic appearance in St. Louis in 1904. Where does its name come from?",
+   "answers": [
+    "The French word for a rock",
+    "The rook, a castle in chess",
+    "The word croquet with its ends cut off",
+    "The surname of its American inventor"
+   ],
+   "correct": "The word croquet with its ends cut off",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "American organizers dropped the first and last letters in 1899 because they thought their version was faster and more scientific. Its hoops are smaller and tighter than those in croquet.",
+   "source": {
+    "url": "https://www.olympedia.org/sports/ROQ",
+    "title": "Olympedia: Roque"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before 2002, the headfirst sledding sport of skeleton was held at only two Winter Olympics, in 1928 and 1948. What did those two Games have in common?",
+   "answers": [
+    "Both allowed professional athletes",
+    "Both were held in St. Moritz",
+    "Both had no bobsled events",
+    "Both were opened by a king"
+   ],
+   "correct": "Both were held in St. Moritz",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The sport began on the Cresta Run in that Swiss resort, which was once its only track. Skeleton returned to the Olympics at Salt Lake City.",
+   "source": {
+    "url": "https://www.olympedia.org/sports/SKN",
+    "title": "Olympedia: Skeleton"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Badminton takes its name from a duke's country estate in England. Before that, the game shared its name with which city in India?",
+   "answers": [
+    "Madras",
+    "Calcutta",
+    "Lucknow",
+    "Poona"
+   ],
+   "correct": "Poona",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "English soldiers brought the game home from India in the 19th century. In 1873 it was shown at a party given by the Duke of Beaufort at his estate, Badminton.",
+   "source": {
+    "url": "https://www.olympedia.org/sports/BDM",
+    "title": "Olympedia: Badminton"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Cricket was played at the Olympics in 1900, when Great Britain beat France. What was odd about the French team?",
+   "answers": [
+    "Most of its players were British",
+    "It had borrowed the British bats",
+    "It was made up of tennis players",
+    "It had only seven players"
+   ],
+   "correct": "Most of its players were British",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The French side was made up mostly of British people living in France. Only those two teams took part.",
+   "source": {
+    "url": "https://www.olympedia.org/sports/CKT",
+    "title": "Olympedia: Cricket"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A five-part winter pentathlon was tried out as a demonstration at the 1948 Winter Olympics. Which of these was NOT one of its five events?",
+   "answers": [
+    "Horse riding",
+    "Fencing",
+    "Speed skating",
+    "Downhill skiing"
+   ],
+   "correct": "Speed skating",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The other two events were cross-country skiing and shooting. The runner-up, Wille Grut of Sweden, won the modern pentathlon at the Summer Olympics later that year.",
+   "source": {
+    "url": "https://www.olympedia.org/sports/WPE",
+    "title": "Olympedia: Winter Pentathlon"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Speed skater Guido Caroli carried the torch across the ice at the opening of the 1956 Winter Olympics in Italy. What went wrong?",
+   "answers": [
+    "He was blocked by photographers",
+    "He tripped over a microphone wire",
+    "He skated to the wrong end",
+    "He set fire to his own sleeve"
+   ],
+   "correct": "He tripped over a microphone wire",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "He fell on the ice but was not hurt. The flame did not go out.",
+   "source": {
+    "url": "https://www.olympedia.org/definitions/22",
+    "title": "Olympedia: Olympic Truce"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Fifteen-a-side rugby was last played at the Olympics in 1924. Which country won the gold medal in both 1920 and 1924?",
+   "answers": [
+    "France",
+    "Great Britain",
+    "Australia",
+    "The United States"
+   ],
+   "correct": "The United States",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The Americans are not known for strong rugby teams, yet they were left as the defending Olympic champions. Rugby union was played at only four Games, starting in Paris in 1900.",
+   "source": {
+    "url": "https://www.olympedia.org/sports/RGB",
+    "title": "Olympedia: Rugby"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Father Time weathervane at Lord's cricket ground in London was torn from its roof during World War II. What pulled it down?",
+   "answers": [
+    "A barrage balloon's cables",
+    "The blast of a flying bomb",
+    "A crashing training plane",
+    "A searchlight crew's crane"
+   ],
+   "correct": "A barrage balloon's cables",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The balloon had drifted loose, and the figure landed on the seats below. Father Time spent the rest of the war in the Committee Room.",
+   "source": {
+    "url": "https://www.lords.org/lords/our-history/father-time",
+    "title": "Father Time, Lord's"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Cadre Noir is a famous group of French riding masters who train horses without force. In which town are they based?",
+   "answers": [
+    "Chantilly",
+    "Deauville",
+    "Saumur",
+    "Versailles"
+   ],
+   "correct": "Saumur",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "They belong to the national riding school there. The French tradition of riding aims for lightness, with no harsh treatment of the horse, and is on a UNESCO heritage list.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/equitation-in-the-french-tradition-00440",
+    "title": "Equitation in the French tradition, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Each year in the Croatian town of Sinj, riders gallop down a street with lances in a contest called the Alka. What do they aim at?",
+   "answers": [
+    "A straw figure of a soldier",
+    "An iron ring hung on a rope",
+    "A wooden shield on a post",
+    "A rival rider's helmet"
+   ],
+   "correct": "An iron ring hung on a rope",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The contest is named after the ring, which is called the alka. Its rules go back to a statute of 1833 that stresses fair play.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/sinjska-alka-a-knights-tournament-in-sinj-00357",
+    "title": "Sinjska Alka, a knights' tournament in Sinj, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tennis player Jaroslav Drobný left Czechoslovakia for good in 1949. Of which country was he a citizen when he won Wimbledon in 1954?",
+   "answers": [
+    "Egypt",
+    "Switzerland",
+    "Australia",
+    "Argentina"
+   ],
+   "correct": "Egypt",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "He became a British citizen in 1959. He was also a star ice hockey player who won an Olympic silver medal in 1948.",
+   "source": {
+    "url": "https://www.tennisfame.com/hall-of-famers/inductees/jaroslav-drobny",
+    "title": "Jaroslav Drobny, International Tennis Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Australian tennis champion Jack Crawford, who nearly won all four major titles in 1933, had asthma. What did he often take during matches to help his breathing?",
+   "answers": [
+    "Black coffee with honey",
+    "Raw eggs beaten in milk",
+    "Hot water with peppermint",
+    "Brandy mixed with sugar"
+   ],
+   "correct": "Brandy mixed with sugar",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Fred Perry beat him in the US final that would have completed the set. A New York Times columnist had compared the feat to scoring a grand slam.",
+   "source": {
+    "url": "https://www.tennisfame.com/hall-of-famers/inductees/jack-crawford",
+    "title": "Jack Crawford, International Tennis Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "French tennis champion René Lacoste is remembered for his crocodile shirts. What did he patent in 1963 that helped to change the game itself?",
+   "answers": [
+    "A yellow tennis ball",
+    "A steel racket",
+    "A synthetic court surface",
+    "An electronic net sensor"
+   ],
+   "correct": "A steel racket",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Wilson bought the design and sold it as the T-2000, which Jimmy Connors used. Lacoste had also built an early hand-cranked machine for launching tennis balls.",
+   "source": {
+    "url": "https://www.tennisfame.com/hall-of-famers/inductees/rene-lacoste",
+    "title": "Rene Lacoste, International Tennis Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Charlotte Cooper won the women's tennis singles at the 1900 Paris Olympics and five Wimbledon singles titles. What had happened to her at the age of 26?",
+   "answers": [
+    "She had broken her racket arm",
+    "She had lost an eye",
+    "She had become totally deaf",
+    "She had survived a shipwreck"
+   ],
+   "correct": "She had become totally deaf",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "She won Wimbledon three more times after that, the last in 1908. In Paris she also won the mixed doubles with Reggie Doherty.",
+   "source": {
+    "url": "https://www.tennisfame.com/hall-of-famers/inductees/charlotte-cooper-sterry",
+    "title": "Charlotte Cooper Sterry, International Tennis Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1972, Belgian cyclist Eddy Merckx set a famous record for the distance ridden in one hour. In which city did he do it?",
+   "answers": [
+    "Mexico City",
+    "Milan",
+    "Brussels",
+    "Bogotá"
+   ],
+   "correct": "Mexico City",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "He covered more than 49 kilometers, or about 30.7 miles. Rivals called him the Cannibal because he tried to win every race he entered.",
+   "source": {
+    "url": "https://www.encyclopedia.com/people/sports-and-games/sports-biographies/eddy-merckx",
+    "title": "Eddy Merckx, Encyclopedia.com"
    },
    "ai_written": true
   }

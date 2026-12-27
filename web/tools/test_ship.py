@@ -184,6 +184,23 @@ class PushesWhatItCheckedTest(unittest.TestCase):
         self.assertEqual((code, on_main, len(asks)), (0, True, 3), said)
         self.assertIn('check/', branches[0])
 
+    def test_what_is_missing_for_a_theme_is_said_and_stops_nothing(self):
+        said = ['2 missing, over 15 things', 'Smudge (to be drawn): 2']
+        notice = {'annotation_level': 'notice', 'title': S.REPORT_TITLE, 'message': chr(10).join(said)}
+        for name, jobs, notes, expected in (
+                ('the second part says it', [{'id': 7}, {'id': 8}], {'8': [notice]}, said),
+                ('no part says it', [{'id': 7}], {}, []),
+                ('GitHub does not answer', None, {}, [])):
+            with self.subTest(name), mock.patch.object(
+                    S, 'ask_github', lambda path: jobs and {'jobs': jobs} if '/jobs' in path else notes.get(path.split('/')[1])):
+                self.assertEqual(S.report_on_github(1), expected)
+        checked = self.commit('two')
+        with mock.patch.object(S, 'SAID', said):
+            code, far, out = self.ship()
+        self.assertEqual((code, far), (0, checked))
+        self.assertIn(said[1], out)
+        self.assertIn(S.REPORT_TITLE, (S.ROOT / '.github' / 'workflows' / 'web.yml').read_text(encoding='utf-8'))
+
     def test_anything_but_a_yes_stays_off_main(self):
         for name, answer in {
             'failed': lambda sha, n: {'status': 'completed', 'conclusion': 'failure'},

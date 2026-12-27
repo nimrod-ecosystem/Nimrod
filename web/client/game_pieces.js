@@ -75,7 +75,7 @@ export function playSound(tones, name) {
 // ---- how each one looks. Every word goes through esc ---------------------------------------------------------------------------
 /** Seconds left, as a clock: "7", "1:05". It rounds up, so it says 0 only when it has ended. */
 export const clockWords = (ms) => { const s = Math.ceil(ms / 1000); return s < 60 ? String(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-export const buttonFace = ({ id, words, picture }) => `<button type="button" class="gm-press" data-press="${esc(id)}">${cardFaceHTML({ word: words, symbol: pictureSvg(picture) })}</button>`;
+export const buttonFace = ({ id, words, picture }) => `<button type="button" class="n-btn is-game gm-press" data-press="${esc(id)}">${cardFaceHTML({ word: words, symbol: pictureSvg(picture) })}</button>`;
 /** The place of a button that is hidden for now: the others stay where they were. */
 export const buttonGap = () => '<span class="gm-gap" aria-hidden="true"></span>';
 export const wordsFace = ({ id, words }) => `<p class="gm-words" data-words="${esc(id)}">${esc(words)}</p>`;

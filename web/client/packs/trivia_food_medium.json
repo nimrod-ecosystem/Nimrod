@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Food trivia (medium)",
- "description": "98 medium questions about dishes, ingredients, cuisines, cooking terms. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "123 medium questions about dishes, ingredients, cuisines, cooking terms. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1776,6 +1776,456 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/H%C4%81ngi",
     "title": "Hāngī (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1893 the United States Supreme Court had to decide whether an import was a fruit or a vegetable, because only vegetables were taxed. Which food was it?",
+   "answers": [
+    "Tomatoes",
+    "Cucumbers",
+    "Eggplants",
+    "Pumpkins"
+   ],
+   "correct": "Tomatoes",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The court agreed that a tomato is botanically a fruit, but ruled it a vegetable because people eat it with the main part of dinner and not as dessert.",
+   "source": {
+    "url": "https://www.law.cornell.edu/supremecourt/text/149/304",
+    "title": "Nix v. Hedden, Legal Information Institute, Cornell Law School"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Chicle, once the chief ingredient of chewing gum, was already chewed by the Maya. What is it?",
+   "answers": [
+    "The boiled root of a vine",
+    "The milky sap of a tree",
+    "The dried pulp of a cactus",
+    "The soft wax of a wild bee"
+   ],
+   "correct": "The milky sap of a tree",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Chicle is the gummy latex of the sapodilla tree, collected by tapping the tree again and again. The same tree also bears a sweet brown fruit.",
+   "source": {
+    "url": "https://hort.purdue.edu/newcrop/morton/sapodilla.html",
+    "title": "Sapodilla, Fruits of Warm Climates, Purdue University"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Teosinte is a wild grass that looks very little like the crop farmers bred from it. Which crop is that?",
+   "answers": [
+    "Rice",
+    "Barley",
+    "Corn",
+    "Wheat"
+   ],
+   "correct": "Corn",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Ancient farmers in what is now Mexico took the first steps in turning teosinte into corn about 10,000 years ago.",
+   "source": {
+    "url": "https://learn.genetics.utah.edu/content/evolution/corn/",
+    "title": "The Evolution of Corn, University of Utah Genetic Science Learning Center"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why might a cook rub a piece of green papaya on raw meat?",
+   "answers": [
+    "To make it brown faster",
+    "To hide a strong smell",
+    "To color it pale yellow",
+    "To make it more tender"
+   ],
+   "correct": "To make it more tender",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Green papaya contains papain, which is also used in the meat tenderizers sold in stores. Crushed papaya leaves wrapped around tough meat overnight do the same job.",
+   "source": {
+    "url": "https://hort.purdue.edu/newcrop/morton/papaya_ars.html",
+    "title": "Papaya, Fruits of Warm Climates, Purdue University"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which is the largest fruit that grows on a tree, sometimes weighing more than 100 pounds?",
+   "answers": [
+    "Jackfruit",
+    "Breadfruit",
+    "Coconut",
+    "Pomelo"
+   ],
+   "correct": "Jackfruit",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "A jackfruit can be three feet long. The unripe fruit is boiled and served as a vegetable, and the seeds can be roasted like chestnuts.",
+   "source": {
+    "url": "https://hort.purdue.edu/newcrop/morton/jackfruit_ars.html",
+    "title": "Jackfruit, Fruits of Warm Climates, Purdue University"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is unusual about the peel of a kumquat, compared with the peel of most citrus fruits?",
+   "answers": [
+    "It has no scent at all",
+    "It turns blue when ripe",
+    "It is sweet enough to eat",
+    "It falls off by itself"
+   ],
+   "correct": "It is sweet enough to eat",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The inner layer of the peel is sweet while the pulp is sour, so the little fruit can be eaten whole. Its name means gold orange.",
+   "source": {
+    "url": "https://hort.purdue.edu/newcrop/morton/kumquat.html",
+    "title": "Kumquat, Fruits of Warm Climates, Purdue University"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Growers of Smyrna figs in California could not get a proper crop until about 1900. What did they have to bring in?",
+   "answers": [
+    "A kind of volcanic soil",
+    "A tiny pollinating wasp",
+    "A fig-eating songbird",
+    "A cold-resistant rootstock"
+   ],
+   "correct": "A tiny pollinating wasp",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The trees had arrived nearly twenty years earlier. Fig flowers are hidden on the inside wall of the fig, and Smyrna figs need the wasp to carry pollen to them.",
+   "source": {
+    "url": "https://hort.purdue.edu/newcrop/morton/fig.html",
+    "title": "Fig, Fruits of Warm Climates, Purdue University"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Il-ftira is a flat sourdough bread, often filled with tuna, tomato, capers, and olives. Which island country is it from?",
+   "answers": [
+    "Iceland",
+    "Cuba",
+    "Sri Lanka",
+    "Malta"
+   ],
+   "correct": "Malta",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The bread has a thick crust and large, uneven holes inside. Bakers still shape it by hand, although machines can make other Maltese breads.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/il-ftira-culinary-art-and-culture-of-flattened-sourdough-bread-in-malta-01580",
+    "title": "Il-Ftira, culinary art and culture of flattened sourdough bread in Malta, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "During the Spanish Conquest of the Americas, some documents were written with ink made from the seed of which fruit?",
+   "answers": [
+    "Papaya",
+    "Avocado",
+    "Guava",
+    "Mango"
+   ],
+   "correct": "Avocado",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Tannin in the avocado seed turns red in the air and makes a lasting red-brown or blackish ink. The fruit was once known as the alligator pear.",
+   "source": {
+    "url": "https://hort.purdue.edu/newcrop/morton/avocado_ars.html",
+    "title": "Avocado, Fruits of Warm Climates, Purdue University"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The carambola is a waxy yellow fruit from tropical Asia. What everyday English name does it get from its shape when sliced?",
+   "answers": [
+    "Moon fruit",
+    "Wheel fruit",
+    "Star fruit",
+    "Heart fruit"
+   ],
+   "correct": "Star fruit",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Cut across, each slice is a star. In Australia it has been called five corner, and the sour kinds have been used to polish brass.",
+   "source": {
+    "url": "https://hort.purdue.edu/newcrop/morton/carambola.html",
+    "title": "Carambola, Fruits of Warm Climates, Purdue University"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name of the sour fruit tamarind comes from an old phrase that compared it to a different fruit. What did the phrase mean?",
+   "answers": [
+    "Indian date",
+    "Persian plum",
+    "Chinese fig",
+    "African grape"
+   ],
+   "correct": "Indian date",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Persians and Arabs called it tamar hindi because the dried pulp looks like dates. The tree is actually native to tropical Africa.",
+   "source": {
+    "url": "https://hort.purdue.edu/newcrop/morton/tamarind.html",
+    "title": "Tamarind, Fruits of Warm Climates, Purdue University"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Šljivovica is a homemade spirit used for toasts at family celebrations in Serbia. Which fruit is it made from?",
+   "answers": [
+    "Cherries",
+    "Pears",
+    "Apricots",
+    "Plums"
+   ],
+   "correct": "Plums",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The plums are usually grown on family farms and picked in the fall. The spirit is also drunk warm in winter and used in home remedies for colds.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/social-practices-and-knowledge-related-to-the-preparation-and-use-of-the-traditional-plum-spirit-sljivovica-01882",
+    "title": "Traditional plum spirit, šljivovica, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Irish coffee is said to have been invented one winter night in 1943 to warm up a group of tired people. Who were they?",
+   "answers": [
+    "Miners after a long shift",
+    "Fishermen saved from a storm",
+    "Passengers of a flying boat",
+    "Soldiers on a night march"
+   ],
+   "correct": "Passengers of a flying boat",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Bad weather over the Atlantic forced their flight to New York to turn back to Foynes, in Ireland. The chef Joe Sheridan put whiskey in their coffee.",
+   "source": {
+    "url": "https://flyingboatmuseum.com/irish-coffee-centre/",
+    "title": "Irish Coffee Centre, Foynes Flying Boat and Maritime Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Hawaii it is known as lilikoi. What is this fruit called elsewhere?",
+   "answers": [
+    "Dragon fruit",
+    "Passion fruit",
+    "Guava",
+    "Lychee"
+   ],
+   "correct": "Passion fruit",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The purple kind is native to South America, from southern Brazil through Paraguay to northern Argentina. It was first planted in Hawaii in 1880, from seeds brought from Australia.",
+   "source": {
+    "url": "https://hort.purdue.edu/newcrop/morton/passionfruit.html",
+    "title": "Passionfruit, Fruits of Warm Climates, Purdue University"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Marmalade is now usually made from oranges, but the word comes from Portuguese. Which fruit was the original marmalade made from?",
+   "answers": [
+    "Lemon",
+    "Apricot",
+    "Quince",
+    "Peach"
+   ],
+   "correct": "Quince",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The Portuguese word marmelada meant a quince jam. British marmalade is usually made from bitter Seville oranges, whose pectin helps make it thick.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Marmalade",
+    "title": "Marmalade, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The cold leek and potato soup called vichyssoise has a French name. In which city was the chef Louis Diat working when he created it?",
+   "answers": [
+    "New York",
+    "Montreal",
+    "London",
+    "Geneva"
+   ],
+   "correct": "New York",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Diat was head chef at the Ritz-Carlton Hotel. He remembered how his mother in France cooled the breakfast soup with cold milk on warm mornings.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Vichyssoise",
+    "title": "Vichyssoise, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What makes the round holes in Swiss cheese?",
+   "answers": [
+    "Mold eating into the cheese",
+    "Air whipped into the milk",
+    "Salt crystals melting away",
+    "Gas given off by bacteria"
+   ],
+   "correct": "Gas given off by bacteria",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The bacteria release carbon dioxide, which slowly forms bubbles that cheesemakers call eyes. A Swiss cheese with no eyes is called blind.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Swiss_cheese_(North_America)",
+    "title": "Swiss cheese (North America), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The traditional butter tea of Tibet is made from tea leaves, water, yak butter, and what else?",
+   "answers": [
+    "Honey",
+    "Salt",
+    "Ginger",
+    "Mint"
+   ],
+   "correct": "Salt",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "By custom the host refills the bowl after every sip. A guest who wants no more leaves it full and drains it just before going home.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Butter_tea",
+    "title": "Butter tea, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word \"restaurant\" comes from a French word meaning to restore. What did the first Paris restaurants of the 1760s sell to restore people's health?",
+   "answers": [
+    "Red wine",
+    "Fresh oysters",
+    "Broth",
+    "Herbal tea"
+   ],
+   "correct": "Broth",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The bouillon, made with meat and egg, was said to bring back health and strength. One early restaurant is also thought to be the first to offer a menu of choices.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Restaurant",
+    "title": "Restaurant, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why was the New Orleans dish oysters Rockefeller, created in 1889, named after John D. Rockefeller?",
+   "answers": [
+    "The sauce was very rich",
+    "He ordered it every week",
+    "He owned the restaurant",
+    "The oysters came from his land"
+   ],
+   "correct": "The sauce was very rich",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Rockefeller was then the wealthiest American. The dish was created at Antoine's, where the original sauce recipe is still kept secret.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Oysters_Rockefeller",
+    "title": "Oysters Rockefeller, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Muesli was developed around 1900 by Maximilian Bircher-Benner of Switzerland. Who did he first serve it to?",
+   "answers": [
+    "Mountain guides",
+    "Hospital patients",
+    "Army recruits",
+    "Boarding school pupils"
+   ],
+   "correct": "Hospital patients",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "Bircher-Benner was a doctor who treated people with a diet rich in fresh fruit and vegetables. Muesli was not first meant as a breakfast food.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Muesli",
+    "title": "Muesli, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1800s an insect was destroying the vineyards of France. What saved the French grapevines?",
+   "answers": [
+    "Covering the vines with fine nets",
+    "Moving the vines to higher ground",
+    "Planting garlic between the rows",
+    "Grafting them onto American roots"
+   ],
+   "correct": "Grafting them onto American roots",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The pest, phylloxera, came from North America, and some American vines could resist it. French vines were joined to American rootstock.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Great_French_Wine_Blight",
+    "title": "Great French Wine Blight, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The clementine was named after Clément Rodier, who found it growing in Algeria in the 1800s. What was he?",
+   "answers": [
+    "A missionary",
+    "A sea captain",
+    "A pastry chef",
+    "An army general"
+   ],
+   "correct": "A missionary",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The fruit appeared in the garden of an orphanage at Misserghin. It is a cross between a mandarin and a sweet orange.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Clementine",
+    "title": "Clementine, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Dutch stroopwafel is two thin waffles with syrup between them. Why do people rest one on top of a cup of hot coffee or tea?",
+   "answers": [
+    "To harden the syrup",
+    "To make the waffle crisp",
+    "To soften the syrup",
+    "To sweeten the drink"
+   ],
+   "correct": "To soften the syrup",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The heat of the drink warms the cookie and its filling. Stroopwafels are said to have been first made in Gouda, where bakers sweetened scraps and crumbs with syrup.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Stroopwafel",
+    "title": "Stroopwafel, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Australia's lamington is a square of sponge cake dipped in chocolate sauce. What is it then rolled in?",
+   "answers": [
+    "Chopped almonds",
+    "Shredded coconut",
+    "Powdered sugar",
+    "Toasted oats"
+   ],
+   "correct": "Shredded coconut",
+   "difficulty": "medium",
+   "category": "Food",
+   "explain": "The cake is believed to be named after Lord Lamington, a governor of Queensland, or possibly after his wife.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lamington",
+    "title": "Lamington, Wikipedia"
    },
    "ai_written": true
   }

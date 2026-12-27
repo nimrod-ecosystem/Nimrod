@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Mythology trivia (hard)",
- "description": "123 hard questions about myths and legends from cultures around the world. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "146 hard questions about myths and legends from cultures around the world. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -2280,6 +2280,420 @@
    "source": {
     "url": "https://mythopedia.com/topics/cu-chulainn",
     "title": "Cú Chulainn, Mythopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, the arrogant king Salmoneus claimed to be Zeus. How did he imitate the god's thunder?",
+   "answers": [
+    "He dragged bronze kettles behind his chariot",
+    "He rolled great boulders down a mountainside",
+    "He had soldiers beat their shields with spears",
+    "He slammed the bronze gates of his palace"
+   ],
+   "correct": "He dragged bronze kettles behind his chariot",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "For lightning, he threw lighted torches at the sky.",
+   "source": {
+    "url": "https://www.theoi.com/Heros/Salmoneus.html",
+    "title": "Salmoneus, Theoi Greek Mythology"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Greek beekeeping god Aristaeus lost all his bees. Where did a new swarm finally come from?",
+   "answers": [
+    "The trunk of a lightning-struck oak",
+    "The carcass of a bull",
+    "The mouth of a sacred spring",
+    "The ashes of an altar fire"
+   ],
+   "correct": "The carcass of a bull",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The nymphs had destroyed his bees because he was involved in the death of Eurydice, the wife of Orpheus.",
+   "source": {
+    "url": "https://www.theoi.com/Georgikos/Aristaios.html",
+    "title": "Aristaios, Theoi Greek Mythology"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, Heracles captured the Cercopes, a pair of thieves who had been robbing him in his sleep. Why did he let them go?",
+   "answers": [
+    "They guessed his riddle",
+    "They knew a secret path",
+    "Their jokes amused him",
+    "Their songs soothed him"
+   ],
+   "correct": "Their jokes amused him",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Zeus was less forgiving. He is said to have turned the pair into monkeys, or into stone.",
+   "source": {
+    "url": "https://www.theoi.com/Georgikos/Kerkopes.html",
+    "title": "Kerkopes, Theoi Greek Mythology"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Eileithyia, the Greek goddess of childbirth, was holding back the birth of Heracles. How did the servant Galinthias make her stop?",
+   "answers": [
+    "She offered the goddess a golden necklace",
+    "She put a sleeping potion in her wine",
+    "She disguised herself as the goddess Hera",
+    "She shouted that the baby was already born"
+   ],
+   "correct": "She shouted that the baby was already born",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The goddess had been sitting with her arms and legs crossed, and the surprise made her let go. She turned Galinthias into a polecat for the trick.",
+   "source": {
+    "url": "https://www.theoi.com/Ouranios/Eileithyia.html",
+    "title": "Eileithyia, Theoi Greek Mythology"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "While Zeus was chasing the monster Typhon, the Fates tricked Typhon with a false promise of strength. What did they persuade him to do?",
+   "answers": [
+    "Bathe in an icy river",
+    "Eat a certain fruit",
+    "Look into a mirror",
+    "Sleep inside a cave"
+   ],
+   "correct": "Eat a certain fruit",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The fruit grew on a mountain called Nysa. The Fates also fought in the war against the Giants, armed with bronze maces.",
+   "source": {
+    "url": "https://www.theoi.com/Daimon/Moirai.html",
+    "title": "Moirai, Theoi Greek Mythology"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Telchines of Greek myth were sorcerers and metalworkers who lived on the island of Rhodes. Which famous object did they make?",
+   "answers": [
+    "The trident of Poseidon",
+    "The winged sandals of Hermes",
+    "The silver bow of Artemis",
+    "The golden lyre of Apollo"
+   ],
+   "correct": "The trident of Poseidon",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "They were also said to have forged the sickle that Cronus used against his father. Their harmful magic finally angered Zeus, who destroyed them.",
+   "source": {
+    "url": "https://www.theoi.com/Pontios/Telkhines.html",
+    "title": "Telkhines, Theoi Greek Mythology"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, a nymph loved by Hades boasted that she was better than Persephone. Into which plant did Persephone turn her?",
+   "answers": [
+    "Saffron",
+    "Fennel",
+    "Thyme",
+    "Mint"
+   ],
+   "correct": "Mint",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The nymph was called Minthe, and she belonged to Mount Mintha in the Greek region of Elis.",
+   "source": {
+    "url": "https://www.theoi.com/Nymphe/NympheMinthe.html",
+    "title": "Minthe, Theoi Greek Mythology"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Irish myth, why did Nuada have to give up being king of the Tuatha Dé Danann?",
+   "answers": [
+    "He had broken a sacred oath",
+    "He had lost an arm in battle",
+    "He had married a Fomorian",
+    "He had insulted a great poet"
+   ],
+   "correct": "He had lost an arm in battle",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "His people held that no man who was not perfect in shape should be king. The healer Dian Cecht later made him an arm of silver that could move every finger.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/14465/14465-h/14465-h.htm",
+    "title": "Gods and Fighting Men by Lady Gregory, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Irish myth, 365 healing herbs grew from the grave of the young physician Miach. Why does nobody know all of their powers?",
+   "answers": [
+    "The Fomorians burned them all",
+    "A flood swept the grave away",
+    "His jealous father mixed them up",
+    "His sister swore to keep silent"
+   ],
+   "correct": "His jealous father mixed them up",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "There was one herb for each of Miach's joints and sinews. His father, Dian Cecht, had killed him out of jealousy over his skill in healing.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/14465/14465-h/14465-h.htm",
+    "title": "Gods and Fighting Men by Lady Gregory, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Irish myth, the Dagda finds his stolen harp hanging on the wall of an enemy hall. How does he get it back?",
+   "answers": [
+    "He wins it in a game of chess",
+    "He swaps it for a magic cauldron",
+    "He sneaks in dressed as a beggar",
+    "He calls it, and it leaps to him"
+   ],
+   "correct": "He calls it, and it leaps to him",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The harp killed nine men on its way to him. He then played a sleepy tune, a laughing tune, and a crying tune, and slipped away.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/14465/14465-h/14465-h.htm",
+    "title": "Gods and Fighting Men by Lady Gregory, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a Chinese legend, a girl is wrapped in the skin of a horse and carried away to a mulberry tree. What does she become?",
+   "answers": [
+    "The first paper lantern",
+    "The spirit of the wind",
+    "The silkworm goddess",
+    "The lady of the moon"
+   ],
+   "correct": "The silkworm goddess",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The horse had rescued her father from robbers and had been promised her hand in marriage, but the father killed it instead. She was honored as the Lady with the Horse's Head.",
+   "source": {
+    "url": "https://www.gutenberg.org/files/15250/15250-h/15250-h.htm",
+    "title": "Myths and Legends of China by E. T. C. Werner, Project Gutenberg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A festival in Vietnam acts out the victory of the mythical hero Gióng over foreign invaders. Which part is played by 28 young girls?",
+   "answers": [
+    "The hero's white horses",
+    "The spirits of the harvest",
+    "The hero's loyal sisters",
+    "The generals of the enemy"
+   ],
+   "correct": "The generals of the enemy",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The girls are aged 9 to 13. Paper butterflies are released from a flag to show the invaders being scattered.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/giong-festival-of-phu-ong-and-soc-temples-00443",
+    "title": "Gióng festival of Phù Đổng and Sóc temples, UNESCO Intangible Cultural Heritage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Estonian hero Kalevipoeg fought with wooden planks. Which animal advised him to strike with their edges?",
+   "answers": [
+    "A hedgehog",
+    "A magpie",
+    "A squirrel",
+    "A badger"
+   ],
+   "correct": "A hedgehog",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "After his death, the gods sent Kalevipoeg to guard the gates of hell, where his hand is trapped in the rock.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kalevipoeg",
+    "title": "Kalevipoeg, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mari, a goddess of Basque myth, lives in a mountain cave. What must a visitor be careful not to do when leaving it?",
+   "answers": [
+    "Say her name aloud",
+    "Turn their back on her",
+    "Step on her shadow",
+    "Thank her for her help"
+   ],
+   "correct": "Turn their back on her",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Her cave is on Mount Anboto. Violent storms were said to break out when her husband, Sugaar, came to visit.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mari_(goddess)",
+    "title": "Mari (goddess), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a myth of the Ganda people of Uganda, the first man, Kintu, is warned never to go back to the sky. What does he return to fetch?",
+   "answers": [
+    "A drum for his wife",
+    "Fire for his hearth",
+    "Millet for a hen",
+    "Water for his cow"
+   ],
+   "correct": "Millet for a hen",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "His wife's brother Walumbe followed him back to earth. The name Walumbe means disease and death, and he is blamed for human suffering.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kintu",
+    "title": "Kintu, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Vietnamese legend, a golden turtle gave King An Dương Vương one of its claws. What did he use it for?",
+   "answers": [
+    "The key to his citadel",
+    "The tip of a war spear",
+    "The rudder of his ship",
+    "The trigger of a crossbow"
+   ],
+   "correct": "The trigger of a crossbow",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "One shot could kill 300 men. The king was defeated after his daughter showed the weapon to her husband, who secretly changed the trigger and robbed it of its power.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/An_D%C6%B0%C6%A1ng_V%C6%B0%C6%A1ng",
+    "title": "An Dương Vương, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a Lithuanian tale, Eglė, the Queen of Serpents, loses her husband when a frightened daughter gives away his secret. What does Eglė turn her children into?",
+   "answers": [
+    "Trees",
+    "Swans",
+    "Stars",
+    "Stones"
+   ],
+   "correct": "Trees",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The daughter became a quaking aspen, and the sons who had kept silent became an oak, an ash, and a birch.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Egl%C4%97_the_Queen_of_Serpents",
+    "title": "Eglė the Queen of Serpents, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the creation myth of the Pacific island of Nauru, the spider Areop-Enap makes the earth and the sky. What does he make them from?",
+   "answers": [
+    "The halves of a coconut",
+    "The shell of a giant clam",
+    "The bones of a whale",
+    "The threads of his web"
+   ],
+   "correct": "The shell of a giant clam",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "A worm named Rigi helped force the shell open, and his sweat became the sea. The spider hung the worm in the sky as the Milky Way.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Areop-Enap",
+    "title": "Areop-Enap, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Korean legend, Jumong, the founder of the kingdom of Goguryeo, was trapped at a river by pursuing cavalry. How did he get across?",
+   "answers": [
+    "A dragon carried him on its back",
+    "The water froze under his horse",
+    "Fish and turtles formed a bridge",
+    "Cranes lifted him over the river"
+   ],
+   "correct": "Fish and turtles formed a bridge",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Jumong was said to have hatched from an egg. His name was a word for an excellent archer.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dongmyeong_of_Goguryeo",
+    "title": "Dongmyeong of Goguryeo, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Mahabharata, the gods ask the sage Agastya for help when their demon enemies hide in the sea. What does he do?",
+   "answers": [
+    "He sets the waves on fire",
+    "He freezes it with a curse",
+    "He fills it with mountains",
+    "He drinks the whole ocean"
+   ],
+   "correct": "He drinks the whole ocean",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "With the water gone, the demons had nowhere to hide. Agastya was also said to have made the Vindhya mountains lower themselves.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Agastya",
+    "title": "Agastya, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Nan Madol is a ruined stone city off the Pacific island of Pohnpei. In legend, how did the twin sorcerers who built it move its huge stones?",
+   "answers": [
+    "A flying dragon helped lift them",
+    "A giant octopus dragged them",
+    "An army of ghosts carried them",
+    "A magic drum made them walk"
+   ],
+   "correct": "A flying dragon helped lift them",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The brothers, Olisihpa and Olosohpa, came by canoe looking for a place to build an altar to the god of agriculture.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nan_Madol",
+    "title": "Nan Madol, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "An old Armenian name for the Milky Way recalls a theft by the god Vahagn. What did he drop on his way home, leaving a trail across the sky?",
+   "answers": [
+    "Flour",
+    "Straw",
+    "Silver",
+    "Salt"
+   ],
+   "correct": "Straw",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The name means the way of the straw thief. Vahagn was also famous as a slayer of dragons.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Vahagn",
+    "title": "Vahagn, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In one Hittite myth, a serpent steals the storm god's heart and eyes. How does the storm god get them back?",
+   "answers": [
+    "His wife trades her jewels for them",
+    "An eagle snatches them from a nest",
+    "His son asks for them as a wedding gift",
+    "A fisherman finds them in a net"
+   ],
+   "correct": "His son asks for them as a wedding gift",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The son had married the serpent's daughter. The storm god then went back and killed the serpent, whose name was Illuyanka.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Illuyanka",
+    "title": "Illuyanka, Wikipedia"
    },
    "ai_written": true
   }

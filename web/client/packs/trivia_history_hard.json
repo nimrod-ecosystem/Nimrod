@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "History trivia (hard)",
- "description": "123 hard questions about world and US history, from ancient times to about 2000. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "148 hard questions about world and US history, from ancient times to about 2000. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -2269,6 +2269,458 @@
    "source": {
     "url": "https://www.newworldencyclopedia.org/entry/Srivijaya",
     "title": "Srivijaya"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Button's Coffeehouse in 1700s London, where the writer Joseph Addison edited a newspaper, had a marble lion's head with an open mouth. What was it for?",
+   "answers": [
+    "Collecting letters and stories",
+    "Pouring out fresh hot coffee",
+    "Holding bets on horse races",
+    "Taking coins for poor writers"
+   ],
+   "correct": "Collecting letters and stories",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The public was invited to feed the lion with letters, limericks, and stories. The best ones were printed in Addison's newspaper, the Guardian.",
+   "source": {
+    "url": "https://publicdomainreview.org/essay/the-lost-world-of-the-london-coffeehouse/",
+    "title": "The Lost World of the London Coffeehouse, The Public Domain Review"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1692, which English scientist suggested that the Earth is a hollow shell with smaller spheres inside it?",
+   "answers": [
+    "Robert Hooke",
+    "Edmond Halley",
+    "John Flamsteed",
+    "Isaac Newton"
+   ],
+   "correct": "Edmond Halley",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "He was trying to explain why the Earth's magnetic poles move. He pictured an outer shell about 500 miles thick with three smaller spheres inside.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://publicdomainreview.org/essay/stories-of-a-hollow-earth/",
+    "title": "Stories of a Hollow Earth, The Public Domain Review"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After Krakatoa erupted in 1883, strange sunsets glowed around the world. Which English poet, almost unpublished in his lifetime, described them in the science journal Nature?",
+   "answers": [
+    "A. E. Housman",
+    "Francis Thompson",
+    "Robert Bridges",
+    "Gerard Manley Hopkins"
+   ],
+   "correct": "Gerard Manley Hopkins",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "He wrote that the glow was more like inflamed flesh than the clear reds of ordinary sunsets. Most of his poetry was not published until 1918, long after his death.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://publicdomainreview.org/essay/the-krakatoa-sunsets/",
+    "title": "The Krakatoa Sunsets, The Public Domain Review"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "During the French Revolution, Claude Chappe's signal towers with moving arms began passing messages across the country. The first line joined Paris to which city?",
+   "answers": [
+    "Lyon",
+    "Strasbourg",
+    "Lille",
+    "Brest"
+   ],
+   "correct": "Lille",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The line was about 230 kilometers long and had 15 signal stations. Its first message reported a military victory over the Austrians.",
+   "source": {
+    "url": "https://solar.lowtechmagazine.com/2007/12/email-in-the-18.html",
+    "title": "Email in the 18th century: the optical telegraph, Low-tech Magazine"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Shajar al-Durr, a former slave, went on to rule Egypt in 1250. What did she keep secret while King Louis IX of France was invading?",
+   "answers": [
+    "That Damietta had been lost",
+    "That her husband had died",
+    "That she had been a slave",
+    "That the army was unpaid"
+   ],
+   "correct": "That her husband had died",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "She said that the sultan was too ill to leave his tent, and she ruled in his name until his son returned. The French king was captured in the fighting that followed.",
+   "source": {
+    "url": "https://www.encyclopedia.com/women/encyclopedias-almanacs-transcripts-and-maps/shajar-al-durr-d-1259",
+    "title": "Shajar al-Durr (d. 1259), Encyclopedia.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "King Moshoeshoe, who founded the Basotho nation in southern Africa, took his name after a daring raid. What sound is the name said to imitate?",
+   "answers": [
+    "Beards being shaved",
+    "Horses at full gallop",
+    "Spears hitting shields",
+    "Thunder in the hills"
+   ],
+   "correct": "Beards being shaved",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "He was called Lepoqo until a raid in which he is said to have cut off his victims' beards. He later built his stronghold at Thaba Bosiu, the Mountain of the Night.",
+   "source": {
+    "url": "https://www.sahistory.org.za/people/king-moshoeshoe-i",
+    "title": "King Moshoeshoe I, South African History Online"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before he founded Cape Town in 1652, Jan van Riebeeck lost an earlier post with the Dutch East India Company in Asia. Why was he dismissed?",
+   "answers": [
+    "He wrecked a company ship",
+    "He insulted a local ruler",
+    "He refused to go to Japan",
+    "He traded for his own profit"
+   ],
+   "correct": "He traded for his own profit",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "He was in charge of the trading station at Tongkin, in today's Vietnam, when he broke the company's ban on private trade. He had first joined the company as an assistant surgeon.",
+   "source": {
+    "url": "https://www.sahistory.org.za/people/jan-van-riebeeck",
+    "title": "Jan van Riebeeck, South African History Online"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Kellogg-Briand Pact of 1928 asked nations to give up war. What had the French minister Aristide Briand first proposed?",
+   "answers": [
+    "A pact among the winners of World War I",
+    "A pact between France and Germany only",
+    "A pact between France and the United States only",
+    "A pact among the nations of Europe only"
+   ],
+   "correct": "A pact between France and the United States only",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "American leaders worried that this would look like an alliance, so they suggested inviting every nation to join. Fifteen nations signed in Paris in August 1928.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1921-1936/kellogg",
+    "title": "The Kellogg-Briand Pact, 1928, Office of the Historian"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Five countries jointly sponsored the 1955 Bandung Conference of Asian and African nations. Which of these attended but was not a sponsor?",
+   "answers": [
+    "Burma",
+    "China",
+    "Pakistan",
+    "India"
+   ],
+   "correct": "China",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The sponsors were Burma, India, Indonesia, Pakistan, and Sri Lanka. China sent its premier, Zhou Enlai, who took a moderate line in his speeches.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1953-1960/bandung-conf",
+    "title": "Bandung Conference (Asian-African Conference), 1955, Office of the Historian"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Besides being short of money to defend Alaska, what did Russia hope to gain by selling it to the United States?",
+   "answers": [
+    "American help in a war with Turkey",
+    "A rival to Britain in the Pacific",
+    "The right to fish off California",
+    "American support against Japan"
+   ],
+   "correct": "A rival to Britain in the Pacific",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Russia saw Britain as its greatest rival in the region and first offered Alaska to the Americans in 1859. The US Civil War delayed the sale until 1867.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1866-1898/alaska-purchase",
+    "title": "Purchase of Alaska, 1867, Office of the Historian"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The quarrel known as the Aroostook War helped bring about an 1842 border treaty between the United States and Britain. It set Maine against which British colony?",
+   "answers": [
+    "Nova Scotia",
+    "Newfoundland",
+    "Prince Edward Island",
+    "New Brunswick"
+   ],
+   "correct": "New Brunswick",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Officials from the colony arrested some Americans in the disputed area, and Maine called out its militia. The Webster-Ashburton Treaty then divided the land between the two sides.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1830-1860/webster-treaty",
+    "title": "Webster-Ashburton Treaty, 1842, Office of the Historian"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1850, the United States and Britain signed the Clayton-Bulwer Treaty to calm their rivalry over a canal that was never built. Which country was it to cross?",
+   "answers": [
+    "Nicaragua",
+    "Honduras",
+    "Mexico",
+    "Panama"
+   ],
+   "correct": "Nicaragua",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The joint canal never got beyond the planning stage. A new treaty in 1901 let the United States build and run a canal of its own.",
+   "source": {
+    "url": "https://history.state.gov/milestones/1899-1913/panama-canal",
+    "title": "Building the Panama Canal, 1903-1914, Office of the Historian"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Toyotomi Hideyoshi completed the unification of Japan in the 1500s but took the title of regent. Why did he not become shogun?",
+   "answers": [
+    "He had been a Buddhist monk",
+    "The title had been abolished",
+    "His family was too humble",
+    "He had no son to succeed him"
+   ],
+   "correct": "His family was too humble",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "He was the son of a peasant who had served as a soldier, with no known samurai ancestors. He also spent a great deal of time and money on the tea ceremony.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Toyotomi_Hideyoshi",
+    "title": "Toyotomi Hideyoshi, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a Korean story, the future Queen Seondeok of Silla saw a Chinese painting of peonies as a child and said the flowers had no scent. How did she know?",
+   "answers": [
+    "The petals were painted white",
+    "There were no insects near them",
+    "The leaves were already falling",
+    "No people were smelling them"
+   ],
+   "correct": "There were no insects near them",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "She reasoned that sweet flowers would have had butterflies and bees around them. The Cheomseongdae observatory, which still stands in Gyeongju, was built during her reign.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Queen_Seondeok_of_Silla",
+    "title": "Queen Seondeok of Silla, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Olga of Kiev became a Christian in the 900s, but her son, Prince Sviatoslav, refused to follow her. What reason does the old chronicle give?",
+   "answers": [
+    "His warriors would laugh at him",
+    "His wife would have to leave him",
+    "He would have to obey Byzantium",
+    "He would have to free his slaves"
+   ],
+   "correct": "His warriors would laugh at him",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Sviatoslav stayed a pagan all his life. His greatest success as a warrior was the conquest of the Khazars.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Sviatoslav_I_of_Kiev",
+    "title": "Sviatoslav I of Kiev, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Zhu Yuanzhang, who founded China's Ming dynasty in 1368, was born into a poor peasant family. Where did he probably go as a young man to escape starvation?",
+   "answers": [
+    "A salt merchant's house",
+    "A river pirates' camp",
+    "A frontier army post",
+    "A Buddhist monastery"
+   ],
+   "correct": "A Buddhist monastery",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "He rose to power during the Red Turban rebellions and was proclaimed emperor in Nanjing. He later abolished the post of prime minister.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Hongwu_Emperor",
+    "title": "Hongwu Emperor, New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1287, the Christian monk Rabban Bar Sauma, born near today's Beijing, visited the kings of France and England for the Mongol ruler of Persia. What did he seek?",
+   "answers": [
+    "A royal bride for the Mongol ruler",
+    "Help in a war against Egypt",
+    "Priests to convert the Mongols",
+    "A trade route around Africa"
+   ],
+   "correct": "Help in a war against Egypt",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The Mongol ruler Arghun promised to hand over Jerusalem if the Europeans helped him defeat the Mamluks of Egypt. The alliance never happened.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rabban_Bar_Sauma",
+    "title": "Rabban Bar Sauma, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1780s, Prussia hired about 400 former soldiers to walk the streets as official \"sniffers.\" What were they trying to smell?",
+   "answers": [
+    "Tobacco being smoked",
+    "Brandy being distilled",
+    "Coffee being roasted",
+    "Candles being made"
+   ],
+   "correct": "Coffee being roasted",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Frederick the Great had made coffee roasting a state monopoly, so many people roasted smuggled beans at home. The sniffers earned a share of the fines.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Coffee_sniffers",
+    "title": "Coffee sniffers, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1600s the small Duchy of Courland, in what is now Latvia, set up colonies overseas. Which Caribbean island did it settle?",
+   "answers": [
+    "Tobago",
+    "Barbados",
+    "Curaçao",
+    "Saint Lucia"
+   ],
+   "correct": "Tobago",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Under Duke Jacob Kettler, Courland also had a fort on an island in the Gambia River in West Africa. Rival powers moved in on the colonies while the Swedes held the duke prisoner, and Courland abandoned Tobago in 1666.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Curonian_colonisation",
+    "title": "Curonian colonisation, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the winter of 1658, how did King Charles X Gustav of Sweden get his army across to the Danish islands, forcing Denmark to give up a great deal of land?",
+   "answers": [
+    "In captured Danish warships",
+    "On a long bridge of boats",
+    "Hidden in Dutch trading ships",
+    "By crossing the frozen sea"
+   ],
+   "correct": "By crossing the frozen sea",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The army crossed two straits, the Little Belt and the Great Belt, on the ice. In the peace treaty that followed, Denmark gave up Scania, which is still part of Sweden.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/March_Across_the_Belts",
+    "title": "March Across the Belts, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1720s, Ibrahim Müteferrika set up the first press in the Ottoman Empire to print books in Turkish. From which people did he come?",
+   "answers": [
+    "Armenians",
+    "Hungarians",
+    "Greeks",
+    "Venetians"
+   ],
+   "correct": "Hungarians",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The press began during the Tulip Period, a fairly peaceful time named after the Ottoman court's craze for tulips. A revolt ended the period in 1730.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tulip_Period",
+    "title": "Tulip Period, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1288, the Vietnamese commander Tran Hung Dao destroyed a Mongol fleet on the Bach Dang River. How did he trap the ships?",
+   "answers": [
+    "He stretched iron chains between the banks",
+    "He sank old boats filled with stones",
+    "He hid sharp stakes under the water",
+    "He opened dams farther up the river"
+   ],
+   "correct": "He hid sharp stakes under the water",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The fleet was lured in at high tide and was caught on the stakes when the water fell. Another Vietnamese leader, Ngo Quyen, had used the same trick against a Chinese fleet in 938.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Battle_of_B%E1%BA%A1ch_%C4%90%E1%BA%B1ng_(1288)",
+    "title": "Battle of Bạch Đằng (1288), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Peter Lalor led Australian gold miners in the armed revolt at the Eureka Stockade in 1854. Which high position did he later hold?",
+   "answers": [
+    "Speaker of Victoria's parliament",
+    "Chief justice of Victoria",
+    "Governor of Tasmania",
+    "Lord mayor of Melbourne"
+   ],
+   "correct": "Speaker of Victoria's parliament",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Lalor was badly wounded at the stockade and lost his left arm. He was Speaker of Victoria's Legislative Assembly from 1880 to 1887.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Peter_Lalor",
+    "title": "Peter Lalor, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Túpac Amaru II led a huge uprising against Spanish rule in Peru in 1780. Besides being a local chief, how did he make his living?",
+   "answers": [
+    "Teaching at a church school",
+    "Carrying goods by mule",
+    "Making silver jewelry",
+    "Printing books and maps"
+   ],
+   "correct": "Carrying goods by mule",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "He was born José Gabriel Condorcanqui and worked as a merchant and muleteer. After the uprising, the Spanish banned Inca clothing and traditions.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/T%C3%BApac_Amaru_II",
+    "title": "Túpac Amaru II, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Prince Diponegoro fought the Dutch in the Java War from 1825 to 1830. How did the Dutch finally capture him?",
+   "answers": [
+    "They bribed his bodyguards",
+    "They stormed his mountain fort",
+    "They stopped his ship at sea",
+    "They seized him at peace talks"
+   ],
+   "correct": "They seized him at peace talks",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "He had come to meet the Dutch at Magelang under a flag of truce. He was sent away to the island of Sulawesi, where he died in 1855.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Diponegoro",
+    "title": "Diponegoro, Wikipedia"
    },
    "ai_written": true
   }

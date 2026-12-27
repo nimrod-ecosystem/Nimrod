@@ -1007,6 +1007,9 @@
    placeholder look: NOTES_FOR_DESIGN item 30. The word is for a screen reader only. Shared by
    lessons, trivia and Word Forge. */
 .ans-mark{display:inline-block;margin-inline-start:.45em;font-weight:800;line-height:1}
+/* The theme's own right and wrong (sheet_colours.js), or the option's words where a theme has none. */
+.ans-mark[data-mark="right"]{color:var(--good, currentColor)}
+.ans-mark[data-mark="wrong"]{color:var(--bad, currentColor)}
 .ans-mark-word{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .lessons .l-tq-said{margin:10px 0 4px;font-weight:600}
 .lessons .l-tq-src,.lessons .l-rq-src{margin:4px 0;padding:6px 10px;border-left:3px solid var(--accent);
