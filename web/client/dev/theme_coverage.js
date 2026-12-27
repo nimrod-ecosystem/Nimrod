@@ -25,7 +25,7 @@ import { CAT_PICK } from '../cat_kit.js';
 import { THEME_SET_IDS } from '../aac_themed.js';
 import { THEME_SETS } from '../aac_sets.js';
 import { DND_THEMES, dndArtTheme } from '../dnd_art.js';
-import { BRICK_MATERIALS } from '../sheet_colours.js';
+import { materialsFor } from '../sheet_colours.js';
 import { STAGE_SKINS } from '../rhythm_stage.js';
 import { HOLIDAY_IDS, HOLIDAYS } from '../seasons.js';
 
@@ -77,7 +77,7 @@ export const CHECKS = {
     return worstContrast(v['--good'], v) >= 3 && worstContrast(v['--bad'], v) >= 3 ? true : '--good / --bad under 3:1';
   },
   // Brick materials (wall, wood, soft, accent): sheet_colours.js.
-  materials: (id) => (own(BRICK_MATERIALS, id) ? true : 'no brick materials'),
+  materials: (id) => (materialsFor(id, THEMES[id].vars) ? true : 'no brick materials'),
   // Design's character kit (2026-10-12): the theme has outfits of its own in the wardrobe AND its court wears them
   // (COURT_PICK). A theme without is dressed in the Royal robe in its deck's colours: Design's fallback, named below.
   outfits: (id) => {
