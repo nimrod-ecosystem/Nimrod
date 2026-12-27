@@ -718,6 +718,16 @@ try {
     check('*** what Save does: nothing, rename, ask, name, new, taken ***', [step(mine, { saved: mine }), step({ ...mine, name: 'X' }, { saved: mine }),
       step(D.setCell(mine, 2, { word: 'Hi' }), { saved: mine }), step(D.setCell(mine, 2, { word: 'Hi' }), { builtIn: mine }), step(mine),
       step({ ...mine, name: 'x' }, { saved: mine, names: ['X'] }), step({ ...mine, cells: [] })].join() === 'nothing,rename,ask,name,new,taken,empty');
+    const two = { ...row0, ...put.patch, boardId: put.key };
+    const gone = D.dropBoard(two, put.key);
+    check('*** deleting one of your own boards leaves the others, and says which shows next ***', gone.next === 'custom' && gone.patch.moreBoards.length === 0
+      && !('board' in gone.patch) && gone.patch.deletedBoard.board.name === 'Second');
+    check('...the last of them: Yes / No / Other', D.dropBoard(row0, 'custom').next === 'yesno' && D.dropBoard(row0, 'custom').patch.board === null);
+    check('...and a board that came with Nimrod cannot be deleted', D.dropBoard(two, 'core') === null);
+    const back = D.undropBoard({ ...two, ...gone.patch });
+    check('*** put back, it is the same board under the same key ***', back.key === put.key && back.patch.moreBoards[0].cells[0].word === 'Yes' && back.patch.deletedBoard === null);
+    const taken = D.undropBoard({ ...row0, deletedBoard: { key: 'custom', board: { ...b0, name: 'mine' } } });
+    check('...beside a board that took its place, with a number after its name', !taken.patch.board && taken.name === 'mine 2');
     const { suggestSymbols } = await import('../aac_symbols.js');
     check('symbols for a word: a plural, an ending, another word for it, a phrase', suggestSymbols('drinks')[0] === 'drink' && suggestSymbols('stopped')[0] === 'stop'
       && suggestSymbols('Mum')[0] === 'mom' && suggestSymbols('I want a drink').join() === 'drink,want', suggestSymbols('I want a drink').join());
@@ -862,6 +872,18 @@ try {
     press('as-0');
     check('*** Save as leaves the board as it was and makes another ***', st.get().moreBoards.length === 2
       && st.get().moreBoards[0].name === 'Kitchen words' && st.get().moreBoards[1].name === 'Kitchen words (copy)', JSON.stringify(st.get().moreBoards.map((b) => b.name)));
+    const ids = () => st.get().moreBoards.map((b) => b.name).join();
+    press('delete');
+    check('*** Delete asks first, naming the board and what shows instead, with the light on Cancel ***', whole().asking === true
+      && /Delete your board “Kitchen words \(copy\)”\? This panel will show “Kitchen words”/.test(whole().help) && whole().actions.find((a) => a.at === 'delete')?.id === 'cancel', whole().help);
+    press('cancel');
+    check('...Cancel deletes nothing', ids() === 'Kitchen words,Kitchen words (copy)');
+    press('delete'); press('delete-yes');
+    check('*** ...and Delete it does: that one only, and the panel shows the next ***', ids() === 'Kitchen words' && st.get().board.name === 'Mine'
+      && st.get().boardId === `own:${st.get().moreBoards[0].id}` && inst.impl.__draft().draft.name === 'Kitchen words', JSON.stringify(st.get().boardId));
+    press('put-back');
+    check('*** Put back brings it back, and shows it ***', ids() === 'Kitchen words,Kitchen words (copy)' && st.get().boardId === `own:${st.get().moreBoards[1].id}`
+      && !st.get().deletedBoard && !whole().actions.some((a) => a.id === 'put-back'));
     check('every one of them is offered where boards are chosen', ['custom', ...st.get().moreBoards.map((b) => `own:${b.id}`)]
       .every((v) => inst.impl.settingsChoices().boardId.some((o) => o.value === v)));
     delete host.dataset.editing;
@@ -1749,6 +1771,36 @@ try {
       JSON.stringify({ boardId: st.get().boardId, on: inst.impl.__probe().boardId }));
     check('...and it is offered where boards are chosen',
       (inst.impl.settingsChoices?.().boardId || []).some((o) => o.value === 'custom'));
+
+    // (row 2.836) THE SAME WARNING AS THE EDITOR'S.
+    row('board-edit-old').run();
+    await sleep(30);
+    const press = (sel) => host.querySelector(sel).click();
+    const retype = (word) => { press('[data-slot="0"]'); const x = host.querySelector('[data-word]'); x.value = word; x.dispatchEvent(new Event('input', { bubbles: true })); };
+    retype('Coffee');
+    press('[data-save]');
+    check('*** the old maker asks before it saves over a board, naming it: Continue, Save as, Cancel ***',
+      /save over your board “Taylor\u2019s board”/.test(host.querySelector('[data-ask]')?.textContent || '') && st.get().board.cells[0].word === 'Tea'
+      && [...host.querySelectorAll('.be-foot button')].map((b) => b.textContent).join() === 'Continue,Save as…,Cancel', host.querySelector('[data-ask]')?.textContent);
+    press('[data-ask-cancel]');
+    check('...Cancel goes back to the form, with what was typed', !host.querySelector('[data-ask]') && !!host.querySelector('[data-save]') && st.get().board.cells[0].word === 'Tea');
+    press('[data-save]'); press('[data-ask-as]');
+    const asName = host.querySelector('[data-ask-name]');
+    asName.value = 'Taylor\u2019s board'; asName.dispatchEvent(new Event('input', { bubbles: true }));
+    press('[data-ask-named]');
+    check('...a name that is taken is refused, in words', /already have a board called/.test(host.querySelector('[data-ask]')?.textContent || ''));
+    press('[data-ask-pick="0"]');
+    await sleep(20);
+    check('*** ...Save as makes another, and leaves the first as it was ***', st.get().board.cells[0].word === 'Tea' && st.get().moreBoards?.[0]?.cells[0].word === 'Coffee'
+      && inst.impl.__probe().editing === false && inst.impl.__probe().words.join(' ').includes('Coffee'), JSON.stringify(st.get().moreBoards));
+    st.set({ ...st.get(), boardId: 'custom' });
+    await sleep(20);
+    row('board-edit-old').run();
+    await sleep(30);
+    retype('Tea please');
+    press('[data-save]'); press('[data-ask-over]');
+    await sleep(20);
+    check('...and Continue saves over it', st.get().board.cells[0].word === 'Tea please' && st.get().moreBoards.length === 1 && st.get().boardId === 'custom');
 
     // *** THE ONE THAT MATTERS. *** A caregiver opens the editor and is called away. The
     // person the board is for cannot cancel a form. `CLAUDE.md`: a screen must never enter a

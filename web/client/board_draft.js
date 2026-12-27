@@ -170,6 +170,38 @@ export function saveStep({ draft, saved = null, builtIn = null, names = [] } = {
   return cards ? 'ask' : 'rename';
 }
 
+/** The question Save asks, the same in the editor and the old board maker. */
+export const overWords = (was, name) => `This will save over your board “${was}”.${sameName(was, name) ? '' : ` It will be called “${name}”.`} To keep “${was}” as it is, choose Save as.`;
+
+/**
+ * DELETING A BOARD OF YOUR OWN. The last one deleted is kept on the row (`deletedBoard`), so it can be put back: at once, or on
+ * another day. One, not a list: a list of everything ever deleted would be a second place boards pile up. The panel then shows
+ * the board next to it in the list, or Yes / No / Other when there is none. Returns { board, next, patch }, or null for
+ * anything that is not a board of their own (the ones that came with Nimrod stay).
+ */
+export function dropBoard(row, key) {
+  const own = ownBoards(row);
+  const i = own.findIndex((x) => x.key === key);
+  if (i < 0) return null;
+  const left = own.filter((x) => x.key !== key);
+  const board = own[i].board;
+  const next = left.length ? left[Math.min(i, left.length - 1)].key : 'yesno';
+  return { board, next, patch: { boardId: next, deletedBoard: { key, board },
+    ...(key === CUSTOM_KEY ? { board: null } : { moreBoards: left.filter((x) => x.key !== CUSTOM_KEY).map((x) => x.board) }) } };
+}
+
+/** Put back the board last deleted, under its own name (or with a number, if another has it now). { key, name, patch } or null. */
+export function undropBoard(row) {
+  const was = row?.deletedBoard;
+  if (!was || !was.board?.cells) return null;
+  const own = ownBoards(row);
+  const board = normalizeBoard({ ...was.board, name: freeName(was.board.name, own.map((x) => x.board.name)) });
+  const more = own.filter((x) => x.key !== CUSTOM_KEY).map((x) => x.board);
+  const put = was.key !== CUSTOM_KEY && !own.some((x) => x.key === was.key)
+    ? { key: was.key, patch: { moreBoards: [...more, board] } } : putBoard(row, null, board);
+  return { key: put.key, name: board.name, patch: { ...put.patch, boardId: put.key, deletedBoard: null } };
+}
+
 /** `name`, or `name 2`, `name 3`... when one of `names` has it. */
 export function freeName(name, names = []) {
   const base = cleanName(name) || 'My board';

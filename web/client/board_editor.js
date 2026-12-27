@@ -126,6 +126,11 @@ export function mountBoardEditor(root, {
   picker: pickerOpts = {},
   folders = null,                       // { isSupported, pick, request }; injectable for tests
   onSave = () => {},
+  // (row 2.836) Asked before saving: `beforeSave(board, { saveAs })` answers null to save, { note } to say why not, or a
+  // question drawn in the form's foot: { ask: 'over', help } (Continue, Save as, Cancel) or { ask: 'name', help, value,
+  // names, taken(name) -> words or '' }. modules/board.js decides, with the editor's own rules (board_draft.js saveStep).
+  // `onSave(board, { asNew })`: `asNew` when it was given a name of its own. Absent: it saves at once.
+  beforeSave = null,
   onCancel = () => {},
   // (row 2.300, 2026-11-28) "Print this board": handed the board as it is in the editor; answers false where no print page
   // could open (a kiosk), and the editor then says where to print from. Absent: no button.
@@ -151,6 +156,7 @@ export function mountBoardEditor(root, {
   let draft = normalizeBoard(board || blankBoard());
   let picked = -1;                      // which slot is open for editing, -1 for none
   let picking = null;                   // { el, api } while the shared picker is open
+  let ask = null;                       // the question in the foot (`beforeSave`), or null
   let note = '';                        // an inline message; never an alert, never a modal
   let idleId = null;
   let warnId = null;
@@ -493,6 +499,55 @@ export function mountBoardEditor(root, {
       </div>`;
   }
 
+  function footMarkup() {
+    if (ask?.ask === 'over') {
+      return `<p class="be-warn" role="alert" data-ask>${esc(ask.help)}</p>
+        <div class="be-foot">
+          <button type="button" class="be-btn" data-ask-over>Continue</button>
+          <button type="button" class="be-btn" data-ask-as>Save as…</button>
+          <button type="button" class="be-btn" data-ask-cancel>Cancel</button>
+        </div>`;
+    }
+    if (ask?.ask === 'name') {
+      return `<p class="be-warn" role="alert" data-ask>${esc(ask.why || ask.help)}</p>
+        <label class="be-field"><span>Name of the new board</span>
+          <input type="text" data-ask-name value="${esc(ask.value)}" autocomplete="off"></label>
+        <div class="be-foot">
+          ${(ask.names || []).map((n, k) => `<button type="button" class="be-btn" data-ask-pick="${k}">Save as “${esc(n)}”</button>`).join('')}
+          <button type="button" class="be-btn" data-ask-named>Save with this name</button>
+          <button type="button" class="be-btn" data-ask-cancel>Cancel</button>
+        </div>`;
+    }
+    return `<div class="be-foot">
+          <button type="button" class="be-btn" data-cancel>Cancel</button>
+          ${onPrint ? '<button type="button" class="be-btn" data-print>Print this board</button>' : ''}
+          <button type="button" class="be-btn be-primary" data-save>Save board</button>
+        </div>`;
+  }
+  function save(out, opts) {
+    ask = null;
+    disarmIdle();
+    handOver(out);
+    onSave(out, opts);
+  }
+  /** Save, or Save as: at once, or after the question `beforeSave` has. */
+  function trySave(opts) {
+    const out = current();
+    if (!out.cells.some(Boolean)) { ask = null; note = 'Give at least one card a word first.'; render(); return; }
+    const q = beforeSave ? beforeSave(out, opts) : null;
+    if (!q) { save(out); return; }
+    ask = q.ask ? q : null;
+    note = q.note || '';
+    if (ask) focusSel = ask.ask === 'name' ? '[data-ask-name]' : '[data-ask-cancel]';
+    render();
+  }
+  function saveNamed(name) {
+    const n = String(name || '').trim();
+    const why = ask.taken ? ask.taken(n) : '';
+    if (why) { ask = { ...ask, value: n, why }; focusSel = '[data-ask-name]'; render(); return; }
+    save(normalizeBoard({ ...current(), name: n }), { asNew: true });
+  }
+
   // The slot the shared picker is put back into after every redraw (see `openPicker`).
   const pickerMarkup = () => '<div data-picker-slot></div>';
 
@@ -517,11 +572,7 @@ export function mountBoardEditor(root, {
         ${note ? `<p class="be-warn">${esc(note)}</p>` : ''}
         ${slotsMarkup()}
         ${cardMarkup()}
-        <div class="be-foot">
-          <button type="button" class="be-btn" data-cancel>Cancel</button>
-          ${onPrint ? '<button type="button" class="be-btn" data-print>Print this board</button>' : ''}
-          <button type="button" class="be-btn be-primary" data-save>Save board</button>
-        </div>
+        ${footMarkup()}
         ${warning
           ? `<div class="be-idlewarn" role="status">
                <span>This will close soon, so the board is not left covered by this form. Nothing is
@@ -551,6 +602,14 @@ export function mountBoardEditor(root, {
     const t = e.target;
     // The shared picker handles its own presses; a click in it only counts as somebody being here.
     if (t.closest('[data-picture-picker]')) return;
+    if (ask) {
+      if (t.closest('[data-ask-over]')) { save(current()); return; }
+      if (t.closest('[data-ask-as]')) { trySave({ saveAs: true }); return; }
+      if (t.closest('[data-ask-named]')) { saveNamed(ask.value); return; }
+      const pick = t.closest('[data-ask-pick]');
+      if (pick) { saveNamed(ask.names[Number(pick.dataset.askPick)]); return; }
+      if (t.closest('[data-ask-cancel]')) { ask = null; focusSel = '[data-save]'; render(); return; }
+    }
     const slot = t.closest('[data-slot]');
     if (slot) { picked = Number(slot.dataset.slot); closePicker(); closeRecorder(); stopPlaying(); note = ''; soundNote = ''; render(); return; }
     if (onPrint && t.closest('[data-print]')) {
@@ -602,13 +661,7 @@ export function mountBoardEditor(root, {
     if (t.closest('[data-pic-clear]')) { setCell(picked, { image: null }); render(); return; }
     if (t.closest('[data-clear-slot]')) { setCell(picked, { word: '' }); render(); return; }
     if (t.closest('[data-cancel]')) { disarmIdle(); dropAllFresh(); onCancel(); return; }
-    if (t.closest('[data-save]')) {
-      const out = current();
-      if (!out.cells.some(Boolean)) { note = 'Give at least one card a word first.'; render(); return; }
-      disarmIdle();
-      handOver(out);
-      onSave(out);
-    }
+    if (t.closest('[data-save]')) trySave();
   });
 
   // own board clips: the board leaves this editor (saved, or kept as a draft). Sounds made here that it does not use
@@ -633,6 +686,7 @@ export function mountBoardEditor(root, {
   listen(root, 'input', (e) => {
     armIdle();
     const t = e.target;
+    if (t.matches('[data-ask-name]')) { if (ask) ask.value = t.value; return; }
     if (t.matches('[data-name]')) { draft = normalizeBoard({ ...draft, name: t.value }); return; }
     if (t.matches('[data-word]')) { setCell(picked, { word: t.value }); return; }
     if (t.matches('[data-say]')) { setCell(picked, { say: t.value }); }
@@ -653,6 +707,7 @@ export function mountBoardEditor(root, {
 
   listen(root, 'keydown', (e) => {
     armIdle();
+    if (e.key === 'Escape' && ask) { e.stopPropagation(); ask = null; focusSel = '[data-save]'; render(); return; }
     if (e.key === 'Escape') { e.stopPropagation(); disarmIdle(); dropAllFresh(); onCancel(); }
   });
 
