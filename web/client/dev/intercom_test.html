@@ -38,6 +38,8 @@ import { connectDrive } from '../drive.js';
 import { createProfilesClient } from '../profile.js';
 import { mountIntercomApprovals, approvalCandidates } from '../intercom_approvals.js';
 import { mountIntercomPage } from '../intercom_page.js';
+import { mountPageSwitch } from '../page_switch.js';
+import { twoKeys } from './two_keys.js';
 import { createPhoneMicReceiver } from '../phone_mic.js';
 import { createCallTransport } from '../call_transport.js';
 import { PROFILES as MIC_PROFILES } from '../mic_owner.js';
@@ -888,6 +890,25 @@ try {
     root.querySelector('[data-stop]').click();
     await flush();
     check('*** Stop ends it at BOTH ends ***', page.state() === 'idle' && ic.sessions().length === 0 && els[0].srcObject === null);
+
+    // The same with the two keys a switch box sends (page_switch.js, row 2.852).
+    const sw = mountPageSwitch({ root, makeGamepads: null, view: () => root.dataset.view || '' });
+    const { key, lit, reach, settled } = twoKeys();
+    check('*** by switch: the video box is ticked by a press ***', await reach('[data-video]'));
+    await key('Enter');
+    check('...and the light stays on it', root.querySelector('[data-video]').checked && lit()?.matches('[data-video]'));
+    await key('Enter');
+    check('...and a press again clears it', !root.querySelector('[data-video]').checked);
+    check('*** by switch: "Open the intercom" can be reached ***', await reach('[data-start]'));
+    await key('Enter');
+    check('*** ...and opens it, with nothing lit in the new view ***', await settled(() => root.dataset.view === 'live' && page.state() === 'asking') && !lit(), page.state());
+    await key('Enter');
+    check('*** a press too many closes nothing: it lights Stop ***', page.state() === 'asking' && lit()?.matches('[data-stop]'), page.state());
+    await key('Enter');
+    check('*** Stop closes it ***', await settled(() => page.state() === 'idle') && !lit(), page.state());
+    await key('Enter'); await flush();
+    check('...and a press too many does not open it again', page.state() === 'idle' && !!lit());
+    sw.destroy();
     page.destroy(); ic.destroy();
   }
 
