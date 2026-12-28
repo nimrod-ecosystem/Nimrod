@@ -300,7 +300,7 @@ try {
     check('*** a source the module registers carries its instance id as owner ***', audio.state()['noisy-a'].owner === 'inst-7',
       JSON.stringify(audio.state()['noisy-a']));
     check('...through play() too (play calls this.register)', audio.state()['noisy-b'].owner === 'inst-7');
-    check('...and every other method is the real bus’s', seen.audio.isActive('noisy-b') === true && typeof seen.audio.hush === 'function');
+    check('...and every other method is the real bus’s', seen.audio.isActive('noisy-b') === true && typeof seen.audio.mute === 'function');
     rec.onHide();
     check('onHide runs the module’s own onHide FIRST, then the policy', calls.join() === 'module:hide,policy:hidden', calls.join());
     const h = told[0][1];
