@@ -53,7 +53,7 @@ const room = {
     // buttons are over the last quarter, and they covered the pictures (Mike, 2026-12-28).
     clocks: { label: 'Four little clocks', eye: [1.55, 1.47, 0.78], look: [1.55, 1.47, 2.6], wide: 1.45, back: 'south' },
     board: { label: 'The table of mirrors', eye: [-0.55, 1.78, 0.98], look: [-0.55, 0.86, 2.1], wide: 1.75, back: 'south' },
-    boats: { label: 'The painting', eye: [-1.2, 1.9, 0], look: [-2.6, 1.95, 0], wide: 1.4, back: 'west' },
+    boats: { label: 'The painting', eye: [-1.2, 1.8, 0], look: [-2.6, 1.85, 0], wide: 1.4, back: 'west' },
     photo: { label: 'The photograph', eye: [-1.8, 1.52, -0.52], look: [-2.33, 1.44, -0.52], wide: 0.4, back: 'west' },
     glass: { label: 'Through the glass', eye: [-2.17, 1.5, -0.52], look: [-2.33, 1.488, -0.52], wide: 0.1, back: 'photo' },
   },
