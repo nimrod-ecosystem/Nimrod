@@ -26,7 +26,7 @@ import { createBus } from '../bus.js';
 import { createAudioBus } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
-import { createSongRun, tileOfNote, targetsFor, alsoTakes, PLAY_MODES } from '../rhythm_song.js';
+import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODES } from '../rhythm_song.js';
 import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, alongLane, piecesReady } from '../rhythm_stage.js';
 import { listScenes } from '../livescene.js';
 import { PLAY_PIECES, SETS, BACKDROP_RECIPES, pieceFile } from '../play_pieces.js';
@@ -308,6 +308,7 @@ try {
     check('*** every kind of note a map can hold has a button, however many there are, and every button has notes ***', PLAY_MODES.every((m) => {
       const used = new Set(every.map((n) => tileOfNote(n, m))); return used.size === targetsFor(m) && [...used].every((t) => t >= 0 && t < targetsFor(m)); }));
     const n = (cut, colour = 0) => ({ ms: 0, lane: 1, row: 0, colour, cut });
+    check('*** a level as plain times and lanes, for something else to play ***', J(plainLevel([{ ms: 500.4, lane: 0, row: 0, colour: 0, cut: 5 }, { ms: 900, lane: 3, row: 0, colour: 1, cut: 1, end: 2000 }])) === J([{ ms: 500, lane: 3, also: [2] }, { ms: 900, lane: 5, end: 2000 }]), J(plainLevel([{ ms: 500.4, lane: 0, row: 0, colour: 0, cut: 5 }, { ms: 900, lane: 3, row: 0, colour: 1, cut: 1, end: 2000 }])));
     check('eight: left, down, up, right, for each hand', [2, 1, 0, 3].map((c) => tileOfNote(n(c), 'eight')).join() === '0,1,2,3' && [2, 1, 0, 3].map((c) => tileOfNote(n(c, 1), 'eight')).join() === '4,5,6,7');
     check('*** a slanted cut takes either of its keys; one with no way to cut takes any key of its hand ***', tileOfNote(n(5), 'eight') === 3 && alsoTakes(n(5), 'eight', 2) && !alsoTakes(n(5), 'eight', 1) && !alsoTakes(n(5), 'eight', 6)
       && [0, 1, 2, 3].every((t) => alsoTakes(n(8), 'eight', t)) && !alsoTakes(n(8), 'eight', 4));

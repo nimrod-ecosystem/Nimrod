@@ -131,6 +131,21 @@ export function fitNotes(notes, mode) {
   return kept;
 }
 /**
+ * A LEVEL AS PLAIN TIMES AND LANES, for something else that plays one (a sign made of light tiles, a program on a small board):
+ *   [{ ms, lane, also?: [lane], end? }]   in order of time
+ * `ms` is from the start of the song's file. `lane` counts from 0 at the left; in 'eight' it is the left hand's left, down, up, right (0 to 3),
+ * then the right hand's (4 to 7). `also`: other lanes that count for this note. `end`: a note to hold, and when to let go. `gapMs`: the least
+ * time between two notes, for an easier one. The game itself plays these same notes, so the two agree. `notes` are what a level's
+ * `difficulty(d)` gives (beatmap.js) or `chartOf(id, level)` for one of Nimrod's own songs (rhythm_tracks.js). PURE.
+ */
+export function plainLevel(notes, mode = 'eight', { gapMs = 0 } = {}) {
+  return fitNotes(thinNotes(notes || [], gapMs), mode).map((n) => {
+    const lane = tileOfNote(n, mode);
+    const also = Array.from({ length: targetsFor(mode) }, (_, i) => i).filter((i) => i !== lane && alsoTakes(n, mode, i));
+    return { ms: Math.round(n.ms), lane, ...(also.length ? { also } : {}), ...(n.end != null ? { end: Math.round(n.end) } : {}) };
+  });
+}
+/**
  * The gap "worked out for this person": for one button, the gap at which a note keeps the person's whole window (a window is capped
  * at 40% of the gap, so window / 0.4); a person with a generous window so gets a dense map thinned to what they can play. For two
  * buttons or more, none: somebody choosing those wants the map's own notes, and can set a gap. PURE.
