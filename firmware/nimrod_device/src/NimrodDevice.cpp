@@ -621,7 +621,9 @@ static void impHandle(bool quiet) {
 // Read what has come over USB; true when a whole packet was handled.
 static bool impRead(bool quiet) {
   bool did = false;
-  while (Serial.available()) {
+  // (2026-12-27) > 0, not "not 0": with the serial port ended (a Dial as a USB mouse) available() is -1, and this loop
+  // would read -1 for ever and hang the device.
+  while (Serial.available() > 0) {
     uint8_t b = (uint8_t)Serial.read();
     static const char *H = "IMPROV";
     if (ipos < 6) { if (b == (uint8_t)H[ipos]) ibuf[ipos++] = b; else ipos = (b == 'I') ? (ibuf[0] = b, 1) : 0; continue; }
