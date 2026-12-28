@@ -404,7 +404,7 @@ export function answersOf(q) {
 }
 
 const CSS = `
-.lp{position:relative;height:100%;display:flex;flex-direction:column;color:var(--text);background:var(--bg,transparent);font:inherit;overflow:hidden}
+.lp{position:relative;height:100%;display:flex;flex-direction:column;color:var(--text);background:var(--see-box,var(--bg,transparent));font:inherit;overflow:hidden}
 .lp-top{display:flex;justify-content:space-between;gap:10px;padding:8px 14px;color:var(--text-muted,var(--text));font-size:.9rem}
 .lp-stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:14px;padding:10px 18px;text-align:center;overflow-y:auto}
 .lp-show{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:100%}
@@ -438,7 +438,7 @@ const CSS = `
 .lp-say{font-size:clamp(1rem,3.4cqw,1.6rem);max-width:46ch}
 .lp-cite{font-size:.85rem;color:var(--text-muted,var(--text))}
 .lp-ask{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
-.lp-ask button,.lp-nav button{min-height:56px;min-width:88px;padding:8px 18px;border-radius:12px;border:2px solid var(--border,currentColor);background:var(--surface,transparent);color:var(--text);font:inherit;font-size:clamp(1.1rem,4cqw,1.8rem);cursor:pointer}
+.lp-ask button,.lp-nav button{min-height:56px;min-width:88px;padding:8px 18px;border-radius:12px;border:2px solid var(--see-line,var(--border,currentColor));background:var(--see-btn,var(--surface,transparent));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-size:clamp(1.1rem,4cqw,1.8rem);cursor:pointer}
 .lp-ask .wg-btn{white-space:normal;max-width:100%;overflow-wrap:anywhere;line-height:1.25}
 .lp-ask button[data-lit],.lp-nav button[data-lit]{outline:4px solid var(--scan-ring,var(--focus,var(--accent,currentColor)));outline-offset:2px}
 .lp-ask button.lp-right{border-color:var(--accent,currentColor)}
@@ -480,7 +480,7 @@ const CSS = `
 @keyframes lp-left{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
 @keyframes lp-fade{from{opacity:0}to{opacity:1}}
 @keyframes lp-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes lp-lit{0%,100%{background:transparent}50%{background:var(--accent,currentColor);color:var(--surface,#fff)}}
+@keyframes lp-lit{0%,100%{background:transparent}50%{background:var(--accent,currentColor);text-shadow:none;color:var(--surface,#fff)}}
 .lp-m-title-rise .lp-show{animation:lp-rise .6s ease-out both}
 .lp-m-slide-in-left .lp-show{animation:lp-left .6s ease-out both}
 .lp-m-fade .lp-show{animation:lp-fade .8s ease-out both}
@@ -499,7 +499,7 @@ const CSS = `
 .lp-make-parts{border:1px solid var(--border,currentColor);border-radius:8px;display:flex;flex-wrap:wrap;gap:6px 16px}
 .lp-make-parts label{display:flex;align-items:center;gap:6px;min-height:44px}
 .lp-make-row{display:flex;flex-wrap:wrap;gap:8px}
-.lp-make-row button{min-height:48px;padding:8px 16px;border-radius:10px;border:2px solid var(--border,currentColor);background:var(--surface,transparent);color:var(--text);font:inherit;cursor:pointer}
+.lp-make-row button{min-height:48px;padding:8px 16px;border-radius:10px;border:2px solid var(--see-line,var(--border,currentColor));background:var(--see-btn,var(--surface,transparent));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;cursor:pointer}
 .lp-make-row button:disabled{opacity:.55;cursor:default}
 .lp-make-problems{margin:0;padding-left:1.2em;font-size:.88rem}
 @media (prefers-reduced-motion: reduce){.lp *{animation:none !important}}

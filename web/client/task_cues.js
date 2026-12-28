@@ -20,7 +20,7 @@
 // Design's text styles (type/textStyle.js) are not on the site yet; (2) cueLayer() gives only the cues (with their
 // style), for the office module to put on its own picture, rather than drawing the office a second time.
 
-import { OFFICE_THEMES, PROGRESS } from './ai_office.js';
+import { PROGRESS } from './ai_office.js';
 import { DND_THEMES, HOLIDAY_SEASON } from './dnd_art.js';
 
 const ink = '#2a1e12';
@@ -31,10 +31,10 @@ const clamp01 = (v) => Math.max(0, Math.min(1, +v || 0));
 // Design's numbers, each a setting of the office module where a person would want another (modules/ai_office.js):
 //   fullLateDays 7: a week late is as big as the puddle gets. waitFromDays 5 / fullWaitDays 21: a task starts to pile up
 //   after five days with nothing done, and is as high as it gets at three weeks. importantFrom 'high': high and highest.
-// The places (perStation 2 ... peopleStep 78) are where Design placed them in the 1600 by 900 drawing: plumbing.
+// The steps between them (cueStep, peopleStep) are plumbing; where each group starts is the room's to say (office_room.js `spots`).
 export const TASK_CUE_DEFAULTS = Object.freeze({
   fullLateDays: 7, fullWaitDays: 21, waitFromDays: 5, importantFrom: 'high',
-  perStation: 2, besidePlate: 140, cueStep: 70, peopleX: 405, peopleY: 640, peopleStep: 78, perPeople: 2, showDone: false,
+  perStation: 2, cueStep: 50, peopleStep: 78, perPeople: 2, showDone: false,
 });
 
 const spill = (lv, color) => {
@@ -145,25 +145,24 @@ export function cueLabel(task, cue) {
 }
 
 /**
- * The cues, as a layer for the 1600 by 900 office drawing (ai_office.js officeSvg). `stationOf(name)` is the office's
+ * The cues, as a layer for the office (office_room.js officeRoom, whose `spots` say where they stand). `stationOf(name)` is the office's
  * own matching of a name to a station id (renamed names included), or null. -> { svg, count }. PURE.
  */
-export function cueLayer({ theme = 'office', tasks = [], today = new Date(), settings = {}, stationOf = () => null } = {}) {
+export function cueLayer({ theme = 'office', tasks = [], today = new Date(), settings = {}, stationOf = () => null, spots = {} } = {}) {
   const place = cuePlace(theme);
   if (!place) return { svg: '', count: 0 };
-  const s = { ...TASK_CUE_DEFAULTS, ...settings }, T = OFFICE_THEMES[theme] || OFFICE_THEMES.office;
-  const FLOOR = 800, used = {};
+  const s = { ...TASK_CUE_DEFAULTS, ...settings }, desks = spots.stations || {}, by = spots.people || { x: 0, y: 0 }, used = {};
   let layer = '', count = 0;
   for (const task of tasks) {
     const cues = cuesFor(task, { today, settings: s });
     if (!cues.length) continue;
     const sid = task.by ? stationOf(task.by) : null;
     for (const cue of cues) {
-      const slot = sid && T.stations[sid] ? sid : 'people';
+      const slot = sid && desks[sid] ? sid : 'people';
       const k = used[slot] = (used[slot] || 0) + 1;
       let x, y, sc;
-      if (slot !== 'people') { if (k > s.perStation) continue; x = T.stations[slot].x - s.besidePlate - (k - 1) * s.cueStep; y = FLOOR + 78; sc = 0.55; }
-      else { if (k > s.perPeople) continue; x = s.peopleX + (k - 1) * s.peopleStep; y = s.peopleY; sc = 0.42; }
+      if (slot !== 'people') { if (k > s.perStation) continue; x = desks[slot].x + (k - 1) * s.cueStep; y = desks[slot].y; sc = 0.42; }
+      else { if (k > s.perPeople) continue; x = by.x + (k - 1) * s.peopleStep; y = by.y; sc = 0.42; }
       const label = esc(cueLabel(task, cue));
       layer += `<g class="tq" data-task="${esc(task.id)}" data-cue="${cue.kind}" role="button" tabindex="0" aria-label="${label}" transform="translate(${x} ${y}) scale(${sc})" style="cursor:pointer"><title>${label}</title>${CUES[place][cue.kind](cue.level)}</g>`;
       count += 1;

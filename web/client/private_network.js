@@ -42,8 +42,8 @@ export const PRIVATE_NETWORK_STYLE = `
 .pn h3{font-size:1.02rem;margin:1em 0 .3em}
 .pn .pn-more{margin:1em 0;border:1px solid var(--border);border-radius:8px;padding:.5em .9em}
 .pn .pn-more>summary{cursor:pointer;font-weight:600}
-.pn .pn-copy{font:inherit;font-size:.85rem;padding:.1em .6em;margin-left:.3em;border:1px solid var(--border);border-radius:6px;
-  background:var(--surface);color:var(--text);cursor:pointer}`;
+.pn .pn-copy{font:inherit;font-size:.85rem;padding:.1em .6em;margin-left:.3em;border:1px solid var(--see-line,var(--border));border-radius:6px;
+  background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);cursor:pointer}`;
 
 // *** THIS DEVICE'S STEPS FIRST (row 2.167, Mike 2026-11-02: decisions (a) to (d) "yes"). *** The page reads which kind
 // of device it is open on and shows that device's steps; the rest sit behind "Setting up a different device?". "The

@@ -137,7 +137,7 @@ const STYLE = `.wl{height:100%;overflow:auto;box-sizing:border-box;padding:12px 
 .wl fieldset{border:1px solid var(--border,currentColor);border-radius:10px;margin:0 0 12px;padding:8px 12px 12px;min-width:0}
 .wl label{display:block;margin:8px 0 0}
 .wl input{display:block;box-sizing:border-box;width:100%;max-width:18rem;min-height:44px;font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--border,currentColor);background:var(--surface,transparent);color:inherit}
-.wl button{min-height:44px;font:inherit;padding:6px 14px;border-radius:8px;border:1px solid var(--border,currentColor);background:var(--surface-alt,transparent);color:inherit;cursor:pointer}
+.wl button{min-height:44px;font:inherit;padding:6px 14px;border-radius:8px;border:1px solid var(--see-line,var(--border,currentColor));background:var(--see-btn-on,var(--surface-alt,transparent));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:inherit;cursor:pointer}
 .wl button:focus-visible,.wl input:focus-visible,.wl a:focus-visible,.wl button[data-lit]{outline:3px solid var(--focus,var(--accent,currentColor));outline-offset:2px}`;
 
 registerModule(

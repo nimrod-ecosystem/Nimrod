@@ -75,7 +75,7 @@ export function choiceOf(cfg, now = new Date()) {
 export const DM_CSS = `.dm{height:100%;overflow:auto;box-sizing:border-box;padding:10px 12px 18px;color:var(--text)}
 .dm h2{font-size:1.05rem;margin:12px 0 6px}.dm h2:first-child{margin-top:0}
 .dm-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
-.dm-btn{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--border,currentColor);background:var(--surface-alt,transparent);color:inherit;cursor:pointer}
+.dm-btn{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--see-line,var(--border,currentColor));background:var(--see-btn-on,var(--surface-alt,transparent));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:inherit;cursor:pointer}
 .dm-btn[aria-pressed="true"]{outline:2px solid var(--text,currentColor);outline-offset:1px}
 .dm-hint{color:var(--text-muted,inherit);font-size:.9rem;margin:4px 0}
 .dm-list{list-style:none;margin:0;padding:0}.dm-list li{margin:2px 0}

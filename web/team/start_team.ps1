@@ -19,7 +19,8 @@ param(
   [int] $KiwixPort = 8095,
   [int] $Port = 8799,
   [string] $Python = 'py',
-  [string] $PythonVersion = '-3.13'
+  [string] $PythonVersion = '-3.13',
+  [switch] $Threads      # the AI office also shows the AI sessions open here (team/threads.py says what is told)
 )
 $ErrorActionPreference = 'Stop'
 $web = Split-Path -Parent $PSScriptRoot
@@ -43,7 +44,11 @@ if (Test-Listening $KiwixPort) { Write-Output "kiwix already on $KiwixPort" }
 else { Start-Hidden 'kiwix' $Kiwix @('--address=127.0.0.1', "--port=$KiwixPort", "`"$Zim`"") (Split-Path -Parent $Kiwix) }
 
 if (Test-Listening $Port) { Write-Output "coordinator already on $Port" }
-else { Start-Hidden 'coordinator' $Python @($PythonVersion, '-m', 'team.coordinator', '--port', "$Port") $web }
+else {
+  $argv = @($PythonVersion, '-m', 'team.coordinator', '--port', "$Port")
+  if ($Threads) { $argv += '--threads' }
+  Start-Hidden 'coordinator' $Python $argv $web
+}
 
 # The workers join the coordinator; give it a moment to be listening.
 for ($i = 0; $i -lt 40 -and -not (Test-Listening $Port); $i++) { Start-Sleep -Milliseconds 250 }

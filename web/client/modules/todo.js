@@ -267,7 +267,7 @@ const STYLE = `
 .td-list,.td-sub{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .td-root{container-type:inline-size}
 .td-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;overflow-x:auto;padding:0 0 8px}
-.td-col{min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px}
+.td-col{min-width:0;background:var(--see-box,var(--surface));border:1px solid var(--border);border-radius:14px;padding:10px}
 .td-col h4{margin:0 0 8px;display:flex;gap:8px;align-items:center;font-size:1rem}
 .td-n{font-size:.85em;font-weight:800;background:var(--surface-alt);border:1px solid var(--border);border-radius:999px;padding:0 8px}
 .td-ics{display:flex;gap:4px;flex:none;margin-left:auto}

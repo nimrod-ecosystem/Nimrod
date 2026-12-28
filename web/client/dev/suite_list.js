@@ -44,8 +44,9 @@ export const SUITES = [
   'panel_corners',
   'marker', 'mic_owner', 'modules_catalog', 'output',
   'output_panel',
-  'output_remote', 'pair', 'pairing', 'panel_fit', 'panel_gap', 'people', 'personal', 'photos', 'pond',
-  'audio_bus', 'automation', 'call', 'call_transport', 'camera_owner', 'view', 'game_music', 'music', 'pressgame', 'records', 'rules',
+  'output_remote', 'pair', 'pairing', 'panel_buttons', 'panel_fit', 'panel_gap', 'people', 'personal', 'photos', 'pond',
+  'sound_section',   // the sound of each panel, on the bar (sound_section.js)
+  'audio_bus', 'automation', 'call', 'call_transport', 'camera_owner', 'view', 'game_music', 'live_song', 'music', 'pressgame', 'records', 'rules',
   // board into call (2026-10-08): an AAC board word chosen during a live call reaches the caller, as text.
   'call_words',
   // row 2.144: subtitles on calls - what I say, made here and sent (the screen's side is in call_loadouts).
@@ -74,7 +75,7 @@ export const SUITES = [
   // parse takes down every suite that imports it and names none of them.
   'imports',
   // Does every module fit the box it is given, and re-fit when the box changes? (G6)
-  'fit',
+  'fit', 'fit_box',
   // Is every panel on a screen reachable from the transport bar? (G9) Mounts real kiosks.
   'transport',
   // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while. Mounts real kiosks.
@@ -151,6 +152,7 @@ export const SUITES = [
   // source, removed with learn/ - Mike: "Any library pages can go". learn_links below proves nothing links there.)
   'pack_library', 'pack_loader', 'user_packs', 'aac_sets', 'board_symbols',
   // Games, scoring and the reward side.
+  'game_voice',      // whether games read aloud: the person's own setting (game_voice.js)
   'game', 'game_teardown', 'points', 'scoreboard', 'contests', 'word_games', 'transcript_quiz', 'reading_log',
   // Row 2.62: the shared `plays` stream (one shape for YouTube, Spotify, folders) and the table it answers with.
   'plays',
@@ -278,6 +280,10 @@ export const SUITES = [
   'brick_models', 'brick_board', 'brick_sets', 'brick_dungeon', 'brick_tiles', 'brick_snap', 'brick_select', 'orbit3d',
   // Row 2.758 (2026-12-24): the Electronics bench - the solver against sums done by hand, the reasons, and the page.
   'electronics',
+  // Row 2.873 (2026-12-27): the Synth bench - which cables may go where, how loud it can get, and the page.
+  'synth',
+  // Row 2.876 (2026-12-27): Instruments - pick a sound and hear it, and the three plain knobs.
+  'instruments',
   'the_pass', 'jam_scan',
   'greeting_card',
   // Row 2.809 (2026-12-25): the site's own drawings by name, and a card or a picture in a conversation.

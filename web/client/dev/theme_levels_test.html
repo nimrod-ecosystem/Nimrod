@@ -61,7 +61,7 @@ try {
     check('never chosen: nothing is changed and nothing is added', !v(host, '--bg') && !layer());
     state.set({ instanceTheme: 'steampunk' });
     check('*** chosen: the panel has that theme\'s colors ***', v(host, '--bg') === bgOf('steampunk') && v(host, '--text') === THEMES.steampunk.vars['--text'], v(host, '--bg'));
-    check('...its words too, wherever it sits', host.style.color === 'var(--text)' && host.style.textShadow === 'var(--panel-halo)', host.style.cssText.slice(-120));
+    check('...its words too, wherever it sits', host.style.color === 'var(--text)' && /^var\(--(panel-halo|words-edge-own)\)$/.test(host.style.textShadow), host.style.cssText.slice(-120));
     check('...and its scene, under the panel and not in it', layer()?.dataset.panelTheme === 'steampunk' && !!layer().querySelector('.ls') && !host.contains(layer()));
     check('...under it: the panel is drawn on top', layer().style.zIndex === '-1' && cell.style.isolation === 'isolate');
     host.innerHTML = '<p>drawn again</p>';

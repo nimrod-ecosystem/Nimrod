@@ -98,6 +98,7 @@ import { askButton, listenForAsk, ASK_FIELD } from '../ask_more.js';   // "Ask f
 // more answer games arrived with "the same miss flow as row 2.31", so the wording, `reasonFor`
 // (Y only ever a true signal), the chime and the stars have one home instead of four. Moved, not
 // changed: word_games_test and quiz_flow_test both check these are the same functions.
+import { shortSoundLevel } from '../audio_bus.js';
 import {
   ANSWER_TOPIC, GRAMMAR_TOPIC, UNKNOWN, FLOW_LINES, FLOW_LINE_LABELS, STOP_PHRASES, ASK_ANOTHER_FIELD,
   FLOW_DEFAULTS, AFTER_ANSWER_FIELDS, NEXT_WORDS, NEXT_LABEL, isNext, waitsForNext, createAfterWait, createSpeechWatch,
@@ -225,7 +226,7 @@ const SETTINGS = [
   ASK_FIELD,
   { key: 'showScore', label: 'Score', default: true, level: 'standard',
     onLabel: 'Show how many are right so far', offLabel: 'No score on screen' },
-  { key: 'speak', label: 'Say the questions aloud', default: true, level: 'standard',
+  { key: 'speak', label: 'Say the questions aloud', gameVoice: true, default: true, level: 'standard',
     onLabel: 'On', offLabel: 'Off' },
   { key: 'sayChoice', label: 'Say the switch choice too', default: true, level: 'standard',
     onLabel: 'Yes ("Is it COLD?")', offLabel: 'Only the question',
@@ -1098,8 +1099,7 @@ registerModule(
 
     function chime() {
       if (!cfg.sound) return;
-      const level = Number(ctx.audio?.master?.());
-      const lv = Number.isFinite(level) ? level : 1;
+      const lv = shortSoundLevel(ctx.audio);
       (typeof ctx.chime === 'function' ? ctx.chime : defaultChime)(lv);
     }
 

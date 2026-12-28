@@ -70,7 +70,7 @@ export function createPanelThemes({ env = () => ({}) } = {}) {
       if (theme) {
         words ??= { color: host.style.color, shadow: host.style.textShadow };
         host.style.color = 'var(--text)';
-        host.style.textShadow = surface === 'solid' ? 'none' : 'var(--panel-halo)';
+        host.style.textShadow = surface === 'solid' ? 'none' : surface === 'clear' ? 'var(--words-edge-own)' : 'var(--panel-halo)';
       } else if (words) { host.style.color = words.color; host.style.textShadow = words.shadow; words = null; }
       if (!theme || surface === 'solid') { drop(); return; }
       if (!layer) {

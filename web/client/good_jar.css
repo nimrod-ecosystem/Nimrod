@@ -34,7 +34,7 @@
 .gj-note[data-long] p{font-size:clamp(16px,3.8cqmin,32px)}
 .gj-note footer{margin-top:.6em;font-size:clamp(14px,2.8cqmin,24px)}
 .gj-btns{display:flex;flex-wrap:wrap;gap:var(--g)}
-.gj-btn{min-height:48px;padding:6px clamp(12px,1.8cqw,24px);border:2px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);
+.gj-btn{min-height:48px;padding:6px clamp(12px,1.8cqw,24px);border:2px solid var(--see-line,var(--border));border-radius:12px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);
   font:inherit;font-weight:700;font-size:clamp(15px,3cqmin,26px);text-align:left;cursor:pointer}
 .gj-write{display:flex;flex-wrap:wrap;gap:var(--g)}
 .gj-write input{flex:1 1 9em;min-width:0;min-height:48px;padding:0 12px;border:2px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:clamp(16px,3cqmin,26px)}

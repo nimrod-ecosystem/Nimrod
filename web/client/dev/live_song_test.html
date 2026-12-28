@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>live song</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>live song — the parts of a song, played as it goes</h1>
+<p>The timing is checked on a pretend sound card whose clock this page moves. The sound is checked by letting the browser mix a few bars,
+faster than they play and with nothing coming out of a speaker. How fast it was is a report, not a check.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { createLiveSong, mixLive, liveEnough, voiceOf, kitOf, openHz, PARTS, LIVE_ENOUGH } from '../live_song.js';
+import { TRACKS, VOICES, TRACK_RATE, chartOf, partsOf, renderTrack, hitSamples } from '../rhythm_tracks.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { createAudioBus, MUSIC_GROUP, VIDEO_PRIORITY } from '../audio_bus.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function line(cls, t) { const d = document.createElement('div'); d.className = cls; d.textContent = t; out.append(d); }
+function check(name, cond, detail = '') { const ok = !!cond; ok ? passed++ : failed++; line(ok ? 'pass' : 'fail', `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`); }
+const report = (t) => line('report', t);
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+const near = (a, b, by) => Math.abs(a - b) <= by;
+
+// A song on a pretend sound card. `go(s)`: that many seconds pass, looked at as often as the real one looks. `said`: every note asked for.
+function rig(id = 'paper-rockets', opts = {}) {
+  const ac = createFakeAudioContext();
+  let look = null;
+  const said = [];
+  const song = createLiveSong({ id, fx: null, makeContext: () => ac, every: (fn) => { look = fn; return () => { look = null; }; }, hidden: () => false, ...opts });
+  const ear = (part) => ({ quiets: 0, quiet() { this.quiets += 1; }, play(a, to, n) { const e = { part, ...n, to, stops: [] }; said.push(e); return { stop(t) { e.stops.push(t); } }; } });
+  const ears = Object.fromEntries(PARTS.map((p) => [p, ear(p)]));
+  for (const p of PARTS) song.instrument(p, ears[p]);
+  const go = (s) => { for (let left = s; left > 1e-9; left -= 0.05) { ac.currentTime += Math.min(0.05, left); look?.(); } };
+  return { ac, song, said, ears, go, of: (p) => said.filter((e) => e.part === p), looking: () => !!look };
+}
+
+(async () => {
+  try {
+    section('*** the same notes as the mixed song ***');
+    {
+      for (const t of TRACKS) {
+        const p = partsOf(t.id), hard = chartOf(t.id, 'Hard');
+        const s = rig(t.id).song;
+        check(`${t.title}: every note to press is a note of the tune, at the same time`, hard.length === s.notes.length && hard.every((n, i) => n.ms === s.notes[i].ms && s.noteAt(n.ms) === s.notes[i]), `${hard.length} ${s.notes.length}`);
+        check(`${t.title}: it has all four parts`, PARTS.every((x) => p.events.some((e) => e.part === x)));
+        s.destroy();
+      }
+    }
+
+    section('*** the timing ***');
+    {
+      const r = rig();
+      const per = partsOf('paper-rockets').stepMs / 1000;
+      check('nothing before it is played', r.said.length === 0 && !r.looking());
+      check('played', r.song.play() === true && r.song.state().playing);
+      check('*** the clock starts just below 0 ***', r.song.ms() < 0 && r.song.ms() > -200, String(r.song.ms()));
+      r.go(0.1);
+      check('...and is at 0 when the first bar begins', near(r.song.ms(), 0, 1), String(r.song.ms()));
+      r.go(8);
+      check('*** eight seconds on, it says eight seconds ***', near(r.song.ms(), 8000, 1), String(r.song.ms()));
+      const tune = r.of('tune');
+      check('*** every tune note is placed at its own moment ***', tune.length > 3 && tune.every((e, i) => near(e.at, 0.1 + r.song.notes[i].ms / 1000, 0.002)), J([tune.map((e) => e.at), r.song.notes.slice(0, tune.length).map((x) => x.ms)]));
+      check('...and none after it was due', r.song.state().late === 0 && r.said.every((e) => e.at >= 0));
+      check('a drum has its hit, a note its pitch and length', r.of('drums').every((e) => typeof e.hit === 'string') && tune.every((e) => e.midi > 0 && e.long > 0));
+
+      r.song.pause();
+      const at = r.song.ms(), n = r.said.length;
+      r.go(3);
+      check('*** paused: the clock stands still and nothing more is placed ***', r.song.ms() === at && r.said.length === n && !r.looking());
+      check('...and what was sounding was let go', tune[tune.length - 1].stops.length > 0);
+      r.song.play();
+      check('*** going on: from the same spot, and the clock does not step back ***', r.song.ms() === at, `${r.song.ms()} ${at}`);
+      r.go(1.1);
+      check('...a second later it is a second further on', near(r.song.ms(), at + 1000, 2), `${r.song.ms()} ${at}`);
+      const after = r.said.slice(n).filter((e) => e.part === 'tune');
+      const due = r.song.notes.filter((x) => x.ms >= at - 1).slice(0, after.length);
+      check('no tune note lost or played twice across the pause', after.length > 1 && after.every((e, i) => e.midi === due[i].midi), J([after.map((e) => e.midi), due.map((x) => x.midi)]));
+
+      // Faster.
+      const m0 = r.song.ms(), k = r.said.length;
+      r.song.speed(1.5);
+      r.go(0.3);
+      const m1 = r.song.ms();
+      check('faster: within a fifth of a second', m1 - m0 > 300 && m1 - m0 < 451, String(m1 - m0));
+      r.go(2);
+      check('*** one and a half times as fast: the clock says so ***', near(r.song.ms() - m1, 3000, 3), String(r.song.ms() - m1));
+      const drums = r.said.slice(k).filter((e) => e.hit === 'kick').map((e) => e.at).slice(-3);
+      const steps = (drums[2] - drums[1]) / (per / 1.5);
+      check('...and so do the drums', near(steps, Math.round(steps), 0.01), String(steps));
+      check('the pitch is the tune\'s own', r.of('tune').every((e) => r.song.notes.some((x) => x.midi === e.midi)));
+      check('a speed past the ends is held there', r.song.speed(9) === 2 && r.song.speed(0) === 0.5);
+      r.song.destroy();
+    }
+    {
+      const r = rig(); let ended = 0; const bars = [];
+      r.song.on('end', () => { ended += 1; }); const off = r.song.on('bar', (b) => bars.push(b));
+      r.song.play(); r.go(6);
+      check('it tells each bar, in order', bars.length > 1 && bars.every((b, i) => b === i), J(bars));
+      off(); const n = bars.length;
+      r.go(r.song.seconds);
+      check('*** at its end it says so, once, and stops ***', ended === 1 && !r.song.state().playing && r.song.ms() === 0, `${ended} ${r.song.ms()}`);
+      check('...nobody told after they stopped listening', bars.length === n);
+      check('...and it can be played again', r.song.play() && r.song.state().playing);
+      r.song.destroy();
+      check('destroyed: quiet, and it cannot be started', !r.song.play() && !r.looking());
+      check('...and each instrument was told to let go', PARTS.every((p) => r.ears[p].quiets === 1), J(PARTS.map((p) => r.ears[p].quiets)));
+    }
+    {
+      // A page that was busy, or a computer that slept.
+      const r = rig(); r.song.play(); r.go(2);
+      const n = r.said.length; r.ac.currentTime += 3; r.go(0.05);
+      check('*** three seconds missed: nothing is played late, all at once ***', r.said.slice(n).every((e) => e.at >= r.ac.currentTime - 0.06) && r.song.state().late > 0, J(r.song.state()));
+      r.song.destroy();
+    }
+
+    section('*** a note now (the rhythm game) ***');
+    {
+      const r = rig(); r.song.tuneLevel(() => 0.25); r.song.play(); r.go(4);   // the tune comes in after two seconds
+      const first = r.of('tune')[0];
+      check('*** the game says how loud each tune note is ***', r.of('tune').length > 0 && r.of('tune').every((e) => e.level === 0.25));
+      r.song.tuneLevel((n) => (n.i % 2 ? 0 : 1)); const k = r.of('tune').length; r.go(8);
+      const placed = r.of('tune').slice(k);
+      const alone = r.song.notes.slice(k, k + placed.length * 2).filter((n) => n.i % 2 === 0).slice(0, placed.length);
+      check('...note by note, and one at 0 is not made at all', placed.length > 2 && placed.every((e, i) => e.level === 1 && e.midi === alone[i].midi));
+      r.song.tuneLevel(null);
+
+      const note = r.song.notes.find((n) => n.ms > r.song.ms() + 400);
+      const before = r.said.length;
+      const held = r.song.press(note);
+      const p = r.said[before];
+      check('*** pressed: it sounds at once, in full, with its own pitch and length ***', p && p.at === r.ac.currentTime && p.level === 1 && !p.dull && p.midi === note.midi && near(p.long * 1000, note.long, 1), J(p && { ...p, to: 0 }));
+      r.go((note.ms - r.song.ms()) / 1000 + 0.1);
+      check('*** pressed a little early: the song does not play it as well ***', !r.of('tune').some((e) => e !== p && near(e.at, 0.1 + note.ms / 1000, 0.01)));
+      const h = r.said.length, down = r.song.press({ midi: 72 }); r.go(0.5);
+      check('one held down goes on', r.said[h].long == null && r.said[h].stops.length === 0);
+      down.stop();
+      check('...and let go: it stops', r.said[h].stops.length === 1);
+      r.go(1); held.stop();
+      check('letting go of one already over does no harm', p.stops.length <= 1);
+
+      const sounding = r.song.notes.find((n) => n.ms > r.song.ms() + 400); r.go((sounding.ms - r.song.ms()) / 1000 + 0.02);
+      const own = r.of('tune').filter((e) => near(e.at, 0.1 + sounding.ms / 1000, 0.01)).pop();
+      r.song.press(sounding);
+      check('*** its own copy already placed: hushed ***', own && own.to.gain.target === 0 && own.stops.length > 0, J([sounding, !!own]));
+      const m = r.said.length; r.song.press(sounding, { missed: true });
+      check('*** missed: the same note, asked for dull ***', r.said[m].dull === true && r.said[m].midi === sounding.midi);
+      const q = r.said.length; r.song.press({ midi: 'C5', long: 200 }); r.song.press({});
+      check('a note of no song will do, and nonsense is quiet', r.said.length === q + 1 && r.said[q].midi === 72);
+      r.song.stop(); r.song.play(); r.go(4);
+      check('played again from the start: the notes pressed last time are the song\'s again', r.of('tune').filter((e) => e.midi === first.midi).length >= 2);
+      r.song.destroy();
+    }
+
+    section('*** other sounds for a part, and one owner of the speaker ***');
+    {
+      const r = rig(); r.song.play(); r.go(1);
+      const other = { n: 0, play() { this.n += 1; return { stop() {} }; } };
+      r.song.instrument('bass', other); r.go(2);
+      check('*** another instrument for one part, from then on ***', other.n > 0 && r.ears.bass.quiets === 1 && r.ears.tune.quiets === 0);
+      r.song.instrument('bass', null); const n = r.ac.made.oscillators.length; r.go(2);
+      check('...and back to the song\'s own', r.ac.made.oscillators.length > n);
+      const broken = { play() { throw new Error('no'); } };
+      const was = console.error; console.error = () => {};
+      r.song.instrument('tune', broken); r.go(1); console.error = was;
+      check('*** an instrument that throws does not stop the song ***', r.song.state().playing && r.of('drums').length > 0);
+      r.song.destroy();
+
+      const silent = createLiveSong({ id: 'night-train', fx: null, makeContext: () => null });
+      check('*** no sound to be had: play() says so, and the clock and a press are harmless ***', silent.play() === false && silent.ms() === 0 && typeof silent.press({ midi: 60 }).stop === 'function');
+      silent.destroy();
+    }
+    {
+      const audio = createAudioBus();
+      const r = rig('night-train', { audio, audioId: 'g' });
+      audio.register('video', { tier: 'media', group: MUSIC_GROUP, groupPriority: VIDEO_PRIORITY }); audio.setActive('video', true);
+      check('a video has the speaker: it waits', r.song.play() === true && !r.song.state().playing && r.song.state().waiting);
+      audio.setActive('video', false);
+      check('*** the video stops: it starts by itself ***', r.song.state().playing); r.go(2);
+      audio.setActive('video', true); const at = r.song.ms(); r.go(1);
+      check('a video starts: it stops where it was', !r.song.state().playing && r.song.ms() === at && at > 1500, String(at));
+      audio.setActive('video', false);
+      check('...and goes on from there', r.song.state().playing && r.song.ms() === at);
+      r.song.destroy();
+    }
+
+    section('*** the sound itself, mixed by the browser ***');
+    const loud = (y, a = 0, b = y.length) => { let s = 0; for (let i = a; i < b; i += 1) s += y[i] * y[i]; return Math.sqrt(s / Math.max(1, b - a)); };
+    const bright = (y) => { let s = 0; for (let i = 1; i < y.length; i += 1) s += (y[i] - y[i - 1]) ** 2; return Math.sqrt(s / y.length) / (loud(y) || 1); };
+    {
+      for (const id of ['lantern-street', 'night-train', 'copper-canyon', 'scrapyard-parade']) {
+        const whole = await renderTrack(id, { rate: 16000 });
+        const live = (await mixLive(id, { rate: 16000 })).getChannelData(0);
+        let top = 0, bad = false; for (const v of live) { top = Math.max(top, Math.abs(v)); if (!Number.isFinite(v)) bad = true; }
+        const apart = 20 * Math.log10(loud(live) / loud(whole));
+        check(`*** ${id}: as loud as the mixed song, within 1.5 dB, and it never clips ***`, !bad && top <= 1 && Math.abs(apart) < 1.5, `${apart.toFixed(2)} dB, top ${top.toFixed(2)}`);
+        // The same song, not only as loud: how its loudness goes, a tenth of a second at a time.
+        const n = 1600, a = [], b = []; for (let i = 0; i + n < Math.min(whole.length, live.length); i += n) { a.push(loud(whole, i, i + n)); b.push(loud(live, i, i + n)); }
+        const mean = (x) => x.reduce((s, v) => s + v, 0) / x.length; const ma = mean(a), mb = mean(b);
+        let ab = 0, aa = 0, bb = 0; a.forEach((v, i) => { ab += (v - ma) * (b[i] - mb); aa += (v - ma) ** 2; bb += (b[i] - mb) ** 2; });
+        check(`...and it rises and falls with it`, ab / Math.sqrt(aa * bb) > 0.9, String((ab / Math.sqrt(aa * bb)).toFixed(3)));
+        report(`live song, ${id}: ${apart.toFixed(2)} dB from the mixed one, top ${top.toFixed(2)}`);
+      }
+      const bars = { from: 4, bars: 2, rate: 32000 };
+      const full = (await mixLive('night-train', bars)).getChannelData(0);
+      const shut = (await mixLive('night-train', { ...bars, change: (w) => { w.door.frequency.value = openHz(0); } })).getChannelData(0);
+      check('*** closed: much duller, and still there ***', bright(shut) < bright(full) / 2 && loud(shut) > loud(full) / 4, `${bright(full).toFixed(3)} ${bright(shut).toFixed(3)} ${loud(full).toFixed(3)} ${loud(shut).toFixed(3)}`);
+      const quiet = (await mixLive('night-train', { ...bars, change: (w) => { for (const p of ['bass', 'chords', 'drums']) w.parts[p].gain.value = 0; } })).getChannelData(0);
+      check('*** three parts out: only the tune ***', loud(quiet) > 0.02 && loud(quiet) < loud(full) * 0.8, `${loud(quiet)} ${loud(full)}`);
+      check('openHz goes from muffled to everything', openHz(0) < 500 && openHz(1) >= 15000 && openHz(0.5) > openHz(0) && openHz(0.5) < openHz(1));
+    }
+    {
+      const one = async (n, dull, stopAt = null) => { const ac = new OfflineAudioContext(1, 32000, 32000); const h = voiceOf(VOICES.square).play(ac, ac.destination, { midi: 72, at: 0, long: n, dull }); if (stopAt != null) h.stop(stopAt); return (await ac.startRendering()).getChannelData(0); };
+      const good = await one(0.5, false), miss = await one(0.5, true);
+      check('*** a missed note is softer and duller than the same one played ***', loud(miss) < loud(good) * 0.6 && loud(miss) > loud(good) * 0.05 && bright(miss) < bright(good) * 0.8, `${loud(good)} ${loud(miss)} ${bright(good)} ${bright(miss)}`);
+      check('a note is over at its end', loud(good, 0, 14000) > 0.02 && loud(good, 22000, 32000) < 0.001);
+      const cut = await one(0.8, false, 0.2);
+      check('*** a held note let go early stops there ***', loud(cut, 0, 6000) > 0.02 && loud(cut, 12000, 32000) < 0.001, String(loud(cut, 12000, 32000)));
+      const ac = new OfflineAudioContext(1, 32000, 32000); let asked = 0;
+      const kit = kitOf((hit, rate) => { asked += 1; return hit === 'gong' ? null : hitSamples('snare', rate); });
+      kit.play(ac, ac.destination, { hit: 'lid', at: 0 }); kit.play(ac, ac.destination, { hit: 'lid', at: 0.5 }); kit.play(ac, ac.destination, { hit: 'gong', at: 0.2 });
+      const y = (await ac.startRendering()).getChannelData(0);
+      check('*** a kit of anybody\'s own hits: each made once, and one it lacks is quiet ***', asked === 2 && loud(y, 0, 3000) > 0.01 && loud(y, 16000, 19000) > 0.01 && loud(y, 7000, 15000) < 0.001, `${asked}`);
+    }
+
+    section('how much work it is (reported, not checked)');
+    {
+      const e = await liveEnough();
+      check('it answers, and only once', e.times > 0 && e.ok === (e.times >= LIVE_ENOUGH) && await liveEnough() === e, J(e));
+      const t0 = performance.now(); const b = await mixLive('night-train'); const native = performance.now() - t0;
+      const t1 = performance.now(); await renderTrack('night-train'); const whole = performance.now() - t1;
+      report(`live song, how fast this machine is: ${e.times.toFixed(0)} times faster than it plays, on 4 bars; the whole ${b.duration.toFixed(0)} s song: ${native.toFixed(0)} ms by the browser's own mixer, ${whole.toFixed(0)} ms by renderTrack`);
+    }
+  } catch (err) { check('the suite ran to the end', false, String((err && err.stack) || err)); }
+  const s = document.getElementById('summary');
+  s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+  s.className = failed === 0 ? 'pass' : 'fail';
+})();
+</script>
+</body>
+</html>

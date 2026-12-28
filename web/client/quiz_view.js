@@ -43,6 +43,7 @@ import {
 import { gameAgentFor, askAgent } from './game_agent.js';
 import { createGameMusicHost } from './game_music_host.js';
 import { followPanelSpeaker } from './speakers.js';
+import { shortSoundLevel } from './audio_bus.js';
 
 // How often the computer makes a move in a quiz demo: long enough to read the answer it has lit, quick
 // enough that the panel looks alive. Argued, not a setting (nobody's play changes with it).
@@ -78,7 +79,7 @@ const CSS = `
 .qz-row[data-on="1"]{outline:max(3px,.8cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(1px,.3cqmin)}
 .qz-row[data-on="1"]::before{content:"\\25B8";font-weight:800;color:var(--text)}
 .qz-key{min-width:max(32px,8cqmin);min-height:max(32px,7.5cqmin);padding:0 1.2cqmin;
-  border-radius:1.6cqmin;border:max(2px,.4cqmin) solid var(--border);background:var(--surface);
+  border-radius:1.6cqmin;border:max(2px,.4cqmin) solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:800 clamp(13px,4.2cqmin,52px)/1 var(--font);cursor:pointer}
 .qz-key[data-cmd],.qz-key[data-rowback]{min-width:max(64px,14cqmin);font-size:clamp(12px,3.2cqmin,38px)}
 .qz-key[data-cmd="check"]{border-color:var(--accent)}
@@ -103,13 +104,13 @@ const CSS = `
   font-size:.62em;font-weight:800;vertical-align:middle;white-space:nowrap}
 .qz-turn[data-next]{border-style:dashed}
 .qz-token{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;
-  background:var(--accent);color:var(--surface);font-weight:800}
+  background:var(--accent);text-shadow:none;color:var(--surface);font-weight:800}
 .qz-token[data-p="1"]{background:var(--link)}
 .qz-token[data-p="2"]{background:var(--text)}
 .qz-token[data-p="3"]{background:var(--text-soft)}
 .qz-picks{display:flex;flex-wrap:wrap;gap:2cqmin;justify-content:center;align-items:stretch}
 .qz-pick{min-width:max(72px,20cqmin);min-height:max(64px,17cqmin);padding:1cqmin 2.5cqmin;border-radius:2.5cqmin;
-  border:max(2px,.6cqmin) solid var(--border);background:var(--surface);color:var(--text);
+  border:max(2px,.6cqmin) solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);
   font:800 clamp(24px,11cqmin,132px)/1.1 var(--font);cursor:pointer}
 .qz-pick[data-small]{min-height:max(56px,13cqmin);font-size:clamp(16px,5.5cqmin,66px)}
 .qz-dots[data-count] .qz-dot{width:clamp(18px,8cqmin,72px)}
@@ -328,8 +329,7 @@ export function quizModule(spec) {
 
     function chime() {
       if (!cfg.sound) return;
-      const level = Number(ctx.audio?.master?.());
-      const lv = Number.isFinite(level) ? level : 1;
+      const lv = shortSoundLevel(ctx.audio);
       (typeof ctx.chime === 'function' ? ctx.chime : (l) => defaultChime(l, type))(lv);
     }
 

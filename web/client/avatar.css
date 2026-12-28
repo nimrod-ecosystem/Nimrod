@@ -35,16 +35,16 @@
 
 .av-parts{display:flex;flex-direction:column;gap:clamp(4px, 1cqmin, 10px)}
 .av-row{width:100%;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:10px;
-  padding:6px clamp(8px, 1.6cqmin, 16px);border:2px solid var(--border);border-radius:12px;background:var(--surface);
+  padding:6px clamp(8px, 1.6cqmin, 16px);border:2px solid var(--see-line,var(--border));border-radius:12px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-size:clamp(14px, 3cqmin, 24px);cursor:pointer;text-align:left}
 .av-label{font-weight:700}
 .av-val{display:inline-flex;align-items:center;gap:6px;color:var(--text-soft)}
 .av-open .av-row{border-color:var(--accent)}
 .av-choices{display:flex;flex-wrap:wrap;gap:clamp(4px, 1cqmin, 10px);padding:8px 0}
-.av-opt,.av-btn{min-height:44px;padding:0 clamp(10px, 1.8cqmin, 18px);border:2px solid var(--border);border-radius:12px;
-  background:var(--surface);color:var(--text);font:inherit;font-weight:700;font-size:clamp(13px, 2.8cqmin, 22px);
+.av-opt,.av-btn{min-height:44px;padding:0 clamp(10px, 1.8cqmin, 18px);border:2px solid var(--see-line,var(--border));border-radius:12px;
+  background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-weight:700;font-size:clamp(13px, 2.8cqmin, 22px);
   cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.av-opt[aria-pressed="true"],.av-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--surface-alt)}
+.av-opt[aria-pressed="true"],.av-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--see-btn-on,var(--surface-alt))}
 .av-opt[aria-pressed="true"]::after,.av-btn[aria-pressed="true"]::after{content:"\00a0\2713"}
 .av-sw{display:inline-block;width:1.1em;height:1.1em;border-radius:50%;border:1px solid var(--border)}
 .av-sw-none{background:repeating-linear-gradient(45deg, var(--surface) 0 3px, var(--border) 3px 6px)}
@@ -62,9 +62,9 @@
 .av-body svg{display:block;width:100%;height:100%}
 .av-side{min-height:0;min-width:0;display:flex;flex-direction:column;gap:clamp(4px, 1cqmin, 10px)}
 .av-tabs{display:flex;flex-wrap:wrap;gap:6px;flex:none}
-.av-tab{min-height:44px;padding:0 12px;border:2px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);
+.av-tab{min-height:44px;padding:0 12px;border:2px solid var(--see-line,var(--border));border-radius:12px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);
   font:inherit;font-size:clamp(13px, 2.4cqmin, 20px);cursor:pointer;flex:none}
-.av-tab[aria-pressed="true"]{border-color:var(--accent);background:var(--surface-alt);color:var(--text-strong);text-decoration:underline;
+.av-tab[aria-pressed="true"]{border-color:var(--accent);background:var(--see-btn-on,var(--surface-alt));color:var(--text-strong);text-decoration:underline;
   text-decoration-thickness:3px;text-underline-offset:5px}
 .av-now{margin:0;flex:none;font-weight:700;color:var(--text-strong);font-size:clamp(13px, 2.6cqmin, 22px)}
 .av-tiles{position:relative;flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-auto-rows:max-content;align-content:start;gap:8px;padding:4px;

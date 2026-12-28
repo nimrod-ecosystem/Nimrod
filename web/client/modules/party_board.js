@@ -78,7 +78,7 @@ const SETTINGS = [
     note: 'Roll a real die, and say it: “I rolled a 6”, “Betty rolled a 3”. Or press the number. Hearing it needs “Spoken commands”, under Voice.' },
   { key: 'alsoHere', label: 'With phones, this screen has a player too', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'Only the phones play',
     note: 'For when nobody is chosen in Players. Choose people there and they always play, on this screen or on their phone.' },
-  { key: 'speak', label: 'Say whose turn it is and what happened', default: true, level: 'standard', onLabel: 'Said aloud', offLabel: 'Only shown' },
+  { key: 'speak', label: 'Say whose turn it is and what happened', gameVoice: true, default: true, level: 'standard', onLabel: 'Said aloud', offLabel: 'Only shown' },
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
 ];
 const TONES = { roll: [330, 120, 'triangle'], step: [440, 60, 'sine'], star: [659, 320, 'triangle'], over: [784, 420, 'triangle'] };
@@ -145,7 +145,7 @@ const CSS = `
 .pb-piece[data-p="1"],.pb-piece[data-p="5"]{border-style:double}
 .pb-piece[data-p="2"],.pb-piece[data-p="6"]{border-style:dashed}
 .pb-piece[data-p="3"],.pb-piece[data-p="7"]{border-style:dotted}
-.pb-piece[data-p="4"],.pb-piece[data-p="5"],.pb-piece[data-p="6"],.pb-piece[data-p="7"]{background:var(--text-strong);color:var(--surface);border-color:var(--surface)}
+.pb-piece[data-p="4"],.pb-piece[data-p="5"],.pb-piece[data-p="6"],.pb-piece[data-p="7"]{background:var(--text-strong);text-shadow:none;color:var(--surface);border-color:var(--surface)}
 .pb-more{border-width:0}
 .pb-piece[data-face]{display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:0;overflow:hidden}
 .pb-face{display:block;flex:none;height:100%;aspect-ratio:1;overflow:hidden;border-radius:50%;line-height:0;background:var(--surface)}
@@ -167,7 +167,7 @@ const CSS = `
 .pb-on .pb-piece{font-size:clamp(9px,calc(var(--w)*.02),20px);border-width:clamp(1px,calc(var(--w)*.004),3px);padding:0 .1em}
 .pb-on[data-here]{z-index:1}
 .pb-on[data-here] .pb-piece:first-child{outline:3px solid var(--surface);box-shadow:0 0 0 5px var(--text-strong,currentColor)}
-.pb-way{z-index:2;width:auto;padding:.05em .45em;border-radius:.3em;background:var(--text-strong);color:var(--surface);font-weight:800;font-size:clamp(13px,calc(var(--w)*.032),30px)}
+.pb-way{z-index:2;width:auto;padding:.05em .45em;border-radius:.3em;background:var(--text-strong);text-shadow:none;color:var(--surface);font-weight:800;font-size:clamp(13px,calc(var(--w)*.032),30px)}
 .pb-side{display:flex;flex-direction:column;align-items:center;gap:.4rem;min-width:0}
 .pb-side .pb-mid{--w:min(100cqw,30rem);gap:.4rem;max-width:100%}
 .pb-side .pb-mid>*{max-width:100%}

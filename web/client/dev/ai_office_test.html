@@ -19,9 +19,10 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { officeSvg, OFFICE_THEMES, PROGRESS, SHARED_DEFAULTS } from '../ai_office.js';
-import { aoConfig, batonStation, officeArgs, officeWords, teamWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS } from '../modules/ai_office.js';
-import { teamFrom, readOffice, createTeamFeed } from '../team_office.js';
+import { OFFICE_THEMES, PROGRESS, SHARED_DEFAULTS } from '../ai_office.js';
+import { aoConfig, batonStation, officeArgs, officeWords, teamWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS, TEAM_BLOCKED, NICKS_KEY, chatAddress } from '../modules/ai_office.js';
+import { teamFrom, readOffice, createTeamFeed, lookHere, TEAM_HERE, TEAM_KEY } from '../team_office.js';
+import { officeRoom, roomPlan, roomWords, readThreads, plainLook, nameLines, threadName, WORK_LABELS, WORK_JOKES } from '../office_room.js';
 import { cuesFor, cueLabel, cueLayer, cueCardSvg, cueTask } from '../task_cues.js';
 import { ownerStation } from '../modules/ai_office.js';
 import { parseTodo, allTasks, drawTaskLine } from '../todo_md.js';
@@ -43,12 +44,13 @@ function check(name, cond, detail = '') {
 }
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
 const J = (v) => JSON.stringify(v);
+const officeSvg = (o) => officeRoom(o).svg;
 
 try {
   section('Design’s drawing, on the site');
   const svg = officeSvg({ progress: { research: 40 }, workers: { drawing: 'idle' }, baton: 'research' });
-  check('a 1600 by 900 scene with four stations and their percentages', /viewBox="0 0 1600 900"/.test(svg)
-    && ['Research · 40%', 'Drawing · 0%', 'Music · 0%', 'Checking · 0%'].every((t) => svg.includes(t)));
+  check('the four stations and their percentages',
+    ['Research · 40%', 'Drawing · 0%', 'Music · 0%', 'Checking · 0%'].every((t) => svg.includes(t)));
   check('*** every theme draws, and every station has a worker (Nuit, not on the site yet, drawn as a plain worker) ***',
     Object.keys(OFFICE_THEMES).every((th) => (officeSvg({ theme: th }).match(/class="j-root"/g) || []).length === 4),
     Object.keys(OFFICE_THEMES).map((th) => (officeSvg({ theme: th }).match(/class="j-root"/g) || []).length).join(','));
@@ -154,6 +156,9 @@ try {
     check('it asks /office, hands on the answer, and asks again in its own time', J(asked) === J(['http://127.0.0.1:8799/office'])
       && J(views[0]) === J({ stations: { research: 40 }, baton: 'research', waiting: [] }) && timers.at(-1)?.ms === 5000);
     feed.stop();
+    const withNames = []; const nf = createTeamFeed({ address: 'http://127.0.0.1:8799', stations: AO_STATIONS, names: () => true, fetchImpl: async (u) => { withNames.push(u); throw new Error('x'); }, setTimer: () => 1, clearTimer: () => {} });
+    nf.start(); nf.stop();
+    check('titles are asked for only when the panel says it is the owner', J(withNames) === J(['http://127.0.0.1:8799/office?names=1']));
     const quiet = []; const q = createTeamFeed({ address: 'http://127.0.0.1:8799', stations: AO_STATIONS, fetchImpl: async () => { throw new Error('refused'); },
       onView: (v) => quiet.push(v), setTimer: () => 1, clearTimer: () => {} });
     q.start(); await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0)); q.stop();
@@ -184,6 +189,113 @@ try {
       && officeWords(aoConfig({}), { drawing: 10 }, null, ['drawing']) === 'Waiting for a turn: Drawing.');
     check('with nothing connected and no team here, it says how to connect something', /Nothing is connected yet/.test(teamWords('none', false))
       && teamWords('none', true) === '' && teamWords('ok', false) === '');
+  }
+
+  section('one room: a cubicle for each AI open on this computer, in a panel of any shape (office_room.js)');
+  {
+    const T = (id, state = 'working', work = 'games') => ({ id, state, work });
+    const many = (n, state) => Array.from({ length: n }, (_, i) => T((i + 1).toString(16).padStart(8, '0'), state));
+    const room = (threads, o = {}) => officeRoom({ threads, crew: [], ...o });
+    check('*** only a known state, a known kind and a made-up id are read; anything else sent by mistake is dropped ***',
+      J(readThreads([{ id: 'a1', state: 'working', work: 'games', cwd: 'Secret' }, { id: 'b2', state: 'working', work: 'Secret plan' }, { id: '<b>', state: 'working' }, { id: 'c3', state: 'moon' }, null]))
+        === J([T('a1'), T('b2', 'working', 'other')]) && readThreads(undefined) === null);
+    check('an answer without them is as it was; with them, they are handed on', !('threads' in readOffice({ stations: {} }, AO_STATIONS))
+      && J(readOffice({ stations: {}, threads: [T('a1')] }, AO_STATIONS).threads) === J([T('a1')]));
+    // The shapes: a computer, a phone held each way, a square panel, a very wide and a very tall strip.
+    const SHAPES = [[1920, 1080], [390, 780], [780, 360], [400, 400], [2400, 400], [200, 1400]];
+    const bad = [];
+    for (const [w, h] of SHAPES) for (const n of [0, 1, 7, 20, 60]) {
+      const p = roomPlan(n, { w, h }), feet = [...p.desks, ...p.things];
+      if (Math.abs(p.U / p.V - w / h) > 0.01 || p.desks.length <= n || p.things.length < 3 || p.cellW < 250
+        || new Set(p.desks.map((d) => `${d.x},${d.y}`)).size !== p.desks.length || feet.some((d) => d.x < 100 || d.x > p.U - 100 || d.y < 250 || d.y > p.V)) bad.push([w, h, n]);
+    }
+    check('*** any shape of panel is filled exactly, with a cubicle for everybody and some to spare, all inside the room ***', !bad.length, J(bad));
+    const r3 = room([T('a1'), T('b2'), T('c3')]), n3 = room([T('b2'), T('c3'), T('d4')], { before: r3.places });
+    check('a worker keeps their cubicle when another leaves', n3.places.at.b2.desk === r3.places.at.b2.desk && n3.places.at.c3.desk === r3.places.at.c3.desk && n3.places.at.d4.desk === r3.places.at.a1.desk);
+    const wide = room([T('b2'), T('c3'), T('a1')], { before: r3.places, size: { w: 300, h: 900 } });
+    check('...and when the panel changes shape, where nobody walks', ['a1', 'b2', 'c3'].every((k) => wide.places.at[k].desk === r3.places.at[k].desk) && !/w\d+\{animation:/.test(wide.svg));
+    const f = room([T('a1'), T('b2', 'waiting', 'lights'), T('c3', 'finished'), T('d4', 'resting')]);
+    check('without names, each cubicle says its kind of work and a joke about it, or that its worker waits, naps or is on a break', ['>Games<', '>Lights<', '>Waiting for somebody<', '>Finished, on a break<', '>Having a nap<'].every((x) => f.svg.includes(x))
+      && WORK_JOKES.games.some((x) => f.svg.includes(`>${x}<`)) && J(Object.keys(WORK_JOKES)) === J(Object.keys(WORK_LABELS)));
+    const named = readThreads([{ ...T('a1'), name: 'Fix the <b>lamp', open: 'session_01AbCdEfGh' }, { ...T('b2'), private: true, open: 'javascript:alert(1)' }]);
+    check('*** a title is read when it is told, escaped on its nameplate; a private one says so; an address that is not one is dropped ***', named[0].open === 'session_01AbCdEfGh' && !('open' in named[1])
+      && room(named).svg.includes('Fix the &lt;b&gt;lamp') && threadName(named[1]) === 'Private' && threadName({ ...named[1], nick: 'Bob' }) === 'Bob');
+    check('a long title takes two lines, and then is cut', J(nameLines('Make modules follow my main settings', 21)) === J(['Make modules follow', 'my main settings']) && nameLines('one two three four five six seven eight nine ten eleven twelve', 12).length === 2
+      && nameLines('Supercalifragilisticexpialidocious', 12)[0].length <= 12);
+    const r5 = [T('e1', 'finished'), T('e2', 'finished'), T('a1')], g1 = room(r5, { clock: 100 }).svg, g2 = room(r5, { clock: 103 }).svg;
+    const delays = (x) => [...x.matchAll(/infinite (-?[\d.]+)s\}/g)].map((m) => +m[1]);
+    check('*** those who have finished go round for coffee and a talk, and somebody at work for coffee; a redraw goes on where they were ***', (g1.match(/r\d+g\{animation/g) || []).length === 3 && (g1.match(/r\d+b\{animation/g) || []).length === 2
+      && delays(g1).length > 0 && delays(g1).every((d, i) => { const e = d - delays(g2)[i]; return Math.abs(e - 3) < 0.02 || e < 0; }));
+    check('*** the team’s stations and the AIs share the one room, everybody at a desk of their own ***', (() => { const r = officeRoom({ threads: many(5), crew: ['music'], progress: { music: 20 } });
+      return r.svg.includes('Music · 20%') && !r.svg.includes('Research ·') && new Set(Object.values(r.places.at).map((q) => q.desk)).size === 6; })());
+    const moves = (o) => (officeRoom({ crew: [], ...o }).svg.match(/<style>/g) || []).length;
+    check('*** at most the number the setting says move; none at 0 ***', moves({ threads: many(12), moving: 0 }) === 1 && moves({ threads: many(12), moving: 4 }) < moves({ threads: many(12), moving: 16 }), J([0, 4, 16].map((m) => moves({ threads: many(12), moving: m }))));
+    check('*** every moving part is only for a screen that has not asked for less motion ***', (f.svg.match(/<style>[^]*?<\/style>/g) || []).every((x) => x.startsWith('<style>@media (prefers-reduced-motion: no-preference){')));
+    const w1 = room([T('a1')]), w2 = room([T('a1', 'finished')], { before: w1.places });
+    check('somebody who stopped walks to a sofa; on a first draw nobody walks', /w0\{animation:/.test(w2.svg) && !/w0\{animation:/.test(w1.svg));
+    const busy = many(6), sat = [T('e1', 'finished'), T('e2', 'finished')], b1 = room([...busy, ...sat]);
+    const b2 = room([...busy.slice(1), { ...busy[0], state: 'finished' }, ...sat], { before: b1.places, moving: 1 });
+    check('*** with more at work than may move, the one who stops still walks; those already sitting keep their seats ***', (b2.svg.match(/w\d+\{animation:/g) || []).length === 1
+      && ['e1', 'e2'].every((k) => b2.places.at[k].x === b1.places.at[k].x), J(b2.places));
+    const holes = []; for (const w of [390, 1600, 2400]) for (const m of room([...many(3), ...sat], { size: { w, h: 700 } }).svg.matchAll(/@keyframes \w+\{([^@]*?)\}\}/g)) { const ks = [...m[1].matchAll(/(?:^|\})([\d.]+)%/g)].map((q) => +q[1]); if (ks.some((k, i) => k > 100 || (i && k < ks[i - 1]))) holes.push(ks.join()); }
+    check('every walk’s steps come in order', !holes.length, holes[0]);
+    const jd = new DOMParser().parseFromString(b1.svg, 'text/html');
+    const ids = [...b1.svg.matchAll(/#(fg\d+) \.m-/g)].map((m) => m[1]);
+    check('the arms and legs move: every motion’s CSS finds its own figure', ids.length > 0 && ids.every((i) => jd.getElementById(i)?.querySelector('[class^="m-"]')), ids.length);
+    check('the same id looks the same', J(plainLook('a1b2c3d4')) === J(plainLook('a1b2c3d4')) && J(plainLook('a1b2c3d4')) !== J(plainLook('0b2c3d4e')));
+    check('the sentence', roomWords([T('a1'), T('b2'), T('c3', 'finished'), T('d4', 'resting')]) === 'AIs here: 2 working, 1 just finished, 1 resting.'
+      && roomWords([]) === 'No AI is open on this computer.' && roomWords(null) === '');
+    check('no NaN and nothing undefined in any place', ['office', 'village', 'farm'].every((theme) => !/NaN|undefined/.test(officeRoom({ threads: many(3), theme, using: 'music', workers: { drawing: 'waiting' } }).svg)));
+
+    const stage = document.getElementById('stage'), ts = []; let presses = 0;
+    stage.style.textShadow = '0 0 6px #000';
+    const p = mountOffice(stage, { state: { get: () => ({}) }, onLook: () => { presses++; }, setTimer: (fn) => { ts.push(fn); return ts.length; }, clearTimer: () => {} });
+    const run = () => ts.splice(0).forEach((fn) => fn());
+    check('*** the plates carry no halo from a clear panel ***', getComputedStyle(stage.querySelector('.ao-scene text')).textShadow === 'none' );
+    const box = (q) => stage.querySelector(q).getBoundingClientRect();
+    const fills = () => { const a = box('.ao-scene svg'), vb = stage.querySelector('.ao-scene svg').viewBox.baseVal; return Math.abs(a.width - stage.clientWidth) < 1 && Math.abs(a.height - stage.clientHeight) < 1 && Math.abs(vb.width / vb.height - stage.clientWidth / stage.clientHeight) < 0.01; };
+    check('*** the picture fills the whole panel, and the words are a sign at the top of it, clear of the screen’s bar ***', fills() && box('.ao-top').top >= box('.ao-scene').top && box('.ao-top').bottom < box('.ao-scene').top + stage.clientHeight / 3);
+    check('no button until this is known to be the owner', !stage.querySelector('[data-ao-look]'));
+    p.room('/home#team-room'); run();
+    const btn = stage.querySelector('[data-ao-look]');
+    check('the owner’s button to look for the AIs here', btn?.getBoundingClientRect().height >= 44);
+    btn.click();
+    check('a press looks once, and says so', presses === 1 && /Looking/.test(stage.querySelector('[data-ao-looked]').textContent));
+    p.look(false); run();
+    check('no answer is said, and the button stays', /did not answer/.test(stage.querySelector('[data-ao-looked]').textContent) && !!stage.querySelector('[data-ao-look]'));
+    p.look(false, true); run();
+    check('*** a browser told to stop the site reaching this computer is said, and how to allow it ***', stage.querySelector('[data-ao-looked]').textContent === TEAM_BLOCKED && teamWords('blocked', false) === TEAM_BLOCKED);
+    p.look(true); p.team({ stations: {}, baton: null, waiting: [], threads: [T('a1'), T('b2', 'resting')] }); run();
+    check('*** then the AIs are in the office, said in words, and "nobody has a job" is not ***', stage.querySelectorAll('[data-thread]').length === 2
+      && stage.querySelector('[data-ao-says]').textContent.trim() === 'AIs here: 1 working, 1 resting.' && !stage.querySelector('[data-ao-look]'), stage.querySelector('[data-ao-says]').textContent);
+    // Names, a card, and a nickname: the owner only (p.room says it is the owner).
+    const kept2 = new Map(), store2 = { getItem: (k) => kept2.get(k) ?? null, setItem: (k, v) => kept2.set(k, v) }, t2 = [], stage2 = document.createElement('div');
+    stage2.style.cssText = 'width:640px;height:400px;position:relative'; document.body.append(stage2);
+    const p2 = mountOffice(stage2, { state: { get: () => ({}) }, storage: store2, setTimer: (fn, ms) => { t2.push({ fn, ms }); return t2.length; }, clearTimer: () => {} });
+    const view = { stations: {}, baton: null, waiting: [], threads: [{ ...T('a1'), name: 'Fix the lamp', open: 'session_01AbCdEfGh' }] };
+    p2.team(view); p2.now();
+    check('*** nobody but the owner sees a title, even one that came ***', !stage2.innerHTML.includes('Fix the lamp') && p2.owner === false);
+    p2.room('/home#team-room'); p2.now();
+    check('the owner sees it on the nameplate, and pointing says more', stage2.innerHTML.includes('Fix the lamp') && /Fix the lamp\. Working right now\./.test(stage2.querySelector('[data-ao-who] title').textContent));
+    stage2.querySelector('[data-ao-who]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const link = stage2.querySelector('[data-ao-open]');
+    check('*** a press opens its card, with the way to that chat ***', link?.href === chatAddress('session_01AbCdEfGh') && link.target === '_blank' && link.getBoundingClientRect().height >= 44 && t2.at(-1).ms === 12000);
+    stage2.querySelector('[data-ao-nick]').value = 'Lampy'; stage2.querySelector('[data-ao-shut]').click();
+    check('*** a nickname takes the title’s place, and is kept in this browser ***', !stage2.querySelector('[data-ao-whocard]') && stage2.innerHTML.includes('>Lampy<') && !stage2.innerHTML.includes('>Fix the lamp<') && JSON.parse(kept2.get(NICKS_KEY)).session_01AbCdEfGh === 'Lampy');
+    p2.destroy(); stage2.remove();
+    stage.style.width = '260px'; stage.style.height = '620px';
+    for (let i = 0; i < 40 && !ts.length; i++) await new Promise((r) => setTimeout(r, 50));   // until the browser tells of the new size
+    run();
+    check('*** the panel changes shape: the room is laid out again and fills it ***', fills(), stage.querySelector('.ao-scene svg').getAttribute('viewBox'));
+    stage.style.width = ''; stage.style.height = '';
+    p.destroy(); stage.innerHTML = ''; stage.style.textShadow = '';
+
+    const kept = new Map(), storage = { setItem: (k, v) => kept.set(k, v) };
+    const answer = (body, ok = true) => async () => ({ ok, json: async () => body });
+    check('*** the address is kept only once the team has answered ***', await lookHere({ stations: AO_STATIONS, storage, fetchImpl: async () => { throw new Error('no'); } }) === null
+      && await lookHere({ stations: AO_STATIONS, storage, fetchImpl: answer({ hello: 1 }) }) === null && kept.size === 0
+      && await lookHere({ stations: AO_STATIONS, storage, fetchImpl: answer({ stations: {} }) }) === TEAM_HERE && kept.get(TEAM_KEY) === TEAM_HERE);
+    check('the kinds are the ones the team sends (team/threads.py KINDS)', J(Object.keys(WORK_LABELS)) === J(['lights', 'devices', 'games', 'music', 'drawing', 'testing', 'research', 'writing', 'site', 'other']));
   }
 
   section('the ports: any data can drive any station');
@@ -235,7 +347,8 @@ try {
   const stationOf = (o) => ownerStation(o, aoConfig({ name_checking: 'Chat' }));
   check('an owner finds its station by id or by its new name; a person finds none', stationOf('research') === 'research' && stationOf('chat') === 'checking'
     && stationOf('mike') === null);
-  const lay = cueLayer({ theme: 'office', today, stationOf, tasks: [tk({ id: 'a', by: 'research', due: '2026-12-01', priority: 'high', created: '2026-11-01' }), tk({ id: 'b', by: 'mike', due: '2026-12-15' })] });
+  const spots = officeRoom({}).spots;
+  const lay = cueLayer({ theme: 'office', today, stationOf, spots, tasks: [tk({ id: 'a', by: 'research', due: '2026-12-01', priority: 'high', created: '2026-11-01' }), tk({ id: 'b', by: 'mike', due: '2026-12-15' })] });
   check('two cues at most at a station, then a person’s by the break table', lay.count === 3 && (lay.svg.match(/data-task="a"/g) || []).length === 2
     && /data-task="b" data-cue="overdue"/.test(lay.svg), lay.count);
   check('each cue is a button with its words', /role="button" tabindex="0" aria-label="Overdue 15 days: Call the pharmacy, for Research"/.test(lay.svg));

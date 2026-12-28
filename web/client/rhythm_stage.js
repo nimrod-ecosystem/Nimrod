@@ -16,6 +16,7 @@
 
 import { noteWindowMs } from './rhythm_beat.js';
 import { themeIdFromRoot } from './aac_sets.js';
+import { SETS, pieceFile } from './play_pieces.js';
 
 export const ARRIVE_CHOICES = Object.freeze(['auto', 'slide', 'ring']);
 // How long a word stays, and a missed note fades. Long enough to see at a glance from a bed; short enough to be gone before the next note.
@@ -50,6 +51,49 @@ export const sceneFor = (choice, page) => (choice === 'clear' || choice === 'pla
  */
 export function overScene(skin, sceneId) {
   return { ...skin, mark: MARK_OF[sceneId] || '', lane: 'rgba(10,14,16,.62)', shade: 'rgba(10,14,16,.28)' };
+}
+/**
+ * The skin with the scene's own things to play with (play_pieces.js), or the same skin where a scene has none. THE SHADE IS LIGHTER, argued:
+ * FOR the usual one: words read on it. AGAINST: these lanes and buttons carry their own dark, and the words get an outline, so the scene
+ * does not have to be dimmed to be played on. PURE.
+ */
+export const withPieces = (skin, sceneId) => (Object.prototype.hasOwnProperty.call(SETS, sceneId) ? { ...skin, set: SETS[sceneId], shade: 'rgba(10,14,16,.1)' } : skin);
+/**
+ * Where a lane starts: in the scene when its set says so (the picture behind is 1600 by 900 and covers the panel, cut off evenly), else just
+ * above the panel. Kept in the upper 60% of the way to the button, so a wide, short panel still leaves a note time to be seen. PURE.
+ */
+export function laneTop(t, set, w, h) {
+  if (!set?.top) return { x: t.x, y: -t.r, small: 1 };
+  const s = Math.max(w / 1600, h / 900);
+  const down = (y) => (h - 900 * s) / 2 + y * s;
+  const y = Math.max(0, Math.min(t.y * 0.6, down(set.top.y)));
+  const top = { x: w / 2 + (t.x - w / 2) * set.top.spread, y, small: set.top.small };
+  const f = set.top.fork;
+  // On a panel of an odd shape the fork keeps to the far half, so the roads have room to part.
+  return f ? { ...top, fork: { x: top.x, y: Math.max(y + 1, Math.min(y + (t.y - y) * 0.5, down(f.y))), small: f.small, share: f.share }, bridge: down(set.top.bridge ?? set.top.y), gate: set.top.gate ? { w: set.top.gate.w * s, h: set.top.gate.h * s } : null } : top;
+}
+/** A place on the straight lane, moved onto the lane its set draws: the same share of the way, so a note still arrives on its moment. PURE. */
+export function alongLane(t, top, y) {
+  return onLane(t, top, (t.y - y) / (t.y + t.r));
+}
+/** `away`: 0 on the button, 1 at the far end, below 0 past the button. */
+export function onLane(t, top, away) {
+  const f = top.fork;
+  if (f) {
+    const split = 1 - f.share, near = away <= split;
+    const [a, b, u] = near ? [{ x: t.x, y: t.y, small: 1 }, f, away / split] : [f, top, (away - split) / f.share];
+    const mix = (k) => a[k] + u * (b[k] - a[k]);
+    return { x: mix('x'), y: mix('y'), k: Math.max(0.1, mix('small')) };
+  }
+  return { x: t.x + away * (top.x - t.x), y: t.y + away * (top.y - t.y), k: Math.max(0.1, 1 - away * (1 - top.small)) };
+}
+/** Notes that land together, side by side where their lanes are one path: a note's number -> how many places left (-) or right (+). PURE. */
+export function abreast(draw) {
+  const rows = new Map();
+  for (const d of draw) if (d.kind === 'note' && !d.missed && d.lane != null) { const k = Math.round(d.y * 10); rows.set(k, [...(rows.get(k) || []), d]); }
+  const out = new Map();
+  for (const row of rows.values()) if (row.length > 1) row.sort((a, b) => a.lane - b.lane).forEach((d, i) => out.set(d.i, i - (row.length - 1) / 2));
+  return out;
 }
 /** The theme on screen, from the nearest element that wears one (the same walk as card_deck.js's, without loading a deck of cards). */
 export function themeAt(el) {
@@ -94,6 +138,7 @@ export function songFrame({ t, notes, lights = [], answered = () => false, misse
   windowSetting = 'generous', offsetMs = 0, targetOf = () => 0, layout = [], w = 0, from = 0,
   holding = () => false, windowOf = (i) => noteWindowMs(notes, i, windowSetting) }) {
   const draw = [];
+  let lane = 0;     // which target the note being drawn goes to
   // Where a note is, `dt` ms before its moment: 0 on the target, a little past it once the moment has gone.
   const placeOf = (tg, side, dt) => {
     const away = leadMs > 0 ? dt / leadMs : 0;
@@ -101,7 +146,7 @@ export function songFrame({ t, notes, lights = [], answered = () => false, misse
   };
   const tail = (i, n, tg, side, from) => {
     const a = placeOf(tg, side, from), b = placeOf(tg, side, Math.min(leadMs, n.end - t));
-    draw.push({ kind: 'tail', i, side, x: a.x, y: a.y, x2: b.x, y2: b.y, r: tg.r * 0.55, held: holding(i) });
+    draw.push({ kind: 'tail', i, side, lane, x: a.x, y: a.y, x2: b.x, y2: b.y, r: tg.r * 0.55, held: holding(i) });
   };
   let start = from;
   const pastAll = Number(offsetMs || 0) + MISS_FADE_MS + 1000;
@@ -109,7 +154,8 @@ export function songFrame({ t, notes, lights = [], answered = () => false, misse
   for (let i = start; i < notes.length; i += 1) {
     const n = notes[i];
     const dt = n.ms - t;
-    const tg = layout[targetOf(n)] || layout[0];
+    lane = layout[targetOf(n)] ? targetOf(n) : 0;
+    const tg = layout[lane];
     if (!tg) break;
     const side = sideOf(n);
     const cut = mode === 'one' ? 8 : n.cut;
@@ -138,7 +184,7 @@ export function songFrame({ t, notes, lights = [], answered = () => false, misse
     const { x, y } = placeOf(tg, side, dt);
     const r = tg.r * 0.55;
     if (n.end != null) tail(i, n, tg, side, dt);
-    draw.push({ kind: 'note', i, side, cut, x, y, r, alpha: 1 });
+    draw.push({ kind: 'note', i, side, lane, cut, x, y, r, alpha: 1 });
   }
   return { draw, from: start };
 }
@@ -218,7 +264,184 @@ function spriteOf(n, skin, scale) {
   sprites.set(key, s);
   return s;
 }
-function paintNote(c, n, skin, scale = 1) {
+// ---- the pieces of a theme on the canvas ----------------------------------------------------------------------------------------------
+// Each is an SVG (play_pieces.js) turned into a picture ONCE, 256 across: twice the largest note on a 1080p screen, so it is only ever made
+// smaller. Until it has arrived, and if it never does, the plain shape is drawn, so a song never waits for a picture.
+const pictures = new Map();
+function pictureOf(id, color) {
+  const key = `${id}|${color || ''}`;
+  if (pictures.has(key)) return pictures.get(key).ready;
+  const hold = { ready: null };
+  pictures.set(key, hold);
+  const file = typeof Image === 'undefined' || typeof document === 'undefined' ? '' : pieceFile(id, color);
+  if (!file) return null;
+  const img = new Image();
+  img.onload = () => {
+    const s = document.createElement('canvas'); s.width = s.height = 256;
+    const x = s.getContext('2d');
+    if (x) { x.drawImage(img, 0, 0, 256, 256); hold.ready = s; }
+  };
+  img.src = `data:image/svg+xml,${encodeURIComponent(file)}`;
+  return null;
+}
+/** Are this skin's pieces drawn yet? True for a skin with none. */
+export const piecesReady = (skin) => !skin?.set || [[skin.set.button], [skin.set.left, skin.left], [skin.set.right, skin.right], ...(skin.set.behind || []).filter(Boolean).map((id) => [id])].every(([id, col]) => !!pictureOf(id, col));
+function drawPicture(c, pic, x, y, r, turn) {
+  c.save(); c.translate(x, y); if (turn) c.rotate(turn);
+  c.drawImage(pic, -r, -r, r * 2, r * 2);
+  c.restore();
+}
+function paintPieceNote(c, n, skin, turn) {
+  const id = n.side ? skin.set.right : skin.set.left, pic = pictureOf(id, n.side ? skin.right : skin.left);
+  if (!pic) return false;
+  c.save();
+  c.globalAlpha = n.alpha ?? 1;
+  // On a road it stands on the ground, with its shadow under it, and is not a sticker over the picture (Mike, 2026-12-27: *"I would rather
+  // have the things feel like part of the world ... as opposed to just overlaid on the front"*).
+  if (skin.set.lane === 'road') {
+    c.save(); c.fillStyle = '#000'; c.globalAlpha = (n.alpha ?? 1) * 0.34;
+    c.beginPath(); c.ellipse(n.x, n.y + n.r * 1.12, n.r * 0.95, n.r * 0.26, 0, 0, Math.PI * 2); c.fill(); c.restore();
+  }
+  // Rolling, or walking: a sway from foot to foot.
+  const sway = skin.set.walks ? Math.sin(turn * 12) * 0.12 : 0, who = skin.set.behind?.[n.side ? 1 : 0], body = who && pictureOf(who);
+  // Its head well clear of the note's top, and its feet just below it.
+  if (body) drawPicture(c, body, n.x, n.y - n.r * 0.55, n.r * 1.85, sway);
+  drawPicture(c, pic, n.x, n.y, n.r * 1.2, skin.set.turns.includes(id) ? turn * 2 : sway);
+  if (n.cut != null && CUT_TURN[n.cut] !== undefined) {
+    c.translate(n.x, n.y); c.rotate(CUT_TURN[n.cut]);
+    c.fillStyle = skin.ink; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = n.r * 0.12; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(-n.r * 0.48, -n.r * 0.2); c.lineTo(n.r * 0.48, -n.r * 0.2); c.lineTo(0, n.r * 0.46); c.closePath(); c.stroke(); c.fill();
+  }
+  c.restore();
+  return true;
+}
+// THE LANES, drawn once for a size and kept: a road's stones are a few hundred shapes, and nothing about them moves.
+let laneSheet = null;
+function paintLanes(c, layout, mode, skin, w, h, scale) {
+  const key = [skin.set.button, skin.set.lane, mode, Math.round(w), Math.round(h), scale, skin.left, skin.right].join('|');
+  if (laneSheet?.key !== key && typeof document !== 'undefined') {
+    const s = document.createElement('canvas'); s.width = Math.max(1, Math.round(w * scale)); s.height = Math.max(1, Math.round(h * scale));
+    const x = s.getContext('2d');
+    if (!x) return;
+    x.scale(scale, scale);
+    if (mode === 'one') drawFlatLane(x, layout[0], skin, w);
+    else if (skin.set.lane === 'road') drawRoads(x, layout, layout.map((t) => laneTop(t, skin.set, w, h)), h, skin.set.road);
+    else layout.forEach((t, i) => drawLane(x, t, laneTop(t, skin.set, w, h), skin, h, i >= layout.length / 2));
+    laneSheet = { key, s };
+  }
+  if (laneSheet) c.drawImage(laneSheet.s, 0, 0, w, h);
+}
+const LANE_LOOK = { chute: ['#17110c', '#c9a44a'], beam: ['#0b0e18', '#8d7be0'], road: ['#5d5446', '#3f382d', '#80755f'], air: ['#0a0e10', '#8a98a0'] };
+function drawFlatLane(c, t, skin, w) {
+  const [bed, edge] = skin.set.road || LANE_LOOK[skin.set.lane];
+  c.globalAlpha = 0.85; c.fillStyle = bed; c.fillRect(0, t.y - t.r * 0.6, w, t.r * 1.2);
+  c.globalAlpha = 1; c.fillStyle = edge;
+  for (const y of [-0.66, 0.6]) c.fillRect(0, t.y + t.r * y, w, t.r * 0.06);
+}
+function drawLane(c, t, top, skin, h, right) {
+  const kind = skin.set.lane, [bed, edge] = LANE_LOOK[kind], side = right ? skin.right : skin.left;
+  // `v`: 0 at the button, 1 at the far end, below 0 past the button; `half`: how far from the middle, in button sizes.
+  const at = (v, half) => { const k = Math.max(0.1, 1 - v * (1 - top.small)); return [t.x + v * (top.x - t.x) + half * t.r * k, t.y + v * (top.y - t.y)]; };
+  const shape = (a, b, ha, hb = ha) => { c.beginPath(); c.moveTo(...at(a, -ha)); c.lineTo(...at(a, ha)); c.lineTo(...at(b, hb)); c.lineTo(...at(b, -hb)); c.closePath(); };
+  const past = top.y < t.y ? -(h - t.y) / (t.y - top.y) : 0;
+  if (kind === 'beam') {
+    // Dark first, so a note reads on it wherever the show behind is bright; then the light, widening from its lamp to the button.
+    // A lamp at the front of a stage stands on something: a post to the floor, and a foot.
+    c.fillStyle = '#23262e'; c.fillRect(t.x - t.r * 0.09, t.y, t.r * 0.18, h - t.y - t.r * 0.25);
+    c.beginPath(); c.ellipse(t.x, h - t.r * 0.22, t.r * 0.6, t.r * 0.16, 0, 0, Math.PI * 2); c.fill();
+    shape(0, 1, 0.98, 0.3); c.globalAlpha = 0.5; c.fillStyle = bed; c.fill();
+    const g = c.createLinearGradient(top.x, top.y, t.x, t.y);
+    g.addColorStop(0, side); g.addColorStop(1, 'rgba(255,233,184,.35)');
+    c.globalAlpha = 0.42; c.fillStyle = g; c.fill();
+    c.globalAlpha = 1; c.fillStyle = '#1a1e2a'; c.strokeStyle = '#667088'; c.lineWidth = Math.max(1, t.r * 0.05);
+    c.beginPath(); c.rect(top.x - t.r * 0.28, top.y - t.r * 0.42, t.r * 0.56, t.r * 0.42); c.fill(); c.stroke();
+    c.fillStyle = '#ffe9b8'; c.beginPath(); c.ellipse(top.x, top.y, t.r * 0.26, t.r * 0.09, 0, 0, Math.PI * 2); c.fill();
+    return;
+  }
+  if (kind === 'air') {
+    // Nothing solid: a soft dark column, light enough that eight of them are not bars across a bright room, and enough for a note to read on snow, with a line of the scene's light down each side.
+    const g = c.createLinearGradient(t.x - t.r, 0, t.x + t.r, 0);
+    g.addColorStop(0, 'rgba(10,14,16,0)'); g.addColorStop(0.35, 'rgba(10,14,16,.32)'); g.addColorStop(0.65, 'rgba(10,14,16,.32)'); g.addColorStop(1, 'rgba(10,14,16,0)');
+    c.fillStyle = g; c.fillRect(t.x - t.r, 0, t.r * 2, h);
+    const l = c.createLinearGradient(0, 0, 0, t.y);
+    l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(1, skin.set.tint);
+    c.globalAlpha = 0.55; c.fillStyle = l;
+    for (const s of [-0.8, 0.74]) c.fillRect(t.x + s * t.r, 0, t.r * 0.06, t.y);
+    c.globalAlpha = 1;
+    return;
+  }
+  if (kind === 'chute') {
+    shape(past, 1, 0.68); c.globalAlpha = 0.85; c.fillStyle = skin.set.rail?.[4] || bed; c.fill(); c.globalAlpha = 1;
+    for (const s of [-1, 1]) {
+      const x = t.x + s * t.r * 0.72, g = c.createLinearGradient(x - t.r * 0.09, 0, x + t.r * 0.09, 0);
+      const [dark, light, mid] = skin.set.rail || ['#6b4a1e', '#f2dfae', '#7a5522'];
+      g.addColorStop(0, dark); g.addColorStop(0.45, light); g.addColorStop(1, mid);
+      c.fillStyle = g; c.fillRect(x - t.r * 0.09, 0, t.r * 0.18, h);
+      c.fillStyle = skin.set.rail?.[3] || edge; for (let y = t.r * 0.6; y < h; y += t.r * 1.5) { c.fillRect(x - t.r * 0.15, y, t.r * 0.3, t.r * 0.16); }
+    }
+    return;
+  }
+}
+// ROADS THAT MEET: every road's edge first, then every bed, then the stones, so where they join there is no line across. The path they share is
+// wide enough for two notes side by side (`abreast`), and over the water it is planks.
+function drawRoads(c, layout, tops, h, look = LANE_LOOK.road) {
+  const [bed, edge, stone] = look;
+  const strip = (rows, half) => {
+    const pts = rows.map((q) => ({ ...q, w: q.r * half }));
+    c.beginPath(); pts.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q.x - q.w, q.y)); [...pts].reverse().forEach((q) => c.lineTo(q.x + q.w, q.y)); c.closePath(); c.fill();
+  };
+  const stones = (rows, half, across) => {
+    c.fillStyle = stone;
+    let row = 0;
+    for (let i = 1; i < rows.length; i += 1) {
+      const a = rows[i - 1], b = rows[i];
+      for (let y = a.y; y < b.y && row < 900; row += 1) {
+        const u = (y - a.y) / (b.y - a.y), x = a.x + u * (b.x - a.x), r = a.r + u * (b.r - a.r);
+        for (let j = 0; j < across; j += 1) {
+          c.globalAlpha = 0.5 + ((row * 7 + j * 3) % 5) * 0.08;
+          c.beginPath(); c.ellipse(x + r * half * ((2 * j + 1) / across - 1 + (row % 2 ? 0.07 : -0.07)), y, (r * half * 0.86) / across, r * 0.12, 0, 0, Math.PI * 2); c.fill();
+        }
+        y += Math.max(1, r * 0.3);
+      }
+    }
+    c.globalAlpha = 1;
+  };
+  const roads = layout.map((t, i) => {
+    const top = tops[i], from = top.fork ? 1 - top.fork.share : 1, start = onLane(t, top, from);
+    // Past the button and off the bottom of the panel, on the same line.
+    const past = onLane(t, top, -(from * (h - t.y)) / Math.max(1, t.y - start.y));
+    return [start, { x: t.x, y: t.y, k: 1 }, past].map((q) => ({ x: q.x, y: q.y, r: t.r * q.k }));
+  });
+  const t0 = layout[0], top = tops[0], f = top.fork;
+  const trunk = f ? [{ x: top.x, y: top.y, r: t0.r * top.small }, { x: f.x, y: f.y + t0.r * 0.2, r: t0.r * f.small }] : null;
+  c.fillStyle = edge; roads.forEach((q) => strip(q, 1.02)); if (trunk) strip(trunk, 1.72);
+  c.fillStyle = bed; roads.forEach((q) => strip(q, 0.9)); if (trunk) strip(trunk, 1.55);
+  roads.forEach((q) => stones(q, 0.86, 4));
+  if (!trunk) return;
+  stones(trunk, 1.5, 5);
+  if (top.gate) {
+    // The way out, open: dark inside, and the ends of the raised bars at the top of the arch.
+    const { w, h: tall } = top.gate, r = w / 2, spring = top.y - tall + r;
+    c.save();
+    c.beginPath(); c.moveTo(top.x - r, top.y); c.lineTo(top.x - r, spring); c.arc(top.x, spring, r, Math.PI, 0); c.lineTo(top.x + r, top.y); c.closePath();
+    c.fillStyle = '#17110c'; c.fill(); c.clip();
+    c.strokeStyle = '#6b4a30'; c.lineWidth = Math.max(1, w * 0.06);
+    for (let i = 1; i < 5; i += 1) { const x = top.x - r + (w * i) / 5; c.beginPath(); c.moveTo(x, spring - r); c.lineTo(x, spring + r * 0.15); c.stroke(); }
+    c.restore();
+  }
+  // The drawbridge, from the gate to the far bank, with its two chains.
+  const end = Math.min(f.y, top.bridge), k = (end - top.y) / Math.max(1, f.y - top.y);
+  if (end <= top.y + 2) return;
+  const near = { x: top.x, y: end, r: t0.r * (top.small + k * (f.small - top.small)) }, deck = [{ x: top.x, y: top.y, r: t0.r * top.small }, near];
+  c.fillStyle = '#3f2a18'; strip(deck, 1.85);
+  c.fillStyle = '#8a5f3c'; strip(deck, 1.68);
+  c.strokeStyle = '#5a3d26'; c.lineWidth = Math.max(1, t0.r * 0.035);
+  for (let n = 1; n < 8; n += 1) { const y = top.y + ((end - top.y) * n) / 8, r = (deck[0].r + ((near.r - deck[0].r) * n) / 8) * 1.68; c.beginPath(); c.moveTo(top.x - r, y); c.lineTo(top.x + r, y); c.stroke(); }
+  c.strokeStyle = '#2a2219'; c.lineWidth = Math.max(1, t0.r * 0.05);
+  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(top.x + s * deck[0].r * 1.7, top.y - (end - top.y) * 0.7); c.lineTo(top.x + s * near.r * 1.75, end - 2); c.stroke(); }
+}
+function paintNote(c, n, skin, scale = 1, turn = 0) {
+  if (skin.set && paintPieceNote(c, n, skin, turn)) return;
   c.save();
   c.globalAlpha = n.alpha ?? 1;
   c.translate(n.x, n.y);
@@ -239,11 +462,36 @@ export function popsToShow(pops, widest, apart) {
  *   bursts: [{ x, y, r, side, age (0-1) }]   hud: { run, times, done (0-1, how far into the song) }, or null for none
  */
 export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-serif', lit = [], pops = [], labels = [], reducedMotion = false,
-  bursts = [], hud = null, scale = 1 }) {
+  bursts = [], hud = null, scale = 1, t: time = 0 }) {
+  const set = skin.set || null;
+  // One turn in 8 seconds: a tooth goes by about as fast as the scene's own gears, slow enough that the key in the middle is never chased.
+  const turn = set && !reducedMotion ? ((time % 8000) / 8000) * Math.PI * 2 : 0;
+  if (set && mode !== 'one') {
+    // The song says how far along each thing is; the set says where that is.
+    const tops = layout.map((t) => laneTop(t, set, w, h));
+    const pairs = set.top?.fork ? abreast(frame.draw) : null;
+    frame = { ...frame, draw: frame.draw.map((d) => {
+      if (d.lane == null) return d;
+      const g = layout[d.lane], top = tops[d.lane], a = alongLane(g, top, d.y);
+      if (pairs?.has(d.i)) {
+        // Apart by a note and a little on the shared path, and back in the middle of its own road a third of the way down it.
+        const away = (g.y - d.y) / (g.y + g.r), split = 1 - top.fork.share;
+        a.x += pairs.get(d.i) * g.r * 1.4 * a.k * Math.max(0, Math.min(1, (away - split * 0.67) / (split * 0.33)));
+      }
+      const via = top.fork && d.kind === 'tail' && a.y > top.fork.y && alongLane(g, top, d.y2).y < top.fork.y ? { via: { x: top.fork.x, y: top.fork.y, r: d.r * top.fork.small } } : {};
+      if (d.kind === 'tail') { const b = alongLane(g, tops[d.lane], d.y2); return { ...d, ...via, x: a.x, y: a.y, r: d.r * a.k, x2: b.x, y2: b.y, r2: d.r * b.k }; }
+      return { ...d, x: a.x, y: a.y, r: d.r * a.k };
+    }) };
+  }
+  const say = (words, x, y, size) => {
+    if (set) { c.lineJoin = 'round'; c.lineWidth = size * 0.22; c.strokeStyle = 'rgba(10,14,16,.85)'; c.strokeText(words, x, y); }
+    c.fillText(words, x, y);
+  };
   c.clearRect(0, 0, w, h);
   if (skin.shade) { c.fillStyle = skin.shade; c.fillRect(0, 0, w, h); }
   c.fillStyle = skin.lane;
-  if (mode === 'one') c.fillRect(0, layout[0].y - layout[0].r * 0.4, w, layout[0].r * 0.8);
+  if (set) paintLanes(c, layout, mode, skin, w, h, scale);
+  else if (mode === 'one') c.fillRect(0, layout[0].y - layout[0].r * 0.4, w, layout[0].r * 0.8);
   else layout.forEach((t) => c.fillRect(t.x - t.r * 0.8, 0, t.r * 1.6, h));
   // The tails lie under the targets, so a target always reads as the place to press.
   for (const d of frame.draw) {
@@ -253,7 +501,15 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     c.strokeStyle = d.side ? skin.right : skin.left;
     c.lineWidth = d.r * (d.held ? 1.1 : 0.8);
     c.lineCap = 'round';
-    c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x2, d.y2); c.stroke();
+    if (d.r2 != null) {
+      const k = d.held ? 0.55 : 0.4;
+      c.fillStyle = c.strokeStyle;
+      const at = [d, ...(d.via ? [d.via] : []), { x: d.x2, y: d.y2, r: d.r2 }];
+      c.beginPath();
+      at.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q.x - q.r * k, q.y));
+      [...at].reverse().forEach((q) => c.lineTo(q.x + q.r * k, q.y));
+      c.closePath(); c.fill();
+    } else { c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x2, d.y2); c.stroke(); }
     c.restore();
   }
   layout.forEach((t, i) => {
@@ -262,7 +518,11 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     c.lineWidth = Math.max(3, t.r * 0.07);
     c.strokeStyle = skin.ring;
     c.globalAlpha = lit[i] ? 1 : 0.75;
-    c.beginPath(); c.arc(0, 0, t.r, 0, Math.PI * 2); c.stroke();
+    const pic = set ? pictureOf(set.button) : null;
+    c.beginPath(); c.arc(0, 0, t.r, 0, Math.PI * 2);
+    // Neighbors turn opposite ways, as gears that meet do.
+    if (pic) { c.globalAlpha = 1; drawPicture(c, pic, 0, 0, t.r * 1.12, set.turns.includes(set.button) ? (i % 2 ? -turn : turn) : 0); } else c.stroke();
+    c.beginPath(); c.arc(0, 0, t.r, 0, Math.PI * 2);
     if (lit[i]) {
       c.globalAlpha = 0.35; c.fillStyle = skin.good; c.fill();
       // A glow round the button: wider, fainter rings, with the light it is part of (`lit`), so the flash limit holds it too.
@@ -270,12 +530,14 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
       for (const k of [1.1, 1.2]) { c.globalAlpha = 0.5 / (k * 2); c.lineWidth = t.r * 0.16; c.beginPath(); c.arc(0, 0, t.r * k, 0, Math.PI * 2); c.stroke(); }
     }
     if (labels[i]) {
-      // In the middle of its button, 0.7 of its radius high: a letter that size has room round it, and nothing glows over it. FOR under the
+      // In the middle of its button, 0.7 of its radius high: a letter that size has room round it (words
+      // are made to fit), and nothing glows over it. FOR under the
       // button, as it was: a note never covers it. AGAINST, and it wins: under there it was a quarter of the size and behind the glow.
-      c.globalAlpha = 0.85; c.fillStyle = skin.ring;
-      c.font = `800 ${Math.round(Math.max(14, t.r * 0.7))}px ${font}`;
+      // A theme's button has a dark middle, so its key is white: brass on brass could not be read while the button was lit.
+      c.globalAlpha = set ? 1 : 0.85; c.fillStyle = set ? '#ffffff' : skin.ring;
+      c.font = `800 ${Math.round(Math.max(14, Math.min(t.r * 0.7, (t.r * 1.9) / labels[i].length)))}px ${font}`;
       c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText(labels[i], 0, 0);
+      say(labels[i], 0, 0, t.r * 0.35);
     }
     c.restore();
   });
@@ -292,6 +554,7 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
   const wordFont = (p) => `800 ${Math.round(Math.max(18, p.size))}px ${font}`;
   const wide = pops.map((p) => { c.font = wordFont(p); return c.measureText(p.word).width; });
   const apart = layout.length > 1 ? Math.min(...layout.slice(1).map((t, i) => t.x - layout[i].x)) : w;
+  // A theme's button is a little larger than the plain ring, and its glow larger again: the word starts above both.
   for (const i of popsToShow(pops, Math.max(0, ...wide), apart)) {
     const p = pops[i];
     c.save();
@@ -299,10 +562,11 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     c.fillStyle = skin.good;
     c.font = wordFont(p);
     c.textAlign = 'center';
-    c.fillText(p.word, Math.max(wide[i] / 2, Math.min(w - wide[i] / 2, p.x)), p.y - (reducedMotion ? 0 : p.age * p.size));
+    const half = wide[i] / 2 + p.size * 0.15;      // and room for its outline
+    say(p.word, Math.max(half, Math.min(w - half, p.x)), p.y - (set ? p.size * 0.4 : 0) - (reducedMotion ? 0 : p.age * p.size), Math.max(18, p.size));
     c.restore();
   }
-  for (const d of frame.draw) if (d.kind === 'note') paintNote(c, d, skin, scale);
+  for (const d of frame.draw) if (d.kind === 'note') paintNote(c, d, skin, scale, turn);
   if (!reducedMotion) for (const b of bursts) {
     c.save();
     c.globalAlpha = 0.8 * (1 - b.age);
@@ -321,7 +585,7 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     const words = [hud.run >= 3 ? `${hud.run} in a row` : '', hud.times > 1 ? `x${hud.times}` : ''].filter(Boolean).join('   ');
     c.textBaseline = 'bottom'; c.textAlign = 'center';
     // From three in a row: "1 in a row" says nothing, and it would come and go on every press of somebody finding the beat.
-    if (words) { c.font = `800 ${size}px ${font}`; c.fillText(words, w / 2, h - size * 0.2); }
+    if (words) { c.font = `800 ${size}px ${font}`; say(words, w / 2, h - size * 0.2, size); }
     c.restore();
   }
 }
