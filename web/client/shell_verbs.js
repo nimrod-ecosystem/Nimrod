@@ -57,6 +57,8 @@ export const SHELL_MEDIA_TRACK_NEXT = 'shell/media-track-next';
 // (a game whose picture goes under the bar says `barOver: true`; row 2.786)
 // (`barPress(key)`, `barCarries(on)`), which draws its own buttons whenever the bar is not showing them. So a bar put
 // away, a bar that fails, or a screen with no such bar leaves the game exactly as it was before this.
+// ANY OTHER PANEL (2026-12-27; panel_buttons.js): with `barWith: 'picked'` its buttons join the usual bar, in a group of their own, while it is
+// the picked panel: SHELL_STATE `pickedBar: { id, name, items, nav } | null`, and the same CHANGED and PRESS.
 export const SHELL_GAME_BAR_CHANGED = 'shell/game-bar-changed';
 export const SHELL_GAME_BAR_PRESS = 'shell/game-bar-press';
 export const SHELL_GAME_BAR_SHOWN = 'shell/game-bar-shown';

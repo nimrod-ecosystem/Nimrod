@@ -41,7 +41,7 @@
 
 import { registerModule } from '../module.js';
 import {
-  barModel, drawChips, drawHelpButton, helpOn, paintPlayPause, paintBigger, paintSmaller, paintShuffle, drawCallControls, pieceOf, paintPieceInert, PIECE_SWITCH_TITLE,
+  barModel, drawChips, drawHelpButton, helpOn, paintPlayPause, paintBigger, paintSmaller, paintShuffle, paintPickedBar, drawCallControls, pieceOf, paintPieceInert, PIECE_SWITCH_TITLE,
   sitOutWakePress, paintSave, paintSwap, paintNotifySpace, paintMirror, paintEditPanel, drawArrangeToggle, paintBarGroups, arrangeWaiting, paintMediaButtons, paintWho, WHO_ACT,
 } from '../transport_bar.js';
 import {
@@ -172,6 +172,8 @@ registerModule(
     //   A game that is one large picture may say `barOver`: then the bar lies over it, and the game keeps its words clear (row 2.786).
     let gameBar = (() => { try { return ctx.shell?.gameBar?.() || null; } catch { return null; } })();
     let gameEl = null;
+    // The picked panel's own few buttons (transport_bar.js paintPickedBar), or null: the shell's getter, then SHELL_STATE `pickedBar`.
+    let pickedS = (() => { try { return ctx.shell?.pickedBar?.() || null; } catch { return null; } })();
     let moreOpen = false;
     let roomWatch = null;      // the height of a bar that lies over the game's picture
     let shownFor = null;       // whose buttons this bar last said can be seen on it
@@ -383,6 +385,11 @@ registerModule(
       }
     }
 
+    function drawPicked() {
+      paintPickedBar(root?.querySelector('.tb-actions:not(.tb-host):not(.tb-game)'), pickedS,
+        (id, key) => say?.publish(SHELL_GAME_BAR_PRESS, { id, key, from: 'transport_bar' }));
+    }
+
     function draw() {
       if (!root) return;
       const a = arrangement();
@@ -461,6 +468,7 @@ registerModule(
       wordShell();
       // (row 2.191) The groups, seen, and "Arrange ▸" folded or open. Last, so it reads what every rule above hid.
       sound?.paint();
+      drawPicked();
       paintBarGroups(shell, { open: arrangeOpen || arrangeAlways, byHand: arrangeOpen, waiting: arrangeWaiting(saveS, bigger) });
       drawGame();
     }
@@ -539,6 +547,7 @@ registerModule(
             if (was !== gameOn()) { draw(); if (!tucked) reveal(); }   // becoming a row, or going back to tucking
             else if (gameOn()) drawGame();
           }
+          if ('pickedBar' in s) { pickedS = s.pickedBar || null; drawPicked(); }
           if ('arrangeAlways' in s) { arrangeAlways = !!s.arrangeAlways; draw(); }
           if ('arrangeFold' in s && arrangeOpen) { arrangeOpen = false; draw(); }   // the switch scan let go of the bar
           if ('hushed' in s || 'help' in s || 'menuOpen' in s || 'playPause' in s || 'bigger' in s || 'save' in s || 'swap' in s

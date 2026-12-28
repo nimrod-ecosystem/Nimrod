@@ -157,7 +157,7 @@ registerModule(
   { type: GAME, title: 'Word Trellis', core: 'new',
     description: 'A ring of letters and a grid of crossing words. Make words from the letters to fill the grid. Slide across the letters, touch '
       + 'them, say the word, or use one switch. Four levels. The puzzle is kept until it is finished.',
-    dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: START_VOICE },
+    dependsOn: 'local', importance: 'optional', fit: false, settings: SETTINGS, voice: START_VOICE },
   (ctx) => {
     const rand = ctx.rand || Math.random;
     const doc = ctx.mount?.ownerDocument || (typeof document !== 'undefined' ? document : null);

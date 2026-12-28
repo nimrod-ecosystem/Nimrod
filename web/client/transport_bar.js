@@ -708,7 +708,7 @@ const CHECK_MS = 1000;
 // The earlier argument against splitting (the halves were not side by side) is gone: the bar was reordered so they are.
 // A thin gap marks where a group starts (`data-group-start`), not a box: the bar gets no longer.
 export const BAR_GROUP_NAMES = Object.freeze({
-  game: 'this game', page: 'this page', panels: 'the panels', call: 'this call', go: 'go somewhere', play: 'play and move',
+  game: 'this game', picked: 'the panel you picked', page: 'this page', panels: 'the panels', call: 'this call', go: 'go somewhere', play: 'play and move',
   arrange: 'arrange the panels', sound: 'the sound of each panel', screen: 'sound, help, settings, full screen and hide',
 });
 export const BAR_ACT_GROUPS = Object.freeze({
@@ -738,10 +738,72 @@ export function paintShuffle(bar, s) {
   }
 }
 
+const PICKED_CSS_ID = 'nimrod-picked-bar';
+/**
+ * THE PICKED PANEL'S OWN FEW BUTTONS, on either bar (2026-12-27; panel_buttons.js has the hand-over, and who can still reach them).
+ * `s`: { id, name, items: [{ key, label, title, off, on }], nav } | null, from the shell. They stand together, after a call's controls,
+ * under the panel's name: a press inside a panel picks it without moving what Back, Pause and Next act on (kiosk.js notePicked), so
+ * whose buttons these are is said, not guessed. `nav`: they have a Previous and a Next for the same panel as the bar's own Back and
+ * Next, so those two are put away while these are here.
+ * Repainted in place while the buttons are the same ones, so a press does not drop the keyboard or a switch's place.
+ */
+export function paintPickedBar(actionsEl, s, send) {
+  if (!actionsEl) return;
+  const doc = actionsEl.ownerDocument;
+  if (!doc.getElementById(PICKED_CSS_ID)) {
+    const st = doc.createElement('style');
+    st.id = PICKED_CSS_ID;
+    st.textContent = '[data-picked-bar]{display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:0 8px;border-inline:1px solid rgba(255,255,255,.3)}'
+      + '[data-picked-bar][hidden]{display:none}[data-picked-name]{font-size:.82rem;font-weight:700;color:#f3f7f4}'
+      + '[data-picked-bar] button:disabled{opacity:.5;cursor:default}'
+      + '[data-picked-nav]>[data-act="back"],[data-picked-nav]>[data-act="next"]{display:none!important}';
+    (doc.head || doc.documentElement).append(st);
+  }
+  let el = actionsEl.querySelector(':scope > [data-picked-bar]');
+  const items = s?.items || [];
+  if (!el) {
+    if (!items.length) return;
+    el = doc.createElement('span');
+    el.dataset.pickedBar = '';
+    el.setAttribute('role', 'group');
+    const call = actionsEl.querySelector(':scope > [data-call-controls]');
+    if (call) call.after(el); else actionsEl.prepend(el);
+  }
+  el.hidden = !items.length;
+  actionsEl.toggleAttribute('data-picked-nav', !!(items.length && s.nav));
+  if (!items.length) { el.innerHTML = ''; delete el.dataset.for; return; }
+  const sig = JSON.stringify([s.id, items.map((it) => it.key)]);
+  if (el.dataset.for !== sig) {
+    el.dataset.for = sig;
+    el.innerHTML = '';
+    const name = doc.createElement('span');
+    name.dataset.pickedName = '';
+    el.append(name);
+    for (const it of items) {
+      const b = doc.createElement('button');
+      b.type = 'button';
+      b.dataset.picked = it.key;
+      b.addEventListener('click', () => { if (!b.disabled) { try { send(s.id, it.key); } catch (err) { console.error('transport bar: picked panel', err); } } });
+      el.append(b);
+    }
+  }
+  el.setAttribute('aria-label', s.name || BAR_GROUP_NAMES.picked);
+  el.querySelector('[data-picked-name]').textContent = s.name || '';
+  items.forEach((it) => {
+    const b = [...el.querySelectorAll('[data-picked]')].find((x) => x.dataset.picked === it.key);
+    if (b.textContent !== it.label) b.textContent = it.label;
+    b.title = it.title || it.label;
+    b.disabled = !!it.off;
+    if (it.on == null) b.removeAttribute('aria-pressed'); else b.setAttribute('aria-pressed', String(!!it.on));
+    b.dataset.on = it.on ? '1' : '0';
+  });
+}
+
 /** Which group a bar button belongs to (both bars: the plain one and the placed module). */
 export function barGroupOf(el) {
   if (!el || typeof el.closest !== 'function') return 'play';
   if (el.closest('[data-call-controls]')) return 'call';
+  if (el.closest('[data-picked-bar]')) return 'picked';
   if (el.closest('.tb-game')) return 'game';
   if (el.closest('.tb-host')) return 'page';
   if (el.closest('[data-mods], .tb-mods')) return 'panels';
@@ -821,7 +883,7 @@ export function paintBarGroups(actionsEl, { open = false, byHand = false, waitin
   for (const b of actionsEl.querySelectorAll(':scope > [data-act]')) {
     const g = BAR_ACT_GROUPS[b.dataset.act] || 'play';
     b.dataset.barGroup = g;
-    const shows = !b.hidden && !(g === 'arrange' && !open && b.dataset.act !== ARRANGE_ACT);
+    const shows = !b.hidden && !(actionsEl.hasAttribute('data-picked-nav') && (b.dataset.act === 'back' || b.dataset.act === 'next')) && !(g === 'arrange' && !open && b.dataset.act !== ARRANGE_ACT);
     if (shows && g !== last) { if (last !== null) b.dataset.groupStart = ''; else delete b.dataset.groupStart; last = g; }
     else delete b.dataset.groupStart;
   }
@@ -863,6 +925,7 @@ function stopKey(el) {
   const d = el?.dataset || {};
   if (d.act) return `act:${d.act}`;
   if (d.game) return `game:${d.game}`;
+  if (d.picked) return `picked:${d.picked}`;
   if (d.host) return `host:${d.host}`;
   if (d.call) return `call:${d.call}`;
   if (d.piece) return `piece:${d.piece}`;
