@@ -65,9 +65,10 @@ export async function lookHere({ stations, address = TEAM_HERE, storage = defaul
 
 /**
  * Ask the team every `every` ms, and hand each good answer to `onView`, or `onView(null)` when it does not answer.
- * `address` null: nothing is ever sent, and `start` says so (returns false).
+ * `address` null: nothing is ever sent, and `start` says so (returns false). `names()` true: the AI sessions' titles are asked for
+ * too, which the panel does only while the site's owner is signed in; they stay on the page.
  */
-export function createTeamFeed({ address, stations, onView = () => {}, every = TEAM_EVERY_MS, fetchImpl = (...a) => fetch(...a),
+export function createTeamFeed({ address, stations, onView = () => {}, every = TEAM_EVERY_MS, names = () => false, fetchImpl = (...a) => fetch(...a),
   setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let timer = null;
   let live = false;
@@ -76,7 +77,7 @@ export function createTeamFeed({ address, stations, onView = () => {}, every = T
     if (!live) return;
     let view = null;
     try {
-      const r = await fetchImpl(`${address}/office`, { cache: 'no-store' });
+      const r = await fetchImpl(`${address}/office${names() ? '?names=1' : ''}`, { cache: 'no-store' });
       view = r && r.ok ? readOffice(await r.json(), stations) : null;
     } catch { view = null; }
     if (!live) return;

@@ -2022,6 +2022,14 @@ html[data-live-scene] body{background:transparent}
 .ao-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,80%);cursor:pointer;
   filter:drop-shadow(0 4px 14px rgb(0 0 0/.35))}
 .ao-card svg{display:block;width:100%;height:auto}
+/* A cubicle's card (2026-12-27): who works there, the way to that chat, and a nickname. */
+.ao-who{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:14px 18px;
+  display:flex;flex-direction:column;gap:10px;background:#fbf6ec;color:#2a1e12;border:3px solid #2a1e12;border-radius:12px;text-shadow:none;filter:drop-shadow(0 4px 14px rgb(0 0 0/.35))}
+.ao-who h3,.ao-who p{margin:0;overflow-wrap:anywhere}
+.ao-who .ao-look{display:flex;align-items:center;justify-content:center;background:#fff;color:#2a1e12;border:2px solid #2a1e12;text-decoration:none}
+.ao-who input{box-sizing:border-box;width:100%;min-height:44px;margin-top:4px;padding:6px 10px;font:inherit;background:#fff;color:#2a1e12;border:2px solid #2a1e12;border-radius:8px}
+@container (max-width:520px){.ao-says{font-size:12px}.ao-room{font-size:13px}.ao-top{max-width:calc(100% - 92px);padding:0 8px}}   /* a phone: the sign stays on the wall, off the people */
+.ao-cell:hover,.ao-cell:focus-visible{fill-opacity:.18;stroke:#2a1e12;stroke-width:4;outline:none}
 /* (notes GY, HB 1, 2026-11-28) The Dial on the screen: Design's round face as large as the panel allows, the four buttons
    under it. The face keeps its own near-black ground in every theme, as the real Dial's screen does. */
 .dl{display:flex;flex-direction:column;align-items:center;height:100%;padding:clamp(8px,3cqmin,24px);gap:clamp(8px,2cqmin,14px);box-sizing:border-box;container-type:size}

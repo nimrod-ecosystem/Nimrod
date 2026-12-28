@@ -4,11 +4,15 @@ The Claude app keeps one small file for each session it has open, <home>/.claude
 state there ("busy" or "idle"; "waiting" is read too, though it had not been seen when this was written). This reads those
 files, and nothing else: no transcript, no AI, a few kilobytes each time the office asks.
 
-*** WHAT LEAVES THIS FILE: A STATE, A KIND OF WORK FROM A SHORT FIXED LIST, AND A MADE-UP ID. *** Never a title, a folder, a
+*** WHAT LEAVES THIS FILE, UNLESS ASKED FOR MORE: A STATE, A KIND OF WORK FROM A SHORT FIXED LIST, AND A MADE-UP ID. *** Never a title, a folder, a
 file name, a time or a session's own id. The title is looked at here only to choose the kind. The made-up id lets a worker
 keep the same face between two looks; it is salted afresh each time the program starts, so it says nothing anywhere else.
 
-PRIVATE WORK LOOKS LIKE ANY OTHER. A title about health, or one holding a word from this computer's own list of words that
+*** WITH `names` (Mike, 2026-12-27: "I'd rather see the thread name"), ALSO ITS TITLE AND ITS OWN ID, so the page can show a
+nameplate and open the chat. *** The page asks for them only while the site's owner is signed in (web/client/team_office.js),
+shows them on that page, and sends them nowhere. A PRIVATE title (below) is still never told: it says `private` instead.
+
+WITHOUT `names`, PRIVATE WORK LOOKS LIKE ANY OTHER. A title about health, or one holding a word from this computer's own list of words that
 stay on it, gets the kind OTHER, the same as a title that says nothing: so the office cannot tell them apart either.
 
 States: `working`; `waiting`; `finished` (stopped within FINISHED_S); `resting` (stopped longer ago, still open).
@@ -40,19 +44,27 @@ KINDS = (
 _KINDS = tuple((k, re.compile(rf'\b(?:{p})\b', re.I)) for k, p in KINDS)
 _PRIVATE = re.compile(r'health|medic|doctor|hospital|patient|pharma|\bpills?\b|symptom|diagnos|therap|nurs(?:e|ing)|\bcare\b'
                       r'|\blabs?\b|clinic|insur|legal|lawyer|court|\bbank|\btax', re.I)
-# Stopped less than this long ago counts as just finished. Ten minutes: long enough that somebody glancing over sees it,
-# short enough that the break area is not everybody who worked today.
-FINISHED_S = 10 * 60
+# Stopped less than this long ago counts as just finished, and its worker is up and about in the break area. Half an hour: Mike,
+# 2026-12-27, wanted them to "hang around for a while"; much longer, and the break area is everybody who worked today.
+FINISHED_S = 30 * 60
 # A file still saying "busy" this long after it last changed was left by a session that ended badly.
 STALE_S = 12 * 3600
 MOST = 60           # a bound on one answer, not on anybody's work
 MAX_FILE = 64 * 1024
+NAME_MAX = 80       # longer than any title the app shows whole
+_OPENS = re.compile(r'session_[A-Za-z0-9]{8,64}')     # the id in the address of a chat, https://claude.ai/code/<id>
+
+
+def is_private(title, private_words=()) -> bool:
+    """A title about health and the like, or one holding a word that stays on this computer. PURE."""
+    t = str(title or '')
+    return bool(_PRIVATE.search(t)) or any(w and re.search(re.escape(w), t, re.I) for w in private_words)
 
 
 def kind_of(title, private_words=()) -> str:
     """The kind of work a title is about, or OTHER. PURE."""
     t = str(title or '')
-    if _PRIVATE.search(t) or any(w and re.search(re.escape(w), t, re.I) for w in private_words):
+    if is_private(t, private_words):
         return OTHER
     return next((k for k, rx in _KINDS if rx.search(t)), OTHER)
 
@@ -66,8 +78,8 @@ def state_of(status, age_s: float) -> str | None:
     return None
 
 
-def threads_view(sessions, now: float, salt: str, private_words=()) -> list[dict]:
-    """[{id, state, work}], the busiest first. `sessions` are the files' contents; `now` in seconds. PURE."""
+def threads_view(sessions, now: float, salt: str, private_words=(), names: bool = False) -> list[dict]:
+    """[{id, state, work}], the busiest first; with `names`, also `name` (or `private`) and `open`, its id in Claude's address. `sessions` are the files' contents; `now` in seconds. PURE."""
     order = ('working', 'waiting', 'finished', 'resting')
     out = []
     for s in sessions:
@@ -78,7 +90,16 @@ def threads_view(sessions, now: float, salt: str, private_words=()) -> list[dict
         if state is None:
             continue
         who = hashlib.sha256(f"{salt}/{s.get('sessionId')}".encode()).hexdigest()[:8]
-        out.append({'id': who, 'state': state, 'work': kind_of(s.get('name'), private_words)})
+        t = {'id': who, 'state': state, 'work': kind_of(s.get('name'), private_words)}
+        if names:
+            title = ' '.join(str(s.get('name') or '').split())
+            if is_private(title, private_words):
+                t['private'] = True
+            elif title:
+                t['name'] = title[:NAME_MAX]
+            if _OPENS.fullmatch(str(s.get('bridgeSessionId') or '')):
+                t['open'] = s['bridgeSessionId']
+        out.append(t)
     out.sort(key=lambda t: (order.index(t['state']), t['id']))
     return out[:MOST]
 
@@ -124,7 +145,7 @@ def private_words(home: Path | None = None) -> list[str]:
 
 
 class Threads:
-    """Calling it reads the folder and answers threads_view, at most once in `keep_s` however many pages ask."""
+    """Calling it reads the folder and answers threads_view. Read at most once in `keep_s`, however many pages ask."""
 
     def __init__(self, folder=None, *, now=time.time, alive=running, words=None, keep_s: float = 2):
         self.folder = Path(folder) if folder else Path.home() / '.claude' / 'sessions'
@@ -133,10 +154,13 @@ class Threads:
         self.salt = secrets.token_hex(16)
         self._at, self._last = None, []
 
-    def __call__(self) -> list[dict]:
+    def __call__(self, names: bool = False) -> list[dict]:
         t = self.now()
-        if self._at is not None and 0 <= t - self._at < self.keep_s:
-            return self._last
+        if self._at is None or not 0 <= t - self._at < self.keep_s:
+            self._at, self._last = t, self._read()
+        return threads_view(self._last, t, self.salt, self.words, names)
+
+    def _read(self) -> list[dict]:
         got = []
         try:
             files = sorted(self.folder.glob('*.json'))
@@ -151,5 +175,4 @@ class Threads:
                 continue                                  # being written this moment, or gone: the next look has it
             if isinstance(s, dict) and self.alive(s.get('pid')):
                 got.append(s)
-        self._at, self._last = t, threads_view(got, t, self.salt, self.words)
-        return self._last
+        return got

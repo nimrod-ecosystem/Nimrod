@@ -8,14 +8,17 @@
 // WHO WORKS HERE
 //   the device team's four stations (ai_office.js OFFICE_THEMES), with Design's furniture and progress objects. Beside the AI
 //     sessions they are here only while they have a job.
-//   each AI session open on this computer (web/team/threads.py): a state, a kind of work and a made-up id, and no title. PLAIN
-//     workers: the AIs' own characters are theirs, and which session is which AI is not known here.
-// WHERE THEY ARE: working, waiting (an amber plate) or asleep at their own desk; just finished, on a sofa in the break area.
+//   each AI session open on this computer (web/team/threads.py): a state, a kind of work and a made-up id; for the site's owner,
+//     its title too, on a nameplate (Mike, 2026-12-27: "I'd rather see the thread name"), or a nickname he gave it. PLAIN workers: the AIs' own characters are theirs, and which session is which AI is not known here.
+// WHERE THEY ARE: working, waiting (an amber plate) or asleep at their own desk; just finished, up and about in the break area.
 //
-// MOVING. A worker whose place changed walks there, along the aisles. One of those working also goes for a coffee now and then.
+// MOVING. A worker whose place changed walks there, along the aisles. Now and then somebody working goes for a coffee,
+// and those who have finished go between their sofa, the coffee and a table, two by two, and talk (Mike, 2026-12-27: "background
+// characters doing things, getting coffee, talking"). The rounds keep the time of day, so a redraw does not start them again.
 // Only `moving` of them are animated at once, and all of it is inside prefers-reduced-motion: no-preference, so a screen that
 // asks for less motion shows the still picture. No script runs between two draws.
 
+import { esc } from './esc.js';
 import { castSvg } from './cast.js';
 import { figureSvg, SKIN_TONES, HAIR_COLOURS, HAIR_STYLES } from './character_kit.js';
 import { OFFICE_THEMES, PROGRESS, SHARED, SHARED_LABELS, SHARED_STAND, BREAK, BREAK_LABELS, BREAK_SPOT } from './ai_office.js';
@@ -23,20 +26,38 @@ import { OFFICE_THEMES, PROGRESS, SHARED, SHARED_LABELS, SHARED_STAND, BREAK, BR
 export const THREAD_STATES = Object.freeze(['working', 'waiting', 'finished', 'resting']);
 export const WORK_LABELS = Object.freeze({ lights: 'Lights', devices: 'Devices', games: 'Games', music: 'Music', drawing: 'Drawing',
   testing: 'Testing', research: 'Research', writing: 'Writing', site: 'The site', other: 'Working' });
-// How many are animated at once: four, so an old tablet or a Pi draws a few moving figures and not thirty (each is a dozen
-// turning joints). A setting on the panel, 0 to 16.
-export const ROOM_MOVING = 4;
+// What somebody at work is up to, under their name: the kind of work is true, the rest is a joke (Mike, 2026-12-27: "or at least
+// something more amusing. Just different random things"). One of its kind's three, the same for the same worker.
+export const WORK_JOKES = Object.freeze({
+  lights: ['Changing every bulb twice', 'Herding the light tiles', 'Looking for the switch'],
+  devices: ['Arguing with a button', 'Untangling small wires', 'Asking a gadget nicely'],
+  games: ['Losing to a card game', 'Counting puzzle pieces', 'Making sure it is fun'],
+  music: ['Humming the tricky part', 'Tuning everything', 'Looking for the cowbell'],
+  drawing: ['Sharpening every pencil', 'Choosing the right blue', 'Staying inside the lines'],
+  testing: ['Pressing it once more', 'Poking it with a stick', 'Ticking tiny boxes'],
+  research: ['Reading the footnotes', 'Down a rabbit hole', 'Following a good clue'],
+  writing: ['Taking out a comma', 'Hunting a better word', 'On the ninth draft'],
+  site: ['Moving a button an inch', 'Straightening pixels', 'Dusting the home page'],
+  other: ['Looking very busy', 'Thinking hard about it', 'Up to something'],
+});
+const CHAT = ['It worked!', 'More coffee?', 'Nice plant.', 'Is it lunch yet?', 'Good desk, that.', 'Ha! Same here.', 'Who took my mug?', 'One more test...'];
+// How many are animated at once: eight, enough for some at work, some walking and some talking, and still a bound for a slow screen
+// (each is a dozen turning joints; the device team alone is only four). A setting on the panel, 0 to 16.
+export const ROOM_MOVING = 8;
 // The drawing's own measures (Rule 1: the picture's geometry, nobody's preference), in its own units: a cubicle at its smallest,
 // the wall, the break area's depth, the aisle to it, one thing in the break area. A figure is 200 by 320, drawn at S.
-const CELL_W = 250, CELL_H = 300, WALL = 250, BREAK_H = 210, AISLE = 120, THING_W = 270, S = 0.66;
+const CELL_W = 250, CELL_H = 330, WALL = 250, BREAK_H = 210, AISLE = 120, THING_W = 270, S = 0.66;
 // Design's furniture for the break area, and for a station's cubicle, beside figures drawn at S.
 const PROP = 0.56, STATION = 0.72;
 // Cubicles beyond the AIs there are: room for the next few to come in without the room being laid out again.
 const SPARE = 3, LEAST = 6;
 // Wider than this for its height, the break area goes to the side, so the cubicles keep the height.
 const WIDE = 2.1, SIDE_W = 3 * THING_W;
-// A walk's speed in units a second, and the shortest and longest it takes. A coffee trip: the wait at the desk, then at the pot.
-const PACE = 330, WALK_MIN_S = 1.5, WALK_MAX_S = 9, DESK_S = 30, POT_S = 6;
+// A walk's speed in units a second, and the shortest and longest it takes. A round's stops, in seconds: at the
+// desk between two coffees, on the sofa, at the coffee, at the table talking; and how long one thing said stays up to be read.
+const PACE = 330, WALK_MIN_S = 1.5, WALK_MAX_S = 9, DESK_S = 30, SOFA_S = 14, POT_S = 5, TALK_S = 14, SAY_S = 4;
+// A nameplate: two lines of about this many letters fit the smallest cubicle.
+const NAME_LINE = 21;
 
 const ink = '#2a1e12';
 const OUTFITS = ['nimrodCardigan', 'cozyCardigan', 'cozyKnit', 'fallSweater', 'fallFlannel', 'springCardigan', 'summerShirt'];
@@ -48,7 +69,6 @@ const PAINT = {
 };
 const r1 = (n) => Math.round(n * 10) / 10;
 const clamp = (p) => Math.max(0, Math.min(100, +p || 0));
-const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const FONT = `font-family="ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="800"`;
 const plate = (x, y, words, fill = '#fbf6ec', room = Infinity) => {
   const w = 30 + words.length * 11.8, k = Math.min(1, room / w);   // a long one is made smaller, to stay in its own cubicle
@@ -65,7 +85,29 @@ const strip = (svg) => {
 export function readThreads(v) {
   if (!Array.isArray(v)) return null;
   return v.filter((t) => t && typeof t.id === 'string' && /^[0-9a-f]{1,16}$/.test(t.id) && THREAD_STATES.includes(t.state)).slice(0, 60)
-    .map((t) => ({ id: t.id, state: t.state, work: Object.hasOwn(WORK_LABELS, t.work) ? t.work : 'other' }));
+    .map((t) => ({ id: t.id, state: t.state, work: Object.hasOwn(WORK_LABELS, t.work) ? t.work : 'other',
+      ...(typeof t.name === 'string' && t.name.trim() ? { name: t.name.trim().slice(0, 80) } : {}), ...(t.private === true ? { private: true } : {}),
+      ...(typeof t.open === 'string' && /^session_[A-Za-z0-9]{8,64}$/.test(t.open) ? { open: t.open } : {}) }));
+}
+
+/** What a thread's nameplate says: its nickname, its title, "Private", or without any of them its kind of work. PURE. */
+export const threadName = (t) => t.nick || t.name || (t.private ? 'Private' : WORK_LABELS[t.work]);
+/** ...and the line under it. PURE. */
+export const threadDoing = (t) => (t.state === 'waiting' ? 'Waiting for somebody' : t.state === 'finished' ? 'Finished, on a break' : t.state === 'resting' ? 'Having a nap'
+  : WORK_JOKES[t.work][(parseInt(t.id, 16) || 0) % 3]);
+/** The longer sentence, for pointing at a cubicle and for its card. PURE. */
+export function whoWords(t) {
+  const on = t.work === 'other' ? '' : ` Its kind of work: ${WORK_LABELS[t.work].toLowerCase()}.`;
+  return `${{ working: 'Working right now.', waiting: 'Waiting for somebody.', finished: 'Finished in the last half hour.', resting: 'Open, with nothing to do.' }[t.state]}${on}`;
+}
+/** `words` on at most two lines of about `n` letters, cut with dots. PURE. */
+export function nameLines(words, n = NAME_LINE) {
+  const lines = [''], cut = (s) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+  for (const w of String(words).split(/\s+/)) {
+    const l = lines.at(-1);
+    if (!l) lines[lines.length - 1] = w; else if (l.length + 1 + w.length <= n) lines[lines.length - 1] = `${l} ${w}`; else lines.push(w);
+  }
+  return lines.length < 3 ? lines.map(cut) : [cut(lines[0]), cut(lines.slice(1).join(' '))];
 }
 
 /** A plain worker's look, the same for the same id. PURE. */
@@ -83,7 +125,7 @@ export function roomWords(threads) {
   if (n('waiting')) parts.push(`${n('waiting')} waiting`);
   if (n('finished')) parts.push(`${n('finished')} just finished`);
   if (n('resting')) parts.push(`${n('resting')} resting`);
-  return parts.length ? `AIs on this computer: ${parts.join(', ')}.` : 'No AI is open on this computer.';
+  return parts.length ? `AIs here: ${parts.join(', ')}.` : 'No AI is open on this computer.';
 }
 
 /**
@@ -103,7 +145,7 @@ export function roomPlan(people, { w = 1600, h = 900 } = {}) {
   }
   const wide = U - AISLE - (side ? SIDE_W : 0), cellW = wide / cols, cellH = (V - top - 20) / rows;
   const desks = [];
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) desks.push({ x: r1((c + 0.5) * cellW), y: r1(top + (r + 1) * cellH - 48) });
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) desks.push({ x: r1((c + 0.5) * cellW), y: r1(top + (r + 1) * cellH - 84) });
   const things = [], floorY = WALL + 130;
   if (side) for (let y = floorY; y < V - 20; y += Math.max(CELL_H, cellH)) for (let k = 0; k < 3; k++) things.push({ x: r1(wide + AISLE + (k + 0.5) * THING_W), y: r1(y) });
   else { const n = Math.floor(U / THING_W); for (let k = 0; k < n; k++) things.push({ x: r1((k + 0.5) * U / n), y: floorY }); }
@@ -157,6 +199,13 @@ const TOOL = {
   site: '<circle cy="-20" r="15" fill="#bfe0f0" stroke="#2a1e12" stroke-width="2"/><path d="M-15 -20h30M0 -35q-12 15 0 30q12 -15 0 -30" fill="none" stroke="#2a1e12" stroke-width="1.800"/><path d="M-9 0h18" stroke="#2a1e12" stroke-width="4"/>',
   other: '<rect x="-9" y="-18" width="17" height="18" rx="2" fill="#fbf6ec" stroke="#2a1e12" stroke-width="2"/><path d="M8 -14q9 0 7 6t-7 4" fill="none" stroke="#2a1e12" stroke-width="2.600"/>',
 };
+const nameplate = (d, t, room) => {
+  const lines = nameLines(threadName(t)), says = threadDoing(t), w = Math.min(room, 34 + Math.max(...lines.map((l) => l.length * 11), says.length * 9)), h = 28 + lines.length * 22;
+  const fit = (s, px) => (s.length * px > w - 14 ? ` textLength="${r1(w - 18)}" lengthAdjust="spacingAndGlyphs"` : '');
+  return at(d.x, d.y + 8, `<rect x="${r1(-w / 2)}" width="${r1(w)}" height="${h}" rx="7" fill="${t.state === 'waiting' ? '#f6d77a' : '#fbf6ec'}" stroke="${ink}" stroke-width="2.4"/>`
+    + lines.map((l, i) => `<text y="${21 + i * 22}" text-anchor="middle" ${FONT} font-size="20"${fit(l, 11)} fill="${ink}">${esc(l)}</text>`).join('')
+    + `<text y="${h - 9}" text-anchor="middle" font-family="ui-rounded, 'Segoe UI', system-ui, sans-serif" font-size="16.5" font-style="italic"${fit(says, 8.6)} fill="${ink}">${esc(says)}</text>`);
+};
 const deskOf = (d, c, work) => at(d.x, d.y, `<rect x="-92" y="-84" width="184" height="12" rx="3" fill="${c.desk}" stroke="${ink}" stroke-width="2.6"/><rect x="-84" y="-72" width="30" height="72" fill="${c.desk}" stroke="${ink}" stroke-width="2.4"/><path d="M-78 -48h18M-78 -24h18M80 -72V0" stroke="${ink}" stroke-width="5"/>`
   + `<path d="M-32 -86L-38 -122H24L30 -86Z" fill="#3f4a52" stroke="${ink}" stroke-width="2.4"/>` + (work ? at(64, -84, TOOL[work]) : ''));
 
@@ -177,10 +226,11 @@ let N = 0;
  *   crew       which stations are here; workers, progress, using, names, progressKinds, shared, sharedLabel, restAt and potsAt
  *              are theirs (modules/ai_office.js officeArgs)
  *   before     the last answer's `places`: who keeps which desk, and who walks. {} on a first draw, when nobody does.
+ *   clock      seconds, of any clock that keeps going: where in their rounds the walkers are
  * `spots` is where task_cues.js may put a task: by a station's desk, or by the coffee for a person's. PURE but for a counter.
  */
 export function officeRoom({ size, threads = null, crew = null, theme = 'office', workers = {}, progress = {}, using = null, baton = null, shared, sharedLabel,
-  labels = true, progressKinds = {}, restAt = 'break', potsAt = 'break', names = {}, moving = ROOM_MOVING, before = {} } = {}) {
+  labels = true, progressKinds = {}, restAt = 'break', potsAt = 'break', names = {}, moving = ROOM_MOVING, before = {}, clock = 0 } = {}) {
   const T = OFFICE_THEMES[theme] || OFFICE_THEMES.office, place = OFFICE_THEMES[theme] ? theme : 'office', c = PAINT[place], id = `or${++N}`;
   const sh = SHARED[shared] ? shared : T.shared, shName = sharedLabel || (shared && !SHARED[shared] ? shared : '') || SHARED_LABELS[sh] || sh;
   const asked = using ?? baton, user = asked && T.stations[asked] ? asked : null;
@@ -221,20 +271,38 @@ export function officeRoom({ size, threads = null, crew = null, theme = 'office'
   const put = (p, inner, cls = '', extra = '') => `<g${cls ? ` class="${cls}"` : ''}${extra}>${at(p.x - 100 * S, p.y - 320 * S, inner, S)}</g>`;
   const doing = (p) => (p.state === 'working' ? ['stand', p.sid ? T.stations[p.sid].motion : plainLook(p.id).motion]
     : p.state === 'waiting' ? (p.sid ? ['stand', 'drink'] : ['think', 'lookAround']) : p.state === 'finished' ? ['stand', 'drink'] : ['sleep', 'sleepBreathe']);
-  // Who moves, when not everybody may: whoever has somewhere to walk to, then the coffee trip, then the rest in order.
+  // Who moves, when not everybody may: whoever has somewhere to walk to, then those on their rounds, then the rest in order.
   const goes = (p) => { const was = had[p.id]; return known && (!was || was.x !== p.x || was.y !== p.y); };
-  const trip = people.find((p) => !p.sid && p.state === 'working' && !p.back);
-  const rank = (p) => (goes(p) ? 0 : p === trip ? 1 : p.state === 'working' ? 2 : 3);
+  const trips = people.filter((p) => !p.sid && p.state === 'working').slice(0, 2), rounds = (p) => trips.includes(p) || p.seat != null;
+  const rank = (p) => (goes(p) ? 0 : rounds(p) ? 1 : p.state === 'working' ? 2 : 3);
   const movers = new Set([...people].sort((a, b) => rank(a) - rank(b)).slice(0, Math.max(0, moving)));
   // The way between two places: out in front of the desk, along to the aisle, and up or down it. New people come in at the front.
   const out = (q) => q.y + (q.back ? 34 : 54), way = (a, b) => {
     const pts = a ? [[a.x, a.y], [a.x, out(a)]] : [[plan.aisleX, plan.V + 330 * S]];
-    if (!a || Math.abs(out(a) - out(b)) > 1) pts.push([plan.aisleX, a ? out(a) : out(b)], [plan.aisleX, out(b)]);
+    if (!a || Math.abs(out(a) - out(b)) > 40) pts.push([plan.aisleX, a ? out(a) : out(b)], [plan.aisleX, out(b)]);
     pts.push([b.x, out(b)], [b.x, b.y]);
     const far = [0]; for (let i = 1; i < pts.length; i++) far.push(far[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     return { pts, far, long: far.at(-1) || 1, secs: Math.min(WALK_MAX_S, Math.max(WALK_MIN_S, far.at(-1) / PACE)) };
   };
   const pc = (n) => `${Math.round(n * 1000) / 1000}%`, to = (p, [x, y]) => `transform:translate(${r1(x - p.x)}px,${r1(y - p.y)}px)`;
+  // A ROUND: home, then each of `stops` until its own time, then home again, over and over. Three drawings, of which one shows at a
+  // time: the figure at home, one walking, and one standing with a cup. `say` is the talk, over their head, at the last stop.
+  const round = (p, i, homeS, stops, shift, say) => {
+    const legs = [], secs = (n) => Math.round(n * 100) / 100; let from = p, t = homeS;
+    for (const q of [...stops, p]) { const w = way(from, q); legs.push({ w, t0: t, t1: t + w.secs, q }); t = q === p ? t + w.secs : Math.max(q.until, t + w.secs + 1); from = q; }
+    const all = legs.at(-1).t1 + 0.1, k = (s) => pc(100 * s / all), n = `${id}r${i}`, run = (cls, kind) => `.${n}${cls}{animation:${n}${cls} ${secs(all)}s ${kind} infinite ${-secs((clock + shift) % all)}s}`;
+    css += run('h', 'step-end') + run('g', 'linear') + run('d', 'step-end')
+      + `@keyframes ${n}h{0%{opacity:1}${k(homeS)}{opacity:0}${k(legs.at(-1).t1)},to{opacity:1}}`
+      + `@keyframes ${n}g{0%{opacity:0}${legs.map(({ w, t0, t1 }) => `${k(t0 - 0.02)}{opacity:0;${to(p, w.pts[0])}}${w.pts.map((q, j) => `${k(t0 + (t1 - t0 - 0.02) * w.far[j] / w.long)}{opacity:1;${to(p, q)}}`).join('')}${k(t1)}{opacity:0;${to(p, w.pts.at(-1))}}`).join('')}to{opacity:0}}`
+      + `@keyframes ${n}d{0%{opacity:0}${legs.slice(0, -1).map(({ t1, q }, j) => `${k(t1)}{opacity:1;${to(p, [q.x, q.y])}}${k(legs[j + 1].t0)}{opacity:0}`).join('')}to{opacity:0}}`;
+    p.art = `<g class="${n}h">${p.art}</g>`;
+    walkers += put(p, figure(p, 'stand', 'walk', true), `${n}g`, ' opacity="0" aria-hidden="true"') + put(p, figure(p, 'stand', 'drink', true), `${n}d`, ' opacity="0" aria-hidden="true"');
+    if (!say) return;
+    const q = stops.at(-1), at0 = legs.at(-2).t1 + 1 + say.second * SAY_S, w = 26 + say.words.length * 9.6, x = Math.max(w / 2 + 4, Math.min(plan.U - w / 2 - 4, q.x + (say.second ? 34 : -34)));
+    css += run('b', 'step-end') + `@keyframes ${n}b{0%{opacity:0}${k(at0)}{opacity:1}${k(at0 + SAY_S)},to{opacity:0}}`;
+    walkers += `<g class="${n}b" opacity="0" aria-hidden="true">${at(x, q.y - 236, `<path d="M${r1(q.x - x - 7)} 14L${r1(q.x - x)} 28L${r1(q.x - x + 9)} 14Z" fill="#fff" stroke="${ink}" stroke-width="2"/><rect x="${r1(-w / 2)}" y="-16" width="${r1(w)}" height="32" rx="14" fill="#fff" stroke="${ink}" stroke-width="2"/><path d="M${r1(q.x - x - 5)} 14h12" stroke="#fff" stroke-width="4"/><text y="6" text-anchor="middle" ${FONT} font-size="17" fill="${ink}">${esc(say.words)}</text>`)}</g>`;
+  };
+  const tables = furniture.filter((t) => t.is === 'table'), hour = Math.floor(clock / 60);
   let css = '', walkers = '';
   people.forEach((p, i) => {
     const move = movers.has(p), [pose, motion] = doing(p);
@@ -244,19 +312,19 @@ export function officeRoom({ size, threads = null, crew = null, theme = 'office'
       walkers += put(p, figure(p, 'stand', 'walk', true), `${id}w${i}`, ' opacity="0" aria-hidden="true"');
       css += `.${id}s${i}{animation:${id}in ${w.secs.toFixed(1)}s step-end both}.${id}w${i}{animation:${id}w${i} ${w.secs.toFixed(1)}s linear both}`
         + `@keyframes ${id}w${i}{${w.pts.map((q, k) => `${pc(w.far[k] / w.long * 99)}{opacity:1;${to(p, q)}}`).join('')}to{opacity:0;transform:translate(0,0)}}`;
-    } else if (move && p === trip) {
-      const w = way(p, { x: counter.x + 60, y: counter.y + 6, back: true }), all_s = DESK_S + 2 * w.secs + POT_S, k0 = 100 * DESK_S / all_s, kw = 100 * w.secs / all_s;
-      const there = w.pts.map((q, k) => [k0 + kw * w.far[k] / w.long, q]), back = w.pts.map((q, k) => [99.9 - kw * w.far[k] / w.long, q]).reverse();
-      walkers += put(p, figure(p, 'stand', 'walk', true), `${id}r`, ' opacity="0" aria-hidden="true"');
-      css += `.${id}s${i}{animation:${id}a ${all_s.toFixed(1)}s step-end infinite}.${id}r{animation:${id}r ${all_s.toFixed(1)}s linear infinite}`
-        + `@keyframes ${id}a{0%{opacity:1}${pc(k0)}{opacity:0}99.9%{opacity:1}}`
-        + `@keyframes ${id}r{0%,${pc(k0 - 0.01)}{opacity:0;transform:translate(0,0)}${[...there, ...back].map(([k, q]) => `${pc(k)}{opacity:1;${to(p, q)}}`).join('')}99.95%,to{opacity:0;transform:translate(0,0)}}`;
+    } else if (move && rounds(p)) {
+      const pour = (dx) => ({ x: counter.x + dx, y: counter.y + 6, back: true });
+      if (p.seat == null) { const n = trips.indexOf(p); round(p, i, DESK_S, [{ ...pour(20 + n * 50), until: DESK_S + WALK_MAX_S + POT_S }], n * 27); return; }
+      // Two who share a sofa go together: the same times, and the two sides of one table, or in front of the counter without one.
+      const pair = Math.floor(p.seat / 2), second = p.seat % 2, side = second ? 1 : -1, tb = tables.length ? tables[pair % tables.length] : null;
+      const leave = SOFA_S + WALK_MAX_S + POT_S, spot = tb ? { x: tb.x + side * 74, y: tb.y + 6 } : { x: counter.x + side * 62, y: counter.y + 30 };
+      round(p, i, SOFA_S, [{ ...pour(second ? 70 : -60), until: leave }, { ...spot, back: true, until: leave + WALK_MAX_S + TALK_S }], pair * 23 + 11, { second, words: CHAT[(hour + pair * 2 + second * 3) % CHAT.length] });
     }
   });
 
   // ---- the picture, back to front ----
   const calm = '@media (prefers-reduced-motion: no-preference)';
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${plan.U} ${plan.V}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(T.label)}: the AIs at work${user ? `; ${esc(lab(user))} is using ${esc(shName)}` : ''}" id="${id}"><title>${esc(T.label)}</title>`
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${plan.U} ${plan.V}" preserveAspectRatio="xMidYMid slice" role="group" aria-label="${esc(T.label)}: the AIs at work${user ? `; ${esc(lab(user))} is using ${esc(shName)}` : ''}" id="${id}"><title>${esc(T.label)}</title>`
     + `<style>${calm}{#${id} .glow{animation:${id}g 3.2s ease-in-out infinite alternate}#${id} .puff{animation:${id}p 4s ease-out infinite}@keyframes ${id}g{from{opacity:1}to{opacity:.55}}@keyframes ${id}p{from{opacity:.8;transform:translateY(0)}to{opacity:0;transform:translateY(-30px)}}}</style>`
     + (css ? `<style>${calm}{@keyframes ${id}in{0%{opacity:0}100%{opacity:1}}${css}}</style>` : '') + PLACE[place](plan);
   const inBack = (y) => people.filter((p) => p.back && !p.over && Math.abs(p.y - y) < 20);
@@ -283,7 +351,10 @@ export function officeRoom({ size, threads = null, crew = null, theme = 'office'
     s += row.map((d) => walls(d, plan.cellW, c, d.n + r) + (d.p ? decor(d, plan.cellW, d.n + r) : '')).join('') + row.map((d) => (d.p && !d.p.back ? d.p.art : '')).join('');
     for (const d of row) {
       const p = d.p;
-      if (!p?.sid) { s += deskOf(d, c, p ? p.work : null); if (p && labels) s += plate(d.x, d.y + 24, p.state === 'waiting' ? 'Waiting' : p.state === 'resting' || p.state === 'finished' ? (p.state === 'resting' ? 'Resting' : 'Finished') : WORK_LABELS[p.work], p.state === 'waiting' ? '#f6d77a' : undefined); continue; }
+      if (!p?.sid) { s += deskOf(d, c, p ? p.work : null); if (p && labels) s += nameplate(d, p, plan.cellW - 10);
+        // The whole cubicle is the button: pointing at it says more, and a press opens its card (modules/ai_office.js).
+        if (p) { const say = esc(`${threadName(p)}. ${whoWords(p)}`); s += `<rect class="ao-cell" data-ao-who="${p.id}" role="button" tabindex="0" aria-label="${say}" x="${r1(d.x - plan.cellW / 2 + 4)}" y="${d.y - 214}" width="${plan.cellW - 8}" height="290" rx="8" fill="#fff" fill-opacity="0" style="cursor:pointer"><title>${say}</title></rect>`; }
+        continue; }
       const kind = kindOf(p.sid), away = p.sid === user;
       s += at(d.x, d.y, T.stations[p.sid].furniture(), STATION);
       if (!(potsAt === 'break' && kind === 'coffee')) s += at(d.x + plan.cellW / 2 - 40, d.y + 8, pot(p.sid), 0.42);
@@ -293,5 +364,5 @@ export function officeRoom({ size, threads = null, crew = null, theme = 'office'
     }
   }
   const places = { key, at: Object.fromEntries(people.map((p) => [p.id, { x: p.x, y: p.y, desk: p.desk, ...(p.seat != null ? { seat: p.seat } : {}), ...(p.back ? { back: true } : {}) }])) };
-  return { svg: `${s}${walkers}</svg>`, plan, places, spots };
+  return { svg: `${s}<g style="pointer-events:none">${walkers}</g></svg>`, plan, places, spots };
 }

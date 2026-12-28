@@ -25,13 +25,14 @@ import { registerModule } from '../module.js';
 import { createPorts } from '../ports.js';
 import { OFFICE_THEMES, PROGRESS, PROGRESS_LABELS, SHARED, SHARED_LABELS } from '../ai_office.js';
 import { teamFrom, createTeamFeed, lookHere, TEAM_EVERY_MS } from '../team_office.js';
-import { officeRoom, roomWords, ROOM_MOVING } from '../office_room.js';
+import { officeRoom, roomWords, threadName, whoWords, ROOM_MOVING } from '../office_room.js';
 import { cueLayer, cueCardSvg, cueTask, cuesFor, TASK_CUE_DEFAULTS } from '../task_cues.js';
 import { readList, TODO_DEFAULT_LIST } from '../todo_folder.js';
 import { parseTodo, allTasks } from '../todo_md.js';
 import { ownerFrom } from '../site_defaults.js';
 import { sendToSite } from '../site_feed.js';
 import { localNetworkPermission } from '../media_sources.js';
+import { esc } from '../esc.js';
 
 // TASKS YOU CAN SEE (note JZ 4 a; task_cues.js). Each number argued (Rule 1), each a setting:
 //   tasksEverySec 60: the list is read again each minute; a cue that grows by the day needs no faster, and a task ticked
@@ -43,6 +44,23 @@ export const AO_TASK_DEFAULTS = Object.freeze({ tasks: TODO_DEFAULT_LIST, tasksE
 export const AO_TYPE = 'ai_office';
 export const AO_STATIONS = Object.freeze(['research', 'drawing', 'music', 'checking']);
 export const AO_REDRAW_MS = 250;
+// NICKNAMES FOR THE AI SESSIONS (2026-12-27): what the owner calls one, by its id in Claude's address, kept in this browser only.
+export const NICKS_KEY = 'nimrod:office-nicknames';
+export const NICK_MAX = 40;
+// How many are kept: the newest, so the list cannot grow for ever.
+const NICKS_KEPT = 200;
+const pageStorage = () => { try { return globalThis.localStorage || null; } catch { return null; } };
+export function readNicks(storage) {
+  try { const v = JSON.parse(storage?.getItem?.(NICKS_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; }
+}
+export function keepNick(storage, open, words) {
+  const all = readNicks(storage), n = String(words || '').trim().slice(0, NICK_MAX);
+  delete all[open]; if (n) all[open] = n;
+  try { storage?.setItem?.(NICKS_KEY, JSON.stringify(Object.fromEntries(Object.entries(all).slice(-NICKS_KEPT)))); } catch { /* this visit only */ }
+  return all;
+}
+/** Where a session is in Claude. */
+export const chatAddress = (open) => `https://claude.ai/code/${open}`;
 const STATION_LABEL = { research: 'Research', drawing: 'Drawing', music: 'Music', checking: 'Checking' };
 const PROGRESS_CHOICES = [{ value: '', label: 'The theme’s own' },
   ...Object.keys(PROGRESS).map((k) => ({ value: k, label: PROGRESS_LABELS[k] || k }))];
@@ -184,7 +202,7 @@ export function teamWords(team, anyLinked) {
  * a link has set keeps the link's value, and the team fills the rest.
  */
 export function mountOffice(mount, { state, team = 'none', onLook = null, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h),
-  now = () => new Date() } = {}) {
+  now = () => new Date(), storage = pageStorage() } = {}) {
   const linked = {};
   let tasks = [];           // (JZ 4 a) the list's tasks, in the cues' shape (task_cues.js cueTask)
   let card = null, cardTimer = null;
@@ -195,6 +213,8 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
   let owner = false, looked = '';     // the button that looks for the team here; what came of the last press
   let places = {};          // where each worker stood at the last draw (office_room.js)
   let timer = null;
+  let who = null, nicks = readNicks(storage);     // whose card is open; what the owner calls them
+  const typing = () => !!mount?.contains?.(document.activeElement) && document.activeElement.matches('[data-ao-nick]');
   let torn = false;
   let draws = 0;
   let drawn = { w: 0, h: 0 };          // the panel's size at the last draw
@@ -202,22 +222,23 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
   const cfg = () => aoConfig(state?.get?.() || {});
   const progress = () => ({ ...fromTeam.stations, ...linked });
   const batonNow = () => (linkedBaton !== undefined ? linkedBaton : fromTeam.baton);
-  const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   function draw() {
     if (timer != null) clearTimer(timer);     // drawn now: a second draw right after would cut short whoever is walking
     timer = null;
     if (torn || !mount) return;
+    if (typing()) { timer = setTimer(draw, AO_REDRAW_MS); return; }     // a redraw would take the box away from whoever is typing in it
     const c = cfg();
     const p = progress(), b = batonNow();
     // A station a link has set is the link's: the team's "waiting" is about the team's own jobs.
     const w = (fromTeam.waiting || []).filter((id) => !(id in linked));
     draws++;
     const extra = teamWords(teamState, Object.keys(linked).length > 0 || linkedBaton !== undefined);
-    const threads = fromTeam.threads || null;
+    // Names are the owner's to see. Without the owner here, one that came anyway is dropped.
+    const threads = fromTeam.threads?.map((t) => (owner ? { ...t, ...(t.open && nicks[t.open] ? { nick: nicks[t.open] } : {}) } : { id: t.id, state: t.state, work: t.work })) || null;
     // Beside the AI sessions, a team station is there while it has a job; without them, the four stations are the office.
     const crew = threads ? AO_STATIONS.filter((id) => (typeof p[id] === 'number' && p[id] < 100) || id === b) : null;
     drawn = sizeNow();
-    const scene = officeRoom({ ...officeArgs(c, p, b, w), size: drawn, threads, crew, moving: c.moving, before: places });
+    const scene = officeRoom({ ...officeArgs(c, p, b, w), size: drawn, threads, crew, moving: c.moving, before: places, clock: now().getTime() / 1000 });
     places = scene.places;
     const cues = cueLayer({ spots: scene.spots, theme: c.theme, tasks, today: now(), settings: c.cueSettings, stationOf: (o) => ownerStation(o, c) });
     // With the AIs here to tell of, "nobody has a job" about the team's own jobs would be the wrong thing to say.
@@ -226,6 +247,8 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
     const look = owner && onLook && teamState === 'none' && !Object.keys(linked).length;
     const shown = card ? tasks.find((t) => t.id === card.id) : null;
     if (card && !shown) closeCard(false);
+    const one = who ? (threads || []).find((t) => t.id === who) : null;
+    if (who && !one) who = null;
     mount.innerHTML = `<div class="ao" data-ao data-ao-team="${teamState}" data-ao-cues="${cues.count}">`
       // The picture fills the panel, and the words are a sign on its wall: at the top, because the screen's bar comes up over the bottom.
       + `<div class="ao-scene" data-ao-scene>${scene.svg.replace(/<\/svg>$/, `${cues.svg}</svg>`)}</div>`
@@ -234,12 +257,36 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
       + (room ? `<a class="ao-room" data-ao-room href="${esc(room)}">Open the team room</a>` : '')
       + '</div>'
       + (card && shown ? `<div class="ao-card" data-ao-card="${esc(shown.id)}" role="status">${cueCardSvg({ task: shown, cue: card.cue, today: now(), settings: c.cueSettings })}</div>` : '')
+      + (one ? whoCard(one) : '')
       + '</div>';
+  }
+  // A cubicle's card: who it is, the way to its chat, and what to call it.
+  function whoCard(t) {
+    return `<div class="ao-who" data-ao-whocard role="dialog" aria-label="${esc(threadName(t))}"><h3>${esc(threadName(t))}</h3><p>${esc(whoWords(t))}${t.nick && t.name ? ` Its title: ${esc(t.name)}.` : ''}`
+      + `${t.private ? ' Its title looks private, so it is not shown here.' : ''}</p>`
+      + (t.open ? `<a class="ao-look" data-ao-open href="${chatAddress(t.open)}" target="_blank" rel="noopener noreferrer">Open this chat in Claude</a>`
+        + `<label>Nickname <input data-ao-nick maxlength="${NICK_MAX}" value="${esc(t.nick || '')}" placeholder="${esc(t.name || 'What to call it here')}"></label>` : '')
+      + '<button type="button" class="ao-look" data-ao-shut>Close</button></div>';
+  }
+  function openWho(id) {
+    who = id; if (card) closeCard(false);
+    if (cardTimer != null) clearTimer(cardTimer);
+    // It closes by itself like a task's card, but not under somebody typing in it.
+    const later = () => { cardTimer = setTimer(() => { cardTimer = null; if (typing()) later(); else shutWho(); }, cfg().cardSec * 1000); };
+    later(); draw();
+  }
+  function shutWho() {
+    const box = mount.querySelector('[data-ao-nick]'), t = (fromTeam.threads || []).find((x) => x.id === who);
+    if (box && t?.open && box.value.trim() !== (nicks[t.open] || '')) nicks = keepNick(storage, t.open, box.value);
+    box?.blur(); who = null;
+    if (cardTimer != null) { clearTimer(cardTimer); cardTimer = null; }
+    draw();
   }
   // A press (or Enter / Space) on a cue shows its card; a press on the card, or the time running out, closes it.
   function openCard(id, kind) {
     const t = tasks.find((x) => x.id === id);
     if (!t) return;
+    who = null;
     const c = cfg();
     const cue = cuesFor(t, { today: now(), settings: c.cueSettings }).find((x) => x.kind === kind) || null;
     card = { id, cue };
@@ -256,12 +303,19 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
     const el = e.target instanceof Element ? e.target : null;
     if (!el || !mount.contains(el)) return;
     if (el.closest('[data-ao-look]')) { looked = 'Looking…'; draw(); onLook?.(); return; }
+    if (el.closest('[data-ao-shut]')) { shutWho(); return; }
+    if (el.closest('[data-ao-whocard]')) return;
+    const cell = el.closest('[data-ao-who]');
+    if (cell) { openWho(cell.getAttribute('data-ao-who')); return; }
     if (el.closest('[data-ao-card]')) { closeCard(true); return; }
     const q = el.closest('.tq');
     if (q) openCard(q.getAttribute('data-task'), q.getAttribute('data-cue'));
   };
   const onKey = (e) => {
+    if (who && (e.key === 'Escape' || (e.key === 'Enter' && typing()))) { e.preventDefault(); shutWho(); return; }
     if (e.key !== 'Enter' && e.key !== ' ') return;
+    const cell = e.target instanceof Element ? e.target.closest('[data-ao-who]') : null;
+    if (cell && mount.contains(cell)) { e.preventDefault(); openWho(cell.getAttribute('data-ao-who')); return; }
     const q = e.target instanceof Element ? e.target.closest('.tq') : null;
     if (!q || !mount.contains(q)) return;
     e.preventDefault();
@@ -298,7 +352,7 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
       soon();
     },
     refresh: soon, now: draw,
-    get draws() { return draws; }, get baton() { return batonNow(); }, get teamState() { return teamState; },
+    get draws() { return draws; }, get owner() { return owner; }, get baton() { return batonNow(); }, get teamState() { return teamState; },
     get card() { return card ? card.id : null; },
     destroy() {
       torn = true; watch?.disconnect(); if (timer != null) clearTimer(timer); timer = null;
@@ -338,7 +392,7 @@ registerModule(
         const every = Number(state.get?.()?.every) || TEAM_EVERY_MS;
         const blocked = async () => (await localNetworkPermission('loopback')) === 'denied';
         const listen = (at) => {
-          feed = createTeamFeed({ address: at, stations: AO_STATIONS, every, onView: async (v) => {
+          feed = createTeamFeed({ address: at, stations: AO_STATIONS, every, names: () => !!panel?.owner, onView: async (v) => {
             const no = !v && await blocked();
             panel?.team(v, no);
           } });

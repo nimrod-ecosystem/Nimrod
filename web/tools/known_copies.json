@@ -372,7 +372,6 @@
    "account_screens.js": 1,
    "add_device.js": 1,
    "adulting.js": 1,
-   "ai_office.js": 1,
    "ai_share.js": 1,
    "answer_source.js": 1,
    "ask_ball_art.js": 1,
@@ -438,7 +437,6 @@
    "mic_choice.js": 1,
    "modules.html": 1,
    "modules/adventure.js": 1,
-   "modules/ai_office.js": 1,
    "modules/algebra.js": 1,
    "modules/archive.js": 1,
    "modules/ask_ball.js": 1,
@@ -565,15 +563,16 @@
    "voice_model.js": 2,
    "walkthrough_wrap.js": 2
   },
+  "deciding itself whether a game starts": {},
   "opening the microphone or camera itself": {
    "board_sounds.js": 2,
    "call_page.js": 5,
    "checkin.js": 1,
    "home.js": 1,
-   "intercom.js": 4,
+   "intercom.js": 3,
    "modules/camera.js": 2,
    "modules/interstitials.js": 1,
-   "phone_mic.js": 2,
+   "phone_mic.js": 1,
    "speech_engines.js": 1
   },
   "speaking without the output bus": {

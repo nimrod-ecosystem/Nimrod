@@ -189,14 +189,14 @@ class Coordinator:
                         box.remove(j['id'])
             return j
 
-    def office(self) -> dict:
+    def office(self, names: bool = False) -> dict:
         """(HD 2) The AI office's numbers: each station's batch progress and who holds a baton (team/office.py)."""
         with self.lock:
             jobs = [dict(r) for r in self.store.db.execute('SELECT id, kind, status, created_at, updated_at FROM jobs')]
             batons = [dict(r) for r in self.store.db.execute('SELECT name, holder_job FROM batons WHERE holder_job IS NOT NULL')]
             in_line = [r['job'] for r in self.store.db.execute('SELECT job FROM baton_wait')]
         view = office_view(jobs, batons, in_line)
-        return {**view, 'threads': self.threads()} if self.threads else view
+        return {**view, 'threads': self.threads(names)} if self.threads else view
 
     def status(self) -> dict:
         with self.lock:
@@ -257,7 +257,8 @@ def make_handler(co: Coordinator, key: str, origins=OFFICE_ORIGINS):
             """*** GET /office: THE ONE ANSWER GIVEN WITHOUT THE TEAM KEY. *** Argued: a page cannot hold the key (it would sit
             in the person's saved settings, on the site's server), and this answer is counts only (each station's batch
             progress, which station has a baton), no ids, payloads or devices; with --threads, a state and a kind of work for
-            each AI session. Three guards keep it that way: it answers only a request from this computer, a browser hands it
+            each AI session, and its title when the page asks (`names=1`, which it does only for the site's owner; any program on
+            this computer can read the same titles from the app's own files). Three guards keep it that way: it answers only a request from this computer, a browser hands it
             only to the pages in `origins`, and the request must be addressed to this computer by its own name (a website can
             point its own name here, and its page would then need no permission from the browser)."""
             host = (self.headers.get('Host') or '').strip().lower()
@@ -265,7 +266,7 @@ def make_handler(co: Coordinator, key: str, origins=OFFICE_ORIGINS):
             if self.client_address[0] not in LOCAL or name not in LOCAL:
                 self._send(403, {'error': 'only from this computer'})
                 return
-            self._send(200, co.office(), cors=True)
+            self._send(200, co.office(names=(parse_qs(urlparse(self.path).query).get('names') or [''])[0] == '1'), cors=True)
 
         def do_OPTIONS(self):
             # A browser's preflight for GET /office (Chrome asks before a page reaches this computer).

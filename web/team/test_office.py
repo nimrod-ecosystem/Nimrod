@@ -107,6 +107,15 @@ class ThreadsTest(unittest.TestCase):
             self.assertNotIn(word, said)
         self.assertNotEqual(v[0]['id'], threads_view([SE(8, 'busy', 5)], self.NOW, 'other salt')[0]['id'])
 
+    def test_names_only_when_asked_and_never_a_private_one(self):
+        ids = {'bridgeSessionId': 'session_01AbCdEfGhIj'}
+        v = threads_view([SE(1, 'busy', 5, 'A  card game', **ids), SE(2, 'waiting', 5, 'Doctor visit', **ids),
+                          SE(3, 'idle', 5, 'For Zebulon', bridgeSessionId='https://bad.example/')], self.NOW, 's', ['zebulon'], names=True)
+        self.assertEqual([(t.get('name'), t.get('private'), t.get('open')) for t in v],
+                         [('A card game', None, 'session_01AbCdEfGhIj'), (None, True, 'session_01AbCdEfGhIj'), (None, True, None)])
+        for word in ('Doctor', 'Zebulon', 'somewhere', 'real-session'):
+            self.assertNotIn(word, json.dumps(v))
+
     def test_the_folder_is_read_ended_and_broken_ones_left_out_and_not_read_again_at_once(self):
         with tempfile.TemporaryDirectory() as d:
             for i in (1, 2):
@@ -171,8 +180,10 @@ class HttpTest(unittest.TestCase):
 
     def test_threads_only_when_turned_on(self):
         self.assertNotIn('threads', json.loads(self.get('/office')[2]))
-        self.co.threads = lambda: [{'id': 'ab', 'state': 'working', 'work': 'games'}]
+        self.co.threads = lambda names: [{'id': 'ab', 'state': 'working', 'work': 'games', **({'name': 'Card game'} if names else {})}]
         self.assertEqual(json.loads(self.get('/office')[2])['threads'], [{'id': 'ab', 'state': 'working', 'work': 'games'}])
+        self.assertEqual(json.loads(self.get('/office?names=0')[2])['threads'][0].get('name'), None)
+        self.assertEqual(json.loads(self.get('/office?names=1')[2])['threads'][0]['name'], 'Card game')
 
     def test_a_website_pointing_its_own_name_here_is_refused(self):
         self.assertEqual(self.get('/office', {'Host': 'evil.example:8799'})[0], 403)
