@@ -132,6 +132,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   puzzle_lock: ['games', 'tools'],   // row 2.838: Hidden behind a puzzle
   escape_maker: ['games', 'tools'],   // row 2.786: Escape room maker
   game_maker: ['games', 'tools'],   // row 2.825: Game Maker
+  module_maker: ['games', 'tools'], maker_things: ['tools'], maker_numbers: ['tools'], maker_wires: ['tools'],   // row 2.878: Module Maker
   world_builder: ['games', 'tools'],   // row 2.837: World Builder
   postcard_train: ['games'],   // row 2.767: Postcard Express
   sleeps: ['tools', 'people'],   // jam round two (2026-12-25): How Many Sleeps? (sleeps)

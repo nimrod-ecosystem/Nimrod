@@ -459,6 +459,20 @@ export const PREBUILT_DASHBOARDS = Object.freeze({
     editPanel: 'editing',
     settings: { theme: DEFAULT_THEME, panelSurface: 'solid' },
   }),
+  // *** THE MODULE MAKER (row 2.878). *** Mike, 2026-12-27: "something like Godot ... maybe more of a dashboard that has like the scene maker".
+  // The picture big, and what it is made of down the side. Four ordinary panels: any of them can be swapped, as anywhere.
+  maker: Object.freeze({
+    key: 'maker', label: 'Module Maker', name: 'Module Maker', kind: 'static', title: 'The Module Maker',
+    blurb: 'Make a place out of things and wires, then press Play and walk around in it. The picture is the big one, with its things, its numbers, and its wires down the side.',
+    modules: [
+      { ref: 'view', type: 'module_maker' },
+      { ref: 'things', type: 'maker_things' },
+      { ref: 'numbers', type: 'maker_numbers' },
+      { ref: 'wires', type: 'maker_wires' },
+    ],
+    layout: { preset: 'strip', slots: ['view', 'things', 'numbers', 'wires'] },
+    settings: { theme: DEFAULT_THEME, panelSurface: 'solid' },
+  }),
 });
 
 // The order the bar's tray offers them in. 2026-10-02 (Mike: "Still, live, rooms, 3d"): Basic (still),
@@ -948,6 +962,8 @@ export const PREBUILT_ROUTES = Object.freeze({
   // hears half of it must not open the wrong thing. [unverified on the bench: "builder" in the small model.]
   'dashboard-builder': { topic: DASHBOARD_GO_TOPIC, payload: { prebuilt: 'builder' }, label: 'Go to the builder',
     phrases: ['open the builder', 'go to the builder', 'show me the builder', 'module builder'] },
+  'dashboard-maker': { topic: DASHBOARD_GO_TOPIC, payload: { prebuilt: 'maker' }, label: 'Go to the Module Maker',
+    phrases: ['open the module maker', 'go to the module maker', 'show me the module maker', 'module maker'] },
   // The picker itself: the same `system/dashboards` a switch or a room's object sends.
   'dashboard-picker': { topic: SYSTEM_TOPICS.dashboards, payload: {}, label: 'Choose a dashboard',
     phrases: ['my dashboards', 'show my dashboards', 'choose a dashboard', 'change dashboard'] },

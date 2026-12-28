@@ -9,6 +9,7 @@
 // every number of a rule in it; this one starts a wire off with numbers that work.
 //
 //   mountWiresPanel(root, { wiring }) -> { refresh, back, destroy }
+//   Or, for something that keeps its own wires (maker_project.js): { ends(), list() -> [{ id, from, to, off }], addWire(w) -> { ok, why }, dropWire(id), bus }.
 //   wiring  { panels() -> [{ id, type, name, manifest, instance }], read() -> { links, automations }, setLinks(list), automation, bus, status() }
 
 import { endsOf, listWires, canWire, ruleFor, wireWords, linkId, SET, ROUND_THE_DAY } from './wires.js';
@@ -24,31 +25,33 @@ const WHY_NOT = { refused: 'It is not running.', 'already-bound': 'Something els
 
 export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = () => `wire-${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}` } = {}) {
   let step = null, from = null, to = null, said = '';
-  const ends = () => endsOf(wiring.panels(), {
+  const own = typeof wiring.ends === 'function', others = own ? [] : EXTRA;
+  const ends = () => (own ? wiring.ends() : endsOf(wiring.panels(), {
     manifestOf: (type) => wiring.panels().find((p) => p.type === type)?.manifest || null,
     fieldsOf: (id) => {
       const p = wiring.panels().find((x) => x.id === id);
       return p ? bindableSettings(p.manifest, p.instance || null, { extra: wiring.automation?.extraFields?.() || null }).filter((f) => f.ok) : [];
     },
-  });
+  }));
+  const listed = () => { if (own) return wiring.list(); const { links, automations } = wiring.read(); return listWires({ links, automations }); };
   const btn = (act, id, words, more = '') => `<button type="button" class="n-btn is-soft em-btn" data-wire-act="${act}" data-id="${esc(id)}" data-em-focus="${act}:${esc(id)}"${more}>${esc(words)}</button>`;
   const fitting = (list, port) => list.filter((t) => canWire(port, t.field ? null : t, t.field || null).ok);
 
   function draw() {
-    const all = ends(), senders = [...all.filter((e) => e.sends.length), ...EXTRA];
+    const all = ends(), senders = [...all.filter((e) => e.sends.length), ...others];
     const sender = senders.find((e) => e.id === from?.instance), port = sender?.sends.find((p) => p.id === from?.port);
     const taker = all.find((e) => e.id === to?.instance);
     let title = 'Wires', body = '';
     if (!step) {
-      const { links, automations } = wiring.read(), wires = listWires({ links, automations });
+      const wires = listed();
       const status = wiring.status?.() || [];
       body = `<p class="em-help">A wire goes from something that happens to something that listens.</p>
         ${wires.length ? `<ul class="se-wires">${wires.map((w) => {
           const st = w.kind === 'link' ? status.find((s) => linkId(s.link) === w.id) : null;
-          const off = w.kind === 'rule' ? wiring.automation?.status?.(w.ruleId) : st && !st.ok ? 'not working' : '';
+          const off = own ? w.off : w.kind === 'rule' ? wiring.automation?.status?.(w.ruleId) : st && !st.ok ? 'not working' : '';
           const p = all.find((e) => e.id === w.from?.instance)?.sends.find((x) => x.id === w.from.port);
           return `<li><span>${esc(wireWords(w, all))}${off && off !== 'running' ? ` <em>(${esc(off)})</em>` : ''}</span>
-            ${p?.class === 'event' ? btn('try', w.id, 'Try it', ` aria-label="Try it: ${esc(wireWords(w, all))}"`) : ''}${btn('remove', w.id, 'Remove', ` aria-label="Remove: ${esc(wireWords(w, all))}"`)}</li>`;
+            ${p?.class === 'event' && !own ? btn('try', w.id, 'Try it', ` aria-label="Try it: ${esc(wireWords(w, all))}"`) : ''}${btn('remove', w.id, 'Remove', ` aria-label="Remove: ${esc(wireWords(w, all))}"`)}</li>`;
         }).join('')}</ul>` : '<p class="em-help">There are no wires here yet.</p>'}
         <div class="em-act">${btn('add', '', 'Add a wire')}</div>`;
     } else if (step === 'who') { title = 'When what?'; body = senders.map((e) => btn('who', e.id, e.name)).join(''); }
@@ -70,9 +73,10 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
   }
 
   function finish(how = null) {
-    const port = [...ends(), ...EXTRA].find((e) => e.id === from.instance).sends.find((p) => p.id === from.port);
+    const port = [...ends(), ...others].find((e) => e.id === from.instance).sends.find((p) => p.id === from.port);
     let res;
-    if (to.port.startsWith(SET)) {
+    if (own) res = wiring.addWire({ from, to });
+    else if (to.port.startsWith(SET)) {
       const taker = ends().find((e) => e.id === to.instance), field = taker.takes.find((t) => t.id === to.port)?.field, id = newId();
       const rule = from.instance === CLOCK ? { id, target: { instance: to.instance, key: field.key }, source: { kind: 'clock', points: ROUND_THE_DAY.map((p) => [...p]) }, map: {} }
         : from.instance === WAVE ? { id, target: { instance: to.instance, key: field.key }, source: { kind: 'lfo' }, map: {} }
@@ -104,14 +108,15 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
     else if (what === 'then') { to = { instance: id, port: null }; step = 'does'; }
     else if (what === 'does') {
       to.port = id;
-      const port = [...ends(), ...EXTRA].find((e) => e.id === from.instance).sends.find((p) => p.id === from.port);
+      const port = [...ends(), ...others].find((e) => e.id === from.instance).sends.find((p) => p.id === from.port);
       if (id.startsWith(SET) && port.class === 'event') step = 'how'; else finish();
     } else if (what === 'how') finish(id);
     else {
-      const { links, automations } = wiring.read(), w = listWires({ links, automations }).find((x) => x.id === id);
+      const w = listed().find((x) => x.id === id);
       if (w && what === 'remove') {
-        if (w.kind === 'rule') wiring.automation.remove(w.ruleId);
-        else wiring.setLinks((links || []).filter((l) => linkId(l) !== id));
+        if (own) wiring.dropWire(id);
+        else if (w.kind === 'rule') wiring.automation.remove(w.ruleId);
+        else wiring.setLinks((wiring.read().links || []).filter((l) => linkId(l) !== id));
         said = 'Removed.';
       } else if (w && what === 'try') {
         const p = ends().find((e) => e.id === w.from.instance)?.sends.find((x) => x.id === w.from.port);

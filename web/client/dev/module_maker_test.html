@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>module_maker: a place made of things and wires, and somebody to walk in it</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>module_maker: a place made of things and wires</h1>
+<p>No server needed. Row 2.878: walking and jumping, the project and its wires, the picture’s own sums, and the four panels.</p>
+<div id="stage" style="position:absolute;left:-9999px;width:900px;height:600px"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { createWalker, WALK } from '../walker.js';
+import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT } from '../maker_project.js';
+import { nearWalls, doorAt, inside, solidsOf, stageOf } from '../maker_view.js';
+import { MAKER_TYPES, numbersOf, fitNumber } from '../modules/module_maker.js';
+import { mountModule, getManifest } from '../module.js';
+import { starterHouse, sizeOf, doorsOf, removeThing, changeThing, addThing, lastOf, thingIn } from '../world_place.js';
+import { createMaker } from '../world_things.js';
+import { allPortsOf } from '../wires.js';
+import '../modules/counter.js';
+import { verbTarget } from '../actions.js';
+
+const out = document.getElementById('results'), stage = document.getElementById('stage');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify, near = (a, b, by = 0.02) => Math.abs(a - b) <= by;
+const kept = (row = {}) => { const subs = new Set(); return { writes: 0, get: () => row, subscribe(f) { subs.add(f); return () => subs.delete(f); }, load: () => Promise.resolve(), flush() {}, destroy() {},
+  set(p) { this.writes += 1; row = { ...row, ...p }; for (const f of [...subs]) f(row); } }; };
+const run = (w, secs, how = {}) => { let s = null, top = 0; for (let i = 0; i < Math.round(secs * 60); i++) { s = w.step(1 / 60, i ? { ...how, jump: false } : how); top = Math.max(top, s.at[1]); } return { ...s, top }; };
+
+try {
+  section('somebody who walks and jumps');
+  {
+    const size = [5, 2.5, 5], crate = { id: 'crate', x: 1.5, z: 0, y: 0, w: 1, h: 0.7, d: 1 };
+    let w = createWalker({ size, solids: [crate] }), s = run(w, 0.5, { z: 1 });
+    check('walks as fast as it says', near(s.at[2], WALK.speed * 0.5, 0.05) && s.moving && near(s.turn, 0), J(s));
+    s = run(w, 5, { z: 1 }); check('*** a wall stops them, and it says which ***', near(s.at[2], 2.5 - WALK.radius) && s.bumped === 'south', J(s));
+    w = createWalker({ size, solids: [crate] }); s = run(w, 2, { x: 1 });
+    check('*** a crate stops them ***', near(s.at[0], 1 - WALK.radius) && s.bumped === 'crate' && s.at[1] === 0, J(s));
+    s = run(w, 2, { x: 1, z: 0.8 }); check('... and walking at a slant slides along it', s.at[2] > 0.5, J(s));
+    w = createWalker({ size, solids: [crate] }); s = run(w, 1.5, { jump: true });
+    check('*** a jump goes as high as it says, and comes down ***', near(s.top, WALK.jump, 0.08) && s.at[1] === 0 && !s.air, J(s));
+    w = createWalker({ size, solids: [crate], at: [0.5, 0, 0] }); s = run(w, 0.45, { x: 1, jump: true }); s = run(w, 0.6);
+    check('*** jumps onto the crate and stands on it ***', near(s.at[1], 0.7) && s.on === 'crate' && !s.air, J(s));
+    s = run(w, 2, { x: -1 }); check('... and falls off its edge to the floor', s.at[1] === 0 && s.on === null && !s.air, J(s));
+    w.step(1 / 60, { jump: true }); w.jump(); s = run(w, 0.3); check('no second jump in the air', s.top <= WALK.jump + 0.08, J(s));
+    w = createWalker({ size, solids: [{ id: 'rug', x: 0.8, z: 0, y: 0, w: 1, h: 0.15, d: 1 }] }); s = run(w, 0.4, { x: 1 });
+    check('a low step is walked up without a jump', near(s.at[1], 0.15) && s.on === 'rug', J(s));
+    w = createWalker({ size, solids: [{ id: 'shelf', x: 0, z: 0, y: 1.5, w: 2, h: 0.1, d: 2 }] }); s = run(w, 0.5, { jump: true });
+    check('a shelf overhead stops the jump', s.top <= 1.5 - WALK.tall + 0.01, J(s));
+    w = createWalker({ size, solids: [crate] }); w.step(60, { x: 1 }); check('a page away for a minute does not go through a wall', w.state().at[0] < 1, J(w.state()));
+    w = createWalker({ size, solids: [], at: [1.5, 0, 0] }); w.world({ solids: [crate] }); s = run(w, 1, { x: 1 }); check('a thing put on top of them lets them out', s.at[0] > 2, J(s));
+  }
+
+  section('the project');
+  const noon = () => new Date(2026, 5, 1, 12, 0, 0);
+  const made = (state = kept(), more = {}) => { const bus = createBus(); const p = createProject({ state, rootBus: bus, clock: noon, setTimer: () => 0, clearTimer: () => {}, ...more }); return { p, bus, state }; };
+  const at = (p, r, t) => `${p.get().place.id}.${p.get().place.rooms[r].id}${t ? `.${t}` : ''}`;
+  const lamp = (p) => p.get().place.rooms.a.things.find((t) => t.of === 'floorlamp').id;
+  const withButton = (p) => { const got = addThing(p.get().place, 'a', 'button', { wall: 'north', y: 1.2 }); p.change({ place: got.place }); return got.id; };
+  {
+    const { p, state } = made();
+    check('a new one saves nothing until something is changed', state.writes === 0 && readProject(p.get()) && p.get().format === FORMAT);
+    check('everything in it has an address, and each only once', new Set(p.ends().map((e) => e.id)).size === p.ends().length && p.ends().some((e) => e.kind === 'door') && p.ends().some((e) => e.kind === 'room'));
+    const b = withButton(p), l = lamp(p);
+    const wire = { from: { instance: at(p, 'a', b), port: 'pressed' }, to: { instance: at(p, 'a', l), port: 'toggle' } };
+    check('*** a button is wired to a lamp ***', p.addWire(wire).ok && p.get().wires.length === 1, J(p.addWire(wire)));
+    check('... only once', !p.addWire(wire).ok && p.get().wires.length === 1);
+    check('... and the clock to a wall', p.addWire({ from: { instance: 'day', port: 'hour' }, to: { instance: at(p, 'b'), port: 'wallhue' } }).ok);
+    check('a wire to something not here is refused, in words', p.addWire({ from: wire.from, to: { instance: 'nobody', port: 'on' } }).why.length > 8);
+    const before = J(state.get());
+    p.play();
+    check('*** playing: the wall has the color of the hour ***', Number.isFinite(p.nowIn('b')[p.get().place.rooms.b.id]?.wallhue), J(p.nowIn('b')));
+    p.send(at(p, 'a', b), 'pressed'); check('*** press the button: the lamp goes off ***', p.nowIn('a')[l]?.on === false, J(p.nowIn('a')));
+    p.send(at(p, 'a', b), 'pressed'); check('... and again: on', p.nowIn('a')[l]?.on === true, J(p.nowIn('a')));
+    check('nothing can be changed while it plays', p.change({ place: removeThing(p.get().place, 'a', l) }) === false && !p.canUndo());
+    p.enter('b'); check('another room is gone into', p.room() === 'b'); p.stop();
+    check('*** Stop puts it all back: the room too, and nothing was saved ***', J(p.nowIn('a')) === '{}' && p.room() === 'a' && J(state.get()) === before);
+    p.play(); check('the second time it starts from the project, not from where it stopped', p.nowIn('a')[l] === undefined); p.stop();
+    const last = lastOf(p.get().place);
+    p.change({ place: removeThing(p.get().place, 'a', l) });
+    check('*** its lamp gone, a wire is kept and says so ***', p.get().wires.length === 2 && p.broken().size === 1);
+    p.play(); p.send(at(p, 'a', b), 'pressed'); check('... and the rest still plays', p.playing() && Number.isFinite(p.nowIn('b')[p.get().place.rooms.b.id]?.wallhue)); p.stop();
+    p.undo(); check('*** Undo brings the lamp and its wire back ***', p.broken().size === 0 && !!thingIn(p.get().place, 'a', l));
+    p.redo(); check('Redo takes it away again', p.broken().size === 1); p.undo();
+    const more = addThing(p.get().place, 'a', 'chest'); p.change({ place: more.place }); p.undo(); const next = addThing(p.get().place, 'a', 'plant');
+    check('*** a number is not used twice, even after Undo ***', next.id !== more.id && lastOf(p.get().place) > last, `${more.id} ${next.id}`);
+    const again = made(state).p; check('opened again, it is the same', J(again.get()) === J(p.get()));
+    again.destroy(); p.destroy();
+  }
+  {
+    const bad = kept({ project: { format: FORMAT, place: { map: '###' } } }), { p } = made(bad);
+    check('a kept one that cannot be read is not written over', J(bad.get().project.place) === J({ map: '###' }) && /could not be read/.test(p.note()));
+    withButton(p); check('... and is put aside when something is changed', !!bad.get().aside && !!readProject(bad.get().project)); p.destroy();
+    const newer = kept({ project: { format: 'nimrod.project.v9' } }), n = made(newer).p; withButton(n);
+    check('*** one from a newer Module Maker is not written over ***', newer.get().project.format === 'nimrod.project.v9' && /newer/.test(n.note())); n.destroy();
+  }
+  {
+    const bus = createBus(), heard = [], v = verbTarget('counter', 'select');
+    bus.subscribe(bus.instanceTopic('c1', v.topic), () => heard.push(1));
+    const p = createProject({ state: kept(), rootBus: bus, clock: noon, setTimer: () => 0, clearTimer: () => {}, panels: () => [{ id: 'c1', type: 'counter', name: 'Counter' }], portsOfPanel: () => allPortsOf('counter', getManifest('counter')) });
+    const b = withButton(p);
+    check('*** a button in the room is wired to a panel beside it ***', p.addWire({ from: { instance: at(p, 'a', b), port: 'pressed' }, to: { instance: 'c1', port: 'do:select' } }).ok);
+    p.send(at(p, 'a', b), 'pressed'); check('... and does nothing while building', heard.length === 0);
+    p.play(); p.send(at(p, 'a', b), 'pressed'); check('*** ... and presses it while playing, once ***', heard.length === 1, String(heard.length)); p.stop(); p.destroy();
+  }
+  {
+    const bus = createBus(); let times = 0; const make = () => { times += 1; return createProject({ state: kept(), rootBus: bus }); };
+    const a = openProject(bus, make), b = openProject(bus, make); check('*** two panels share one project ***', a.project === b.project && times === 1);
+    a.close(); a.close(); check('... until the last one goes', openProject(bus, make).project === b.project && times === 1);
+  }
+
+  section('the picture’s sums');
+  {
+    const place = starterHouse('hx'), size = sizeOf(place, 'a'), maker = createMaker({ row: () => ({}) }), boxOf = (t) => maker.get(t).size;
+    check('from the front, only the front wall is in the way', J(nearWalls(0, 20)) === J(['south']) && nearWalls(0, 90).length === 0 && nearWalls(45, 20).length === 2, J(nearWalls(45, 20)));
+    const solids = solidsOf(place, 'a', {}, boxOf);
+    check('a sofa is in the way, and a rug and a window are not', solids.length > 3 && !solids.some((b) => ['t1', 't9', 't10'].includes(b.id)), J(solids.map((b) => b.id)));
+    check('... and one a wire has hidden is not', solidsOf(place, 'a', { t2: { shown: false } }, boxOf).length === solids.length - 1);
+    const d = doorsOf(place, 'a').find((x) => x.to === 'b'), inA = inside(size, d);
+    const w = createWalker({ size, at: [inA.at[0] - 0.3, 0, inA.at[2]] }), s = run(w, 1, { x: 1 });
+    check('*** walk at the door, and it is the door you walk into ***', d.wall === 'east' && doorAt(place, 'a', size, s.at, s.bumped)?.id === d.id, J([d, s]));
+    check('... and not the wall beside it', doorAt(place, 'a', size, [s.at[0], 0, s.at[2] + 1.6], 'east') === null);
+    const other = doorsOf(place, 'b').find((x) => x.id === d.id), inB = inside(sizeOf(place, 'b'), other);
+    check('through it, you are in the next room, facing in', inB.at[0] < 0 && near(((inB.turn % 360) + 360) % 360, 90), J(inB));
+    const build = stageOf(place, 'a', maker, {}), play = stageOf(place, 'a', maker, { playing: true }), names = (m) => m.root.kids.map((k) => k.name);
+    check('building has a grid, and playing has somebody', names(build).includes('grid') && !names(build).includes('who') && names(play).includes('who') && !names(play).includes('grid'));
+    check('each wall is apart, with its skirting', ['north', 'south', 'east', 'west'].every((k) => build.root.kids.find((n) => n.name === `wall.${k}`)?.parts.length === 3) && build.root.kids.find((n) => n.name === 'shell').parts.length === 1);
+  }
+  check('a typed size and turn become ones the place keeps', fitNumber('size', 1.1) === 1 && fitNumber('turn', -45) === 315 && fitNumber('x', 0.37) === 0.37 && fitNumber('x', NaN) === null);
+
+  section('the panels');
+  {
+    const bus = createBus(), rows = { module_maker: kept(), brick_builder: kept() }, frames = []; let ids = 0;
+    const find = (n, name) => (n.name === name ? n : (n.kids || []).map((k) => find(k, name)).find(Boolean));
+    let root = null;
+    const makeScene = (canvas, o) => { root = o.root; queueMicrotask(() => o.onReady?.()); return { camera() {}, light() {}, eye: () => ({ eye: [0, 3, 6], look: [0, 0, 0], fov: 40 }), node: (n) => find(root, n) || null, replace(r) { root = r; }, render() {}, ready: () => true,
+      spotOf: () => ({ x: 50, y: 50 }), rectOf: (n) => (find(root, n)?.show === false ? null : { x: 40, y: 40, w: 60, h: 60, far: 4 }), destroy() {} }; };
+    const io = { makeScene, raf: (f) => { frames.push(f); return ++ids; }, dropRaf: () => { frames.length = 0; }, pads: () => [] };
+    const mount = (type, id) => { const el = document.createElement('div'); el.style.cssText = 'width:800px;height:600px'; stage.append(el);
+      const m = mountModule(type, { mount: el, bus, rootBus: bus, instanceId: id, state: kept(), makeState: (k) => rows[k], makerIO: io, reducedMotion: true, chooseMode: () => 'point' }); m.init(); return { el, m, all: (s) => [...el.querySelectorAll(s)],
+        press(act) { const b = [...el.querySelectorAll('[data-act]')].find((x) => x.dataset.act === act); if (!b) throw new Error(`no button ${act}: ${[...el.querySelectorAll('[data-act]')].map((x) => x.dataset.act).join(' ')}`); b.click(); } }; };
+    const v = mount(MAKER_TYPES.view, 'm1'), t = mount(MAKER_TYPES.things, 'm2'), n = mount(MAKER_TYPES.numbers, 'm3'), w = mount(MAKER_TYPES.wires, 'm4');
+    await new Promise((r) => setTimeout(r, 20));
+    const project = () => rows.module_maker.get().project;
+    check('*** a first project has a button on a lamp and a wall on the clock ***', project()?.wires.length === 2, J(project()?.wires));
+    check('every thing in the picture is a button with a name', v.all('.mk-spot').length > 5 && v.all('.mk-spot').every((b) => b.textContent.trim()));
+    const spot = v.all('.mk-spot').find((b) => /Sofa/i.test(b.textContent)), id = spot.dataset.spot; spot.click();
+    check('*** pick it in the picture, and Numbers has it ***', /Sofa/i.test(n.el.querySelector('h2').textContent) && t.all(`[data-act="pick:${id}"][aria-pressed="true"]`).length === 1, n.el.textContent.slice(0, 80));
+    const sofa = () => project().place.rooms.a.things.find((x) => id.endsWith(`.${x.id}`));
+    const box = n.el.querySelector('[data-num="x"]'); box.value = '0.5'; box.dispatchEvent(new Event('change', { bubbles: true }));
+    check('*** type where it goes, and it goes there ***', near(sofa().x, 0.5), J(sofa()));
+    n.press('step:size:0.25'); check('one press makes it a size bigger', sofa().size === 1.25); v.press('undo'); check('Undo is for all of them', sofa().size === 1);
+    n.press('take'); check('taken away', !sofa()); v.press('undo');
+    t.press('add'); t.press('add:chest'); check('*** something added is in the room, and picked ***', project().place.rooms.a.things.at(-1).of === 'chest' && /Chest/i.test(n.el.querySelector('h2').textContent), n.el.textContent.slice(0, 60));
+    check('Wires shows both', w.all('.se-wires li').length === 2, w.el.textContent.slice(0, 200));
+    v.press('play');
+    check('*** Play: the ways to walk are buttons, and the rest says to press Stop ***', ['go:up', 'jump', 'use', 'stop'].every((a) => v.all(`[data-act="${a}"]`).length) && [t, n, w].every((x) => /Press Stop/.test(x.el.textContent)));
+    const who = () => find(root, 'who').at, go = (secs) => { for (let i = 0; i < secs * 30; i++) { const f = frames.shift(); now += 1000 / 30; f?.(now); } }; let now = 1000; go(0.2);
+    const stageEl = v.el.querySelector('.mk-stage'), key = (type, code, more = {}) => { const e = new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true, ...more }); stageEl.dispatchEvent(e); return e; };
+    const z0 = who()[2]; key('keydown', 'KeyW'); go(0.4); const z1 = who()[2]; key('keyup', 'KeyW'); go(0.2); const z2 = who()[2]; go(0.3);
+    check('*** W walks away from you, and letting go stops ***', z1 < z0 - 0.3 && near(who()[2], z2), J([z0, z1, z2, who()]));
+    const space = key('keydown', 'Space'); go(0.25); check('*** Space jumps, and is not Play or Pause here ***', who()[1] > 0.3 && space.defaultPrevented, J(who())); go(1); check('... and comes down', who()[1] < 0.8);
+    const x0 = who()[0]; v.press('go:right'); go(1); check('a press of → walks a step or so, and stops', who()[0] > x0 + 0.2, J([x0, who()[0]]));
+    check('no spot for the sofa while playing, one for the button', v.all('.mk-spot').length === 1);
+    v.all('.mk-spot')[0].click(); go(0.1); check('*** the button in the room is pressed: its lamp is off ***', /Pressed/.test(v.el.querySelector('[data-said]').textContent), v.el.querySelector('[data-said]').textContent);
+    key('keydown', 'Escape'); check('Escape stops', v.all('[data-act="play"]').length === 1 && w.all('.se-wires li').length === 2);
+    const quiet = key('keydown', 'Space'); check('*** building, Space is left alone ***', !quiet.defaultPrevented);
+    v.press('side:things'); check('one panel alone opens the others beside it', v.all('.mk-side [data-act="add"]').length === 1); v.press('side:things');
+    for (const x of [v, t, n, w]) x.m.destroy(); check('nothing left behind', [v, t, n, w].every((x) => !x.el.innerHTML));
+  }
+} catch (err) {
+  check('unexpected error', false, String((err && err.stack) || err));
+}
+document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+document.getElementById('summary').className = failed === 0 ? 'pass' : 'fail';
+</script>
+</body>
+</html>

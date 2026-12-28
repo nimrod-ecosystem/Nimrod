@@ -118,6 +118,7 @@ export const HEALTH_EXPECT = {
   puzzle_lock: { idle: true },   // row 2.838: a shelf of books, still until somebody presses one
   escape_maker: { idle: true },  // row 2.786: a room nobody is building is a room, not a stall
   game_maker: { idle: true },    // row 2.825: a list of games waits for as long as it takes, and a game nobody plays rests
+  module_maker: { idle: true }, maker_things: { idle: true }, maker_numbers: { idle: true }, maker_wires: { idle: true },   // row 2.878: something half made waits for as long as it takes
   world_builder: { idle: true },   // row 2.837: a house nobody is changing is a house, not a stall
   postcard_train: { idle: true },   // row 2.767: the train waits for as long as it takes
   sleeps: { idle: true },   // jam round two (2026-12-25): How Many Sleeps? rests on the nearest day and waits on nobody

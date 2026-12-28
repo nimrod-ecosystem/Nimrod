@@ -399,6 +399,7 @@ import './modules/brick_adventure.js'; // registers 'brick_adventure' (row 2.803
 import './modules/escape_maker.js';    // registers 'escape_maker' (row 2.786: Escape room maker)
 import './modules/puzzle_lock.js';   // row 2.838: Hidden behind a puzzle
 import './modules/game_maker.js';      // registers 'game_maker' (row 2.825: Game Maker)
+import './modules/module_maker.js';   // registers 'module_maker', 'maker_things', 'maker_numbers', 'maker_wires' (row 2.878: Module Maker)
 import './modules/world_builder.js';   // registers 'world_builder' (row 2.837: World Builder)
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
@@ -2687,6 +2688,8 @@ export async function mountKiosk(root, {
     // returns its own off, `up()` is whether the line is open now (site_feed.js reads less often while it is).
     siteNews: push ? { on: (path, fn) => push.subscribe(path, fn), up: () => push.isConnected() } : null,
     rootBus: bus, instanceId: mod.id,
+    // The other panels here, by name, for one that wires things to them (row 2.878: maker_project.js).
+    screenPanels: () => (arr.profile()?.modules || []).filter((m) => m && m.id && m.id !== mod.id).map((m) => ({ id: m.id, type: m.type, name: arr.recFor?.(m.id)?.title || getManifest(m.type)?.title || m.type })),
     // What a note made in Nimrod's notes says about where it was made (modules/nimrod.js noteContext).
     // `person` (2026-10-07, row 2.54): who this screen is for, when it knows (the people bar's name).
     noteContext: () => {

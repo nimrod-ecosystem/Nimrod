@@ -1536,6 +1536,44 @@ export const CATALOG = [
     why: 'In a room it looks like ordinary furniture. Every part of it works with one switch, and it can help you remember the answer. '
       + 'It is for fun, not security: anybody who can open the settings can get in.',
   },
+  // row 2.878 (2026-12-28): a place made of things and wires, and somebody to walk about in it.
+  {
+    type: 'module_maker',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Make a place out of things and wires, then press Play and walk around in it.',
+    needs: 'Nothing. It starts with a house you can change. Models you made in the Brick Builder can go in too.',
+    why: 'Drag things along a grid, or type exactly where they go. Wire one thing to another: a button turns on a lamp, or the time of day colors a wall. '
+      + 'In Play, W A S D or the arrows walk and Space jumps. A game controller works too, and so does one switch. Stop puts everything back as you built it.',
+  },
+  {
+    type: 'maker_things',
+    stage: 'beta',
+    title: 'Maker: Things',
+    group: 'practice',
+    use: 'touch',
+    lead: 'What is in the Module Maker’s room, and everything you can add to it.',
+    needs: 'A Module Maker on the same dashboard.',
+  },
+  {
+    type: 'maker_numbers',
+    stage: 'beta',
+    title: 'Maker: Numbers',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Type exactly where the thing you picked goes, how big it is, and its color.',
+    needs: 'A Module Maker on the same dashboard.',
+  },
+  {
+    type: 'maker_wires',
+    stage: 'beta',
+    title: 'Maker: Wires',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Choose what sets off what in the Module Maker: a button, a door, the time of day, or another panel.',
+    needs: 'A Module Maker on the same dashboard.',
+  },
   // row 2.837 (2026-12-27): a house in bricks that you can go into.
   {
     type: 'world_builder',

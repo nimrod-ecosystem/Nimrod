@@ -907,6 +907,11 @@ export const MODULE_VERBS = {
   // Game Maker (row 2.825): the shared light goes from button to button, and through a game's own buttons while one is played.
   game_maker:    { next: 'game_maker/next', prev: 'game_maker/prev', select: 'game_maker/select', back: 'game_maker/back',
                    pause: 'game_maker/pause', play: 'game_maker/resume' },
+  // Module Maker (row 2.878): the shared light goes through its buttons. While playing they are the ways to walk, Jump, Press it, and Stop.
+  module_maker:  { next: 'module_maker/next', prev: 'module_maker/prev', select: 'module_maker/select', back: 'module_maker/back' },
+  maker_things:  { next: 'maker_things/next', prev: 'maker_things/prev', select: 'maker_things/select' },
+  maker_numbers: { next: 'maker_numbers/next', prev: 'maker_numbers/prev', select: 'maker_numbers/select' },
+  maker_wires:   { next: 'maker_wires/next', prev: 'maker_wires/prev', select: 'maker_wires/select', back: 'maker_wires/back' },
   // World Builder (row 2.837): the shared light goes round what is in the room, and round a chosen thing's own buttons.
   world_builder: { next: 'world_builder/next', prev: 'world_builder/prev', select: 'world_builder/select', back: 'world_builder/back' },
   // Postcard Express (row 2.767): next / prev move the light, select sends the train.
