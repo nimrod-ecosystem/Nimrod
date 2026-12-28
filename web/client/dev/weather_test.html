@@ -194,7 +194,7 @@ try {
     check('...and how deep the snow lies now (row 2.781, for a scene’s ground)', /current=[^&]*snow_depth/.test(fu), fu);
     check('*** ...always metric, so a unit switch needs no new request ***', !/temperature_unit|wind_speed_unit/.test(fu));
     check('...at least two days, so hours can cross midnight', /forecast_days=2/.test(forecastUrl({ lat: 1, lon: 1 }, 1))
-      && /forecast_days=7/.test(fu));
+      && /forecast_days=5/.test(fu));
     const gu = geocodeUrl('Saint-Étienne & co', 'fr-FR');
     check('the place lookup is Open-Meteo’s geocoder, the name encoded, five matches, the screen’s language',
       gu.startsWith(OPEN_METEO_GEOCODE) && gu.includes(encodeURIComponent('Saint-Étienne & co')) && gu.includes(`count=${MATCHES}`) && gu.includes('language=fr'), gu);
