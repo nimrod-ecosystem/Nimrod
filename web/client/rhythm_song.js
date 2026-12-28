@@ -160,19 +160,19 @@ export function autoGapMs(windowSetting, mode) {
   return Math.round(w / WINDOW_MAX_FRACTION);
 }
 /** The gap in force: the chosen or worked-out one, never under what the screen's flash limit allows. PURE. */
-export function gapInForce({ gapMs = 0, windowSetting = 'generous', mode = PLAY_MODE_DEFAULT, flashLimit = FLASH_LIMIT_DEFAULT } = {}) {
+export function gapInForce({ gapMs = 0, windowSetting = 'generous', mode = PLAY_MODE_DEFAULT, flashLimit = FLASH_LIMIT_DEFAULT, fastest = 1 } = {}) {
   const chosen = Number(gapMs) > 0 ? Number(gapMs) : autoGapMs(windowSetting, mode);
   const perMinute = maxPerMinute(normalizeFlashLimit(flashLimit));
-  return Math.max(chosen, Number.isFinite(perMinute) && perMinute > 0 ? 60000 / perMinute : 0);
+  return Math.max(chosen, Number.isFinite(perMinute) && perMinute > 0 ? (60000 / perMinute) * fastest : 0);
 }
 /**
  * When each note's tile is lit: from `leadMs` before its moment (later if the note before is still open, or if the flash limit says
  * it must wait) until its judging window closes. One note lit at a time, and every light starts at least the limit's period after
  * the one before. PURE.
  */
-export function lightTimes(notes, { leadMs = LEAD_DEFAULT, window: windowSetting = 'generous', offsetMs = 0, flashLimit = FLASH_LIMIT_DEFAULT } = {}) {
+export function lightTimes(notes, { leadMs = LEAD_DEFAULT, window: windowSetting = 'generous', offsetMs = 0, flashLimit = FLASH_LIMIT_DEFAULT, fastest = 1 } = {}) {
   const list = Array.isArray(notes) ? notes : [];
-  const period = minFlashPeriodMs(normalizeFlashLimit(flashLimit));
+  const period = minFlashPeriodMs(normalizeFlashLimit(flashLimit)) * fastest;
   const lead = Math.max(0, Number(leadMs) || 0);
   const late = Number(offsetMs) || 0;
   const out = [];
@@ -196,6 +196,9 @@ export function lightTimes(notes, { leadMs = LEAD_DEFAULT, window: windowSetting
  *   release(by)   -> { i, share } | null
  *   view() -> { t, notes, lights, answered(i), missed(i), holding(i), windowOf(i) }   what rhythm_stage.js draws from
  *   result() -> { hits, total, misses, presses, ...rhythm_score.js's }, state()
+ * A SONG THAT CHANGES SPEED: `speed()` is how fast it is going now, 1 being as written, and `fastest` the most it will. Its notes are in the
+ * song's own time, but a hand and an eye are not: how close counts, how late somebody's presses land, and the least time between two flashes
+ * are the same at any speed. The flash limit is worked out for `fastest` from the start, so speeding up cannot pass it.
  * `smooth`: fill in between the media element's own ticks (it says its time in steps, and notes drawn from that stutter).
  * `onEnded(result)` once, when the song plays out; `onFailed()` once, when the song will not play.
  * The song waits (`waits: true`): `onWait(i)` when a note stops the song, `onWaitOver(i, why)` when it goes on ('press' | 'timeout'),
@@ -208,20 +211,24 @@ export function createSongRun({
   waits = false, waitMs = WAIT_DEFAULT, giveUpAfter = GIVE_UP_DEFAULT,
   wallNow = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
   onWait = null, onWaitOver = null, onGiveUp = null, onHeld = null, smooth = false,
+  speed = () => 1, fastest = 1,
 } = {}) {
   const m = PLAY_MODES.includes(mode) ? mode : PLAY_MODE_DEFAULT;
-  const list = fitNotes(thinNotes(notes, gapInForce({ gapMs, windowSetting, mode: m, flashLimit })), m);
+  const list = fitNotes(thinNotes(notes, gapInForce({ gapMs, windowSetting, mode: m, flashLimit, fastest })), m);
   const targets = list.map((n) => tileOfNote(n, m));
-  const windows = new Array(list.length);
+  const asked = typeof windowSetting === 'number' ? windowSetting : (WINDOWS[windowSetting] ?? WINDOWS.generous);
+  const most = new Array(list.length);          // as far as each note's window may go: its share of the gap beside it
+  const windowNow = (i) => Math.max(10, Math.min(asked * speed(), most[i]));
+  const lateNow = () => (Number(offsetMs) || 0) * speed();
   for (const at of new Set(targets)) {
     const own = [];
     targets.forEach((x, i) => { if (x === at) own.push(i); });
     const ownNotes = own.map((i) => list[i]);
-    own.forEach((i, k) => { windows[i] = noteWindowMs(ownNotes, k, windowSetting); });
+    own.forEach((i, k) => { most[i] = noteWindowMs(ownNotes, k, Infinity); });
   }
   const points = createSongScore(list.length);
   const holding = new Map();      // who -> the long note they are holding ('auto:i' when nobody will say it was let go)
-  const lights = lightTimes(list, { leadMs, window: windowSetting, offsetMs, flashLimit });
+  const lights = lightTimes(list, { leadMs, window: windowSetting, offsetMs, flashLimit, fastest });
   const answered = new Map();     // i -> verdict: a press has been judged against this note
   const missed = new Set();       // no press came in its window (a press a little later still gets told "late")
   const closed = { has: (i) => answered.has(i) || missed.has(i) };
@@ -285,7 +292,7 @@ export function createSongRun({
   /** A hit: counted, and a long note taken hold of. */
   function hit(i, delta, by) {
     hits += 1;
-    const tier = points.hit(delta, windows[i]);
+    const tier = points.hit(delta, windowNow(i));
     if (list[i].end != null) holding.set(by ?? `auto:${i}`, i);
     return { tier, hold: list[i].end != null };
   }
@@ -297,8 +304,8 @@ export function createSongRun({
     let best = -1, far = Infinity;
     const look = (j) => {
       const d = Math.abs(list[j].ms - t);
-      if (d < far && !answered.has(j) && (target == null || (also ? alsoTakes(list[j], m, target) : targets[j] === target)) && d <= 2 * windows[j]) { best = j; far = d; }
-      return d <= REACH_MS;
+      if (d < far && !answered.has(j) && (target == null || (also ? alsoTakes(list[j], m, target) : targets[j] === target)) && d <= 2 * windowNow(j)) { best = j; far = d; }
+      return d <= REACH_MS * Math.max(1, speed());
     };
     for (let j = lo - 1; j >= 0 && look(j); j -= 1);
     for (let j = lo; j < list.length && look(j); j += 1);
@@ -316,14 +323,14 @@ export function createSongRun({
       return;
     }
     if (!atEnd && !judgeable()) return;
-    for (const [who, i] of [...holding]) if (atEnd || songNow() - (Number(offsetMs) || 0) >= list[i].end) endHold(who, list[i].end);
+    for (const [who, i] of [...holding]) if (atEnd || songNow() - lateNow() >= list[i].end) endHold(who, list[i].end);
     if (waiting && !atEnd) {
       while (cursor < list.length && closed.has(cursor)) cursor += 1;
-      if (cursor < list.length && Number(list[cursor].ms) + (Number(offsetMs) || 0) <= songNow()) { hold(cursor); return; }
+      if (cursor < list.length && Number(list[cursor].ms) + lateNow() <= songNow()) { hold(cursor); return; }
     }
-    const t = atEnd ? Infinity : songNow() - (Number(offsetMs) || 0);
+    const t = atEnd ? Infinity : songNow() - lateNow();
     while (swept < list.length && closed.has(swept)) swept += 1;
-    for (let i = swept; i < list.length && list[i].ms <= t; i += 1) if (!closed.has(i) && t - list[i].ms > windows[i]) missNote(i);
+    for (let i = swept; i < list.length && list[i].ms <= t; i += 1) if (!closed.has(i) && t - list[i].ms > windowNow(i)) missNote(i);
   }
   el?.addEventListener?.('waiting', () => { buffering = true; });
   el?.addEventListener?.('playing', () => { buffering = false; });
@@ -380,9 +387,9 @@ export function createSongRun({
       }
       // Somebody is back: the song waits again, from the next note (after this press is judged, so it cannot stop on this one).
       if (waits && !waiting) { waiting = true; unpressed = 0; }
-      const t = songNow() - (Number(offsetMs) || 0);
+      const t = songNow() - lateNow();
       const named = m === PLAY_MODE_DEFAULT ? null : (tile != null ? tile : side);
-      const inTime = (j) => j >= 0 && Math.abs(t - list[j].ms) <= windows[j];
+      const inTime = (j) => j >= 0 && Math.abs(t - list[j].ms) <= windowNow(j);
       // Its own target's note first; then a note due now on another target, which this press was wrong for; then its own, early or late.
       let i = nearest(t, named), verdict = 'hit';
       if (!inTime(i) && named != null) { const k = nearest(t, named, true); if (inTime(k)) i = k; }
@@ -397,9 +404,9 @@ export function createSongRun({
       return { verdict, i, delta, tile: targets[i], ...(verdict === 'hit' ? hit(i, delta, by) : (points.miss(), {})) };
     },
     /** The finger or key `by` was let go. */
-    release(by) { return by == null ? null : endHold(by, songNow() - (Number(offsetMs) || 0)); },
+    release(by) { return by == null ? null : endHold(by, songNow() - lateNow()); },
     view: () => ({ t: songNow(), notes: list, lights, answered: (i) => answered.has(i), missed: (i) => missed.has(i), held,
-      holding: (i) => { for (const x of holding.values()) if (x === i) return true; return false; }, windowOf: (i) => windows[i] }),
+      holding: (i) => { for (const x of holding.values()) if (x === i) return true; return false; }, windowOf: windowNow }),
     result,
     state: () => ({ mode: m, total: list.length, ...result(), wanted, buffering, finished, playing: judgeable(),
       waiting: held >= 0 && wanted, waits: waiting,
