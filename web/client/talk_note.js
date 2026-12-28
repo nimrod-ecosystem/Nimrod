@@ -28,7 +28,7 @@
 import { zVar } from './layers.js';
 import { browserHasVoiceTyping, browserVoiceMaker } from './nimrod_helper.js';
 import { heldRecognizer, HOLD_WORDS, NOTE_LISTENING, NOTE_MIC } from './hold_to_talk.js';
-import { openMeter, openMicTester, askForMics, chosenMic, rememberMic, micProblem, micProblemText, canHandMic, DEAD_MIC_MS } from './mic_choice.js';
+import { openMeter, openMicTester, askForMics, testOpen, testClose, chosenMic, rememberMic, micProblem, micProblemText, canHandMic, DEAD_MIC_MS } from './mic_choice.js';
 import { sendToSite } from './site_feed.js';
 import { TEAM_PATH, TEAM_TEXT_MAX } from './team_room.js';
 import { drawCommentButton, COMMENT_ACT, COMMENT_FLAG, COMMENT_OPEN, COMMENT_DRAWN } from './transport_bar.js';
@@ -211,10 +211,9 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
   }
   function choose() {
     stopNow(); line('');
-    const { value, pick } = micHere(), md = view.navigator.mediaDevices;
+    const { value, pick } = micHere();
     tester?.close();
-    tester = openTester(doc.body, { ask: () => askForMics(), current: value, onPick: (v) => { pick(v); if (!box.hidden) speak(); },
-      open: (id) => md.getUserMedia({ audio: { deviceId: { exact: id } } }), close: (id, s) => { for (const t of s?.getTracks?.() || []) t.stop(); } });
+    tester = openTester(doc.body, { ask: () => askForMics(), current: value, onPick: (v) => { pick(v); if (!box.hidden) speak(); }, open: testOpen, close: testClose });
     const full = doc.fullscreenElement || doc.webkitFullscreenElement;
     if (full && tester.el && !full.contains(tester.el)) full.append(tester.el);
     tester.el?.querySelector('[data-mic-close]')?.focus();

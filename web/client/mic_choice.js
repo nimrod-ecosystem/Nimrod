@@ -111,6 +111,10 @@ export async function openChosen(constraints, { md = (typeof navigator !== 'unde
   return gum(c);
 }
 
+/** For the tester on a page with no microphone owner of its own: one microphone by its id, and letting it go. */
+export const testOpen = (id, gum = (c) => navigator.mediaDevices.getUserMedia(c)) => gum({ audio: { deviceId: { exact: id } } });
+export const testClose = (id, stream) => { for (const t of stream?.getTracks?.() || []) { try { t.stop(); } catch { /* stopped */ } } };
+
 /** The microphones with their names, asking the browser's permission once when it hides them. -> { list, error }. */
 export async function askForMics({ list = null, md = (typeof navigator !== 'undefined' ? navigator.mediaDevices : null),
   gum = (c) => md.getUserMedia(c) } = {}) {

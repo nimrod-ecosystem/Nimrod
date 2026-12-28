@@ -230,7 +230,7 @@ try {
   }
   section('the chosen microphone, open with a level (row 2.856)');
   {
-    const { openMeter, canHandMic, DEAD_MIC_MS } = await import('../mic_choice.js');
+    const { openMeter, canHandMic, DEAD_MIC_MS, testOpen, testClose } = await import('../mic_choice.js');
     let val = 0.25, t = 0, asked = null, stopped = 0, closed = 0;
     class MeterAC { constructor() { this.state = 'running'; } async resume() {} close() { closed += 1; }
       createAnalyser() { return { fftSize: 0, getFloatTimeDomainData(b) { b.fill(val); } }; }
@@ -248,6 +248,8 @@ try {
     check('*** a quiet room is not a dead microphone ***', m.silent() === 0);
     m.stop();
     check('stop lets the microphone go', stopped === 1 && closed === 1);
+    testClose('cam1', await testOpen('cam1', gum));
+    check('the tester on a page of its own: that one microphone, let go again', asked.audio.deviceId.exact === 'cam1' && stopped === 2);
     const n = await openMeter({ value: '', md, gum, AudioContextImpl: null });
     check('no way to measure: it still opens, and claims no silence', n.track === track && n.silent() === 0 && n.level() === 0 && !n.measured());
     check('handed to voice typing on a computer\'s Chrome or Edge, not on a phone or in Safari', canHandMic('Mozilla/5.0 (Windows NT 10.0) Chrome/150.0 Safari/537.36 Edg/150.0')
