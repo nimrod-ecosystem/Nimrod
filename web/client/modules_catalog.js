@@ -1558,7 +1558,8 @@ export const CATALOG = [
     lead: 'Make a place out of things and wires, then press Play and walk around in it.',
     needs: 'Nothing. It starts with a house you can change. Models you made in the Brick Builder can go in too.',
     why: 'Drag things along a grid, or type exactly where they go. Wire one thing to another: a button turns on a lamp, or the time of day colors a wall. '
-      + 'In Play, W A S D or the arrows walk and Space jumps. A game controller works too, and so does one switch. Stop puts everything back as you built it.',
+      + 'In Play, W A S D or the arrows walk and Space jumps. A game controller works too, and so does one switch. Stop puts everything back as you built it. '
+      + 'Anything can say something when it is pressed, or be locked with a code, so you can build an escape room. There is one to start from.',
   },
   {
     type: 'maker_things',

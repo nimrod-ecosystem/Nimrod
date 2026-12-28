@@ -25,6 +25,8 @@ import { allPortsOf, SET } from '../wires.js';
 import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
 import { mountWiresPanel } from '../wires_panel.js';
 import { ROW, createProject, openProject } from '../maker_project.js';
+import { STARTS, SAY_MOST, CODE_MOST, wheelOf, wants } from '../maker_puzzles.js';
+import { MAKER_ASK_TOPIC, takeAsk } from '../maker_ask.js';
 import { mountMakerView } from '../maker_view.js';
 import { VIEWS, MOVES } from '../orbit3d.js';
 import { SIZES, TURN_STEP, addThing, removeThing, changeThing, keepIn, openSpot, thingIn, tintRoom, sizeOf } from '../world_place.js';
@@ -51,7 +53,8 @@ const CSS = `
 .mk-spot:is(:hover,:focus-visible,.is-scan,[aria-pressed="true"]){border-color:var(--accent)}.mk-spot:is(:hover,:focus-visible,.is-scan)>span{opacity:1}
 .mk-spot:is(:focus-visible,.is-scan){outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:2px}.mk-spot[aria-pressed="true"]{border:3px dashed var(--accent)}
 .mk-num{display:grid;grid-template-columns:minmax(6em,1fr) 48px minmax(4em,6em) 48px;gap:6px;align-items:center;margin:.3em 0}
-.mk-num input{width:100%;min-height:44px;font:inherit;text-align:center;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.mk-word{display:grid;gap:2px;margin:.5em 0}.mk-word input,.mk-num input{width:100%;min-height:44px;font:inherit;text-align:center;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.mk .mk-word input{text-align:start;padding:0 .6em}.mk-kept{margin:.4em 0}.mk-kept>span{flex:1 1 8em}.mk-wheels .n-btn[data-act^="wheel"]{min-width:48px;font-size:1.3em;font-weight:700}.mk-won{font-size:1.2em;font-weight:700}
 /* Too narrow for the name and its three on one line (they need 274): the name goes above. */
 @container (max-width:290px){.mk-num{grid-template-columns:48px minmax(0,1fr) 48px}.mk-num>:first-child{grid-column:1/-1}}
 /* A short panel is for the picture: one line of smaller buttons where they fit. */
@@ -87,19 +90,26 @@ export function firstWires(project) {
   project.settled();
 }
 
+/** Start what was asked for. Only when it is known what is kept, or a project changed on another device could be put away in an older form. */
+function begin(project, kind, sure) {
+  if (!Object.hasOwn(STARTS, kind)) return;
+  if (!sure) { project.tell('Your other projects could not be checked, so nothing was started. Try New again when the connection is back.'); return; }
+  if (project.start(kind) && kind === 'house') firstWires(project);
+}
+
 /** The shared project for a module's context, made the first time any of the four asks. */
 function projectFor(ctx) {
   const row = (k) => { try { return ctx.makeState?.(k) || null; } catch { return null; } };
   const root = ctx.rootBus || ctx.bus;
   return openProject(root, () => {
-    const state = row(ROW), bricks = row(SHARED_KEY), fresh = !state?.get?.()?.project;
+    const state = row(ROW), bricks = row(SHARED_KEY), ask = takeAsk();
     const p = createProject({ state, rootBus: root, brickRow: () => { try { return bricks?.get?.() || {}; } catch { return {}; } },
       panels: () => { try { return (ctx.screenPanels?.() || []).filter((x) => !Object.values(MAKER_TYPES).includes(x.type)); } catch { return []; } },
       portsOfPanel: (type) => allPortsOf(type, getManifest(type)).filter((p) => !p.id.startsWith(SET)),   // a panel's setting takes a rule, which the Edit panel makes
        clock: () => new Date(ctx.clock?.now ? ctx.clock.now() : Date.now()) });
     p.bricks = bricks;
     // Not saved over a project that is still on its way: a row that has not been read yet looks empty.
-    if (fresh) Promise.resolve(state?.load?.()).catch(() => {}).then(() => { if (!state?.get?.()?.project) firstWires(p); });
+    p.settling = p.ready.then((sure) => { if (ask) begin(p, ask, sure); else if (!state?.get?.()?.project) firstWires(p); });
     return p;
   });
 }
@@ -143,11 +153,14 @@ function mountNumbers(el, project) {
     const hue = (key, label, v) => `<div class="mk-num"><span>${label}</span>${btn(`step:${key}:-15`, '−', ` aria-label="${label}: less"`)}<input type="number" inputmode="decimal" data-num="${key}" min="0" max="359" step="15" value="${Number.isFinite(v) ? v : ''}" placeholder="its own" aria-label="${label}">${btn(`step:${key}:15`, '+', ` aria-label="${label}: more"`)}</div>`;
     const rows = t ? numbersOf(t, sizeOf(place, e.room)).map((n) => `<div class="mk-num"><span>${n.label} (${n.unit})</span>${btn(`step:${n.key}:${-n.step}`, '−', ` aria-label="${n.label}: less"`)}<input type="number" inputmode="decimal" data-num="${n.key}" step="${n.step}" value="${n.value}" aria-label="${n.label}, in ${n.unit}">${btn(`step:${n.key}:${n.step}`, '+', ` aria-label="${n.label}: more"`)}</div>`).join('')
       + (canHue(t) ? hue('hue', 'Color, 0 to 359', t.hue) : '') : e.kind === 'room' ? hue('wallhue', 'Wall color, 0 to 359', r.wallhue) + hue('floorhue', 'Floor color, 0 to 359', r.floorhue) : '<p>A door’s look is changed in the World Builder, for now.</p>';
-    const html = `<h2>${esc(e.name)}</h2>${rows}<div class="mk-row">${t && hasLight(t.of) ? btn('light', t.off ? 'Turn it on' : 'Turn it off') : ''}${t ? btn('take', 'Take it away') : ''}${e.kind === 'room' ? '' : btn('whole', 'The room itself')}</div>`;
+    const d = project.does(e.id) || {}, word = (key, label, v, most) => `<label class="mk-word"><span>${label}</span><input type="text" data-word="${key}" maxlength="${most}" value="${esc(v || '')}" autocomplete="off"></label>`;
+    const does = e.kind === 'room' ? '' : `<h3>When somebody plays</h3>${word('say', e.kind === 'door' ? 'What it says when they go through' : d.code ? 'What it says once it is open' : 'What it says when it is pressed', d.say, SAY_MOST)}${word('code', 'A code that opens it (letters and numbers)', d.code, CODE_MOST)}`
+      + (e.kind === 'door' && !d.code ? `<div class="mk-row">${btn('lock', d.locked ? 'Take the lock off' : 'Lock it, for a wire to open')}</div>` : '');
+    const html = `<h2>${esc(e.name)}</h2>${rows}${does}<div class="mk-row">${t && hasLight(t.of) ? btn('light', t.off ? 'Turn it on' : 'Turn it off') : ''}${t ? btn('take', 'Take it away') : ''}${e.kind === 'room' ? '' : btn('whole', 'The room itself')}</div>`;
     if (html === was) return;                // a box being typed in is not swept away by something else changing
-    const had = el.ownerDocument.activeElement, key = had && el.contains(had) ? had.dataset.num || had.dataset.act : null;
+    const had = el.ownerDocument.activeElement, key = had && el.contains(had) ? had.dataset.num || had.dataset.word || had.dataset.act : null;
     was = html; el.innerHTML = html;
-    if (key) [...el.querySelectorAll('[data-num],[data-act]')].find((x) => (x.dataset.num || x.dataset.act) === key)?.focus();
+    if (key) [...el.querySelectorAll('[data-num],[data-word],[data-act]')].find((x) => (x.dataset.num || x.dataset.word || x.dataset.act) === key)?.focus();
   }
   function set(key, v) {
     const got = thingOf(project); if (!got) return;
@@ -165,11 +178,14 @@ function mountNumbers(el, project) {
     if (a === 'step') {
       const r = place.rooms[e.room], had = t ? t[arg] : r[arg];
       if (arg === 'size') set(arg, SIZES[Math.max(0, Math.min(SIZES.length - 1, SIZES.indexOf(t.size) + Math.sign(by)))]); else set(arg, Math.round(((Number(had) || 0) + Number(by)) * 1000) / 1000);
-    } else if (a === 'light' && t) project.change({ place: changeThing(place, e.room, t.id, { off: t.off ? undefined : true }) });
+    } else if (a === 'lock') project.setDoes(e.id, { locked: !project.does(e.id)?.locked });
+    else if (a === 'light' && t) project.change({ place: changeThing(place, e.room, t.id, { off: t.off ? undefined : true }) });
     else if (a === 'take' && t) project.change({ place: removeThing(place, e.room, t.id) }, 'Taken away. Undo brings it back.');
     else if (a === 'whole') project.pick(`${place.id}.${place.rooms[e.room].id}`);
   }
-  el.addEventListener('change', (ev) => { const i = ev.target.closest?.('[data-num]'); if (i) set(i.dataset.num, i.value.trim() === '' && /hue$/.test(i.dataset.num) ? null : i.value.trim() === '' ? NaN : Number(i.value)); });
+  el.addEventListener('change', (ev) => { const i = ev.target.closest?.('[data-num],[data-word]');
+    if (i?.dataset.word) { const got = thingOf(project); if (got && !project.setDoes(got.e.id, { [i.dataset.word]: i.value })) { was = ''; draw(); } return; }
+    if (i) set(i.dataset.num, i.value.trim() === '' && /hue$/.test(i.dataset.num) ? null : i.value.trim() === '' ? NaN : Number(i.value)); });
   return { draw, act };
 }
 
@@ -181,21 +197,45 @@ function mountWires(el, project, root) {
     list: () => { const bad = project.broken(); return project.get().wires.map((w) => { const id = `link:${w.from.instance}/${w.from.port}>${w.to.instance}/${w.to.port}`; return { id, kind: 'link', from: w.from, to: w.to, off: bad.get(id) || '' }; }); } } });
   return { draw() { const on = project.playing(); held.innerHTML = on ? `<h2>Wires</h2>${STOP_FIRST}` : ''; list.hidden = on; if (!on) panel.refresh(); }, act() {}, back: () => panel.back(), destroy: () => panel.destroy() };
 }
-const PANES = { things: mountThings, numbers: mountNumbers, wires: mountWires };
-const NAMES = { things: 'Things', numbers: 'Numbers', wires: 'Wires' };
+// ---- Projects ----
+const DELETE_MS = 5000;              // Delete asks twice within this, as the Escape room maker does
+function mountProjects(el, project) {
+  let sure = '', timer = null;
+  function draw() {
+    if (project.playing()) { el.innerHTML = `<h2>Projects</h2>${STOP_FIRST}`; return; }
+    const others = project.list();
+    el.innerHTML = `<h2>Projects</h2><label class="mk-word"><span>The name of this one</span><input type="text" data-pname maxlength="60" value="${esc(project.get().name)}" autocomplete="off"></label>
+      <h3>Start a new one</h3><div class="mk-row">${Object.entries(STARTS).map(([k, s]) => btn(`new:${k}`, s.label)).join('')}</div>
+      ${others.length ? `<h3>Your others</h3>${others.map((p) => `<div class="mk-row mk-kept"><span>${esc(p.name)}</span>${p.ok ? btn(`open:${p.id}`, 'Open', ` aria-label="Open ${esc(p.name)}"`) : ''}${btn(`drop:${p.id}`, sure === p.id ? 'Delete it?' : 'Delete', ` aria-label="${sure === p.id ? 'Press again to delete' : 'Delete'} ${esc(p.name)}"`)}</div>`).join('')}` : ''}
+      <p>This one is kept when you start or open another.</p>`;
+  }
+  const calm = () => { clearTimeout(timer); timer = null; sure = ''; };
+  function act(a, arg) {
+    if (a === 'new') { calm(); project.ready.then((ok) => begin(project, arg, ok)); } else if (a === 'open') { calm(); project.open(arg); } else if (a === 'drop') {
+      if (sure === arg) { calm(); project.remove(arg); } else { calm(); sure = arg; timer = setTimeout(() => { calm(); draw(); }, DELETE_MS); }
+      draw();
+      [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === `drop:${arg}`)?.focus({ preventScroll: true });
+    }
+  }
+  const named = (ev) => { if (ev.target.matches?.('[data-pname]') && !project.rename(ev.target.value)) draw(); };
+  el.addEventListener('change', named);
+  return { draw, act, destroy() { calm(); el.removeEventListener('change', named); } };
+}
+const PANES = { things: mountThings, numbers: mountNumbers, wires: mountWires, projects: mountProjects };
+const NAMES = { things: 'Things', numbers: 'Numbers', wires: 'Wires', projects: 'Projects' };
 
 /** One of the four, as a module: `pane` null is the picture. */
 function make(type, pane) {
   return (ctx) => {
     const { mount, bus, state } = ctx, doc = mount.ownerDocument, root = ctx.rootBus || bus;
-    let el = null, held = null, project = null, offs = [], light = null, view = null, side = null, sideName = '', cfg = { ...WALK_LIGHT_DEFAULTS }, said = '', more = false, only = null, dead = false;
+    let el = null, held = null, project = null, offs = [], light = null, view = null, side = null, sideName = '', cfg = { ...WALK_LIGHT_DEFAULTS }, said = '', more = false, only = null, dead = false, ask = null;        // ask: the lock somebody is working on, { key, id, label, code, at }
     const act = (b) => {
       const [a, ...rest] = b.dataset.act.split(':'), home = b.closest('[data-pane]')?.dataset.pane;
       // An address has no colon in it, and a step has its number after one: what is left goes on as it is.
       if (home) { (side && home === sideName ? side : only).act(a, rest[0], rest[1]); return; }
       DO[a]?.(rest.join(':'));
     };
-    const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p) p.textContent = t; };
+    const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && p.textContent !== t) p.textContent = t; };
     const DO = {
       play() { project.play(); el.querySelector('.mk-stage')?.focus({ preventScroll: true }); }, stop() { project.stop(); }, undo() { project.undo(); }, redo() { project.redo(); },
       side(name) { side?.destroy?.(); side = null; sideName = sideName === name ? '' : name; bars(); },
@@ -205,16 +245,36 @@ function make(type, pane) {
       },
       looks() { more = !more; bars(); }, look(way) { say(view.orbit.go(way) || ''); },
       go(way) { view.nudge(way); }, jump() { view.jump(); }, use() { view.press(); },
+      again() { project.stop(); DO.play(); },
+      wheel(i) { const w = wheelOf(ask.code); ask.at[i] = w[(w.indexOf(ask.at[i]) + 1) % w.length]; ask.wrong = false; paintAsk(); },
+      leave() { ask = null; view.rest(false); bars(); el.querySelector('.mk-stage')?.focus({ preventScroll: true }); },
+      tryit() {
+        const { key, id } = ask;
+        if (!project.tryCode(key, ask.at.join(''))) { ask.wrong = true; paintAsk(); return; }
+        DO.leave(); view.pressThing(id);                 // open now, so it says what is in it, or the door is gone through
+      },
     };
     /** Its three panels are here already: no need to offer the dashboard. */
     const beside = () => { try { return !ctx.screenPanels || ctx.screenPanels().some((p) => p.type !== MAKER_TYPES.view && Object.values(MAKER_TYPES).includes(p.type)); } catch { return true; } };
+    function openAsk(key, id, label) {
+      const { code } = project.does(key), w = wheelOf(code);
+      if (ask?.key === key) return;
+      ask = { key, id, label, code, at: Array.from(code, () => w[0]), next: 0, wrong: false }; view.rest(true); bars();
+      el.querySelector('[data-act="wheel:0"]')?.focus({ preventScroll: true });
+    }
+    const askWords = () => (ask.wrong ? 'That is not it. Try another.' : `${ask.label}: ${wants(ask.code)}`), wheelName = (i) => `${i + 1} of ${ask.at.length}: ${ask.at[i]}. Press for the next one`;
+    /** The same buttons with other letters on them: made again, the light of somebody stepping through would go back to the start at every press. */
+    function paintAsk() { ask.at.forEach((c, i) => { const b = el.querySelector(`[data-act="wheel:${i}"]`); if (b) { b.textContent = c; b.setAttribute('aria-label', wheelName(i)); } }); const p = el.querySelector('[data-said]'); if (p && p.textContent !== askWords()) p.textContent = askWords(); }
+    const askBar = () => `<p role="status" data-said>${esc(askWords())}</p><div class="mk-row mk-wheels">${ask.at.map((c, i) => btn(`wheel:${i}`, c, ` aria-label="${wheelName(i)}"`)).join('')}${btn('tryit', 'Try it', ' is-go')}${btn('leave', 'Leave it')}</div>`;
+    const wonBar = () => `<p role="status" data-said class="mk-won">${esc(project.won())}</p><div class="mk-row">${btn('again', 'Play again', ' is-go')}</div>`;
     function bars() {
       if (!el || pane) return;
       const playing = project.playing(), had = doc.activeElement?.closest?.('[data-act]'), key = had && el.contains(had) ? had.dataset.act : null, gone = (yes) => (yes ? ' disabled' : ''), lit = light?.current()?.dataset?.act;
       el.querySelector('.mk-top').innerHTML = playing ? `<div class="mk-row">${btn('stop', '■ Stop', ' is-go')}<span>${esc(project.get().place.rooms[project.room()].name)}</span></div>`
         : `<div class="mk-row">${btn('play', '▶ Play', ' is-go')}${btn('undo', 'Undo', gone(!project.canUndo()))}${btn('redo', 'Redo', gone(!project.canRedo()))}${Object.entries(NAMES).map(([k, v]) => btn(`side:${k}`, v, ` aria-pressed="${sideName === k}"`)).join('')}${btn('looks', 'Look around', ` aria-pressed="${more}"`)}${beside() ? '' : btn('board', 'Open it big')}</div>`
           + (more ? `<div class="mk-row">${[...Object.entries(VIEWS).map(([k, v]) => [k, v.label]), ...Object.entries(MOVES)].map(([k, v]) => btn(`look:${k}`, v)).join('')}</div>` : '');
-      el.querySelector('.mk-bottom').innerHTML = (playing ? `<div class="mk-row">${btn('go:up', '↑ Forward')}${btn('go:down', '↓ Back')}${btn('go:left', '← Left')}${btn('go:right', '→ Right')}${btn('jump', 'Jump')}${btn('use', 'Press it')}</div>` : '')
+      if (!playing || project.won()) ask = null;
+      el.querySelector('.mk-bottom').innerHTML = playing && project.won() ? wonBar() : ask ? askBar() : (playing ? `<div class="mk-row">${btn('go:up', '↑ Forward')}${btn('go:down', '↓ Back')}${btn('go:left', '← Left')}${btn('go:right', '→ Right')}${btn('jump', 'Jump')}${btn('use', 'Press it')}</div>` : '')
         + `<p role="status" data-said>${esc(project.note() || said || (playing ? 'W A S D or the arrows walk, Space jumps, and E presses a button. Drag with the right mouse button, or two fingers, to look around.' : 'Press a thing to pick it, and drag it to move it. The right mouse button, or two fingers, turns the view.'))}</p>`;
       const box = el.querySelector('.mk-side'); box.hidden = !sideName || playing;
       if (sideName && !side && !playing) { box.dataset.pane = sideName; box.innerHTML = '<div></div>'; side = PANES[sideName](box.firstChild, project, root); side.draw(); }
@@ -233,6 +293,14 @@ function make(type, pane) {
       }
       // Somebody stepping through with a switch that types keys: they stay Next and Press, as everywhere.
       if (scanningOn(ctx)) return;
+      if (ask && !e.altKey && e.type === 'keydown') {
+        const c = e.key?.length === 1 ? e.key.toUpperCase() : '', w = wheelOf(ask.code);
+        if (c && w.includes(c)) { mine(); if (ask.next >= ask.at.length) ask.next = 0; ask.at[ask.next] = c; ask.next += 1; ask.wrong = false; paintAsk(); return; }
+        if (e.key === 'Backspace') { mine(); ask.next = Math.max(0, ask.next - 1); ask.at[ask.next] = w[0]; paintAsk(); return; }
+        if (e.key === 'Enter' && !e.target.closest?.('[data-act^="wheel"],[data-act="leave"]')) { mine(); DO.tryit(); return; }
+        if (e.key === 'Escape') { mine(); DO.leave(); return; }
+      }
+      if (ask) return;
       // On a button somebody went to with the keyboard, Space presses it, as on any page.
       if (e.code === 'Space' && e.target.closest?.('button')) return;
       const way = KEYS[e.code];
@@ -264,11 +332,12 @@ function make(type, pane) {
         const row = () => { try { return project.bricks?.get?.() || {}; } catch { return {}; } };
         const maker = createMaker({ row, sky: () => { const { time, weather } = skyFrom(null, { now: Date.now() }); return { time, weather }; }, later: () => view?.refresh() });
         const reduced = () => ctx.reducedMotion ?? !!doc.defaultView.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-        view = mountMakerView(el.querySelector('.mk-stage'), { project, maker, row, still: reduced, onSay: say, ...(ctx.makerIO || {}) });
+        view = mountMakerView(el.querySelector('.mk-stage'), { project, maker, row, still: reduced, onSay: say, onAsk: openAsk, ...(ctx.makerIO || {}) });
         el.addEventListener('keydown', onKey); el.addEventListener('keyup', onKey); el.addEventListener('focusout', letGo); doc.defaultView.addEventListener('blur', letGo);
         offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
         offs.push(project.subscribe((what) => { if (what === 'now') return; if (what === 'all') said = ''; if (project.playing() && side) { side.destroy?.(); side = null; } bars(); side?.draw(); }));
-        offs.push(bus.subscribe(`${type}/back`, () => { if (project.playing()) project.stop(); else if (sideName) DO.side(sideName); else if (more) DO.looks(); }));
+        offs.push(root.subscribe(MAKER_ASK_TOPIC, () => { project.settling.then(() => project.ready).then((ok) => { const kind = !dead && takeAsk(); if (kind) begin(project, kind, ok); }); }));
+        offs.push(bus.subscribe(`${type}/back`, () => { if (ask) DO.leave(); else if (project.playing()) project.stop(); else if (sideName) DO.side(sideName); else if (more) DO.looks(); }));
         bars();
       },
       onResize() {},

@@ -23,6 +23,7 @@
 <div id="results"></div>
 
 <script type="module">
+import { takeAsk } from '../maker_ask.js';
 import { mountModule, getManifest } from '../module.js';
 import { auditFields } from '../settings_audit.js';
 import { fieldsFor } from '../settings_fields.js';
@@ -183,7 +184,9 @@ try {
 
   section('the panel on one switch, with stepping through on');
   {
-    const r = rig({ host: document.getElementById('show') });
+    const r = rig({ host: document.getElementById('show') }), asked = [];
+    r.bus.subscribe('speech/open', (m) => { asked.push(m.module); m.claim(); });
+    r.el.querySelector('[data-own]').click(); check('*** Build your own opens the Module Maker with an escape room, and does not start the game ***', asked[0] === 'module_maker' && takeAsk() === 'escape' && r.p().phase === 'waiting');
     check('it waits for Start, with nothing timed', r.p().phase === 'waiting' && r.time.pending() === 0 && r.plays.at(-1)?.playing === false && !r.el.querySelector('[data-start-host]').hidden);
     r.press();
     check('the first press starts it and turns nothing', r.p().phase === 'on' && r.p().go.moves === 0 && r.el.querySelector('[data-start-host]').hidden);
