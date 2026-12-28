@@ -54,7 +54,7 @@ import { maxPerMinute, minFlashPeriodMs, normalizeFlashLimit, FLASH_LIMIT_DEFAUL
 // A press looks no further than this for its note: twice the widest window.
 const REACH_MS = 2 * Math.max(...Object.values(WINDOWS));
 
-export const PLAY_MODES = Object.freeze(['one', 'two', 'four']);
+export const PLAY_MODES = Object.freeze(['one', 'two', 'three', 'four', 'six', 'eight']);
 export const PLAY_MODE_DEFAULT = 'one';
 // How early notes show before their moment. Two seconds by default (Design). FOR less: harder, and a busy map is less crowded. AGAINST, and it
 // sets it: a press that takes effort needs warning, and unlike the beat game's steady tick a map's next note cannot be felt coming.
@@ -74,12 +74,33 @@ export const GIVE_UP_CHOICES = Object.freeze([1, 2, 3, 5, 10]);
 export const GIVE_UP_DEFAULT = 3;
 
 /** The targets a song is played on: one, two for the colours, four for the lanes. PURE. */
-export const targetsFor = (mode) => (mode === 'two' ? 2 : mode === 'four' ? LANES : 1);
+export const targetsFor = (mode) => ({ two: 2, three: 3, four: LANES, six: 6, eight: 8 }[mode] || 1);
+// HOW A LEVEL FOLDS DOWN TO THE BUTTONS SOMEBODY PICKED (Mike, 2026-12-27: *"set like how many buttons you want"*, and *"if we're using
+// custom maps people made, we'd need a way to collapse it"*). A map's note has a color (a hand), a place (four across, three high) and a
+// way to cut (eight ways, or any). What each number of buttons keeps:
+//   1 the rhythm   2 the hand   3 and 4 where it is, across   6 the hand, and left / up or down / right   8 the hand, and all four ways
+// EIGHT IS THE MOST, argued. FOR more: hand, place and way together are over a hundred. AGAINST: nobody has that many fingers, and the way
+// is what the game itself asks for; the place is only where to look. A slanted cut goes to its left or right key, and its up or down key
+// is taken too. A note with no way to cut goes to a key by its place, so they spread out, and any key of its hand is taken.
+const WAY = [2, 1, 0, 3, 0, 3, 0, 3];                       // a cut (0 up, 1 down, 2 left, 3 right, 4 to 7 slanted) as a key: left, down, up, right
+const ALSO = { 4: 2, 5: 2, 6: 1, 7: 1 };                    // a slanted cut's other key
+const THIRD = [1, 1, 0, 2, 0, 2, 0, 2];                     // the same for six buttons: left, up or down, right
+const handOf = (note) => (note.colour === 1 ? 1 : 0);
+/** Is `tile` a right answer for a note, besides the target it comes to? PURE. */
+export function alsoTakes(note, mode, tile) {
+  const each = mode === 'eight' ? 4 : mode === 'six' ? 3 : 0;
+  if (!each || tile == null || Math.floor(tile / each) !== handOf(note)) return false;
+  return !(note.cut in WAY) || (each === 4 && ALSO[note.cut] === tile % each);
+}
 /** Which target a note comes to. PURE. */
 export function tileOfNote(note, mode) {
   if (!note) return null;
   if (mode === 'two') return note.colour === 1 ? 1 : 0;
   if (mode === 'four') return note.lane;
+  if (mode === 'three') return note.lane === 0 ? 0 : note.lane === 3 ? 2 : 1;
+  const place = (note.lane || 0) + (note.row || 0);
+  if (mode === 'eight') return handOf(note) * 4 + (WAY[note.cut] ?? place % 4);
+  if (mode === 'six') return handOf(note) * 3 + (THIRD[note.cut] ?? place % 3);
   return 0;
 }
 // Notes on one target this close together are one swing of a saber in the map (a stack, a slide), so here they are one press. FOR more: 90 ms
@@ -112,7 +133,7 @@ export function fitNotes(notes, mode) {
 /**
  * The gap "worked out for this person": for one button, the gap at which a note keeps the person's whole window (a window is capped
  * at 40% of the gap, so window / 0.4); a person with a generous window so gets a dense map thinned to what they can play. For two
- * buttons or four lanes, none: somebody choosing those wants the map's own notes, and can set a gap. PURE.
+ * buttons or more, none: somebody choosing those wants the map's own notes, and can set a gap. PURE.
  */
 export function autoGapMs(windowSetting, mode) {
   if (mode !== PLAY_MODE_DEFAULT) return 0;
@@ -250,13 +271,14 @@ export function createSongRun({
     return { tier, hold: list[i].end != null };
   }
   /** The nearest note not yet answered, on `target` (null: on any), within twice its window. -1: none. */
-  function nearest(t, target) {
+  // `also`: a note on another target that this press is a right answer for too (`alsoTakes`).
+  function nearest(t, target, also = false) {
     let lo = 0, hi = list.length;
     while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid].ms < t) lo = mid + 1; else hi = mid; }
     let best = -1, far = Infinity;
     const look = (j) => {
       const d = Math.abs(list[j].ms - t);
-      if (d < far && !answered.has(j) && (target == null || targets[j] === target) && d <= 2 * windows[j]) { best = j; far = d; }
+      if (d < far && !answered.has(j) && (target == null || (also ? alsoTakes(list[j], m, target) : targets[j] === target)) && d <= 2 * windows[j]) { best = j; far = d; }
       return d <= REACH_MS;
     };
     for (let j = lo - 1; j >= 0 && look(j); j -= 1);
@@ -331,7 +353,7 @@ export function createSongRun({
       if (held >= 0) {                // the song is waiting on this note: any press answers it, and the song goes on
         const i = held;
         const named = tile != null ? tile : side;
-        const verdict = named != null && m !== PLAY_MODE_DEFAULT && named !== targets[i] ? 'wrong' : 'hit';
+        const verdict = named != null && m !== PLAY_MODE_DEFAULT && named !== targets[i] && !alsoTakes(list[i], m, named) ? 'wrong' : 'hit';
         answered.set(i, verdict);
         const got = verdict === 'hit' ? hit(i, 0, by) : (points.miss(), {});
         letGo('press');
@@ -344,6 +366,7 @@ export function createSongRun({
       const inTime = (j) => j >= 0 && Math.abs(t - list[j].ms) <= windows[j];
       // Its own target's note first; then a note due now on another target, which this press was wrong for; then its own, early or late.
       let i = nearest(t, named), verdict = 'hit';
+      if (!inTime(i) && named != null) { const k = nearest(t, named, true); if (inTime(k)) i = k; }
       if (!inTime(i)) {
         const other = named == null ? -1 : nearest(t, null);
         if (inTime(other)) { i = other; verdict = 'wrong'; } else if (i >= 0) verdict = t < list[i].ms ? 'early' : 'late';

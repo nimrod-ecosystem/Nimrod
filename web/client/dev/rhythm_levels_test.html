@@ -25,9 +25,10 @@ import { mountModule } from '../module.js';
 import { createBus } from '../bus.js';
 import { createAudioBus } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
-import { GAME, DEFAULTS, laneKeysOf } from '../modules/rhythm.js';
-import { createSongRun } from '../rhythm_song.js';
-import { stageLayout } from '../rhythm_stage.js';
+import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
+import { createSongRun, tileOfNote, targetsFor, alsoTakes, PLAY_MODES } from '../rhythm_song.js';
+import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame } from '../rhythm_stage.js';
+import { listScenes } from '../livescene.js';
 import { TRACKS, TRACK_LEVELS, TRACK_RATE, chartOf, renderTrack } from '../rhythm_tracks.js';
 import { createSongScore, tierOf } from '../rhythm_score.js';
 import { howLate, timingFrom, CHECK_BEAT_MS, CHECK_BEATS } from '../rhythm_timing.js';
@@ -296,6 +297,78 @@ try {
     last().currentTime = 2; down(0); last().currentTime = 3; down(2);
     check('*** two mouse buttons are two buttons: the right one is right, wherever it points ***', m.probe().round.hits === 2, J(m.probe().song));
     m.inst.destroy();
+  }
+
+  section('*** as many buttons as somebody wants: any level folds down to them ***');
+  {
+    const every = []; for (let lane = 0; lane < 4; lane += 1) for (let row = 0; row < 3; row += 1) for (const colour of [0, 1]) for (let cut = 0; cut < 9; cut += 1) every.push({ ms: 0, lane, row, colour, cut });
+    check('*** every kind of note a map can hold has a button, however many there are, and every button has notes ***', PLAY_MODES.every((m) => {
+      const used = new Set(every.map((n) => tileOfNote(n, m))); return used.size === targetsFor(m) && [...used].every((t) => t >= 0 && t < targetsFor(m)); }));
+    const n = (cut, colour = 0) => ({ ms: 0, lane: 1, row: 0, colour, cut });
+    check('eight: left, down, up, right, for each hand', [2, 1, 0, 3].map((c) => tileOfNote(n(c), 'eight')).join() === '0,1,2,3' && [2, 1, 0, 3].map((c) => tileOfNote(n(c, 1), 'eight')).join() === '4,5,6,7');
+    check('*** a slanted cut takes either of its keys; one with no way to cut takes any key of its hand ***', tileOfNote(n(5), 'eight') === 3 && alsoTakes(n(5), 'eight', 2) && !alsoTakes(n(5), 'eight', 1) && !alsoTakes(n(5), 'eight', 6)
+      && [0, 1, 2, 3].every((t) => alsoTakes(n(8), 'eight', t)) && !alsoTakes(n(8), 'eight', 4));
+    const el = fakeSong(), run = createSongRun({ url: 'x', mode: 'eight', notes: [{ ...n(5), ms: 1000 }, { ...n(0), ms: 3000 }], makeAudio: () => el });
+    await run.start();
+    el.currentTime = 1; const a = run.press({ tile: 2 }); el.currentTime = 3; const b = run.press({ tile: 1 });
+    check('...and is judged so; the wrong way is still wrong', a.verdict === 'hit' && b.verdict === 'wrong', J([a, b]));
+    check('a key for each button, all different', PLAY_MODES.every((m) => new Set(keysFor(m)).size >= targetsFor(m)));
+    for (const [w, h] of [[1280, 720], [390, 760]]) check(`${w} by ${h}: side by side, none touching, all on the stage`, ['three', 'six', 'eight'].every((m) => stageLayout(m, w, h).every((t, i, all) => t.x - t.r >= 0 && t.x + t.r <= w && (!i || t.x - all[i - 1].x > t.r * 2))));
+    const t = mount({ saved: { playMode: 'eight' }, extra: quick });
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    const first = chartOf(TRACKS[0].id, 'Easy')[0]; last().currentTime = first.ms / 1000;
+    const k = keysFor('eight')[tileOfNote(first, 'eight')];
+    const e = new KeyboardEvent('keydown', { key: { arrowleft: 'ArrowLeft', arrowdown: 'ArrowDown', arrowup: 'ArrowUp', arrowright: 'ArrowRight' }[k] || k, bubbles: true, cancelable: true }); document.body.dispatchEvent(e);
+    check('*** eight on the panel: its key hits its note, and the page does not scroll ***', t.probe().round.hits === 1 && e.defaultPrevented, J(t.probe().song));
+    t.inst.destroy();
+  }
+
+  section('words and keys on the buttons');
+  {
+    const two = [{ age: 0.6 }, { age: 0.1 }];
+    check('*** words that fit side by side all show; where they would run together, only the newest ***', J(popsToShow(two, 40, 80)) === '[0,1]' && J(popsToShow(two, 80, 40)) === '[1]' && J(popsToShow([], 0, 40)) === '[]');
+    const wrote = [], order = [];
+    const c = new Proxy({ canvas: null }, { get: (o, k) => (k === 'fillText' ? (t, x, y) => { wrote.push([t, x, y]); order.push('text'); } : k === 'drawImage' ? () => order.push('note')
+      : k === 'measureText' ? (t) => ({ width: t.length * 11 }) : o[k] !== undefined ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+    const at = stageLayout('eight', 390, 640);
+    paintFrame(c, { frame: { draw: [{ kind: 'note', x: 50, y: 90, r: 10, side: 0, cut: 1 }] }, layout: at, mode: 'eight', skin: overScene(skinFor('fall'), 'fall'), w: 390, h: 640,
+      labels: at.map((_, i) => String(i)), pops: [{ word: 'Perfect', x: at[1].x, y: 500, size: 18, age: 0.5 }, { word: 'Perfect', x: at[0].x, y: 500, size: 18, age: 0 }] });
+    const word = wrote.filter((x) => x[0] === 'Perfect');
+    check('eight buttons on a phone: one word, all of it on the screen', word.length === 1 && word[0][1] >= 38.5, J(word));
+    check('each key is in its button', wrote.filter((x) => x[0] !== 'Perfect').length === 8 && wrote.filter((x) => x[0] !== 'Perfect').every((x) => x[1] === 0 && x[2] === 0), J(wrote));
+    check('a note is drawn over the words, not under them', order.at(-1) === 'note', order.join());
+  }
+
+  section('*** what is behind a song ***');
+  {
+    check('the theme\'s scene, a chosen one, or none', sceneFor('theme', 'fall') === 'fall' && sceneFor('theme', null) === 'nimrod' && sceneFor('winter', 'fall') === 'winter' && sceneFor('clear', 'fall') === null && sceneFor('plain', 'fall') === null);
+    check('a scene dresses the notes; it never changes left, right, or a person\'s own colors', overScene(skinFor('winter', { left: '#123456' }), 'winter').left === '#123456' && overScene(skinFor('winter'), 'winter').mark === 'flake');
+    const lum = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+    const lane = overScene(skinFor('nimrod'), 'nimrod').lane.match(/[\d.]+/g).map(Number), shade = overScene(skinFor('nimrod'), 'nimrod').shade.match(/[\d.]+/g).map(Number);
+    const mix = [0, 1, 2].map((i) => { const a = 255 * (1 - shade[3]) + shade[i] * shade[3]; return a * (1 - lane[3]) + lane[i] * lane[3]; });
+    const L = (c) => 0.2126 * lum(c[0]) + 0.7152 * lum(c[1]) + 0.0722 * lum(c[2]);
+    const ratio = (L([0xe9, 0xee, 0xf0]) + 0.05) / (L(mix) + 0.05);
+    check('*** the targets read on their lanes even over pure white (3 to 1 is the rule for a shape) ***', ratio >= 3, ratio.toFixed(2));
+    const t = mount({ saved: { backdrop: 'steampunk', playMode: 'four' }, extra: { ...quick, rhythmLibrary: noFolder } });
+    await cssReady(t.host);
+    check('nothing is drawn behind before a song', t.probe().backdrop === null);
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    const back = btn(t, '[data-rh-back]'), st = btn(t, '[data-rh-stage]');
+    check('*** the scene is behind the song, the same size, and under it ***', t.probe().backdrop === 'steampunk' && getComputedStyle(back).display === 'block' && Math.abs(back.getBoundingClientRect().height - st.getBoundingClientRect().height) < 2 && Math.abs(back.getBoundingClientRect().width - st.getBoundingClientRect().width) < 2, `${t.probe().backdrop} ${J(back.getBoundingClientRect())} ${J(st.getBoundingClientRect())}`);
+    t.state.set({ backdrop: 'fall' });
+    check('changed while a song plays: the song goes on', t.probe().backdrop === 'fall' && t.probe().song?.playing === true);
+    t.state.set({ backdrop: 'clear' });
+    check('my own background: nothing drawn, and nothing painted over it', t.probe().backdrop === null && !/gradient/.test(st.style.background));
+    t.state.set({ backdrop: 'plain' });
+    check('plain is what it was', t.probe().backdrop === null && /gradient/.test(st.style.background));
+    btn(t, '[data-rh-songs-open]').click(); btn(t, '[data-rh-back-next]').click();
+    check('the list changes it, one press at a time', t.state.get().backdrop === listScenes()[0].value && btn(t, '[data-rh-back-next]').textContent.includes(listScenes()[0].label), t.state.get().backdrop);
+    t.inst.destroy();
+    check('it goes with the panel', !t.host.querySelector('.ls'));
+    const still = mount({ reducedMotion: true, saved: { backdrop: 'fall' }, extra: quick });
+    still.pub('select'); await until(() => still.probe().song?.playing);
+    check('*** less motion asked for: the scene is still ***', still.host.querySelector('.ls')?.classList.contains('ls-still'));
+    still.inst.destroy();
   }
 
   section('*** the list of songs ***');
