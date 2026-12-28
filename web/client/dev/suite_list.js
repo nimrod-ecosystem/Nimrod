@@ -235,6 +235,7 @@ export const SUITES = [
   'game_maker',
   // row 2.837 (2026-12-27): World Builder, the house as data, and what goes in it.
   'world_builder',
+  'makes_sense',   // row 2.867: would a scene work if it were real? Roads reach doors, nothing covers a window
   'escape_room',
   'brick_adventure',
   // row 2.767 (2026-12-24): Postcard Express, from the game jam.
