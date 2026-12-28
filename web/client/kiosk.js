@@ -3080,6 +3080,14 @@ export async function mountKiosk(root, {
     });
   }
 
+  /** (row 2.189) `st` (a panel's handle) with the person's settings for its module under it. For `mountInstance` and for a dashboard
+   *  module's own panels (`buildDashboard`), which had none until 2026-12-27: a setting made on one screen never reached them. */
+  function withMyShared(st, type) {
+    const keys = shareableKeys(getManifest(type));
+    return withSharedLayer(st, keys.size ? sharedModuleRow(type) : null,
+      { keys, dashboard: () => typeDefaults(type), openSetup: (id) => sharedModuleRow(type, id) });
+  }
+
   async function mountInstance(mod, host) {
     if (host?.dataset) host.dataset.noteModule = mod.type;      // which module this is, for a comment left about it (talk_note.js)
     // `stateKey` (2026-10-02, "Switch module"): a panel switched to another type keeps the SAME instance
@@ -3091,10 +3099,8 @@ export async function mountKiosk(root, {
     // Under the panel's own row and the dashboard's "every <module> panel", the PERSON'S settings for this module, one row
     // per type, shared by every panel of it on their screens (shared_settings.js argues what is never shared). A screen with
     // nobody's name on it has none, and is as before.
-    const sharedKeys = shareableKeys(getManifest(mod.type));
-    const sharedRow = sharedKeys.size ? sharedModuleRow(mod.type) : null;
-    const state = automation.wrapState(mod.id, withMyTheme(withFixedLayer(withSharedLayer(withTypeLayer(stateFor(rowKey), mod.type), sharedRow,
-      { keys: sharedKeys, dashboard: () => typeDefaults(mod.type), openSetup: (id) => sharedModuleRow(mod.type, id) }), mod.fixed), mod.type),
+    const state = automation.wrapState(mod.id, withMyTheme(withFixedLayer(withMyShared(withTypeLayer(stateFor(rowKey), mod.type), mod.type),
+      mod.fixed), mod.type),
       { manifest: getManifest(mod.type) });
     // The talk board's words go through the history host too (history_place.js `route`, kind `select` only): the
     // site's log as always unless the person chose another place for them.
@@ -12184,8 +12190,8 @@ export async function mountKiosk(root, {
           // and a change that gave way is said on this screen's quiet line.
           conflictPrefer: CONFLICT_PREFER,
           note: (text) => sayNote(text),
-          // (2026-10-02: layered by "every <module> panel" on this screen first -- `withTypeLayer`.)
-          wrapState: (mid, st, type) => automation.wrapState(mid, withMyTheme(withTypeLayer(st, type), type), { manifest: getManifest(type) }),
+          // (2026-10-02: layered by "every <module> panel" on this screen first -- `withTypeLayer`; then the person's own.)
+          wrapState: (mid, st, type) => automation.wrapState(mid, withMyTheme(withMyShared(withTypeLayer(st, type), type), type), { manifest: getManifest(type) }),
           // Row 2.62 step 4: the dashboard's room objects, registered with the same engine (room_drive.js).
           wrapTarget: (id, st, fields) => automation.wrapState(id, st, { fields }),
           ...(id === bootProfileId ? {
