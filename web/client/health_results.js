@@ -109,14 +109,33 @@ export function resultWords(r) {
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const day = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
 
+// The drawing's margins, so another drawing (the medicines' bars in modules/charts.js) lines up with it. [Plumbing.]
+export const CHART_PAD = Object.freeze({ l: 44, r: 12, t: 10, b: 24 });
+// The steps between date lines, in months, and the most lines drawn: more than six names of months run into each other at
+// the width of a panel. [Plumbing.]
+const TICK_MONTHS = [1, 2, 3, 6, 12, 24, 60, 120];
+const TICK_MOST = 6;
+/** Date lines between two days, on the first of a month: [{ day, label }]. None when the days are too close for two. PURE. */
+export function dateTicks(from, to) {
+  const m0 = +from.slice(0, 4) * 12 + +from.slice(5, 7) - 1, m1 = +to.slice(0, 4) * 12 + +to.slice(5, 7) - 1;
+  const step = TICK_MONTHS.find((n) => (m1 - m0) / n <= TICK_MOST) || Math.ceil((m1 - m0) / TICK_MOST / 12) * 12;
+  const out = [];
+  for (let m = Math.ceil(m0 / step) * step; m <= m1; m += step) {
+    const d = `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}-01`;
+    if (d >= from && d <= to) out.push({ day: d, label: step >= 12 ? d.slice(0, 4) : d.slice(0, 7) });
+  }
+  return out.length > 1 ? out : [];
+}
+
 /**
  * One test's results as a static SVG: the line over time, the range band, a dot per result with its words on hover, the
- * first and last dates and the value scale's two ends. No scripts. `w`, `h` in px. PURE.
+ * first and last dates and the value scale's two ends. No scripts. `w`, `h` in px. `from`, `to`: the days the drawing
+ * runs between, for charts stacked on one time line (else its own first and last), with date lines. PURE.
  */
-export function resultSVG(group, { w = 320, h = 140 } = {}) {
+export function resultSVG(group, { w = 320, h = 140, from = '', to = '' } = {}) {
   const rows = group?.rows || [];
   if (!rows.length) return '';
-  const pad = { l: 44, r: 12, t: 10, b: 24 };
+  const pad = CHART_PAD;
   const last = rows[rows.length - 1];
   const lows = rows.map((r) => r.low).filter((v) => v != null);
   const highs = rows.map((r) => r.high).filter((v) => v != null);
@@ -125,7 +144,8 @@ export function resultSVG(group, { w = 320, h = 140 } = {}) {
   let lo = Math.min(...vals), hi = Math.max(...vals);
   if (lo === hi) { lo -= 1; hi += 1; }
   const span = hi - lo; lo -= span * 0.08; hi += span * 0.08;
-  const t0 = day(rows[0].date), t1 = day(last.date);
+  const shared = !!(from && to);
+  const t0 = day(from || rows[0].date), t1 = day(to || last.date);
   const x = (d) => (t1 === t0 ? pad.l + (w - pad.l - pad.r) / 2 : pad.l + ((day(d) - t0) / (t1 - t0)) * (w - pad.l - pad.r));
   const y = (v) => pad.t + (1 - (v - lo) / (hi - lo)) * (h - pad.t - pad.b);
   const fmt = (v) => String(Math.round(v * 100) / 100);
@@ -145,13 +165,17 @@ export function resultSVG(group, { w = 320, h = 140 } = {}) {
   const rawLo = Math.min(...rows.map((r) => r.value)), rawHi = Math.max(...rows.map((r) => r.value));
   const marks = [...new Set([band.low ?? rawLo, band.high ?? rawHi])];
   const valueLabels = marks.map((v) => `<text x="${pad.l - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" ${axis}>${esc(fmt(v))}</text>`).join('');
+  const ticks = shared ? dateTicks(from, to) : [];
+  const dates = ticks.length ? ticks.map((t) => `<line x1="${x(t.day).toFixed(1)}" x2="${x(t.day).toFixed(1)}" y1="${pad.t}" y2="${h - pad.b}" stroke="var(--border, #ccc)" stroke-width="1"/>`
+    + `<text x="${x(t.day).toFixed(1)}" y="${h - 6}" text-anchor="middle" ${axis}>${t.label}</text>`).join('')
+    : `<text x="${pad.l}" y="${h - 6}" ${axis}>${esc(from || rows[0].date)}</text>`
+      + (shared || rows.length > 1 ? `<text x="${w - pad.r}" y="${h - 6}" text-anchor="end" ${axis}>${esc(to || last.date)}</text>` : '');
   return `<svg class="hr-chart" viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(label)}" xmlns="http://www.w3.org/2000/svg">`
     + `<title>${esc(label)}</title>${bandRect}`
     + `<line x1="${pad.l}" x2="${w - pad.r}" y1="${h - pad.b}" y2="${h - pad.b}" stroke="var(--border, #ccc)" stroke-width="1"/>`
     + (rows.length > 1 ? `<polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : '')
     + dots
     + valueLabels
-    + `<text x="${pad.l}" y="${h - 6}" ${axis}>${esc(rows[0].date)}</text>`
-    + (rows.length > 1 ? `<text x="${w - pad.r}" y="${h - 6}" text-anchor="end" ${axis}>${esc(last.date)}</text>` : '')
+    + dates
     + '</svg>';
 }

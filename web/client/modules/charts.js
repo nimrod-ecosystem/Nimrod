@@ -56,7 +56,8 @@ import { CHARTS_SAY_TOPIC } from '../actions.js';
 // range where the table gives one. One Charts module for plays and for data, not a second charts module for data.
 import { dataHub, emptyWords, seriesLabel, uncheckedWords } from '../data_hub.js';
 import { seriesStats, numWords } from '../data_table.js';
-import { resultSVG } from '../health_results.js';
+import { resultSVG, dateTicks, CHART_PAD } from '../health_results.js';
+import { groupsOf, joinSeries } from '../data_groups.js';
 
 // The ready-made views "Next view" walks, in order. The first is what a new panel shows (row 2.53: most people never
 // configure anything, so the default has to be the useful one). Each sets how it is shown, what is counted and over
@@ -86,7 +87,60 @@ export const LABEL_MAX = 42;
 // read, not how it is counted.
 export const FROM_CHOICES = Object.freeze(['auto', 'screen', 'folder', 'data']);
 // How chosen data is shown, and how many of its charts at once (a panel is small; Next shows the next ones).
-export const DATA_SHOWS = Object.freeze(['lines', 'latest', 'count']);
+// 'together' (2026-12-27, Mike: "maybe if you wanted to compare that to medications ... That might end up being like a lot on
+// the screen at once"): every chart in one column on ONE time line, with medicines and visits as bars and dots above them,
+// so a day is the same place in each. Argued against one chart with everything on it: sodium and a heart rate share no
+// scale, and ten lines cross. It is the default for a panel nobody has set; one set to 'lines' stays as it was.
+export const DATA_SHOWS = Object.freeze(['together', 'lines', 'latest', 'count']);
+// How many medicines and visits are drawn at once; "Next" shows the rest. Twelve names is about one panel's height. [Plumbing.]
+export const LANES_MANY = 12;
+const dayMs = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+const msDay = (t) => new Date(t).toISOString().slice(0, 10);
+
+/** Chosen things in words that belong on a time line, one lane each: [{ id, label, spans: [{ when, until, what }] }]. A
+ *  medicine, a visit, or anything with an end date. A medicine in two strengths is one lane of two bars. PURE. */
+export function lanesOf(v) {
+  const groups = groupsOf((v.tables || []).map((t) => ({ ...t, rows: v.rows.filter((r) => r.table === t.id) })));
+  return groups.flatMap((c) => c.items.map((it) => {
+    const list = it.series.filter((s) => !s.numeric && (c.id === 'meds' || c.id === 'visits' || s.rows.some((r) => r.until)));
+    const spans = [...new Map(list.flatMap((s) => s.rows).map((r) => [`${r.when}|${r.until}|${r.what}`, { when: r.when, until: r.until, what: r.what, open: c.id === 'meds' && !r.until }])).values()]
+      .sort((a, b) => (a.when < b.when ? -1 : a.when > b.when ? 1 : 0));
+    return { id: it.id, label: it.label, spans, keys: list.map((s) => s.key) };
+  })).filter((l) => l.spans.length);
+}
+/** The one time line's two days: the dates chosen, else the charts' first and last, else the lanes'. PURE. */
+export function sharedDays(choice, numeric, lanes) {
+  const days = numeric.length ? numeric.flatMap((s) => s.rows.map((r) => r.when)) : lanes.flatMap((l) => l.spans.flatMap((s) => [s.when, s.until || s.when]));
+  if (!days.length) return null;
+  days.sort();
+  let from = choice?.from || days[0], to = choice?.to || days[days.length - 1];
+  if (to < from) to = from;
+  // One day only: two weeks each side, so it has somewhere to stand.
+  if (from === to) { from = msDay(dayMs(from) - 14 * 864e5); to = msDay(dayMs(to) + 14 * 864e5); }
+  return { from, to };
+}
+const inDays = (l, d) => l.spans.some((s) => s.when <= d.to && (s.open || (s.until || s.when) >= d.from));
+/** The lanes as one drawing, lined up with resultSVG at the same width. PURE. */
+export function lanesSvg(lanes, { from, to }, w = 640) {
+  const row = 34, h = lanes.length * row + CHART_PAD.b + 6, right = w - CHART_PAD.r;
+  const x = (d) => Math.min(right, Math.max(CHART_PAD.l, CHART_PAD.l + ((dayMs(d) - dayMs(from)) / (dayMs(to) - dayMs(from))) * (right - CHART_PAD.l)));
+  const n = (v) => v.toFixed(1);
+  const axis = dateTicks(from, to).map((t) => `<line x1="${n(x(t.day))}" x2="${n(x(t.day))}" y1="0" y2="${h - CHART_PAD.b}" stroke="var(--border)" stroke-width="1"/>`
+    + `<text x="${n(x(t.day))}" y="${h - 6}" text-anchor="middle" fill="var(--text-muted)" font-size="11">${t.label}</text>`).join('')
+    || `<text x="${CHART_PAD.l}" y="${h - 6}" fill="var(--text-muted)" font-size="11">${from}</text><text x="${right}" y="${h - 6}" text-anchor="end" fill="var(--text-muted)" font-size="11">${to}</text>`;
+  const body = lanes.map((l, i) => {
+    const y = i * row + 24;
+    const marks = l.spans.filter((s) => s.when <= to && (s.open || (s.until || s.when) >= from)).map((s) => {
+      const words = `<title>${esc(`${s.what}, ${s.when}${s.until ? ` to ${s.until}` : s.open ? ', no end date in the table' : ''}`)}</title>`;
+      if (s.until) return `<rect x="${n(x(s.when))}" y="${y - 5}" width="${n(Math.max(3, x(s.until) - x(s.when)))}" height="10" rx="3" fill="currentColor" fill-opacity="0.35" stroke="currentColor">${words}</rect>`;
+      const dash = s.open ? `<line x1="${n(x(s.when))}" x2="${right}" y1="${y}" y2="${y}" stroke="currentColor" stroke-width="2" stroke-dasharray="3 5"/>` : '';
+      const dot = s.when >= from ? `<circle cx="${n(x(s.when))}" cy="${y}" r="5" fill="currentColor"/>` : '';
+      return `<g>${words}${dash}${dot}</g>`;
+    }).join('');
+    return `<g data-lane="${esc(l.id)}"><text x="${CHART_PAD.l}" y="${y - 10}" fill="var(--text)" font-size="13">${esc(clip(l.label))}</text>${marks}</g>`;
+  }).join('');
+  return `<svg class="hr-chart" viewBox="0 0 ${w} ${h}" width="100%" aria-hidden="true" focusable="false">${axis}${body}</svg>`;
+}
 // (row 2.683, Mike: "open tasks by person") HOW MANY OF THE CHOSEN LINES, BY WHO: one bar per value of a line's `source`
 // (in a to-do list, #owner; in a health table, where it came from), for any table, numbers or words. A line with none is
 // "No one named". With the To-do list's "To do", "Doing" and "Waiting for a check" ticked in the Data manager, it is the
@@ -126,9 +180,9 @@ const SETTINGS = [
       { value: 'screen', label: 'This dashboard, on this device' },
       { value: 'folder', label: 'Everything in the Nimrod folder: every device, every dashboard' },
       { value: 'data', label: 'The data chosen in a Data manager panel' }] },
-  { key: 'dataShow', label: 'Chosen data shown as', kind: 'choice', default: 'lines', level: 'standard',
+  { key: 'dataShow', label: 'Chosen data shown as', kind: 'choice', default: 'together', level: 'standard',
     note: 'Only when it charts the data chosen in a Data manager panel.',
-    options: [{ value: 'lines', label: 'A line over time for each' }, { value: 'latest', label: 'The latest of each, as a list' },
+    options: [{ value: 'together', label: 'Stacked on one time line, with medicines and visits' }, { value: 'lines', label: 'A line over time for each' }, { value: 'latest', label: 'The latest of each, as a list' },
       { value: 'count', label: 'How many, by who (for a to-do list: open tasks by person)' }] },
   { key: 'dataMany', label: 'How many charts at once', kind: 'choice', default: 6, level: 'standard',
     note: 'Only for chosen data. Next shows the next ones.',
@@ -288,7 +342,7 @@ registerModule(
     let folderNote = '';               // why the folder could not be read, in words
     let folderAsk = 0;                 // which read is the newest
     const hub = ctx.dataHub || dataHub();
-    let dataShow = 'lines', dataMany = 6, dataPage = 0;
+    let dataShow = 'together', dataMany = 6, dataPage = 0, lanePage = 0;
     let offHub = null;
 
     const ownEvents = () => (plays ? plays.get().events || [] : examplePlays(now()));
@@ -391,18 +445,28 @@ registerModule(
     // ---- the data chosen in a Data manager panel (2026-12-15) ----
     function dataModel() {
       const v = hub.view();
-      const numeric = v.series.filter((s) => s.numeric);
-      const words = v.series.filter((s) => !s.numeric);
+      const together = dataShow === 'together';
+      const numeric = together ? joinSeries(v.series.filter((s) => s.numeric)) : v.series.filter((s) => s.numeric);
+      const allLanes = together ? lanesOf(v) : [];
+      const onLane = new Set(allLanes.flatMap((l) => l.keys));
+      const words = v.series.filter((s) => !s.numeric && !onLane.has(s.key));
+      const days = together ? sharedDays(v.choice, numeric, allLanes) : null;
+      const lanes = days ? allLanes.filter((l) => inDays(l, days)) : [];
+      const lanePages = Math.max(1, Math.ceil(lanes.length / LANES_MANY));
+      if (lanePage >= lanePages) lanePage = lanePages - 1;
+      const lanesShown = lanes.slice(lanePage * LANES_MANY, lanePage * LANES_MANY + LANES_MANY);
       const pages = Math.max(1, Math.ceil(numeric.length / dataMany));
       if (dataPage >= pages) dataPage = pages - 1;
       const shown = numeric.slice(dataPage * dataMany, dataPage * dataMany + dataMany);
-      return { v, empty: emptyWords(v), numeric, words, pages, shown };
+      return { v, empty: emptyWords(v), numeric, words, pages, shown, days, lanes, lanesShown, lanePages, lanesOut: allLanes.length - lanes.length };
     }
     function dataSpoken(d) {
       if (d.empty) return d.empty;
       if (dataShow === 'count') { const c = countBySource(d.v.series); return c.length ? `By who: ${c.map((x) => `${x.label} ${x.value}`).join(', ')}.` : 'Nothing chosen to count.'; }
       const each = d.shown.map((s) => { const st = seriesStats(s); return `${seriesLabel(s, d.v.series)} ${numWords(st.latest?.value)}${s.unit ? ` ${s.unit}` : ''} on ${st.last}${st.latestWord === 'high' || st.latestWord === 'low' ? `, ${st.latestWord}` : ''}`; });
-      return `The latest: ${each.join('; ')}.`;
+      const latest = each.length ? `The latest: ${each.join('; ')}.` : '';
+      const lanes = d.lanesShown.length ? `On the time line: ${d.lanesShown.map((l) => l.label).join('; ')}.` : '';
+      return [latest, lanes].filter(Boolean).join(' ') || 'Nothing chosen has numbers or an end date.';
     }
     function renderData() {
       const d = dataModel();
@@ -431,20 +495,28 @@ registerModule(
         + '<thead><tr><th scope="col">What</th><th scope="col">Latest</th><th scope="col">Range</th><th scope="col">On</th></tr></thead><tbody>'
         + list.map((x) => `<tr data-series="${esc(x.s.key)}"><th scope="row">${esc(x.label)}</th><td>${esc(x.latest)}</td><td>${esc(x.st.latestWord)}</td><td>${esc(x.st.last)}</td></tr>`).join('')
         + '</tbody></table>';
-      const charts = dataShow === 'latest' || asList ? '' : `<div class="pc-multi" data-body>${d.shown.map((s) => {
+      const lanesFig = asList || !d.lanesShown.length ? '' : `<figure class="pc-fig" data-lanes><figcaption><strong>Medicines, visits and other dates</strong></figcaption>${lanesSvg(d.lanesShown, d.days)}
+        <p class="pc-note">A bar runs from a start date to an end date in your tables; a break in between may not show. Dashes mean the table has no end date.</p></figure>`;
+      const laneRows = asList ? d.lanes : d.lanesShown;
+      const laneTable = laneRows.length ? `<table class="pc-table${asList ? '' : ' pc-sr'}" data-lanes-reading><caption>Medicines, visits and other dates</caption><thead><tr><th scope="col">What</th><th scope="col">When</th></tr></thead><tbody>${
+        laneRows.map((l) => `<tr><th scope="row">${esc(l.label)}</th><td>${l.spans.map((s) => esc(`${s.when}${s.until ? ` to ${s.until}` : s.open ? ', no end date' : ''}`)).join('<br>')}</td></tr>`).join('')}</tbody></table>` : '';
+      const lanesNote = d.lanesOut > 0 ? `<p class="pc-note" data-lanes-out>${d.lanesOut} more ${d.lanesOut === 1 ? 'is' : 'are'} outside these dates.</p>` : '';
+      const lanePaging = asList || d.lanePages < 2 ? '' : `<div class="pc-btns">${btn('lprev', 'Earlier names', lanePage > 0 ? '' : ' disabled')}${btn('lnext', 'More names', lanePage < d.lanePages - 1 ? '' : ' disabled')}<span class="pc-note">${lanePage + 1} of ${d.lanePages}</span></div>`;
+      const charts = dataShow === 'latest' || asList || !d.shown.length ? '' : `<div class="pc-multi${d.days ? ' pc-stack' : ''}" data-body>${d.shown.map((s) => {
         const x = row(s);
-        const svg = resultSVG({ test: x.label, rows: s.rows.filter((r) => r.value != null).map((r) => ({ ...r, date: r.when, test: x.label })) });
+        const svg = resultSVG({ test: x.label, rows: s.rows.filter((r) => r.value != null).map((r) => ({ ...r, date: r.when, test: x.label })) },
+          d.days ? { ...d.days, w: 640, h: 130 } : {});
         const out = x.st.latestWord === 'high' || x.st.latestWord === 'low';
-        return `<figure class="pc-fig" data-series="${esc(s.key)}"><figcaption><strong>${esc(x.label)}</strong> ${esc(x.latest)}${out ? ` <span class="pc-flag">${esc(x.st.latestWord)}</span>` : ''} <span class="pc-note">${esc(x.st.last)}</span></figcaption>${svg}</figure>`;
+        return `<figure class="pc-fig" data-series="${esc(s.key)}"><figcaption><strong>${esc(x.label)}</strong> ${esc(x.latest)}${out ? ` <span class="pc-flag">${esc(x.st.latestWord)}</span>` : ''} <span class="pc-note">${esc(x.st.last)}${s.from > 1 ? `, from ${s.from} tables` : ''}</span></figcaption>${svg}</figure>`;
       }).join('')}</div>`;
       const paging = dataShow === 'latest' || asList || d.pages < 2 ? ''
         : `${btn('dprev', 'Earlier ones', dataPage > 0 ? '' : ' disabled')}${btn('dnext', `Next ${dataMany}`, dataPage < d.pages - 1 ? '' : ' disabled')}<span class="pc-note" data-page>${dataPage + 1} of ${d.pages}</span>`;
       const wordsOnly = d.words.length ? `<p class="pc-note" data-words-only>${d.words.length} chosen thing${d.words.length === 1 ? ' is' : 's are'} in words, not numbers (the Timeline and Data info show ${d.words.length === 1 ? 'it' : 'them'}).</p>` : '';
       const unchecked = uncheckedWords(d.v);   // (JY 3) a table the import rebuilt and no check has passed since
       rootEl.innerHTML = `<div class="pc" data-charts data-kind="data" data-list="${dataShow === 'latest' || asList ? '1' : '0'}">
-          <p class="pc-title" data-title>Chosen data: ${d.numeric.length} with numbers</p>
+          <p class="pc-title" data-title>Chosen data: ${[d.numeric.length || !d.lanes.length ? `${d.numeric.length} with numbers` : '', d.lanes.length ? `${d.lanes.length} on the time line` : ''].filter(Boolean).join(', ')}</p>
           ${unchecked ? `<p class="pc-note" data-unchecked>${esc(unchecked)}</p>` : ''}
-          ${charts}${table}${wordsOnly}
+          ${lanesFig}${lanePaging}${charts}${d.numeric.length || !d.lanes.length ? table : ''}${laneTable}${lanesNote}${wordsOnly}
           <div class="pc-btns">${btn('say', 'Say it')}${dataShow === 'latest' ? '' : btn('aslist', asList ? 'Show the charts' : 'Show as a list', ` aria-pressed="${asList ? 'true' : 'false'}"`)}${paging}</div>
           <p class="pc-said" role="status" aria-live="polite" data-said>${esc(lastSaid)}</p></div>`;
       paintLit();
@@ -508,6 +580,7 @@ registerModule(
       const a = b.dataset.act;
       if (a === 'say') { if (showsData()) say(dataSpoken(dataModel())); else sayChart(); render(); return; }
       if (a === 'dnext' || a === 'dprev') { dataPage = Math.max(0, dataPage + (a === 'dnext' ? 1 : -1)); render(); return; }
+      if (a === 'lnext' || a === 'lprev') { lanePage = Math.max(0, lanePage + (a === 'lnext' ? 1 : -1)); render(); return; }
       if (a === 'aslist') { asList = !asList; try { state?.set?.({ asList }); } catch { /* memory only */ } render(); return; }
       if (a === 'view') { const v = nextView(cfg); setCfg({ show: v.show, count: v.count, win: v.win }); }
     }
@@ -522,7 +595,7 @@ registerModule(
       asList = snap.asList === true;
       const was = from;
       from = FROM_CHOICES.includes(snap.from) ? snap.from : 'auto';
-      dataShow = DATA_SHOWS.includes(snap.dataShow) ? snap.dataShow : 'lines';
+      dataShow = DATA_SHOWS.includes(snap.dataShow) ? snap.dataShow : 'together';
       dataMany = DATA_MANY.includes(Number(snap.dataMany)) ? Number(snap.dataMany) : 6;
       if (from !== was) { folderRows = null; folderNote = ''; if (from === 'folder') readFolder().then(() => { if (!dead) render(); }); }
     }
