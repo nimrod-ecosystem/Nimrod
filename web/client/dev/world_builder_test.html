@@ -29,7 +29,7 @@ import { MATERIALS, fovFor, node, part, box, bake } from '../scene3d.js';
 import { sofa, fridge, sink, floorLamp, door as door3d, windowed, DOOR_SHAPES, WINDOW_SHAPES } from '../props3d.js';
 import { material } from '../materials.js';
 import { drawOutside, scatter, skyOf, WINDOW_VIEWS } from '../window_view.js';
-import { WALL, WALLS, SIZES, THINGS_MAX, starterHouse, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
+import { WALL, WALLS, SIZES, THINGS_MAX, HOME, starterHouse, houseId, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
 import { planOf, doorKey, joins, moveWall, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, ROOM_NAMES } from '../world_plan.js';
 import { THINGS, shelf, labelOf, canWear, forWall, brickNode, boundsOf, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS, CLOTH_LOOKS, DOOR_LOOKS, WINDOW_LOOKS } from '../world_things.js';
 import { roomScene, poseOf, viewsOf, waysIn, pointAt, wallFrame } from '../world_room3d.js';
@@ -98,7 +98,7 @@ try {
   }
   {
     const before = J(house), add = addThing(house, 'a', 'cat'), moved = changeThing(add.place, 'a', add.id, { x: 99, turn: 90 });
-    check('adding, changing, painting and taking away each leave the old house as it was', add.id === 't11' && thingIn(moved, 'a', 't11').x === 99 && !thingIn(removeThing(moved, 'a', 't11'), 'a', 't11') && paintRoom(house, 'a', 'walls', 'brick').rooms.a.walls === 'brick' && J(house) === before);
+    check('adding, changing, painting and taking away each leave the old house as it was', add.id === `t${house.last + 1}` && thingIn(moved, 'a', add.id).x === 99 && !thingIn(removeThing(moved, 'a', add.id), 'a', add.id) && paintRoom(house, 'a', 'walls', 'brick').rooms.a.walls === 'brick' && J(house) === before);
     check('a wallpaper there is not changes nothing', paintRoom(house, 'a', 'walls', 'nope') === house && paintRoom(house, 'a', 'name', 'brick') === house);
     const size = [2, 1, 1], kept = keepIn(house, 'a', thingIn(moved, 'a', 't11'), size);
     check('a thing stops at the wall, and turned it stops by its other side', kept.x === 2 && keepIn(house, 'a', { ...kept, x: 99, turn: 0 }, size).x === 1.5, J(kept));
@@ -169,6 +169,25 @@ try {
       pl = p2;
     }
     check('*** after three hundred changes at random every house was whole: doors lead both ways, and everything is inside ***', !bad.length && done > 80 && kinds.size > 5, `${done} done ${bad.join('\n')}`);
+  }
+
+  section('ids that last');
+  {
+    const box = (t) => maker.get(t).size, idsOf = (pl) => [...Object.values(pl.rooms).flatMap((r) => [r.id, ...r.things.map((t) => `${r.id}.${t.id}`)]), ...Object.values(pl.doors).map((d) => d.id)];
+    const old = copy(house); delete old.last; old.doors = { '11_4': { shape: 'arch', mat: 'cardboard', frame: '' } }; for (const r of Object.values(old.rooms)) delete r.id;
+    const got = readPlace(old);
+    check('*** a house kept before there were ids opens as it was, and each room and door has one ***', got && got.map === house.map && J(got.rooms.a.things) === J(house.rooms.a.things) && got.doors['11_4'].shape === 'arch' && got.doors['11_4'].mat === 'cardboard' && new Set(idsOf(got)).size === idsOf(got).length && idsOf(got).every((x) => /^(r\d+(\.t\d+)?|d\d+)$/.test(x)), J([got?.doors, got?.last]));
+    check('... the same ones on every device, and reading it again changes nothing', J(readPlace(copy(old))) === J(got) && J(readPlace(copy(got))) === J(got));
+    const one = addThing(got, 'a', 'cat'), two = addThing(removeThing(one.place, 'a', one.id), 'a', 'cat'), kept2 = addThing(readPlace(copy(removeThing(one.place, 'a', one.id))), 'b', 'cat');
+    check('*** the newest thing taken away, the next one gets another number, after it was closed and opened too ***', two.id !== one.id && kept2.id !== one.id, J([one.id, two.id, kept2.id]));
+    const more = withPlan(got, addRoom(got, planOf(got), 'a', 'north').plan, box).place, less = withPlan(more, dropRoom(planOf(more), 'c'), box).place, again = withPlan(less, addRoom(less, planOf(less), 'a', 'north').plan, box).place;
+    check('*** a room taken away and another put there: the same letter, and another id, and its door too ***', !!more.rooms.c && !!again.rooms.c && more.rooms.c.id !== again.rooms.c.id && !doorsOf(again, 'c').some((d) => doorsOf(more, 'c').some((o) => o.id === d.id)), J([more.doors, again.doors]));
+    check('... and the rest kept theirs', ['a', 'b'].every((k) => again.rooms[k].id === got.rooms[k].id) && doorsOf(again, 'b')[0].id === doorsOf(got, 'b')[0].id);
+    const twice = copy(got); twice.rooms.b.id = twice.rooms.a.id; twice.doors['4_9'].id = twice.doors['11_4'].id; twice.last = 'x';
+    check('two of one id in a damaged house: one of them gets another', new Set(idsOf(readPlace(twice))).size === idsOf(got).length, J(idsOf(readPlace(twice))));
+    const most = `${'h'.repeat(40)}.r999999999.t999999999`;
+    check('an address fits what a wire can hold: 64, in small letters', most.length <= 64 && /^[a-z0-9][a-z0-9._-]{0,63}$/.test(`${houseId()}.${got.rooms.a.id}.${one.id}`), most.length);
+    check('two new houses are two ids', new Set(Array.from({ length: 20 }, () => houseId())).size > 1 && readPlace(starterHouse(houseId(5))).id !== HOME);
   }
 
   section('the house in bricks');
@@ -262,15 +281,15 @@ try {
   {
     const id = doorsOf(house, 'b')[0].id, blue = changeDoor(house, id, { shape: 'arch', mat: 'cardboard' }), box = (t) => maker.get(t).size;
     check('*** a door is one door: changed from one room, it is changed from the other ***', ['a', 'b'].every((r) => (({ shape, mat, frame }) => shape === 'arch' && mat === 'cardboard' && frame === '')(doorsOf(blue, r).find((d) => d.id === id))) && doorsOf(blue, 'a').find((d) => d.to === null).shape === 'panel' && J(house) === J(starterHouse()));
-    check('... it is read back so', J(readPlace(copy(blue)).doors) === J(blue.doors) && J(readPlace(house).doors) === '{}');
+    check('... it is read back so', J(readPlace(copy(blue)).doors) === J(blue.doors) && sorted(readPlace(house)) === sorted(house));
     const west = withPlan(blue, moveWall(blue, planOf(blue), 'a', 'west', 2), box).place, both = withPlan(west, moveWall(west, planOf(west), 'a', 'east', 1), box).place, look = doorsOf(both, 'b')[0];
-    check('*** its walls moved, it is still that door ***', look.shape === 'arch' && look.mat === 'cardboard' && Object.keys(both.doors).length === 1 && look.id !== id, J(both.doors));
-    const slide = withPlan(both, slideDoor(planOf(both), Object.keys(both.doors)[0], 1, { press: true }).plan, box).place;
-    check('... slid along too, and taken away it leaves nothing', doorsOf(slide, 'b')[0].shape === 'arch' && J(withPlan(slide, dropDoor(planOf(slide), Object.keys(slide.doors)[0]), box).place.doors) === '{}', J(slide.doors));
-    const odd = copy(house); odd.doors = { [id.slice(5)]: { shape: 'constructor', mat: 'toString', frame: 5 }, '99_99': { shape: 'arch' }, constructor: 1 }; odd.rooms.b.things = [{ id: 't1', of: 'window', wall: 'east', shape: 'toString', view: 7, cloth: 'nope' }];
+    check('*** its walls moved, it is still that door ***', look.shape === 'arch' && look.mat === 'cardboard' && Object.keys(both.doors).length === 2 && look.id === id && !both.doors[doorsOf(house, 'b')[0].key], J(both.doors));
+    const slide = withPlan(both, slideDoor(planOf(both), look.key, 1, { press: true }).plan, box).place;
+    check('... slid along too, and taken away it leaves nothing', (({ shape, id: same }) => shape === 'arch' && same === id)(doorsOf(slide, 'b')[0]) && !J(withPlan(slide, dropDoor(planOf(slide), doorsOf(slide, 'b')[0].key), box).place.doors).includes('arch'), J(slide.doors));
+    const odd = copy(house); odd.doors = { [doorsOf(house, 'b')[0].key]: { id: 'd0', shape: 'constructor', mat: 'toString', frame: 5 }, '99_99': { shape: 'arch' }, constructor: 1 }; odd.rooms.b.things = [{ id: 't1', of: 'window', wall: 'east', shape: 'toString', view: 7, cloth: 'nope' }];
     const r = readPlace(odd), w = r.rooms.b.things[0];
-    check('anything odd about a door or a window is made safe', J(r.doors) === '{}' && !('shape' in w) && !('view' in w) && !('cloth' in w), J([r.doors, w]));
-    check('a house kept before doors had looks still opens', (() => { const was = copy(house); delete was.doors; const got = readPlace(was); return got && J(got.doors) === '{}' && doorsOf(was, 'a').length === 2 && !!withPlan(was, planOf(was), box); })());
+    check('anything odd about a door or a window is made safe', Object.keys(r.doors).length === 2 && Object.values(r.doors).every((d) => /^d[1-9]\d*$/.test(d.id) && d.shape === 'panel' && d.mat === '' && d.frame === '') && !('shape' in w) && !('view' in w) && !('cloth' in w), J([r.doors, w]));
+    check('a house kept before doors had looks still opens', (() => { const was = copy(house); delete was.doors; const got = readPlace(was); return got && Object.keys(got.doors).length === 2 && doorsOf(was, 'a').length === 2 && !!withPlan(was, planOf(was), box); })());
   }
   {
     // A material from the shared list is a picture that takes a moment: a plain color first, and then the room is asked for again.
@@ -402,12 +421,23 @@ try {
     check('a copy goes to the Brick Builder, whole walls and all', made && made[0] === BUILD_PREFIX + made[1].id && normalizeBuild(made[1]).parts.length > 60 && /Brick Builder/.test(q('[role=status]').textContent));
     press('fresh'); check('Start over asks first', saved().rooms.a.walls === 'brick');
     t += SURE_MS + 1; press('fresh'); check('... a second press too late only asks again', saved().rooms.a.walls === 'brick');
-    press('fresh'); check('... and the second press does it', saved().rooms.a.walls === 'greenwall'); press('undo'); check('... and it can be undone', saved().rooms.a.walls === 'brick');
+    press('fresh'); check('... and the second press does it', saved().rooms.a.walls === 'greenwall'); const newer = saved().id; press('undo'); check('... and it can be undone', saved().rooms.a.walls === 'brick'); check('*** the new house was another house, and neither is called home ***', newer !== saved().id && ![newer, saved().id].includes(HOME), J([newer, saved().id]));
     m.destroy(); check('it leaves nothing running', !host.innerHTML && !timers.length);
     start(); press('enter:a'); check('*** next time the house is as it was left ***', p().place.rooms.a.walls === 'brick' && p().place.rooms.a.floor === 'marble'); m.destroy();
-    rows.world_builder = kept({ home: { place: { format: 'odd' }, updated: 5 } }); start();
-    check('a kept house that cannot be read is not written over', p().place.name === 'Starter house' && rows.world_builder.get().home.place.format === 'odd');
-    rows.world_builder.set({ home: { place: paintRoom(house, 'a', 'walls', 'pink'), updated: t + 5 } }); check('one changed on another device shows here', p().place.rooms.a.walls === 'pink');
+    const wrong = { place: { ...copy(house), map: '####' }, updated: 5 }; rows.world_builder = kept({ home: wrong }); start();
+    check('a kept house that cannot be read is not written over', p().place.name === 'Starter house' && J(rows.world_builder.get().home) === J(wrong));
+    press('enter:a'); press('panel:walls'); press('walls:brick'); check('*** ... and once something is changed, the damaged one is put aside, not lost ***', saved().rooms.a.walls === 'brick' && J(rows.world_builder.get().aside) === J(wrong));
+    press('walls:pink'); check('... and stays there', J(rows.world_builder.get().aside) === J(wrong)); press('close'); press('model');
+    const next = { place: { ...copy(house), format: 'nimrod.place.v2', wires: [1] }, updated: t + 9 };
+    press('enter:a'); rows.world_builder.set({ home: next }); press('panel:walls'); press('walls:brick');
+    check('*** a house from a newer World Builder, come while somebody is inside: not written over, and it says so ***', J(rows.world_builder.get().home) === J(next) && /not saved/.test(q('.wb-bar').textContent), q('.wb-bar').textContent);
+    press('close'); press('undo'); check('... not by Undo either', J(rows.world_builder.get().home) === J(next));
+    bus.publish(`${TYPE}/back`); check('... and outside there is nothing to press that could', p().page === 'model' && !all('[data-act]').length && /newer World Builder/.test(q('[role=status]').textContent), q('.wb').textContent); m.destroy();
+    start(); check('... nor when it is opened new', !all('[data-act]').length && J(rows.world_builder.get().home) === J(next)); m.destroy();
+    rows.world_builder = kept(); start();
+    rows.world_builder.set({ home: { place: paintRoom(house, 'a', 'walls', 'pink'), updated: t + 5 } }); check('one changed on another device shows here', p().place.rooms.a.walls === 'pink'); const first = p().place.id;
+    m.destroy(); start(); check('*** a house that was called home gets one id, the same each time it is opened, and opening it writes nothing ***', p().place.id === first && first !== HOME && rows.world_builder.get().home.place.id === HOME, first);
+    { press('enter:a'); press('panel:add'); press('add:lantern'); const id = p().sel; press('undo'); press('panel:add'); press('add:lantern'); check('*** put in, undone, and put in again: another id ***', !!id && p().sel !== id && thingIn(saved(), 'a', p().sel) && saved().id === first, J([id, p().sel])); }
     m.destroy();
   }
 
@@ -434,7 +464,7 @@ try {
     check('... and slides', p().mark.door === `${z.x + 1}_${z.z}`, J([p().mark, z]));
     drag(`gate:${p().mark.door}`, -2 * (spot('room:c').getBoundingClientRect().width / planOf(saved()).rooms.c.w), 0);
     check('*** ... and is dragged along its wall ***', p().mark.door === `${z.x - 1}_${z.z}`, J([p().mark, z]));
-    { const key = p().mark.door; press('doorlook'); check('from the plan you go in to change its look, in front of it', p().page === 'in' && p().room === 'c' && p().sel === `door_${key}` && p().at === 'north' && !!has('panel:shape')); press('panel:shape'); press('shape:glass'); press('close'); press('done'); press('model'); press('plan'); press(`gate:${key}`); check('... and it is the same door on the plan', p().mark.door === key && doorsOf(saved(), 'c').find((d) => d.id === `door_${key}`).shape === 'glass'); }
+    { const key = p().mark.door; press('doorlook'); check('from the plan you go in to change its look, in front of it', p().page === 'in' && p().room === 'c' && p().sel === doorsOf(saved(), 'c').find((d) => d.key === key).id && p().at === 'north' && !!has('panel:shape')); press('panel:shape'); press('shape:glass'); press('close'); press('done'); press('model'); press('plan'); press(`gate:${key}`); check('... and it is the same door on the plan', p().mark.door === key && doorsOf(saved(), 'c').find((d) => d.key === key).shape === 'glass'); }
     press('nodoor'); check('taken away', !p().mark && !planOf(saved()).doors.some((d) => d.z === z.z && d.along === 'x'));
     press('room:c'); press('enter:c'); check('*** and you can go into the new room ***', p().page === 'in' && p().room === 'c' && /Library/.test(q('.wb-where').textContent));
     press('model'); press('plan'); press('room:c'); press('noroom'); check('a room is taken away, and Undo brings it back', !saved().rooms.c && (press('undo'), !!saved().rooms.c));

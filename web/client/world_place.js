@@ -9,12 +9,17 @@
 // uses the same helpers (brick_board.js). Its rooms have no names and its walls no wallpaper. room_*.js are a dashboard's flat rooms.
 // escape_design.js is one room with puzzles in it. None of them joins two rooms.
 //
-//   A PLACE: { format, id, kind: 'house', name, cell, high, map, rooms, doors, inside }
+//   A PLACE: { format, id, kind: 'house', name, cell, high, map, rooms, doors, inside, last }
 //     map     rows of letters, one a cell:  # wall   a to z the floor of that room   D a door between two rooms   > a door to outside   . outside
 //     cell    how many metres one cell is at full size: THE SCALE OF THIS LEVEL. In the model a cell is one 40 mm brick.
 //     inside  the id of the place this one stands in, or null. Not used yet: it is what "up a level" will follow.
-//     rooms   { a: { name, walls, floor, things: [...] } }
-//     doors   { '<x>_<z>': { shape, mat, frame } } by the first cell of a door that is not as it came. It is one door, from both its sides
+//     rooms   { a: { id, name, walls, floor, things: [...] } } by its letter on the map
+//     doors   { '<x>_<z>': { id, shape, mat, frame } } by the first cell of each door. It is one door, from both its sides
+//     last    the highest number any id in it has had
+//   IDS THAT LAST (row 2.878, so something can be wired to a door or a lamp): a room is r1, a door d1, a thing t1. An id goes where its
+//   room, door or thing goes, and a number is not used a second time, or a wire to a lamp that is gone would come to work the next thing
+//   put in. A room's LETTER is used again (there are 26), so a wire goes by its id. `named` gives an id to what has none, in the same
+//   order every time: a house kept before there were ids gets the same ones on every device.
 //   A THING: { id, of, x, z, y, turn, size, mat, look }  on the floor: metres from the room's middle, y how high, turn in degrees
 //        or: { id, of, wall, along, y, size, mat, look }  on a wall: metres to the right of its middle (seen from inside)
 //        a window also has { shape, view, cloth }: props3d.js WINDOW_SHAPES, window_view.js WINDOW_VIEWS, and its curtains: '', 'none', or a cloth
@@ -47,10 +52,10 @@ const tidy = (v) => Math.round(v * 1000) / 1000 + 0;          // a millimetre at
 const thing = (id, of, x, z, turn = 0, more = {}) => ({ id, of, x, z, y: 0, turn, size: 1, mat: '', look: '', ...more });
 const hung = (id, of, wall, along, y, more = {}) => ({ id, of, wall, along, y, size: 1, mat: '', look: '', ...more });
 /** Two rooms and a door between them. A cell is half a metre, so a door two cells wide is a real door, and the bricks stay few. */
-export function starterHouse() {
+export function starterHouse(id = HOME) {
   const side = '#'.repeat(21), row = (mid) => `#${'a'.repeat(10)}${mid}${'b'.repeat(8)}#`;
-  return {
-    format: FORMAT, id: 'home', kind: 'house', name: 'Starter house', cell: 0.5, high: 2.5, inside: null,
+  return named({
+    format: FORMAT, id, kind: 'house', name: 'Starter house', cell: 0.5, high: 2.5, inside: null,
     map: [side, row('#'), row('#'), row('#'), row('D'), row('D'), row('#'), row('#'), row('#'), `####>>${'#'.repeat(15)}`].join('\n'),
     doors: {},
     rooms: {
@@ -62,7 +67,27 @@ export function starterHouse() {
         thing('t1', 'brick:base-bed', 0.9, -1, 0, { mat: 'oak', look: 'smooth' }), thing('t2', 'rug', -0.3, 0.7), thing('t3', 'chest', 1.4, 1.6, 180),
         thing('t4', 'cupboard', -1.3, -1.7), hung('t5', 'window', 'east', 0, 1.45), hung('t6', 'wallclock', 'south', 0, 1.8)] },
     },
-  };
+  });
+}
+/** What every house was called before each had an id of its own. */
+export const HOME = 'home';
+/** An id for a new house. The time, and four letters at random: two devices may start one in the same millisecond, and 1.7 million to one is enough. */
+export const houseId = (now = Date.now()) => `h${Math.round(now).toString(36)}${Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, '0')}`;
+
+// ---- ids that last --------------------------------------------------------------------------------------------------------------
+const isId = (kind, v) => typeof v === 'string' && v[0] === kind && /^.[1-9]\d{0,8}$/.test(v);
+/** The highest number used in a place, by what is in it now or by what was. */
+export function lastOf(place) {
+  const of = (o) => Object.values(o || {}), ids = [...of(place.rooms).flatMap((r) => [r.id, ...r.things.map((t) => t.id)]), ...of(place.doors).map((d) => d?.id)];
+  return ids.reduce((n, id) => (isId(id?.[0], id) ? Math.max(n, Number(id.slice(1))) : n), Number.isInteger(place.last) ? place.last : 0);
+}
+/** The place with an id for every room and door, and `last`. Those that have one keep it; an entry for a door that is not there is left out. Pure. */
+export function named(place) {
+  let last = lastOf(place);
+  const taken = new Set(), rooms = {}, doors = {}, keep = (kind, id) => { const v = isId(kind, id) && !taken.has(id) ? id : `${kind}${last += 1}`; taken.add(v); return v; };
+  for (const k of Object.keys(place.rooms).sort()) { const { id, ...r } = place.rooms[k]; rooms[k] = { id: keep('r', id), ...r }; }
+  for (const k of Object.keys(rooms)) for (const d of doorsOf(place, k)) if (!own(doors, d.key)) doors[d.key] = { id: keep('d', d.id), shape: d.shape, mat: d.mat, frame: d.frame };
+  return { ...place, rooms, doors, last };
 }
 
 // ---- reading the map ----------------------------------------------------------------------------------------------------------
@@ -76,7 +101,7 @@ export function cellsOf(map, letter) {
 /** A room at full size: [wide, high, deep] in metres. */
 export function sizeOf(place, id) { const c = cellsOf(mapRows(place.map), id); return [c.w * place.cell, place.high, c.d * place.cell]; }
 /**
- * Every door seen from room `id`: [{ id, wall, along, wide, to }]. `along` metres to the right of the wall's middle, seen from inside;
+ * Every door seen from room `id`: [{ id, key, wall, along, wide, to }]. `key` its first cell, as in `place.doors`. `along` metres to the right of the wall's middle, seen from inside;
  * `to` the room it leads to, or null for outside; `shape`, `mat` and `frame` how it looks. A door has the same id from both its sides.
  */
 export function doorsOf(place, id) {
@@ -91,7 +116,8 @@ export function doorsOf(place, id) {
       let n = 1; while (i + n < long && map.is(...at(i + n)) === letter) n += 1;
       const [x, z] = at(i), far = map.is(x + dx, z + dz), mid = (i + n / 2 - long / 2) * place.cell;
       // Right is toward +x on the north wall and +z on the east one, and the other way on the two across from them.
-      out.push({ id: `door_${x}_${z}`, wall, along: tidy(wall === 'north' || wall === 'east' ? mid : -mid), wide: tidy(n * place.cell), to: letter === 'D' && isRoom(far) ? far : null, ...cleanDoor(own(place.doors || {}, `${x}_${z}`) ? place.doors[`${x}_${z}`] : null) });
+      const key = `${x}_${z}`, had = own(place.doors || {}, key) ? place.doors[key] : null;
+      out.push({ id: isId('d', had?.id) ? had.id : `door_${key}`, key, wall, along: tidy(wall === 'north' || wall === 'east' ? mid : -mid), wide: tidy(n * place.cell), to: letter === 'D' && isRoom(far) ? far : null, ...cleanDoor(had) });
       i += n - 1;
     }
   }
@@ -110,13 +136,15 @@ function cleanWindow(t) {
 }
 function cleanThing(t, i, taken) {
   if (!t || typeof t !== 'object' || typeof t.of !== 'string' || !/^[\w:-]{1,60}$/.test(t.of)) return null;
-  let id = typeof t.id === 'string' && /^t\d{1,6}$/.test(t.id) ? t.id : `t${i + 1}`;
+  let id = typeof t.id === 'string' && /^t\d{1,9}$/.test(t.id) ? t.id : `t${i + 1}`;
   for (let n = 1; taken.has(id); n++) id = `t${n}`;
   taken.add(id);
   const both = { id, of: t.of, y: tidy(num(t.y, 0, 20, 0)), size: SIZES.includes(t.size) ? t.size : 1, mat: material(t.mat, ''), look: t.look === 'smooth' ? 'smooth' : '', ...(t.of === 'window' ? cleanWindow(t) : {}) };
   if (typeof t.wall === 'string' && own(WALL, t.wall)) return { ...both, wall: t.wall, along: tidy(num(t.along, -50, 50, 0)) };
   return { ...both, x: tidy(num(t.x, -50, 50, 0)), z: tidy(num(t.z, -50, 50, 0)), turn: ((Math.round(num(t.turn, -3600, 3600, 0) / TURN_STEP) * TURN_STEP) % 360 + 360) % 360 };
 }
+/** Is it kept in a form this file does not know? Then a newer Nimrod wrote it, and it is not for this one to write over. */
+export const isNewer = (p) => typeof p?.format === 'string' && p.format !== FORMAT;
 /** A place as kept, made safe; null when it cannot be stood in. Things past the most are left out. Pure. */
 export function readPlace(p) {
   if (!p || typeof p !== 'object' || p.format !== FORMAT || typeof p.map !== 'string' || p.map.length > 5000 || !p.rooms || typeof p.rooms !== 'object') return null;
@@ -125,14 +153,12 @@ export function readPlace(p) {
   for (const id of [...new Set(p.map)].filter(isRoom).sort()) {
     const c = cellsOf(map, id), r = own(p.rooms, id) && p.rooms[id] && typeof p.rooms[id] === 'object' ? p.rooms[id] : {}, taken = new Set();
     if (!c?.full) return null;
-    rooms[id] = { name: word(r.name, `Room ${id.toUpperCase()}`), walls: material(r.walls, 'plaster'), floor: material(r.floor, 'floorboards'),
+    rooms[id] = { ...(isId('r', r.id) ? { id: r.id } : {}), name: word(r.name, `Room ${id.toUpperCase()}`), walls: material(r.walls, 'plaster'), floor: material(r.floor, 'floorboards'),
       things: (Array.isArray(r.things) ? r.things : []).slice(0, THINGS_MAX).map((t, i) => cleanThing(t, i, taken)).filter(Boolean) };
   }
   if (!Object.keys(rooms).length) return null;
-  const doors = {}, kept = { map: p.map, cell: 1, doors: p.doors && typeof p.doors === 'object' ? p.doors : {} };
-  for (const id of Object.keys(rooms)) for (const d of doorsOf(kept, id)) if (d.shape !== DOOR_SHAPES[0] || d.mat || d.frame) doors[d.id.slice(5)] = { shape: d.shape, mat: d.mat, frame: d.frame };      // of doors that are there, and not as they came
-  return { format: FORMAT, id: typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) ? p.id : 'home', kind: 'house', name: word(p.name, 'My house', 60),
-    cell: num(p.cell, 0.1, 5, 0.5), high: num(p.high, 1.5, 10, 2.5), inside: typeof p.inside === 'string' ? p.inside.slice(0, 40) : null, map: map.rows.join('\n'), rooms, doors };
+  return named({ format: FORMAT, id: typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) ? p.id : HOME, kind: 'house', name: word(p.name, 'My house', 60),
+    cell: num(p.cell, 0.1, 5, 0.5), high: num(p.high, 1.5, 10, 2.5), inside: typeof p.inside === 'string' ? p.inside.slice(0, 40) : null, map: map.rows.join('\n'), rooms, doors: p.doors && typeof p.doors === 'object' ? p.doors : {}, last: Number.isInteger(p.last) ? num(p.last, 0, 1e8, 0) : 0 });
 }
 
 // ---- changing it: each gives a new place, and the old one is still good for Undo -----------------------------------------------------
@@ -143,13 +169,13 @@ export const paintRoom = (place, room, part, name) => (['walls', 'floor'].includ
 export function addThing(place, room, of, { wall = null, y = 0, turn = 0 } = {}) {
   const { things } = place.rooms[room];
   if (things.length >= THINGS_MAX) return null;
-  const id = `t${Math.max(0, ...things.map((t) => Number(t.id.slice(1)))) + 1}`;
-  return { id, place: withRoom(place, room, { things: [...things, wall ? hung(id, of, wall, 0, y) : thing(id, of, 0, 0, turn)] }) };
+  const last = lastOf(place) + 1, id = `t${last}`;
+  return { id, place: withRoom({ ...place, last }, room, { things: [...things, wall ? hung(id, of, wall, 0, y) : thing(id, of, 0, 0, turn)] }) };
 }
 /** A door's look changed, by its id (doorsOf): { shape, mat, frame }, or some of them. */
 export function changeDoor(place, id, change) {
-  const key = id.slice(5), was = own(place.doors || {}, key) ? place.doors[key] : {};
-  return { ...place, doors: { ...place.doors, [key]: cleanDoor({ ...was, ...change }) } };
+  const key = Object.keys(place.doors).find((k) => place.doors[k].id === id);
+  return key ? { ...place, doors: { ...place.doors, [key]: { id, ...cleanDoor({ ...place.doors[key], ...change }) } } } : place;
 }
 export const removeThing = (place, room, id) => withRoom(place, room, { things: place.rooms[room].things.filter((t) => t.id !== id) });
 export const changeThing = (place, room, id, change) => withRoom(place, room, { things: place.rooms[room].things.map((t) => (t.id === id ? { ...t, ...change } : t)) });
