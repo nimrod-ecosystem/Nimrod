@@ -54,8 +54,8 @@ const LEAVES = ['#c96a21', '#a8471c', '#d99a3f'];
 export const PLACES = Object.freeze({
   woodsPath: { label: 'A path through the woods in fall', sky: ['#e39a4a', '#f3d9a0'], grass: ['#8a6a32', '#6a4422'], line: 292, drift: { shape: 'leaf', colors: LEAVES }, pieces: [
     ...[110, 220, 330, 440, 540, 630, 700, 905, 980, 1080, 1180, 1290, 1400, 1510].map((x, i) => p('autumnTree', x, 296 + (i % 3) * 4, 0.5 + (i % 3) * 0.06, { color: ['#8a4a22', '#a8602a', '#94522a'][i % 3] })),
-    ...pair('autumnTree', 190, 340, 0.66, { color: LEAVES[0] }), ...pair('autumnTree', 528, 440, 0.95, { color: LEAVES[2] }), ...pair('autumnTree', 794, 600, 1.3, { color: LEAVES[1] }),
-    ...pair('autumnTree', 790, 800, 1.9, { color: LEAVES[0] }), p('hayBale', 265, 480, 0.6), p('pumpkinPile', 1345, 500, 0.6), p('scarecrow', 1400, 540, 0.8),
+    ...pair('autumnTree', 190, 340, 0.66, { color: LEAVES[0] }), ...pair('autumnTree', 528, 440, 0.95, { color: LEAVES[2] }), ...pair('autumnTree', 798, 600, 1.3, { color: LEAVES[1] }),
+    ...pair('autumnTree', 790, 800, 1.9, { color: LEAVES[0] }), p('hayBale', 260, 480, 0.6), p('pumpkinPile', 1345, 500, 0.6), p('scarecrow', 1400, 540, 0.8),
   ] },
   graveyard: { label: 'A path through a graveyard on Halloween', sky: ['#151028', '#4a3560'], grass: ['#2c3a30', '#1a2420'], line: 292, moon: { x: 1160, y: 180, r: 62 }, pieces: [
     p('crypt', 800, 302, 0.82), ...pair('ironFence', 250, 306, 0.9), ...pair('ironFence', 484, 306, 0.9), ...pair('ironFence', 718, 306, 0.9), ...pair('bareTree', 330, 330, 0.7), ...pair('bareTree', 660, 470, 1.15),

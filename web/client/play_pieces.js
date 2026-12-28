@@ -105,7 +105,7 @@ const PATH = Object.freeze({ y: 304, spread: 0, small: 0.24, cross: crossAt(374,
 //   WINDING    the lanes bend one way and then the other, together, as a trail through trees does. `bend`: how far, in button sizes.
 //   TWO STREETS  the left hand's lanes leave from the far street, and the right hand's from a nearer one (`right`), as in a graveyard's rows.
 //   LONG       one long path out, and the street wide and near. The walk is longer because the path is, so nothing hurries.
-const WINDING = Object.freeze({ ...PATH, cross: Object.freeze({ ...PATH.cross, bend: 0.8 }) });
+const WINDING = Object.freeze({ ...PATH, cross: Object.freeze({ ...PATH.cross, bend: 0.65 }) });
 const TWO_STREETS = Object.freeze({ ...PATH, cross: Object.freeze({ ...PATH.cross, right: Object.freeze({ ...crossAt(440, 0.44, 0.54), walk: 0.22, turn: 0.15 }) }) });
 const LONG = Object.freeze({ ...PATH, cross: Object.freeze({ ...crossAt(424, 0.42, 0.52), walk: 0.2, turn: 0.16 }) });
 const SHOVELED = ['#5f6b78', '#e6eef4', '#7d8a97'];

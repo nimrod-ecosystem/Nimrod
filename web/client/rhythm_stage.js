@@ -80,8 +80,9 @@ export function laneTop(t, set, w, h) {
 export function alongLane(t, top, y) {
   return onLane(t, top, (t.y - y) / (t.y + t.r));
 }
-// A bend is drawn as this many straight bits. FOR more: smoother. AGAINST: eight already turn by less than the eye picks out at this size.
-const BEND_BITS = 8;
+// A bend is drawn as this many straight bits. FOR more: smoother. AGAINST: more to work out for every note. Eight showed
+// corners on screen (2026-12-28); with 28 none turns by more than about 12 degrees.
+const BEND_BITS = 28;
 /** The corners of a lane, from its button (`at` 0) to its far end (`at` 1): straight, or down the path, along the street, and round. PURE. */
 export function laneCorners(t, top) {
   const f = top.cross, near = { x: t.x, y: t.y, small: 1, at: 0 }, far = { x: top.x, y: top.y, small: top.small, at: 1 };
@@ -315,18 +316,20 @@ function drawPicture(c, pic, x, y, r, turn) {
   c.drawImage(pic, -r, -r, r * 2, r * 2);
   c.restore();
 }
+// The shadow stays on the path, smaller the higher the note is: it says which path is this note's.
+function paintShadow(c, n) {
+  const near = 1 - (n.lift || 0) * 0.12;
+  c.save(); c.fillStyle = '#000'; c.globalAlpha = (n.alpha ?? 1) * 0.34;
+  c.beginPath(); c.ellipse(n.x, n.y + n.r * 0.1, n.r * 0.95 * near, n.r * 0.3 * near, 0, 0, Math.PI * 2); c.fill(); c.restore();
+}
 function paintPieceNote(c, n, skin, turn) {
   const id = n.side ? skin.set.right : skin.set.left, pic = pictureOf(id, n.side ? skin.right : skin.left);
   if (!pic) return false;
   c.save();
   c.globalAlpha = n.alpha ?? 1;
-  // On a road it stands on the ground, with its shadow under it, and is not a sticker over the picture (Mike, 2026-12-27: *"I would rather
+  // On a road it stands on the ground, with its shadow under it (`paintShadow`), and is not a sticker over the picture (Mike, 2026-12-27: *"I would rather
   // have the things feel like part of the world ... as opposed to just overlaid on the front"*).
   if (skin.set.lane === 'road') {
-    c.save(); c.fillStyle = '#000'; c.globalAlpha = (n.alpha ?? 1) * 0.34;
-    // The shadow stays on the path, smaller the higher the note is: it says which path is this note's.
-    const near = 1 - (n.lift || 0) * 0.12;
-    c.beginPath(); c.ellipse(n.x, n.y + n.r * 0.1, n.r * 0.95 * near, n.r * 0.3 * near, 0, 0, Math.PI * 2); c.fill(); c.restore();
     // Its place on the path is where it stands, not its middle: with the middle there, everything looked beside its path (Mike, 11:20 PM).
     n = { ...n, y: n.y - n.r * (1 + (n.lift || 0)) };
   }
@@ -654,7 +657,10 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     say(p.word, Math.max(half, Math.min(w - half, p.x)), p.y - (set ? p.size * 0.4 : 0) - (reducedMotion ? 0 : p.age * p.size), Math.max(18, p.size));
     c.restore();
   }
-  for (const d of frame.draw) if (d.kind === 'note') paintNote(c, d, skin, scale, turn);
+  const flying = frame.draw.filter((d) => d.kind === 'note');
+  // On a road every shadow is on the ground, under every note; and a nearer note is in front of one further off.
+  if (set?.lane === 'road') { flying.forEach((d) => paintShadow(c, d)); flying.reverse(); }
+  for (const d of flying) paintNote(c, d, skin, scale, turn);
   if (!reducedMotion) for (const b of bursts) {
     c.save();
     c.globalAlpha = 0.8 * (1 - b.age);
