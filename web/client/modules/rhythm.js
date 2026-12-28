@@ -77,12 +77,13 @@ import { TRACKS, TRACK_LEVELS, TRACK_RATE, chartOf, renderTrack } from '../rhyth
 import { encodeWav } from '../recorder.js';
 import { howLate, timingFrom, CHECK_BEAT_MS, CHECK_BEATS, LATE_MIN, LATE_MAX, SHOW_MIN, SHOW_MAX, STEP_MS } from '../rhythm_timing.js';
 import { createControlWalk } from '../control_walk.js';
+import { mountScene, listScenes } from '../livescene.js';
 import { filterWith, searchBoxHTML } from '../sort_filter.js';
 import { boundByPerson, isTyping } from '../input_keyboard.js';
 import { createSongRun, tileOfNote, lightTimes, PLAY_MODES, PLAY_MODE_DEFAULT, LEAD_CHOICES, LEAD_DEFAULT, GAP_CHOICES,
   WAIT_CHOICES, WAIT_DEFAULT, GIVE_UP_CHOICES, GIVE_UP_DEFAULT } from '../rhythm_song.js';
 import {
-  songFrame, paintFrame, stageLayout, nearestTarget, skinFor, themeAt, arriveFor, NOTE_LEFT_DEFAULT, NOTE_RIGHT_DEFAULT,
+  songFrame, paintFrame, stageLayout, nearestTarget, skinFor, themeAt, sceneFor, overScene, BACKDROPS, arriveFor, NOTE_LEFT_DEFAULT, NOTE_RIGHT_DEFAULT,
   POP_MS, TARGET_LIT_MS, BURST_MS,
 } from '../rhythm_stage.js';
 import { registerModule } from '../module.js';
@@ -188,6 +189,8 @@ export const DEFAULTS = Object.freeze({
   ownLevel: 'Easy',
   laneKeys: LANE_KEYS,
   showLate: 0,
+  backdrop: 'theme',
+  backdropMotion: 'gentle',
   // The button is there by default, FOR: nobody finds a feature that is off. AGAINST: a screen nobody brings a map to carries a button
   // it will not use, and a system file picker is a poor thing to open by accident on a kiosk. So it is a row.
   mapButton: true,
@@ -266,6 +269,11 @@ const SETTINGS = [
       { value: 'slide', label: 'Slide in' },
       { value: 'ring', label: 'Nothing moves: a ring fills' },
     ] },
+  { key: 'backdrop', label: 'Behind a song', kind: 'choice', default: 'theme', level: 'essential',
+    options: [{ value: 'theme', label: 'The scene this screen\'s theme has' }, { value: 'clear', label: 'My own background' }, { value: 'plain', label: 'Plain and dark' }, ...listScenes()] },
+  { key: 'backdropMotion', label: 'How much that scene moves', kind: 'choice', default: 'gentle', level: 'standard',
+    options: [{ value: 'gentle', label: 'The usual' }, { value: 'calm', label: 'Slower' }, { value: 'still', label: 'Not at all' }],
+    note: 'It is still by itself on a device that asks for less motion.' },
   { key: 'noteLeft', label: 'The color of left notes (circles)', kind: 'color', default: NOTE_LEFT_DEFAULT, level: 'advanced',
     note: 'Left as it is, a theme may use its own.' },
   { key: 'noteRight', label: 'The color of right notes (diamonds)', kind: 'color', default: NOTE_RIGHT_DEFAULT, level: 'advanced',
@@ -351,6 +359,7 @@ registerModule(
     let mapEl = null, fileEl = null, diffsEl = null, forgetEl = null, openEl = null, mapSayEl = null;
     let stageEl = null, stageSkin = null, stageFrom = 0, stageFrame = null, stageFrameTick = 0, stagePainted = false;
     let targetLitAt = [], lastTargetLitAt = -1e9, pops = [], bursts = [];
+    let backEl = null, backdrop = null;   // the scene behind a song (livescene.js), mounted the first time a song shows
     let demoStage = null;         // the computer playing a song, silently, while it waits for Start: { notes, lights, from }
     let loading = null;           // a song of Nimrod's being made: the press that asked for it is still being answered
     let nextOwn = null;           // the song after the one just played
@@ -594,8 +603,16 @@ registerModule(
       return true;
     }
     function paintSkin() {
-      stageSkin = skinFor(themeAt(mount), { left: cfg.noteLeft, right: cfg.noteRight });
-      if (stageEl) stageEl.style.background = `linear-gradient(${stageSkin.ground[0]}, ${stageSkin.ground[1]})`;
+      const own = { left: cfg.noteLeft, right: cfg.noteRight };
+      const page = (mount.ownerDocument || document).documentElement.getAttribute('data-live-scene');
+      const scene = sceneFor(cfg.backdrop, page);
+      stageSkin = cfg.backdrop === 'plain' ? skinFor(themeAt(mount), own) : overScene(skinFor(scene || themeAt(mount), own), scene);
+      if (stageEl) stageEl.style.background = cfg.backdrop === 'plain' ? `linear-gradient(${stageSkin.ground[0]}, ${stageSkin.ground[1]})` : 'none';
+      if (!backEl) return;
+      if (!scene) { backdrop?.destroy(); backdrop = null; return; }
+      const look = { scene, motion: hidden || reducedMotion() ? 'still' : cfg.backdropMotion };
+      try { if (backdrop) backdrop.set(look); else backdrop = mountScene(backEl, { ...look, flashLimit: limitNow }); }
+      catch (err) { console.error('rhythm: backdrop', err); }     // no scene is a plain stage, never a song that does not start
     }
     const stageSize = () => {
       const r = stageEl?.getBoundingClientRect?.();
@@ -641,7 +658,7 @@ registerModule(
         if (!c) return;
         c.setTransform(scale, 0, 0, scale, 0, 0);
         const over = (x) => layout[x.target] || layout[0];
-        paintFrame(c, { frame: stageFrame, layout, mode, skin: stageSkin, w, h, reducedMotion: reducedMotion(), hud,
+        paintFrame(c, { frame: stageFrame, layout, mode, skin: stageSkin, w, h, reducedMotion: reducedMotion(), hud, scale,
           font: getComputedStyle(stageEl).fontFamily || 'sans-serif',
           lit: layout.map((_, i) => targetLitAt[i] != null && at - targetLitAt[i] < TARGET_LIT_MS),
           labels: labelsFor(mode),
@@ -766,6 +783,7 @@ registerModule(
       scanFolder(dir);
     }
     const matches = () => filterWith(own.levels, { query: find, text: (l) => `${l.title} ${l.artist} ${l.mapper}` });
+    const backName = () => ({ theme: 'your theme', clear: 'my own background', plain: 'plain' }[cfg.backdrop] || listScenes().find((x) => x.value === cfg.backdrop)?.label || 'your theme');
     const levelWords = (d) => { const base = d.difficulty === 'ExpertPlus' ? 'Expert+' : d.difficulty; const n = d.label || base;
       return d.characteristic && d.characteristic !== 'Standard' ? `${n} (${d.characteristic})` : n; };
     function levelsHtml() {
@@ -788,6 +806,7 @@ registerModule(
       songsEl.innerHTML = '<div class="rh-songs-row"><button type="button" data-rh-close>Back</button><button type="button" data-rh-check>Check my timing</button>'
         + '<button type="button" data-rh-beat>Just the beat</button></div>'
         + `<div class="rh-songs-row" role="group" aria-label="How to play">${PLAY_MODES.map((m) => `<button type="button" data-rh-way="${m}"${pressed(cfg.playMode === m)}>${ways[m]}</button>`).join('')}</div>`
+        + `<div class="rh-songs-row"><button type="button" data-rh-back-next>Behind it: ${esc(backName())}. Change</button></div>`
         + `<h3>Nimrod's songs</h3><ul>${TRACKS.map((t) => `<li><div class="rh-song"><b>${esc(t.title)}</b><span>${esc(t.feel)}, ${Math.floor(t.seconds / 60)}:${String(t.seconds % 60).padStart(2, '0')}</span></div>`
           + `<div class="rh-levels">${TRACK_LEVELS.map((v) => `<button type="button" data-rh-own="${t.id}:${v}" aria-label="${esc(`${t.title}, ${v}`)}">${v}${best(t.id, v) ? ` <small>best ${best(t.id, v).toLocaleString()}</small>` : ''}</button>`).join('')}</div></li>`).join('')}</ul>`
         + (!isOwnOpen() ? '' : `<h3>Your levels</h3><p class="rh-own-note">Beat Saber maps you downloaded, still zipped or not. They are read on this device and never sent anywhere.${keeps ? '' : ' This browser can\'t remember a folder, so you choose the files each time.'}</p>`
@@ -821,6 +840,11 @@ registerModule(
       if (d.rhClose != null) { closeSongs(); if (started) { render('back'); ensureLoop(); } else toStartScreen(); return; }
       if (d.rhCheck != null) { startCheck(); return; }
       if (d.rhBeat != null) { closeSongs(); forgetMap(); paintMap(); nextOwn = null; started = true; state?.set?.({ startWith: 'beat' }); cfg.startWith = 'beat'; start(); return; }
+      if (d.rhBackNext != null) {       // one press to the next, round all of them: the settings row is there for going straight to one
+        const all = [...BACKDROPS, ...listScenes().map((x) => x.value)];
+        state?.set?.({ backdrop: all[(all.indexOf(cfg.backdrop) + 1) % all.length] });
+        return;
+      }
       if (d.rhWay) { state?.set?.({ playMode: d.rhWay }); paintSongs(); return; }
       if (d.rhOwn) {
         const [id, level] = d.rhOwn.split(':');
@@ -1262,7 +1286,7 @@ registerModule(
         judged: new Map(judged), stats: { ...stats }, tones: tones?.state() || null,
         started, demo, demoRun: demoRun(), demoRested, agent: agent?.id || null, restPending: restTimer != null,
         song: song ? song.state() : null, map: map ? { name: map.name, picked: map.picked, notes: map.notes?.length || 0, ready: mapReady() } : null,
-        songsOpen, own: { state: own.state, levels: own.levels.length, busy: own.busy, said: own.said }, loading: !!loading, nextOwn,
+        songsOpen, backdrop: backdrop ? backEl.querySelector('.ls')?.dataset.scene || null : null, own: { state: own.state, levels: own.levels.length, busy: own.busy, said: own.said }, loading: !!loading, nextOwn,
         check: check ? { part: check.part, from: check.from, taps: check.taps.length } : null, demoStage: demoStage ? { notes: demoStage.notes.length, next: demoStage.next } : null,
         stage: song || demoStage || check ? { frame: stageFrame, ticks: stageFrameTick, skin: stageSkin, lit: targetLitAt.slice(), pops: pops.slice() } : null }),
       __tick: () => { if (!dead) tick(now()); },
@@ -1279,7 +1303,7 @@ registerModule(
           + '<input type="file" accept=".zip,application/zip" data-rh-file hidden aria-label="A Beat Saber map, as a .zip">'
           + '<span class="rh-levels" data-rh-diffs></span><button type="button" data-rh-forget hidden>Close the map</button>'
           + '<span class="rh-map-say" data-rh-map-say role="status" aria-live="polite" hidden></span></div>'
-          + '<div class="rh-tiles" data-tiles></div><canvas class="rh-stage" data-rh-stage aria-label="The song: notes coming to a target"></canvas>'
+          + '<div class="rh-tiles" data-tiles></div><div class="rh-back" data-rh-back aria-hidden="true"></div><canvas class="rh-stage" data-rh-stage aria-label="The song: notes coming to a target"></canvas>'
           + '<div class="rh-songs" data-rh-songs hidden></div><div class="rh-result" data-rh-result hidden></div>'
           + '<div class="rh-bar"><p class="rh-say" role="status" aria-live="polite"></p><p class="rh-score" data-score hidden></p></div>'
           + '</div><div data-start-host hidden></div></div>';
@@ -1300,6 +1324,7 @@ registerModule(
         mount.addEventListener('pointerdown', onPointerDown);
         songsEl = mount.querySelector('[data-rh-songs]');
         resultEl = mount.querySelector('[data-rh-result]');
+        backEl = mount.querySelector('[data-rh-back]');
         songsEl.addEventListener('click', onSongsClick);
         songsEl.addEventListener('change', onSongsChange);
         songsEl.addEventListener('input', onSongsInput);
@@ -1337,7 +1362,8 @@ registerModule(
           // A song restarts on the rows it is worked out from; the beat, on its own.
           const rows = song ? ['playMode', 'minGapMs', 'leadMs', 'window', 'pressOffset', 'songWaits', 'songWaitMs', 'songGiveUp']
             : ['tempo', 'tiles', 'pattern', 'beatFrom', 'countIn', 'roundBeats', 'restBeats'];
-          if (song && (next.noteLeft !== was.noteLeft || next.noteRight !== was.noteRight)) { paintSkin(); stagePainted = false; }
+          if ((song || demoStage) && ['noteLeft', 'noteRight', 'backdrop', 'backdropMotion'].some((k) => next[k] !== was[k])) { paintSkin(); stagePainted = false; }
+          if (songsOpen && next.backdrop !== was.backdrop) paintSongs();
           return rows.some((k) => next[k] !== was[k]);
         };
         applyCfg(state?.get?.());
@@ -1415,6 +1441,7 @@ registerModule(
         fileEl?.removeEventListener('change', onMapFile);
         mount.removeEventListener('pointerdown', onPointerDown);
         walk?.destroy(); walk = null;
+        backdrop?.destroy(); backdrop = null;
         songsEl?.removeEventListener('click', onSongsClick);
         songsEl?.removeEventListener('change', onSongsChange);
         songsEl?.removeEventListener('input', onSongsInput);

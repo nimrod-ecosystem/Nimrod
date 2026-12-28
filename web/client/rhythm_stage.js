@@ -25,8 +25,7 @@ export const TARGET_LIT_MS = 160;
 export const BURST_MS = 320;
 export const NOTE_LEFT_DEFAULT = '#f08a3c';
 export const NOTE_RIGHT_DEFAULT = '#3b8fe0';
-// Design's four skins. The stage keeps its own dark ground in all of them, FOR: notes and the ring read at a distance on any panel. AGAINST: it
-// is a solid sheet where the tile game is see-through ("Panel backgrounds"); a song's stage is a field, as a video's is, so it is kept.
+// Design's four skins. `ground` is what "plain" shows; behind the rest is a scene (`overScene`, below).
 export const STAGE_SKINS = Object.freeze({
   default: { ground: ['#14211c', '#0e1714'], lane: 'rgba(255,255,255,.06)', ring: '#e9eef0', left: NOTE_LEFT_DEFAULT, right: NOTE_RIGHT_DEFAULT, ink: '#0b1014', good: '#f6d36b', look: 'plain' },
   steampunk: { ground: ['#2a1d14', '#140e0a'], lane: 'rgba(201,164,74,.10)', ring: '#c9a44a', left: '#d9772f', right: '#4a8fb8', ink: '#1f1610', good: '#f6d36b', look: 'gear' },
@@ -37,6 +36,20 @@ export const STAGE_SKINS = Object.freeze({
 export function skinFor(themeId, { left = NOTE_LEFT_DEFAULT, right = NOTE_RIGHT_DEFAULT } = {}) {
   const skin = STAGE_SKINS[themeId] || STAGE_SKINS.default;
   return { ...skin, left: left && left !== NOTE_LEFT_DEFAULT ? left : skin.left, right: right && right !== NOTE_RIGHT_DEFAULT ? right : skin.right };
+}
+// BEHIND A SONG (Mike, 2026-12-27: *"I'd also like different backgrounds for it as opposed to something plain. Maybe even just use the
+// different themes"*): the site's own moving scenes (livescene.js), or whatever is behind the panel.
+export const BACKDROPS = Object.freeze(['theme', 'clear', 'plain']);     // ...and every scene's own id
+/** The scene to draw: its id, or null for none. `page`: the scene the screen's theme has up. PURE. */
+export const sceneFor = (choice, page) => (choice === 'clear' || choice === 'plain' ? null : choice === 'theme' || !choice ? page || 'nimrod' : choice);
+/**
+ * The skin over a scene: the scene's own when there is one (steampunk, cyberpunk, halloween), else the plain one with the scene's drawing.
+ * THE SHADE, argued: a scene can be as bright as a noon sky, and the notes have to read from a bed. FOR none: more to look at. AGAINST:
+ * white rings on a white cloud. The lanes are dark enough (0.62) that the ring keeps about 7 to 1 on them over pure white (3 is the rule), and between
+ * them a light shade (0.28) leaves the scene to be seen. PURE.
+ */
+export function overScene(skin, sceneId) {
+  return { ...skin, mark: MARK_OF[sceneId] || '', lane: 'rgba(10,14,16,.62)', shade: 'rgba(10,14,16,.28)' };
 }
 /** The theme on screen, from the nearest element that wears one (the same walk as card_deck.js's, without loading a deck of cards). */
 export function themeAt(el) {
@@ -133,10 +146,23 @@ export function songFrame({ t, notes, lights = [], answered = () => false, misse
 // A note's cut, as the arrow's turn from pointing down (the map's numbers: 0 up, 1 down, 2 left, 3 right, then the diagonals; 8 is any).
 const CUT_TURN = [Math.PI, 0, Math.PI / 2, -Math.PI / 2, Math.PI * 0.75, -Math.PI * 0.75, Math.PI / 4, -Math.PI / 4];
 
-function paintNote(c, n, skin) {
-  c.save();
-  c.globalAlpha = n.alpha ?? 1;
-  c.translate(n.x, n.y);
+// THE LITTLE DRAWING ON A NOTE, by its look: one or two strokes in a unit circle, faint, so the shape, the color and the arrow still say
+// what the note is. A theme changes how a note is dressed, never what it means.
+const MARKS = {
+  gear(c) { for (let k = 0; k < 8; k += 1) { const a = (k * Math.PI) / 4; c.moveTo(Math.cos(a) * 0.35, Math.sin(a) * 0.35); c.lineTo(Math.cos(a) * 0.75, Math.sin(a) * 0.75); } },
+  leaf(c) { c.moveTo(0, -0.75); c.lineTo(0, 0.75); for (const y of [-0.35, 0.05, 0.45]) { c.moveTo(-0.4, y - 0.25); c.lineTo(0, y); c.lineTo(0.4, y - 0.25); } },
+  flake(c) { for (let k = 0; k < 3; k += 1) { const a = (k * Math.PI) / 3; c.moveTo(-Math.cos(a) * 0.75, -Math.sin(a) * 0.75); c.lineTo(Math.cos(a) * 0.75, Math.sin(a) * 0.75); } },
+  pumpkin(c) { c.moveTo(0, -0.85); c.quadraticCurveTo(-0.5, 0, 0, 0.85); c.quadraticCurveTo(0.5, 0, 0, -0.85); c.moveTo(0, -0.85); c.quadraticCurveTo(-1.1, 0, 0, 0.85); c.quadraticCurveTo(1.1, 0, 0, -0.85); },
+  shield(c) { c.moveTo(0, -0.75); c.lineTo(0, 0.75); c.moveTo(-0.65, -0.12); c.lineTo(0.65, -0.12); },
+  bubble(c) { c.arc(0, 0, 0.72, Math.PI * 1.05, Math.PI * 1.45); c.moveTo(0.5, 0.35); c.arc(0.4, 0.35, 0.1, 0, Math.PI * 2); },
+  star(c) { for (let k = 0; k <= 5; k += 1) { const a = -Math.PI / 2 + (k * 4 * Math.PI) / 5; c[k ? 'lineTo' : 'moveTo'](Math.cos(a) * 0.7, Math.sin(a) * 0.7); } },
+  petal(c) { for (let k = 0; k < 5; k += 1) { const a = (k * 2 * Math.PI) / 5; c.moveTo(Math.cos(a) * 0.4 + 0.28, Math.sin(a) * 0.4); c.arc(Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0.28, 0, Math.PI * 2); } },
+};
+// Which drawing goes with which scene (livescene.js). One not here has its notes plain.
+const MARK_OF = { steampunk: 'gear', fall: 'leaf', harvest: 'leaf', winter: 'flake', christmas: 'flake', halloween: 'pumpkin', medieval: 'shield',
+  ocean: 'bubble', night: 'star', july4: 'star', spring: 'petal', easter: 'petal' };
+
+function drawNote(c, n, skin) {
   const fill = n.side ? skin.right : skin.left;
   if (skin.look === 'glow') { c.shadowColor = fill; c.shadowBlur = n.r * 0.3; }
   c.fillStyle = fill;
@@ -149,20 +175,55 @@ function paintNote(c, n, skin) {
   } else c.arc(0, 0, n.r, 0, Math.PI * 2);
   c.fill();
   c.shadowBlur = 0;
-  c.stroke();
-  if (skin.look === 'gear') {
-    c.strokeStyle = skin.ink; c.globalAlpha = (n.alpha ?? 1) * 0.55; c.lineWidth = Math.max(1, n.r * 0.04);
-    for (let k = 0; k < 8; k += 1) {
-      const a = (k * Math.PI) / 4;
-      c.beginPath(); c.moveTo(Math.cos(a) * n.r * 0.35, Math.sin(a) * n.r * 0.35); c.lineTo(Math.cos(a) * n.r * 0.75, Math.sin(a) * n.r * 0.75); c.stroke();
-    }
-    c.globalAlpha = n.alpha ?? 1;
+  // Light from above, so it reads as a thing and not a dot.
+  c.save(); c.clip(); c.globalAlpha = 0.22; c.fillStyle = '#ffffff';
+  c.beginPath(); c.ellipse(-n.r * 0.2, -n.r * 0.62, n.r * 0.75, n.r * 0.42, -0.25, 0, Math.PI * 2); c.fill();
+  const mark = MARKS[skin.mark || (skin.look === 'gear' ? 'gear' : '')];
+  if (mark) {
+    // Over a diamond it is drawn smaller: the corners are where a diamond has room, the sides are not.
+    const k = n.r * (n.side ? 0.8 : 1);
+    c.globalAlpha = 0.45; c.strokeStyle = skin.ink; c.lineWidth = 0.07; c.scale(k, k);
+    c.beginPath(); mark(c); c.stroke();
   }
+  c.restore();
+  c.beginPath();
+  if (n.side) { const d = n.r * 1.15; c.moveTo(0, -d); c.lineTo(d, 0); c.lineTo(0, d); c.lineTo(-d, 0); c.closePath(); } else c.arc(0, 0, n.r, 0, Math.PI * 2);
+  c.stroke();
   if (n.cut != null && CUT_TURN[n.cut] !== undefined) {
     c.rotate(CUT_TURN[n.cut]);
     c.fillStyle = skin.ink;
-    c.beginPath(); c.moveTo(-n.r * 0.45, -n.r * 0.1); c.lineTo(n.r * 0.45, -n.r * 0.1); c.lineTo(0, n.r * 0.45); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(-n.r * 0.5, -n.r * 0.15); c.lineTo(n.r * 0.5, -n.r * 0.15); c.lineTo(0, n.r * 0.5); c.closePath(); c.fill();
   }
+}
+
+// EACH KIND OF NOTE IS DRAWN ONCE and then copied. FOR drawing it each time: no store to look after. AGAINST, and it wins: a glow and a
+// drawing on every note, sixty times a second, is a Pi's whole budget; a copy is one step. 90 is every kind there is at one size (two
+// hands, nine cuts) with room for a few sizes while a panel is being resized; then it starts over.
+const SPRITES_MAX = 90;
+const sprites = new Map();
+function spriteOf(n, skin, scale) {
+  if (typeof document === 'undefined') return null;
+  const r = Math.max(1, Math.round(n.r)), key = [r, scale, n.side, n.cut, skin.left, skin.right, skin.ink, skin.look, skin.mark].join('|');
+  let s = sprites.get(key);
+  if (s) return s;
+  if (sprites.size >= SPRITES_MAX) sprites.clear();
+  const half = Math.ceil(r * 1.6);
+  s = document.createElement('canvas');
+  s.width = s.height = Math.ceil(half * 2 * scale);
+  const c = s.getContext('2d');
+  if (!c) return null;
+  c.scale(scale, scale); c.translate(half, half);
+  drawNote(c, { ...n, r }, skin);
+  s.half = half;
+  sprites.set(key, s);
+  return s;
+}
+function paintNote(c, n, skin, scale = 1) {
+  c.save();
+  c.globalAlpha = n.alpha ?? 1;
+  c.translate(n.x, n.y);
+  const s = spriteOf(n, skin, scale);
+  if (s) c.drawImage(s, -s.half, -s.half, s.half * 2, s.half * 2); else drawNote(c, n, skin);
   c.restore();
 }
 
@@ -172,8 +233,9 @@ function paintNote(c, n, skin) {
  *   bursts: [{ x, y, r, side, age (0-1) }]   hud: { run, times, done (0-1, how far into the song) }, or null for none
  */
 export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-serif', lit = [], pops = [], labels = [], reducedMotion = false,
-  bursts = [], hud = null }) {
+  bursts = [], hud = null, scale = 1 }) {
   c.clearRect(0, 0, w, h);
+  if (skin.shade) { c.fillStyle = skin.shade; c.fillRect(0, 0, w, h); }
   c.fillStyle = skin.lane;
   if (mode === 'one') c.fillRect(0, layout[0].y - layout[0].r * 0.4, w, layout[0].r * 0.8);
   else layout.forEach((t) => c.fillRect(t.x - t.r * 0.8, 0, t.r * 1.6, h));
@@ -195,7 +257,12 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     c.strokeStyle = skin.ring;
     c.globalAlpha = lit[i] ? 1 : 0.75;
     c.beginPath(); c.arc(0, 0, t.r, 0, Math.PI * 2); c.stroke();
-    if (lit[i]) { c.globalAlpha = 0.35; c.fillStyle = skin.good; c.fill(); }
+    if (lit[i]) {
+      c.globalAlpha = 0.35; c.fillStyle = skin.good; c.fill();
+      // A glow round the button: wider, fainter rings, with the light it is part of (`lit`), so the flash limit holds it too.
+      c.strokeStyle = skin.good;
+      for (const k of [1.1, 1.2]) { c.globalAlpha = 0.5 / (k * 2); c.lineWidth = t.r * 0.16; c.beginPath(); c.arc(0, 0, t.r * k, 0, Math.PI * 2); c.stroke(); }
+    }
     if (labels[i]) {
       c.globalAlpha = 1; c.fillStyle = skin.ring;
       c.font = `800 ${Math.round(Math.max(14, t.r * 0.28))}px ${font}`;
@@ -213,7 +280,7 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     c.beginPath(); c.arc(d.x, d.y, d.r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * d.fill); c.stroke();
     c.restore();
   }
-  for (const d of frame.draw) if (d.kind === 'note') paintNote(c, d, skin);
+  for (const d of frame.draw) if (d.kind === 'note') paintNote(c, d, skin, scale);
   if (!reducedMotion) for (const b of bursts) {
     c.save();
     c.globalAlpha = 0.8 * (1 - b.age);
