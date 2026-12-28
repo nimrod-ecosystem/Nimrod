@@ -296,6 +296,12 @@ function paintPieceNote(c, n, skin, turn) {
   if (!pic) return false;
   c.save();
   c.globalAlpha = n.alpha ?? 1;
+  // On a road it stands on the ground, with its shadow under it, and is not a sticker over the picture (Mike, 2026-12-27: *"I would rather
+  // have the things feel like part of the world ... as opposed to just overlaid on the front"*).
+  if (skin.set.lane === 'road') {
+    c.save(); c.fillStyle = '#000'; c.globalAlpha = (n.alpha ?? 1) * 0.34;
+    c.beginPath(); c.ellipse(n.x, n.y + n.r * 1.12, n.r * 0.95, n.r * 0.26, 0, 0, Math.PI * 2); c.fill(); c.restore();
+  }
   // Rolling, or walking: a sway from foot to foot.
   drawPicture(c, pic, n.x, n.y, n.r * 1.2, skin.set.turns.includes(id) ? turn * 2 : skin.set.walks ? Math.sin(turn * 12) * 0.12 : 0);
   if (n.cut != null && CUT_TURN[n.cut] !== undefined) {
