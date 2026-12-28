@@ -49,9 +49,11 @@ export const STARTER_RULES = Object.freeze([
   { id: 'day-bells', follow: 'followDay', source: { kind: 'clock', points: [[0, 1], [5, 1], [8, 0], [18, 0], [21, 1]] }, target: 'bellsLevel', map: { outMin: 0, outMax: 55 } },
   { id: 'day-tempo', follow: 'followDay', source: { kind: 'clock', points: [[0, 0], [6, 0], [11, 1], [16, 1], [22, 0]] }, target: 'tempo', map: { outMin: 60, outMax: 88 } },
   // The weather's own number (WMO): 0 to 3 clear to cloudy, 45 fog, 51 and up rain or snow. The worse it is, the softer the music.
-  { id: 'weather-open', follow: 'followWeather', source: { kind: 'bus', topic: 'weather/now', path: 'code', range: [3, 61] }, target: 'open', map: { outMin: 35, outMax: 100, invert: true } },
+  // Down to 10: at 35 the difference was measured at 2 dB in the high notes, which nobody would notice.
+  { id: 'weather-open', follow: 'followWeather', source: { kind: 'bus', topic: 'weather/now', path: 'code', range: [3, 61] }, target: 'open', map: { outMin: 10, outMax: 100, invert: true } },
   // Anything due at all brings the part in. It does not get louder for more: it says something is waiting, not how worried to be.
-  { id: 'due-call', follow: 'followDue', source: { kind: 'bus', topic: TODO_DUE_TOPIC, range: [0, 1] }, target: 'callLevel', map: { outMin: 0, outMax: 55 } },
+  // 35, not 55: at 55 its bright sound stood 11 dB over the rest up high, which is an interruption.
+  { id: 'due-call', follow: 'followDue', source: { kind: 'bus', topic: TODO_DUE_TOPIC, range: [0, 1] }, target: 'callLevel', map: { outMin: 0, outMax: 35 } },
 ].map((r) => Object.freeze(r)));
 const FOLLOWS = { followDay: 'the time of day', followWeather: 'the weather', followDue: 'something due' };
 
@@ -91,7 +93,7 @@ const CSS = `
 .bn *{box-sizing:border-box}
 .bn-row{display:flex;flex-wrap:wrap;gap:.5rem}
 .bn-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.5rem}
-.bn-part{display:flex;flex-direction:column;align-items:flex-start;gap:.15rem;text-align:left}
+.bn-part.n-btn{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;height:auto;min-height:3.6rem;padding-block:.5rem;gap:.15rem;text-align:left}
 .bn-part small{font-size:.85em;opacity:.85}
 .bn-part[aria-pressed="true"]{outline:3px solid currentColor;outline-offset:-3px;font-weight:700}
 .bn-say{margin:0;font-size:clamp(15px,2.2vmin,22px)}
@@ -153,7 +155,7 @@ registerModule(
 
     const why = (p) => (byHand.get(p)?.level !== undefined ? 'set by you' : FOLLOWS[STARTER_RULES.find((r) => r.target === levelKey(p) && cfg[r.follow])?.follow] || '');
     function draw() {
-      root.innerHTML = `<div class="bn-row" data-walk-section><button type="button" class="n-btn" data-bn="toggle" data-walk-key="toggle"></button>
+      root.innerHTML = `<div class="bn-row" data-walk-section><button type="button" class="n-btn is-tool" data-bn="toggle" data-walk-key="toggle"></button>
         <button type="button" class="n-btn is-tool" data-bn="cue" data-walk-key="cue">Play a phrase once</button></div>
         <p class="bn-say" data-bn-say aria-live="polite"></p>
         <div class="bn-parts" data-walk-section aria-label="The parts">${PLACES.map((p) => `<button type="button" class="n-btn is-tool bn-part" data-bn="part:${p}" data-walk-key="${p}"><span>${esc(PLACE_WORDS[p])}</span><small></small></button>`).join('')}</div>`;

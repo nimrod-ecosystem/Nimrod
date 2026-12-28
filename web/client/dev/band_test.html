@@ -190,10 +190,10 @@ function rig(opts = {}) {
       check('Play starts it, and it says so to the rest of the screen', p.probe().playing && p.states.at(-1).playing === true && p.box.querySelector('[data-bn="toggle"]').textContent === 'Stop');
       check('it asks those who know', p.asked.includes('w') && p.asked.includes('t'));
       p.bus.publish('weather/now', { code: 0 }); const clear = p.probe().open; p.bus.publish('weather/now', { code: 63 });
-      check('*** rain: softer ***', clear > 0.95 && p.probe().open < 0.5, J([clear, p.probe().open]));
+      check('*** rain: softer ***', clear > 0.95 && p.probe().open < 0.2, J([clear, p.probe().open]));
       check('nothing due: the last part is out', level(p, 'call') === 0);
       p.bus.publish(TODO_DUE_TOPIC, { value: 3, overdue: 1, today: 2 });
-      check('*** something is due: one more part joins, and nothing on the panel says what ***', level(p, 'call') > 0.4 && /something due/.test(p.box.textContent));
+      check('*** something is due: one more part joins, and nothing on the panel says what ***', level(p, 'call') > 0.3 && /something due/.test(p.box.textContent));
       check('...all at once: rain, noon, and something due', p.probe().open < 0.5 && level(p, 'keys') > 0.4);
       p.bus.publish(TODO_DUE_TOPIC, { value: 0 });
       check('*** done: it leaves ***', level(p, 'call') === 0);
