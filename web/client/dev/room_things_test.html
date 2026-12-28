@@ -15,7 +15,7 @@ import { mountModule, registerModule } from '../module.js';
 import { applyTheme, themeOn } from '../theme.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { FURNITURE, FURNITURE_GROUPS, HOLDING_PIECES } from '../room_parts.js';
-import { presetRecipe, listPresets, ROOM_PLACES } from '../room_presets.js';
+import { presetRecipe, listPresets, ROOM_PLACES, spotsOf } from '../room_presets.js';
 import { sceneChoices, applyScene } from '../home_profile.js';
 import { libraryItems } from '../library.js';
 import { mountRoomScene, normalizeRole, applyRoomOptions, OBJECT_DEFAULTS } from '../room_scene.js';
@@ -204,7 +204,14 @@ try {
     {
       const h = box(), sc = mountRoomScene(h, presetRecipe('concertPlace'), { bus: createBus(), reducedMotion: true });
       await until(() => h.querySelector('.rs-outside .cs'));
-      check('*** the concert stage is a place with nothing standing in it, dark behind a panel ***', !!h.querySelector('.rs-outside .ls-concert .cs-player') && sc.recipe().items.length === 0 && sc.recipe().behind === 'dark');
+      check('*** the concert stage is a place with nothing standing in it but its screen, dark behind a panel ***', !!h.querySelector('.rs-outside .ls-concert .cs-player') && J(spotsOf(sc.recipe())) === J([{ id: 'screen', label: 'The big screen' }]) && sc.recipe().items.length === 1 && sc.recipe().behind === 'dark');
+      const box2 = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
+      const led = h.querySelector('.cs-led'), spot = h.querySelector('.rs-mount[data-spot="screen"]');
+      check('*** a panel there covers the drawn screen exactly ***', box2(led).every((n, i) => Math.abs(n - box2(spot)[i]) < 2), J([box2(led), box2(spot)]));
+      const shows = (el) => getComputedStyle(el).display !== 'none';
+      check('empty, it says nothing over the picture, and the screen has its bars', !shows(spot.querySelector('.rs-slot-card')) && shows(h.querySelector('.cs-bar')));
+      sc.slots().get('screen').el.append(document.createElement('i'));
+      check('with a panel there, the bars behind it are not drawn', !shows(h.querySelector('.cs-bar')));
       sc.destroy(); check('...and closing it leaves nothing', h.innerHTML === '');
     }
     const host = box(); const bus = createBus(); const { make } = rowsStore(); const inst = {};
@@ -250,6 +257,9 @@ try {
     await until(() => front.querySelector('.cs-player')); sc.fit();
     const seen = [...front.querySelectorAll('.cs-player')].filter((el) => { const p = el.getBoundingClientRect(), f = front.getBoundingClientRect(), m = p.left + p.width / 2; return m > f.left && m < f.right; }).map((el) => el.dataset.player);
     check('*** upright, the concert stage starts with players in view, not on its empty middle ***', J(seen) === J(['guitar', 'drums']), J(seen));
+    sc.showSpot('screen');
+    const sp = front.querySelector('.rs-mount[data-spot]').getBoundingClientRect(), fr = front.getBoundingClientRect();
+    check('*** ...and with a panel on its screen, it starts there, with all of the panel in view ***', sp.left >= fr.left - 1 && sp.right <= fr.right + 1, `${sp.left}..${sp.right} in ${fr.left}..${fr.right}`);
     sc.destroy();
     // The first light of a page is lit before the page has its size (seen on a phone: the door was lit, and off the screen).
     const early = box('phone'); early.style.display = 'none';

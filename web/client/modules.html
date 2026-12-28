@@ -1872,7 +1872,7 @@ function mountHomeTrialBar() {
 // switch walks the menu.
 function bringMenuRows() {
   if (!BRING.bar) return [];
-  return [{ kind: 'heading', id: 'bring-head', label: 'Your setup from before you signed in' },
+  return [{ kind: 'heading', id: 'bring-head', label: 'Dashboards on this device that are not in your account' },
     ...BRING.ask.choices.map((c) => ({ kind: 'item', id: `bring:${c.id}`, label: c.label, hint: c.hint, run: () => { BRING.bar?.choose(c.id); } }))];
 }
 // (`plain`: the ⚙ menu over Your people, kiosk.js "THE ⚙ MENU IN PLAIN WORDS" -- the same row, without "account".)

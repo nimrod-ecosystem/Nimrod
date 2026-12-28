@@ -85,7 +85,8 @@ try {
       // with a small clock overlay". overlay_test checks the record.)
       // (2026-12-15: "Your data", the four data panels, is a fourth still one, after Photos with a clock.)
       // (2026-12-24: Word quests is a fifth.) (2026-12-26: Through history is a sixth, row 2.714.)
-      && J(EXAMPLE_ORDER.map((k) => PREBUILT_DASHBOARDS[k].kind)) === J(['static', 'static', 'static', 'static', 'static', 'static', 'live', 'room', 'room', 'room', 'room3d']), J(EXAMPLE_ORDER));
+      // (2026-12-27: the Concert stage is a fourth room.)
+      && J(EXAMPLE_ORDER.map((k) => PREBUILT_DASHBOARDS[k].kind)) === J(['static', 'static', 'static', 'static', 'static', 'static', 'live', 'room', 'room', 'room', 'room', 'room3d']), J(EXAMPLE_ORDER));
     check('...the tutorial is not a card (Nimrod, the ⚙ menu, the bar’s tray and "tutorial" reach it)', !EXAMPLE_ORDER.includes('tutorial'));
     {
       // 2026-10-02 (Mike: "3d if possible"): the CSS-3D room, appended after the rooms.
@@ -100,9 +101,9 @@ try {
     check('the static one IS the Nimrod theme with no moving scene', PREBUILT_DASHBOARDS.basic.settings.theme === DEFAULT_THEME
       && !THEMES[PREBUILT_DASHBOARDS.basic.settings.theme].scene);
     check('the live one is Fall (Mike’s own example)', PREBUILT_DASHBOARDS.classic.settings.theme === 'fall' && !!THEMES.fall.scene);
-    check('*** three DIFFERENT rooms of Design’s: controls-in-furniture, the study, the fireside attic ***',
+    check('*** three DIFFERENT rooms of Design’s: controls-in-furniture, the study, the fireside attic; then the concert stage ***',
       J(EXAMPLE_ORDER.filter((k) => PREBUILT_DASHBOARDS[k].kind === 'room').map((k) => PREBUILT_DASHBOARDS[k].layout.scene.preset))
-        === J(['theRoom', 'study', 'fireside']));
+        === J(['theRoom', 'study', 'fireside', 'concertPlace']));
     for (const k of EXAMPLE_ORDER) {
       const probs = recordProblems(prebuiltRecord(k, { personName: 'Ada' }), { knownTypes: known });
       check(`${k}: a valid record`, probs.length === 0, probs.join('; '));
@@ -222,6 +223,21 @@ try {
     check('no arrangement yet (one at a time): going to a room hangs EVERY module on its wall', J(layoutIds(nothing.layout)) === J(['m1', 'm2']));
     check('...and a theme leaves it one at a time', applyScene(null, 'theme:dusk').layout === null);
     check('an unknown choice is refused', applyScene(grid, 'room:nowhere') === null);
+    // 2026-12-27: the concert stage has a screen of its own (its spot), and the dashboard stays in front of it.
+    const onStage = applyScene(grid, 'room:concertPlace', { theme: 'fall' });
+    check('*** to the concert stage: the grid stays in front, as it was ***', J(onStage.layout.slots) === J(grid.slots) && onStage.layout.preset === 'quad'
+      && !onStage.layout.placed && onStage.layout.scene.preset === 'concertPlace' && onStage.theme === DEFAULT_THEME, J(onStage));
+    check('...and on to a room, it goes onto the walls as before', J(applyScene(onStage.layout, 'room:living').layout.slots) === '[null]');
+    const one = applyScene({ preset: 'full', slots: ['a'] }, 'room:concertPlace').layout;
+    check('*** one panel that filled the screen goes to the stage’s screen, rather than hide the stage ***', J(one.slots) === '[null]' && J(one.placed) === J([{ id: 'a', place: 'scene', slot: 'screen' }]), J(one));
+    check('*** ...and back on a theme it fills the screen again, as it did ***', J(applyScene(one, 'theme:dusk').layout) === J({ preset: 'full', slots: ['a'] }), J(applyScene(one, 'theme:dusk').layout));
+    const both = applyScene({ ...onStage.layout, placed: [{ id: 'e', place: 'scene', slot: 'screen' }] }, 'theme:dusk').layout;
+    check('...with a grid in front, the grid stays and the one on the stage’s screen comes in front of it', J(both.slots) === J(grid.slots) && both.placed[0].place === 'screen' && !both.placed[0].slot, J(both));
+    const stages = applyScene(null, 'room:concertPlace', { ids: ['m1', 'm2'] }).layout.placed;
+    check('with no arrangement yet, the first is on the screen and none is lost', stages[0].slot === 'screen' && J(stages.map((p) => p.id)) === J(['m1', 'm2']) && !stages[1].slot, J(stages));
+    const empty = { preset: 'full', slots: [null], scene: { kind: 'room', preset: 'concertPlace' } };
+    const a1 = addToLayout(empty, 'x'), a2 = addToLayout(a1, 'y');
+    check('adding to it: the empty screen first, then beside it', a1.placed[0].slot === 'screen' && a2.placed.length === 2 && !a2.placed[1].slot, J(a2));
   }
 
   section('Design’s Room rows, on the room’s own copy of its recipe');

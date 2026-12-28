@@ -37,7 +37,8 @@ export const SCENE_BEHIND_FIELD = Object.freeze({
   key: SCENE_BEHIND_KEY, label: 'The theme scene behind it', kind: 'choice', level: 'standard', default: 'moving',
   options: [{ value: 'moving', label: 'Keeps moving' },
     { value: 'still', label: 'Holds still while this is on screen (a smoother game on a small computer)' }],
-  note: 'Only while the screen’s own “Moving theme scene” lets it move at all.',
+  // (2026-12-27) A video in a place's own spot (`showsVideo`; arrangement.js `placeMotion`).
+  note: 'Only while the screen’s own “Moving theme scene” lets it move at all. A video on a stage’s own screen holds the stage still.',
 });
 
 /** The field with this module's own default filled in. */

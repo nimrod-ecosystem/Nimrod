@@ -97,6 +97,12 @@ function math(s) {
   s = s.replace(/(?<=[\dπ] )m\/s\^2/g, 'meters per second squared').replace(/(?<=[\dπ] )m\/s\b/g, 'meters per second');
   s = s.replace(/(?<=[\dπ] )(mm|cm|km|m|ft|in)\^([23])(?!\d)/g, (_, u, p) => `${p === '2' ? 'square' : 'cubic'} ${UNIT[u]}`);
   s = s.replace(/\b(mm|cm|km)\^([23])(?!\d)/g, (_, u, p) => `${p === '2' ? 'square' : 'cubic'} ${UNIT[u]}`);
+  // The voice spells short units ("8 cm" is "eight C M"). Only after an amount: 'mm' in quotes is a sound, and 4m and 5h are algebra.
+  const SHORT = { mm: 'millimeter', cm: 'centimeter', km: 'kilometer', kg: 'kilogram', mL: 'milliliter', ml: 'milliliter', kcal: 'kilocalorie' };
+  s = s.replace(/(\d|\b(?:in|square|cubic|million|billion)) ?(mm|cm|km|kg|mL|ml|kcal|mph)\b(?!['’^/])/g, (_, n, u, at, all) => {
+    const one = n === '1' && !/[\d.,]/.test(all[at - 1] || '');
+    return `${n} ${u === 'mph' ? (one ? 'mile per hour' : 'miles per hour') : SHORT[u] + (one ? '' : 's')}`;
+  });
 
   // Letters that stand for numbers, run together: 2πrh, ax², (ab)³.
   s = s.replace(/π([a-z]{1,3})(?![a-z])/g, (_, l) => `π ${[...l].join(' ')}`).replace(/(\d)\/(\d+)π/g, '$1/$2 π');

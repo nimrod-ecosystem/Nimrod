@@ -220,6 +220,8 @@ const CSS = `
 .cs-player{transform-origin:50% 95%}
 .cs-bar{bottom:0;height:72%;width:5.2%;border-radius:3px 3px 0 0;opacity:.5;transform-origin:50% 100%;transform:scaleY(var(--h))}
 .cs-led{overflow:hidden}
+/* A panel on the big screen (room_presets.js, its spot) covers the bars, so they are not drawn. */
+.rs:has(.rs-mount[data-spot] > .rs-slot:not(:empty)) .cs-bar{display:none}
 .cs-haze{left:-30%;width:160%;height:34%;background:radial-gradient(50% 50% at 30% 50%,rgba(150,160,205,.17),transparent),radial-gradient(42% 50% at 72% 50%,rgba(150,160,205,.13),transparent)}
 @media (prefers-reduced-motion:no-preference){
 .cs-beam{animation:csBeam ease-in-out infinite alternate;will-change:transform}
