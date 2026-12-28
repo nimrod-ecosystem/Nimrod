@@ -12,8 +12,7 @@
 //   FOR: the picture reads the same way for everybody, and there is nothing to drag into place. AGAINST: a block can move when a cable
 //   goes in, and some people like their own mess. So nothing moves while a cable is in the hand.
 //
-// *** A KEY SOUNDS FOR AS LONG AS IT IS DOWN *** for a finger, a mouse or a letter key. A switch's press has no length, so it plays for
-// PRESS_MS (0.7 s, a guess: long enough to hear a slow start, short enough to play a tune with).
+// The keys are piano_keys.js.
 //
 // CABLE COLORS are the Electronics bench's wires. A cable that moves a knob is dashed too, so color is not the only sign.
 
@@ -21,16 +20,10 @@ import { BLOCKS, ADDABLE, createPatchEditor, explain, nameOf, columnsOf, sayValu
 import { WIRE_COLOURS } from './circuit.js';
 import { createControlWalk } from './control_walk.js';
 import { esc } from './esc.js';
+import { pianoHtml, bindPiano } from './piano_keys.js';
 
-export const PRESS_MS = 700;
 export const KNOB_STEP = 0.05;       // of a turn, for one press of − or +
-export const OCTAVES = Object.freeze({ min: 2, max: 6, start: 4 });
 const DRAG_PX = 8;                   // a hand that shakes this much is still pressing, not dragging
-
-const BLACK = { 1: 1, 3: 2, 6: 4, 8: 5, 10: 6 };       // a black key -> how many white ones stand before it
-const NOTE = ['C', 'C sharp', 'D', 'D sharp', 'E', 'F', 'F sharp', 'G', 'G sharp', 'A', 'A sharp', 'B', 'high C'];
-// The row of letters under the fingers, with the black keys on the row above, by where they are and not what is printed on them.
-export const LETTERS = Object.freeze({ KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12 });
 
 const STYLE_ID = 'synth-style';
 const CSS = `
@@ -66,12 +59,6 @@ const CSS = `
 .sy-knob span{grid-column:1/-1}
 .sy-knob input{width:100%;min-width:0;min-height:44px;accent-color:var(--accent)}
 .sy-wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.sy-play{display:flex;gap:.4rem;align-items:stretch}
-.sy-keys{position:relative;flex:1 1 auto;display:flex;height:clamp(6rem,22vh,9rem);min-width:0;touch-action:none;user-select:none}
-.sy-key{flex:1 1 0;min-width:0;padding:0 0 .4rem;border:1px solid var(--text-strong, currentColor);border-radius:0 0 8px 8px;background:var(--surface);color:var(--text);
-  font:700 .9rem/1 var(--font);display:flex;align-items:flex-end;justify-content:center;cursor:pointer;touch-action:none}
-.sy-key.is-black{position:absolute;top:0;height:58%;width:8.6%;transform:translateX(-50%);background:var(--text-strong, currentColor);z-index:1}
-.sy-key.is-on{background:var(--accent)}
 `;
 function ensureStyle(doc) {
   if (doc.getElementById(STYLE_ID)) return;
@@ -90,18 +77,13 @@ export function mountSynthView(host, opts = {}) {
   const doc = host.ownerDocument; const win = doc.defaultView;
   ensureStyle(doc);
   const ed = createPatchEditor(opts.patch);
-  let octave = OCTAVES.start; let dead = false; let said = ''; let layout = '';
-  let last = 0;                        // the last key played, for a switch that has only one button
-  const down = new Map();              // what is holding a key ('p1' a pointer, 'KeyA' a letter) -> { key, held }
+  let dead = false; let said = ''; let layout = '';
   const open = new Set();              // blocks whose More is open
-  const lit = new Map();               // key -> how many are holding it down now
-  let drag = null; let skipClick = false;
+  let drag = null;
   const btn = (act, label, extra = '', cls = '') => `<button type="button" class="n-btn is-tool${cls}" data-act="${act}" data-walk-key="${act}"${extra}>${label}</button>`;
-  const keyBtn = (name, k) => `<button type="button" class="sy-key${BLACK[k] ? ' is-black' : ''}" data-act="key:${k}" data-key="${k}"${BLACK[k] ? ` style="left:${BLACK[k] * 12.5}%"` : ''} aria-label="${name}">${BLACK[k] ? '' : name.at(k === 12 ? -1 : 0)}</button>`;
 
   host.innerHTML = '<div class="sy" data-sy tabindex="0" role="group" aria-label="Synth bench">'
-    + `<div class="sy-play" data-walk-section aria-label="Keys">${btn('oct-', '◀', ' aria-label="Lower keys"')}`
-    + `<div class="sy-keys">${NOTE.map(keyBtn).join('')}</div>${btn('oct+', '▶', ' aria-label="Higher keys"')}</div>`
+    + pianoHtml()
     + `<div class="sy-row" data-walk-section>${btn('tune', 'Play a tune')}${btn('undo', '↶ Undo')}${btn('redo', '↷ Redo')}${btn('letGo', 'Let go of the cable')}</div>`
     + '<div><p class="sy-say" data-say role="status" aria-live="polite"></p><p data-why></p></div>'
     + '<div data-sounds data-walk-section></div>'
@@ -112,6 +94,7 @@ export function mountSynthView(host, opts = {}) {
   const root = $('[data-sy]'); const inner = $('[data-in]');
   const walk = createControlWalk(root, { selector: 'button, summary', sections: '[data-walk-section]', keep: true });
   const tell = (t) => { said = t; $('[data-say]').textContent = t; };
+  const piano = bindPiano(root, { onNote: (m, s) => opts.onNote?.(m, s), letters: () => opts.letters?.() !== false, tell });
 
   // ---- drawing ------------------------------------------------------------------------------------------------------------
   function knobHtml(b, name, k) {
@@ -202,31 +185,6 @@ export function mountSynthView(host, opts = {}) {
   let rows = null;
   function sounds() { const html = opts.soundsHtml?.(btn, esc) || ''; if (html !== rows) { rows = html; $('[data-sounds]').innerHTML = html; } }
 
-  // ---- the keys -----------------------------------------------------------------------------------------------------------
-  const midiOf = (key) => 12 * (octave + 1) + key;
-  function glow(key, on) {
-    lit.set(key, Math.max(0, (lit.get(key) || 0) + (on ? 1 : -1)));
-    host.querySelector(`[data-key="${key}"]`)?.classList.toggle('is-on', lit.get(key) > 0);
-  }
-  function keyDown(who, key) {
-    if (down.has(who)) return;
-    last = key; glow(key, true);
-    down.set(who, { key, held: opts.onNote?.(midiOf(key), null) || null });
-  }
-  function keyUp(who) {
-    const d = down.get(who);
-    if (!d) return;
-    down.delete(who); glow(d.key, false);
-    d.held?.stop();
-  }
-  const allUp = () => { for (const who of [...down.keys()]) keyUp(who); };
-  /** One key for as long as a switch's press is taken to be. */
-  function once(key) {
-    last = key; glow(key, true);
-    opts.onNote?.(midiOf(key), PRESS_MS / 1000);
-    setTimeout(() => { if (!dead) glow(key, false); }, PRESS_MS);
-  }
-
   // ---- presses ------------------------------------------------------------------------------------------------------------
   /** A change that is more than a knob: said, drawn, and handed on. */
   function after(before, r) {
@@ -247,14 +205,8 @@ export function mountSynthView(host, opts = {}) {
   function press(act, el = null) {
     if (dead) return false;
     const before = ed.get(); const [verb, arg] = act.split(/:(.*)/);
-    if (verb === 'key') { once(Number(arg)); return true; }
-    if (act === 'note') { once(last); return true; }
-    if (act === 'oct-' || act === 'oct+') {
-      const to = Math.min(OCTAVES.max, Math.max(OCTAVES.min, octave + (act === 'oct+' ? 1 : -1)));
-      if (to === octave) { tell(act === 'oct+' ? 'These are the highest keys.' : 'These are the lowest keys.'); return false; }
-      allUp(); octave = to; tell(`The keys start at C${octave}.`);
-      return true;
-    }
+    const played = piano.press(act);
+    if (played !== undefined) return played;
     if (verb === 'jack') return after(before, ed.jack(arg));
     if (act === 'letGo') return after(before, { ok: ed.letGo(), text: 'Let go.' });
     if (verb === 'add') { const r = ed.add(arg); after(before, r); if (r.ok) inner.querySelector(`[data-block="${r.id}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); return r.ok; }
@@ -272,16 +224,14 @@ export function mountSynthView(host, opts = {}) {
 
   const onClick = (e) => {
     const b = e.target.closest?.('[data-act]');
-    // The click at the end of a finger's or a mouse's own press, which has played already. A switch's press is not one of those.
-    if (skipClick && e.isTrusted && e.detail > 0) { skipClick = false; return; }
+    if (piano.swallow(e)) return;
     if (b && root.contains(b) && !b.disabled) press(b.dataset.act, b);
   };
   const onDown = (e) => {
-    skipClick = false;
     if (e.button > 0) return;
-    const key = e.target.closest?.('[data-key]'); const jack = e.target.closest?.('[data-jack]');
+    const jack = e.target.closest?.('[data-jack]');
     if (!e.target.closest?.('input, summary')) { try { root.focus({ preventScroll: true }); } catch { /* fine */ } }
-    if (key) { skipClick = true; keyDown(`p${e.pointerId}`, Number(key.dataset.key)); } else if (jack && !ed.hand()) drag = { from: jack.dataset.jack, id: e.pointerId, x: e.clientX, y: e.clientY, at: null };
+    if (jack && !ed.hand()) drag = { from: jack.dataset.jack, id: e.pointerId, x: e.clientX, y: e.clientY, at: null };
   };
   const onMove = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -294,7 +244,6 @@ export function mountSynthView(host, opts = {}) {
     jacks(ed.get()); wires();
   };
   const onUp = (e) => {
-    keyUp(`p${e.pointerId}`);
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag; drag = null;
     if (!d.at) return;                                     // it never moved: the click that follows is the press
@@ -309,12 +258,10 @@ export function mountSynthView(host, opts = {}) {
     let act = null;
     if (e.ctrlKey || e.metaKey) { const k = e.key.toLowerCase(); act = k === 'z' ? (e.shiftKey ? 'redo' : 'undo') : (k === 'y' ? 'redo' : null); }
     else if (e.key === 'Escape' && ed.hand()) act = 'letGo';
-    else if (e.code in LETTERS && opts.letters?.() !== false) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) keyDown(e.code, LETTERS[e.code]); return; }
     if (!act) return;
     e.preventDefault(); e.stopPropagation();
     press(act);
   }
-  const onKeyUp = (e) => keyUp(e.code);
   const onInput = (e) => {
     const act = e.target.dataset?.knob;
     if (!act) return;
@@ -324,17 +271,17 @@ export function mountSynthView(host, opts = {}) {
   const onToggle = (e) => { const id = e.target.dataset?.more; if (id) { if (e.target.open) open.add(id); else open.delete(id); } wires(); };
   root.addEventListener('click', onClick); root.addEventListener('pointerdown', onDown); root.addEventListener('keydown', onKey);
   root.addEventListener('input', onInput); root.addEventListener('toggle', onToggle, true);
-  const wins = [['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['keyup', onKeyUp], ['blur', allUp]];
+  const wins = [['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp]];
   for (const [ev, fn] of wins) win.addEventListener(ev, fn);
   const sized = win.ResizeObserver ? new win.ResizeObserver(() => wires()) : null;
   sized?.observe(inner);
 
   sounds(); render();
   return {
-    el: root, editor: ed, walk, press, render, tell, sounds, allUp, once,
-    say: () => said, octave: () => octave,
+    el: root, editor: ed, walk, press, render, tell, sounds, allUp: piano.allUp,
+    say: () => said, octave: piano.octave,
     setTune(on) { const b = $('[data-act="tune"]'); b.textContent = on ? 'Stop the tune' : 'Play a tune'; b.setAttribute('aria-pressed', String(on)); },
-    load(p) { allUp(); ed.load(p); open.clear(); layout = ''; render(); sounds(); },
-    destroy() { allUp(); dead = true; for (const [ev, fn] of wins) win.removeEventListener(ev, fn); sized?.disconnect(); walk.destroy(); host.innerHTML = ''; },
+    load(p) { piano.allUp(); ed.load(p); open.clear(); layout = ''; render(); sounds(); },
+    destroy() { piano.destroy(); dead = true; for (const [ev, fn] of wins) win.removeEventListener(ev, fn); sized?.disconnect(); walk.destroy(); host.innerHTML = ''; },
   };
 }

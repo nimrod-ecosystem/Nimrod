@@ -15,36 +15,30 @@
 // under them. AGAINST: the Electronics bench keeps every change. The difference is that a circuit is right or wrong, and a sound is
 // a taste.
 //
-// *** IT ENDS BY ITSELF. ***  A key held down sounds for HOLD_MAX_S at most (30 s: longer than any note in a song, and a key can stick
-// or a hand can rest on it), and "Play a tune" stops TUNE_REST_MS after the last press (30 s). Whoever is there may not be able to
-// stop it. It makes no sound until somebody plays it. Off the screen, it is silent.
+// *** IT ENDS BY ITSELF. ***  A key held down ends after a while (../synth_speaker.js), and "Play a tune" stops TUNE_REST_MS after the
+// last press (30 s). Whoever is there may not be able to stop it. It makes no sound until somebody plays it. Off the screen, it is silent.
 //
-// The speaker, the "Game sounds" fader, mute, Hush and a call all reach it, because it plays through game_tones.js.
+// The way from a key to the speaker is ../synth_speaker.js.
 
 import { registerModule } from '../module.js';
 import { normalizePatch, readySound, READY, NAME_MAX } from '../synth.js';
-import { instrumentOf } from '../synth_play.js';
+import { createSynthSpeaker } from '../synth_speaker.js';
+import { LETTERS_FIELD } from '../piano_keys.js';
 import { mountSynthView } from '../synth_view.js';
 import { bindWalk } from '../control_walk.js';
-import { createGameTones } from '../game_tones.js';
-import { followPanelSpeaker } from '../speakers.js';
 import { confirmInPlace, promptInPlace } from '../ask_in_place.js';
 
 export const TYPE = 'synth';
 export const TITLE = 'Synth bench';
 export const SHARED_KEY = 'synth';
 export const SOUND_PREFIX = 'sound_';
-export const HOLD_MAX_S = 30;
 export const TUNE_REST_MS = 30000;
 // The tune to turn knobs by: up a chord and down again, each note three tenths of a second. `null` is a rest, so the end of a note is heard.
 export const TUNE = Object.freeze([60, 64, 67, 72, 67, 64, 62, null]);
 export const TUNE_STEP_MS = 300;
 export const VOICE = Object.freeze({ play: 'play', stop: 'pause', note: 'launch' });
 
-export const SETTINGS = [
-  { key: 'letters', label: 'Letter keys play notes', kind: 'toggle', default: true, level: 'standard',
-    note: 'A to K on a computer keyboard, after a press on the panel. Turn it off if one of those letters is somebody’s switch.' },
-];
+export const SETTINGS = [LETTERS_FIELD];
 
 /** The sounds kept in a shared row, newest first. PURE. */
 export function savedSounds(row) {
@@ -66,8 +60,8 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     let shared = null; let view = null; let dead = false;
-    let tones = null; let inst = null; let instAc = null;
-    let restTimer = 0; let tuneTimer = 0; let tuneAt = 0; let tuneNote = null; let touched = 0; let keepTimer = 0;
+    let speaker = null;
+    let tuneTimer = 0; let tuneAt = 0; let tuneNote = null; let touched = 0; let keepTimer = 0;
     const offs = [];
     const row = () => { try { return (shared || state)?.get?.() || {}; } catch { return {}; } };
     const put = (patch) => { try { (shared || state)?.set?.(patch); } catch (err) { console.error('synth: save', err); } };
@@ -76,21 +70,8 @@ registerModule(
     const same = (a, b) => JSON.stringify([a.blocks, a.cables]) === JSON.stringify([b.blocks, b.cables]);
 
     // ---- the sound ----------------------------------------------------------------------------------------------------------
-    function rewire() { inst?.quiet(); inst = null; }
-    /** Gives the speaker back once everything has died away. */
-    function rest() {
-      clearTimeout(restTimer);
-      restTimer = setTimeout(() => { if (tuneTimer || inst?.sounding()) rest(); else tones?.setActive(false); }, 500);
-    }
-    function play(midi, seconds) {
-      const port = tones?.port();
-      if (!port) { view?.tell('There is no sound to be had here.'); return null; }
-      tones.resume();
-      if (!inst || instAc !== port.ac) { inst = instrumentOf(current()); instAc = port.ac; }
-      tones.setActive(true); rest();
-      if (tones.state().gain === 0) view.tell('The sound is off, or something else has the speaker.');
-      return inst.play(port.ac, port.to, { midi, at: port.ac.currentTime, long: seconds || HOLD_MAX_S, level: 1 });
-    }
+    const rewire = () => speaker?.rewire();
+    const play = (midi, seconds) => speaker?.play(midi, seconds) || null;
     function tune(on) {
       clearInterval(tuneTimer); tuneTimer = 0;
       tuneNote?.stop(); tuneNote = null;
@@ -105,7 +86,7 @@ registerModule(
       tuneTimer = setInterval(step, TUNE_STEP_MS);
       step();
     }
-    function hush() { if (tuneTimer) tune(false); view?.allUp(); rewire(); tones?.setActive(false); }
+    function hush() { if (tuneTimer) tune(false); view?.allUp(); speaker?.hush(); }
 
     // ---- keeping it ---------------------------------------------------------------------------------------------------------
     /** What is on the bench, with this panel. A moment after the last turn of a knob, not at each one. */
@@ -163,13 +144,11 @@ registerModule(
         try { await state?.load?.(); } catch { /* nothing kept here */ }
         try { await shared?.load?.(); } catch { /* offline, or nothing kept yet */ }
         if (dead) return;
-        tones = createGameTones({ audio: ctx.audio || null, audioId: `${TYPE}:${ctx.instanceId || 'sy'}`, volume: 1,
-          ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) });
-        offs.push(followPanelSpeaker(state, () => [tones]));
+        speaker = createSynthSpeaker({ ctx, id: `${TYPE}:${ctx.instanceId || 'sy'}`, patch: current, tell: (t) => view?.tell(t), busy: () => !!tuneTimer });
         view = mountSynthView(mount, { patch: normalizePatch(state?.get?.()?.bench) || readySound('keys'), soundsHtml, onAct,
           letters: () => state?.get?.()?.letters !== false,
           onNote: play,
-          onKnob: (name, value) => { inst?.set(name, value); },
+          onKnob: (name, value) => { speaker.set(name, value); },
           onChange: (_, { wiring }) => { if (wiring) rewire(); keepBench(); view?.sounds(); } });
         view.sounds();
         view.tell('Play the keys. Then turn something, or move a cable.');
@@ -189,16 +168,15 @@ registerModule(
         if (keepTimer) keepNow();
         hush();
         dead = true;
-        clearTimeout(restTimer);
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } }
         try { shared?.destroy?.(); } catch { /* fine */ }
         view?.destroy(); view = null;
-        tones?.destroy(); tones = null;
+        speaker?.destroy(); speaker = null;
         mount.innerHTML = '';
       },
       __view: () => view,
-      __probe: () => ({ patch: view?.editor.get(), sounding: inst?.sounding() || 0, tune: !!tuneTimer, tones: tones?.state() || null, say: view?.say(),
+      __probe: () => ({ patch: view?.editor.get(), sounding: speaker?.sounding() || 0, tune: !!tuneTimer, tones: speaker?.state() || null, say: view?.say(),
         lit: view?.walk.current()?.dataset?.act || null }),
     };
   },

@@ -76,6 +76,8 @@ PARTS = [
     # sound and speech
     ('Short game sounds', 'beep tone click effect noise', 'game_tones.js', 'createGameTones', 'Synthesised sounds that respect the volume.'),
     ('A wired-up synth sound', 'synth synthesizer instrument note play cable cables patch filter envelope oscillator wobble lfo echo keyboard piano keys massive reaktor modular', 'synth_play.js', 'instrumentOf', 'A sound as plain data (synth.js) played as an instrument: play(ac, to, note). savedSounds in modules/synth.js reads a person\'s own.'),
+    ('Piano keys to play a sound with', 'piano keyboard keys notes play letters octave touch switch instrument', 'piano_keys.js', 'bindPiano', 'Thirteen keys for finger, mouse, letters, or a switch. It says which note; synth_speaker.js plays it.'),
+    ('A sound picked from a list, with three plain knobs', 'instrument instruments sounds preset presets kontakt pick hear bright brighter attack release', 'instruments.js', 'withFeel', 'The ready-made sounds by kind, what each plays to be heard, and brightness, start, and end for any synth sound.'),
     ('Music under a game', 'background song soundtrack', 'game_music_host.js', 'gameMusicFields createGameMusicHost', 'The settings rows and the player.'),
     ('Which speaker sound comes out of', 'audio output volume', 'speakers.js', 'canChooseSpeaker', 'Play on: this device or another.'),
     ('Who may make sound now', 'duck mute audio volume overlap', 'audio_bus.js', 'createAudioBus', 'The arbiter: speech lowers music.'),

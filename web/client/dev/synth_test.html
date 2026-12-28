@@ -22,7 +22,8 @@
 <script type="module">
 import * as S from '../synth.js';
 import { instrumentOf, ceilingCurve, ringOf, tailOf, CEILING, MAX_NOTES } from '../synth_play.js';
-import { mountSynthView, PRESS_MS, LETTERS } from '../synth_view.js';
+import { mountSynthView } from '../synth_view.js';
+import { PRESS_MS, LETTERS } from '../piano_keys.js';
 import { TYPE, SHARED_KEY, SOUND_PREFIX, savedSounds, nextName } from '../modules/synth.js';
 import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
@@ -202,7 +203,7 @@ try {
     const act = (a) => host.querySelector(`[data-act="${a}"]`).click();
     check('*** opens on one that works, silent, with nothing made or kept ***', p().patch.name === 'Warm keys' && acs.length === 0 && Object.keys(shared.get()).length === 0 && J(made) === J([SHARED_KEY]));
     check('every cable is drawn', host.querySelectorAll('[data-cable]').length === p().patch.cables.length);
-    check('thirteen keys, C to C', [...host.querySelectorAll('.sy-key:not(.is-black)')].map((k) => k.textContent).join('') === 'CDEFGABC' && host.querySelectorAll('.is-black').length === 5);
+    check('thirteen keys, C to C', [...host.querySelectorAll('.pk-key:not(.is-black)')].map((k) => k.textContent).join('') === 'CDEFGABC' && host.querySelectorAll('.is-black').length === 5);
 
     const ptr = (el, type, o = {}) => { const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, ...o })); };
     const c = host.querySelector('[data-key="0"]');

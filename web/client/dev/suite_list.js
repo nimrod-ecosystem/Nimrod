@@ -280,6 +280,8 @@ export const SUITES = [
   'electronics',
   // Row 2.873 (2026-12-27): the Synth bench - which cables may go where, how loud it can get, and the page.
   'synth',
+  // Row 2.876 (2026-12-27): Instruments - pick a sound and hear it, and the three plain knobs.
+  'instruments',
   'the_pass', 'jam_scan',
   'greeting_card',
   // Row 2.809 (2026-12-25): the site's own drawings by name, and a card or a picture in a conversation.

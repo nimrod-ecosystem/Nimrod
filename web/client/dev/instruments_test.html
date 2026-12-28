@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>instruments — pick a sound, hear it, and three plain knobs</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{position:relative;width:900px;height:800px;margin:8px 0;overflow:hidden}
+</style>
+<link rel="stylesheet" href="../buttons.css">
+</head>
+<body>
+<h1>instruments — Instruments (row 2.876)</h1>
+<p>Every sound here is really made, into memory and not a speaker, and measured.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import * as I from '../instruments.js';
+import { READY, readySound, normalizePatch } from '../synth.js';
+import { instrumentOf, CEILING, MAX_NOTES } from '../synth_play.js';
+import { TYPE, GAP_MS } from '../modules/instruments.js';
+import { SHARED_KEY, savedSounds } from '../modules/synth.js';
+import { PRESS_MS } from '../piano_keys.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { CATALOG } from '../modules_catalog.js';
+import { HEALTH_EXPECT } from '../health.js';
+import { MODULE_VERBS } from '../actions.js';
+import { applyTheme } from '../theme.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function memState(seed = {}) {
+  let data = { ...seed }; const subs = new Set();
+  return { load: async () => data, get: () => structuredClone(data), set(p) { data = { ...data, ...p }; for (const f of [...subs]) f(data); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }, flush: async () => {}, destroy() {} };
+}
+const box = () => { const b = document.createElement('div'); b.className = 'box'; document.getElementById('host').append(b); applyTheme(b, 'default'); b.style.background = 'var(--bg)'; return b; };
+const RATE = 22050;
+async function hear(patch, seconds, go) {
+  const ac = new OfflineAudioContext(1, Math.round(RATE * seconds), RATE);
+  go(instrumentOf(patch), ac);
+  return (await ac.startRendering()).getChannelData(0);
+}
+const span = (d, from = 0, to = Infinity) => d.subarray(Math.round(from * RATE), Math.min(d.length, Math.round(to * RATE)));
+const peak = (d, from, to) => span(d, from, to).reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+/** How much of the sound is in its quick changes: brighter is more. */
+const edge = (d, from, to) => { const s = span(d, from, to); let a = 0, b = 0; for (let i = 1; i < s.length; i++) { a += (s[i] - s[i - 1]) ** 2; b += s[i] ** 2; } return a / b; };
+
+try {
+  section('the sounds');
+  {
+    check('*** every ready-made sound is here once, but the one that is only for wiring from ***', J([...I.INSTRUMENTS].sort()) === J(Object.keys(READY).filter((k) => k !== 'start').sort()));
+    check('no two have the same name', new Set(I.INSTRUMENTS.map(I.readyName)).size === I.INSTRUMENTS.length);
+    for (const k of I.INSTRUMENTS) {
+      const ph = I.phraseOf(k); const s = I.phraseSeconds(ph);
+      const d = await hear(readySound(k), s + 0.3, (i, ac) => { for (const [midi, at, long] of ph) i.play(ac, ac.destination, { midi, at, long }); });
+      check(`"${I.readyName(k)}": what it plays is heard within half a second, and is under the ceiling`, d.every(Number.isFinite) && peak(d, 0, 0.5) > 0.005 && peak(d) > 0.05 && peak(d) <= CEILING, `${peak(d, 0, 0.5)} ${peak(d)}`);
+    }
+    check('nothing plays for more than three seconds, or more notes than fit', I.INSTRUMENTS.every((k) => I.phraseSeconds(I.phraseOf(k)) <= 3 && I.phraseOf(k).length <= MAX_NOTES));
+    check('a sound somebody made plays the run', I.phraseOf('') === I.phraseOf('keys') && I.phraseOf('toString') === I.phraseOf('keys'));
+  }
+
+  section('*** the three knobs ***');
+  {
+    const keys = readySound('keys'); const was = J(keys);
+    check('*** at nothing it is the sound exactly, and the sound given is never touched ***', J(I.withFeel(keys, {})) === was && !!I.withFeel(keys, { bright: 3, start: -3, end: 2 }) && J(keys) === was);
+    check('there and back is where it was', J(I.withFeel(keys, I.cleanFeel({ bright: 0, start: 0, end: 0 }))) === was);
+    check('whatever is asked, it is in range', J(I.cleanFeel({ bright: 99, start: 'x', end: -7.2 })) === J({ bright: 3, start: 0, end: -3 }) && J(I.cleanFeel(null)) === J({ bright: 0, start: 0, end: 0 }));
+    for (const k of I.INSTRUMENTS) for (const n of [-3, 3]) { const p = I.withFeel(readySound(k), { bright: n, start: n, end: n }); if (J(normalizePatch(p)) !== J(p)) check(`${k} turned to ${n} is still a sound`, false); }
+    check('a sound with no filter has no brightness to turn', J(I.feelsOf(readySound('organ'))) === J(['start', 'end']) && J(I.feelsOf(keys)) === J(['bright', 'start', 'end']) && I.feelsOf(readySound('start')).length === 0);
+    const a = (feel) => hear(I.withFeel(readySound('strings'), feel), 3, (i, ac) => i.play(ac, ac.destination, { midi: 60, at: 0, long: 1 }));
+    const [plain, dark, bright, slow, long] = [await a({}), await a({ bright: -3 }), await a({ bright: 3 }), await a({ start: 1 }), await a({ end: 2 })];
+    check('*** brighter is brighter, and darker is darker ***', edge(bright, 0.5, 0.9) > edge(plain, 0.5, 0.9) * 1.2 && edge(dark, 0.5, 0.9) < edge(plain, 0.5, 0.9) * 0.8, [dark, plain, bright].map((d) => edge(d, 0.5, 0.9)).join());
+    check('a slower start is quieter at first', peak(slow, 0, 0.15) < peak(plain, 0, 0.15) * 0.6, `${peak(slow, 0, 0.15)} ${peak(plain, 0, 0.15)}`);
+    check('a longer end is still there when the other has gone', peak(long, 1.6, 1.8) > 4 * peak(plain, 1.6, 1.8), `${peak(long, 1.6, 1.8)} ${peak(plain, 1.6, 1.8)}`);
+    const next = I.withFeel(keys, { bright: 1 }); check('only what moved is told to a note that is sounding', J(I.knobsMoved(keys, next)) === J([['b3.cutoff', next.blocks[2].set.cutoff]]) && I.knobsMoved(keys, keys).length === 0);
+    check('in words', I.sayFeel('bright', 0) === 'as it was made' && I.sayFeel('bright', 2) === 'Brighter, 2 of 3' && I.sayFeel('end', -1) === 'Shorter, 1 of 3');
+  }
+
+  section('*** the module ***');
+  {
+    const m = getManifest(TYPE); const card = CATALOG.find((c) => c.type === TYPE);
+    check('registered, in the catalog as beta, quiet when idle, reachable by a switch', m?.core === 'new' && card?.stage === 'beta' && card.title === m.title && HEALTH_EXPECT[TYPE]?.idle && MODULE_VERBS[TYPE]?.launch === `${TYPE}/note`);
+    const host = box(); const bus = createBus(); const shared = memState(); const state = memState(); const made = []; const acs = []; let speaking = null; let gain = null;
+    const audio = { register: (_, o) => { gain = o.onGain; }, setActive: (_, on) => { speaking = on; }, unregister() {} };
+    const ctx = { mount: host, bus, state, personId: null, instanceId: 'i1', profileId: 'p', audio, makeState: (k) => { made.push(k); return shared; },
+      makeAudioContext: () => { const a = new OfflineAudioContext(1, RATE, RATE); a.resume = async () => {}; acs.push(a); return a; } };
+    const inst = mountModule(TYPE, ctx); await inst.init();
+    const p = () => inst.impl.__probe(); const q = (a) => host.querySelector(`[data-act="${a}"]`); const act = (a) => q(a).click();
+    check('*** opens silent, with nothing made or kept, on the Synth bench’s own row ***', acs.length === 0 && Object.keys(shared.get()).length === 0 && J(made) === J([SHARED_KEY]) && p().now.name === 'Warm keys');
+    check('a button for every sound, and the keys', host.querySelectorAll('[data-act^="pick:"]').length === I.INSTRUMENTS.length && host.querySelectorAll('[data-key]').length === 13);
+
+    q('pick:ready:flute').focus(); act('pick:ready:flute');
+    check('*** a press on one chooses it and plays it ***', p().now.name === 'Breathy flute' && p().sounding === I.phraseOf('flute').length && speaking === true && q('pick:ready:flute').getAttribute('aria-pressed') === 'true' && host.querySelectorAll('[data-act^="pick:"][aria-pressed="true"]').length === 1);
+    check('the keyboard stays on the button that was pressed', document.activeElement === q('pick:ready:flute'));
+    act('pick:ready:organ'); check('another one: the first is not left sounding under it', p().sounding === I.phraseOf('organ').length && !q('more:bright'));
+    act('pick:ready:keys');
+    const root = host.querySelector('.in');
+    root.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD', key: 'd', bubbles: true, cancelable: true }));
+    check('a letter plays a key', host.querySelector('[data-key="4"]').classList.contains('is-on')); window.dispatchEvent(new Event('blur'));
+    gain(0); act('hear'); check('*** muted: it says why nothing is heard ***', /sound is off/.test(p().said)); gain(1);
+
+    const cut = () => p().now.blocks.find((b) => b.type === 'filter').set.cutoff; const was = cut();
+    act('more:bright'); act('more:bright'); act('more:bright');
+    check('*** three presses brighter, and it says so ***', Math.abs(cut() / was - 4) < 0.01 && /Brighter, 3 of 3/.test(host.textContent), cut() / was);
+    act('more:bright'); check('no further, and it says that', Math.abs(cut() / was - 4) < 0.01 && /as far as it goes/.test(p().said), p().said);
+    check('kept with this panel', state.get().pick === 'ready:keys' && state.get().feel.bright === 3 && savedSounds(shared.get()).length === 0);
+    act('keep'); const kept = savedSounds(shared.get());
+    check('*** Keep it: among the person’s sounds, as it sounds now ***', kept.length === 1 && kept[0].name === 'My sound 1' && Math.abs(kept[0].blocks.find((b) => b.type === 'filter').set.cutoff / was - 4) < 0.01 && p().pick === `mine:${kept[0].id}` && p().feel.bright === 0 && !!q(`pick:mine:${kept[0].id}`));
+    act('less:end'); act('asmade'); check('As it was made', J(p().feel) === J(I.cleanFeel()) && !q('asmade'));
+    shared.set({ [`sound_${kept[0].id}`]: { ...kept[0], name: '<b>Tin</b>' } }); check('*** renamed on the bench: here too, as words ***', q(`pick:mine:${kept[0].id}`).textContent === '<b>Tin</b>' && p().now.name === '<b>Tin</b>' && !host.querySelector('.in b'));
+    shared.set({ [`sound_${kept[0].id}`]: null }); check('deleted there: gone from the list, and what is chosen still plays', !host.querySelector('[data-act^="pick:mine"]') && inst.impl.__press('hear') === true);
+
+    // all of them
+    act('pick:ready:bell'); act('all'); check('Hear them all begins at the first, and the button is Stop', p().all && p().now.name === I.readyName(I.INSTRUMENTS[0]) && q('all').textContent === 'Stop' && /1 of/.test(p().said));
+    await sleep(I.phraseSeconds(I.phraseOf(I.INSTRUMENTS[0])) * 1000 + GAP_MS + 250);
+    check('*** ...and goes on by itself ***', p().now.name === I.readyName(I.INSTRUMENTS[1]) && /2 of/.test(p().said), p().said);
+    act('all'); check('*** Stop: silent, on the one being heard ***', !p().all && p().sounding === 0 && p().now.name === I.readyName(I.INSTRUMENTS[1]));
+    act('all'); act('pick:ready:bass'); check('picking one ends it', !p().all && p().now.name === 'Deep bass');
+
+    // a switch
+    const pub = (v) => bus.publish(`${TYPE}/${v}`, {}); const lit = () => inst.impl.__walk().current(); const seen = new Set();
+    for (let i = 0; i < 30; i++) { pub('next'); seen.add(lit()?.getAttribute('aria-label') || lit()?.dataset.act); }
+    check('*** a switch goes section by section ***', ['Keys', ...I.KINDS.filter((k) => k.keys.length > 1).map((k) => k.label)].every((l) => seen.has(l)), [...seen].join(' / '));
+    for (let i = 0; i < 30 && lit()?.getAttribute('aria-label') !== 'Bowed and blown'; i++) pub('next');
+    pub('select'); for (let i = 0; i < 12 && lit()?.dataset.act !== 'pick:ready:brass'; i++) pub('next');
+    pub('select'); await sleep(0); check('...in, and a press picks the lit one', p().now.name === 'Brass' && p().sounding > 0, p().now.name);
+    check('the light is still on it', lit()?.dataset.act === 'pick:ready:brass', lit()?.outerHTML?.slice(0, 80));
+    pub('stop'); check('stop: silent', p().sounding === 0 && speaking === false);
+    pub('note'); check('one switch alone plays the last note again', p().sounding === 1); await sleep(PRESS_MS + 60); check('for a moment', !host.querySelector('.is-on'));
+
+    host.style.width = '320px'; host.style.height = '560px'; await sleep(60); check('nothing is wider than a small phone', root.scrollWidth <= 321, root.scrollWidth); host.style.width = ''; host.style.height = '';
+    act('all'); inst.impl.onHide(); check('*** off the screen it is silent ***', !p().all && p().sounding === 0 && speaking === false); inst.impl.onShow();
+    act('pick:ready:brass'); act('less:bright'); inst.destroy(); check('destroy empties the place', host.innerHTML === '');
+    const again = mountModule(TYPE, { ...ctx, mount: box() }); await again.init();
+    check('*** opened again: the same sound, turned the same way ***', again.impl.__probe().now.name === 'Brass' && again.impl.__probe().feel.bright === -1);
+  }
+} catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+</script>
+</body>
+</html>
