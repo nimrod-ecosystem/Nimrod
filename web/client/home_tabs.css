@@ -72,11 +72,11 @@
 .h-ready{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 12px}
 .h-new input{flex:1 1 260px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;
   background:var(--surface);color:var(--text);font:inherit;font-size:.95rem}
-.h-btn{padding:9px 15px;border:1px solid var(--border);border-radius:10px;background:var(--surface);
+.h-btn{padding:9px 15px;border:1px solid var(--see-line,var(--border));border-radius:10px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}
-.h-btn:hover:not(:disabled){background:var(--surface-alt)}
+.h-btn:hover:not(:disabled){background:var(--see-btn-on,var(--surface-alt))}
 .h-btn:disabled{opacity:.45;cursor:not-allowed}
-.h-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.h-primary{background:var(--accent);text-shadow:none;border-color:var(--accent);color:#fff}
 .h-primary:hover:not(:disabled){filter:brightness(.93);background:var(--accent)}
 
 .h-msg{min-height:1.4em;font-size:.85rem;font-weight:600;color:var(--link);margin-bottom:10px}

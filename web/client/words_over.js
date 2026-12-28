@@ -85,8 +85,8 @@ export function ownWordStyle(theme) {
 
 // Shares of the letter size, so one style works at any size. The heading's two are Design's; the small words' edge is a little
 // over twice as thick, the thinnest that stayed whole round 16-pixel letters.
-// One big number on a panel (the temperature) keeps the one edge and the glow, at half the share: it is several times the size.
-const EDGE = 0.035, LINE = 0.06, SMALL_EDGE = 0.08, NUMBER_EDGE = 0.04;
+// One edge alone round a big word is Design's two together, so both kinds are as heavy.
+const EDGE = 0.035, LINE = 0.06, SMALL_EDGE = 0.08;
 const ring = (r, n, color) => Array.from({ length: n }, (_, i) => {
   const a = (i / n) * 2 * Math.PI, p = (v) => `${(v * r).toFixed(3)}em`;
   return `${p(Math.cos(a))} ${p(Math.sin(a))} 0 ${color}`;
@@ -96,19 +96,31 @@ const ring = (r, n, color) => Array.from({ length: n }, (_, i) => {
  * A SHADOW, NOT `-webkit-text-stroke`: a stroke gives one edge and a heading has two, and browsers differ on whether a stroke
  * casts a shadow. 8 copies round the letters, and 12 for the outer line, are the fewest that look round at heading size.
  */
-export function wordEdges(style, { small = false, share = SMALL_EDGE } = {}) {
-  if (small) return [...ring(share, 8, style.edge), `0 0 .3em ${style.edge}`, `0 0 .3em ${style.edge}`, `0 0 .6em ${style.edge}`].join(', ');
+export function wordEdges(style, { small = false } = {}) {
+  if (small) return [...ring(SMALL_EDGE, 8, style.edge), `0 0 .3em ${style.edge}`, `0 0 .3em ${style.edge}`, `0 0 .6em ${style.edge}`].join(', ');
+  if (style.one) return [...ring(LINE, 12, style.edge), `0 0 .2em ${style.edge}`].join(', ');
   const out = [...ring(EDGE, 8, style.edge), ...ring(LINE, 12, style.line)];
   if (style.drop) out.push(`.03em .05em .06em ${rgba(style.drop.color, style.drop.opacity)}`);
   if (style.glow) out.push(`0 0 ${(style.glow.blur * 2).toFixed(2)}em ${rgba(style.glow.color, style.glow.opacity)}`);
   return out.join(', ');
 }
 
-/** What theme.js puts on the page beside a theme's own colors. Every theme writes all five. */
+/**
+ * A panel's BIG words (the time, the temperature, a heading) with no background behind them: Design's drawing for the theme, where it
+ * goes with the theme's other words. PURE. Fall's is brown on cream and its screens' words are pale, so there, and in a theme nobody
+ * has drawn, it is the theme's own words with one edge (`one`): a second line of the letters' own color crowded them (seen over the
+ * concert stage, 2026-12-27).
+ */
+export function panelHeadStyle(theme) {
+  const s = wordStyle(theme), own = ownWordStyle(theme), isLight = (st) => lum(st.fill) > lum(st.edge);
+  return s.drawn && isLight(s) === isLight(own) ? s : { ...own, drop: null, glow: null, drawn: false, one: true };
+}
+
+/** What theme.js puts on the page beside a theme's own colors. Every theme writes all of them. */
 export function wordVars(theme) {
   const s = wordStyle(theme);
-  const own = ownWordStyle(theme);
-  return { '--words-edge-own': wordEdges(own, { small: true }), '--words-edge-number': wordEdges(own, { small: true, share: NUMBER_EDGE }), '--words-fill': s.fill, '--words-edge': wordEdges(s, { small: true }), '--words-edge-big': wordEdges(s) };
+  const own = ownWordStyle(theme), head = panelHeadStyle(theme);
+  return { '--words-head': head.fill, '--words-edge-head': wordEdges(head), '--words-edge-own': wordEdges(own, { small: true }), '--words-fill': s.fill, '--words-edge': wordEdges(s, { small: true }), '--words-edge-big': wordEdges(s) };
 }
 
 /** How far the letters stand out from the edge they sit on: what makes them readable, whatever is behind. */

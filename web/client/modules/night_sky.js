@@ -63,7 +63,7 @@ const STYLE = `
 .nsk{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;color:var(--text);font-family:var(--font);container-type:size;box-sizing:border-box}
 .nsk-sky{position:relative;min-height:0;overflow:hidden;background:#070b1c}
 .nsk-sky canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.nsk-when{position:absolute;top:.5rem;left:.5rem;margin:0;padding:.2em .6em;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);
+.nsk-when{position:absolute;top:.5rem;left:.5rem;margin:0;padding:.2em .6em;border-radius:12px;border:1px solid var(--see-none,var(--border));background:var(--see-box,var(--surface));color:var(--text);
   font-weight:700;font-size:clamp(14px,3.2cqmin,24px)}
 .nsk-card{background:var(--surface);border-top:1px solid var(--border);padding:clamp(8px,2cqmin,18px) clamp(10px,3cqmin,28px);max-height:62cqh;box-sizing:border-box;display:flex;flex-direction:column}
 .nsk-words{min-height:0;overflow:auto}
@@ -71,7 +71,7 @@ const STYLE = `
 .nsk-card p{margin:.25em 0 0;font-size:clamp(16px,3.7cqmin,32px);line-height:1.3}
 .nsk-where{font-weight:700}
 .nsk-acts{flex:none;display:flex;flex-wrap:wrap;gap:8px;margin-top:clamp(8px,2cqmin,16px)}
-.nsk-acts button{flex:1 1 0;min-height:max(48px,8cqmin);padding:0 .5em;border-radius:12px;border:2px solid var(--border);background:var(--surface-raised, var(--surface));color:var(--text);
+.nsk-acts button{flex:1 1 0;min-height:max(48px,8cqmin);padding:0 .5em;border-radius:12px;border:2px solid var(--see-line,var(--border));background:var(--see-btn-on,var(--surface-raised, var(--surface)));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);
   font:700 clamp(16px,3.6cqmin,32px)/1.1 var(--font);cursor:pointer}
 .nsk-acts button:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:2px}
 .nsk-acts button.is-scan{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}

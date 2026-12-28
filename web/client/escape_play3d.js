@@ -54,7 +54,7 @@ const CSS = `
 .ep[data-names="always"] .ep-spot::after,.ep[data-names="hidden"] .ep-spot::after,.ep[data-plain="1"] .ep-spot::after,.ep-spot[data-take="1"]::after,.ep-spot:hover::after,.ep-spot.is-scan::after{display:none}
 .ep[data-names="hidden"] .ep-spot[data-take="1"]:not(:hover):not(:focus-visible):not(.is-scan){border-color:transparent}
 .ep[data-names="hidden"] .ep-spot[data-take="1"]:not(:hover):not(:focus-visible):not(.is-scan) > span{opacity:0}
-.ep-bag > button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft,var(--surface-alt,var(--surface)));font-weight:800}
+.ep-bag > button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft,var(--surface-alt,var(--surface)));text-shadow:none;font-weight:800}
 .ep[data-ask="1"] .ep-bag > button{border-color:var(--accent)}
 .ep-bag > i{font-style:normal;font-size:clamp(13px,1.8vmin,19px);color:var(--text-soft,currentColor)}
 .ep-foot .n-btn{min-width:48px;padding:.2em .8em;font-size:clamp(14px,2.1vmin,22px)}

@@ -35,14 +35,14 @@ export const DI_CSS = `.di{height:100%;overflow:auto;box-sizing:border-box;paddi
 .di-list{list-style:none;margin:0;padding:0}.di-list li{margin:4px 0}
 .di-hint{color:var(--text-muted,inherit);font-size:.9rem}
 .di-tag{font-size:.8rem;padding:0 6px;border-radius:6px;border:1px solid var(--border,currentColor);font-weight:700}
-.di-btn{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--border,currentColor);background:var(--surface-alt,transparent);color:inherit;cursor:pointer}
+.di-btn{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--see-line,var(--border,currentColor));background:var(--see-btn-on,var(--surface-alt,transparent));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:inherit;cursor:pointer}
 .di-link{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:2px}
 .di-find,.di-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
 .di-find input{flex:1 1 180px;font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--border,currentColor);background:transparent;color:inherit}
 .di-row{position:sticky;top:-10px;background:var(--surface,Canvas);padding:6px 0;z-index:1}
 .di-parts{margin-left:14px}.di-docs>li{margin:8px 0}
 .di-part h3{font-size:1rem;margin:12px 0 4px}.di-text{white-space:pre-wrap;line-height:1.45}
-.di mark{background:var(--highlight,#ffe066);color:var(--highlight-text,#111);border-radius:2px}
+.di mark{background:var(--highlight,#ffe066);text-shadow:none;color:var(--highlight-text,#111);border-radius:2px}
 .di mark.di-now{outline:3px solid var(--text,currentColor);outline-offset:1px}`;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

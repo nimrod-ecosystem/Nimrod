@@ -174,7 +174,7 @@ const CSS = `
    the panel's own surface (on a clear panel they carry the kiosk's halo) and the buttons keep their own surface. */
 .adv h2{margin:0;font-size:1.3em}
 .adv-soft{color:var(--text-muted);margin:0}
-.adv button{min-height:48px;padding:8px 16px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt,var(--surface));
+.adv button{min-height:48px;padding:8px 16px;border-radius:12px;border:1px solid var(--see-line,var(--border));background:var(--see-btn-on,var(--surface-alt,var(--surface)));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;cursor:pointer;text-align:left}
 .adv button[disabled]{opacity:.55;cursor:default}
 .adv button.primary{border-color:var(--accent);font-weight:600}

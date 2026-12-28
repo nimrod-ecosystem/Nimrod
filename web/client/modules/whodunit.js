@@ -126,7 +126,7 @@ const CSS = `
 .wd-face button{cursor:pointer}
 .wd-cross,.wd-as{display:grid;align-content:start;justify-items:center;gap:.4cqmin;padding:0 0 .6cqmin}
 .wd-cross i{font-style:normal;font-weight:600;font-size:max(13px,.72em);color:var(--link);text-decoration:underline}
-.wd-face .wd-one{min-height:48px;padding:.2em .3em;border-top:max(2px,.5cqmin) solid var(--border);font-size:max(13px,.78em);background:var(--surface-alt,var(--surface))}
+.wd-face .wd-one{min-height:48px;padding:.2em .3em;border-top:max(2px,.5cqmin) solid var(--see-line,var(--border));font-size:max(13px,.78em);background:var(--see-btn-on,var(--surface-alt,var(--surface)));text-shadow:var(--see-words,none)}
 .wd-face svg{display:block;width:100%;height:auto;aspect-ratio:1}
 .wd-face small{padding:0 .5em;font-weight:600;font-size:max(12px,.72em);text-wrap:balance}
 /* The ring is on the button the light is on; inside, because a face clips its corners, and drawn over the picture. */

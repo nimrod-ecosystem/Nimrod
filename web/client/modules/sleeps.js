@@ -243,7 +243,7 @@ export function spokenFor(e, cfg, now = new Date()) {
 const CSS_ID = 'sleeps-css';
 const CSS = `
 .slp{display:flex;flex-direction:column;gap:.6em;padding:.8em;height:100%;box-sizing:border-box;overflow:auto;color:var(--text)}
-.slp-big{background:var(--surface);border-radius:12px;padding:.8em 1em;text-align:center}
+.slp-big{background:var(--see-box,var(--surface));border-radius:12px;padding:.8em 1em;text-align:center}
 .slp-name{font-size:1.4em;font-weight:700;margin:0;overflow-wrap:anywhere}
 .slp-count{font-size:3.2em;font-weight:800;line-height:1.1;margin:.1em 0;color:var(--accent)}
 .slp-count small{display:block;font-size:.32em;font-weight:600;color:var(--text)}
@@ -251,7 +251,7 @@ const CSS = `
 .slp-moons{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:.5em 0 0}
 .slp-moons svg{width:18px;height:18px;color:var(--accent)}
 .slp-row{display:flex;gap:.5em;flex-wrap:wrap}
-.slp-row button,.slp-list button{font:inherit;padding:.5em .9em;border-radius:10px;border:2px solid var(--accent);background:var(--surface);color:var(--text);cursor:pointer}
+.slp-row button,.slp-list button{font:inherit;padding:.5em .9em;border-radius:10px;border:2px solid var(--accent);background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);cursor:pointer}
 .slp-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.35em}
 .slp-list button{width:100%;display:flex;justify-content:space-between;gap:1em;text-align:left;border-width:1px}
 .slp-list button[aria-current="true"]{border-width:3px}
@@ -259,7 +259,7 @@ const CSS = `
 .slp-ask{display:flex;flex-wrap:wrap;gap:.5em;align-items:center}
 .slp-ask label{flex:1 1 100%;font-weight:600}
 .slp-ask input{flex:1 1 9em;min-width:0;min-height:48px;box-sizing:border-box;font:inherit;padding:.4em .7em;border-radius:10px;border:2px solid var(--border);background:var(--surface);color:var(--text)}
-.slp-cal{background:var(--surface);border-radius:12px;padding:.6em}
+.slp-cal{background:var(--see-box,var(--surface));border-radius:12px;padding:.6em}
 .slp-cal-top{display:flex;align-items:center;justify-content:space-between;gap:.5em}
 .slp-cal h4{margin:0;font-size:1.15em}
 .slp-cal table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:.4em}

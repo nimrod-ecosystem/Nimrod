@@ -3,11 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>panels follow the main background: no module paints a sheet of its own over it — test</title>
+<!-- As a screen loads them: the look being checked is written there. -->
+<link rel="stylesheet" href="../layers.css">
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
 <style>
   body{font:15px/1.5 system-ui,sans-serif;margin:24px}
   .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
   #results{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:13px}
   #summary{margin-top:14px;font-weight:700}
+  /* a color still on its way from the last theme to this one is neither */
+  #stage *{transition:none!important}
   #stage{width:900px;height:620px;position:relative;border:1px dashed #999}
 </style>
 </head>
@@ -21,6 +27,7 @@ import { mountEmbeddedKiosk } from '../module_try.js';
 import { CATALOG } from '../modules_catalog.js';
 import '../kiosk.js';
 import { getManifest } from '../module.js';
+import { applyTheme, contrast } from '../theme.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -43,11 +50,24 @@ function alphaOf(c) {
 // One element that paints a solid colour over most of the panel. SHEET .7 of the panel: under that it is a card, a board
 // or a picture somebody is looking at, not the panel's background. A measuring line, not a setting.
 const SHEET = 0.7;
-function sheets(mod) {
+// WHAT FILLS A PANEL ON PURPOSE, by module, and why. Only the piece named: anything else in that module still has to be see-through.
+const FILLS = {
+  personal: '.stage,.stage video', youtube: '.stage', director: '.stage', karaoke: '.stage',   // a video's own frame: black bars, not a page
+  camera: '.stage,.stage video',                       // the mirror's frame, the same
+  livecams: '.lc-stage,.lc-over',                      // the camera's frame, and the message that covers it while there is no picture
+  call: '.m-call',                                     // a call's picture: people's faces fill it
+  pressgame: '.m-pressgame', comet: '.m-comet',        // the night sky the game is played in
+  lighthouse: '.lh-stage', escape_room: '.ep-stage',   // a drawn sea; a drawn room
+  relay_run: '.rr-stage',                              // the running track's sky
+  bricks: 'span',                                      // the brick itself: its picture, cut out of a tinted sheet
+  note: '.nt-paper',                                   // a paper note is paper
+};
+function sheets(mod, type) {
   const P = mod.getBoundingClientRect();
   const area = P.width * P.height;
   const got = [];
   for (const el of mod.querySelectorAll('*')) {
+    if (FILLS[type] && el.matches(FILLS[type])) continue;
     const cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.5) continue;
     if (alphaOf(cs.backgroundColor) < 0.9) continue;
@@ -56,6 +76,35 @@ function sheets(mod) {
     if (w > 0 && h > 0 && (w * h) / area >= SHEET) got.push(`${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ').join('.')} ${cs.backgroundColor} ${Math.round(100 * w * h / area)}%`);
   }
   return got;
+}
+// WHAT IS ON A SEE-THROUGH PANEL IS SEE-THROUGH, AND ITS WORDS READ (kiosk.css, "WHAT IS ON A SEE-THROUGH PANEL"; Mike, 2026-12-27).
+const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+function hexOf(c) { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return `#${[d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join('')}`; }
+const nameOf = (el) => `${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ').join('.')}`;
+// Pieces of a game or a drawing, looked at rather than pressed as a button.
+const PIECES = '.av-tile,.av-sw,.cs-slot,.tl-mark,.cw-sq,.sb-place,.el-board,.bb-board,.tp-cook,.du-item,.pp-tile,.sb-sw,.sol-card,.sol-stock,.wh-card,.ab-tile,[class*="aboard"] *'
+  + ',.cp-swatch,.nbtn';      // a color to choose; and the Button module's face, whose look somebody picks for it
+const EDGE_MIN = 3;           // under 3 to 1 the edge smudges the words instead
+function look(mod) {
+  const solid = new Set(), bare = new Set(), smudged = new Set();
+  const S = getComputedStyle(mod), surfaces = ['--surface', '--surface-alt'].map((k) => hexOf(S.getPropertyValue(k)));
+  for (const el of mod.querySelectorAll('button')) {
+    const c = getComputedStyle(el);
+    if (el.closest(PIECES) || !el.getClientRects().length || el.getAttribute('aria-pressed') === 'true') continue;
+    if (alphaOf(c.backgroundColor) >= .9 && surfaces.includes(hexOf(c.backgroundColor))) solid.add(nameOf(el));
+  }
+  for (const el of mod.querySelectorAll('*')) {
+    if (el.closest('svg,select,option,script,style,.ab-ball[data-look="crystal"]')   // its words are on a drawn glass ball
+       || !el.getClientRects().length || ![...el.childNodes].some((n) => n.nodeType === 3 && /[\p{L}\p{N}]/u.test(n.data))) continue;
+    const c = getComputedStyle(el);
+    if (c.visibility === 'hidden') continue;
+    let on = el; while (on && on !== mod && !(alphaOf(getComputedStyle(on).backgroundColor) >= .5 || getComputedStyle(on).backgroundImage !== 'none')) on = on.parentElement;
+    const hard = /(rgba?\([^)]+\)) -?[\d.]+px -?[\d.]+px 0px/.exec(c.textShadow);
+    const r = hard ? contrast(hexOf(c.color), hexOf(hard[1])) : 0;
+    if (on === mod && r < EDGE_MIN) bare.add(`${nameOf(el)} ${r.toFixed(1)}`);
+    if (on !== mod && hard && r < EDGE_MIN && contrast(hexOf(c.color), hexOf(getComputedStyle(on).backgroundColor)) >= EDGE_MIN) smudged.add(`${nameOf(el)} on ${nameOf(on)} ${r.toFixed(1)}`);
+  }
+  return { solid: [...solid], bare: [...bare], smudged: [...smudged] };
 }
 const only = new URLSearchParams(location.search).get('only');
 // PICTURES, NOT PANELS: the whole panel is the thing looked at (a drawn room; a drawn pattern), so it is meant to fill it.
@@ -69,8 +118,18 @@ for (const type of types) {
     await sleep(500);
     const mod = stage.querySelector('.k-mod');
     if (!mod) { check(`${type}: drawn`, false); continue; }
-    const s = sheets(mod);
+    const s = sheets(mod, type);
     check(`${type}: the panel's own background shows`, stage.querySelector('.kiosk').dataset.panelSurface === 'clear' && !s.length, s.join(' | '));
+    // A page wears a theme; this one had none, so there was no edge to find. One light and one dark, neither with a scene.
+    const l = { solid: [], bare: [], smudged: [] };
+    for (const id of ['default', 'dusk']) {
+      applyTheme(document.documentElement, id);
+      const got = look(mod);
+      for (const k of Object.keys(l)) l[k].push(...got[k].map((x) => `${id} ${x}`));
+    }
+    check(`${type}: its buttons are see-through too`, !l.solid.length, l.solid.join(' | '));
+    check(`${type}: words with nothing behind them have an edge that contrasts them`, !l.bare.length, l.bare.join(' | '));
+    check(`${type}: no edge smudges words that are on a color of their own`, !l.smudged.length, l.smudged.join(' | '));
   } catch (err) { check(`${type}: mounts`, false, String(err)); }
   finally { try { e?.destroy(); } catch { /* gone */ } }
 }

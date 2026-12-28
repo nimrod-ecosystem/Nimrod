@@ -290,7 +290,7 @@
 .youtube .yt-empty input[type="text"]{flex:1 1 14em;min-width:0;min-height:44px;padding:6px 10px;border-radius:10px;
   border:1px solid var(--border);font:inherit}
 .youtube .yt-empty button{min-height:44px;padding:8px 16px;border-radius:10px;border:0;font:inherit;cursor:pointer;
-  background:var(--accent);color:var(--on-accent, #fff)}
+  background:var(--accent);text-shadow:none;color:var(--on-accent, #fff)}
 .youtube .yt-empty label{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-size:.95rem}
 .youtube .yt-empty input[type="checkbox"]{width:20px;height:20px}
 /* *** YOUTUBE KEEPS ITS OWN CONTROLS. IT IS THE ONLY WAY TO CHOOSE A VIDEO. ***
@@ -770,10 +770,10 @@
 .sprint .s-task{width:100%;max-width:320px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;
   background:var(--surface-alt);color:var(--text);font:inherit;font-size:.95rem;text-align:center}
 .sprint .s-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
-.sprint .s-btn{padding:8px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);
+.sprint .s-btn{padding:8px 16px;border:1px solid var(--see-line,var(--border));border-radius:10px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-weight:600;cursor:pointer}
-.sprint .s-btn:hover{background:var(--surface-alt)}
-.sprint .s-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);min-width:104px}
+.sprint .s-btn:hover{background:var(--see-btn-on,var(--surface-alt))}
+.sprint .s-primary{background:var(--accent);text-shadow:none;border-color:var(--accent);color:var(--on-accent);min-width:104px}
 .sprint .s-primary:hover{filter:brightness(.93);background:var(--accent)}
 .sprint .s-mult{padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);
   color:var(--text);font:inherit;font-size:.85rem}
@@ -797,34 +797,34 @@
 .quests .q-subj b{color:var(--text-soft);font-weight:700}
 .quests .q-flash{min-height:1.2em;font-size:.85rem;font-weight:600;color:var(--link)}
 .quests .q-tabs{display:flex;flex-wrap:wrap;gap:6px}
-.quests .q-tab{flex:1;padding:6px 8px;border:1px solid var(--border);border-radius:9px;background:var(--surface);
+.quests .q-tab{flex:1;padding:6px 8px;border:1px solid var(--see-line,var(--border));border-radius:9px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
-.quests .q-tab.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.quests .q-tab.on{background:var(--accent);text-shadow:none;border-color:var(--accent);color:var(--on-accent)}
 .quests .q-panel{max-height:360px;overflow-y:auto}
 .quests .q-toolbar{display:flex;justify-content:flex-end;padding:2px 0 6px}
 .quests .q-toggle{font-size:.8rem;color:var(--text-soft);display:flex;align-items:center;gap:5px;cursor:pointer}
 .quests .q-list{display:flex;flex-direction:column;gap:5px}
 .quests .q-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;
-  padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);
+  padding:8px 10px;border:1px solid var(--see-line,var(--border));border-radius:10px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);
   font:inherit;cursor:pointer}
-.quests .q-item:hover:not(:disabled){background:var(--surface-alt)}
+.quests .q-item:hover:not(:disabled){background:var(--see-btn-on,var(--surface-alt))}
 .quests .q-item:disabled{opacity:.45;cursor:not-allowed}
 .quests .q-item[data-kind="Penalty"]{border-color:var(--accent-warm)}
 .quests .q-goal{cursor:default}
 .quests .q-goal .q-item-main{flex:1}
 .quests .q-goal-note{margin:8px 0 0}
-.quests .q-collect{font:inherit;font-weight:700;min-height:44px;padding:6px 14px;border-radius:9px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer;white-space:nowrap}
+.quests .q-collect{font:inherit;font-weight:700;min-height:44px;padding:6px 14px;border-radius:9px;border:1px solid var(--accent);background:var(--accent);text-shadow:none;color:var(--on-accent);cursor:pointer;white-space:nowrap}
 .quests .q-item-main{display:flex;flex-direction:column;gap:1px;min-width:0}
 .quests .q-item-name{font-weight:600;font-size:.9rem}
 .quests .q-item-note{font-size:.74rem;color:var(--text-muted)}
 .quests .q-reward-row{display:flex;flex-direction:column;gap:3px}
 .quests .q-accepts{align-self:flex-start;font:inherit;font-size:.72rem;padding:2px 8px;border-radius:999px;
-  border:1px solid var(--border);background:var(--surface);color:var(--text-muted);cursor:pointer}
+  border:1px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text-muted);cursor:pointer}
 .quests .q-ask{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:8px;
   background:var(--surface-alt);font-size:.85rem}
 .quests .q-ask p{margin:0 0 6px}
 .quests .q-ask-btn{font:inherit;font-size:.8rem;padding:4px 10px;margin-right:6px;border-radius:8px;
-  border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}
+  border:1px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);cursor:pointer}
 .quests .q-item-pts{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--link)}
 .quests .q-item[data-kind="Penalty"] .q-item-pts{color:var(--accent-warm-deep)}
 .quests .q-x2{font-style:normal;font-size:.68rem;margin-left:4px;color:var(--text-muted)}
@@ -854,11 +854,11 @@
 .gprogress .g-filters{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 .gprogress .g-filters:empty{display:none}
 .gprogress .g-flabel{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-right:2px}
-.gprogress .g-fbtn{padding:4px 9px;border:1px solid var(--border);border-radius:99px;background:var(--surface);
+.gprogress .g-fbtn{padding:4px 9px;border:1px solid var(--see-line,var(--border));border-radius:99px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-size:.78rem;cursor:pointer}
-.gprogress .g-fbtn.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.gprogress .g-fbtn.on{background:var(--accent);text-shadow:none;border-color:var(--accent);color:var(--on-accent)}
 .gprogress .g-cards{display:flex;flex-wrap:wrap;gap:7px}
-.gprogress .g-card{flex:1 1 84px;border:1px solid var(--border);border-radius:11px;background:var(--surface-alt);padding:8px 10px}
+.gprogress .g-card{flex:1 1 84px;border:1px solid var(--see-none,var(--border));border-radius:11px;background:var(--see-box,var(--surface-alt));padding:8px 10px}
 .gprogress .g-v{font-size:1.35rem;font-weight:800;line-height:1.1;color:var(--text-strong);font-variant-numeric:tabular-nums}
 .gprogress .g-k{font-size:.66rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted)}
 .gprogress .g-h{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-top:2px}
@@ -868,10 +868,10 @@
 .gprogress .g-axis{fill:var(--text-muted);font-size:10px}
 .gprogress .g-bar{fill:var(--accent)}
 .gprogress .g-tabs{display:flex;gap:6px}
-.gprogress .g-tab{flex:1;padding:6px 8px;border:1px solid var(--border);border-radius:9px;background:var(--surface);
+.gprogress .g-tab{flex:1;padding:6px 8px;border:1px solid var(--see-line,var(--border));border-radius:9px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
 .gprogress .g-tab[hidden]{display:none}
-.gprogress .g-tab.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.gprogress .g-tab.on{background:var(--accent);text-shadow:none;border-color:var(--accent);color:var(--on-accent)}
 .gprogress .g-ghost{flex:0 0 auto;font-weight:500;color:var(--link)}
 .gprogress .g-ghost:disabled{opacity:.4;cursor:not-allowed}
 .gprogress .g-panel{max-height:340px;overflow-y:auto}
@@ -898,14 +898,14 @@
 .rlog .rl-input{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:10px;
   background:var(--surface-alt);color:var(--text);font:inherit;font-size:.9rem}
 .rlog .rl-notefield{resize:vertical}
-.rlog .rl-btn{align-self:flex-start;padding:8px 16px;border:1px solid var(--border);border-radius:10px;
-  background:var(--surface);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
-.rlog .rl-btn:hover:not(:disabled){background:var(--surface-alt)}
+.rlog .rl-btn{align-self:flex-start;padding:8px 16px;border:1px solid var(--see-line,var(--border));border-radius:10px;
+  background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.rlog .rl-btn:hover:not(:disabled){background:var(--see-btn-on,var(--surface-alt))}
 .rlog .rl-btn:disabled{opacity:.45;cursor:not-allowed}
-.rlog .rl-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.rlog .rl-primary{background:var(--accent);text-shadow:none;border-color:var(--accent);color:var(--on-accent)}
 .rlog .rl-primary:hover:not(:disabled){filter:brightness(.93);background:var(--accent)}
 .rlog .rl-list{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow-y:auto}
-.rlog .rl-row{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:8px 10px}
+.rlog .rl-row{border:1px solid var(--see-none,var(--border));border-radius:10px;background:var(--see-box,var(--surface));padding:8px 10px}
 .rlog .rl-title{font-weight:700;font-size:.92rem;color:var(--text-strong)}
 .rlog .rl-meta{font-size:.76rem;color:var(--text-muted);margin-top:1px}
 .rlog .rl-note{font-size:.8rem;color:var(--text-soft);margin-top:4px;white-space:pre-wrap}
@@ -920,22 +920,22 @@
 .wordforge .wf-kind{margin:0;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)}
 .wordforge .wf-prompt{margin:4px 0 12px;font-size:1.15rem;font-weight:600;line-height:1.4}
 .wordforge .wf-opts{display:flex;flex-direction:column;gap:7px}
-.wordforge .wf-opt{text-align:left;padding:11px 13px;border:1px solid var(--border);border-radius:11px;
-  background:var(--surface);color:var(--text);font:inherit;font-size:.95rem;cursor:pointer;line-height:1.4}
-.wordforge .wf-opt:hover:not(:disabled){background:var(--surface-alt);border-color:var(--accent)}
+.wordforge .wf-opt{text-align:left;padding:11px 13px;border:1px solid var(--see-line,var(--border));border-radius:11px;
+  background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-size:.95rem;cursor:pointer;line-height:1.4}
+.wordforge .wf-opt:hover:not(:disabled){background:var(--see-btn-on,var(--surface-alt));border-color:var(--accent)}
 .wordforge .wf-opt:disabled{cursor:default}
 /* THE SWITCH CURSOR. Same treatment as `.tv-opt[data-on]` on purpose — one switch, two quizzes,
    one thing to learn. Without this the option a press would choose is invisible. */
 .wordforge .wf-opt[data-on="1"]{border-color:var(--link,#105666);
-  box-shadow:0 0 0 3px rgba(16,86,102,.18)}
+  box-shadow:var(--see-on,0 0 0 3px rgba(16,86,102,.18))}
 .wordforge .wf-opt[data-on="1"]::before{content:"\25B8\00a0"}
-.wordforge .wf-opt.is-right{border-color:var(--accent);background:var(--ok-surface);box-shadow:inset 3px 0 0 var(--accent)}
-.wordforge .wf-opt.is-wrong{border-color:var(--accent-warm);background:var(--bad-surface);box-shadow:inset 3px 0 0 var(--accent-warm-deep)}
+.wordforge .wf-opt.is-right{border-color:var(--accent);background:var(--ok-surface);text-shadow:none;box-shadow:inset 3px 0 0 var(--accent)}
+.wordforge .wf-opt.is-wrong{border-color:var(--accent-warm);background:var(--bad-surface);text-shadow:none;box-shadow:inset 3px 0 0 var(--accent-warm-deep)}
 /* 'multi' guess mode's transient miss note — same shape as trivia.js's own `.tv-said`, no
    score in it, just "try again", since the question is still open. */
 .wordforge .wf-said{margin:14px 0 8px;font-size:1.05rem}
 .wordforge .wf-idk{display:block;width:100%;margin-top:10px;background:transparent;border-style:dashed;color:var(--text-muted);font-weight:600}
-.wordforge .wf-idk:hover{background:var(--surface-alt);color:var(--text)}
+.wordforge .wf-idk:hover{background:var(--see-btn-on,var(--surface-alt));color:var(--text)}
 .wordforge .wf-fb{margin-top:12px;padding:11px 13px;border-radius:11px;font-size:.9rem;line-height:1.5}
 .wordforge .wf-fb.is-right{background:var(--ok-surface);border:1px solid var(--accent)}
 .wordforge .wf-fb.is-wrong{background:var(--surface-alt);border:1px solid var(--border)}
@@ -953,9 +953,9 @@
 .wordforge .wf-after [data-on="1"]::before{content:"\25B8\00a0"}
 .wordforge .wf-credit{margin:8px 0 0;font-size:max(12px,.75rem);color:var(--text-soft)}
 .wordforge .wf-contested{margin:8px 0 0;font-size:.9rem;color:var(--text-soft)}
-.wordforge .wf-btn{margin-top:10px;padding:10px 18px;border:1px solid var(--border);border-radius:10px;
-  background:var(--surface);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
-.wordforge .wf-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.wordforge .wf-btn{margin-top:10px;padding:10px 18px;border:1px solid var(--see-line,var(--border));border-radius:10px;
+  background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.wordforge .wf-primary{background:var(--accent);text-shadow:none;border-color:var(--accent);color:var(--on-accent)}
 .wordforge .wf-primary:hover{filter:brightness(.93)}
 .wordforge .wf-done{text-align:center;padding:22px 10px}
 .wordforge .wf-done-n{font-size:2.8rem;font-weight:800;color:var(--text-strong);line-height:1}
@@ -970,16 +970,16 @@
   background:var(--surface-alt);border:1px solid var(--border);
   font-size:.84rem;color:var(--text-soft);max-width:62ch}
 .lessons .l-list{display:flex;flex-direction:column;gap:9px}
-.lessons .l-card{border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:12px 14px}
-.lessons .l-card.is-done{border-color:var(--accent);background:var(--surface-alt)}
+.lessons .l-card{border:1px solid var(--border);border-radius:12px;background:var(--see-box,var(--surface));padding:12px 14px}
+.lessons .l-card.is-done{border-color:var(--accent);background:var(--see-box,var(--surface-alt))}
 .lessons .l-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .lessons .l-head h3{margin:0;font-size:1rem}
 .lessons .l-badge{margin-left:7px;font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;
-  color:var(--on-accent);background:var(--accent);border-radius:99px;padding:2px 7px;vertical-align:middle}
+  color:var(--on-accent);background:var(--accent);text-shadow:none;border-radius:99px;padding:2px 7px;vertical-align:middle}
 .lessons .l-blurb{margin:3px 0 0;font-size:.82rem;color:var(--text-muted)}
-.lessons .l-btn{padding:8px 13px;border:1px solid var(--border);border-radius:10px;background:var(--surface);
+.lessons .l-btn{padding:8px 13px;border:1px solid var(--see-line,var(--border));border-radius:10px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;white-space:nowrap}
-.lessons .l-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.lessons .l-primary{background:var(--accent);text-shadow:none;border-color:var(--accent);color:var(--on-accent)}
 .lessons .l-btn:disabled{opacity:.45;cursor:not-allowed}
 .lessons .l-body{margin-top:11px}
 .lessons .l-video{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:var(--letterbox);display:block}
@@ -1006,7 +1006,7 @@
 .lessons .l-tq-q{margin:10px 0 6px;font-size:1rem;font-weight:600}
 .lessons .l-tq-opts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .lessons .l-tq-opt{width:100%;text-align:left;white-space:normal}
-.lessons .l-tq-opt[data-right="1"]{background:var(--ok-surface);border-color:var(--accent)}
+.lessons .l-tq-opt[data-right="1"]{background:var(--ok-surface);text-shadow:none;border-color:var(--accent)}
 .lessons .l-tq-opt[data-wrong="1"]{background:var(--bad-surface)}
 /* The answered options are disabled (so they cannot be pressed again), and `.l-btn:disabled` dims to
    45%. That dimmed the RIGHT ANSWER the moment it was shown. The two marked ones stay at full
@@ -1063,15 +1063,15 @@
   font-size:1.5rem;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap;margin-bottom:7px}
 .algebra .al-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-.algebra .al-key{padding:11px 0;border:1px solid var(--border);border-radius:9px;background:var(--surface);
+.algebra .al-key{padding:11px 0;border:1px solid var(--see-line,var(--border));border-radius:9px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-size:1rem;font-weight:600;cursor:pointer}
-.algebra .al-key:hover{background:var(--surface-alt)}
-.algebra .al-key.is-op{background:var(--surface-alt);color:var(--link);font-weight:800}
+.algebra .al-key:hover{background:var(--see-btn-on,var(--surface-alt))}
+.algebra .al-key.is-op{background:var(--see-btn-on,var(--surface-alt));color:var(--link);font-weight:800}
 .algebra .al-key.is-fn{color:var(--text-muted)}
-.algebra .al-key.is-eq{grid-column:span 2;background:var(--link);border-color:var(--link);color:var(--on-link)}
-.algebra .al-btn{padding:11px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);
+.algebra .al-key.is-eq{grid-column:span 2;background:var(--link);text-shadow:none;border-color:var(--link);color:var(--on-link)}
+.algebra .al-btn{padding:11px 16px;border:1px solid var(--see-line,var(--border));border-radius:10px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-weight:600;cursor:pointer}
-.algebra .al-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.algebra .al-primary{background:var(--accent);text-shadow:none;border-color:var(--accent);color:var(--on-accent)}
 .algebra .al-submit{max-width:280px;margin-top:8px;font-size:1rem}
 .algebra .al-submit:disabled{opacity:.45;cursor:not-allowed}
 .algebra .al-idk{max-width:280px;margin-top:7px;background:transparent;border-style:dashed;color:var(--text-muted);
@@ -1156,12 +1156,12 @@
   color:var(--text-strong);font-size:1.7rem;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
 .calc .calc-pad{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(34px,1fr);gap:6px}
-.calc .calc-key{position:relative;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--surface);
+.calc .calc-key{position:relative;padding:0;border:1px solid var(--see-line,var(--border));border-radius:10px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-size:1.15rem;font-weight:600;line-height:1.1;cursor:pointer}
-.calc .calc-key:hover{background:var(--surface-alt)}
-.calc .calc-key.is-op{background:var(--surface-alt);color:var(--link);font-weight:800}
+.calc .calc-key:hover{background:var(--see-btn-on,var(--surface-alt))}
+.calc .calc-key.is-op{background:var(--see-btn-on,var(--surface-alt));color:var(--link);font-weight:800}
 .calc .calc-key.is-fn{color:var(--text-muted)}
-.calc .calc-key.is-eq{grid-column:span 2;background:var(--link);border-color:var(--link);color:var(--on-link)}
+.calc .calc-key.is-eq{grid-column:span 2;background:var(--link);text-shadow:none;border-color:var(--link);color:var(--on-link)}
 .calc .calc-key[data-on="1"]{outline:3px solid var(--scan-ring, var(--focus, var(--link)));outline-offset:2px;z-index:1}
 .calc .calc-key.is-eq[data-on="1"]{outline-color:var(--text-strong)}
 .calc .calc-key[data-on="1"]::before{content:"\25B8";position:absolute;left:5px;top:50%;transform:translateY(-50%);
@@ -1362,7 +1362,7 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
 .mk-off p { margin: 0; font-size: .9rem; color: var(--text-soft, #3c5346); max-width: 34ch; }
 .mk-start {
   min-height: 44px; padding: 10px 18px; border-radius: 10px;
-  border: 1px solid var(--link, #105666); background: var(--link, #105666);
+  border: 1px solid var(--link, #105666); background: var(--link, #105666);text-shadow:none;
   color: #fff; font: 650 .95rem var(--font, system-ui, sans-serif); cursor: pointer;
 }
 .mk-start:hover { filter: brightness(1.1); }
@@ -1410,7 +1410,7 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
 .dv-row {
   display: flex; align-items: center; gap: 10px;
   padding: 8px 10px; border: 1px solid var(--border, #e4e0c2); border-radius: 10px;
-  margin-bottom: 6px; background: var(--surface, #fff);
+  margin-bottom: 6px; background: var(--see-box,var(--surface, #fff));
 }
 .dv-name { flex: 1 1 auto; font-weight: 600; }
 .dv-state { font-size: .82rem; color: var(--text-muted, #5d7064); white-space: nowrap; }
@@ -1453,7 +1453,7 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
 .rp-note { margin: 12px 0 6px; font-size: .87rem; color: var(--text-muted, #5d7064); }
 .rp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 7px 10px; border: 1px solid var(--border, #e4e0c2); border-radius: 8px;
-  margin-bottom: 5px; background: var(--surface, #fff); max-width: 560px; }
+  margin-bottom: 5px; background: var(--see-box,var(--surface, #fff)); max-width: 560px; }
 
 /* ---- TRIVIA ----
  * Four choices, big, with a walking highlight — because the whole game has to be answerable
@@ -1465,7 +1465,7 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
    arrow, as the after-answer stops are, never colour alone. 44px: a finger's width. */
 .tv-count.tv-withbtn { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .35em; }
 .tv-levelbtn { min-height: 44px; margin-left: auto; padding: 6px 14px; font-size: .92rem; border-radius: 10px;
-  border: 1px solid var(--border, #e4e0c2); background: transparent; color: var(--link, #105666); cursor: pointer; }
+  border: 1px solid var(--see-line,var(--border, #e4e0c2)); background: var(--see-btn,transparent); box-shadow: var(--see-drop,none); color: var(--link, #105666); cursor: pointer; }
 .tv-levels { display: flex; flex-direction: column; height: 100%; min-height: 0; box-sizing: border-box; }
 .tv-lvhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tv-lvhead h3 { margin: 0; font-size: 1.35rem; }
@@ -1474,11 +1474,11 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
 .tv-lvstart { display: flex; flex-wrap: wrap; gap: 8px; }
 .tv-lvlist { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
 .tv-lv { min-height: 48px; padding: 8px 14px; font-size: 1rem; border-radius: 10px; cursor: pointer;
-  border: 2px solid var(--border, #e4e0c2); background: var(--surface, #fff); color: var(--text, #0A3323); }
+  border: 2px solid var(--see-line,var(--border, #e4e0c2)); background: var(--see-btn,var(--surface, #fff));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none); color: var(--text, #0A3323); }
 .tv-lvlist .tv-lv { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; }
 .tv-lvlist .tv-lv b { margin-left: auto; }
 .tv-lvlist .tv-lv[data-hand] b::after { content: " (set)"; font-weight: 400; }
-.tv-lv[aria-pressed="true"] { border-color: var(--accent); background: var(--ok-surface); font-weight: 700; }
+.tv-lv[aria-pressed="true"] { border-color: var(--accent); background: var(--ok-surface);text-shadow:none; font-weight: 700; }
 .tv-lv[aria-pressed="true"]::after { content: " \2713"; }
 .tv-lv[data-on="1"], .tv-levelbtn[data-on="1"] { outline: 3px solid var(--scan-ring, var(--focus, var(--link, #105666))); outline-offset: 2px; }
 .tv-lv[data-on="1"]::before, .tv-levelbtn[data-on="1"]::before { content: "\25B8\00a0"; }
@@ -1514,20 +1514,20 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
  * looking at it. These are the trivia ANSWER BUTTONS. */
 .tv-opt {
   width: 100%; min-height: 58px; font-size: 1.1rem; text-align: left;
-  padding: 12px 16px; border-radius: 12px; border: 2px solid var(--border, #e4e0c2);
-  background: var(--surface, #fff); color: var(--text, #0A3323); cursor: pointer;
+  padding: 12px 16px; border-radius: 12px; border: 2px solid var(--see-line,var(--border, #e4e0c2));
+  background: var(--see-btn,var(--surface, #fff));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none); color: var(--text, #0A3323); cursor: pointer;
 }
 /* THE HIGHLIGHT IS A BORDER AND AN ARROW, never color alone — module-input-spec, and it is
    also what makes it visible to somebody scanning from across a room. */
-.tv-opt[data-on="1"] { border-color: var(--link, #105666); box-shadow: 0 0 0 3px rgba(16,86,102,.18); }
+.tv-opt[data-on="1"] { border-color: var(--link, #105666); box-shadow: var(--see-on,0 0 0 3px rgba(16,86,102,.18)); }
 .tv-opt[data-on="1"]::before { content: "\25B8\00a0"; }
 /* RIGHT AND WRONG, themed, and not by colour alone (MIKE_LIST_20260930). These were a hardcoded
    green border on a hardcoded pale wash (#eef6f0) with a CSS-drawn tick, and a hardcoded red border
    on the wrong one. In dusk the pale wash sat under near-white text. Now the theme's own washes,
    the same pair lessons and Word Forge use, and the ✓/✗ is markup (answer_mark.js, `.ans-mark`
    below) so it has a word for a screen reader too. */
-.tv-opt[data-right="1"] { border-color: var(--accent); background: var(--ok-surface); }
-.tv-opt[data-wrong="1"] { border-color: var(--accent-warm-deep); background: var(--bad-surface); }
+.tv-opt[data-right="1"] { border-color: var(--accent); background: var(--ok-surface);text-shadow:none; }
+.tv-opt[data-wrong="1"] { border-color: var(--accent-warm-deep); background: var(--bad-surface);text-shadow:none; }
 .tv-opt:disabled { cursor: default; }
 .tv-said { margin: 14px 0 8px; font-size: 1.05rem; }
 /* a transcript-lesson question's source line, shown with the answer (row 2.24 / §0h) */
@@ -1694,7 +1694,7 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
    and halo (theme.js `panelHalo`) rather than the clear mode's, which were made for light words over a scene. */
 .aboard.ab-onpage{--ab-ink:var(--text-strong,var(--text,#0A3323));--ab-line:var(--border,#7d939d);
   --ab-lit:var(--focus,var(--accent,#8fae63))}
-.aboard.ab-onpage .ab-word{text-shadow:var(--panel-halo,var(--board-halo))}
+.aboard.ab-onpage .ab-word{text-shadow:var(--words-edge-own,var(--panel-halo,var(--board-halo)))}
 /* The coloured words (Help, Stop, Yes...) take the theme's ink here: their colours were made for a dark board, and
    on a light page (Nimrod's cream) Help measured 1.73:1, and 12.48:1 in the theme's ink. The symbol above each keeps its colour, and the word is the word. */
 .aboard.ab-onpage .ab-card .ab-word{color:var(--ab-ink)}
@@ -1852,7 +1852,7 @@ html[data-live-scene] body{background:transparent}
   background:var(--surface-alt);border-left:max(4px,1.1cqmin) solid var(--accent-warm)}
 .wg-btns{display:flex;gap:2cqmin;flex-wrap:wrap;justify-content:center}
 .wg-btn{min-height:max(48px,11cqmin);min-width:max(96px,22cqmin);padding:0 3.5cqmin;
-  border-radius:2.4cqmin;border:max(2px,.5cqmin) solid var(--border);background:var(--surface);
+  border-radius:2.4cqmin;border:max(2px,.5cqmin) solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:800 clamp(16px,5cqmin,62px)/1 var(--font);cursor:pointer;white-space:nowrap}
 .wg-btn[data-act="yes"],.wg-btn[data-act="confirm"],.wg-btn[data-act="more"]{border-color:var(--accent)}
 /* THE HIGHLIGHT IS AN OUTLINE AND AN ARROW, never colour alone (module-input-spec). The outline is the theme's
@@ -1922,11 +1922,11 @@ html[data-live-scene] body{background:transparent}
 .fills>.fills-over{position:relative;z-index:1;pointer-events:none;box-sizing:border-box;padding:clamp(8px,2.4cqmin,18px);display:flex;flex-direction:column;gap:6px;
   text-shadow:var(--panel-halo,0 0 6px var(--surface),0 0 2px var(--surface))}
 .fills>.fills-low{margin-top:auto}
-.fills>.fills-over button{pointer-events:auto;text-shadow:none}
+.fills>.fills-over button{pointer-events:auto;text-shadow:var(--see-words,none)}
 .fills>.fills-over p{margin:0}
 .vm-under{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
 .vm-zoom{display:flex;gap:8px}
-.vm-zoom button{min-height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);
+.vm-zoom button{min-height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);
   font:700 clamp(14px,3.6cqmin,28px)/1.1 var(--font,inherit);cursor:pointer}
 .vm .dyk-bar button{font-size:clamp(14px,3.6cqmin,32px);flex:1 1 auto}
 .vm .dyk-bar button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 max(2px,.5cqmin) var(--accent)}
@@ -1934,11 +1934,11 @@ html[data-live-scene] body{background:transparent}
 /* (Mike, 2026-11-08: "The buttons on Did You Know are different than the buttons on everything else.") They were the
    browser's own grey buttons. Now the panels' own: the theme's surface and border, rounded, sized with the panel like the
    word games' (.wg-btn), "Read it" edged in the accent, and the theme's focus ring. */
-.dyk-bar button{flex:1 1 0;min-height:max(48px,10cqmin);padding:0 3cqmin;border-radius:max(10px,2.2cqmin);
-  border:max(1px,.4cqmin) solid var(--border);background:var(--surface);color:var(--text);
+.dyk-bar button{flex:1 1 0;min-height:max(48px,10cqmin);padding:.3em 3cqmin;border-radius:max(10px,2.2cqmin);
+  border:max(1px,.4cqmin) solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);
   font:700 clamp(15px,4.5cqmin,48px)/1.1 var(--font, inherit);cursor:pointer}
 .dyk-bar button[data-dyk-act="say"]{border-color:var(--accent)}
-.dyk-bar button:hover:not(:disabled){background:var(--surface-alt, var(--surface))}
+.dyk-bar button:hover:not(:disabled){background:var(--see-btn-on,var(--surface-alt, var(--surface)))}
 .dyk-bar button:disabled{opacity:.45;cursor:not-allowed}
 .dyk-bar button:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}
 /* (row 2.344, 2026-11-28) Ask the ball. A round window in the theme's own colours (not a famous toy's black ball), the
@@ -1959,7 +1959,7 @@ html[data-live-scene] body{background:transparent}
 .ab-crystal{position:absolute;inset:0;line-height:0;pointer-events:none}
 .ab-crystal svg{width:100%;height:100%}
 .ab-ball[data-look="crystal"] .ab-window{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:48%;
-  background:transparent;color:#1b1d22}
+  background:transparent;color:#1b1d22;text-shadow:none}
 /* (Design 85) the die: its shape and colour say the kind, drawn ABOVE the words. Measured 2026-11-28: words inside a
    triangle or a star spill past its edges, white on the light window, unreadable; so the words keep the panel's own ink. */
 .ab-die{width:92%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.2cqmin,12px)}
@@ -1971,8 +1971,8 @@ html[data-live-scene] body{background:transparent}
 .ab-ask{display:flex;gap:10px;width:100%}
 .ab-ask input{flex:1 1 auto;min-width:0;min-height:max(44px,9cqmin);padding:0 2cqmin;border-radius:max(8px,1.8cqmin);
   border:max(1px,.4cqmin) solid var(--border);background:var(--surface);color:var(--text);font:clamp(14px,4cqmin,36px) var(--font, inherit)}
-.ab-ask button{min-height:max(44px,9cqmin);padding:0 4cqmin;border-radius:max(8px,1.8cqmin);border:max(1px,.4cqmin) solid var(--accent, var(--border));
-  background:var(--surface);color:var(--text);font:700 clamp(15px,4.5cqmin,44px)/1.1 var(--font, inherit);cursor:pointer}
+.ab-ask button{min-height:max(44px,9cqmin);padding:0 4cqmin;border-radius:max(8px,1.8cqmin);border:max(1px,.4cqmin) solid var(--accent, var(--see-line,var(--border)));
+  background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:700 clamp(15px,4.5cqmin,44px)/1.1 var(--font, inherit);cursor:pointer}
 .ab-ask button:disabled{opacity:.45;cursor:not-allowed}
 .ab-ask button:focus-visible,.ab-ask input:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}
 @media (prefers-reduced-motion: no-preference){
@@ -1989,8 +1989,8 @@ html[data-live-scene] body{background:transparent}
 .sd-list li{font-size:clamp(14px,4.5cqmin,36px);padding:.2em .6em;border-radius:999px;border:max(1px,.3cqmin) solid var(--border)}
 .sd-list li.sd-now{border-color:var(--accent, var(--border));font-weight:700}
 .sd-len,.sd-empty{margin:0;font-size:clamp(12px,3.4cqmin,26px);opacity:.8}
-.sd button{min-height:max(48px,10cqmin);min-width:max(120px,30cqmin);border-radius:max(10px,2.2cqmin);border:max(1px,.4cqmin) solid var(--accent, var(--border));
-  background:var(--surface);color:var(--text);font:700 clamp(16px,5cqmin,48px)/1.1 var(--font, inherit);cursor:pointer}
+.sd button{min-height:max(48px,10cqmin);min-width:max(120px,30cqmin);border-radius:max(10px,2.2cqmin);border:max(1px,.4cqmin) solid var(--accent, var(--see-line,var(--border)));
+  background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:700 clamp(16px,5cqmin,48px)/1.1 var(--font, inherit);cursor:pointer}
 .sd button:disabled{opacity:.45;cursor:not-allowed}
 .sd button:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}
 /* (rows 2.117, 2.338, 2026-11-28) The timeline of everything. The line on top: up to five rows of marks (a dot for a point,
@@ -2004,7 +2004,7 @@ html[data-live-scene] body{background:transparent}
 .tl-dot{width:max(16px,4cqmin);border-radius:50%;transform:translateX(-50%)}
 .tl-bar{border-radius:max(6px,1.5cqmin);min-width:max(16px,4cqmin)}
 .tl-mark.tl-fuzzy{border-style:dashed}
-.tl-mark.tl-sel{background:var(--accent, var(--text));border-color:var(--accent, var(--text));outline:max(2px,.6cqmin) solid var(--text);outline-offset:max(2px,.5cqmin)}
+.tl-mark.tl-sel{background:var(--accent, var(--text));text-shadow:none;border-color:var(--accent, var(--text));outline:max(2px,.6cqmin) solid var(--text);outline-offset:max(2px,.5cqmin)}
 .tl-mark:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}
 .tl-rule{position:absolute;left:0;right:0;bottom:0;height:max(20px,4.6cqmin)}
 .tl-tick{position:absolute;bottom:0;transform:translateX(-50%);white-space:nowrap;font-size:clamp(10px,2.6cqmin,20px);opacity:.8}
@@ -2038,10 +2038,10 @@ html[data-live-scene] body{background:transparent}
 .dl-face svg{height:100%;max-width:100%;aspect-ratio:1;display:block}
 .dl-buttons{display:flex;gap:10px;flex-wrap:wrap;width:100%}
 .dl-buttons button{flex:1 1 0;min-height:max(48px,10cqmin);padding:0 2cqmin;border-radius:max(10px,2.2cqmin);
-  border:max(1px,.4cqmin) solid var(--border);background:var(--surface);color:var(--text);
+  border:max(1px,.4cqmin) solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);
   font:700 clamp(14px,4cqmin,40px)/1.1 var(--font, inherit);cursor:pointer}
 .dl-buttons button[data-dl-word="select"]{border-color:var(--accent)}
-.dl-buttons button:hover:not(:disabled){background:var(--surface-alt, var(--surface))}
+.dl-buttons button:hover:not(:disabled){background:var(--see-btn-on,var(--surface-alt, var(--surface)))}
 .dl-buttons button:disabled{opacity:.45;cursor:not-allowed}
 .dl-buttons button:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}
 /* (row 2.714, time_landmarks.js) Under the line: names of periods, then pictures of things everybody knows. Told, not pressed. A short panel leaves them out. */
@@ -2071,7 +2071,7 @@ html[data-live-scene] body{background:transparent}
 .hs-pic{display:none;margin:0;min-height:0}
 .hs-pic img{display:block;width:100%;height:100%;object-fit:cover}
 .hs-head{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
-.hs-head button{flex:none;min-height:48px;padding:0 14px;border-radius:10px;border:max(1px,.3cqmin) solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+.hs-head button{flex:none;min-height:48px;padding:0 14px;border-radius:10px;border:max(1px,.3cqmin) solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
 .hs-cred{margin:0;font-size:12px;line-height:1.3;color:var(--text)}
 .hs[data-hs-pic]{position:relative}
 .hs[data-hs-pic]>*{position:relative;z-index:1}
@@ -2096,7 +2096,7 @@ html[data-live-scene] body{background:transparent}
 .hs-body h3{margin:.6em 0 .3em;font-size:1em}
 .hs-then{margin:0 0 .4em;font-size:calc(var(--fit,1)*clamp(17px,6.5cqmin,56px));line-height:1.2}
 .hs-chips{display:flex;flex-wrap:wrap;gap:8px}
-.hs-chips button,.hs-row button{min-height:48px;padding:6px 14px;border-radius:10px;border:max(1px,.3cqmin) solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.hs-chips button,.hs-row button{min-height:48px;padding:6px 14px;border-radius:10px;border:max(1px,.3cqmin) solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;cursor:pointer}
 .hs-chips button[aria-pressed="true"],.hs-row button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 max(2px,.5cqmin) var(--accent);font-weight:700}
 .hs-body input{min-height:48px;box-sizing:border-box;width:100%;padding:0 12px;border-radius:10px;border:max(1px,.3cqmin) solid var(--border);background:var(--surface);color:var(--text);font:inherit}
 /* Words straight on the panel, no box (Mike, 2026-12-26: "without the little background for each blurb"); the bold title and its mark say it opens.
@@ -2117,12 +2117,18 @@ html[data-live-scene] body{background:transparent}
 .tl-empty{margin:auto 0;font-size:clamp(14px,5cqmin,40px);opacity:.8;text-align:center}
 .tl-buttons{display:flex;gap:10px;flex-wrap:wrap}
 .tl-buttons button{flex:1 1 0;min-height:max(48px,10cqmin);padding:0 2cqmin;border-radius:max(10px,2.2cqmin);
-  border:max(1px,.4cqmin) solid var(--border);background:var(--surface);color:var(--text);
+  border:max(1px,.4cqmin) solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);
   font:700 clamp(14px,4cqmin,40px)/1.1 var(--font, inherit);cursor:pointer}
 .tl-buttons button[data-tl-act="say"]{border-color:var(--accent)}
-.tl-buttons button:hover:not(:disabled){background:var(--surface-alt, var(--surface))}
+.tl-buttons button:hover:not(:disabled){background:var(--see-btn-on,var(--surface-alt, var(--surface)))}
 .tl-buttons button:disabled{opacity:.45;cursor:not-allowed}
 .tl-buttons button:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}
+
+/* A SEE-THROUGH PANEL AND THE MODULES THAT PAINTED A SHEET OF THEIR OWN (row 2.871): archive, book club, word finder, karaoke, live
+   cameras, lessons, charts and voice review ask for `--see-box` (kiosk.css) where that sheet is written. These two are asked here. */
+.k-mod .gm,.k-mod .wb{background:var(--see-box,var(--surface))}
+/* Words on a dark sheet or frame of the module's own: the panel's edge was picked for the panel's words, so it is not theirs. */
+:is(.photos,.camera,.personal,.youtube) .status,.photos .photo-menu,.youtube :is(.yt-reach,.yt-empty,.settings){text-shadow:none}
 
 /* WORDS STRAIGHT OVER A THEME, A SCENE OR A PHOTO, WITH NO PANEL BEHIND THEM (words_over.js says how, and why it reads).
    On the words' own element, because the edges are shares of its letter size: `words-over` for reading text, `words-over-big`
@@ -2141,17 +2147,18 @@ html[data-live-scene] body{background:transparent}
 :is(.k-stage .k-mod[data-panel-surface="clear"],
   .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(
   .clock .when,.clock .date,/* facts, quotes, words, verses, history */ .dyk-head,.dyk-pos,.dyk-who,.dyk-example,.dyk-source,.dyk-asof,.dyk-when,.dyk-empty,.vm-small,
-  /* trivia */ .tv-count,.tv-credit,.tv-src,.tv-explain,.tv-answer-src,.tv-contested,.tv-review,.tv-empty,.tv-fmt,
+  /* trivia */ .tv-count,.tv-score,.tv-credit,.tv-src,.tv-explain,.tv-answer-src,.tv-contested,.tv-review,.tv-empty,.tv-fmt,
   /* quests, charts, timeline */ .q-sub,.q-hours-row,.q-subjects,.q-src,.q-empty,.q-curs,.q-ex-head,.q-ex-why,.q-inflation,.pc-note,.pc-empty,.pc-said,.tl-data-note,.tl-empty,
-  /* people, profile, devices, your data, settings, Nimrod */ .pp-sub,.pp-note,.pf-kind,.pf-note,.pf-status,.dv-lead,.dv-lede,.dv-state,.dv-note,.dv-empty,.di-hint,.dm-hint,.spg-note,.ng-where,.ng-status,
-  /* weather, clock */ .wx-place,.wx-temp,.wx-words,.wx-detail,.wx-msg-body,.wx-credit,.cd-label,.w-more,.w-none,.clock-note,
+  /* people, profile, devices, your data, settings, Nimrod */ .pp-sub,.pp-note,.pf-kind,.pf-note,.pf-status,.dv-lead,.dv-lede,.dv-state,.dv-note,.dv-empty,.di-hint,.dm-hint,.st-head,.st-item:not(.on) .st-hint,.chp-note,.chp-tile:not([aria-pressed="true"]) .chp-hint,.spg-note,.ng-where,.ng-status,
+  /* weather, clock */ .wx-place,.wx-temp,.wx-unit,.wx-words,.wx-detail,.wx-hrain,.wx-drain,.wx-msg-body,.wx-credit,.cd-label,.w-more,.w-none,.clock-note,
   /* progress, to-do, music, solitaire */ .g-flabel,.g-k,.g-h,.g-note,.g-flat,.g-src,.g-empty,.td-say,.td-meta,.td-slots,.mu-hint,.mu-empty,.sol-stats,
   /* words and puzzles */ .wf-top,.wf-credit,.wf-muted,.wf-kind,.s-foot,.al-top,.wg-soft,.wg-foot,.wg-count,.wb-meaning,.wb-bonus,.wh-span,.cw-name,.cw-credit,
-  /* the rest */ .kk-note,.kk-empty,.lc-sub,.lc-hint,.ia-sub,.ia-hint,.ia-empty,.wn-day,.wn-where,.slp-date,.slp-note,.wl-hint,.bc-muted,.rl-meta,.rl-note,.rl-empty,.hc-state,.hc-note,.nf-empty,.rb-soft,.gm-soft,.wtw-note,.wtw-why,
+  /* the rest */ .kk-note,.kk-empty,.lc-sub,.lc-hint,.ia-sub,.ia-hint,.ia-empty,.wn-day,.wn-where,.slp-date,.slp-count,.slp-note,.wl-hint,.bc-muted,.rl-meta,.rl-note,.rl-empty,.hc-state,.hc-note,.nf-empty,.rb-soft,.gm-soft,.wtw-note,.wtw-why,
   /* (2026-12-27) WORDS IN A BUTTON WITH NO BACKGROUND, any size: a browser gives a button `text-shadow:none`, so the panel's halo never
      reaches them. "Partly cloudy" had nothing round it. */ .wf-idk,.wf-contest,.al-idk,.tv-levelbtn,.tv-contest,.tv-review-btn,.wh-read){
   color:var(--text);opacity:1;font-weight:600;text-shadow:var(--words-edge-own,var(--panel-halo))}
 :is(.k-stage .k-mod[data-panel-surface="clear"],
   .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(.dyk-head,.wx-temp,.wx-words){font-weight:800}
 :is(.k-stage .k-mod[data-panel-surface="clear"],
-  .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) .wx-temp{text-shadow:var(--words-edge-number,var(--panel-halo))}
+  .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(.clock .time,.wx-temp,.dyk-word,.wx-msg-title){
+  /* the big ones wear the theme's drawn lettering (words_over.js panelHeadStyle) */ color:var(--words-head,var(--text));text-shadow:var(--words-edge-head,var(--panel-halo))}

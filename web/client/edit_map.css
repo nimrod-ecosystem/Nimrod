@@ -11,7 +11,7 @@
 .ew-win .ew-linkhead[aria-expanded="true"]{border-color:var(--link);border-width:2px}
 .ew-choices{display:grid;gap:4px;padding:6px;border:1px dashed var(--border);border-radius:10px}
 .ew-win .ew-choice{text-align:left;padding:0 12px;font-weight:600}
-.ew-win .ew-choice[aria-pressed="true"]{background:var(--link);border-color:var(--link);color:var(--on-link)}
+.ew-win .ew-choice[aria-pressed="true"]{background:var(--link);text-shadow:none;border-color:var(--link);color:var(--on-link)}
 .ew-win .ew-new{font-style:italic}
 .ew-thing{margin:0}
 

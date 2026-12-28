@@ -272,8 +272,8 @@ export const VOICE_MODEL_GUIDE_CSS = `
    is what tells them apart where the two share a hue. */
 .vmg button[aria-pressed="true"]{border-color:var(--focus, var(--accent));box-shadow:inset 0 0 0 2px var(--focus, var(--accent))}
 .vmg-btn input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
-.vmg-step{border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;
-  background:var(--surface)}
+.vmg-step{border:1px solid var(--see-none,var(--border));border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;
+  background:var(--see-box,var(--surface))}
 .vmg-where{border-left:4px solid var(--accent);padding:4px 10px;font-weight:600}
 .vmg code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;overflow-wrap:anywhere}
 .vmg code[data-cmd]{display:block;padding:8px 10px;border-radius:8px;border:1px solid var(--border);white-space:pre-wrap;
