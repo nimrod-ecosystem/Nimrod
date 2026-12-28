@@ -429,10 +429,11 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
       // In the middle of its button, 0.7 of its radius high: a letter that size has room round it (words
       // are made to fit), and nothing glows over it. FOR under the
       // button, as it was: a note never covers it. AGAINST, and it wins: under there it was a quarter of the size and behind the glow.
-      c.globalAlpha = 0.85; c.fillStyle = skin.ring;
+      // A theme's button has a dark middle, so its key is white: brass on brass could not be read while the button was lit.
+      c.globalAlpha = set ? 1 : 0.85; c.fillStyle = set ? '#ffffff' : skin.ring;
       c.font = `800 ${Math.round(Math.max(14, Math.min(t.r * 0.7, (t.r * 1.9) / labels[i].length)))}px ${font}`;
       c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText(labels[i], 0, 0);
+      say(labels[i], 0, 0, t.r * 0.35);
     }
     c.restore();
   });
@@ -449,6 +450,7 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
   const wordFont = (p) => `800 ${Math.round(Math.max(18, p.size))}px ${font}`;
   const wide = pops.map((p) => { c.font = wordFont(p); return c.measureText(p.word).width; });
   const apart = layout.length > 1 ? Math.min(...layout.slice(1).map((t, i) => t.x - layout[i].x)) : w;
+  // A theme's button is a little larger than the plain ring, and its glow larger again: the word starts above both.
   for (const i of popsToShow(pops, Math.max(0, ...wide), apart)) {
     const p = pops[i];
     c.save();
@@ -456,7 +458,7 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     c.fillStyle = skin.good;
     c.font = wordFont(p);
     c.textAlign = 'center';
-    say(p.word, Math.max(wide[i] / 2, Math.min(w - wide[i] / 2, p.x)), p.y - (reducedMotion ? 0 : p.age * p.size), Math.max(18, p.size));
+    say(p.word, Math.max(wide[i] / 2, Math.min(w - wide[i] / 2, p.x)), p.y - (set ? p.size * 0.4 : 0) - (reducedMotion ? 0 : p.age * p.size), Math.max(18, p.size));
     c.restore();
   }
   for (const d of frame.draw) if (d.kind === 'note') paintNote(c, d, skin, scale, turn);
