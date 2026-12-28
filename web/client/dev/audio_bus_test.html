@@ -158,6 +158,11 @@ const video = { tier: 'media', group: MUSIC_GROUP, groupPriority: VIDEO_PRIORITY
       bus.solo('tv');
       check('a TV alone: what is on it is heard', got.c === 1 && got.b === 0, JSON.stringify(got));
       check('who is making sound: the ones heard, and the TV one is on', [...bus.sounding()].sort().join() === 'clock,tv,yt', [...bus.sounding()].join());
+      bus.setLevel('clock', 0); bus.muteOwner('clock', true);
+      check('*** muting the panel an alarm is on, or hiding it, does not silence the alarm ***', got.alarm === 1 && shortSoundLevel(bus, { owner: 'clock', through: 'alarm' }) === 1, String(got.alarm));
+      bus.setMuteAlarms(true);
+      check('...unless somebody chose that it should', got.alarm === 0);
+      bus.setMuteAlarms(false); bus.setLevel('clock', 1); bus.muteOwner('clock', false);
       bus.solo(null);
       check('solo off: everybody', got.a === 1 && got.b === 1 && got.c === 1);
       bus.setActive('a', false); bus.setLevel('one', 0.5);

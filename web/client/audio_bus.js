@@ -226,9 +226,10 @@ const defaultFloorOf = (ch) => (CHANNEL_FLOORS[ch] != null ? CHANNEL_FLOORS[ch] 
 // WHAT STILL SOUNDS, and why (`through` on a source, or on one message):
 //   'voice'  A PERSON, not the screen: a call, the intercom, a voice being made louder (amplify), and the talk board's own words. Muting
 //            somebody's voice because the television was loud is a different act, and calls have their own mute. The default for the call
-//            and talk tiers and the board's channel.
-//   'alarm'  SOMEBODY ASKED TO BE TOLD: an alarm or timer that is up, a call ringing, somebody asking for someone to come. FOR muting these
-//            too: "everything" is what the word says, and a room can want real quiet. AGAINST, and it is the default: a mute somebody forgot
+//            and talk tiers and the board's channel. Muting the PANEL it is on does silence it: that is somebody choosing that one.
+//   'alarm'  SOMEBODY ASKED TO BE TOLD: an alarm or timer that is up, a call ringing, somebody asking for someone to come.
+//            Muting its panel, or a solo on another, leaves it too. FOR muting these
+//            with the rest: "everything" is what the word says, and a room can want real quiet. AGAINST, and it is the default: a mute somebody forgot
 //            would eat the alarm they set, and nothing on the screen would say so in time. So it is a setting (MUTE_ALARMS_KEY).
 export const THROUGH = Object.freeze(['voice', 'alarm']);
 export const MUTE_ALARMS_KEY = 'muteAlarms';
@@ -288,7 +289,9 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
     const p = pathOf(s);
     if (!p.length) return 1;
     let g = 1;
-    for (const [k, v] of levels) if (inPath(k.split('>'), p)) g *= v;
+    // An alarm is not muted with its panel (THROUGH: muting the clock for its tick is not asking to miss the alarm). A volume still counts.
+    const rings = spared(throughOf(s));
+    for (const [k, v] of levels) if (!(v === 0 && rings) && inPath(k.split('>'), p)) g *= v;
     return Number.isFinite(g) ? Math.max(0, Math.min(1, g)) : 1;
   }
   let seq = 0;
@@ -306,7 +309,11 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
     Promise.resolve().then(() => { telling = false; for (const f of [...watchers]) { try { f(); } catch (err) { console.error('audio bus: a watcher', err); } } });
   }
   const throughOf = (s) => s.through || (s.tier === 'call' || s.tier === 'talk' || s.channel === 'aac' ? 'voice' : null);
-  const excused = (t) => t === 'voice' || (t === 'alarm' && !alarmsToo);
+  const spared = (t) => t === 'alarm' && !alarmsToo;
+  const excused = (t) => t === 'voice' || spared(t);
+  // Is its panel hidden and muted for it (muteOwner)? Not an alarm, and not a person's words on the shared speech channel: a press on the
+  // talk board that also shows another panel must not lose the word it just said.
+  const isHiddenMuted = (s, t) => !(spared(t) || (s.shared && excused(t))) && pathOf(s).some((o) => mutedOwners.has(o));
   // Muted, or somebody else has the solo. A decision, like a hidden panel's mute: 0, no floor lifts it, and it ducks nobody.
   const isOff = (t, path) => !excused(t) && (muted || (soloKey !== null && !inPath(soloKey.split('>'), path)));
   let inRecompute = false;
@@ -369,8 +376,7 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
     try {
       const all = [...sources.values()].filter((s) => s.active);
       // Hidden-and-muted reaches what a hidden TV has on it too (`within`), and a level of 0 is mute.
-      const isMuted = (s) => !!((s.owner && mutedOwners.has(s.owner))
-        || (Array.isArray(s.within) && s.within.some((w) => mutedOwners.has(w)))
+      const isMuted = (s) => !!(isHiddenMuted(s, throughOf(s))
         || ownerGain(s) === 0 || isOff(throughOf(s), pathOf(s)));
       // Everything below decides with the sources that can actually be HEARD. A muted one still
       // gets its 0 (step 4c), but it ducks nobody, wins no group and starts no call.
@@ -498,6 +504,7 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
       s.owner = owner == null || owner === '' ? null : String(owner);
       s.within = Array.isArray(within) ? within.filter((w) => w != null && w !== '').map(String) : [];
       s.through = THROUGH.includes(through) ? through : null;
+      s.shared = true;
       if (s.owner) spoke.add(s.owner);
       if (s.active) recompute();
     },
@@ -589,10 +596,9 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
     soloed: () => soloKey,
     // See shortSoundLevel. The master, times the panel's own volume; 0 while it is muted or another panel has the solo.
     shortLevel({ owner = null, within = null, through = null } = {}) {
-      const s = { owner: owner == null || owner === '' ? null : String(owner), within: Array.isArray(within) ? within.map(String) : [] };
-      const path = pathOf(s);
+      const s = { owner: owner == null || owner === '' ? null : String(owner), within: Array.isArray(within) ? within.map(String) : [], through, shared: true };
       if (s.owner) spoke.add(s.owner);
-      const off = isOff(through, path) || path.some((o) => mutedOwners.has(o));
+      const off = isOff(through, pathOf(s)) || isHiddenMuted(s, through);
       const v = off ? 0 : ownerGain(s) * masterValue(masterGain, floor);
       if (v > 0 && s.owner) {
         shorts.set(s.owner, { at: now(), within: s.within });
@@ -700,9 +706,9 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
       try { g = masterValue(masterGain, floor); } catch { g = 1; }
       let own = 1;
       if (who) {
-        const s = { owner: who.owner == null ? null : String(who.owner), within: Array.isArray(who.within) ? who.within.map(String) : [] };
-        const path = pathOf(s);
-        own = isOff(who.through || null, path) || path.some((o) => mutedOwners.has(o)) ? 0 : ownerGain(s);
+        const s = { owner: who.owner == null ? null : String(who.owner), within: Array.isArray(who.within) ? who.within.map(String) : [],
+          through: who.through || (ch === 'aac' ? 'voice' : null), shared: true };
+        own = isOff(s.through, pathOf(s)) || isHiddenMuted(s, s.through) ? 0 : ownerGain(s);
         if (own === 0) return 0;
       }
       const v = mixed(own, ch, g);

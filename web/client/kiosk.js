@@ -5098,7 +5098,7 @@ export async function mountKiosk(root, {
   function renderHush() {
     const on = !!audio?.isMuted?.();
     hushBtn.dataset.on = on ? '1' : '0';
-    hushBtn.textContent = muteLabel(on);
+    hushBtn.textContent = muteLabel(on, !!audio?.mutesAlarms?.());
     hushBtn.setAttribute('aria-label', 'Mute');
     hushBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     hushBtn.title = muteTitle(on, !!audio?.mutesAlarms?.());
@@ -10388,12 +10388,13 @@ export async function mountKiosk(root, {
                 makePersonEvents: (pid, stream) => createEvents({ url: profiles.personEventsURL(pid, stream), user, push }),
                 makePersonState: (pid, key) => createState({ url: profiles.personStateURL(pid, key), user,
                   cacheKey: `person:${user}:${pid}:${key}`, push }),
-                say: (text) => output?.say?.(text, { source: 'notify' }),
+                // `through`: a notice said aloud is a person asking for this one ("come here when you have a minute"), so Mute leaves it.
+                say: (text) => output?.say?.(text, { source: 'notify', through: 'alarm' }),
                 // (step 5) an urgent kind (emergency): the person's own "Urgent" route, not the ordinary one
                 alert: (text) => output?.alert?.(text, { source: 'notify' }),
                 // (row 2.831) one from another login: the person's own "Worth knowing" choice (a sound, unless they changed
                 // it). Not its "On screen" part: the notice is already there.
-                quiet: (text) => output?.notify?.(text, { source: 'notify', exclude: ['screen'] }),
+                quiet: (text) => output?.notify?.(text, { source: 'notify', exclude: ['screen'], through: 'alarm' }),
                 // (note KE 3 b) an emergency's repeat: the soft chime, at the screen's master volume (the room panel's way).
                 // Heard while the screen is muted, like an alarm, unless the setting says otherwise (audio_bus.js THROUGH).
                 chime: () => { playSound('chime-soft', { level: shortSoundLevel(audio, { through: 'alarm' }) }); },

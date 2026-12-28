@@ -411,7 +411,7 @@ registerModule(
       const h = root.querySelector('[data-act="hush"]');
       if (h) {
         h.dataset.on = hushed ? '1' : '0';
-        h.textContent = muteLabel(hushed);
+        h.textContent = muteLabel(hushed, !!ctx.audio?.mutesAlarms?.());
         h.setAttribute('aria-label', 'Mute');
         h.title = muteTitle(hushed, !!ctx.audio?.mutesAlarms?.());
         h.setAttribute('aria-pressed', hushed ? 'true' : 'false');

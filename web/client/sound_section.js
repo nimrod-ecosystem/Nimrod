@@ -136,7 +136,7 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
     }
     const note = doc.createElement('p');
     note.className = 'snd-note';
-    note.textContent = rows.length ? SOUND_NOTE : 'Nothing on this screen has made a sound yet.';
+    note.textContent = rows.length ? `${audio.mutesAlarms?.() ? '' : 'An alarm still rings on a muted panel. '}${SOUND_NOTE}` : 'Nothing on this screen has made a sound yet.';
     mix.append(note);
   }
   function paint() {

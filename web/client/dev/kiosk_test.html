@@ -3018,8 +3018,8 @@ const toTab = (m, id) => {
       bar.querySelector('[data-act="hush"]').click();
       await sleep(40);
       check('its Mute mutes the screen, and BOTH bars say so',
-        d.k.audio().isMuted() === true && bar.querySelector('[data-act="hush"]').textContent === '🔇 Muted'
-        && d.controls().querySelector('[data-act="hush"]').textContent === '🔇 Muted');
+        d.k.audio().isMuted() === true && bar.querySelector('[data-act="hush"]').textContent === '🔇 Muted, not alarms'
+        && d.controls().querySelector('[data-act="hush"]').textContent === '🔇 Muted, not alarms');
       bar.querySelector('[data-act="hush"]').click();
       await sleep(40);
       // The long press: a bound switch held down, as the input bus reports it.

@@ -75,6 +75,16 @@ function voice(audio) {
     check('*** ...and not the talk board ***', v.last().volume === 1); v.finish();
     v.output.alert('Sam is calling', { source: 'call' });
     check('...nor a call ringing', v.last().volume === 1); v.finish();
+    const board = ownedOutput(v.output, 'board1');
+    audio.solo('quiz'); board.say('I am thirsty', { source: 'board' });
+    check('*** the talk board is heard while muted, and with another panel alone ***', v.last().volume === 1, String(v.last().volume));
+    audio.solo(null); audio.muteOwner('board1', true); await sleep(10);
+    check('...and a word is not lost because the board was hidden by the press', v.output.active('speech') === 1);
+    audio.muteOwner('board1', false); audio.setLevel('board1', 0); await sleep(10);
+    check('*** muting the board\'s own panel does silence it ***', v.output.active('speech') === 0);
+    board.say('Asked Sam to come.', { source: 'come-ask' });
+    check('...but not the answer to asking for somebody', v.last().text === 'Asked Sam to come.' && v.last().volume === 1, `${v.last().text} ${v.last().volume}`); v.finish();
+    audio.setLevel('board1', 1);
     audio.setMuteAlarms(true); v.output.alert('Sam is calling', { source: 'call' });
     check('...unless somebody chose that it should', v.last().volume === 0); v.finish();
     audio.setMuteAlarms(false); audio.mute(false);

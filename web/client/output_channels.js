@@ -81,21 +81,23 @@ export function createSpeechChannel({
   // that it is talking. Nothing ducks a voice, so the only level that matters here is 0: Mute, a panel muted, or another panel's solo,
   // in the middle of a sentence. An utterance's volume cannot be changed once it has started, so the sentence ends there.
   let cut = null;                  // ends the words being said now
-  audio?.register?.(audioId, { tier: 'voice', onGain: (l) => {
+  const onGain = (l) => {
     const mine = cut;
     if (l === 0 && mine) Promise.resolve().then(() => { if (cut === mine) mine(); });   // after the bus has finished: ending starts the next one
-  } });
+  };
+  audio?.register?.(audioId, { tier: 'voice', onGain });
   const aacId = `${audioId}-aac`;
-  audio?.register?.(aacId, { tier: 'voice', channel: 'aac' });
+  audio?.register?.(aacId, { tier: 'voice', channel: 'aac', onGain });
   const isAac = (item) => !!(item && item.source && Array.isArray(aacSources) && aacSources.includes(item.source));
 
   // The level to speak at. The mixer's channel level when the bus has one (fader x master, lifted
   // to the channel's floor); the master alone on an older bus. Anything that goes wrong is full
   // volume - for her words above all.
-  const whose = (item) => ({ owner: item?.owner ?? null, within: item?.within ?? null, through: item?.through ?? null });
+  // The board's words are a person speaking (audio_bus.js THROUGH 'voice'): Mute and a solo leave them, muting the board's own panel does not.
+  const whose = (item) => ({ owner: item?.owner ?? null, within: item?.within ?? null, through: isAac(item) ? 'voice' : item?.through ?? null });
   function levelFor(aac, item) {
     try {
-      if (typeof audio.channelLevel === 'function') return Number(aac ? audio.channelLevel('aac') : audio.channelLevel('voice', whose(item)));
+      if (typeof audio.channelLevel === 'function') return Number(audio.channelLevel(aac ? 'aac' : 'voice', whose(item)));
       return Number(audio.master());
     } catch { return 1; }
   }
@@ -118,12 +120,12 @@ export function createSpeechChannel({
     }
     // (2026-12-02, tone.js ASIDE) a recording said as an aside: quieter (its speed is its own).
     if (item && item.data && item.data.aside) volume = withAside({}, volume).volume;
-    if (!aac) audio?.setOwner?.(sid, whose(item));
+    audio?.setOwner?.(sid, whose(item));
     audio?.setActive?.(sid, true);
     let said = null;
     try { said = screenSpeech?.begin?.(item.text) ?? null; } catch (err) { console.error('speech: screen speech', err); }
     const quiet = () => {
-      if (!aac) cut = null;
+      cut = null;
       audio?.setActive?.(sid, false);
       if (said !== null) { try { screenSpeech?.end?.(said); } catch (err) { console.error('speech: screen speech', err); } said = null; }
     };
@@ -137,7 +139,7 @@ export function createSpeechChannel({
     const clipMs = Number(item && item.data && item.data.clipMs);
     const guard = setTimer(() => end(), Number.isFinite(clipMs) && clipMs > 0 ? Math.max(maxMs, clipMs + clipSlackMs) : maxMs);
     function end() { if (finished) return; finished = true; clearTimer(guard); stopEl(); quiet(); done(); }
-    if (!aac) cut = end;
+    cut = end;
     function toVoice() {
       if (finished) return;
       finished = true; clearTimer(guard); stopEl(); quiet();
@@ -223,12 +225,12 @@ export function createSpeechChannel({
       // A voice tier left active because an utterance never fired `onend` would hold the
       // music down forever, which is the same stuck-switch disease the input bus has a
       // watchdog for, pointed at the speaker.
-      if (!aac) audio?.setOwner?.(sid, whose(item));
+      audio?.setOwner?.(sid, whose(item));
       audio?.setActive?.(sid, true);
       let said = null;
       try { said = screenSpeech?.begin?.(item.text) ?? null; } catch (err) { console.error('speech: screen speech', err); }
       const quiet = () => {
-        if (!aac) cut = null;
+        cut = null;
         audio?.setActive?.(sid, false);
         if (said !== null) { try { screenSpeech?.end?.(said); } catch (err) { console.error('speech: screen speech', err); } said = null; }
       };
@@ -240,7 +242,7 @@ export function createSpeechChannel({
       const end = () => { if (finished) return; finished = true; clearTimer(guard); stopWatch(); quiet(); done(); };
       u.onend = end;
       u.onerror = end;
-      if (!aac) cut = () => { try { cancelSpeech(synth || undefined); } catch { /* already quiet */ } end(); };
+      cut = () => { try { cancelSpeech(synth || undefined); } catch { /* already quiet */ } end(); };
 
       const engine = synth || (typeof window !== 'undefined' ? window.speechSynthesis : null);
       if (pollMs > 0 && engine && typeof engine.speaking === 'boolean') {

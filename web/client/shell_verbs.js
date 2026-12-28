@@ -24,7 +24,8 @@ export const muteTitle = (on, alarmsToo = false) => {
   const still = alarmsToo ? 'Calls and the talk board are still heard' : 'Calls, the talk board, and alarms are still heard';
   return on ? `everything is muted. Press to bring the sound back. ${still}` : `mute everything: voices, music, games, and videos. ${still}`;
 };
-export const muteLabel = (on) => (on ? '🔇 Muted' : 'Mute');
+// The words on the button say what is still heard: a title is not seen on a touch screen, or from across a room.
+export const muteLabel = (on, alarmsToo = false) => (on ? (alarmsToo ? '🔇 Muted' : '🔇 Muted, not alarms') : 'Mute');
 export const SHELL_MENU = 'shell/menu';            // the settings menu, open/closed
 export const SHELL_FULLSCREEN = 'shell/fullscreen';
 export const SHELL_HOME = 'shell/home';            // the screen picker (the bar's "Dashboards" since row 2.172)
