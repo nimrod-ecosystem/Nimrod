@@ -11153,6 +11153,7 @@ export async function mountKiosk(root, {
     controlsEl.classList.remove('k-bar-hidden');
     if (useDashboard) bus.publish(SHELL_STATE, { [BAR_KEY_HIDDEN]: false });
     if (!placedBarEl()) poke();
+    syncCarried();     // a placed bar is not poked, and it can carry the panels' buttons again
   }
   function toggleBarByKey() {
     if (torn) return;
