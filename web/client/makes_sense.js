@@ -96,6 +96,8 @@ export const DOORS_IN = Object.freeze({
   windmill: { x: 102, w: 36 }, bakery: { x: 208, w: 54 },
 });
 const HANGS = new Set(['archWindow', 'hangingBanner', 'wallTorch']), WATER = new Set(['river', 'pond']), INDOORS = new Set(['hallWall', 'cutawayFrame']);
+// Made to be seen lying on the land. A hill may well be half behind another, so the land itself is not asked.
+const LAID = new Set(['river', 'pond', 'path', 'marketSquare', 'carpet', 'dais']), SPECK = 0.05;
 const STOPS = new Set([...Object.keys(DOORS_IN), 'tower', 'wall', 'marketStall', 'well', 'fence', 'wallBuild', 'pillar']);
 const STAGE_W = 1600, STAGE_H = 900, STEP = 10;
 // A person in these scenes is 200 wide in a box drawn at 0.62: a path that ends that near a door reaches it.
@@ -124,7 +126,7 @@ export function measured(recipe, pen = document.createElement('canvas').getConte
     for (let i = ground.length - 1; i >= 0; i--) { const g = ground[i], p = g.inside(x, y); if (x >= g.box.l && x <= g.box.r && y >= g.box.t && y <= g.box.b && outlineOf(g.it).some((d) => pen.isPointInPath(d, ...p))) return g; }
     return null;
   };
-  return { all, ground, stood: all.filter((a) => !ground.includes(a)), under };
+  return { all, ground, stood: all.filter((a) => !ground.includes(a)), under, pen };
 }
 /** Everywhere a walker can get to from the front of the scene: (x, y) -> true or false. */
 function walkFrom(scene) {
@@ -163,11 +165,19 @@ export function villageProblems(recipe) {
     else if (!seen[0] && !hidden) out.push(found('nothing under it', a.name, `The ${a.name} has only sky under it.`));
     else if (seen[0] === 'hallWall') out.push(found('nothing under it', a.name, `The ${a.name} stands on the wall, not the floor.`));
   }
+  for (const g of ground.filter((a) => LAID.has(a.it.piece))) {
+    let all = 0, seen = 0;
+    for (let i = 1; i < 40; i++) for (let j = 1; j < 12; j++) {
+      const x = g.box.l + ((g.box.r - g.box.l) * i) / 40, y = g.box.t + ((g.box.b - g.box.t) * j) / 12;
+      if (outlineOf(g.it).some((d) => scene.pen.isPointInPath(d, ...g.inside(x, y)))) { all += 1; if (under(x, y) === g) seen += 1; }
+    }
+    if (all && seen / all < SPECK) out.push(found('cannot be seen', g.name, `The ${g.name} is hidden under the ground drawn after it.`));
+  }
   const hung = stood.filter((a) => HANGS.has(a.it.piece));
   hung.forEach((a, i) => hung.slice(i + 1).forEach((b) => { if (Math.max(share(a.box, b.box), share(b.box, a.box)) > TOUCH) out.push(found('one spot, two things', `${a.name}, ${b.name}`, `The ${a.name} and the ${b.name} hang in the same spot.`)); }));
   const doors = stood.filter((a) => a.door), can = doors.length ? walkFrom(scene) : null;
   for (const a of doors) if (a.foot < STAGE_H - THICK && !can(a.door.x, a.foot + STEP)) out.push(found('no way there', a.name, `Nobody could walk from the front to the door of the ${a.name}.`));
-  for (const p of ground.filter((g) => g.it.piece === 'path')) {
+  for (const p of ground.filter((g) => g.it.piece === 'path' && !out.some((f) => f.rule === 'cannot be seen' && f.what === g.name))) {
     // Its first and last stone. A path that goes off the side of the picture goes somewhere we do not see.
     const ends = [[60, 96], [350, 86]].map(([x, y]) => [p.at(x), p.up(y)]);
     const reaches = ([x, y]) => x < PERSON / 2 || x > STAGE_W - PERSON / 2 || doors.some((d) => Math.hypot(d.door.x - x, d.foot - y) < PERSON) || stood.some((b) => b.it.piece === 'bridge' && x > b.box.l - PERSON && x < b.box.r + PERSON && Math.abs(y - b.foot) < PERSON);
