@@ -15,6 +15,7 @@
 // and whenever a flash limit held the target's own light back.
 
 import { noteWindowMs } from './rhythm_beat.js';
+import { targetsFor } from './rhythm_song.js';
 import { themeIdFromRoot } from './aac_sets.js';
 import { SETS, pieceFile } from './play_pieces.js';
 
@@ -136,10 +137,12 @@ export function stageLayout(mode, w, h) {
   if (mode === 'two') { const r = Math.min(h * 0.133, w * 0.16); return [0.3, 0.7].map((x) => ({ x: w * x, y: h * 0.6, r })); }
   if (mode === 'four') { const r = Math.min(h * 0.093, w * 0.085); return [0.2, 0.4, 0.6, 0.8].map((x) => ({ x: w * x, y: h * 0.78, r })); }
   if (mode === 'three') { const r = Math.min(h * 0.1, w * 0.1); return [0.25, 0.5, 0.75].map((x) => ({ x: w * x, y: h * 0.77, r })); }
-  if (mode === 'six' || mode === 'eight') {
+  if (mode === 'six' || mode === 'eight' || mode === 'sixteen') {
     // Two hands, with a gap between them. On a narrow panel the gap is what gives way first.
-    const each = mode === 'six' ? 3 : 4, gap = w > h ? 1 : 0.4, step = 1 / (2 * each + gap);
-    const r = Math.min(h * 0.085, w * step * 0.42);
+    const each = targetsFor(mode) / 2, gap = w > h ? 1 : 0.4, step = 1 / (2 * each + gap);
+    // Sixteen are close: each lane nearly touches the next, since a wider space between would be taken off the buttons.
+    // Two rows of eight were tried (2026-12-28) and left out: a lane that ends higher up runs into the one beside it that goes on.
+    const r = Math.min(h * 0.085, w * step * (each === 8 ? 0.48 : 0.42));
     return Array.from({ length: 2 * each }, (_, i) => ({ x: w * step * (i + 0.5 + (i >= each ? gap : 0)), y: h * 0.79, r }));
   }
   return [{ x: w / 2, y: h * 0.52, r: Math.min(h / 6, w / 5) }];
@@ -367,12 +370,13 @@ function paintLanes(c, layout, mode, skin, w, h, scale) {
 const FLAT = 0.62;
 // Laid on the ground and turned the way its path runs (Mike: *"they could even angle with the paths so it looks like they're not all flat on
 // the screen, but more in the world"*): across stays across, and what was up now goes along the path.
-const lieDown = (c, lean, fit = 1) => { if (lean != null) c.transform(fit, 0, lean * FLAT * fit, FLAT * fit, 0, 0); };
+const lieDown = (c, lean, fit = 1) => { if (lean != null) c.transform(fit, 0, lean * FLAT * fit, FLAT, 0, 0); };
 // The hole a button is set in, over the button's own radius.
 const HOLE = 1.2;
 /**
- * How much smaller the buttons are drawn so that, leaning, each stays on the stage and off its neighbor: 1 is full size. PURE.
- * One size for all of them: FOR each its own size, the inner ones would stay bigger. AGAINST, and it wins: a smaller button looks further off.
+ * How much narrower the buttons are drawn so that, leaning, each stays on the stage and off its neighbor: 1 is full size. PURE.
+ * Narrower and as tall as before, so with sixteen there is still something to aim at. One width for all of them: FOR each its own, the inner
+ * ones would stay wider. AGAINST, and it wins: a smaller button looks further off.
  */
 export function leanFit(layout, leans, w) {
   const wide = layout.map((t, i) => t.r * HOLE * Math.hypot(1, (leans[i] || 0) * FLAT));

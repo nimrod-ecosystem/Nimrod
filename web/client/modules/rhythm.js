@@ -143,6 +143,8 @@ export function laneKeysOf(raw) {
 export function keysFor(mode, raw) {
   if (mode === 'three') return ['f', 'g', 'h'];
   if (mode === 'six') return ['s', 'd', 'f', 'j', 'k', 'l'];
+  // Sixteen lie across the keyboard as they do across the screen: Q is a little left of A, A of W, and so on, left hand and then right.
+  if (mode === 'sixteen') return [...'qawsedrfujikolp;'];
   if (mode === 'eight') return ['a', 's', 'w', 'd', 'arrowleft', 'arrowdown', 'arrowup', 'arrowright'];
   return laneKeysOf(raw);
 }
@@ -270,6 +272,7 @@ const SETTINGS = [
       { value: 'four', label: 'Four lanes, as a map has them' },
       { value: 'six', label: 'Six: three for each hand' },
       { value: 'eight', label: 'Eight: each hand, and every way to cut' },
+      { value: 'sixteen', label: 'Sixteen: each hand, and the slanted cuts too' },
     ],
     note: 'For two buttons, Back is left and Next is right, and so are the two mouse buttons. A single switch always counts. A map with more is folded down to fit.' },
   { key: 'laneKeys', label: 'The four lanes\' keys, left to right', kind: 'text', default: LANE_KEYS, level: 'standard', maxLength: 8,
@@ -846,7 +849,7 @@ registerModule(
     function paintSongs() {
       if (!songsOpen || !songsEl) return;
       const pressed = (on) => ` aria-pressed="${on ? 'true' : 'false'}"`;
-      const ways = { one: 'One button', two: 'Two buttons', three: 'Three', four: 'Four', six: 'Six', eight: 'Eight, every way to cut' };
+      const ways = { one: 'One button', two: 'Two buttons', three: 'Three', four: 'Four', six: 'Six', eight: 'Eight, every way to cut', sixteen: 'Sixteen' };
       const best = (id, level) => Number(stats[bestKey(id, level, cfg.playMode)]) || 0;
       const keeps = lib.canKeepFolder();
       const top = songsEl.scrollTop;

@@ -165,7 +165,9 @@ export function chartOf(id, level = 'Easy') {
     last = n.midi;
     // Let go half a step before the tune's note ends, so the next one is not still being let go of.
     const high = Math.min(2, Math.floor((pitches.indexOf(n.midi) * 3) / pitches.length));
-    return { ms, lane, row: 0, high, colour: lane > 1 ? 1 : 0, cut, ...(n.steps >= HOLD_STEPS ? { end: Math.round(ms + (n.steps - 0.5) * stepMs(t)) } : {}) };
+    // Of sixteen buttons, the same way across as the four lanes, so the first eight are the left hand's.
+    const pad = Math.min(15, Math.floor((pitches.indexOf(n.midi) * 16) / pitches.length));
+    return { ms, lane, row: 0, high, pad, colour: lane > 1 ? 1 : 0, cut, ...(n.steps >= HOLD_STEPS ? { end: Math.round(ms + (n.steps - 0.5) * stepMs(t)) } : {}) };
   });
 }
 

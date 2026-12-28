@@ -54,7 +54,7 @@ import { maxPerMinute, minFlashPeriodMs, normalizeFlashLimit, FLASH_LIMIT_DEFAUL
 // A press looks no further than this for its note: twice the widest window.
 const REACH_MS = 2 * Math.max(...Object.values(WINDOWS));
 
-export const PLAY_MODES = Object.freeze(['one', 'two', 'three', 'four', 'six', 'eight']);
+export const PLAY_MODES = Object.freeze(['one', 'two', 'three', 'four', 'six', 'eight', 'sixteen']);
 export const PLAY_MODE_DEFAULT = 'one';
 // How early notes show before their moment. Two seconds by default (Design). FOR less: harder, and a busy map is less crowded. AGAINST, and it
 // sets it: a press that takes effort needs warning, and unlike the beat game's steady tick a map's next note cannot be felt coming.
@@ -74,21 +74,23 @@ export const GIVE_UP_CHOICES = Object.freeze([1, 2, 3, 5, 10]);
 export const GIVE_UP_DEFAULT = 3;
 
 /** The targets a song is played on: one, two for the colours, four for the lanes. PURE. */
-export const targetsFor = (mode) => ({ two: 2, three: 3, four: LANES, six: 6, eight: 8 }[mode] || 1);
+export const targetsFor = (mode) => ({ two: 2, three: 3, four: LANES, six: 6, eight: 8, sixteen: 16 }[mode] || 1);
 // HOW A LEVEL FOLDS DOWN TO THE BUTTONS SOMEBODY PICKED (Mike, 2026-12-27: *"set like how many buttons you want"*, and *"if we're using
 // custom maps people made, we'd need a way to collapse it"*). A map's note has a color (a hand), a place (four across, three high) and a
 // way to cut (eight ways, or any). What each number of buttons keeps:
 //   1 the rhythm   2 the hand   3 and 4 where it is, across   6 the hand, and left / up or down / right   8 the hand, and all four ways
-// EIGHT IS THE MOST, argued. FOR more: hand, place and way together are over a hundred. AGAINST: nobody has that many fingers, and the way
-// is what the game itself asks for; the place is only where to look. A slanted cut goes to its left or right key, and its up or down key
+//   16 the hand, and all eight ways, slants too
+// SIXTEEN IS THE MOST, argued. FOR more: hand, place and way together are over a hundred. AGAINST: the way is what the game itself asks for;
+// the place is only where to look. Sixteen is also what a drum pad has (Mike, 2026-12-27: a version for *"an actual sampler"*). With eight, a slanted cut goes to its left or right key, and its up or down key
 // is taken too. A note with no way to cut goes to a key by its place, so they spread out, and any key of its hand is taken.
 const WAY = [2, 1, 0, 3, 0, 3, 0, 3];                       // a cut (0 up, 1 down, 2 left, 3 right, 4 to 7 slanted) as a key: left, down, up, right
 const ALSO = { 4: 2, 5: 2, 6: 1, 7: 1 };                    // a slanted cut's other key
 const THIRD = [1, 1, 0, 2, 0, 2, 0, 2];                     // the same for six buttons: left, up or down, right
+const EVERY = [3, 4, 0, 7, 1, 6, 2, 5];                     // for sixteen, from left round to right: left, up left, down left, up, down, down right, up right, right
 const handOf = (note) => (note.colour === 1 ? 1 : 0);
 /** Is `tile` a right answer for a note, besides the target it comes to? PURE. */
 export function alsoTakes(note, mode, tile) {
-  const each = mode === 'eight' ? 4 : mode === 'six' ? 3 : 0;
+  const each = mode === 'sixteen' ? 8 : mode === 'eight' ? 4 : mode === 'six' ? 3 : 0;
   if (!each || tile == null || Math.floor(tile / each) !== handOf(note)) return false;
   return !(note.cut in WAY) || (each === 4 && ALSO[note.cut] === tile % each);
 }
@@ -99,6 +101,8 @@ export function tileOfNote(note, mode) {
   if (mode === 'four') return note.lane;
   if (mode === 'three') return note.lane === 0 ? 0 : note.lane === 3 ? 2 : 1;
   const place = (note.lane || 0) + (note.row || 0);
+  // One of Nimrod's songs says which of sixteen itself (`pad`): its tune, low to high.
+  if (mode === 'sixteen') return note.pad ?? handOf(note) * 8 + (EVERY[note.cut] ?? ((note.lane || 0) + 4 * (note.row || 0)) % 8);
   if (mode === 'eight') return handOf(note) * 4 + (WAY[note.cut] ?? place % 4);
   if (mode === 'six') return handOf(note) * 3 + (THIRD[note.cut] ?? place % 3);
   return 0;
