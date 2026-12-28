@@ -33,10 +33,17 @@
 //                After a failure it waits longer each time (SIGN_POLL_MS doubling, up to SIGN_BACKOFF_MAX_MS).
 //                Only the kind of thing, never a name: anybody in the room can read a sign. A call and an emergency are
 //                not on the site yet, so not here yet. The sign is an extra place a status shows, never the only one.
+//   Shape        (2026-12-27) Row of 4 (the default, 32 x 8) or Square, 2 by 2 (16 x 16): nimrod_sign's THE SHAPE. The
+//                tile games take this one too, so there is one setting. Words on a square scroll across its middle.
 //   Cable side   the plain choice for a row of units on their sides: the cable going in at the left (the default,
-//                Mike's row) or at the right. It sets Turn and Order together (nsign::setCableSide).
-//   Turn, Order, Zigzag   the layout for any other build, by eye: the sign shows 1 2 3 4 while any of these four is
-//                chosen, which must stand up and read left to right.
+//                Mike's row) or at the right. It sets Turn and Order together (nsign::setCableSide). Row only.
+//   Turn, Order, Zigzag   the layout for any other build, by eye: the sign shows 1 2 3 4 while any of these is
+//                chosen, which must stand up and read left to right. Turn and Order are the row's; on a square,
+//                Turn's mirror (5 to 8) and Zigzag still hold, as they are of the units.
+//   Tile 1 to 4  (2026-12-27) Square only: for each tile, in the cable's order (1 is the one the cable goes into first),
+//                its corner and its turn, sixteen steps of the knob. The tile being set glows faintly where it is dark,
+//                on the chain itself, so it is found whatever the layout says; the sign shows 1 2 over 3 4, which must
+//                stand up. Two tiles set to one corner both show it, and the empty corner stays dark.
 //   Brightness   5, 10, 20 or 30% (default 10%, M5Stack's advice).
 //   Clock        off, 12-hour or 24-hour. OFF BY DEFAULT (Mike, 2026-12-26: "I don't know that I necessarily want the
 //                time on it. You know, maybe that's an option, but I would just have it scroll whatever you type").
@@ -122,12 +129,20 @@ void saveAll() {
 }
 
 bool clockReady(struct tm &t) { return clockStyle != 0 && getLocalTime(&t, 0) && t.tm_year + 1900 >= 2025; }
-String clockText(const struct tm &t) {
+// The hours and the minutes apart (a square shows one over the other), and together.
+void clockParts(const struct tm &t, String &hours, String &minutes) {
   int h = t.tm_hour;
   if (clockStyle == 1) { h %= 12; if (!h) h = 12; }
-  char b[8];
-  snprintf(b, sizeof b, clockStyle == 2 ? "%02d:%02d" : "%d:%02d", h, t.tm_min);
-  return String(b);
+  char b[12];
+  snprintf(b, sizeof b, clockStyle == 2 ? "%02d" : "%d", h);
+  hours = b;
+  snprintf(b, sizeof b, "%02d", t.tm_min);
+  minutes = b;
+}
+String clockText(const struct tm &t) {
+  String h, m;
+  clockParts(t, h, m);
+  return h + ":" + m;
 }
 
 // ---- the drawing task (core 1, above the loop) ----
@@ -154,7 +169,8 @@ void drawTask(void *) {
     wasOff = false;
     xSemaphoreTake(textLock, portMAX_DELAY);
     msg = message;
-    tail = typed.length() > 4 ? typed.substring(typed.length() - 4) : typed;
+    const unsigned showN = nsign::square() ? 2 : 4;   // the last letters typed that fit, with the cursor after them
+    tail = typed.length() > showN ? typed.substring(typed.length() - showN) : typed;
     xSemaphoreGive(textLock);
     struct tm t;
     if (test) {
@@ -163,7 +179,7 @@ void drawTask(void *) {
     } else if (typingNow) {
       nsign::setText(tail);
       nsign::drawText(0, 0, false, CRGB(255, 200, 80));
-      if ((now / 400) % 2) for (int y = 0; y < nsign::SH; y++) nsign::spx(min(nsign::textW + 1, nsign::SW - 1), y, CRGB(80, 80, 80));
+      if ((now / 400) % 2) for (int y = 0; y < 8; y++) nsign::spx(min(nsign::textW + 1, nsign::SW - 1), y + nsign::textTop(), CRGB(80, 80, 80));
       nsign::scrollPos = nsign::SW;
     } else if (status && notices) {   // (status is cleared when notices go off, below)
       // A status from the site, in place of the message: one steady colour (no rainbow, no blinking), from the right.
@@ -172,8 +188,14 @@ void drawTask(void *) {
       nsign::scrollStep(dt, SCROLL_SPEED);
       nsign::drawText(lroundf(nsign::scrollPos), 0, false, CRGB(255, 140, 0));
     } else if (showingClock && clockReady(t)) {
-      nsign::setText(clockText(t));
-      nsign::drawText((nsign::SW - nsign::textW) / 2, 0, false, CRGB::White);
+      if (nsign::square()) {
+        String h, m;
+        clockParts(t, h, m);
+        nsign::drawTwoLines(h, m, CRGB::White);
+      } else {
+        nsign::setText(clockText(t));
+        nsign::drawText((nsign::SW - nsign::textW) / 2, 0, false, CRGB::White);
+      }
       if (now >= clockUntil) { showingClock = false; nsign::scrollPos = nsign::SW; }
     } else {
       if (statusShown) { statusShown = 0; nsign::scrollPos = nsign::SW; }   // the message comes back from the right
@@ -237,7 +259,8 @@ void askTask(void *) {
 
 void begin() {
   prefs.begin("puzzleboard", false);   // the Puzzle board's names (firmware/puzzle_board), so the layout carries over
-  nsign::loadLayout(prefs);
+  nsign::loadLayout(prefs, true);   // the Dial draws squares too (Shape)
+  nsign::scrollPos = nsign::SW;
   on = prefs.getUChar("signon", 1) % 2;
   notices = prefs.getUChar("signnote", 1) % 3;
   brightIdx = prefs.getUChar("bright", 1) % 4;
@@ -252,9 +275,17 @@ void begin() {
 }
 
 // ---- the settings, on the Dial's own screen (core 1, the sketch's loop waits here) ----
-enum Item { I_ON, I_NOTICES, I_CABLE, I_TURN, I_ORDER, I_ZIGZAG, I_BRIGHT, I_CLOCK, I_ZONE, I_MESSAGE, I_WIRE, I_JOY, I_DONE, ITEM_COUNT };
-const char *const ITEM_NAMES[] = {"Sign", "Site status", "Cable side", "Turn", "Order", "Zigzag", "Brightness", "Clock", "Time zone", "Message",
-                                  "LED wire", "Joystick", "Done"};
+enum Item { I_ON, I_NOTICES, I_SHAPE, I_CABLE, I_TURN, I_ORDER, I_ZIGZAG, I_TILE1, I_TILE2, I_TILE3, I_TILE4, I_BRIGHT,
+            I_CLOCK, I_ZONE, I_MESSAGE, I_WIRE, I_JOY, I_DONE, ITEM_COUNT };
+const char *const ITEM_NAMES[] = {"Sign", "Site status", "Shape", "Cable side", "Turn", "Order", "Zigzag", "Tile 1", "Tile 2",
+                                  "Tile 3", "Tile 4", "Brightness", "Clock", "Time zone", "Message", "LED wire", "Joystick", "Done"};
+// (2026-12-27) The row's layout items on a row, the tiles' on a square; the rest always.
+bool shown(int it) {
+  if (it == I_CABLE || it == I_TURN || it == I_ORDER) return !nsign::square();
+  if (it >= I_TILE1 && it <= I_TILE4) return nsign::square();
+  return true;
+}
+bool layoutItem(int it) { return it == I_SHAPE || (it >= I_CABLE && it <= I_TILE4); }
 // (2026-12-27) Not the sign's, but this is the Dial's one settings menu, so its title is "Settings" now. Joystick: this
 // screen's cursor or a USB mouse (usb_mouse.h); a change is kept and restarts the Dial, as LED wire does.
 bool joyPick = false;
@@ -263,6 +294,11 @@ String valueOf(int it, uint8_t wirePick) {
   switch (it) {
     case I_ON: return on ? "On" : "Off";
     case I_NOTICES: return notices == 1 ? "Anyone's" : notices == 2 ? "This person's" : "Not shown";
+    case I_SHAPE: return nsign::SHAPE_NAMES[nsign::shapeSet % nsign::SHAPE_COUNT];
+    case I_TILE1: case I_TILE2: case I_TILE3: case I_TILE4: {
+      const int k = it - I_TILE1;
+      return String(nsign::CORNER_NAMES[nsign::tilePlace[k] & 3]) + ", turn " + String((nsign::tileTurn[k] & 3) + 1) + " of 4";
+    }
     case I_CABLE: return nsign::CABLE_NAMES[nsign::cableSide()];
     case I_TURN: return String(nsign::turnSet + 1) + " of 8";
     case I_ORDER: return nsign::orderSet ? "Reversed" : "Normal";
@@ -282,6 +318,13 @@ void change(int it, int d, uint8_t &wirePick) {
   switch (it) {
     case I_ON: on ^= 1; break;
     case I_NOTICES: notices = step(notices, 3); break;
+    case I_SHAPE: nsign::setShape(nsign::square() ? nsign::ROW : nsign::SQUARE); nsign::scrollPos = nsign::SW; break;
+    case I_TILE1: case I_TILE2: case I_TILE3: case I_TILE4: {   // corner and turn as one: 4 x 4 steps
+      const int k = it - I_TILE1;
+      const uint8_t v = step((nsign::tilePlace[k] & 3) * 4 + (nsign::tileTurn[k] & 3), 16);
+      nsign::tilePlace[k] = v / 4; nsign::tileTurn[k] = v % 4;
+      break;
+    }
     case I_CABLE: nsign::setCableSide(nsign::cableSide() == 0 ? 1 : 0); break;
     case I_TURN: nsign::turnSet = step(nsign::turnSet, 8); break;
     case I_ORDER: nsign::orderSet ^= 1; break;
@@ -345,8 +388,10 @@ void settings(int32_t &knobAt, int32_t stepsPerClick) {
     if (clicks) {
       start += clicks * stepsPerClick;
       touched = millis();
-      if (!inItem) item = ((item + clicks) % ITEM_COUNT + ITEM_COUNT) % ITEM_COUNT;
-      else for (int k = 0; k < abs(clicks); k++) change(item, clicks > 0 ? 1 : -1, wirePick);
+      if (!inItem) {
+        const int dir = clicks > 0 ? 1 : -1;
+        for (int k = 0; k < abs(clicks); k++) do item = (item + dir + ITEM_COUNT) % ITEM_COUNT; while (!shown(item));
+      } else for (int k = 0; k < abs(clicks); k++) change(item, clicks > 0 ? 1 : -1, wirePick);
     }
     if (M5Dial.BtnA.wasClicked()) {
       touched = millis();
@@ -371,17 +416,21 @@ void settings(int32_t &knobAt, int32_t stepsPerClick) {
         saveAll();
       }
     }
-    test = item == I_CABLE || item == I_TURN || item == I_ORDER || item == I_ZIGZAG;
+    test = layoutItem(item);
+    nsign::markUnit = (item >= I_TILE1 && item <= I_TILE4) ? item - I_TILE1 : -1;
     String said = String(item) + (inItem ? "+" : "-") + valueOf(item, wirePick);
     if (said != last) {
       last = said;
       if (!inItem) nimrod::face("Settings", String("> ") + ITEM_NAMES[item], valueOf(item, wirePick), "Turn: next. Press: choose");
-      else if (test) nimrod::face(ITEM_NAMES[item], valueOf(item, wirePick), "Sign: 1 2 3 4, standing up", "Turn: change. Press: keep");
+      else if (test) nimrod::face(ITEM_NAMES[item], valueOf(item, wirePick),
+                                  nsign::square() ? "Sign: 1 2 over 3 4, upright" : "Sign: 1 2 3 4, standing up",
+                                  "Turn: change. Press: keep");
       else nimrod::face(ITEM_NAMES[item], valueOf(item, wirePick), "Turn: change", "Press: keep");
     }
     delay(10);
   }
   test = false;
+  nsign::markUnit = -1;
   saveAll();
   knobAt = M5Dial.Encoder.read();
 }
