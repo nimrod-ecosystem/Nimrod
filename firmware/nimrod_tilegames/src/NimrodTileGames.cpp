@@ -266,6 +266,7 @@ void breakerStep(Breaker &g, float dt, const Input &in) {
 // it was ROCK 3.2, REACH 2.4 and BURST_S 1.3. The mark is brighter too, and goes white when a burst there would catch a rock.
 const float MARK = 13, MARK_T = 28, ROCK = 4.2f, ROCK_MAX = 10, REACH = 2.8f, CHAIN = 2, BURST_S = 1;
 const int MINE = 3;
+const uint8_t UP = 3, DOWN = 12, BURST = 240;   // of eight buttons: the first two, the next two, the last four
 struct Rock { float a, t, va, vt; bool on; };
 struct Bloom { float a, t, age, size; bool on, mine; };
 struct Shield {
@@ -428,24 +429,27 @@ void runStep(Run &g, float dt, const Input &in) {
 // The stick's one button plays too: it takes the nearest note, whatever its lane, for one point.
 //   FALL_S 2       a note is in sight for two seconds. GOOD_S 0.15 either side of the line counts, and NEAT_S 0.07 is worth two:
 //                  the picture moves every 25 ms, so tighter would ask for more than it shows.
+//   A LONG NOTE is held to its end for HOLD_POINTS more; letting go early only loses those. LET_GO_S 0.2 before the end is enough.
 //   ENERGY 12      a miss takes one and a hit gives one back; none left is the end. Three lives is four each.
 //   BPM 84, up by 8 a song to 148, two steps a beat. Each tune is LINES of 16 steps, in ORDER.
-const float FALL_S = 2, GOOD_S = 0.15f, NEAT_S = 0.07f;
+const float FALL_S = 2, GOOD_S = 0.15f, NEAT_S = 0.07f, LET_GO_S = 0.2f;
+const int HOLD_POINTS = 2;
 const int ENERGY = 12, BPM = 84, BPM_MAX = 148, LINES = 4, STEPS = 16, ORDER_LEN = 8, NOTES_MAX = 2048;
 const uint16_t SCALE[8] = {523, 587, 659, 698, 784, 880, 988, 1047};   // C to C
 const Rgb LANES[8] = {{255, 0, 60}, {255, 80, 0}, {230, 180, 0}, {60, 220, 0}, {0, 200, 120}, {0, 130, 255}, {90, 50, 255}, {220, 0, 200}};
-// 1 to 8 are the lanes, a dot is a rest. Written here, for this.
+// 1 to 8 are the lanes, a dot is a rest, and a dash holds the note before it. Written here, for this.
 const char *const TUNES[3][LINES] = {
-  {"1...3...5...3...", "4...6...5.......", "8...6...5...3...", "2...4...3...1..."},
-  {"5.5.8...6.5.3...", "2.3.4...6...5...", "8.7.6.5.4.3.2...", "1...5...8......."},
-  {"1.5.3.5.1.6.4.6.", "8.7.8.5.6.4.2...", "3.4.5.8.7.5.6.4.", "2.2.5.7.8...1..."}};
+  {"1...3...5...3...", "4...6...5-----..", "8...6...5...3...", "2...4...1-----.."},
+  {"5.5.8...6.5.3...", "2.3.4...6...5...", "8.7.6.5.4.3.2...", "1...5...8-----.."},
+  {"1.5.3.5.1.6.4.6.", "8.7.8.5.6.4.2...", "3.4.5.8.7.5.6.4.", "2.2.5.7.8---1..."}};
 const uint8_t ORDER[ORDER_LEN] = {0, 1, 0, 3, 2, 1, 2, 3};
 const Beat *given = nullptr;   // a host's own level (setChart), or none
 int givenCount = 0;
 struct Rain {
   float now, lit[8];           // seconds into the song, and since each lane was last pressed
   int first, combo;            // the first note not yet gone past
-  uint8_t energy, held;
+  float until[8];              // a long note being held in this lane ends then, 0 for none
+  uint8_t energy, held, byPress;   // byPress: the lanes held with the one button
   uint8_t done[NOTES_MAX / 8];
 };
 inline int beats() { return given ? givenCount : ORDER_LEN * STEPS; }
@@ -453,8 +457,11 @@ float stepS() { const int bpm = BPM + 8 * (S.level - 1); return 30.0f / (float)(
 Beat beatAt(int i) {            // lane 8: a rest
   if (given) return given[i];
   const char c = TUNES[(S.level - 1) % 3][ORDER[i / STEPS]][i % STEPS];
-  const uint8_t lane = c == '.' ? 8 : (uint8_t)(c - '1');
-  return {(uint32_t)((float)i * stepS() * 1000), lane, lane < 8 ? SCALE[lane] : (uint16_t)0};
+  const uint8_t lane = c == '.' || c == '-' ? 8 : (uint8_t)(c - '1');
+  int on = i % STEPS + 1;
+  while (lane < 8 && on < STEPS && TUNES[(S.level - 1) % 3][ORDER[i / STEPS]][on] == '-') on++;
+  on -= i % STEPS;
+  return {(uint32_t)((float)i * stepS() * 1000), lane, lane < 8 ? SCALE[lane] : (uint16_t)0, on > 1 ? (uint32_t)((float)(i + on) * stepS() * 1000) : 0};
 }
 inline float beatS(const Beat &b) { return (float)b.ms / 1000; }
 inline bool isDone(const Rain &g, int i) { return g.done[i / 8] >> (i % 8) & 1; }
@@ -463,6 +470,8 @@ inline int laneW() { return W / 8; }
 void song(Rain &g) {
   g.now = -FALL_S - 0.5f; g.first = 0;
   for (uint8_t &d : g.done) d = 0;
+  for (float &u : g.until) u = 0;
+  g.byPress = 0;
 }
 void rainStart(Rain &g) {
   g.combo = 0; g.energy = ENERGY; g.held = 255;   // buttons still down are not presses
@@ -483,7 +492,11 @@ void strike(Rain &g, int lane) {   // lane 8: the nearest note in any lane
   g.lit[b.lane] = 0; g.combo++;
   S.score += (lane < 8 && off <= NEAT_S ? 2 : 1) + (g.combo >= 30 ? 3 : g.combo / 10);
   if (g.energy < ENERGY) g.energy++;
-  say(b.hz, 110);
+  if (b.end > b.ms) {
+    g.until[b.lane] = (float)b.end / 1000;
+    if (lane == 8) g.byPress |= (uint8_t)(1 << b.lane); else g.byPress &= (uint8_t)~(1 << b.lane);
+  }
+  say(b.hz, b.end > b.ms ? (b.end - b.ms < 600 ? (int)(b.end - b.ms) : 600) : 110);
   burst((float)(b.lane * laneW()), lineT(), LANES[b.lane], 3);
 }
 void rainStep(Rain &g, float dt, const Input &in) {
@@ -493,6 +506,12 @@ void rainStep(Rain &g, float dt, const Input &in) {
   g.held = in.lanes;
   for (int n = 0; n < 8; n++) if (fresh >> n & 1) strike(g, n);
   if (S.press) strike(g, 8);
+  for (int n = 0; n < 8; n++) if (g.until[n] > 0) {
+    const bool on = g.byPress >> n & 1 ? in.down : in.lanes >> n & 1;
+    if (on && g.now < g.until[n]) continue;
+    if (g.now >= g.until[n] - LET_GO_S) { S.score += HOLD_POINTS; burst((float)(n * laneW()), lineT(), LANES[n], 3); }
+    g.until[n] = 0;
+  }
   while (g.first < beats()) {
     const Beat b = beatAt(g.first);
     if (beatS(b) >= g.now - GOOD_S) break;
@@ -509,7 +528,15 @@ void rainStep(Rain &g, float dt, const Input &in) {
     if (d > FALL_S) break;
     if (b.lane > 7 || isDone(g, i)) continue;
     const int t = roundi(lineT() * (1 - d / FALL_S));
+    if (b.end > b.ms) {
+      const float e = (float)b.end / 1000 - g.now;
+      for (int u = roundi(lineT() * (1 - (e < FALL_S ? e : FALL_S) / FALL_S)); u < t - 1; u++) for (int k = 0; k < w; k++) add(b.lane * w + k, u, dim(LANES[b.lane], 0.3f));
+    }
     for (int k = 0; k < w; k++) { put(b.lane * w + k, t, LANES[b.lane]); add(b.lane * w + k, t - 1, dim(LANES[b.lane], 0.2f)); }
+  }
+  for (int n = 0; n < 8; n++) if (g.until[n] > g.now) {   // what is left of a note being held
+    const int from = roundi(lineT() * (1 - clampf((g.until[n] - g.now) / FALL_S, 0, 1)));
+    for (int u = from; u <= line; u++) for (int k = 0; k < w; k++) put(n * w + k, u, u == line ? LANES[n] : dim(LANES[n], 0.5f));
   }
   for (int a = 0; a < W * g.energy / ENERGY; a++) put(a, H - 1, dim(GREEN, 0.4f));
 }
@@ -596,7 +623,12 @@ void step(float dt, const Input &from) {
   Input in = from;
   in.x = clampf(in.x, -1, 1); in.y = clampf(in.y, -1, 1);
   dt = dt > 0 ? (dt < MAX_DT ? dt : MAX_DT) : 0;
-  if (S.over && S.game == BEAT_RAIN) in.down |= in.lanes != 0;   // any of its buttons plays again
+  if (S.over || (S.game != BEAT_RAIN && S.game != SKY_SHIELD)) in.down |= in.lanes != 0;   // any button acts, and any plays again
+  else if (S.game == SKY_SHIELD) {        // the knob goes across, so the buttons go up and down
+    if (in.lanes & UP) in.y = -1;
+    if (in.lanes & DOWN) in.y = 1;
+    in.down |= (in.lanes & BURST) != 0;
+  }
   S.press = in.down && !S.held;
   S.held = in.down;
   S.clock += dt; S.hurt += dt;
@@ -619,7 +651,12 @@ void setChart(const Beat *beats, int count) {
   given = count > 0 ? beats : nullptr;
   givenCount = count < NOTES_MAX ? count : NOTES_MAX;
 }
-Rgb laneLight(int lane) { return S.game == BEAT_RAIN && !S.over && lane >= 0 && lane < 8 ? rainLight(G.rain, lane) : Rgb{0, 0, 0}; }
+Rgb laneLight(int lane) {
+  if (S.over || lane < 0 || lane > 7) return {0, 0, 0};
+  if (S.game == BEAT_RAIN) return rainLight(G.rain, lane);
+  if (S.game != SKY_SHIELD) return dim(AMBER, 0.15f);
+  return dim(UP >> lane & 1 ? CYAN : DOWN >> lane & 1 ? GREEN : AMBER, 0.15f);
+}
 int game() { return S.game; }
 int score() { return S.score; }
 int lives() { return S.lives; }

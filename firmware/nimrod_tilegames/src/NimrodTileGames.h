@@ -26,6 +26,9 @@
 //   Beat Rain     eight lanes for eight buttons (Mike: "a 8-button rhythm game"): press each note as it crosses the line.
 //                 puzzle_board's Beat Line has four lanes, by pairs of buttons, and random notes; here they are tunes.
 //
+// WITHOUT A STICK (Mike's own set, 2026-12-27: a Dial and a Byte Button): the knob goes across, and its press or any of the
+// eight buttons acts. Sky Shield also goes up and down: buttons 1 and 2 up, 3 and 4 down, 5 to 8 a burst.
+//
 // SAFE LIGHT. A game never fills the picture, and show() also holds how fast the whole picture may get brighter (RISE).
 // The host's own limits (nimrod_sign's MAX_MILLIAMPS and its brightness setting) apply after that.
 //
@@ -49,10 +52,11 @@ struct Rgb { uint8_t r, g, b; };
 struct Input {
   float x = 0, y = 0;   // the stick, -1..1: x + right, y + toward you
   bool down = false;    // the button is held
-  uint8_t lanes = 0;    // Beat Rain's eight buttons, bit 0 the left one, set while held
+  uint8_t lanes = 0;    // eight buttons (a Byte Button), bit 0 the left one, set while held
   int knob = 0;         // clicks turned since the last step, + clockwise
 };
-struct Beat { uint32_t ms; uint8_t lane; uint16_t hz; };   // a note to press: when, which of eight lanes, and its sound
+// A note to press: when, which of eight lanes, its sound, and for a long one when it may be let go (0: a short one).
+struct Beat { uint32_t ms; uint8_t lane; uint16_t hz; uint32_t end = 0; };
 struct Sound { uint16_t hz, ms; };   // hz 0: nothing
 
 enum Game : uint8_t { STAR_PATROL, WALL_BREAKER, SKY_SHIELD, ROOF_RUN, BEAT_RAIN, GAME_COUNT };

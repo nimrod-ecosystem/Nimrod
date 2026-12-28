@@ -92,6 +92,17 @@ static Input player(int g, int frame) {
   return in;
 }
 
+// The same player with a knob and eight buttons, and no stick (one click is one light, so a push is clicks saved up).
+static Input knobPlayer(int g, int frame, float &owed) {
+  const Input p = player(g, frame);
+  Input in; in.lanes = p.lanes;
+  owed += p.x * 0.4f;
+  in.knob = (int)owed; owed -= (float)in.knob;
+  if (g == SKY_SHIELD) { if (p.y < 0) in.lanes |= 1; if (p.y > 0) in.lanes |= 4; }
+  if (p.down) in.lanes |= 128;
+  return in;
+}
+
 int main() {
   printf("the games' state: %u bytes\n", stateBytes());
   check(stateBytes() < 4096, "the state is under 4 KB");
@@ -104,17 +115,17 @@ int main() {
   start(STAR_PATROL, 1);
   check(!sideways() && width() == 8, "and the next game stands up again");
   // a level a host hands over: three notes, pressed in time and not
-  const Beat three[] = {{500, 0, 440}, {1000, 7, 880}, {1500, 3, 660}};
+  const Beat three[] = {{500, 0, 440}, {1000, 7, 880, 1400}, {1500, 3, 660}};
   setChart(three, 3);
   start(BEAT_RAIN, 1);
   int heard = 0;
   for (int k = 0; k < 40 * 8 && level() == 1; k++) {
     Input in; const float now = (k + 1) * DT - 2.5f;   // the song starts 2.5 s in
-    for (const Beat &b : three) if (b.lane != 3 && std::fabs(now - b.ms / 1000.0f) < 0.02f) in.lanes |= (uint8_t)(1 << b.lane);
+    for (const Beat &b : three) if (b.lane != 3 && now > b.ms / 1000.0f - 0.02f && now < (b.end ? b.end : b.ms) / 1000.0f + 0.02f) in.lanes |= (uint8_t)(1 << b.lane);
     step(DT, in);
     const Sound s = takeSound(); heard += s.hz == 440 || s.hz == 880;
   }
-  check(heard == 2 && score() == 4 && level() == 2, "a host's level plays: two pressed in time, one missed, and on");
+  check(heard == 2 && score() == 6 && level() == 2, "a host's level plays: two pressed in time, one of them held, one missed, and on");
   check(lit(laneLight(0)) && !lit(laneLight(8)), "a button has its light, and there are eight");
   setChart(nullptr, 0);
   printf("flash changes in a second, on pictures that flash: %d and %d\n", flashesOf(blinks), flashesOf(ramps));
@@ -178,6 +189,15 @@ int main() {
     check(best > 0, "the player scores", who);
     check(topLevel >= 2, "the player gets past the first level", who);
     check(flashes <= 6, "no more than three flashes a second", who);   // a flash is two changes, up and down
+    int knobBest = 0, knobLevel = 0; long knobTotal = 0;
+    for (int seed = 1; seed <= SEEDS; seed++) {
+      start(g, seed);
+      float owed = 0;
+      for (int frame = 0; frame < 4800 && !over(); frame++) step(DT, knobPlayer(g, frame, owed));
+      knobTotal += score(); if (score() > knobBest) knobBest = score(); if (level() > knobLevel) knobLevel = level();
+    }
+    printf("%-17s knob and buttons, two minutes: average %ld, best %d, furthest level %d\n", who, knobTotal / SEEDS, knobBest, knobLevel);
+    check(knobBest > 0 && knobLevel >= 2, "it can be played with a knob and buttons", who);
     // all of its buttons, held through the start: no press is made of it
     Input held; held.down = true;
     start(g, 5);

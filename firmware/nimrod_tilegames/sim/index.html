@@ -20,10 +20,11 @@ button{font:500 16px Rubik,system-ui,sans-serif;color:var(--ink);background:var(
 button[aria-pressed=true]{background:var(--pop);color:var(--on)}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
-#shapes{margin-top:8px}#shapes button{font-size:14px}
+#shapes,#sets{margin-top:8px}#shapes button,#sets button{font-size:14px}
 #say{margin:14px 0;max-width:46ch;color:var(--soft)}
 dl{display:flex;gap:28px;margin:0 0 18px}dt{font-size:14px;color:var(--soft)}dd{margin:0;font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
-#pads{display:flex;gap:28px;align-items:center;margin:0 0 18px;touch-action:none;user-select:none;-webkit-user-select:none}
+#turn{width:112px;height:112px;border-radius:50%;background:var(--deep);border:8px solid var(--ink);position:relative;cursor:grab;flex:none}#turn i{position:absolute;left:50%;top:6px;width:8px;height:26px;margin-left:-4px;border-radius:4px;background:var(--pop);transform-origin:50% 42px}
+#pads{flex-wrap:wrap;display:flex;gap:28px;align-items:center;margin:0 0 18px;touch-action:none;user-select:none;-webkit-user-select:none}
 #stick{width:132px;height:132px;border-radius:50%;background:var(--deep);position:relative;cursor:grab;flex:none}
 #knob{position:absolute;inset:36px;border-radius:50%;background:var(--ink)}
 #fire{width:92px;height:92px;border-radius:50%;background:var(--pop);color:var(--on);font-weight:700;flex:none}
@@ -34,8 +35,8 @@ label{display:flex;align-items:center;gap:10px}input{accent-color:var(--pop);hei
 #keys{font-size:14px;color:var(--soft);margin:14px 0 0}
 /* A phone: the tiles, the numbers, and the controls fit on the screen together, and the rest is under them. */
 @media(max-width:600px){main{gap:14px 16px;align-items:center}canvas{height:min(58vh,500px)}
- #side,#top{display:contents}h1,#games,#shapes,#say,#pads,#more{grid-column:1/-1;margin:0}
- dl{order:1;margin:0;flex-direction:column;gap:12px}#pads{order:2;justify-content:space-between}h1,#games,#shapes,#say{order:3}#more{order:4}
+ #side,#top{display:contents}h1,#games,#shapes,#sets,#say,#pads,#more{grid-column:1/-1;margin:0}
+ dl{order:1;margin:0;flex-direction:column;gap:12px}#pads{order:2;justify-content:space-between}h1,#games,#shapes,#sets,#say{order:3}#more{order:4}
  .side canvas{height:auto}.square main{grid-template-columns:minmax(0,1fr)}.square #tiles{justify-self:center}.square canvas{width:min(calc(100vw - 50px),420px)}
  .side dl,.square dl{flex-direction:row;gap:20px}}
 </style></head><body>
@@ -45,9 +46,10 @@ label{display:flex;align-items:center;gap:10px}input{accent-color:var(--pop);hei
  <div id="top"><h1>Light tile games</h1>
   <div class="row" id="games"></div>
   <div class="row" id="shapes"><button id="tall" aria-pressed="true">Tall, 1x4</button><button id="square" aria-pressed="false">Square, 2x2</button></div>
+  <div class="row" id="sets"><button id="withStick" aria-pressed="true">Joystick</button><button id="withKnob" aria-pressed="false">Knob and buttons</button></div>
   <p id="say"></p>
   <dl><div><dt>Score</dt><dd id="score">0</dd></div><div><dt id="livesName">Lives</dt><dd id="lives">3</dd></div><div><dt>Level</dt><dd id="level">1</dd></div><div><dt>Best here</dt><dd id="best">0</dd></div></dl></div>
- <div id="pads"><div id="stick" aria-hidden="true"><div id="knob"></div></div><button id="fire">Press</button><div id="eight" hidden></div></div>
+ <div id="pads"><div id="stick" aria-hidden="true"><div id="knob"></div></div><button id="fire">Press</button><div id="turn" hidden aria-hidden="true"><i></i></div><div id="eight" hidden></div></div>
  <div id="more"><div class="row"><button id="again">Start over</button><button id="pause" aria-pressed="false">Pause</button><button id="sound" aria-pressed="false">Sound</button></div>
   <label for="speed">Speed <input id="speed" type="range" min="50" max="150" step="10" value="100"><output id="speedSays">100%</output></label>
   <p id="keys">Arrow keys or WASD move, and Space is the stick's button. A gamepad works too.</p></div>
@@ -60,10 +62,10 @@ const HOW = ['Move left and right, and hold the button to keep firing. The ones 
   'Keep the ball up with the bat. Where it lands on the bat decides which way it goes. Press to let it go.',
   'Move the mark, and press when it turns white to catch a rock. A caught rock bursts too, and a rock caught by that one is worth two.',
   'Press to jump, and hold for a higher jump. Clear the red crates and the gaps, and pick up the yellow lights. In the row shape, this one is played with the tiles on their side.',
-  'Press each button as its note crosses the line. The keys are 1 to 8, or A S D F J K L and ;. Space plays the nearest note, for one point. Turn on Sound to hear the tune you play.'];
+  'Press each button as its note crosses the line. The keys are 1 to 8, or A S D F J K L and ;. Hold the long ones to their end. Space plays the nearest note, for one point. Turn on Sound to hear the tune you play.'];
 const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('tilegames.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('tilegames.' + k, JSON.stringify(v)); } catch {} } };
 let COLS = 8, ROWS = 32;
-let wasm, shape = 0, game = 0, paused = false, sound = false, audio = null, last = 0, owed = 0, best = 0;
+let wasm, knobSet = false, clicks = 0, shape = 0, game = 0, paused = false, sound = false, audio = null, last = 0, owed = 0, best = 0;
 const keys = new Set(), stick = { x: 0, y: 0 };
 let fire = false, tapped = false;   // tapped: a press and its release can both land between two steps, and it still counts
 
@@ -103,8 +105,8 @@ function input() {
   }
   let lanes = tapLanes; tapLanes = 0;
   for (const n of padDown.values()) lanes |= 1 << n;
-  for (const k of keys) if (k in LANE_KEYS) lanes |= 1 << LANE_KEYS[k];
-  return { x, y, down, lanes: game === 4 ? lanes : 0 };
+  for (const k of keys) if (k in LANE_KEYS && (game === 4 || k <= '8')) lanes |= 1 << LANE_KEYS[k];
+  return { x, y, down, lanes: game === 4 || knobSet ? lanes : 0 };
 }
 const set = (id, v) => { if ($(id).textContent !== String(v)) $(id).textContent = v; };
 function numbers() {
@@ -120,12 +122,12 @@ function frame(now) {
   owed += gone;
   while (owed >= STEP) {
     owed -= STEP;
-    const i = input();
-    wasm.tick(STEP / 1000 * $('speed').value / 100, i.x, i.y, i.down ? 1 : 0, 0, i.lanes);
+    const i = input(), turned = clicks; clicks = 0;
+    wasm.tick(STEP / 1000 * $('speed').value / 100, i.x, i.y, i.down ? 1 : 0, turned, i.lanes);
     beep(wasm.hz(), wasm.ms());
   }
   draw(); numbers();
-  if (game === 4) [...$('eight').children].forEach((b, n) => { const c = wasm.light(n); b.style.boxShadow = `inset 0 0 0 5px rgb(${up(c >> 16)},${up(c >> 8 & 255)},${up(c & 255)})`; });
+  if (game === 4 || knobSet) [...$('eight').children].forEach((b, n) => { const c = wasm.light(n); b.style.boxShadow = `inset 0 0 0 5px rgb(${up(c >> 16)},${up(c >> 8 & 255)},${up(c & 255)})`; });
 }
 const bestKey = () => 'best' + game + (shape ? 's' : '');   // each shape has its own best
 function pickShape(s) {
@@ -141,7 +143,10 @@ function play(n) {
   size();
   [...$('games').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n));
   $('say').textContent = HOW[n]; $('livesName').textContent = n === 2 ? 'Houses' : 'Lives';
-  $('eight').hidden = n !== 4; $('stick').hidden = n === 4; $('fire').hidden = n === 4;
+  $('eight').hidden = n !== 4 && !knobSet; $('stick').hidden = n === 4 || knobSet; $('fire').hidden = n === 4;
+  $('turn').hidden = n === 4 || !knobSet;
+  if (knobSet && n !== 4) $('say').textContent += n === 2 ? ' The knob goes across, 1 and 2 go up, 3 and 4 go down, and 5 to 8 burst.' : n === 3 ? ' Any of the eight buttons jumps too.' : ' The knob moves you, and Press or any of the eight buttons acts.';
+  clicks = 0;
   setPause(false);
 }
 function setPause(on) { paused = on; $('pause').setAttribute('aria-pressed', on); }
@@ -167,10 +172,26 @@ for (let n = 0; n < 8; n++) {
   hold(b, (e) => { padDown.set(e.pointerId, n); tapLanes |= 1 << n; b.classList.add('down'); }, (e) => { padDown.delete(e.pointerId); b.classList.remove('down'); });
   $('eight').append(b);
 }
+// The Dial's knob: 16 clicks a turn. Drag around it, or roll the mouse wheel over it.
+let angle = 0, was = null;
+const clicked = (n) => { clicks += n; angle += n * 22.5; $('turn').firstElementChild.style.transform = `rotate(${angle}deg)`; };
+const around = (e) => { const r = $('turn').getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
+hold($('turn'), (e) => { was = around(e); }, () => { was = null; });
+$('turn').addEventListener('pointermove', (e) => {
+  if (was === null) return;
+  const d = ((around(e) - was) % 360 + 540) % 360 - 180, n = Math.trunc(d / 22.5);
+  if (n) { clicked(n); was += n * 22.5; }
+});
+$('turn').addEventListener('wheel', (e) => { e.preventDefault(); clicked(Math.sign(e.deltaY)); }, { passive: false });
+function pickSet(knob) {
+  knobSet = knob; keep.set('knob', knob); keys.clear();
+  $('withStick').setAttribute('aria-pressed', !knob); $('withKnob').setAttribute('aria-pressed', knob);
+}
+for (const [id, k] of [['withStick', false], ['withKnob', true]]) $(id).addEventListener('click', () => { pickSet(k); play(game); $(id).blur(); });
 const MOVES = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', 'w', 's', ' ', 'enter'];
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
-  if (game === 4 && k in LANE_KEYS && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) tapLanes |= 1 << LANE_KEYS[k]; keys.add(k); e.preventDefault(); return; }
+  if ((game === 4 || (knobSet && k >= '1' && k <= '8')) && k in LANE_KEYS && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) tapLanes |= 1 << LANE_KEYS[k]; keys.add(k); e.preventDefault(); return; }
   if (!MOVES.includes(k) || e.ctrlKey || e.metaKey || e.altKey) return;
   const on = document.activeElement;
   if (on?.id === 'speed' && k.startsWith('arrow')) return;                                        // the slider keeps its arrows
@@ -202,6 +223,7 @@ const size = () => { const w = Math.max(8, Math.round(canvas.clientWidth * devic
   new ResizeObserver(size).observe(canvas); size();
   const n = keep.get('game', 0);
   game = n >= 0 && n < wasm.games() ? n : 0;
+  pickSet(keep.get('knob', false) === true);
   pickShape(keep.get('shape', 0) === 1 ? 1 : 0);
   last = performance.now(); requestAnimationFrame(frame);
 })().catch((e) => { $('say').textContent = 'The games did not start in this browser: ' + e.message; });
