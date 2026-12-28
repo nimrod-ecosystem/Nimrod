@@ -27,7 +27,7 @@ import { escapeHtml as esc } from '../card_face.js';
 import { createScene3d } from '../scene3d.js';
 import { createLook3d, PART_MS } from '../look_around3d.js';
 import { modelSvg, SHARED_KEY, BUILD_PREFIX } from '../brick_models.js';
-import { WALL, WALLS, SIZES, TURN_STEP, THINGS_MAX, starterHouse, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
+import { WALL, WALLS, SIZES, TURN_STEP, THINGS_MAX, HOME, starterHouse, houseId, lastOf, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
 import { planOf, doorKey, joins, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, nameRoom, ROOM_NAMES } from '../world_plan.js';
 import { material } from '../materials.js';
 import { skyFrom, SKY_TICK_MS } from '../sky.js';
@@ -146,7 +146,9 @@ registerModule(
     function load() {
       const kept = read(shared || state).home, got = kept && readPlace(kept.place);
       if (kept && !got) console.error('world builder: the kept house could not be read, so the starter house is shown. The kept one is left as it is until something is changed.');
-      place = got || starterHouse(); updated = got ? Number(kept.updated) || 0 : 0;
+      place = got || starterHouse(houseId(now())); updated = got ? Number(kept.updated) || 0 : 0;
+      // Every house was called the same once. This one gets its own name from when it was last changed, so each device gives it the same one.
+      if (place.id === HOME) place = { ...place, id: updated ? `h${Math.round(updated).toString(36)}` : houseId(now()) };
     }
     function save() {
       updated = Math.round(now());
@@ -457,11 +459,12 @@ registerModule(
       },
       fresh() {
         if (sure <= now()) { sure = now() + SURE_MS; draw(); return; }
-        sure = 0; change(starterHouse(), 'This is the starter house again. Undo brings yours back.'); draw();
+        sure = 0; change(starterHouse(houseId(now())), 'This is the starter house again. Undo brings yours back.'); draw();
       },
       undo() {
         const was = undo.pop(); if (!was) return;
-        place = was.place; save(); note = 'Undone.';
+        // What is put in after this gets a number of its own, not the one of what was just undone.
+        place = { ...was.place, last: Math.max(lastOf(place), lastOf(was.place)) }; save(); note = 'Undone.';
         if (page === 'model') { draw(); return; }
         if (page === 'plan') { keepMark(); bar(); layPlan(); return; }
         if (!place.rooms[room]) { leave(); return; }
@@ -486,8 +489,8 @@ registerModule(
       dress(id) { const d = gateOf(id); if (!d) return; sel = id; panel = ''; note = ''; if (at !== 'above') at = d.wall; bar(); eye.show({ view: at, pose: ceiling(), light: lightFor(lamp, at) }); lay(); },
       doorlook() {
         const plan = planOf(place), d = mark?.door && plan.doors.find((x) => doorKey(x) === mark.door); if (!d) return;
-        const id = joins(plan, d)[0], key = `door_${mark.door}`;
-        enter(id, doorsOf(place, id).find((x) => x.id === key).wall); DO.dress(key);
+        const id = joins(plan, d)[0], gate = doorsOf(place, id).find((x) => x.key === mark.door);
+        enter(id, gate.wall); DO.dress(gate.id);
       },
       add(of) {
         const wall = forWall(of), on = facing(), r = addThing(place, room, of, wall ? { wall: on, y: wall.up } : { turn: (WALL[on].turn + 360) % 360 });
