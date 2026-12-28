@@ -83,7 +83,7 @@ import { boundByPerson, isTyping } from '../input_keyboard.js';
 import { createSongRun, tileOfNote, lightTimes, PLAY_MODES, PLAY_MODE_DEFAULT, LEAD_CHOICES, LEAD_DEFAULT, GAP_CHOICES,
   WAIT_CHOICES, WAIT_DEFAULT, GIVE_UP_CHOICES, GIVE_UP_DEFAULT } from '../rhythm_song.js';
 import {
-  songFrame, paintFrame, stageLayout, nearestTarget, skinFor, themeAt, sceneFor, overScene, BACKDROPS, arriveFor, NOTE_LEFT_DEFAULT, NOTE_RIGHT_DEFAULT,
+  songFrame, paintFrame, stageLayout, nearestTarget, skinFor, themeAt, sceneFor, overScene, withPieces, piecesReady, BACKDROPS, arriveFor, NOTE_LEFT_DEFAULT, NOTE_RIGHT_DEFAULT,
   POP_MS, TARGET_LIT_MS, BURST_MS,
 } from '../rhythm_stage.js';
 import { registerModule } from '../module.js';
@@ -191,6 +191,7 @@ export const DEFAULTS = Object.freeze({
   showLate: 0,
   backdrop: 'theme',
   backdropMotion: 'gentle',
+  pieces: 'theme',
   // The button is there by default, FOR: nobody finds a feature that is off. AGAINST: a screen nobody brings a map to carries a button
   // it will not use, and a system file picker is a poor thing to open by accident on a kiosk. So it is a row.
   mapButton: true,
@@ -274,6 +275,9 @@ const SETTINGS = [
   { key: 'backdropMotion', label: 'How much that scene moves', kind: 'choice', default: 'gentle', level: 'standard',
     options: [{ value: 'gentle', label: 'The usual' }, { value: 'calm', label: 'Slower' }, { value: 'still', label: 'Not at all' }],
     note: 'It is still by itself on a device that asks for less motion.' },
+  { key: 'pieces', label: 'The buttons and blocks', kind: 'choice', default: 'theme', level: 'standard',
+    options: [{ value: 'theme', label: 'Things from the scene, where it has them' }, { value: 'simple', label: 'Plain circles and diamonds' }],
+    note: 'Steampunk has gears, the concert stage has spotlights, and the castle has roads.' },
   { key: 'noteLeft', label: 'The color of left notes (circles)', kind: 'color', default: NOTE_LEFT_DEFAULT, level: 'advanced',
     note: 'Left as it is, a theme may use its own.' },
   { key: 'noteRight', label: 'The color of right notes (diamonds)', kind: 'color', default: NOTE_RIGHT_DEFAULT, level: 'advanced',
@@ -607,12 +611,32 @@ registerModule(
       const page = (mount.ownerDocument || document).documentElement.getAttribute('data-live-scene');
       const scene = sceneFor(cfg.backdrop, page);
       stageSkin = cfg.backdrop === 'plain' ? skinFor(themeAt(mount), own) : overScene(skinFor(scene || themeAt(mount), own), scene);
+      if (scene && cfg.pieces !== 'simple') stageSkin = withPieces(stageSkin, scene);
+      piecesReady(stageSkin);        // asked for now, so they are drawn by the time the first note comes
       if (stageEl) stageEl.style.background = cfg.backdrop === 'plain' ? `linear-gradient(${stageSkin.ground[0]}, ${stageSkin.ground[1]})` : 'none';
       if (!backEl) return;
-      if (!scene) { backdrop?.destroy(); backdrop = null; return; }
+      const made = stageSkin.set?.backdrop || null, still = hidden || reducedMotion() || cfg.backdropMotion === 'still';
+      backEl.toggleAttribute('data-still', !!made && still);
+      if (made) { if (backdrop?.made !== made) { backdrop?.destroy(); backdrop = madeBackdrop(made, scene); } return; }
+      if (!scene || backdrop?.made) { backdrop?.destroy(); backdrop = null; }
+      if (!scene) return;
       const look = { scene, motion: hidden || reducedMotion() ? 'still' : cfg.backdropMotion };
       try { if (backdrop) backdrop.set(look); else backdrop = mountScene(backEl, { ...look, flashLimit: limitNow }); }
       catch (err) { console.error('rhythm: backdrop', err); }     // no scene is a plain stage, never a song that does not start
+    }
+    // A picture made for the game (play_pieces.js), in place of the scene of the same name: the village's own pieces, put where the roads
+    // need them. Its drawing kit is 60 KB nothing else here uses, so it is loaded only for this.
+    function madeBackdrop(id, scene) {
+      const box = (mount.ownerDocument || document).createElement('div');
+      box.className = 'ls'; box.dataset.scene = scene; box.setAttribute('aria-hidden', 'true');
+      box.style.cssText = 'position:absolute;inset:0;overflow:hidden';      // livescene.js brings this rule only once it has drawn a scene
+      backEl.replaceChildren(box);
+      Promise.all([import('../village_kit.js'), import('../play_pieces.js'), import('../medieval_theme.js')]).then(([kit, p, m]) => {
+        if (!box.isConnected) return;
+        box.innerHTML = kit.sceneSvg({ ...p.BACKDROP_RECIPES[id], time: m.lightAt() });
+        box.firstElementChild?.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+      }).catch((err) => console.error('rhythm: made backdrop', err));
+      return { made: id, destroy: () => box.remove() };
     }
     const stageSize = () => {
       const r = stageEl?.getBoundingClientRect?.();
@@ -658,7 +682,7 @@ registerModule(
         if (!c) return;
         c.setTransform(scale, 0, 0, scale, 0, 0);
         const over = (x) => layout[x.target] || layout[0];
-        paintFrame(c, { frame: stageFrame, layout, mode, skin: stageSkin, w, h, reducedMotion: reducedMotion(), hud, scale,
+        paintFrame(c, { frame: stageFrame, layout, mode, skin: stageSkin, w, h, reducedMotion: reducedMotion(), hud, scale, t: Math.max(0, t),
           font: getComputedStyle(stageEl).fontFamily || 'sans-serif',
           lit: layout.map((_, i) => targetLitAt[i] != null && at - targetLitAt[i] < TARGET_LIT_MS),
           labels: labelsFor(mode),
@@ -1362,7 +1386,7 @@ registerModule(
           // A song restarts on the rows it is worked out from; the beat, on its own.
           const rows = song ? ['playMode', 'minGapMs', 'leadMs', 'window', 'pressOffset', 'songWaits', 'songWaitMs', 'songGiveUp']
             : ['tempo', 'tiles', 'pattern', 'beatFrom', 'countIn', 'roundBeats', 'restBeats'];
-          if ((song || demoStage) && ['noteLeft', 'noteRight', 'backdrop', 'backdropMotion'].some((k) => next[k] !== was[k])) { paintSkin(); stagePainted = false; }
+          if ((song || demoStage) && ['noteLeft', 'noteRight', 'backdrop', 'backdropMotion', 'pieces'].some((k) => next[k] !== was[k])) { paintSkin(); stagePainted = false; }
           if (songsOpen && next.backdrop !== was.backdrop) paintSongs();
           return rows.some((k) => next[k] !== was[k]);
         };
