@@ -565,7 +565,7 @@ const CSS = `
 .lib button,.lib select,.lib input{font:inherit;color:var(--text)}
 .lib-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .lib-head h3{margin:0;font-size:1.05rem;flex:1 1 auto;min-width:6em}
-.lib-btn{border:1px solid var(--border);background:var(--surface-alt,var(--surface));border-radius:10px;padding:6px 12px;
+.lib-btn{border:1px solid var(--see-line,var(--border));background:var(--see-btn-on,var(--surface-alt,var(--surface)));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);border-radius:10px;padding:6px 12px;
   cursor:pointer;min-height:40px}
 .lib-btn[disabled]{opacity:.55;cursor:default}
 .lib-btn.primary{border-color:var(--accent);font-weight:600}
@@ -579,8 +579,8 @@ const CSS = `
    outside-ring is what tells "chosen" from "lit". A pressed chip is the same edge (sort_filter.js). */
 .lib-grid{flex:1 1 auto;min-height:0;overflow:auto;display:grid;gap:8px;align-content:start;padding:2px;
   grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--lib-card,150px)),1fr))}
-.lib-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid var(--border);
-  background:var(--surface-alt,var(--surface));border-radius:12px;padding:9px 10px;cursor:pointer;min-height:84px}
+.lib-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid var(--see-line,var(--border));
+  background:var(--see-btn-on,var(--surface-alt,var(--surface)));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);border-radius:12px;padding:9px 10px;cursor:pointer;min-height:84px}
 .lib-card[aria-selected=true]{border-color:var(--focus, var(--accent));box-shadow:inset 0 0 0 1px var(--focus, var(--accent))}
 .lib-card .t{font-weight:600;line-height:1.2}
 .lib-card .l{font-size:.85rem;color:var(--text-muted);line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;
