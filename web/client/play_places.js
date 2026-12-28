@@ -10,7 +10,8 @@
 //
 // A PLACE IS A PLAIN LIST: { piece, x, y, scale, flip?, color? }, x and y the middle of its foot on a 1600 by 900 stage, as village_kit.js's
 // scenes are, so an editor can open one. Nearer (a larger y) is drawn over farther. The path itself is the game's (rhythm_stage.js): it leaves
-// from `top` in play_pieces.js, and each place has its door, or its gap in the trees, right there. Keep the middle of the grass clear.
+// from `top` in play_pieces.js, and each place has its door, or its gap in the trees, right there. Nothing may stand where
+// the path, the street across it, or the lanes go: they are drawn over this picture, so they would cut it off.
 
 import { KIT } from './theme_kits.js';
 
@@ -53,23 +54,23 @@ const LEAVES = ['#c96a21', '#a8471c', '#d99a3f'];
 export const PLACES = Object.freeze({
   woodsPath: { label: 'A path through the woods in fall', sky: ['#e39a4a', '#f3d9a0'], grass: ['#8a6a32', '#6a4422'], line: 292, drift: { shape: 'leaf', colors: LEAVES }, pieces: [
     ...[110, 220, 330, 440, 540, 630, 700, 905, 980, 1080, 1180, 1290, 1400, 1510].map((x, i) => p('autumnTree', x, 296 + (i % 3) * 4, 0.5 + (i % 3) * 0.06, { color: ['#8a4a22', '#a8602a', '#94522a'][i % 3] })),
-    ...pair('autumnTree', 190, 372, 0.72, { color: LEAVES[0] }), ...pair('autumnTree', 400, 440, 0.95, { color: LEAVES[2] }), ...pair('autumnTree', 640, 560, 1.3, { color: LEAVES[1] }),
-    ...pair('autumnTree', 790, 800, 1.9, { color: LEAVES[0] }), p('hayBale', 520, 470, 0.5), p('pumpkinPile', 1120, 500, 0.6), p('scarecrow', 1290, 520, 0.8),
+    ...pair('autumnTree', 190, 340, 0.66, { color: LEAVES[0] }), ...pair('autumnTree', 520, 440, 0.95, { color: LEAVES[2] }), ...pair('autumnTree', 770, 600, 1.3, { color: LEAVES[1] }),
+    ...pair('autumnTree', 790, 800, 1.9, { color: LEAVES[0] }), p('hayBale', 265, 480, 0.6), p('pumpkinPile', 1345, 500, 0.6), p('scarecrow', 1400, 540, 0.8),
   ] },
   graveyard: { label: 'A path through a graveyard on Halloween', sky: ['#151028', '#4a3560'], grass: ['#2c3a30', '#1a2420'], line: 292, moon: { x: 1160, y: 180, r: 62 }, pieces: [
     p('crypt', 800, 302, 0.82), ...pair('ironFence', 250, 306, 0.9), ...pair('ironFence', 484, 306, 0.9), ...pair('ironFence', 718, 306, 0.9), ...pair('bareTree', 330, 330, 0.7), ...pair('bareTree', 660, 470, 1.15),
-    ...pair('gravestone', 170, 372, 0.6), p('tallStone', 540, 396, 0.7), p('gravestone', 1062, 402, 0.75, { flip: true }), ...pair('gravestone', 410, 480, 0.95), p('jackLantern', 480, 500, 0.7), p('jackLantern', 1150, 520, 0.8),
-    p('tallStone', 250, 600, 1.2), p('gravestone', 1430, 610, 1.4), p('pumpkinPile', 1310, 640, 1), p('jackLantern', 170, 640, 1.1), ...pair('bareTree', 800, 830, 1.9),
+    ...pair('gravestone', 170, 340, 0.5), p('tallStone', 555, 346, 0.6), p('gravestone', 1045, 350, 0.55, { flip: true }), ...pair('gravestone', 530, 470, 0.95), p('jackLantern', 255, 505, 0.7), p('jackLantern', 1372, 525, 0.8),
+    p('tallStone', 120, 590, 1.2), p('gravestone', 1510, 610, 1.4), p('pumpkinPile', 1572, 655, 1), p('jackLantern', 50, 655, 1.1), ...pair('bareTree', 800, 830, 1.9),
   ] },
   lightsStreet: { label: 'A path from a house covered in Christmas lights', sky: ['#0e1430', '#4a5a86'], grass: ['#b4c6d6', '#8fa5ba'], line: 292, stars: true, drift: { shape: 'flake', colors: ['#ffffff'] }, pieces: [
-    p('lightsHouse', 800, 306, 0.8), ...pair('snowPine', 220, 312, 0.5), ...pair('snowPine', 330, 330, 0.62), ...pair('streetLamp', 200, 392, 0.62), ...pair('snowBank', 470, 350, 0.9),
-    p('lightsHouse', 330, 330, 0.55, { color: '#4a6a5a' }), p('lightsHouse', 1290, 336, 0.55, { color: '#7a6a4a', flip: true }), p('snowman', 420, 500, 0.85), p('xmasTree', 1190, 510, 0.95), p('presents', 1300, 540, 0.8),
-    ...pair('streetLamp', 560, 600, 1.15), ...pair('snowPine', 770, 800, 1.8),
+    p('lightsHouse', 800, 306, 0.8), ...pair('snowPine', 245, 312, 0.5), ...pair('snowPine', 330, 330, 0.62), ...pair('streetLamp', 175, 342, 0.55), ...pair('snowBank', 470, 350, 0.9),
+    p('lightsHouse', 330, 330, 0.55, { color: '#4a6a5a' }), p('lightsHouse', 1290, 336, 0.55, { color: '#7a6a4a', flip: true }), p('snowman', 250, 500, 0.85), p('xmasTree', 1388, 510, 0.95), p('presents', 1425, 545, 0.8),
+    ...pair('streetLamp', 690, 600, 1.15), ...pair('snowPine', 770, 800, 1.8),
   ] },
   cabinPath: { label: 'A path from a cabin in the snow', sky: ['#23263a', '#7f93ac'], grass: ['#c2d0dc', '#93a8ba'], line: 292, stars: true, drift: { shape: 'flake', colors: ['#ffffff'] }, pieces: [
     ...[120, 240, 350, 470, 580, 1010, 1130, 1250, 1370, 1490].map((x, i) => p('snowPine', x, 298 + (i % 3) * 4, 0.52 + (i % 2) * 0.1, { color: '#34564c' })),
-    p('snowCabin', 800, 306, 0.8), ...pair('snowPine', 250, 380, 0.72), ...pair('snowBank', 420, 420, 0.9), ...pair('snowPine', 500, 480, 1.05), p('snowman', 440, 510, 0.85), p('sled', 1180, 520, 0.9),
-    ...pair('snowPine', 700, 640, 1.5), ...pair('snowBank', 760, 760, 1.6),
+    p('snowCabin', 800, 306, 0.8), ...pair('snowPine', 250, 340, 0.62), ...pair('snowBank', 520, 420, 0.9), ...pair('snowPine', 650, 470, 1.05), p('snowman', 250, 510, 0.85), p('sled', 1398, 525, 0.9),
+    ...pair('snowPine', 830, 650, 1.5), ...pair('snowBank', 760, 760, 1.6),
   ] },
 });
 

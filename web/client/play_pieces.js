@@ -14,9 +14,11 @@
 // A SET (`SETS`) is what one scene uses: which pieces, which of them turn, and `lane`: 'chute' | 'beam' | 'road' | 'air', drawn by rhythm_stage.js,
 // because a lane is as long as its panel. `top` is where the far end of the lanes is in the 1600 by 900 picture behind, so a road comes out
 // of the gate and a beam out of its lamp: y, how far apart the lanes still are there (1: as at the bottom), and how big a note is there.
-// `fork`: every lane is ONE path from `top` to here, and splits after it (Mike, 2026-12-27: *"have them merge into a V and then go to like the
-// drawbridge as like one path"*). `share`: how much of a note's time goes on that path. A quarter, argued: FOR more: the walk over the bridge
-// is the pretty part. AGAINST: until the fork nobody can see which button a note is for, and three quarters of the time is left for that.
+// `cross`: every lane is ONE path from `top` to here, then a street across, then its own lane down to its button (Mike, 2026-12-27: *"the split
+// could be further up ... like a cross street ... make a turn one way and then go down whichever path"*). `spread`: how far apart the lanes
+// leave the street, as a share of how far apart the buttons are. `walk` and `turn`: how much of a note's time goes on the path and on the
+// street. Three tenths between them, argued: FOR more: the walk out and the turn
+// are the pretty part. AGAINST: until it turns down a lane nobody can see which button a note is for, and seven tenths of the time is left for that.
 
 const n1 = (v) => Math.round(v * 10) / 10;
 const teeth = (n, r, out, half) => Array.from({ length: n }, (_, i) => {
@@ -97,7 +99,8 @@ export const PLAY_PIECES = Object.freeze({
 // the water (`air`), each into something that could catch it. A road goes to a door, and the door is open (`gate`: its size, for the game to
 // draw it with its bars up, since the kit's gatehouse has them down).
 // A PATH in one of play_places.js's places: out of a door (or a gap in the trees) far away, then parting. Its colors: the ground, its edge, its stones.
-const PATH = Object.freeze({ y: 304, spread: 0, small: 0.24, fork: Object.freeze({ y: 418, small: 0.42, share: 0.25 }) });
+const crossAt = (y, small, spread) => Object.freeze({ y, small, spread, walk: 0.12, turn: 0.18 });
+const PATH = Object.freeze({ y: 304, spread: 0, small: 0.24, cross: crossAt(374, 0.34, 0.42) });
 const SHOVELED = ['#5f6b78', '#e6eef4', '#7d8a97'];
 export const SETS = Object.freeze({
   nimrod: { button: 'catBed', left: 'yarnBall', right: 'toyFish', lane: 'air', tint: '#7fb5a5', turns: ['yarnBall'], top: null },
@@ -111,7 +114,7 @@ export const SETS = Object.freeze({
   christmas: { button: 'wreath', left: 'bauble', right: 'giftTag', lane: 'road', road: SHOVELED, turns: [], top: PATH, backdrop: 'lightsStreet' },
   steampunk: { button: 'gear', left: 'cog', right: 'plate', lane: 'chute', turns: ['gear', 'cog'], top: null },
   concert: { button: 'spotlight', left: 'record', right: 'gem', lane: 'beam', turns: ['record'], top: { y: 100, spread: 1, small: 0.55 } },
-  medieval: { button: 'plaza', left: 'knightRound', right: 'knightKite', behind: ['knight', 'knight'], lane: 'road', turns: [], walks: true, top: { y: 306, spread: 0, small: 0.24, fork: { y: 418, small: 0.42, share: 0.25 }, bridge: 384, gate: { w: 42, h: 71 } }, backdrop: 'castleRoads' },
+  medieval: { button: 'plaza', left: 'knightRound', right: 'knightKite', behind: ['knight', 'knight'], lane: 'road', turns: [], walks: true, top: { y: 306, spread: 0, small: 0.24, cross: crossAt(414, 0.4, 0.46), bridge: 384, gate: { w: 42, h: 71 } }, backdrop: 'castleRoads' },
 });
 
 /** A piece as a whole SVG file's text; '' for one there is none of. PURE. */
@@ -136,6 +139,6 @@ export const BACKDROP_RECIPES = Object.freeze({
     p('pond', 800, 397, 2.05, { ground: 961 }),
     p('tower', 690, 300, 0.42), p('tower', 910, 300, 0.42, { flip: true }), p('castleKeep', 800, 288, 0.45), p('wall', 800, 304, 0.6), p('gatehouse', 800, 308, 0.42),
     p('pine', 440, 330, 0.36), p('pine', 1180, 326, 0.36), p('windmill', 290, 400, 0.45), p('cottage', 1340, 400, 0.45, { flip: true }),
-    p('timberHouse', 130, 560, 0.7), p('cottage', 1490, 600, 0.75), p('tree', 60, 860), p('tree', 1545, 880, 1, { flip: true }),
+    p('timberHouse', 85, 560, 0.7), p('cottage', 1530, 600, 0.75), p('tree', 60, 860), p('tree', 1545, 880, 1, { flip: true }),
   ] },
 });

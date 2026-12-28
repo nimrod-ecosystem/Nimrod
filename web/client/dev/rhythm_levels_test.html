@@ -29,7 +29,7 @@ import { createAudioBus } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
 import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODES } from '../rhythm_song.js';
-import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
+import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
 import { listScenes } from '../livescene.js';
 import { PLAY_PIECES, SETS, BACKDROP_RECIPES, pieceFile } from '../play_pieces.js';
 import { PLACES, SCENERY, placeSvg, sceneryFile } from '../play_places.js';
@@ -397,16 +397,20 @@ try {
     for (const [id, set] of sets.filter(([, x]) => PLACES[x.backdrop])) {
       const place = PLACES[set.backdrop], svg = read(placeSvg(place));
       check(`*** ${id}: its place is drawn, from pieces there are ***`, !svg.querySelector('parsererror') && place.pieces.every((x) => SCENERY[x.piece] || KIT[x.piece]));
-      // The path, as wide as it is where a thing stands: straight down to the fork, then out to a button at each side.
-      const wide = (y) => (y <= set.top.fork.y ? 62 : 62 + ((y - set.top.fork.y) / (700 - set.top.fork.y)) * 420), door = place.pieces.find((x) => x.x === 800);
-      const inWay = place.pieces.filter((x) => x !== door && x.y < 560 && Math.abs(x.x - 800) - 0.2 * (SCENERY[x.piece] || KIT[x.piece]).box[0] * x.scale < wide(x.y));
+      // What the game draws over the picture, with eight lanes: the path, the street across, and the lanes. How far out it reaches at each height.
+      const t = stageLayout('eight', 1600, 900)[7], top = laneTop(t, set, 1600, 900), f = top.cross, deep = t.r * f.small * 0.7;
+      const wide = (y) => { if (y < f.y - deep) return y < top.y ? 0 : t.r * f.small * 1.72; const q = onLane(t, top, ((t.y - Math.max(y, f.y)) / (t.y - f.y)) * (1 - f.walk - f.turn)); return q.x - 800 + t.r * q.k * 1.12; };
+      const door = place.pieces.find((x) => x.x === 800), size = (x) => (SCENERY[x.piece] || KIT[x.piece]).box.map((v) => v * x.scale);
+      const inWay = place.pieces.filter((x) => { if (x === door || x.y > 690) return false; const [bw, bh] = size(x); return [0, 0.25, 0.5, 0.75, 1].some((u) => Math.abs(x.x - 800) - bw * 0.42 < wide(x.y - bh * u)); });
       check('...nothing stands on the path, and what is at the end of it has its foot there', !inWay.length && (!door || Math.abs(door.y - set.top.y) < 5), inWay.map((x) => `${x.piece} ${x.x},${x.y}`).join('; '));
     }
     for (const [w, h] of [[1280, 580], [390, 640], [640, 260]]) {
       const lay = stageLayout('eight', w, h), tops = lay.map((t) => laneTop(t, SETS.medieval, w, h));
       check(`${w} by ${h}: a note starts at the far end, small, and is on its button on its moment, full size`, lay.every((t, i) => { const a = alongLane(t, tops[i], -t.r), b = alongLane(t, tops[i], t.y); return Math.abs(a.x - tops[i].x) < 0.01 && Math.abs(a.y - tops[i].y) < 0.01 && a.k < 0.5 && Math.abs(b.x - t.x) < 0.01 && Math.abs(b.y - t.y) < 0.01 && b.k === 1; }));
       check('*** every road comes from the one gate, and has parted from the next with 70% of the time still to go ***', tops.every((p) => p.x === w / 2 && p.y >= 0) && lay.every((t, i) => { if (!i) return true; const y = t.y - 0.7 * (t.y + t.r); return alongLane(t, tops[i], y).x > alongLane(lay[i - 1], tops[i - 1], y).x; }));
-      check('...the bridge ends before the fork, and the fork leaves the roads half the way', tops.every((p, i) => p.fork.y > p.y && p.fork.y <= p.y + (lay[i].y - p.y) * 0.5 + 1.01));
+      check('*** out, along the street, then down its own lane: one turn at a time ***', lay.every((t, i) => { const [near, corner, mid, far] = laneCorners(t, tops[i]); return mid.x === far.x && mid.y === corner.y && near.at === 0 && far.at === 1 && [0.75, 0.8, 0.85].every((v) => Math.abs(onLane(t, tops[i], v).y - corner.y) < 0.01); }));
+      check('...and the lanes do not touch where they leave the street', tops.every((p, i) => !i || p.cross.x - tops[i - 1].cross.x > lay[0].r * p.cross.small * 2.04));
+      check('...the bridge ends before the street, and the street leaves the lanes more than half the way', tops.every((p, i) => p.cross.y > p.y && p.bridge < p.cross.y && p.cross.y <= p.y + (lay[i].y - p.y) * 0.4 + 1.01));
     }
     check('two that land together cross the bridge side by side, left hand on the left; one alone keeps to the middle', J([...abreast([{ kind: 'note', i: 4, lane: 3, y: 50 }, { kind: 'note', i: 5, lane: 0, y: 50 }, { kind: 'note', i: 6, lane: 1, y: 80 }])]) === J([[5, -0.5], [4, 0.5]]));
     for (const id of Object.keys(SETS)) {
