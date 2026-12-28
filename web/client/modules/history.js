@@ -22,6 +22,7 @@
 import { registerModule } from '../module.js';
 import { esc } from '../esc.js';
 import { historyHub, shownLog, AREAS, TRADITIONS, areasOf, traditionOf, alsoThen, cleanChoice, shuffleOn, tellShuffle, SAME } from '../history_hub.js';
+import { fitNow, fullSize } from '../fit_box.js';
 import { SHELL_SHUFFLE_CHANGED } from '../shell_verbs.js';
 import { sharedPictures, placeOf, PICTURE_PLACES } from '../history_pictures.js';
 import { sharedResearch } from '../research_load.js';
@@ -192,6 +193,7 @@ function drawPicture(p, it) {
 const FITS = [1, 0.9, 0.8, 0.72, 0.65];
 function fitWords(body, on = true) {
   if (!body) return;
+  fullSize(body);      // measured as it is, not as the host shrank it for the words before (fit_box.js), which looks again after this
   for (const f of on ? FITS : [1]) { body.style.setProperty('--fit', f); if (body.scrollHeight <= body.clientHeight) return; }
 }
 
@@ -268,7 +270,7 @@ registerModule(
       else if (a === 'area') keep(p, { area: b.dataset.id });
       else if (a === 'whose') keep(p, { whose: b.dataset.id });
     },
-    sized(p) { fitWords(p.mount.querySelector('[data-hs-body]'), !p.choosing); },
+    sized(p) { fitWords(p.mount.querySelector('[data-hs-body]'), !p.choosing); fitNow(p.mount); },
     gone(p) { p.show?.destroy(); p.mount.removeEventListener('input', p.find); },
   }),
 );

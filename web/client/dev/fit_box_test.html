@@ -136,6 +136,14 @@ try {
     check(`*** words are not taken under ${LEAST_PX} px: it scrolls ***`, over(c.el) > 1 && !c.el.hasAttribute('data-fitted'), String(over(c.el)));
     c.done();
 
+    // One line at the smallest size used to keep a whole panel from shrinking ("From Wikipedia", on every card of Through history).
+    const src = put(`${lines(9, 21)}<p data-src style="margin:0;font-size:12px;line-height:1.5">From a book</p><p data-in style="margin:0;font-size:14px;line-height:1.5">Also <b>this</b></p>`);
+    // A computed size is the one before the shrinking, so what is seen is that times the shrink.
+    const drawn = (sel) => parseFloat(getComputedStyle(src.el.querySelector(sel)).fontSize) * (Number(src.el.style.getPropertyValue('--fitted')) || 1);
+    check(`*** a line at ${LEAST_PX} px already is held there, and the rest shrinks round it ***`, await until(() => over(src.el) <= 1 && src.el.hasAttribute('data-fitted'), 2000)
+      && src.el.querySelector('[data-src][data-fit-font]') && drawn('p') < 21 && drawn('[data-src]') >= LEAST_PX && drawn('[data-in]') >= LEAST_PX, `${over(src.el)} ${drawn('p')} ${drawn('[data-src]')}`);
+    src.done();
+
     const small = put(`<button style="display:block;width:100px;height:46px">Go</button>${lines(9, 21)}`), big = put(`<button style="display:block;width:100px;height:60px">Go</button>${lines(8, 21)}`);
     await until(() => over(big.el) <= 1, 2000);
     await until(() => over(small.el) <= 1, 2000);
@@ -193,6 +201,26 @@ try {
       .map((el) => `${types[i]} .${el.className || el.tagName} ${el.clientHeight}/${el.scrollHeight}`));
     const fitted = k.cells().map((c, i) => (c.querySelector('[data-fitted]') ? `${types[i]} ${c.querySelector('[data-fitted]').style.getPropertyValue('--fitted')}` : '')).filter(Boolean);
     check(`[${W}] *** no panel has a small scroll bar *** (made smaller: ${fitted.join(', ') || 'none'})`, await until(() => !small().length, 3000), small().join(' | '));
+    // EVERY CARD OF THROUGH HISTORY, at a phone's size: which one is up is chance, so one look at one of them passed or failed by it.
+    if (W === 390 && types[0] === 'history') {
+      const cell = k.cells()[0], mount = cell.querySelector('.mod-host'), body = () => mount.querySelector('[data-hs-body]'), b = (act) => mount.querySelector(`[data-hs-act="${act}"]`);
+      await until(() => !b('next').disabled || !b('prev').disabled, 10000);
+      const seen = new Set(), bars = [], least = { px: Infinity, of: '' };
+      const look = () => {
+        const top = mount.querySelector('[data-hs-top]').textContent;
+        if (seen.has(top)) return;
+        seen.add(top); fitNow(mount);
+        const B = body();
+        if (over(B) > 1 && B.clientHeight / B.scrollHeight > 0.9) bars.push(`${top}: ${B.clientHeight}/${B.scrollHeight}`);
+        const z = Number(B.style.getPropertyValue('--fitted')) || 1, p = B.querySelector('.dyk-text');
+        const px = p ? parseFloat(getComputedStyle(p).fontSize) * z : Infinity;
+        if (px < least.px) { least.px = px; least.of = `${top}, fitted ${z}`; }
+      };
+      for (const way of ['next', 'prev']) for (let i = 0; !b(way).disabled && i < 5000; i++) { look(); b(way).click(); if (i % 40 === 39) await sleep(0); }
+      look();
+      check(`[${W}] *** no card of Through history has a small scroll bar: ${seen.size} looked at *** (smallest words ${least.px.toFixed(1)} px, ${least.of})`,
+        seen.size > 20 && !bars.length, `${bars.length} of ${seen.size}: ${bars.slice(0, 6).join(' | ')}`);
+    }
     if (types === SETS[0]) {
       for (const h of k.rows) h.set({ [FIT_KEY]: false });
       check(`[${W}] turned off on the screen: every panel is full size, at once`, await until(() => k.kioskEl.dataset.fitPanels === 'off' && !k.box.querySelector('[data-fitted]'), 4000));
