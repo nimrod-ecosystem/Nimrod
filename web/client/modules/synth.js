@@ -100,7 +100,7 @@ registerModule(
       const say = !now ? '' : kept ? (same(kept, now) ? '' : ' (changed since you saved it)') : ' (not saved)';
       return `<div class="sy-row"><p class="sy-lab">Sound: ${esc(now?.name || '')}${say}</p>${btn('save', 'Save')}${kept ? btn('copy', 'Save as a new one') : ''}`
         + `${kept ? btn('rename', 'Rename') + btn('delete', 'Delete') : ''}</div>`
-        + `<div class="sy-row"><p class="sy-lab">Ready-made</p>${Object.entries(READY).map(([k, s]) => btn(`ready:${k}`, s.name)).join('')}</div>`
+        + `<details data-walk-section><summary>Ready-made sounds</summary><div class="sy-row">${Object.entries(READY).map(([k, s]) => btn(`ready:${k}`, s.name)).join('')}</div></details>`
         + (list.length ? `<div class="sy-row"><p class="sy-lab">Yours</p>${list.map((s) => btn(`mine:${s.id}`, esc(s.name), ` aria-pressed="${s.id === now?.id}"`)).join('')}</div>` : '');
     }
     function show(patch, words) { rewire(); view.load(patch); view.tell(words); keepBench(); }

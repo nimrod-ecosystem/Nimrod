@@ -32,7 +32,7 @@ import { CATALOG } from '../modules_catalog.js';
 import { HEALTH_EXPECT } from '../health.js';
 import { MODULE_VERBS } from '../actions.js';
 import { applyTheme } from '../theme.js';
-import { createLiveSong, PARTS } from '../live_song.js';
+import { createLiveSong } from '../live_song.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -89,18 +89,17 @@ try {
     check('a slower start is quieter at first', peak(slow, 0, 0.15) < peak(plain, 0, 0.15) * 0.6, `${peak(slow, 0, 0.15)} ${peak(plain, 0, 0.15)}`);
     check('a longer end is still there when the other has gone', peak(long, 1.6, 1.8) > 4 * peak(plain, 1.6, 1.8), `${peak(long, 1.6, 1.8)} ${peak(plain, 1.6, 1.8)}`);
     const next = I.withFeel(keys, { bright: 1 }); check('only what moved is told to a note that is sounding', J(I.knobsMoved(keys, next)) === J([['b3.cutoff', next.blocks[2].set.cutoff]]) && I.knobsMoved(keys, keys).length === 0);
-    check('in words', I.sayFeel('bright', 0) === 'as it was made' && I.sayFeel('bright', 2) === 'Brighter, 2 of 3' && I.sayFeel('end', -1) === 'Shorter, 1 of 3');
+    check('in words', I.sayFeel('bright', 0) === 'Brightness: as it was made' && I.sayFeel('bright', 2) === 'Brighter, 2 of 3' && I.sayFeel('end', -1) === 'Shorter, 1 of 3');
   }
 
   section('*** in a song that is played live ***');
   {
     const ac = new OfflineAudioContext(1, RATE * 2, RATE); ac.resume = async () => {};
     const song = createLiveSong({ id: 'night-train', fx: null, makeContext: () => ac, every: () => () => {}, hidden: () => false });
-    const parts = PARTS.filter((x) => x !== 'drums'); const mine = parts.map((_, i) => instrumentOf(readySound(['flute', 'bass', 'strings'][i])));
-    parts.forEach((x, i) => song.instrument(x, mine[i]));
-    const on = () => mine.reduce((n, i) => n + i.sounding(), 0);
-    check('*** a sound from here plays a part of a song (live_song.js) ***', song.play() === true && on() > 0, on());
-    song.destroy(); check('the song gone: none of them is left sounding', on() === 0, on());
+    const flute = instrumentOf(readySound('flute')); song.instrument('tune', flute);
+    song.press({ midi: 72, long: 500 });
+    check('*** a sound from here plays the tune of a song (live_song.js) ***', flute.sounding() === 1, flute.sounding());
+    song.destroy(); check('the song gone: it is not left sounding', flute.sounding() === 0, flute.sounding());
   }
 
   section('*** the module ***');

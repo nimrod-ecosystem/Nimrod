@@ -57,8 +57,8 @@ export function withFeel(patch, raw) {
 export function knobsMoved(was, now) {
   return now.blocks.flatMap((b, i) => Object.keys(BLOCKS[b.type].knobs).filter((n) => was.blocks[i].set[n] !== b.set[n]).map((n) => [`${b.id}.${n}`, b.set[n]]));
 }
-/** "Brighter, 2 of 3", or "as it was made". */
+/** "Brighter, 2 of 3", or "Brightness: as it was made". */
 export function sayFeel(key, step) {
-  return step ? `${FEELS[key][step > 0 ? 'more' : 'less']}, ${Math.abs(step)} of ${FEEL_MAX}` : 'as it was made';
+  return step ? `${FEELS[key][step > 0 ? 'more' : 'less']}, ${Math.abs(step)} of ${FEEL_MAX}` : `${FEELS[key].label}: as it was made`;
 }
 export const readyName = (key) => READY[key].name;

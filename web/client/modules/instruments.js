@@ -39,6 +39,7 @@ const CSS = `
 .in-say{min-height:1.4em}
 .in-row{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
 .in-row h4{flex-basis:100%;font-size:1rem;color:var(--text-strong, var(--text))}
+.in-kinds{display:flex;flex-wrap:wrap;gap:.5rem 1.6rem}
 .in-feel{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
 .in-feel span{min-width:9.5em}
 `;
@@ -65,10 +66,10 @@ registerModule(
       const list = mine();
       const one = (key, name) => btn(`pick:${key}`, esc(name), ` aria-pressed="${key === pick}"`);
       const html = `<p class="in-name">${esc(now.name)}</p><div class="in-row" data-walk-section aria-label="Hear it">${btn('hear', 'Hear it')}${btn('all', allTimer ? 'Stop' : 'Hear them all')}</div>`
-        + `<div class="in-row" data-walk-section aria-label="How it sounds">${feelsOf(base).map((k) => `<div class="in-feel">${btn(`less:${k}`, FEELS[k].less)}${btn(`more:${k}`, FEELS[k].more)}<span>${FEELS[k].label}: ${sayFeel(k, feel[k])}</span></div>`).join('')}`
-        + `${Object.values(feel).some(Boolean) ? btn('asmade', 'As it was made') + btn('keep', 'Keep it as mine') : ''}</div>`
-        + KINDS.map((k) => `<div class="in-row" data-walk-section aria-label="${k.label}"><h4>${k.label}</h4>${k.keys.map((id) => one(`ready:${id}`, readyName(id))).join('')}</div>`).join('')
-        + (list.length ? `<div class="in-row" data-walk-section aria-label="Yours"><h4>Yours</h4>${list.map((s) => one(`mine:${s.id}`, s.name)).join('')}</div>` : '');
+        + '<div class="in-kinds">' + KINDS.map((k) => `<div class="in-row" data-walk-section aria-label="${k.label}"><h4>${k.label}</h4>${k.keys.map((id) => one(`ready:${id}`, readyName(id))).join('')}</div>`).join('')
+        + (list.length ? `<div class="in-row" data-walk-section aria-label="Yours"><h4>Yours</h4>${list.map((s) => one(`mine:${s.id}`, s.name)).join('')}</div>` : '') + '</div>'
+        + `<div class="in-row" data-walk-section aria-label="How it sounds"><h4>How it sounds</h4>${feelsOf(base).map((k) => `<div class="in-feel">${btn(`less:${k}`, FEELS[k].less)}${btn(`more:${k}`, FEELS[k].more)}<span>${sayFeel(k, feel[k])}</span></div>`).join('')}`
+        + `${Object.values(feel).some(Boolean) ? btn('asmade', 'As it was made') + btn('keep', 'Keep it as mine') : ''}</div>`;
       if (html === drawn) return;
       drawn = html;
       const had = root.ownerDocument.activeElement?.closest?.('[data-act]')?.dataset.act;
@@ -109,7 +110,7 @@ registerModule(
       const was = now;
       feel = { ...feel, [k]: to }; now = withFeel(base, feel);
       for (const [name, v] of knobsMoved(was, now)) speaker.set(name, v);
-      keep(); draw(); tell(`${FEELS[k].label}: ${sayFeel(k, to)}.`);
+      keep(); draw(); tell(`${sayFeel(k, to)}.`);
       if (!speaker.sounding()) hear();  // a knob nobody hears is a knob nobody understands
       return true;
     }
