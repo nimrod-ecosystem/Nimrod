@@ -21,7 +21,7 @@ dashboards is asked first.</p>
 <div id="summary">running…</div>
 <div id="bar"></div>
 <script type="module">
-import { createBringSetup, mountBringBar, setupToBring, untouchedStarter, addUpPoints, swapIds, bringChoices, carryResults, BRING_KEY } from '../bring_setup.js';
+import { createBringSetup, mountBringBar, setupToBring, untouchedStarter, madeHere, addUpPoints, swapIds, bringChoices, carryResults, BRING_KEY } from '../bring_setup.js';
 import { createLocalBackend, seedStarterScreen, exportLocalSetup, clearLocalData, personScope } from '../local_store.js';
 import { createProfilesClient } from '../profile.js';
 import { createState } from '../state.js';
@@ -78,7 +78,16 @@ const put = async (s, data) => { await s.load(); s.set(data); await s.flush(); s
     const setup = setupToBring(all);
     check('one dashboard changed: the whole setup is to bring', setup?.profiles.length === 2 && setup.hasPersonSettings, J(setup?.profiles));
     check('dashboards already brought are not offered again', setupToBring(all, all.profiles.map((p) => p.id)) === null);
-    check('without anybody’s own settings, "use this device’s settings" is not a choice', bringChoices({ hasPersonSettings: false }).map((c) => c.id).join() === 'both,account');
+    check('without anybody’s own settings, "use this device’s settings" is not a choice', bringChoices({ ...setup, hasPersonSettings: false }).map((c) => c.id).join() === 'account,both');
+
+    // Only looked at, against made. What a module writes down while it runs, or is tried, is not somebody's dashboard.
+    const starter = all.profiles.find((p) => p.name === 'My screen');
+    const ran = [...all.state, { scope: starter.id, key: 'trivia-try', data: { score: 3 } }, { scope: starter.id, key: starter.modules[0].id, data: { sourceId: 'x' } }];
+    check('*** the starter, opened and played with, is not a dashboard somebody made; a named one is ***', !madeHere(starter, ran) && madeHere(kitchen, all.state));
+    check('...renamed, or with another theme, the starter is', madeHere({ ...starter, name: 'Bedroom' }, ran)
+      && madeHere(starter, ran.map((r) => (r.scope === starter.id && r.key === 'settings' ? { ...r, data: { ...r.data, theme: 'dusk' } } : r))));
+    check('*** a module only tried ("See it running") leaves the untouched starter untouched ***',
+      untouchedStarter(starter, [...all.state, { scope: starter.id, key: 'trivia-try', data: { score: 3 } }]));
 
     // ---- 3. AN ACCOUNT WITH NOTHING IN IT ------------------------------------------------------------------------
     const opts = (user, more = {}) => ({ user, profiles: createProfilesClient({ user }), storage: memoryStorage(), readLocal: async () => all, results: () => [], ...more });
@@ -118,10 +127,32 @@ const put = async (s, data) => { await s.load(); s.set(data); await s.flush(); s
     const b = await full('b');
     let bring = createBringSetup(b);
     got = await bring.check();
-    check('*** asked, and nothing moved by asking ***', got.state === 'ask' && got.choices.map((c) => c.id).join() === 'both,device,account'
+    check('*** asked, and nothing moved by asking ***', got.state === 'ask' && got.choices.map((c) => c.id).join() === 'account,both,device'
       && (await b.profiles.list()).length === 1, J(got));
+    check('*** the question names what is here and what is in the account, and says nothing is deleted ***',
+      /“Kitchen”/.test(got.words) && /“Mine already”/.test(got.words) && !/My screen/.test(got.words) && /nothing in it is deleted/.test(got.words), got.words);
+    check('...and every choice says what it does', got.choices.every((c) => c.hint.length > 20) && /stays on this device/.test(got.choices[0].hint), J(got.choices));
+    // Signed in all along, with only a starter nobody made in the browser: not asked.
+    const onlyStarter = { ...all, profiles: [starter], state: ran };
+    check('*** an account with dashboards is not asked about a starter that was only opened ***',
+      (await createBringSetup({ ...b, storage: memoryStorage(), readLocal: async () => onlyStarter }).check()).state === 'none');
+    {
+      // A ready-made one, really made, in this browser.
+      const { createDashboardMaker, PREBUILT_DASHBOARDS } = await import('../dashboards.js');
+      const mk = createDashboardMaker({ profiles: local.profiles, makeSettings: local.makeSettings, makeInstanceState: (pid, id) => local.makeState(id, {}, pid), personId: () => me });
+      const bad = [];
+      for (const key of ['basic', 'room', 'data']) {
+        const { id } = await mk.ensure(key);
+        const now = await exportLocalSetup();
+        const p = now.profiles.find((x) => x.id === id);
+        if (madeHere(p, now.state)) bad.push(`${key} ${J([p, now.state.filter((r) => r.scope === id && r.key === 'settings')])}`);
+        if (!madeHere({ ...p, modules: [...p.modules, { id: 'z', type: 'clock' }] }, now.state)) bad.push(`${key} with a module added`);
+        await local.profiles.remove(id);
+      }
+      check('*** ready-made dashboards only opened are not asked about; one with a module added is ***', !bad.length, bad.join(' ').slice(0, 900));
+    }
     got = await bring.choose('both');
-    check('*** "Keep both": theirs and this device’s, side by side ***', got.state === 'moved' && (await b.profiles.list()).map((p) => p.name).join() === 'Mine already,My screen,Kitchen');
+    check('*** "Add": theirs and the one made here, side by side, without the starter ***', got.state === 'moved' && (await b.profiles.list()).map((p) => p.name).join() === 'Mine already,Kitchen');
     check('*** ...and the account’s switch settings are as they were ***', J(await b.inputs()) === J({ hold: 50, mine: true }), J(await b.inputs()));
 
     const c = await full('c');
@@ -131,13 +162,13 @@ const put = async (s, data) => { await s.load(); s.set(data); await s.flush(); s
 
     const d = await full('d');
     bring = createBringSetup(d); await bring.check(); got = await bring.choose('account');
-    check('*** "Keep only my account’s": nothing moved, and not asked again ***', got.state === 'kept' && (await d.profiles.list()).length === 1
+    check('*** "Keep using my account’s": nothing moved, and not asked again ***', got.state === 'kept' && (await d.profiles.list()).length === 1
       && (await createBringSetup(d).check()).state === 'none');
     check('...but another account on this browser still may be', (await createBringSetup(opts(newUser('d2'), { storage: d.storage })).check()).state === 'moved');
 
     // ---- 5. STOPPED HALF WAY -------------------------------------------------------------------------------------
     let puts = 0;
-    const f = await full('f', { fetchImpl: (url, o = {}) => (o.method === 'PUT' && ++puts > 3
+    const f = await full('f', { fetchImpl: (url, o = {}) => (o.method === 'PUT' && ++puts > 1
       ? Promise.reject(new TypeError('offline')) : fetch(url, o)) });
     bring = createBringSetup(f); await bring.check(); got = await bring.choose('device');
     check('*** it stops half way: said, and the account is as it was ***', got.state === 'failed' && (await f.profiles.list()).map((p) => p.name).join() === 'Mine already'
@@ -162,11 +193,11 @@ const put = async (s, data) => { await s.load(); s.set(data); await s.flush(); s
     // ---- 7. THE QUESTION, WITH A SWITCH --------------------------------------------------------------------------
     const el = document.getElementById('bar');
     const picks = [];
-    const ask = { words: 'Which do you want to keep?', choices: bringChoices({ hasPersonSettings: true }) };
+    const ask = { words: 'Which do you want to keep?', choices: bringChoices({ profiles: [{ name: 'Kitchen' }], hasPersonSettings: true }) };
     let bar = mountBringBar(el, { ask, choose: async (id) => { picks.push(id); return { state: 'failed', words: 'No.' }; } });
     const walk = createControlWalk(el);
     walk.select(); walk.select(); await sleep(0);
-    check('*** one switch reaches and presses a choice ***', picks.join() === 'both', picks.join());
+    check('*** one switch reaches and presses a choice, the account’s own first ***', picks.join() === 'account', picks.join());
     check('...a move that failed says so and can be tried again', el.querySelector('.bring-words').textContent === 'No.' && !el.querySelector('button').disabled);
     check('...every button is a 44px target', document.hidden || [...el.querySelectorAll('button')].every((x) => x.getBoundingClientRect().height >= 44));
     el.querySelector('[data-bring-later]').click();

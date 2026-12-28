@@ -26,6 +26,7 @@ lands. Run the server first:
 import { createProfilesClient } from '../profile.js';
 import { listManifests } from '../module.js';
 import { mountHome, mountScreens, moduleCatalog, kioskURL } from '../home.js';
+import { createState } from '../state.js';
 import '../modules/clock.js';
 import '../modules/photos.js';
 import '../modules/sprint.js';
@@ -44,6 +45,7 @@ function check(name, cond, detail = '') {
 }
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const waitFor = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(50); } return false; };
 
 (async () => {
   try {
@@ -107,12 +109,35 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
     check('a fresh account sees an empty state, not a blank page', !!q('.h-empty'), txt('.h-list'));
 
+    // THE READY-MADE ONES, AND WHICH IS HOME (2026-12-27): both on this page. A press opens the dashboard itself, not Home.
+    {
+      const box = document.createElement('div'); document.body.append(box);
+      const me = (await profiles.people())[0];
+      const st = (url) => createState({ url, user: USER });
+      const went = [];
+      const pg = await mountScreens(box, { profiles, manifests: listManifests(), onOpen: (id) => went.push(id), homes: true, personId: me.id, personName: me.name,
+        makeSettings: (pid) => st(profiles.stateURL(pid, 'settings')), makeState: (key, o, pid) => st(profiles.stateURL(pid, key)),
+        makePersonState: (pid, key) => st(profiles.personStateURL(pid, key)) });
+      const press = () => box.querySelector('[data-ready-key="basic"]').click();
+      press();
+      check('*** a ready-made one opens as itself: made once, and handed to Open ***', await waitFor(() => went.length === 1) && (await profiles.list()).some((p) => p.id === went[0]), went.join());
+      press();
+      check('...a second press opens the same one, no copy', await waitFor(() => went.length === 2) && went[1] === went[0] && (await profiles.list()).length === 1);
+      await pg.refresh();
+      box.querySelector(`[data-make-home="${went[0]}"]`)?.click();
+      check('*** "Make this my Home" is on its card, and the card then says so ***', await waitFor(() => !!box.querySelector('[data-is-home]')) && !box.querySelector('[data-make-home]'));
+      const h = st(profiles.personStateURL(me.id, 'home')); await h.load();
+      check('...saved where Home reads it', h.get().homeId === went[0], JSON.stringify(h.get())); h.destroy();
+      await profiles.remove(went[0]);
+      box.remove();
+    }
+
     // create
     // Two screens are made below, and they must have DIFFERENT names — the isolation check
     // finds the second one by its heading.
     q('[data-name]').value = 'Living room';
     q('[data-new]').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-    await sleep(700);
+    await waitFor(() => cards().length === 1);
     check('creating a screen adds a card', cards().length === 1, String(cards().length));
     check('the card is named what you typed', txt('.h-card h2') === 'Living room', txt('.h-card h2'));
     check('an EMPTY screen cannot be opened', q('[data-open]').disabled);
@@ -120,13 +145,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check('...and it says why', /at least one module/.test(txt('.h-add') || ''), txt('.h-add'));
 
     // add modules
+    // (2026-12-27: waited for, not timed -- a busy computer took longer than the 700 ms this used to allow.)
+    const chips = () => [...host.querySelectorAll('.h-chip')].map((c) => c.firstChild.textContent.trim());
     q('[data-pick]').value = 'quests';
     q('[data-add]').click();
-    await sleep(700);
+    await waitFor(() => chips().length === 1);
     q('[data-pick]').value = 'progress';
     q('[data-add]').click();
-    await sleep(700);
-    const chips = () => [...host.querySelectorAll('.h-chip')].map((c) => c.firstChild.textContent.trim());
+    await waitFor(() => chips().length === 2 && /Progress/.test(q('[data-msg]')?.textContent || ''));
     check('added modules appear as chips', chips().length === 2, JSON.stringify(chips()));
     check('chips show HUMAN titles, not raw types',
       chips().join(',') === 'Quests,Progress', JSON.stringify(chips()));
@@ -213,14 +239,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
     // remove
     host.querySelector('.h-chip .h-x').click();
-    await sleep(700);
+    await waitFor(() => chips().length === 1);
+    await sleep(200);
     check('a module can be removed again', chips().length === 1, JSON.stringify(chips()));
     check('removing says the recorded data is kept', /kept/i.test(txt('[data-msg]') || ''), txt('[data-msg]'));
 
     // a second screen, and isolation between them
     q('[data-name]').value = 'Bedside';
     q('[data-new]').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-    await sleep(700);
+    await waitFor(() => cards().length === 2);
     check('a second screen can be made', cards().length === 2, String(cards().length));
     check('the new one starts empty — modules are per screen',
       cards().find((c) => c.querySelector('h2').textContent === 'Bedside').querySelectorAll('.h-chip').length === 0);
@@ -233,7 +260,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const before = cards().length;
     q('[data-name]').value = 'X <img src=x onerror=alert(1)>';
     q('[data-new]').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-    await sleep(700);
+    await waitFor(() => /did not save/i.test(txt('[data-msg]') || ''));
     check('a name containing markup is REFUSED, not stored', cards().length === before, String(cards().length));
     // site text rewrite 2026-10-09: "didn’t save" now reads "did not save".
     check('...and the refusal is shown, not swallowed', /did not save/i.test(txt('[data-msg]') || ''), txt('[data-msg]'));
@@ -257,7 +284,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       && !!ask().querySelector('[data-aip-save]') && !!ask().querySelector('[data-aip-cancel]') && nativeAsked === 0, ask()?.textContent);
     ask().querySelector('[data-aip-input]').value = '  Bunk room  ';     // padded, to prove it's trimmed
     ask().querySelector('[data-aip-save]').click();
-    await sleep(800);
+    await waitFor(() => cards().some((c) => c.querySelector('h2').textContent === 'Bunk room'));
     check('a screen can be renamed', !!cards().find((c) => c.querySelector('h2').textContent === 'Bunk room'),
       cards().map((c) => c.querySelector('h2').textContent).join(' | '));
     check('...and the question is gone', !ask());
@@ -285,7 +312,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
     bedside().querySelector('[data-delete]').click();
     ask().querySelector('[data-aip-yes]').click();
-    await sleep(800);
+    await waitFor(() => cards().length === beforeDelete - 1);
     check('confirming deletes the screen', cards().length === beforeDelete - 1, String(cards().length));
     check('...and it is gone from the server too',
       (await profiles.list()).length === beforeDelete - 1);
