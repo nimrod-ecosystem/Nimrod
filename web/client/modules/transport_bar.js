@@ -509,7 +509,7 @@ registerModule(
         } else {
           root.append(modsEl, actions);
         }
-        sound = createSoundSection({ root, actions, mods: modsEl, audio: ctx.audio || null, onOpen: () => reveal(),
+        sound = createSoundSection({ bus: ctx.rootBus || ctx.bus, root, actions, mods: modsEl, audio: ctx.audio || null, onOpen: () => reveal(),
           model: () => barModel(arrangement(), null, { audio: ctx.audio || null }) });
         // The game's buttons, before everything (row 2.718): in the bar only while there is a game's (drawGame).
         gameEl = document.createElement('div');

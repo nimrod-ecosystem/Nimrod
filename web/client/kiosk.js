@@ -5120,7 +5120,7 @@ export async function mountKiosk(root, {
   renderHush();
   // "Sound ▸": a row for each panel (sound_section.js). `arr` is read at the press; the first paint can come before it.
   let soundSection = null;
-  soundSection = createSoundSection({ root: controlsEl, actions: controlsEl.querySelector('.k-actions'), mods: modsEl, audio,
+  soundSection = createSoundSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), mods: modsEl, audio,
     model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } } });
   // Pause / Play (2026-10-02; `playPauseSelected` argues it): the selected panel's.
   controlsEl.querySelector('[data-act="playpause"]')?.addEventListener('click', () => { playPauseSelected(); });
