@@ -114,15 +114,18 @@ String pluggedIn() {
   String s;
   if (units::now.kb) s += "keys ";
   if (units::now.joy) s += "stick ";
-  else if (usbmouse::chosen) s += usbmouse::state() + " ";   // (2026-12-27) whether a computer has taken the mouse
   if (units::now.bb) s += "buttons";
   s.trim();
   return s.length() ? s : String("");
 }
 
+// (2026-12-27) Worded for the round screen, each line measured against the room at its height. Mike found "Hold 3 s:
+// settings. 8 s: pair" unclear (and it ran past the edge): the face says only how to open the settings, and the pairing
+// hint comes once somebody has held it that long (the end of loop()). As a USB mouse, the top line says whether a computer
+// has taken it, in place of "Turn or press": "keys Mouse: no computer buttons" did not fit on one line.
 void ready() {
-  nimrod::face(nimrod::personName().length() ? nimrod::personName() : String("Ready"), "Turn or press", pluggedIn(),
-               "Hold 3 s: settings. 8 s: pair");
+  nimrod::face(nimrod::personName().length() ? nimrod::personName() : String("Ready"),
+               usbmouse::chosen ? usbmouse::state() : String("Turn or press"), pluggedIn(), "Hold in: settings");
   lastJoy = stickNow(); lastKb = units::now.kb; lastBb = units::now.bb; lastUsb = usbmouse::usbUp;
 }
 

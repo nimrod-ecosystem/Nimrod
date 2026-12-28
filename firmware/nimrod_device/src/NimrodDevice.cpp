@@ -48,6 +48,9 @@
 //                         fails three ways in a minute shows each way, and a new reason always prints at once anyway.
 //                         AGAINST: with the network gone, the library retries every few seconds for hours and the line
 //                         would bury everything else on it.
+//   FACE_MARGIN 4 px      (2026-12-27) how far inside the round screen's ring (and a square screen's edge) a face line
+//                         may reach before it is cut with "...". FOR more: letters touching the ring are harder to read.
+//                         AGAINST: every pixel of margin is a letter less on the bottom line, which has only about 197.
 
 #include "NimrodDevice.h"
 #include <M5Unified.h>
@@ -80,6 +83,7 @@ static const uint32_t FORGET_HOLD_MS = 5000;
 static const uint32_t ASIDE_FLOOR = 40000;
 static const uint32_t IDLE_MS = 20000;
 static const uint32_t DROP_LINE_MS = 60000;
+static const int FACE_MARGIN = 4;
 static const int MAX_PEOPLE = 8;
 
 static Preferences prefs;
@@ -105,6 +109,30 @@ static String copyId(const String &field) {
 }
 
 // ---- the face ---------------------------------------------------------------------------------------------------------
+// (2026-12-27) EVERY LINE FITS. Lines ran off the round Dial ("next: to a screen (..."), so each is measured in the font
+// it is drawn in (textWidth) against the room at its height, and cut with "..." at the end when it does not fit. The
+// fixed lines were written short enough to fit whole (measured against M5GFX's FreeSans advances, 2026-12-27); the cut
+// is for names nobody controls here: screens, people, networks.
+// Room on a round screen: the width of the circle FACE_MARGIN inside its ring, at the edge of the line's letters nearer
+// the screen's edge (taken as 0.3 of the font's line height either side of the middle: about half a capital, in both
+// fonts used). A screen that is not round: its width less a margin each side.
+static int faceRoom(int y) {
+  auto &d = M5.Display;
+  const int w = d.width(), h = d.height();
+  if (w != h || d.isEPD()) return w - 2 * FACE_MARGIN;
+  const float r = w / 2.0f - 3 - FACE_MARGIN, dy = fabsf(y - h / 2.0f) + d.fontHeight() * 0.3f;
+  return dy >= r ? 0 : (int)(2 * sqrtf(r * r - dy * dy));
+}
+static String faceFit(const String &s, int y) {
+  auto &d = M5.Display;
+  const int room = faceRoom(y);
+  if (d.textWidth(s.c_str()) <= room) return s;
+  String t = s;
+  while (t.length() && d.textWidth((t + "...").c_str()) > room) t.remove(t.length() - 1);
+  t.trim();
+  return t + "...";
+}
+
 void face(const String &title, const String &l1, const String &l2, const String &l3) {
   auto &d = M5.Display;
   const int w = d.width(), h = d.height(), cx = w / 2;
@@ -116,11 +144,12 @@ void face(const String &title, const String &l1, const String &l2, const String 
   d.setTextDatum(middle_center);
   d.setTextColor(TFT_WHITE, TFT_BLACK);
   d.setFont(&fonts::FreeSansBold12pt7b);
-  d.drawString(title, cx, h * 70 / 240);
+  const int yt = h * 70 / 240, y1 = h * 112 / 240, y2 = h * 140 / 240, y3 = h * 168 / 240;
+  d.drawString(faceFit(title, yt), cx, yt);
   d.setFont(&fonts::FreeSans9pt7b);
-  if (l1.length()) d.drawString(l1, cx, h * 112 / 240);
-  if (l2.length()) d.drawString(l2, cx, h * 140 / 240);
-  if (l3.length()) d.drawString(l3, cx, h * 168 / 240);
+  if (l1.length()) d.drawString(faceFit(l1, y1), cx, y1);
+  if (l2.length()) d.drawString(faceFit(l2, y2), cx, y2);
+  if (l3.length()) d.drawString(faceFit(l3, y3), cx, y3);
   d.endWrite();
 }
 
@@ -131,13 +160,15 @@ static void bigCode(const String &code) {
   d.fillScreen(TFT_BLACK);
   d.setTextDatum(middle_center);
   d.setTextColor(TFT_WHITE, TFT_BLACK);
+  // (2026-12-27) Lower than before: at 80 of 240 the address was wider (about 215 px) than the round screen there
+  // (about 205); at 98 there is about 215 and more. Measured from M5GFX's font advances, not on a Dial.
   d.setFont(&fonts::FreeSans9pt7b);
-  d.drawString("Type this code at", cx, h * 58 / 240);
-  d.drawString("nimrodecosystem.com/pair", cx, h * 80 / 240);
+  d.drawString("Type this code at", cx, h * 72 / 240);
+  d.drawString("nimrodecosystem.com/pair", cx, h * 98 / 240);
   d.setFont(&fonts::FreeSansBold24pt7b);
-  d.drawString(code.substring(0, 3) + " " + code.substring(3), cx, h * 132 / 240);
+  d.drawString(code.substring(0, 3) + " " + code.substring(3), cx, h * 140 / 240);
   d.setFont(&fonts::FreeSans9pt7b);
-  d.drawString("signed in", cx, h * 182 / 240);
+  d.drawString("signed in", cx, h * 186 / 240);
   d.endWrite();
 }
 
@@ -312,10 +343,12 @@ static void setupPortal() {
   });
   web.begin();
   auto showPortal = [&]() {
-    if (ssid.length())   // (2026-12-27) a saved network is still saved: say so, so nobody thinks it was lost
-      face("Can't join", ssid, "Still saved, trying again", String("Or join \"") + conf.setupSsid + "\"");
+    // (2026-12-27) a saved network is still saved: say so, so nobody thinks it was lost. Worded to fit the round Dial:
+    // "Or join" and the setup network's name ran off it on one line, so the name has its own.
+    if (ssid.length())
+      face("Can't join yet", ssid, "Still saved; or join", String("\"") + conf.setupSsid + "\"");
     else
-      face("Set up Wi-Fi", "On a phone, join", String("\"") + conf.setupSsid + "\"", cancelled ? "Hold to stop" : "or Add a device, by USB");
+      face("Set up Wi-Fi", "On a phone, join", String("\"") + conf.setupSsid + "\"", cancelled ? "Hold to stop" : "or Add a device by USB");
   };
   showPortal();
   uint32_t t0 = millis(), lastTry = millis(), tryingSince = 0, lastBusy = millis();
@@ -844,15 +877,19 @@ int callAside(const String &path, String &answer, uint32_t waitMs) {
 bool hasKey() { return key.length() > 0; }
 
 void showSent(const String &said, const Sent &s) {
-  String line;
-  // (2026-12-27) "next: to Desktop Monitor 1": which screen took it, so a press that went to another of the account's
-  // screens says so. A site without `to` yet (an older deploy) still gets "sent". Cut to fit the round screen.
-  String to = s.to.length() > 18 ? s.to.substring(0, 17) + "." : s.to;
-  if (s.http == 200) line = s.screens > 0 ? (to.length() ? said + ": to " + to : said + ": sent") : said + ": no screen is on";
-  else if (s.http == 403) line = "Not allowed: pair again";
-  else if (s.http == 429) line = "Slower, please";
-  else line = said + ": not sent (" + s.http + ")";
-  face(pname.length() ? pname : String("Ready"), line);
+  // (2026-12-27) The result first, then which screen took it, on a line of its own (so a press that went to another of
+  // the account's screens says so; a site without `to` yet, an older deploy, says only "Sent"). "next: to a screen (..."
+  // ran off the round Dial; face() now cuts a long screen name to fit with "...". "No screen is on" has its line alone,
+  // so it is seen at a glance.
+  String a, b;
+  if (s.http == 200 && s.screens > 0) { a = "Sent: " + said; if (s.to.length()) b = "to " + s.to; }
+  else if (s.http == 200) { a = "No screen is on"; b = said + ": not shown"; }
+  else if (s.http == 403) { a = "Not allowed"; b = "Pair it again"; }
+  else if (s.http == 429) { a = "Slower, please"; b = said + ": not sent"; }
+  // Not named in words: sender.h's own -3 (no Wi-Fi) and -4 (queue full) are also HTTPClient's SEND_PAYLOAD_FAILED and
+  // NOT_CONNECTED, so a word for either could be wrong. The number is kept for whoever reads the USB line beside it.
+  else { a = "Not sent: " + said; b = s.http < 0 ? String("No answer (code ") + s.http + ")" : String("The site said ") + s.http; }
+  face(pname.length() ? pname : String("Ready"), a, b);
 }
 
 }  // namespace nimrod

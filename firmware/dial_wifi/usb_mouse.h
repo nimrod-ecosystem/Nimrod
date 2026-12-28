@@ -153,11 +153,12 @@ void usbEvent(void *, esp_event_base_t, int32_t id, void *) {
 
 // (2026-12-27, the light-tiles session's ask) What the face says about the mouse, so a try that did not work is plain
 // without any tools: whether a computer has taken it (usbUp: the computer set it up, or woke it, and has not stopped or
-// put it to sleep since), then whether the stick answers. "" when it is not a mouse.
+// put it to sleep since), then whether the stick answers. "" when it is not a mouse. A line of its own on the face (the
+// widest, "Mouse: no computer", about 164 px of the top line's 224).
 String state() {
   if (!chosen) return "";
-  if (!usbUp) return "mouse: no computer";
-  return here ? "mouse: connected" : "mouse: no stick";
+  if (!usbUp) return "Mouse: no computer";
+  return here ? "Mouse: connected" : "Mouse: no stick";
 }
 
 // Reads the setting, first thing at start. The way out: true (and the setting put back) when the knob was held in at start
