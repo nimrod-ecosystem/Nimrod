@@ -206,7 +206,10 @@ export function toSay(text) {
   const t = String(text ?? '');
   let s = t.replace(/Hawaiʻi/g, 'Hawaii').replace(/[ʼʻʾʿ]/g, "'").replace(/ḥ/g, 'h').replace(/Ḥ/g, 'H').replace(/ṭ/g, 't').replace(/\bnth\b/g, 'enth');
   s = numerals(s);
-  s = math(years(s.replace(/(?<=\d{4})[–-](?=\d{2,4}(?!\d))/g, ' to ')));
+  // "c. 1500" was said "see fifteen hundred". Three or four digits only: a sentence of algebra can end in c, with a number after it.
+  s = s.replace(/\bc\. ?(?=\d{3,4}(?!\d))/g, 'circa ');   // years() knows circa as a sign of a year
+  s = math(years(s.replace(/(?<=\d{3})[–-](?=\d{2,4}(?!\d))/g, (d, at, all) => (/\d{4}$/.test(all.slice(0, at)) || /circa \d{3}$/.test(all.slice(0, at)) ? ' to ' : d))))
+    .replace(/\bcirca\b/g, 'about');
   return s === t ? t : s.replace(/ {2,}/g, ' ').replace(/ (?=[,.;:?!)])/g, '').trim();
 }
 
