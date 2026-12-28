@@ -32,7 +32,7 @@ import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODE
 import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, leanOf, leanFit, liftOf, lanesKey, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
 import { listScenes } from '../livescene.js';
 import { PLAY_PIECES, SETS, BACKDROP_RECIPES, pieceFile } from '../play_pieces.js';
-import { PLACES, SCENERY, placeSvg, sceneryFile } from '../play_places.js';
+import { PLACES, SCENERY, placeSvg, sceneryFile, varied, hoursOf, hourAt } from '../play_places.js';
 import { KIT } from '../theme_kits.js';
 import { isArt } from '../artwork.js';
 import { PIECES } from '../village_kit.js';
@@ -406,9 +406,15 @@ try {
       const sides = [['eight', 0], ['eight', 7], ['sixteen', 0], ['sixteen', 15]].map(([m, i]) => { const t = stageLayout(m, 1600, 900)[i], top = laneTop(t, set, 1600, 900); return { t, top, f: top.cross, deep: t.r * top.cross.small * 0.7 }; });
       const wide = (y, { t, top, f, deep }) => { if (y < f.y - deep) return y < top.y ? 0 : t.r * f.small * 1.72; const q = onLane(t, top, ((t.y - Math.max(y, f.y)) / (t.y - f.y)) * (1 - f.walk - f.turn)); return Math.abs(q.x - 800) + t.r * q.k * 1.12; };
       const door = place.pieces.find((x) => x.x === 800), size = (x) => (SCENERY[x.piece] || KIT[x.piece]).box.map((v) => v * x.scale);
-      const inWay = place.pieces.filter((x) => { if (x === door || x.y > 690) return false; const [bw, bh] = size(x); return [0, 0.25, 0.5, 0.75, 1].some((u) => Math.abs(x.x - 800) - bw * 0.42 < Math.max(...sides.filter((q) => (q.t.x < 800) === (x.x < 800)).map((q) => wide(x.y - bh * u, q)))); });
+      const inWayOf = (pieces) => pieces.filter((x) => { if (x === door || x.y > 690) return false; const [bw, bh] = size(x); return [0, 0.25, 0.5, 0.75, 1].some((u) => Math.abs(x.x - 800) - bw * 0.42 < Math.max(...sides.filter((q) => (q.t.x < 800) === (x.x < 800)).map((q) => wide(x.y - bh * u, q)))); });
+      const inWay = inWayOf(place.pieces), seeds = Array.from({ length: 40 }, (_, i) => i * 7919 + 1);
       check('...nothing stands on the path, and what is at the end of it has its foot there', !inWay.length && (!door || Math.abs(door.y - set.top.y) < 5), inWay.map((x) => `${x.piece} ${x.x},${x.y}`).join('; '));
+      check('*** ...and that holds however it is arranged, with as many things in it as before ***', seeds.every((n) => { const v = varied(place, n); return v.pieces.length === place.pieces.length && !inWayOf(v.pieces.filter((x) => x.x !== 800)).length; }));
+      check('...the same seed is the same place, and its later looks are drawings that read', J(varied(place, 5)) === J(varied(place, 5)) && hoursOf(place).length === 3 && hoursOf(place).every((x) => !read(placeSvg(x, '-1')).querySelector('parsererror')));
     }
+    check('...arranged another way, the woods are not the same woods', new Set([1, 2, 3, 4, 5, 6].map((n) => J(varied(PLACES.woodsPath, n).pieces))).size > 4);
+    check('the day goes on by thirds of a song, and never past its last look', [0, 0.32, 0.34, 0.67, 1, 9, NaN].map((d) => hourAt(d, 3)).join() === '0,0,1,2,2,2,0');
+    check('two looks up at once each have their own colors', placeSvg(PLACES.beachPath, '-1').includes('url(#pp-sea-1)') && !placeSvg(PLACES.beachPath, '-1').includes('url(#pp-sky)'));
     for (const [w, h] of [[1280, 580], [390, 640], [640, 260]]) {
       const lay = stageLayout('eight', w, h), tops = lay.map((t) => laneTop(t, SETS.medieval, w, h));
       check(`${w} by ${h}: a note starts at the far end, small, and is on its button on its moment, full size`, lay.every((t, i) => { const a = alongLane(t, tops[i], -t.r), b = alongLane(t, tops[i], t.y); return Math.abs(a.x - tops[i].x) < 0.01 && Math.abs(a.y - tops[i].y) < 0.01 && a.k < 0.5 && Math.abs(b.x - t.x) < 0.01 && Math.abs(b.y - t.y) < 0.01 && b.k === 1; }));
@@ -441,6 +447,16 @@ try {
         t.state.set({ pieces: 'theme', backdrop: 'fall' });
         check('the woods are drawn in its place', await until(() => t.host.querySelector('.rh-back .rh-drift')));
         check('...and another scene takes its place, one at a time', t.host.querySelectorAll('.rh-back .ls').length === 1 && t.probe().backdrop === 'fall');
+        const end = t.probe().song && chartOf(TRACKS[0].id, 'Easy').at(-1).ms / 1000, svgs = () => t.host.querySelectorAll('.rh-back .ls > svg').length;
+        check('it starts as it was made', t.probe().place?.id === 'woodsPath' && t.probe().place.look === 0 && svgs() === 1, J(t.probe().place));
+        last().currentTime = end * 0.5; t.inst.impl.__tick();
+        check('held still, the day does not go on', t.probe().place.look === 0 && svgs() === 1);
+        t.state.set({ backdropMotion: 'gentle' }); t.inst.impl.__tick();
+        check('*** half way through, the next look is coming up over it, slowly ***', t.probe().place.look === 1 && svgs() === 2 && t.host.querySelector('.rh-back .ls > svg:last-child').classList.contains('rh-later'), J(t.probe().place));
+        t.host.querySelector('.rh-later').dispatchEvent(new Event('animationend'));
+        check('...and then there is one picture again', svgs() === 1 && !t.host.querySelector('.rh-later'));
+        t.state.set({ backdropShift: 'same' }); t.inst.impl.__tick();
+        check('"Not at all": the place as it was made, and it stays', t.probe().place.look === 0 && t.probe().song?.playing === true);
       }
       t.inst.destroy();
     }

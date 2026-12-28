@@ -198,6 +198,7 @@ export const DEFAULTS = Object.freeze({
   showLate: 0,
   backdrop: 'theme',
   backdropMotion: 'gentle',
+  backdropShift: 'slow',
   pieces: 'theme',
   // The button is there by default, FOR: nobody finds a feature that is off. AGAINST: a screen nobody brings a map to carries a button
   // it will not use, and a system file picker is a poor thing to open by accident on a kiosk. So it is a row.
@@ -288,6 +289,9 @@ const SETTINGS = [
   { key: 'backdropMotion', label: 'How much that scene moves', kind: 'choice', default: 'gentle', level: 'standard',
     options: [{ value: 'gentle', label: 'The usual' }, { value: 'calm', label: 'Slower' }, { value: 'still', label: 'Not at all' }],
     note: 'It is still by itself on a device that asks for less motion.' },
+  { key: 'backdropShift', label: 'The place behind a song changes', kind: 'choice', default: 'slow', level: 'standard',
+    options: [{ value: 'slow', label: 'With each song, and slowly from day to evening' }, { value: 'song', label: 'With each song' }, { value: 'same', label: 'Not at all' }],
+    note: 'For the scenes with a path, except the castle, which keeps the time of day.' },
   { key: 'pieces', label: 'The buttons and blocks', kind: 'choice', default: 'theme', level: 'standard',
     options: [{ value: 'theme', label: 'Things from the scene, where it has them' }, { value: 'simple', label: 'Plain circles and diamonds' }],
     note: 'Steampunk has gears, the castle has knights, and Halloween has a graveyard path. Left is round and right has four points in all of them.' },
@@ -376,6 +380,7 @@ registerModule(
     let mapEl = null, fileEl = null, diffsEl = null, forgetEl = null, openEl = null, mapSayEl = null;
     let stageEl = null, stageSkin = null, stageFrom = 0, stageFrame = null, stageFrameTick = 0, stagePainted = false;
     let targetLitAt = [], lastTargetLitAt = -1e9, pops = [], bursts = [];
+    let backSeed = 0, backUsed = false;  // which arrangement of a made place, and whether a song has been played in front of it
     let backEl = null, backdrop = null;   // the scene behind a song (livescene.js), mounted the first time a song shows
     let demoStage = null;         // the computer playing a song, silently, while it waits for Start: { notes, lights, from }
     let loading = null;           // a song of Nimrod's being made: the press that asked for it is still being answered
@@ -507,6 +512,9 @@ registerModule(
       song = made;
       part = live && cfg.missedNote !== 'whole' ? createPart({ song: live, asked: made.view().notes, missedNote: cfg.missedNote, dulls: cfg.missesDull !== false }) : null;
       if (sinkId != null) song.setSink(sinkId);
+      // The first song has the place as it was made, which is also what was up before Start; each one after has it arranged another way.
+      if (backUsed && cfg.backdropShift !== 'same') newPlace();
+      backUsed = true;
       paintSkin();
       stageFrom = 0; stageFrame = null; stagePainted = false; targetLitAt = []; pops = []; bursts = []; demoStage = null; check = null; showResult(null);
       judged = new Map(); lit = null; streak = 0; lastResult = null;
@@ -630,6 +638,11 @@ registerModule(
       targetLitAt[i] = t;
       return true;
     }
+    // The next made place is arranged afresh, and starts its day again.
+    function newPlace() {
+      backSeed = 1 + Math.floor(rand() * 2 ** 31);
+      if (backdrop?.made) { backdrop.destroy(); backdrop = null; }
+    }
     function paintSkin() {
       const own = { left: cfg.noteLeft, right: cfg.noteRight };
       const page = (mount.ownerDocument || document).documentElement.getAttribute('data-live-scene');
@@ -657,13 +670,26 @@ registerModule(
       backEl.replaceChildren(box);
       const drawn = id === 'castleRoads'
         ? Promise.all([import('../village_kit.js'), import('../play_pieces.js'), import('../medieval_theme.js')]).then(([kit, p, m]) => kit.sceneSvg({ ...p.BACKDROP_RECIPES[id], time: m.lightAt() }))
-        : import('../play_places.js').then((p) => p.placeSvg(p.PLACES[id]));
-      drawn.then((svg) => {
-        if (!box.isConnected) return;
-        box.innerHTML = svg;
-        box.firstElementChild?.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-      }).catch((err) => console.error('rhythm: made backdrop', err));
-      return { made: id, destroy: () => box.remove() };
+        : import('../play_places.js').then((p) => {
+          const place = backSeed && cfg.backdropShift !== 'same' ? p.varied(p.PLACES[id], backSeed) : p.PLACES[id];
+          looks = p.hoursOf(place); svgOf = p.placeSvg; lookAt = p.hourAt;
+          return svgOf(place);
+        });
+      let looks = [], svgOf = null, lookAt = null, at = 0;
+      const put = (svg) => { box.insertAdjacentHTML('beforeend', svg); const el = box.lastElementChild; el?.setAttribute('preserveAspectRatio', 'xMidYMid slice'); return el; };
+      drawn.then((svg) => { if (box.isConnected) put(svg); }).catch((err) => console.error('rhythm: made backdrop', err));
+      return { made: id, look: () => at, destroy: () => box.remove(),
+        // LATER IN THE DAY as the song goes on (Mike: *"just gradually shifting from one to another"*): the next picture comes up over the last one
+        // so slowly that nobody sees it move (`rh-later`, rhythm.css), and then the one under it is taken away. Held still, it stays as it is.
+        hour(done) {
+          if (looks.length < 2 || cfg.backdropShift !== 'slow' || backEl.hasAttribute('data-still') || !box.firstElementChild) return;
+          const to = lookAt(done, looks.length);
+          if (to <= at) return;
+          at = to;
+          const el = put(svgOf(looks[at], `-${at}`));
+          el.classList.add('rh-later');
+          el.addEventListener('animationend', (e) => { if (e.target !== el) return; while (el.previousElementSibling) el.previousElementSibling.remove(); el.classList.remove('rh-later'); });
+        } };
     }
     const stageSize = () => {
       const r = stageEl?.getBoundingClientRect?.();
@@ -692,6 +718,7 @@ registerModule(
     // One frame of anything on the stage: a song, the computer playing one, or the test's own notes.
     function drawStage({ t, mode, hud = null, windowOf, ...what }) {
       const at = now();
+      if (hud) backdrop?.hour?.(hud.done);
       const { w, h } = stageSize();
       const layout = stageLayout(mode, w, h);
       stageFrame = songFrame({ t, mode, ...what, ...(windowOf ? { windowOf } : {}),
@@ -1344,6 +1371,7 @@ registerModule(
         song: song ? song.state() : null, map: map ? { name: map.name, picked: map.picked, notes: map.notes?.length || 0, ready: mapReady() } : null,
         songsOpen, backdrop: backdrop ? backEl.querySelector('.ls')?.dataset.scene || null : null, own: { state: own.state, levels: own.levels.length, busy: own.busy, said: own.said }, loading: !!loading, nextOwn,
         check: check ? { part: check.part, from: check.from, taps: check.taps.length } : null, demoStage: demoStage ? { notes: demoStage.notes.length, next: demoStage.next } : null,
+        place: backdrop?.made ? { id: backdrop.made, seed: backSeed, look: backdrop.look() } : null,
         stage: song || demoStage || check ? { frame: stageFrame, ticks: stageFrameTick, skin: stageSkin, lit: targetLitAt.slice(), pops: pops.slice() } : null }),
       __tick: () => { if (!dead) tick(now()); },
       __openMap: (file) => openMapFile(file),
@@ -1418,7 +1446,10 @@ registerModule(
           // A song restarts on the rows it is worked out from; the beat, on its own.
           const rows = song ? ['playMode', 'minGapMs', 'leadMs', 'window', 'pressOffset', 'songWaits', 'songWaitMs', 'songGiveUp', 'missedNote', 'missesDull']
             : ['tempo', 'tiles', 'pattern', 'beatFrom', 'countIn', 'roundBeats', 'restBeats'];
-          if ((song || demoStage) && ['noteLeft', 'noteRight', 'backdrop', 'backdropMotion', 'pieces'].some((k) => next[k] !== was[k])) { paintSkin(); stagePainted = false; }
+          if ((song || demoStage) && ['noteLeft', 'noteRight', 'backdrop', 'backdropMotion', 'backdropShift', 'pieces'].some((k) => next[k] !== was[k])) {
+            if (next.backdropShift !== was.backdropShift) newPlace();
+            paintSkin(); stagePainted = false;
+          }
           if (songsOpen && next.backdrop !== was.backdrop) paintSongs();
           return rows.some((k) => next[k] !== was[k]);
         };
