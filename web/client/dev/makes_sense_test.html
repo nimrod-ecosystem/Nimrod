@@ -108,8 +108,11 @@ try {
   for (const [id, s] of Object.entries(VILLAGE_SCENES)) look(`village ${id}`, villageProblems(s.recipe));
   section('the starter house');
   for (const id of Object.keys(house.rooms)) look(`house ${id}`, placeProblems(house, id, size));
-  // GitHub shows only the first 4000 letters of what a run says, so on a failure the whole list goes first.
-  if (failed) out.prepend(Object.assign(document.createElement('div'), { className: 'fail', textContent: `FAIL  the whole list   ${news.filter((n) => !n.startsWith('town')).join(' ## ')} ## ${news.filter((n) => n.startsWith('town')).slice(-25).map((n) => n.split(' | ').slice(0, 3).join('|')).join(' ## ')}` }));
+  // GitHub cuts a line at 300 letters and the whole at 4000, so on a failure what was found goes first, short, in lines that fit.
+  if (failed) {
+    const lines = ['']; for (const n of [...news].sort((a, b) => a.startsWith('town ') - b.startsWith('town '))) { const bit = n.split(' | ').slice(0, 3).join('|'); if (lines.at(-1).length + bit.length > 240) lines.push(''); lines[lines.length - 1] += `${bit}; `; }
+    out.prepend(...lines.map((l) => Object.assign(document.createElement('div'), { className: 'fail', textContent: `FAIL  found: ${l}` })));
+  }
   check('the questions for a person\'s eye are there, and each is a question', LOOK_FOR.length > 3 && LOOK_FOR.every((q) => q.endsWith('?')));
 } catch (e) { check('nothing thrown', false, e.stack || String(e)); }
 document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS (${passed})`;
