@@ -173,9 +173,9 @@ try {
   b1.remove();
 
   // ---- which microphone, and one that hears nothing ----
-  const level = { track: { kind: 'audio' }, stopped: 0, quiet: 0, gone: false };
+  const level = { track: { kind: 'audio' }, stopped: 0, quiet: 0, gone: false, measured: true };
   let at = 0, refuse = null, asked = null, tested = null;
-  const openMic = async (o) => { asked = o.value; if (refuse) throw refuse; return { track: level.track, label: 'Desk mic', level: () => 0.5, silent: () => level.quiet, ended: () => level.gone, stop() { level.stopped += 1; } }; };
+  const openMic = async (o) => { asked = o.value; if (refuse) throw refuse; return { track: level.track, label: 'Desk mic', measured: () => level.measured, level: () => 0.5, silent: () => level.quiet, ended: () => level.gone, stop() { level.stopped += 1; } }; };
   const started = [];
   const hearing = (o) => { const r = makeRecognizer(o); return { ...r, start(t) { started.push(t); r.start(); } }; };
   const picks = [], onMic = (e) => Object.assign(e.detail, { value: 'in:Desk mic', pick: (v) => picks.push(v) });
@@ -188,7 +188,9 @@ try {
   check('the bar moves with the sound', await until(() => q(m, 'mic').querySelector('i').style.width === '50%'));
   at = 7000;
   check('no words yet: it says so and offers another microphone', await until(() => said() === NOTE_WORDS.noWords('Desk mic')));
-  level.quiet = 5000;
+  level.measured = false;
+  check('*** a level nobody could measure: no still bar, and nothing said about one ***', await until(() => said() === NOTE_WORDS.noWordsYet('Desk mic')) && q(m, 'mic').querySelector('.tn-bar').hidden);
+  level.measured = true; level.quiet = 5000;
   check('*** no sound at all: said, with the microphone\'s name ***', await until(() => said() === NOTE_WORDS.silent('Desk mic')));
   level.quiet = 0; mic.opts.onWords('there');
   check('words arrive: the warning goes', said() === NOTE_WORDS.listening);

@@ -241,7 +241,7 @@ try {
     const open = () => openMeter({ value: `${IN_PREFIX}HD Camera Mono`, md, gum, AudioContextImpl: MeterAC, now: () => t });
     const m = await open();
     check('*** it opens the chosen one, raw, and names it ***', asked.audio.deviceId?.ideal === 'cam1' && asked.audio.noiseSuppression === false && m.label === 'HD Camera Mono' && m.track === track, J(asked));
-    check('a sound has a level and is not silence', m.level() === 1 && m.silent() === 0);
+    check('a sound has a level and is not silence', m.level() === 1 && m.silent() === 0 && m.measured());
     val = 0; m.level(); t = DEAD_MIC_MS;
     check('exact zeros: how long it has sent nothing', m.silent() === DEAD_MIC_MS && m.level() === 0);
     val = 0.001;
@@ -249,7 +249,7 @@ try {
     m.stop();
     check('stop lets the microphone go', stopped === 1 && closed === 1);
     const n = await openMeter({ value: '', md, gum, AudioContextImpl: null });
-    check('no way to measure: it still opens, and claims no silence', n.track === track && n.silent() === 0 && n.level() === 0);
+    check('no way to measure: it still opens, and claims no silence', n.track === track && n.silent() === 0 && n.level() === 0 && !n.measured());
     check('handed to voice typing on a computer\'s Chrome or Edge, not on a phone or in Safari', canHandMic('Mozilla/5.0 (Windows NT 10.0) Chrome/150.0 Safari/537.36 Edg/150.0')
       && !canHandMic('Mozilla/5.0 (Linux; Android 15) Chrome/150.0 Mobile Safari/537.36') && !canHandMic('Mozilla/5.0 (Macintosh) Version/18.0 Safari/605.1'));
   }

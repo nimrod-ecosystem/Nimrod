@@ -55,6 +55,7 @@ export const NOTE_WORDS = Object.freeze({
   type: 'Your comment', placeholder: 'Say it or type it', listening: 'Listening. Press Stop listening when you are done.',
   opening: 'Opening the microphone…', mic: (n) => `Microphone: ${n || 'this browser’s own choice'}`, choose: 'Choose another microphone',
   noWords: (n) => `No words yet. If the bar does not move when you talk, “${n}” is not hearing you: choose another microphone, or type it.`,
+  noWordsYet: (n) => `No words yet from “${n}”. Keep talking, choose another microphone, or type it.`,
   silent: (n) => `No sound at all is coming from “${n}”. Choose another microphone, or type it.`,
   gone: (n) => `“${n}” was unplugged or stopped. Plug it back in and press Speak, choose another microphone, or type it.`,
   nothing: (n) => `I did not hear any words from “${n}”. Press Speak to try again, choose another microphone, or type it.`,
@@ -201,9 +202,11 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
   function letGo() { clearTimer(levelTimer); try { meter?.stop(); } catch { /* gone */ } meter = null; $('mic').querySelector('i').style.width = '0'; }
   function watchLevel() {
     if (!meter) return;
+    const seenIt = meter.measured();
+    $('mic').querySelector('.tn-bar').hidden = !seenIt;
     $('mic').querySelector('i').style.width = `${Math.round(meter.level() * 100)}%`;
     if (meter.ended()) { const n = micName(); stopNow(); line(W.gone(n)); return; }
-    if (!heard) line(meter.silent() >= DEAD_MIC_MS ? W.silent(micName()) : now() - since >= NO_WORDS_MS ? W.noWords(micName()) : W.listening);
+    if (!heard) line(meter.silent() >= DEAD_MIC_MS ? W.silent(micName()) : now() - since >= NO_WORDS_MS ? (seenIt ? W.noWords : W.noWordsYet)(micName()) : W.listening);
     levelTimer = setTimer(watchLevel, LEVEL_MS);
   }
   function choose() {

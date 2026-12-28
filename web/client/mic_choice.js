@@ -144,7 +144,7 @@ export const canHandMic = (ua = (typeof navigator !== 'undefined' ? navigator.us
 
 /**
  * The chosen microphone, open, with its name and a level. Raw, as spoken commands have it (mic_owner.js PROFILES).
- * -> { track, label, level(), silent(), ended(), stop() }; throws what getUserMedia throws. `silent()`: how long, in ms, it has sent
+ * -> { track, label, measured(), level(), silent(), ended(), stop() }; throws what getUserMedia throws. `silent()`: how long, in ms, it has sent
  * nothing but exact zeros (see DEAD_MIC_MS); 0 when it cannot be measured, so nothing is claimed that was not measured.
  */
 export async function openMeter({ value = chosenMic(), md, gum, now = () => Date.now(),
@@ -166,6 +166,7 @@ export async function openMeter({ value = chosenMic(), md, gum, now = () => Date
   };
   return {
     track, label: track?.label || '',
+    measured: () => !!an && ctx.state === 'running',      // a browser may hold sound back until the page is pressed: then a still bar means nothing
     level() { if (!read()) return 0; let sum = 0; for (const v of buf) sum += v * v; return Math.min(1, Math.sqrt(sum / buf.length) * 4); },   // levelOf's scale
     silent: () => (read() && since != null ? now() - since : 0),
     ended: () => track?.readyState === 'ended',
