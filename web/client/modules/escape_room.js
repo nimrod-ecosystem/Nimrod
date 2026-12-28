@@ -29,6 +29,7 @@ import { createControlWalk } from '../control_walk.js';
 import { startPuzzle, turnBy, facing, isRight, rightCount, inputOf } from '../puzzle.js';
 import { ROOMS, roomById, FULL_ROOMS, fullRoom, MINE } from '../escape_rooms.js';
 import { SHARED_KEY, roomToPlay } from '../escape_mine.js';
+import { buildYourOwn } from '../maker_ask.js';
 import { createUnlockGate } from '../unlocks.js';
 import { countOf, earnedKeys, itemsFrom } from '../unlockables.js';
 
@@ -40,6 +41,7 @@ export const VERBS = Object.freeze({
 });
 export const VOICE = Object.freeze({ turn: 'select', press: 'select', next: 'next', pause: 'pause', resume: 'play', ...START_VOICE });
 
+const OWN = Object.freeze({ key: 'own', label: 'Build your own' });
 export const HINT_PASSES = 2;        // two whole passes with nothing gained: every statue has been offered twice
 export const HINT_TURNS = 14;        // two whole turns of a statue (7 places each) and still nothing new
 export const OPEN_HOLD_MS = 1500;    // long enough that a run of presses ends before the next go starts
@@ -126,6 +128,7 @@ const CSS = `
 .er:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:-3px}
 .er > [data-start-host]{display:contents}
 .er-cell{min-height:0;container-type:size;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.er [data-own]{pointer-events:auto}
 .er-three{width:100%;height:100%;min-height:0;cursor:default}
 .er[data-full="1"] .er-floor{display:none}
 .er[data-full="1"]{padding:0;gap:0;grid-template-rows:minmax(0,1fr)}
@@ -366,6 +369,7 @@ registerModule(
     // ---- input ------------------------------------------------------------------------------------------------------
     const statueAt = (e) => e.target.closest?.('[data-st],[data-q]') || null;
     function onClick(e) {
+      if (e.target.closest?.('[data-own]')) { own1(); return; }
       const b = statueAt(e);
       if (b?.dataset.q) {
         const typing = root.contains(mount.ownerDocument.activeElement);
@@ -412,7 +416,9 @@ registerModule(
     // THE BUTTONS ARE ON THE BAR AT THE BOTTOM OF THE SCREEN while the room is all there is to see (shell_verbs.js SHELL_GAME_BAR_*), as in
     // Word Hands; Settings is there too, so the room has no settings button of its own. For somebody stepping through things they
     // stay in the room: the ring goes round one place, not two.
-    const barNow = () => (dead || !three || phase === 'waiting' || stepping() ? null : phase === 'paused' ? [{ key: 'go-on', label: 'Go on' }] : three.buttons());
+    // "Build your own" (row 2.878) is offered before a room and after one, not beside the hints in the middle of it.
+    const own1 = () => { pause(); buildYourOwn('escape', { bus, source: GAME, backTo: TITLE, goTo: ctx.navigate || ((url) => { mount.ownerDocument.defaultView.location.href = url; }) }); };
+    const barNow = () => (dead || !three || phase === 'waiting' || stepping() ? null : phase === 'paused' ? [{ key: 'go-on', label: 'Go on' }] : [...three.buttons(), ...(three.over() ? [OWN] : [])]);
     function tellBar() {
       const is = JSON.stringify(barNow());
       if (is === told) return;
@@ -476,7 +482,7 @@ registerModule(
         const doc = mount.ownerDocument;
         ensureStartStyle(doc); ensureStyle(doc);
         mount.innerHTML = `<div class="er gs-host" tabindex="0" aria-label="${TITLE}"><div class="er-cell"><div class="er-floor" role="group"></div></div>`
-          + `<div class="er-bar"><p class="er-say" role="status" aria-live="polite"></p></div><div data-start-host>${startOverlayHtml({ note: false })}</div></div>`;
+          + `<div class="er-bar"><p class="er-say" role="status" aria-live="polite"></p></div><div data-start-host>${startOverlayHtml({ note: false }).replace(/<\/div>$/, `<button type="button" class="n-btn" data-own>${OWN.label}</button></div>`)}</div></div>`;
         [root, cell, floor, say, startEl] = ['.er', '.er-cell', '.er-floor', '.er-say', '[data-start-host]'].map((s) => mount.querySelector(s));
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext } : {}) });
@@ -497,7 +503,7 @@ registerModule(
       },
       barButtons: barNow,
       barOver: true,                             // the picture goes on under the bar; --game-bar-room keeps the words clear of it
-      barPress: (key) => { if (key === 'go-on') resume(); else act(() => pressFull(key)); },
+      barPress: (key) => { if (key === 'go-on') resume(); else if (key === OWN.key) own1(); else act(() => pressFull(key)); },
       barCarries(on) { carried = !!on; three?.carry(carried); },
       onHide() { hidden = true; if (phase === 'on') { phase = 'paused'; plays.pause(); } after(); },
       onShow() { hidden = false; after(); },

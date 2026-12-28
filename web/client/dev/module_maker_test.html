@@ -20,11 +20,13 @@
 <script type="module">
 import { createBus } from '../bus.js';
 import { createWalker, WALK } from '../walker.js';
-import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT } from '../maker_project.js';
+import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT, FORMAT_2 } from '../maker_project.js';
+import { cleanDoes, cleanCode, wants, wheelOf } from '../maker_puzzles.js';
+import { askFor, takeAsk, buildYourOwn } from '../maker_ask.js';
 import { nearWalls, doorAt, inside, solidsOf, stageOf } from '../maker_view.js';
 import { MAKER_TYPES, numbersOf, fitNumber } from '../modules/module_maker.js';
 import { mountModule, getManifest } from '../module.js';
-import { starterHouse, sizeOf, doorsOf, removeThing, changeThing, addThing, lastOf, thingIn } from '../world_place.js';
+import { starterHouse, sizeOf, doorsOf, removeThing, changeThing, addThing, lastOf, thingIn, keepIn } from '../world_place.js';
 import { createMaker } from '../world_things.js';
 import { allPortsOf } from '../wires.js';
 import '../modules/counter.js';
@@ -129,6 +131,38 @@ try {
     a.close(); a.close(); check('... until the last one goes', openProject(bus, make).project === b.project && times === 1);
   }
 
+  section('locks, notes, and more than one project');
+  {
+    const { p, state, bus } = made(), first = p.get().id;
+    withButton(p); check('*** an escape room is started, and the one before it is kept ***', p.start('escape') && p.get().name === 'My escape room' && p.list().length === 1 && p.list()[0].id === first && state.get().project.format === FORMAT_2, J(p.list()));
+    check('... and is the same when read again', sorted(readProject(JSON.parse(J(state.get().project)))) === sorted(p.get()));
+    check('nothing to undo in it yet, and every wire in it works', !p.canUndo() && p.broken().size === 0 && p.get().wires.length === 1, J([...p.broken()]));
+    const place = p.get().place, keyIs = (room, of) => `${place.id}.${place.rooms[room].id}.${place.rooms[room].things.find((t) => t.of === of).id}`, chest = keyIs('a', 'chest');
+    const doorIs = (to) => `${place.id}.${doorsOf(place, 'a').find((d) => d.to === to).id}`;
+    const count = (of) => place.rooms.b.things.filter((t) => t.of === of).length;
+    check('*** the way out is what there is to count ***', p.does(doorIs(null)).code === `${count('candle')}${count('cat')}${count('plant')}`);
+    check('nothing in either room stands outside its walls', ['a', 'b'].every((r) => place.rooms[r].things.every((t) => { const k = keepIn(place, r, t, createMaker({ row: () => ({}) }).get(t).size); return t.wall || (near(k.x, t.x) && near(k.z, t.z)); })), J(['a', 'b'].flatMap((r) => place.rooms[r].things.filter((t) => { const k = keepIn(place, r, t, createMaker({ row: () => ({}) }).get(t).size); return !t.wall && !(near(k.x, t.x) && near(k.z, t.z)); }).map((t) => [t.of, t.x, t.z]))));
+    check('building, nothing opens', !p.tryCode(chest, '1010'));
+    p.play(); check('*** playing: the bedroom is locked until the chest is open ***', p.locked(doorIs('b')) && !p.tryCode(chest, '1011') && p.locked(doorIs('b')) && p.tryCode(chest, '1010') && !p.locked(chest) && !p.locked(doorIs('b')));
+    check('open once is enough', !p.tryCode(chest, '1010') && p.locked(doorIs(null)));
+    p.finish('Out!'); p.finish('Again!'); check('the end is said once', p.won() === 'Out!'); p.stop(); p.play();
+    check('*** Stop locks it all again ***', p.won() === '' && p.locked(chest) && p.locked(doorIs('b'))); p.stop();
+    p.setDoes(chest, { code: '' }); check('*** its code taken off, the wire from it says why it cannot work ***', p.broken().size === 1 && !p.does(chest).code); p.undo(); check('... and Undo puts both back', p.broken().size === 0 && p.does(chest).code === '1010');
+    check('a code is kept as it can be pressed', cleanCode(' ab-1 2') === 'AB12' && wants('123').includes('3 numbers') && wants('A').includes('1 letter.') && wheelOf('A1').length === 36);
+    const mine = p.get().id; p.rename('The study'); p.open(first); check('*** the other opens, and this one is kept in its place ***', p.get().id === first && p.list().length === 1 && p.list()[0].name === 'The study', J(p.list()));
+    p.open(mine); check('... with its locks', p.does(chest).code === '1010'); p.remove(first); check('deleted, it is gone from the list', p.list().length === 0);
+    const old = kept({ project: { format: 'nimrod.project.v9' } }), n = made(old).p; check('*** a newer one is not put away by starting another ***', n.start('house') === false && old.get().project.format === 'nimrod.project.v9'); n.destroy(); p.destroy();
+    check('a note on something that is not an address is dropped', J(cleanDoes({ 'x y': { say: 'a' }, 'h1.r1.t2': { say: ' hi ', code: '' }, 'h1.r1.t3': {} })) === J({ 'h1.r1.t2': { say: 'hi' } }));
+  }
+  {
+    askFor('escape', 1000); check('what a game asked for is taken once', takeAsk(2000) === 'escape' && takeAsk(2000) === null);
+    askFor('escape', 1000); check('... and not a long time after', takeAsk(1000 + 10 * 60000) === null);
+    const bus = createBus(), went = [], opened = []; buildYourOwn('escape', { bus, source: 'escape_room', backTo: 'x', goTo: (u) => went.push(u) });
+    check('where there is no screen, the maker\'s own page opens', went.length === 1 && /m=module_maker/.test(went[0])); takeAsk();
+    bus.subscribe('speech/open', (m) => { opened.push(m.module); m.claim(); }); buildYourOwn('escape', { bus, source: 'escape_room', backTo: 'x', goTo: (u) => went.push(u) });
+    check('*** on a screen it opens there ***', went.length === 1 && opened[0] === 'module_maker'); takeAsk();
+  }
+
   section('the picture’s sums');
   {
     const place = starterHouse('hx'), size = sizeOf(place, 'a'), maker = createMaker({ row: () => ({}) }), boxOf = (t) => maker.get(t).size;
@@ -157,7 +191,7 @@ try {
       spotOf: () => ({ x: 50, y: 50 }), rectOf: (n) => (find(root, n)?.show === false ? null : { x: 40, y: 40, w: 60, h: 60, far: 4 }), destroy() {} }; };
     const io = { makeScene, raf: (f) => { frames.push(f); return ++ids; }, dropRaf: () => { frames.length = 0; }, pads: () => [] };
     const mount = (type, id) => { const el = document.createElement('div'); el.style.cssText = 'width:800px;height:600px'; stage.append(el);
-      const m = mountModule(type, { mount: el, bus, rootBus: bus, personId: null, instanceId: id, state: kept(), makeState: (k) => rows[k], makerIO: io, reducedMotion: true, chooseMode: () => 'point' }); m.init(); return { el, m, all: (s) => [...el.querySelectorAll(s)],
+      const m = mountModule(type, { mount: el, bus, rootBus: bus, personId: null, instanceId: id, state: kept(), makeState: (k) => rows[k], makerIO: io, screenPanels: () => [], reducedMotion: true, chooseMode: () => 'point' }); m.init(); return { el, m, all: (s) => [...el.querySelectorAll(s)],
         press(act) { const b = [...el.querySelectorAll('[data-act]')].find((x) => x.dataset.act === act); if (!b) throw new Error(`no button ${act}: ${[...el.querySelectorAll('[data-act]')].map((x) => x.dataset.act).join(' ')}`); b.click(); } }; };
     const v = mount(MAKER_TYPES.view, 'm1'), t = mount(MAKER_TYPES.things, 'm2'), n = mount(MAKER_TYPES.numbers, 'm3'), w = mount(MAKER_TYPES.wires, 'm4');
     await new Promise((r) => setTimeout(r, 20));
@@ -186,6 +220,22 @@ try {
     v.all('.mk-spot')[0].click(); go(0.1); check('*** the button in the room is pressed: its lamp is off ***', /Pressed/.test(v.el.querySelector('[data-said]').textContent), v.el.querySelector('[data-said]').textContent);
     key('keydown', 'Escape'); check('Escape stops', v.all('[data-act="play"]').length === 1 && w.all('.se-wires li').length === 2);
     const quiet = key('keydown', 'Space'); check('*** building, Space is left alone ***', !quiet.defaultPrevented);
+    v.press('side:projects'); check('Projects names this one, and offers what to start', !!v.el.querySelector('[data-pname]') && v.all('[data-act^="new:"]').length === 2);
+    v.press('new:escape'); await new Promise((r) => setTimeout(r, 20)); check('*** an escape room from its button ***', project().name === 'My escape room' && v.all('[data-act^="open:"]').length === 1, project().name); v.press('side:projects');
+    { const pl = project().place, idOf = (of) => pl.rooms.a.things.find((t) => t.of === of).id, spotOf = (id) => v.all('.mk-spot').find((b) => b.dataset.name === id), said = () => v.el.querySelector('[data-said]').textContent;
+      t.press(`pick:${pl.id}.${pl.rooms.a.id}.${idOf('plant')}`); const w1 = n.el.querySelector('[data-word="say"]'); w1.value = 'Just a plant'; w1.dispatchEvent(new Event('change', { bubbles: true })); check('*** type what a thing says ***', project().does[`${pl.id}.${pl.rooms.a.id}.${idOf('plant')}`].say === 'Just a plant');
+      v.press('play'); go(0.1); check('only what does something can be pressed', v.all('.mk-spot').length === 6, v.all('.mk-spot').map((b) => b.textContent).join());
+      spotOf(idOf('plant')).click(); check('... and it says it', said() === 'Just a plant', said());
+      spotOf(idOf('chest')).click(); check('*** the chest asks for its code ***', v.all('[data-act^="wheel:"]').length === 4 && /4 numbers/.test(said()), said());
+      const before = J(who()); key('keydown', 'KeyW'); go(0.3); check('nobody walks off meanwhile', J(who()) === before); key('keyup', 'KeyW');
+      v.press('wheel:0'); v.press('tryit'); check('a wrong one says so', /not it/.test(said()), said()); v.press('wheel:2'); v.press('tryit'); check('*** the right one, by buttons alone ***', v.all('[data-act^="wheel:"]').length === 0 && /lever/.test(said()), said());
+      const doorOf = (to) => doorsOf(pl, 'a').find((d) => d.to === to).id;
+      spotOf(doorOf('b')).click(); go(0.1); check('the bedroom is open now, and gone into', /Bedroom/.test(v.el.querySelector('.mk-top').textContent)); v.press('stop'); v.press('play'); go(0.1);
+      spotOf(doorOf('b')).click(); check('*** played again, it is locked ***', /locked/.test(said()) && /Study/.test(v.el.querySelector('.mk-top').textContent), said());
+      spotOf(doorOf(null)).click(); for (const c of '312') stageEl.dispatchEvent(new KeyboardEvent('keydown', { code: `Digit${c}`, key: c, bubbles: true, cancelable: true })); stageEl.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true, cancelable: true }));
+      check('*** a typed code, and out ***', /You got out/.test(said()) && v.all('[data-act="again"]').length === 1, said()); v.press('again'); check('Play again starts it over', v.all('[data-act="again"]').length === 0 && v.all('[data-act="stop"]').length === 1); v.press('stop'); }
+    v.press('board'); check('Open it big, where there is no screen to change, says so', /works on a screen/.test(v.el.querySelector('[data-said]').textContent));
+    const offBig = bus.subscribe('dashboard/go', (p) => p.claim()); v.press('undo'); v.press('redo'); v.press('board'); check('... and where there is one, says nothing', !/works on a screen/.test(v.el.querySelector('[data-said]').textContent)); offBig();
     v.press('side:things'); check('one panel alone opens the others beside it', v.all('.mk-side [data-act="add"]').length === 1); v.press('side:things');
     for (const x of [v, t, n, w]) x.m.destroy(); check('nothing left behind', [v, t, n, w].every((x) => !x.el.innerHTML));
   }
