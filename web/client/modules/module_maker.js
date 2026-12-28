@@ -135,8 +135,8 @@ function mountNumbers(el, project) {
     if (project.playing()) { was = ''; el.innerHTML = `<h2>Numbers</h2>${STOP_FIRST}`; return; }
     if (!got) { was = ''; el.innerHTML = '<h2>Numbers</h2><p>Pick something, in the picture or in the list of things.</p>'; return; }
     const { e, t } = got, place = project.get().place, r = place.rooms[e.room];
-    const hue = (key, label, v) => `<label class="mk-num"><span>${label}</span>${btn(`step:${key}:-15`, '−', ` aria-label="${label}: less"`)}<input type="number" inputmode="decimal" data-num="${key}" min="0" max="359" step="15" value="${Number.isFinite(v) ? v : ''}" placeholder="its own">${btn(`step:${key}:15`, '+', ` aria-label="${label}: more"`)}</label>`;
-    const rows = t ? numbersOf(t, sizeOf(place, e.room)).map((n) => `<label class="mk-num"><span>${n.label} (${n.unit})</span>${btn(`step:${n.key}:${-n.step}`, '−', ` aria-label="${n.label}: less"`)}<input type="number" inputmode="decimal" data-num="${n.key}" step="${n.step}" value="${n.value}">${btn(`step:${n.key}:${n.step}`, '+', ` aria-label="${n.label}: more"`)}</label>`).join('')
+    const hue = (key, label, v) => `<div class="mk-num"><span>${label}</span>${btn(`step:${key}:-15`, '−', ` aria-label="${label}: less"`)}<input type="number" inputmode="decimal" data-num="${key}" min="0" max="359" step="15" value="${Number.isFinite(v) ? v : ''}" placeholder="its own" aria-label="${label}">${btn(`step:${key}:15`, '+', ` aria-label="${label}: more"`)}</div>`;
+    const rows = t ? numbersOf(t, sizeOf(place, e.room)).map((n) => `<div class="mk-num"><span>${n.label} (${n.unit})</span>${btn(`step:${n.key}:${-n.step}`, '−', ` aria-label="${n.label}: less"`)}<input type="number" inputmode="decimal" data-num="${n.key}" step="${n.step}" value="${n.value}" aria-label="${n.label}, in ${n.unit}">${btn(`step:${n.key}:${n.step}`, '+', ` aria-label="${n.label}: more"`)}</div>`).join('')
       + (canHue(t) ? hue('hue', 'Color, 0 to 359', t.hue) : '') : e.kind === 'room' ? hue('wallhue', 'Wall color, 0 to 359', r.wallhue) + hue('floorhue', 'Floor color, 0 to 359', r.floorhue) : '<p>A door’s look is changed in the World Builder, for now.</p>';
     const html = `<h2>${esc(e.name)}</h2>${rows}<div class="mk-row">${t && hasLight(t.of) ? btn('light', t.off ? 'Turn it on' : 'Turn it off') : ''}${t ? btn('take', 'Take it away') : ''}${e.kind === 'room' ? '' : btn('whole', 'The room itself')}</div>`;
     if (html === was) return;                // a box being typed in is not swept away by something else changing
@@ -225,6 +225,8 @@ function make(type, pane) {
       }
       // Somebody stepping through with a switch that types keys: they stay Next and Press, as everywhere.
       if (scanningOn(ctx)) return;
+      // On a button somebody went to with the keyboard, Space presses it, as on any page.
+      if (e.code === 'Space' && e.target.closest?.('button')) return;
       const way = KEYS[e.code];
       if (way) { mine(); view.hold(way, e.type === 'keydown'); return; }
       if (e.type !== 'keydown') { if (e.code === 'Space') mine(); return; }         // letting Space go would press the lit button
@@ -238,7 +240,9 @@ function make(type, pane) {
         mount.innerHTML = pane ? `<div class="mk"><div class="mk-pane" data-pane="${pane}"></div></div>`
           : '<div class="mk"><div class="mk-main"><div class="mk-top"></div><div class="mk-mid"><div class="mk-stage" tabindex="0" role="group" aria-label="The picture"></div><div class="mk-side" hidden></div></div><div class="mk-bottom"></div></div></div>';
         el = mount.firstElementChild;
-        el.addEventListener('click', (e) => { const b = e.target.closest?.('[data-act]'); if (b && el.contains(b) && !b.disabled) act(b); });
+        el.addEventListener('click', (e) => { const b = e.target.closest?.('[data-act]'); if (b && el.contains(b) && !b.disabled) act(b);
+          // Pressed with a finger or a mouse: the keys go back to walking, or Space would press that button again and not jump.
+          if (!pane && e.detail > 0 && project.playing()) el.querySelector('.mk-stage')?.focus({ preventScroll: true }); });
         const apply = (s) => { for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; };
         apply(state?.get?.()); const offState = state?.subscribe?.(apply); if (offState) offs.push(offState);
         light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx) });
