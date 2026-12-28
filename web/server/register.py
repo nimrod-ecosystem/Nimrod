@@ -25,10 +25,12 @@ What it reads (the public repo only; nothing private is ever under these folders
 
   py -3.13 web/server/register.py              (the whole register, as JSON, to stdout)
   py -3.13 web/server/register.py --find fullscreen
+--find can go on to search things that are not in this repo (notes, a parts list): see more_places().
 Served by the site at /api/register; read by people at /register.html.
 """
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -472,6 +474,33 @@ def find(reg, words):
     return hits
 
 
+MORE = 'nimrod-register-more'
+
+
+def more_places(root=WEB.parent):
+    """The scripts --find runs after its own search, so one command also finds what somebody keeps outside this repo.
+
+    One path to a line in this clone's own `.git/info/nimrod-register-more`, a file git never commits (the name check's list
+    sits beside it). Each script is given the words and prints what it found. With no such file, --find is the code alone.
+    Only the command line does this: the site's /api/register never reads the file or runs anything."""
+    try:
+        common = subprocess.run(['git', '-C', str(root), 'rev-parse', '--git-common-dir'], capture_output=True, text=True, check=True)
+        lines = (Path(root) / common.stdout.strip() / 'info' / MORE).read_text(encoding='utf-8').splitlines()
+    except (OSError, subprocess.CalledProcessError):
+        return []
+    return [Path(x.strip()) for x in lines if x.strip() and not x.lstrip().startswith('#')]
+
+
+def find_more(words, root=WEB.parent):
+    for script in more_places(root):
+        if not script.is_file():
+            print(f'(not searched: a script named in .git/info/{MORE} is not there)')
+            continue
+        sys.stdout.flush()
+        if subprocess.run([sys.executable, str(script), *words]).returncode:
+            print(f'(a script named in .git/info/{MORE} stopped with an error, so what is above may not be everything)')
+
+
 if __name__ == '__main__':
     # Windows prints in the computer's old code page, which has no minus sign or tick: --find stopped on them.
     sys.stdout.reconfigure(encoding='utf-8')
@@ -481,5 +510,6 @@ if __name__ == '__main__':
             where = r.get('file') or r.get('path') or r.get('home') or ''
             print(f"{kind:10} {r.get('part') or r.get('name') or r.get('type') or r.get('job') or r.get('pack') or r.get('id')}  {where}"
                   f"{':' + str(r['line']) if r.get('line') else ''}  {r.get('about', '')[:100]}")
+        find_more(sys.argv[2:])
     else:
         json.dump(reg, sys.stdout, ensure_ascii=False, indent=1)
