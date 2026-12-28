@@ -8,7 +8,7 @@
 //
 // THE PICTURE is width() x height() lights, `a` across (0 left) and `t` down (0 top). TALL ON THE SIGN: the sign (firmware/nimrod_sign)
 // is 32 across by 8 down, X from the left: its left end is this picture's bottom, so light (a, t) is the sign's
-// (X, Y) = (31 - t, a). signX() and signY() below are that one line, kept here so no host writes it again.
+// (X, Y) = (31 - t, a). signX() and signY() below are that, kept here so no host writes it again.
 //
 // NOTHING HERE KNOWS THE BOARD: no Arduino, no FastLED, no clock, no C library. A host calls start(), then step() with the
 // time gone by and what is pressed, and reads at(). So the SAME file runs on the Dial, in test/test_tilegames.cpp on a
@@ -22,6 +22,7 @@
 //   Star Patrol   a wave sways at the top and one after another swoops at you. Holding the button goes on firing.
 //   Wall Breaker  bat a ball up at a wall. The button lets the ball go (it goes by itself after SERVE_S).
 //   Sky Shield    rocks fall on three houses. Move the mark, press, and a burst opens there and stops what touches it.
+//   Roof Run      run and jump, with no end. The roofs come by themselves, so one button is enough.
 //
 // SAFE LIGHT. A game never fills the picture, and show() also holds how fast the whole picture may get brighter (RISE).
 // The host's own limits (nimrod_sign's MAX_MILLIAMPS and its brightness setting) apply after that.
@@ -50,19 +51,20 @@ struct Input {
 };
 struct Sound { uint16_t hz, ms; };   // hz 0: nothing
 
-enum Game : uint8_t { STAR_PATROL, WALL_BREAKER, SKY_SHIELD, GAME_COUNT };
+enum Game : uint8_t { STAR_PATROL, WALL_BREAKER, SKY_SHIELD, ROOF_RUN, GAME_COUNT };
 const char *gameName(int game);
 const char *gameHint(int game);      // one short line for the host's own screen
 
 void setShape(int shape);             // then start(): a game under way does not fit the other shape
-int width();
+int width();                         // after start(): Roof Run turns a TALL row on its side, 32 across and 8 down
 int height();
+bool sideways();                     // that is so now
 void start(int game, uint32_t seed);
 void step(float dt, const Input &in);
 
 Rgb at(int a, int t);                // the picture as it may be shown
-inline int signX(int, int t) { return 31 - t; }   // TALL only
-inline int signY(int a, int) { return a; }
+int signX(int a, int t);             // light (a, t) on the 32 by 8 sign, for four tiles in a row (not SQUARE)
+int signY(int a, int t);
 
 int game();
 int score();

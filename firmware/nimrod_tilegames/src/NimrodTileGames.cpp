@@ -35,7 +35,7 @@ struct Shared {
 // The shape: how many lights across and down (setShape). A speed down the picture is
 // written for 32 lights and times `drop`, so a fall over 16 is quicker than half as long; one across is times `wide`.
 int W = 8, H = 32;
-bool square = false;
+bool square = false, onSide = false;
 float drop = 1, wide = 1;
 Rgb pic[LIGHTS];   // one after another, `a` by `a`
 Rgb out[LIGHTS];
@@ -352,8 +352,78 @@ void shieldStep(Shield &g, float dt, const Input &in) {
   add(a - 1, t, m); add(a + 1, t, m); add(a, t - 1, m); add(a, t + 1, m);
 }
 
+// ---------- ROOF RUN ----------
+// An endless run: the roofs come at you by themselves, and the button (or the stick pushed away) jumps. In TALL the row is
+// turned on its side for this one, 32 across and 8 down, so there is time to see what is coming (start()).
+//   PACE 9, up by 1 a level (LEVEL_S) to 17: at 9 the far end of the row is three seconds away, of a square a second and a half.
+//   HOP 17, FALL 45     a jump is about three lights high and three quarters of a second long; HELD_FALL 32 while the button is
+//                       held on the way up makes it higher. A crate is one or two high, a gap two to four across.
+//   GRACE_S 1.5         after a bump nothing hurts for this long. BUFFER_S 0.12: a press just before landing still jumps.
+const float PACE = 9, PACE_MAX = 17, LEVEL_S = 15, HOP = 17, FALL = 45, HELD_FALL = 32, GRACE_S = 1.5f, BUFFER_S = 0.12f;
+struct Strip { uint8_t roof, crate, coin; };   // roof 0 is a gap; crate how high; coin how high above the roof, 0 none
+struct Run {
+  float along, y, vy, grace, wanted, levelFor;
+  int laid;                    // columns made so far, for the pattern on the roofs
+  uint8_t plain, gap;          // plain roof still to come, and gap
+  Strip strips[33];
+};
+inline int runnerA() { return square ? 3 : 5; }
+Strip nextStrip(Run &g, float pace) {
+  g.laid++;
+  if (g.gap) { g.gap--; return {0, 0, 0}; }
+  if (g.plain) { g.plain--; return {1, 0, (uint8_t)(g.plain % 5 == 2 && pick(3) == 0 ? 2 + pick(3) : 0)}; }
+  g.plain = (uint8_t)(pace * 0.95f + 3 + (float)pick(6));   // room to land and to see the next one
+  if (pick(2)) return {1, (uint8_t)(1 + pick(2)), 0};
+  g.gap = (uint8_t)(1 + pick(S.level > 2 ? 3 : 2));
+  return {0, 0, 0};
+}
+void runStart(Run &g) {
+  g.along = g.y = g.vy = g.grace = g.wanted = g.levelFor = 0; g.laid = 0; g.gap = 0; g.plain = 40;
+  for (Strip &c : g.strips) c = nextStrip(g, PACE);
+  g.plain = 6;
+}
+void runStep(Run &g, float dt, const Input &in) {
+  const float pace = clampf(PACE + (float)(S.level - 1), PACE, PACE_MAX) * (square ? 0.8f : 1);
+  g.levelFor += dt;
+  if (g.levelFor >= LEVEL_S) { g.levelFor = 0; S.level++; say(1050, 120); }
+  g.wanted = S.press || in.y < -0.6f ? BUFFER_S : g.wanted - dt;
+  g.grace -= dt;
+  if (g.wanted > 0 && g.y <= 0) { g.vy = HOP; g.y = 0.01f; g.wanted = 0; say(700, 30); }
+  const int me = runnerA();
+  g.along += pace * dt;
+  while (g.along >= 1) {
+    g.along -= 1;
+    const Strip gone = g.strips[me];
+    if (gone.crate || (!gone.roof && g.strips[me + 1].roof)) S.score++;   // one for each thing got past
+    for (int i = 0; i < 32; i++) g.strips[i] = g.strips[i + 1];
+    g.strips[32] = nextStrip(g, pace);
+  }
+  if (g.y > 0) {
+    g.vy -= (g.vy > 0 && (in.down || in.y < -0.6f) ? HELD_FALL : FALL) * dt;
+    g.y += g.vy * dt;
+    if (g.y <= 0) { g.y = 0; g.vy = 0; }
+  }
+  Strip &here = g.strips[me];
+  if (here.coin && absf(g.y + 0.5f - (float)here.coin) < 1.3f) { here.coin = 0; S.score += 2; say(1320, 40); burst((float)me, (float)(H - 2) - g.y, ROWS[2], 4); }
+  const bool hit = here.crate && g.y < (float)here.crate - 0.3f, fell = !here.roof && g.y <= 0;
+  if ((hit || fell) && g.grace <= 0) {
+    if (hit) here.crate = 0;
+    g.vy = HOP * 0.8f; g.y = 0.01f; g.grace = GRACE_S;   // thrown clear, and on
+    burst((float)me, (float)(H - 2), ROSE, 8); say(170, 200); loseLife();
+  }
+  for (int a = 0; a < W; a++) {
+    const Strip &c = g.strips[a];
+    if (c.roof) put(a, H - 1, dim(ROWS[4], (g.laid + a) % 4 ? 0.4f : 0.9f));
+    for (int k = 1; k <= c.crate; k++) put(a, H - 1 - k, ROSE);
+    if (c.coin) put(a, H - 1 - c.coin, dim(ROWS[2], 0.8f));
+  }
+  const float k = g.grace > 0 ? 0.65f + 0.35f * wave(g.grace * 1.6f) : 1;
+  const int up = roundi(g.y);
+  put(me, H - 2 - up, dim(CYAN, k)); put(me, H - 3 - up, dim(WHITE, k));
+}
+
 union State {
-  Patrol patrol; Breaker breaker; Shield shield;
+  Patrol patrol; Breaker breaker; Shield shield; Run run;
   State() {}
 } G;
 
@@ -363,10 +433,11 @@ void drawScore() {
                                         {7, 4, 7, 1, 7}, {7, 4, 7, 5, 7}, {7, 1, 1, 1, 1}, {7, 5, 7, 5, 7}, {7, 5, 7, 1, 7}};
   int v = S.score > 9999 ? 9999 : S.score, digits[4], n = 0;
   do { digits[n++] = v % 10; v /= 10; } while (v);
-  int a = square ? (W - (n * 4 - 1)) / 2 : 3, t = square ? 5 : (H - (n * 6 - 1)) / 2;   // side by side where there is room
+  const bool row = square || onSide;
+  int a = row ? (W - (n * 4 - 1)) / 2 : 3, t = row ? (H - 5) / 2 : (H - (n * 6 - 1)) / 2;   // side by side where there is room
   for (int k = n - 1; k >= 0; k--) {
     for (int r = 0; r < 5; r++) for (int c = 0; c < 3; c++) if (DIGITS[digits[k]][r] >> (2 - c) & 1) put(a + c, t + r, AMBER);
-    if (square) a += 4; else t += 6;
+    if (row) a += 4; else t += 6;
   }
 }
 
@@ -383,33 +454,38 @@ void show(float dt) {
 }  // namespace
 
 const char *gameName(int g) {
-  switch (g) { case STAR_PATROL: return "Star Patrol"; case WALL_BREAKER: return "Wall Breaker"; case SKY_SHIELD: return "Sky Shield"; }
+  switch (g) { case STAR_PATROL: return "Star Patrol"; case WALL_BREAKER: return "Wall Breaker"; case SKY_SHIELD: return "Sky Shield"; case ROOF_RUN: return "Roof Run"; }
   return "";
 }
 const char *gameHint(int g) {
-  switch (g) { case STAR_PATROL: return "Hold to fire"; case WALL_BREAKER: return "Press: let the ball go"; case SKY_SHIELD: return "Press: a burst"; }
+  switch (g) { case STAR_PATROL: return "Hold to fire"; case WALL_BREAKER: return "Press: let the ball go"; case SKY_SHIELD: return "Press: a burst"; case ROOF_RUN: return "Press: jump"; }
   return "";
 }
 
 void setShape(int shape) {
   square = shape == SQUARE;
-  W = square ? 16 : 8; H = square ? 16 : 32;
+  onSide = false; W = square ? 16 : 8; H = square ? 16 : 32;
   drop = square ? 0.6f : 1; wide = square ? 1.5f : 1;
 }
 int width() { return W; }
 int height() { return H; }
+bool sideways() { return onSide; }
+int signX(int a, int t) { return onSide ? a : 31 - t; }
+int signY(int a, int t) { return onSide ? t : a; }
 
 void start(int which, uint32_t seed) {
   rng = seed ? seed : 1;
   for (int k = 0; k < 8; k++) next32();   // a small seed's first numbers are small too
   for (Spark &s : S.sparks) s.life = 0;
   S.game = (uint8_t)(which >= 0 && which < GAME_COUNT ? which : 0);
+  if (!square) { onSide = S.game == ROOF_RUN; W = onSide ? 32 : 8; H = onSide ? 8 : 32; }
   S.lives = 3; S.level = 1; S.score = 0; S.over = false; S.press = false; S.held = true;   // a button still down is not a press
   S.overFor = 0; S.clock = 0; S.hurt = 9; S.sound = {0, 0};
   clear();
   switch (S.game) {
     case STAR_PATROL: patrolStart(G.patrol); break;
     case WALL_BREAKER: breakerStart(G.breaker); break;
+    case ROOF_RUN: runStart(G.run); break;
     default: shieldStart(G.shield); break;
   }
 }
@@ -427,6 +503,7 @@ void step(float dt, const Input &given) {
   else switch (S.game) {
     case STAR_PATROL: patrolStep(G.patrol, dt, in); break;
     case WALL_BREAKER: breakerStep(G.breaker, dt, in); break;
+    case ROOF_RUN: runStep(G.run, dt, in); break;
     default: shieldStep(G.shield, dt, in); break;
   }
   sparks(dt);

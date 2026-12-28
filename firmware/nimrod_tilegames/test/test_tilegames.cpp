@@ -66,6 +66,10 @@ static Input player(int g, int frame) {
     if (n && ball >= 0) { const float d = ball - bat / n; in.x = d > 0.5f ? 1 : d < -0.5f ? -1 : 0; }
     in.down = frame % 40 == 0;
   }
+  if (g == ROOF_RUN) {
+    const int me = W == 32 ? 5 : 3;
+    for (int a = me + 1; a <= me + 3; a++) { const Rgb c = at(a, H - 2); in.down |= !lit(at(a, H - 1)) || (c.r == 255 && c.g == 0); }
+  }
   if (g == SKY_SHIELD) {
     // The lowest rock, and the middle of the mark (the only thing with green under blue and no red on black).
     float ra = -1, rt = -1, ma = 0, mt = 0; int n = 0;
@@ -87,14 +91,18 @@ static Input player(int g, int frame) {
 int main() {
   printf("the games' state: %u bytes\n", stateBytes());
   check(stateBytes() < 4096, "the state is under 4 KB");
-  check(signX(0, 31) == 0 && signX(0, 0) == 31 && signY(7, 0) == 7, "the bottom is the sign's left end");
+  check(signX(0, 31) == 0 && signX(0, 0) == 31 && signY(7, 0) == 7 && !sideways(), "the bottom is the sign's left end");
   check(flashesOf(blinks) >= 9, "the flash count sees the whole picture blink");
   check(flashesOf(ramps) >= 9, "the flash count sees a third of it blink softly");
   check(flashesOf(fewer) == 0, "the flash count leaves a small part alone");
+  start(ROOF_RUN, 1);
+  check(sideways() && width() == 32 && signX(0, 7) == 0 && signY(0, 7) == 7, "Roof Run lies as the sign does");
+  start(STAR_PATROL, 1);
+  check(!sideways() && width() == 8, "and the next game stands up again");
   printf("flash changes in a second, on pictures that flash: %d and %d\n", flashesOf(blinks), flashesOf(ramps));
   for (int turn = 0; turn < SHAPE_COUNT * GAME_COUNT; turn++) {
     const int g = turn % GAME_COUNT, shape = turn / GAME_COUNT;
-    setShape(shape); W = width(); H = height();
+    setShape(shape); start(g, 1); W = width(); H = height();
     check(W * H == LIGHTS, "the shape has every light");
     char who[40]; snprintf(who, sizeof who, "%s%s", gameName(g), shape == SQUARE ? " 2x2" : "");
     check(strlen(who) > 0 && strlen(gameHint(g)) > 0, "has a name and a hint", who);

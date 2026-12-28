@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Light tile games</title>
-<meta name="claude:search" content="Three small arcade games drawn on a tall strip of 8 by 32 colored lights, or a 16 by 16 square: a space shooter, a brick breaker, and a game of protecting houses from falling rocks. Play with the arrow keys and Space, a gamepad, or the on-screen stick and button. A dark strip of round lights stands on a teal page with yellow controls.">
+<meta name="claude:search" content="Four small arcade games drawn on a tall strip of 8 by 32 colored lights, or a 16 by 16 square: a space shooter, a brick breaker, a game of protecting houses from falling rocks, and an endless runner. Play with the arrow keys and Space, a gamepad, or the on-screen stick and button. A dark strip of round lights stands on a teal page with yellow controls.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
 <!-- Built by build.py, which puts the games' own code (src/, as WebAssembly) where WASM_BASE64 stands. The rules, speeds and
      pictures are all in there; this page only draws lights and passes on what is pressed. -->
@@ -13,6 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-u
 main{max-width:940px;min-height:100%;margin:auto;padding:20px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px clamp(20px,6vw,72px);align-content:center;align-items:center}
 #tiles{background:#0b0b0d;border-radius:14px;padding:9px;box-shadow:0 0 0 3px #26282b,0 14px 0 var(--deep);touch-action:none}
 canvas{display:block;height:min(82vh,760px);aspect-ratio:1/4}
+.side main{grid-template-columns:minmax(0,1fr);justify-items:center}.side canvas{width:min(calc(100vw - 50px),860px);height:auto;aspect-ratio:4/1}.side #side{width:100%;max-width:860px}
 .square canvas{width:min(44vw,480px);height:auto;aspect-ratio:1}
 h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0 0 14px}
 button{font:500 16px Rubik,system-ui,sans-serif;color:var(--ink);background:var(--deep);border:0;border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
@@ -29,7 +30,7 @@ dl{display:flex;gap:28px;margin:0 0 18px}dt{font-size:14px;color:var(--soft)}dd{
 #fire.down{transform:translateY(3px)}
 label{display:flex;align-items:center;gap:10px}input{accent-color:var(--pop);height:44px;width:min(180px,40vw)}
 #keys{font-size:14px;color:var(--soft);margin:14px 0 0}
-@media(max-width:600px){main{gap:16px;align-items:start}canvas{height:min(62vh,520px)}.square main{grid-template-columns:minmax(0,1fr)}.square #tiles{justify-self:center}.square canvas{width:min(calc(100vw - 50px),420px)}.square #top{grid-column:1}.square #games{flex-direction:row}.square dl{flex-direction:row}dl{flex-direction:column;gap:8px}#games{flex-direction:column;align-items:stretch}
+@media(max-width:600px){main{gap:16px;align-items:start}canvas{height:min(62vh,520px)}.side canvas{height:auto}.side #top{grid-column:1}.side #games,.side dl{flex-direction:row}.square main{grid-template-columns:minmax(0,1fr)}.square #tiles{justify-self:center}.square canvas{width:min(calc(100vw - 50px),420px)}.square #top{grid-column:1}.square #games{flex-direction:row}.square dl{flex-direction:row}dl{flex-direction:column;gap:8px}#games{flex-direction:column;align-items:stretch}
  #pads{grid-column:1/-1;justify-content:space-between;order:3}#more{grid-column:1/-1;order:4}#side{display:contents}#top{grid-column:2}}
 </style></head><body>
 <main>
@@ -51,10 +52,11 @@ label{display:flex;align-items:center;gap:10px}input{accent-color:var(--pop);hei
 const $ = (id) => document.getElementById(id);
 const HOW = ['Move left and right, and hold the button to keep firing. The ones that swoop at you are worth two.',
   'Keep the ball up with the bat. Where it lands on the bat decides which way it goes. Press to let it go.',
-  'Move the mark, and press when it turns white to catch a rock. A caught rock bursts too, and a rock caught by that one is worth two.'];
+  'Move the mark, and press when it turns white to catch a rock. A caught rock bursts too, and a rock caught by that one is worth two.',
+  'Press to jump, and hold for a higher jump. Clear the red crates and the gaps, and pick up the yellow lights. In the row shape, this one is played with the tiles on their side.'];
 const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('tilegames.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('tilegames.' + k, JSON.stringify(v)); } catch {} } };
 let COLS = 8, ROWS = 32;
-let wasm, game = 0, paused = false, sound = false, audio = null, last = 0, owed = 0, best = 0;
+let wasm, shape = 0, game = 0, paused = false, sound = false, audio = null, last = 0, owed = 0, best = 0;
 const keys = new Set(), stick = { x: 0, y: 0 };
 let fire = false, tapped = false;   // tapped: a press and its release can both land between two steps, and it still counts
 
@@ -112,16 +114,18 @@ function frame(now) {
   }
   draw(); numbers();
 }
-const bestKey = () => 'best' + game + (COLS === 16 ? 's' : '');   // each shape has its own best
+const bestKey = () => 'best' + game + (shape ? 's' : '');   // each shape has its own best
 function pickShape(s) {
-  wasm.shape(s); COLS = wasm.width(); ROWS = wasm.height(); keep.set('shape', s);
-  document.body.classList.toggle('square', s === 1);
+  shape = s; wasm.shape(s); keep.set('shape', s);
   $('tall').setAttribute('aria-pressed', s === 0); $('square').setAttribute('aria-pressed', s === 1);
-  play(game); size();
+  play(game);
 }
 function play(n) {
   game = n; best = keep.get(bestKey(), 0); keep.set('game', n);
   wasm.begin(n, (Math.random() * 4294967295) >>> 0);
+  COLS = wasm.width(); ROWS = wasm.height();
+  document.body.classList.toggle('square', COLS === 16); document.body.classList.toggle('side', COLS === 32);
+  size();
   [...$('games').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n));
   $('say').textContent = HOW[n]; $('livesName').textContent = n === 2 ? 'Houses' : 'Lives';
   setPause(false);
