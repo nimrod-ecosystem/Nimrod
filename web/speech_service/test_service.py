@@ -155,8 +155,8 @@ def thread_tests():
     for logical in (None, 1, 2, 4, 8, 12, 32):
         with mock.patch.object(B.os, 'cpu_count', lambda n=logical: n):
             got[logical] = B.default_threads()
-    check('*** Whisper takes the physical cores, but at most 4: a big computer keeps the rest for other work ***',
-          got == {None: 1, 1: 1, 2: 1, 4: 2, 8: 4, 12: 4, 32: 4}, got)
+    check('*** Whisper takes the physical cores, but at most 3: a big computer keeps the rest for other work ***',
+          got == {None: 1, 1: 1, 2: 1, 4: 2, 8: 3, 12: 3, 32: 3}, got)
 
 
 # ------------------------------------------------------------------ the queue has a limit ----

@@ -109,7 +109,7 @@ def parse(argv=None):
                    help="whisper: a model name in the local cache (default small.en) or a converted model "
                         "FOLDER (checked at start-up); vosk: the model folder")
     p.add_argument('--threads', type=int, default=None,
-                   help=f'whisper CPU threads (default: physical cores, at most 4: {default_threads()} here)')
+                   help=f'whisper CPU threads (default: physical cores, at most 3: {default_threads()} here)')
     p.add_argument('--compute-type', default='int8', help='whisper: int8 (default, measured fastest) or float32')
     p.add_argument('--device', default='cpu', help="whisper: 'cpu' or 'cuda' (a GPU box)")
     p.add_argument('--no-word-confidence', action='store_true',
