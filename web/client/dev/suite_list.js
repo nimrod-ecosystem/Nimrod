@@ -151,6 +151,7 @@ export const SUITES = [
   // source, removed with learn/ - Mike: "Any library pages can go". learn_links below proves nothing links there.)
   'pack_library', 'pack_loader', 'user_packs', 'aac_sets', 'board_symbols',
   // Games, scoring and the reward side.
+  'game_voice',      // whether games read aloud: the person's own setting (game_voice.js)
   'game', 'game_teardown', 'points', 'scoreboard', 'contests', 'word_games', 'transcript_quiz', 'reading_log',
   // Row 2.62: the shared `plays` stream (one shape for YouTube, Spotify, folders) and the table it answers with.
   'plays',
