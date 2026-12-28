@@ -29,7 +29,7 @@ import { createAudioBus } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
 import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODES } from '../rhythm_song.js';
-import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
+import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, leanOf, leanFit, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
 import { listScenes } from '../livescene.js';
 import { PLAY_PIECES, SETS, BACKDROP_RECIPES, pieceFile } from '../play_pieces.js';
 import { PLACES, SCENERY, placeSvg, sceneryFile } from '../play_places.js';
@@ -409,6 +409,7 @@ try {
       check(`${w} by ${h}: a note starts at the far end, small, and is on its button on its moment, full size`, lay.every((t, i) => { const a = alongLane(t, tops[i], -t.r), b = alongLane(t, tops[i], t.y); return Math.abs(a.x - tops[i].x) < 0.01 && Math.abs(a.y - tops[i].y) < 0.01 && a.k < 0.5 && Math.abs(b.x - t.x) < 0.01 && Math.abs(b.y - t.y) < 0.01 && b.k === 1; }));
       check('*** every road comes from the one gate, and has parted from the next with 70% of the time still to go ***', tops.every((p) => p.x === w / 2 && p.y >= 0) && lay.every((t, i) => { if (!i) return true; const y = t.y - 0.7 * (t.y + t.r); return alongLane(t, tops[i], y).x > alongLane(lay[i - 1], tops[i - 1], y).x; }));
       check('*** out, along the street, then down its own lane: one turn at a time ***', lay.every((t, i) => { const [near, corner, mid, far] = laneCorners(t, tops[i]); return mid.x === far.x && mid.y === corner.y && near.at === 0 && far.at === 1 && [0.75, 0.8, 0.85].every((v) => Math.abs(onLane(t, tops[i], v).y - corner.y) < 0.01); }));
+      check('...and leaning, every button stays on the stage and off its neighbor, with four and with eight', ['four', 'eight'].every((m) => { const l = stageLayout(m, w, h), lean = l.map((t) => leanOf(t, laneTop(t, SETS.medieval, w, h))), fit = leanFit(l, lean, w), wide = l.map((t, i) => t.r * 1.2 * fit * Math.hypot(1, lean[i] * 0.62)); return fit > 0.7 && l.every((t, i) => t.x - wide[i] > -0.01 && t.x + wide[i] < w + 0.01 && (!i || t.x - l[i - 1].x > wide[i] + wide[i - 1] - 0.01)); }));
       check('...and the lanes do not touch where they leave the street', tops.every((p, i) => !i || p.cross.x - tops[i - 1].cross.x > lay[0].r * p.cross.small * 2.04));
       check('...the bridge ends before the street, and the street leaves the lanes more than half the way', tops.every((p, i) => p.cross.y > p.y && p.bridge < p.cross.y && p.cross.y <= p.y + (lay[i].y - p.y) * 0.4 + 1.01));
     }

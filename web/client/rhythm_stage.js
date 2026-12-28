@@ -342,7 +342,20 @@ function paintLanes(c, layout, mode, skin, w, h, scale) {
 const FLAT = 0.62;
 // Laid on the ground and turned the way its path runs (Mike: *"they could even angle with the paths so it looks like they're not all flat on
 // the screen, but more in the world"*): across stays across, and what was up now goes along the path.
-const lieDown = (c, lean) => { if (lean != null) c.transform(1, 0, lean * FLAT, FLAT, 0, 0); };
+const lieDown = (c, lean, fit = 1) => { if (lean != null) c.transform(fit, 0, lean * FLAT * fit, FLAT * fit, 0, 0); };
+// The hole a button is set in, over the button's own radius.
+const HOLE = 1.2;
+/**
+ * How much smaller the buttons are drawn so that, leaning, each stays on the stage and off its neighbor: 1 is full size. PURE.
+ * One size for all of them: FOR each its own size, the inner ones would stay bigger. AGAINST, and it wins: a smaller button looks further off.
+ */
+export function leanFit(layout, leans, w) {
+  const wide = layout.map((t, i) => t.r * HOLE * Math.hypot(1, (leans[i] || 0) * FLAT));
+  const fits = layout.flatMap((t, i) => [Math.min(t.x, w - t.x) / wide[i], ...(i ? [(t.x - layout[i - 1].x) / (wide[i] + wide[i - 1])] : [])]);
+  return Math.min(1, ...fits);
+}
+/** How far a lane leans: across, for each step down. PURE. */
+export const leanOf = (t, top) => { const q = laneCorners(t, top)[1]; return (t.x - q.x) / Math.max(1, t.y - q.y); };
 const LANE_LOOK = { chute: ['#17110c', '#c9a44a'], beam: ['#0b0e18', '#8d7be0'], road: ['#5d5446', '#3f382d', '#80755f'], air: ['#0a0e10', '#8a98a0'] };
 function drawFlatLane(c, t, skin, w) {
   const [bed, edge] = skin.set.road || LANE_LOOK[skin.set.lane];
@@ -547,16 +560,17 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     } else { c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x2, d.y2); c.stroke(); }
     c.restore();
   }
-  // On a road a button lies in it. How far a lane leans: across, for each step down.
-  const leans = set?.lane === 'road' && mode !== 'one' ? layout.map((t) => { const q = laneCorners(t, laneTop(t, set, w, h))[1]; return (t.x - q.x) / Math.max(1, t.y - q.y); }) : [];
+  // On a road a button lies in it.
+  const leans = set?.lane === 'road' && mode !== 'one' ? layout.map((t) => leanOf(t, laneTop(t, set, w, h))) : [];
+  const fit = leans.length ? leanFit(layout, leans, w) : 1;
   const leanAt = (x) => leans[layout.findIndex((t) => t.x === x)];
   layout.forEach((t, i) => {
     c.save();
     c.translate(t.x, t.y);
     c.save();
-    lieDown(c, leans[i]);
+    lieDown(c, leans[i], fit);
     // The hole it is set in.
-    if (leans[i] != null) { c.fillStyle = 'rgba(10,8,6,.55)'; c.beginPath(); c.arc(0, 0, t.r * 1.2, 0, Math.PI * 2); c.fill(); }
+    if (leans[i] != null) { c.fillStyle = 'rgba(10,8,6,.55)'; c.beginPath(); c.arc(0, 0, t.r * HOLE, 0, Math.PI * 2); c.fill(); }
     c.lineWidth = Math.max(3, t.r * 0.07);
     c.strokeStyle = skin.ring;
     c.globalAlpha = lit[i] ? 1 : 0.75;
@@ -590,7 +604,7 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     c.strokeStyle = d.side ? skin.right : skin.left;
     c.lineWidth = Math.max(4, d.r * 0.14);
     c.lineCap = 'round';
-    c.translate(d.x, d.y); lieDown(c, leanAt(d.x));
+    c.translate(d.x, d.y); lieDown(c, leanAt(d.x), fit);
     c.beginPath(); c.arc(0, 0, d.r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * d.fill); c.stroke();
     c.restore();
   }
@@ -616,7 +630,7 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     c.globalAlpha = 0.8 * (1 - b.age);
     c.strokeStyle = b.side ? skin.right : skin.left;
     c.lineWidth = Math.max(2, b.r * 0.12 * (1 - b.age));
-    c.translate(b.x, b.y); lieDown(c, leanAt(b.x));
+    c.translate(b.x, b.y); lieDown(c, leanAt(b.x), fit);
     c.beginPath(); c.arc(0, 0, b.r * (1 + 0.6 * b.age), 0, Math.PI * 2); c.stroke();
     c.restore();
   }
