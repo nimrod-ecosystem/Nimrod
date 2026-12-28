@@ -210,6 +210,13 @@ try {
     check('*** every moving part is only for a screen that has not asked for less motion ***', (f.svg.match(/<style>[^]*?<\/style>/g) || []).every((x) => x.startsWith('<style>@media (prefers-reduced-motion: no-preference){')));
     const w1 = officeFloor({ threads: [T('a1')] }), w2 = officeFloor({ threads: [T('a1', 'finished')], before: w1.places });
     check('somebody who stopped walks to the sofa; on a first draw nobody walks', /w0\{animation:/.test(w2.svg) && !/w0\{animation:/.test(w1.svg));
+    const busy = many(6), sat = [T('e1', 'finished'), T('e2', 'finished')], b1 = officeFloor({ threads: [...busy, ...sat] });
+    const b2 = officeFloor({ threads: [...busy.slice(1), { ...busy[0], state: 'finished' }, ...sat], before: b1.places, moving: 1 });
+    check('*** with more at work than may move, the one who stops still walks; those already sitting keep their seats ***', (b2.svg.match(/w\d+\{animation:/g) || []).length === 1
+      && ['e1', 'e2'].every((id) => b2.places[id].x === b1.places[id].x), J(b2.places));
+    const jd = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${b1.svg}</svg>`, 'text/html');
+    const ids = [...b1.svg.matchAll(/#(fg\d+) \.m-/g)].map((m) => m[1]);
+    check('the arms and legs move: every motion’s CSS finds its own figure', ids.length > 0 && ids.every((i) => jd.getElementById(i)?.querySelector('[class^="m-"]')), ids.length);
     check('the same id looks the same', J(plainLook('a1b2c3d4')) === J(plainLook('a1b2c3d4')) && J(plainLook('a1b2c3d4')) !== J(plainLook('0b2c3d4e')));
     check('the sentence', floorWords([T('a1'), T('b2'), T('c3', 'finished'), T('d4', 'resting')]) === 'AIs on this computer: 2 working, 1 just finished, 1 resting.'
       && floorWords([]) === 'No AI is open on this computer.' && floorWords(null) === '');

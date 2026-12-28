@@ -39,7 +39,11 @@ const PAINT = {
   farm: { wall: '#e8cfa0', trim: '#9e3a2a', boards: '#b08a50', desk: '#a8845a', sofa: '#7a8a5a' },
 };
 const FONT = `font-family="ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="800"`;
-const strip = (svg) => { const s = svg.replace(/^<svg[^>]*>/, ''); return s.slice(0, s.lastIndexOf('</svg>')).replace(/<title>[^<]*<\/title>/, ''); };
+// A figure's drawing without its own <svg>. Its id goes onto the group, because its motion's CSS is written for that id.
+const strip = (svg) => {
+  const id = /^<svg[^>]* id="([^"]+)"/.exec(svg)?.[1], s = svg.replace(/^<svg[^>]*>/, '');
+  return `<g${id ? ` id="${id}"` : ''}>${s.slice(0, s.lastIndexOf('</svg>')).replace(/<title>[^<]*<\/title>/, '')}</g>`;
+};
 const plate = (x, y, text, fill = '#fbf6ec') => {
   const w = 30 + text.length * 11.5;
   return `<g transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-18" width="${w}" height="34" rx="8" fill="${fill}" stroke="${ink}" stroke-width="2.4"/><text y="7" text-anchor="middle" ${FONT} font-size="20" fill="${ink}">${text}</text></g>`;
@@ -61,7 +65,7 @@ export function plainLook(id) {
 
 /**
  * Who is where: { rows, desks: [{ ...thread, desk, x, y }], sofa: [{ ...thread, x, y }], more, finished, places }. y is the row's
- * floor, 0 or less (up is negative). `before` (the last answer's `places`) keeps a worker at the desk they had. PURE.
+ * floor, 0 or less (up is negative). `before` (the last answer's `places`) keeps a worker at the desk or the seat they had. PURE.
  */
 export function floorPlan(threads, before = {}) {
   const busy = threads.filter((t) => t.state === 'working' || t.state === 'waiting');
@@ -69,13 +73,18 @@ export function floorPlan(threads, before = {}) {
   if (!threads.length) return { rows: 0, desks: [], sofa: [], more: 0, finished: 0, places: {} };
   const shown = busy.slice(0, FLOOR_DESKS), rows = shown.length > DESKS_FIRST ? 2 : 1;
   const spots = rows === 2 ? FLOOR_DESKS : DESKS_FIRST, taken = new Array(spots).fill(null);
-  const left = [];
-  for (const t of shown) { const d = before[t.id]?.desk; if (d != null && d < spots && !taken[d]) taken[d] = t; else left.push(t); }
-  for (const t of left) taken[taken.indexOf(null)] = t;
+  const settle = (list, places, had) => {
+    const left = [];
+    for (const t of list) { const d = before[t.id]?.[had]; if (d != null && d < places.length && !places[d]) places[d] = t; else left.push(t); }
+    for (const t of left) places[places.indexOf(null)] = t;
+    return places;
+  };
+  settle(shown, taken, 'desk');
   const at = (d) => (d < DESKS_FIRST ? { x: FIRST_X + d * STEP, y: 0 } : { x: FIRST_X + (d - DESKS_FIRST) * STEP, y: -ROW });
   const desks = taken.map((t, d) => (t ? { ...t, desk: d, ...at(d) } : null)).filter(Boolean);
-  const sofa = off.slice(0, SEATS.length).map((t, i) => ({ ...t, x: SOFA_X + SEATS[i], y: 0 }));
-  const places = Object.fromEntries([...desks, ...sofa].map((t) => [t.id, { x: t.x, y: t.y, ...(t.desk != null ? { desk: t.desk } : {}) }]));
+  const sofa = settle(off.slice(0, SEATS.length), new Array(SEATS.length).fill(null), 'seat')
+    .map((t, i) => (t ? { ...t, seat: i, x: SOFA_X + SEATS[i], y: 0 } : null)).filter(Boolean);
+  const places = Object.fromEntries([...desks, ...sofa].map((t) => [t.id, { x: t.x, y: t.y, ...(t.desk != null ? { desk: t.desk } : { seat: t.seat }) }]));
   const finished = off.filter((t) => t.state === 'finished').length;
   return { rows, desks, sofa, more: busy.length - shown.length, finished, places };
 }
@@ -108,16 +117,17 @@ export function officeFloor({ threads = null, theme = 'office', moving = FLOOR_M
   if (!p.rows) return { svg: '', height: 0, places: {} };
   const c = PAINT[theme] || PAINT.office, id = 'of' + ++N, known = Object.keys(before).length > 0;
   const height = p.rows * ROW + 20, base = -64;         // the lowest row's floor, over the room's ceiling and the plates
-  let css = '', people = '', left = Math.max(0, moving);
+  let css = '', people = '';
   const fig = (t, pose, motion, animated) => { const k = plainLook(t.id); return strip(figureSvg(k.look, { outfit: k.outfit, pose, motion: motion || undefined, animated }, 'Worker')); };
   const put = (x, y, inner, cls = '', extra = '') => `<g${cls ? ` class="${cls}"` : ''}${extra}><g transform="translate(${x - 100 * S} ${y - 320 * S}) scale(${S})">${inner}</g></g>`;
   const all = [...p.desks, ...p.sofa];
   // The coffee round is for one worker at a desk on the row with the sofa; the first, so a redraw picks the same one.
   const rounder = p.desks.find((t) => t.state === 'working' && t.y === 0);
+  // Who moves, when not everybody may: whoever has somewhere to walk to, then the coffee round, then the rest in order.
+  const goes = (t) => { const was = before[t.id]; return known && (!was || was.x !== t.x || was.y !== t.y); };
+  const movers = new Set([...all].sort((a, b) => (goes(b) - goes(a)) || ((b === rounder) - (a === rounder))).slice(0, Math.max(0, moving)));
   all.forEach((t, i) => {
-    const was = before[t.id], walks = known && (!was || was.x !== t.x || was.y !== t.y);
-    const y = t.y + base, k = plainLook(t.id), move = left > 0;
-    if (move) left -= 1;
+    const was = before[t.id], walks = goes(t), y = t.y + base, k = plainLook(t.id), move = movers.has(t);
     const [pose, motion] = t.state === 'working' ? ['stand', k.motion] : t.state === 'waiting' ? ['think', 'lookAround']
       : t.state === 'finished' ? ['stand', 'drink'] : ['sleep', 'sleepBreathe'];
     const body = put(t.x, y, fig(t, pose, motion, move), `${id}s${i}`, ` data-thread="${t.state}"`);
