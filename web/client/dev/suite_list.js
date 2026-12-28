@@ -74,7 +74,7 @@ export const SUITES = [
   // parse takes down every suite that imports it and names none of them.
   'imports',
   // Does every module fit the box it is given, and re-fit when the box changes? (G6)
-  'fit',
+  'fit', 'fit_box',
   // Is every panel on a screen reachable from the transport bar? (G9) Mounts real kiosks.
   'transport',
   // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while. Mounts real kiosks.

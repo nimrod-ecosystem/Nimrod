@@ -15,12 +15,15 @@
 //   has too much in it for its box, which is that module's to fix.
 //   LEAST_PX: words are never taken under 12 px, the smallest the site's panels use for a line meant to be read. Words that were
 //   smaller than that already (a credit) do not count: they would stop every panel that has one.
+//   LEAST_PRESS: nor is anything that is pressed taken under 44 px, the site's smallest for a finger. One that is smaller already is not
+//     made smaller still.
 //
 // NOT DONE to a part that holds a picture that moves, a web page or another panel (what is drawn there is not words, and a pointer over
 // a canvas is measured in its own size), to a box somebody types in, or to a module that says `fit: false` in its manifest: those carry
 // things under a finger, by the pixel. Nor where the screen's "Shrink panels to fit" is off.
 export const FIT_STEPS = Object.freeze([0.95, 0.9, 0.85, 0.8]);
 export const LEAST_PX = 12;
+export const LEAST_PRESS = 44;
 export const FIT_KEY = 'fitPanels';
 export const FIT_FIELD = Object.freeze({ key: FIT_KEY, label: 'Shrink panels a little to fit', kind: 'toggle', level: 'standard', default: true,
   onLabel: 'Yes', offLabel: 'No, scroll instead' });
@@ -71,6 +74,16 @@ function smallestWords(el) {
   return least;
 }
 
+/** The shorter side of the smallest thing in `el` that is pressed, at full size, or Infinity. */
+function smallestPress(el) {
+  let least = Infinity;
+  for (const b of el.querySelectorAll('button,a[href],input,select,summary,[role="button"],[role="checkbox"],[role="slider"]')) {
+    const r = b.getBoundingClientRect();
+    if (r.width && r.height) least = Math.min(least, r.width, r.height);
+  }
+  return least;
+}
+
 /** Make each scrolling part of `mount` fit, now. Returns [{ el, size }] for the parts that were made smaller. */
 export function fitNow(mount) {
   const done = [];
@@ -90,10 +103,10 @@ export function fitNow(mount) {
     // Smaller letters are both lower and more to a line, so the height goes down by about the square. Further over than that: leave it.
     const last = FIT_STEPS[FIT_STEPS.length - 1];
     if (el.scrollHeight * last * last > el.clientHeight) continue;
-    const least = smallestWords(el), part = partOf(el), top = el.scrollTop;
+    const least = smallestWords(el), press = smallestPress(el), part = partOf(el), top = el.scrollTop;
     let fitted = 0;
     for (const z of FIT_STEPS) {
-      if (least * z < LEAST_PX) break;
+      if (least * z < LEAST_PX || press * z < LEAST_PRESS) break;
       setSize(part, z);
       if (!over(el)) { fitted = z; break; }
     }

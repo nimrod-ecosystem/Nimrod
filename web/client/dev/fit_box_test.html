@@ -32,7 +32,7 @@ import { createProfilesClient } from '../profile.js';
 import { createState } from '../state.js';
 import { mountKiosk } from '../kiosk.js';
 import { registerModule, mountModule } from '../module.js';
-import { fitNow, FIT_STEPS, LEAST_PX, FIT_KEY, FIT_FIELD } from '../fit_box.js';
+import { fitNow, FIT_STEPS, LEAST_PX, LEAST_PRESS, FIT_KEY, FIT_FIELD } from '../fit_box.js';
 
 const USER = 'fit-box-' + Math.floor(Math.random() * 1e6);
 const out = document.getElementById('results');
@@ -105,7 +105,7 @@ try {
     if (off) wrap.dataset.fitPanels = 'off';
     el.style.cssText = 'width:100%;height:100%';
     wrap.append(el); document.body.append(wrap);
-    const inst = mountModule(type, { mount: el, bus: createBus(), state: { get: () => ({}), set() {}, subscribe() {} }, instanceId: `fit${++n}`, html });
+    const inst = mountModule(type, { mount: el, bus: createBus(), personId: null, state: { get: () => ({}), set() {}, subscribe() {} }, instanceId: `fit${++n}`, html });
     inst.init();
     return { wrap, el, done() { inst.destroy(); wrap.remove(); } };
   }
@@ -135,6 +135,12 @@ try {
     await sleep(400);
     check(`*** words are not taken under ${LEAST_PX} px: it scrolls ***`, over(c.el) > 1 && !c.el.hasAttribute('data-fitted'), String(over(c.el)));
     c.done();
+
+    const small = put(`<button style="display:block;width:100px;height:46px">Go</button>${lines(9, 21)}`), big = put(`<button style="display:block;width:100px;height:60px">Go</button>${lines(8, 21)}`);
+    await until(() => over(big.el) <= 1, 2000);
+    check(`*** a button is not taken under ${LEAST_PRESS} px; a bigger one may shrink ***`, small.el.querySelector('button').getBoundingClientRect().height >= 45
+      && over(big.el) <= 1 && big.el.querySelector('button').getBoundingClientRect().height >= LEAST_PRESS, `${over(small.el)} ${over(big.el)}`);
+    small.done(); big.done();
 
     const d = put(`<div style="display:flex;flex-direction:column;height:100%"><div data-list style="flex:1;min-height:0;overflow:auto">${lines(8, 21)}</div><button style="height:60px">Go</button></div>`);
     const list = d.el.querySelector('[data-list]');
