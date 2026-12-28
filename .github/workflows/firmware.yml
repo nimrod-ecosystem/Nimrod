@@ -119,6 +119,7 @@ jobs:
             - source-path: ./firmware/nimrod_device
             - source-path: ./firmware/nimrod_units
             - source-path: ./firmware/nimrod_sign
+            - source-path: ./firmware/nimrod_tilegames
           enable-deltas-report: false
 
   shared_device:

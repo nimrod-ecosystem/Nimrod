@@ -5,7 +5,7 @@
 // M5Dial 1.0.3). First compiled 2026-12-04. The
 // default 4 MB layout is too small for HTTPS, and the Dial's StampS3 has 8 MB (from memory of M5Stack's spec), so the
 // 8 MB layout. From the public repo's root:
-//   arduino-cli compile -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB --library firmware/nimrod_device --library firmware/nimrod_units --library firmware/nimrod_sign firmware/dial_wifi
+//   arduino-cli compile -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB --library firmware/nimrod_device --library firmware/nimrod_units --library firmware/nimrod_sign --library firmware/nimrod_tilegames firmware/dial_wifi
 //   arduino-cli upload  -p COMn -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB firmware/dial_wifi
 // (Over the keyboard firmware's own port the first upload may need UploadMode=cdc, as dial_keyboard's notes say.)
 //
@@ -67,7 +67,8 @@
 #include <WiFi.h>        // WiFi.setSleep (2026-12-27)
 #include <NimrodDevice.h>
 #include <NimrodUnits.h>
-#include "sign_view.h"   // the Puzzle sign on Port B (firmware/nimrod_sign)
+#include "games_view.h"   // the tile games on the same lights (firmware/nimrod_tilegames)
+#include "sign_view.h"    // the Puzzle sign on Port B (firmware/nimrod_sign)
 #include "sender.h"      // the words, sent from a task of their own (2026-12-27: the stick lagged)
 #include "usb_mouse.h"   // the stick as a USB mouse, when somebody picks it (2026-12-27)
 
@@ -252,7 +253,10 @@ void loop() {
   }
   if (M5Dial.BtnA.wasReleased() && !held) {
     const uint32_t d = millis() - downAt;
-    if (d >= signview::SIGN_HOLD_MS) { signview::settings(lastCount, STEPS_PER_CLICK); ready(); }
+    if (d >= signview::SIGN_HOLD_MS) {
+      if (signview::settings(lastCount, STEPS_PER_CLICK)) gamesview::play(lastCount, STEPS_PER_CLICK);
+      ready();
+    }
     else send(d >= HOLD_MS ? "back" : "select");
   }
   delay(5);

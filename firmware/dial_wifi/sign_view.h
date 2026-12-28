@@ -35,6 +35,7 @@
 //                not on the site yet, so not here yet. The sign is an extra place a status shows, never the only one.
 //   Shape        (2026-12-27) Row of 4 (the default, 32 x 8) or Square, 2 by 2 (16 x 16): nimrod_sign's THE SHAPE. The
 //                tile games take this one too, so there is one setting. Words on a square scroll across its middle.
+//   Games        (2026-12-27) the light tile games, on these same lights (games_view.h). First, so it is one press away.
 //   Cable side   the plain choice for a row of units on their sides: the cable going in at the left (the default,
 //                Mike's row) or at the right. It sets Turn and Order together (nsign::setCableSide). Row only.
 //   Turn, Order, Zigzag   the layout for any other build, by eye: the sign shows 1 2 3 4 while any of these is
@@ -115,6 +116,7 @@ volatile uint8_t on = 1, notices = 1, brightIdx = 1, clockStyle = 0, zoneIdx = 0
 volatile bool test = false;          // the layout test (1 2 3 4) instead of the message
 volatile uint8_t status = 0;         // the site's word for the person: 0 none, 1 Do not disturb
 volatile uint32_t answeredAt = 0;    // when the site last answered (askTask); drawTask drops a status older than SIGN_STALE_MS
+volatile bool lend = false, lent = false;   // a game wants the lights (games_view.h); drawTask has stood aside
 volatile bool typingNow = false;     // the message being typed: its last few letters, still
 SemaphoreHandle_t textLock;
 String message = nsign::DEFAULT_MESSAGE, typed;
@@ -156,6 +158,8 @@ void drawTask(void *) {
     float dt = (now - last) / 1000.0f;
     if (dt > 0.1f) dt = 0.1f;
     last = now;
+    lent = lend;                         // between two pictures, so the game and this task never send at once
+    if (lent) { wasOff = false; vTaskDelay(pdMS_TO_TICKS(20)); continue; }
     if (brightShown != brightIdx) { brightShown = brightIdx; FastLED.setBrightness(nsign::BRIGHT_LEVELS[brightShown % 4]); }
     // Here, so a backoff cannot keep it up longer. Signed, so an answeredAt set on the other core a moment after this
     // millis() reads as "just now", not as fifty days ago.
@@ -275,9 +279,9 @@ void begin() {
 }
 
 // ---- the settings, on the Dial's own screen (core 1, the sketch's loop waits here) ----
-enum Item { I_ON, I_NOTICES, I_SHAPE, I_CABLE, I_TURN, I_ORDER, I_ZIGZAG, I_TILE1, I_TILE2, I_TILE3, I_TILE4, I_BRIGHT,
+enum Item { I_GAMES, I_ON, I_NOTICES, I_SHAPE, I_CABLE, I_TURN, I_ORDER, I_ZIGZAG, I_TILE1, I_TILE2, I_TILE3, I_TILE4, I_BRIGHT,
             I_CLOCK, I_ZONE, I_MESSAGE, I_WIRE, I_JOY, I_DONE, ITEM_COUNT };
-const char *const ITEM_NAMES[] = {"Sign", "Site status", "Shape", "Cable side", "Turn", "Order", "Zigzag", "Tile 1", "Tile 2",
+const char *const ITEM_NAMES[] = {"Games", "Sign", "Site status", "Shape", "Cable side", "Turn", "Order", "Zigzag", "Tile 1", "Tile 2",
                                   "Tile 3", "Tile 4", "Brightness", "Clock", "Time zone", "Message", "LED wire", "Joystick", "Done"};
 // (2026-12-27) The row's layout items on a row, the tiles' on a square; the rest always.
 bool shown(int it) {
@@ -373,8 +377,10 @@ void typeMessage(int32_t &knobAt) {
 
 // Returns when the person is done (or SETTINGS_IDLE_MS untouched). `knobAt` is the sketch's own knob count, kept in step
 // so leaving does not send the turns made in here.
-void settings(int32_t &knobAt, int32_t stepsPerClick) {
+// True when Games was chosen: the sketch then opens them (games_view.h, which needs this file, not the other way round).
+bool settings(int32_t &knobAt, int32_t stepsPerClick) {
   int item = 0;
+  bool games = false;
   bool inItem = false;
   uint8_t wirePick = wireSet;
   joyPick = usbmouse::chosen;
@@ -397,6 +403,7 @@ void settings(int32_t &knobAt, int32_t stepsPerClick) {
       touched = millis();
       if (!inItem) {
         if (item == I_DONE) break;
+        if (item == I_GAMES) { games = true; break; }
         if (item == I_MESSAGE) { typeMessage(start); last = "\x01"; continue; }
         inItem = true;
       } else {
@@ -433,6 +440,7 @@ void settings(int32_t &knobAt, int32_t stepsPerClick) {
   nsign::markUnit = -1;
   saveAll();
   knobAt = M5Dial.Encoder.read();
+  return games;
 }
 
 }  // namespace signview

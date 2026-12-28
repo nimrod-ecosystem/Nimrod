@@ -69,10 +69,19 @@ void buttonLights(bool again) {
 
 void waitForKnob() { while (M5Dial.BtnA.isPressed()) { M5Dial.update(); delay(5); } M5Dial.update(); }
 
+// For the first hour on a Dial: whether a game costs memory it does not give back. Only the numbers, on the USB line.
+void memoryLine(const char *when) {
+  Serial.printf("games: %s a game: free heap %u, largest block %u\n", when, (unsigned)ESP.getFreeHeap(), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+}
+// Kept when a game ends, and when somebody leaves one.
+void keepBest(int g, int &best) {
+  if (tilegames::score() > best) { best = tilegames::score(); prefs.putInt(bestKey(g).c_str(), best); }
+}
 // One game, until the person leaves it.
-void run(int g, int32_t stepsPerClick) {
+void run(int g, int32_t stepsPerClick, int &best) {
+  tilegames::setShape(nsign::square() ? tilegames::SQUARE : tilegames::TALL);   // the sign's own setting; not changed in here
   tilegames::start(g, esp_random());
-  int best = prefs.getInt(bestKey(g).c_str(), 0);
+  best = prefs.getInt(bestKey(g).c_str(), 0);
   int32_t knob = M5Dial.Encoder.read();
   uint32_t last = millis(), touched = last, faceAt = 0, downAt = 0, moveUntil = 0, pressUntil = 0;
   float keyY = 0;
@@ -128,7 +137,7 @@ void run(int g, int32_t stepsPerClick) {
     if (s.hz && sound) M5Dial.Speaker.tone(s.hz, s.ms);
 
     if (tilegames::over()) {
-      if (!kept) { kept = true; if (tilegames::score() > best) { best = tilegames::score(); prefs.putInt(bestKey(g).c_str(), best); } }
+      if (!kept) { kept = true; keepBest(g, best); }
     } else kept = false;
     if (now - faceAt >= FACE_MS) {
       const bool dnd = signview::status && signview::notices;
@@ -164,7 +173,11 @@ void play(int32_t &knobAt, int32_t stepsPerClick) {
       else {
         if (prefs.getUChar("last", 0) != item) prefs.putUChar("last", (uint8_t)item);
         borrow();
-        run(item, stepsPerClick);
+        int best = 0;
+        memoryLine("before");
+        run(item, stepsPerClick, best);
+        keepBest(item, best);
+        memoryLine("after");
         M5Dial.Speaker.stop();
         giveBack();
         for (int n = 0; n < 8 && units::now.bb; n++) units::bbColour(n, 0, 0, 40);   // as dial_wifi's byteButton()
