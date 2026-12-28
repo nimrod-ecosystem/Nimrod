@@ -29,7 +29,7 @@ import { createAudioBus } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
 import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODES } from '../rhythm_song.js';
-import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, leanOf, leanFit, liftOf, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
+import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, leanOf, leanFit, liftOf, lanesKey, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
 import { listScenes } from '../livescene.js';
 import { PLAY_PIECES, SETS, BACKDROP_RECIPES, pieceFile } from '../play_pieces.js';
 import { PLACES, SCENERY, placeSvg, sceneryFile, varied, hoursOf, hourAt } from '../play_places.js';
@@ -427,6 +427,7 @@ try {
     const roads = (id, m = 'eight') => stageLayout(m, 1260, 581).map((t) => ({ t, top: laneTop(t, SETS[id], 1260, 581) }));
     check('*** the places do not all have the same roads: straight, winding, from two streets, and with a long way out ***', roads('medieval').every((x) => laneCorners(x.t, x.top).length === 4) && roads('fall').every((x) => laneCorners(x.t, x.top).length > 8)
       && new Set(roads('halloween').map((x) => x.top.cross.y)).size === 2 && new Set(roads('halloween').slice(0, 4).map((x) => x.top.cross.y)).size === 1 && roads('winter')[0].top.cross.y > roads('christmas')[0].top.cross.y);
+    check('*** no scene is shown another scene\'s roads ***', new Set(sets.map(([, set]) => lanesKey({ set, left: '#a', right: '#b' }, 'four', 1260, 581, 1))).size === sets.length);
     check('...on a phone held upright a place has one street', new Set(stageLayout('eight', 370, 632).map((t) => laneTop(t, SETS.halloween, 370, 632).cross.y)).size === 1);
     check('...and every lane, bent or not, ends on its button and is never out of order', Object.keys(SETS).filter((id) => SETS[id].top?.cross).every((id) => { const all = roads(id); return all.every(({ t, top }) => Math.abs(onLane(t, top, 0).x - t.x) < 0.01) && [0.1, 0.25, 0.4, 0.55].every((v) => all.every(({ t, top }, i) => !i || onLane(t, top, v).x > onLane(all[i - 1].t, all[i - 1].top, v).x)); }));
     check('*** high, middle, and low: a high note flies higher, and all three leave from the ground and land on their button ***', [0.3, 0.6, 0.85].every((v) => liftOf(2, v) > liftOf(1, v) && liftOf(1, v) > liftOf(0, v)) && [0, 1, 2].every((k) => liftOf(k, 0) === 0 && liftOf(k, 1) === 0) && liftOf(undefined, 0.5) === 0);
