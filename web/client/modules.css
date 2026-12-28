@@ -1465,7 +1465,7 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
    arrow, as the after-answer stops are, never colour alone. 44px: a finger's width. */
 .tv-count.tv-withbtn { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .35em; }
 .tv-levelbtn { min-height: 44px; margin-left: auto; padding: 6px 14px; font-size: .92rem; border-radius: 10px;
-  border: 1px solid var(--border, #e4e0c2); background: transparent; color: var(--link, #105666); cursor: pointer; }
+  border: 1px solid var(--see-line,var(--border, #e4e0c2)); background: var(--see-btn,transparent); box-shadow: var(--see-drop,none); color: var(--link, #105666); cursor: pointer; }
 .tv-levels { display: flex; flex-direction: column; height: 100%; min-height: 0; box-sizing: border-box; }
 .tv-lvhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tv-lvhead h3 { margin: 0; font-size: 1.35rem; }
@@ -1933,7 +1933,7 @@ html[data-live-scene] body{background:transparent}
 /* (Mike, 2026-11-08: "The buttons on Did You Know are different than the buttons on everything else.") They were the
    browser's own grey buttons. Now the panels' own: the theme's surface and border, rounded, sized with the panel like the
    word games' (.wg-btn), "Read it" edged in the accent, and the theme's focus ring. */
-.dyk-bar button{flex:1 1 0;min-height:max(48px,10cqmin);padding:0 3cqmin;border-radius:max(10px,2.2cqmin);
+.dyk-bar button{flex:1 1 0;min-height:max(48px,10cqmin);padding:.3em 3cqmin;border-radius:max(10px,2.2cqmin);
   border:max(1px,.4cqmin) solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);
   font:700 clamp(15px,4.5cqmin,48px)/1.1 var(--font, inherit);cursor:pointer}
 .dyk-bar button[data-dyk-act="say"]{border-color:var(--accent)}
@@ -2128,10 +2128,10 @@ html[data-live-scene] body{background:transparent}
 :is(.k-stage .k-mod[data-panel-surface="clear"],
   .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(
   .clock .when,.clock .date,/* facts, quotes, words, verses, history */ .dyk-head,.dyk-pos,.dyk-who,.dyk-example,.dyk-source,.dyk-asof,.dyk-when,.dyk-empty,.vm-small,
-  /* trivia */ .tv-count,.tv-credit,.tv-src,.tv-explain,.tv-answer-src,.tv-contested,.tv-review,.tv-empty,.tv-fmt,
+  /* trivia */ .tv-count,.tv-score,.tv-credit,.tv-src,.tv-explain,.tv-answer-src,.tv-contested,.tv-review,.tv-empty,.tv-fmt,
   /* quests, charts, timeline */ .q-sub,.q-hours-row,.q-subjects,.q-src,.q-empty,.q-curs,.q-ex-head,.q-ex-why,.q-inflation,.pc-note,.pc-empty,.pc-said,.tl-data-note,.tl-empty,
   /* people, profile, devices, your data, settings, Nimrod */ .pp-sub,.pp-note,.pf-kind,.pf-note,.pf-status,.dv-lead,.dv-lede,.dv-state,.dv-note,.dv-empty,.di-hint,.dm-hint,.spg-note,.ng-where,.ng-status,
-  /* weather, clock */ .wx-place,.wx-temp,.wx-words,.wx-detail,.wx-msg-body,.wx-credit,.cd-label,.w-more,.w-none,.clock-note,
+  /* weather, clock */ .wx-place,.wx-temp,.wx-unit,.wx-words,.wx-detail,.wx-hrain,.wx-drain,.wx-msg-body,.wx-credit,.cd-label,.w-more,.w-none,.clock-note,
   /* progress, to-do, music, solitaire */ .g-flabel,.g-k,.g-h,.g-note,.g-flat,.g-src,.g-empty,.td-say,.td-meta,.td-slots,.mu-hint,.mu-empty,.sol-stats,
   /* words and puzzles */ .wf-top,.wf-credit,.wf-muted,.wf-kind,.s-foot,.al-top,.wg-soft,.wg-foot,.wg-count,.wb-meaning,.wb-bonus,.wh-span,.cw-name,.cw-credit,
   /* the rest */ .kk-note,.kk-empty,.lc-sub,.lc-hint,.ia-sub,.ia-hint,.ia-empty,.wn-day,.wn-where,.slp-date,.slp-note,.wl-hint,.bc-muted,.rl-meta,.rl-note,.rl-empty,.hc-state,.hc-note,.nf-empty,.rb-soft,.gm-soft,.wtw-note,.wtw-why,
@@ -2141,5 +2141,5 @@ html[data-live-scene] body{background:transparent}
 :is(.k-stage .k-mod[data-panel-surface="clear"],
   .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(.dyk-head,.wx-temp,.wx-words){font-weight:800}
 :is(.k-stage .k-mod[data-panel-surface="clear"],
-  .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(.clock .time,.wx-temp,.dyk-head,.dyk-word,.wx-msg-title){
+  .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(.clock .time,.wx-temp,.dyk-word,.wx-msg-title){
   /* the big ones wear the theme's drawn lettering (words_over.js panelHeadStyle) */ color:var(--words-head,var(--text));text-shadow:var(--words-edge-head,var(--panel-halo))}
