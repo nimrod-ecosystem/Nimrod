@@ -420,6 +420,18 @@ export function withStartIn(opts, startIn) {
   return startIn ? { ...opts, startIn } : { ...opts };
 }
 
+/**
+ * Ask for a folder to READ that is no kind of the tree's (row 2.861: a rhythm game's levels, wherever somebody downloaded them).
+ * A REAL PROMPT: only from a press. `id`: the browser opens the next one where this was. Null when nobody chose one.
+ */
+export async function pickToRead({ id, startIn, view = (typeof window !== 'undefined' ? window : null) } = {}) {
+  if (!available(view)) throw new Error('This browser cannot open a folder you choose.');
+  try { return await view.showDirectoryPicker(withStartIn({ id, mode: KIND_MODE }, startIn)); } catch (err) {
+    if (err?.name === 'AbortError') return null;
+    throw err;
+  }
+}
+
 /** Ask for a folder for ONE kind (a real prompt: only from a press) and remember it for that kind. */
 export async function pickKindFolder(kind, { view = (typeof window !== 'undefined' ? window : null), store = handleStore() } = {}) {
   if (!FOLDER_KINDS.includes(kind)) throw new Error(`no such kind of folder: ${kind}`);

@@ -59,15 +59,31 @@
 // Saber map's zip from this device. Nimrod ships no maps and no songs; the map is held in memory only, is never saved or sent, and
 // goes when the panel does. With one opened, a real game plays the SONG instead of the beat, on Design's stage (`../rhythm_stage.js`),
 // with the same timing settings; the demo keeps to the silent beat on the tiles. Nobody playing along: the song plays out, then back to Start.
+//
+// *** A SONG FIRST, NOT THE METRONOME (Mike, 2026-12-27, row 2.861: what was here was *"basically a metronome"*). *** Start plays one of
+// Nimrod's own songs (`../rhythm_tracks.js`, made in code) and the next press after it the next one, so one switch goes through them
+// all. "Songs" lists them, and the levels in a folder of the person's own (`../rhythm_library.js`), read there and never sent. The beat on
+// the tiles is still here ("Start plays: the beat"), for practice and for a tempo on the screen.
+//   FOR keeping the beat as the default: every panel already on a screen changes what Start does. AGAINST, and it wins: Mike has played it
+//   and it is not the game he asked for, and it is one row back.
+// THE KEYS: D, F, J and K are the four lanes (a row), heard only while a song plays, and never a key somebody bound to something else.
+// THE TAP-ALONG TEST (`../rhythm_timing.js`) sets "My presses land late by" and "Show the notes later by" from taps.
 
 import { keepStats } from '../kept_stats.js';
 import { followPanelSpeaker } from '../speakers.js';
-import { readMapZip } from '../beatmap.js';
-import { createSongRun, tileOfNote, PLAY_MODE_DEFAULT, LEAD_CHOICES, LEAD_DEFAULT, GAP_CHOICES,
+import { readMapZip, whyNot } from '../beatmap.js';
+import * as library from '../rhythm_library.js';
+import { TRACKS, TRACK_LEVELS, TRACK_RATE, chartOf, renderTrack } from '../rhythm_tracks.js';
+import { encodeWav } from '../recorder.js';
+import { howLate, timingFrom, CHECK_BEAT_MS, CHECK_BEATS, LATE_MIN, LATE_MAX, SHOW_MIN, SHOW_MAX, STEP_MS } from '../rhythm_timing.js';
+import { createControlWalk } from '../control_walk.js';
+import { filterWith, searchBoxHTML } from '../sort_filter.js';
+import { boundByPerson, isTyping } from '../input_keyboard.js';
+import { createSongRun, tileOfNote, lightTimes, PLAY_MODES, PLAY_MODE_DEFAULT, LEAD_CHOICES, LEAD_DEFAULT, GAP_CHOICES,
   WAIT_CHOICES, WAIT_DEFAULT, GIVE_UP_CHOICES, GIVE_UP_DEFAULT } from '../rhythm_song.js';
 import {
   songFrame, paintFrame, stageLayout, nearestTarget, skinFor, themeAt, arriveFor, NOTE_LEFT_DEFAULT, NOTE_RIGHT_DEFAULT,
-  POP_MS, TARGET_LIT_MS, GREAT_MS,
+  POP_MS, TARGET_LIT_MS, BURST_MS,
 } from '../rhythm_stage.js';
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
@@ -78,7 +94,7 @@ import {
   MAX_BPM, TEMPOS, WINDOWS, LIT_FRACTION, PATTERNS, clampBpm, lightEvery, windowMs, judge,
   roundOf, createPattern, maxBpmFor,
 } from '../rhythm_beat.js';
-import { flashLimit, minFlashPeriodMs, normalizeFlashLimit } from '../flash_limit.js';
+import { flashLimit, maxPerMinute, minFlashPeriodMs, normalizeFlashLimit } from '../flash_limit.js';
 import {
   autostartFields, attractFields, startOrWait, createPlayReporter, demoLimitMs, demoReturnMs,
   ATTRACT_DEFAULTS, START_VOICE, START_LINES, ensureStartStyle, startOverlayHtml,
@@ -109,6 +125,16 @@ export const IDLE_BEATS = 16;
 const NOTES = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
 const CLICK = { accent: 1175, beat: 880, ms: 30 };
 const HIT_BLIP = { f: 1568, ms: 70 };
+// In a song a hit is a tick, like a stick on a rim: a note of its own would be out of tune with most songs.
+const SONG_TICK = { perfect: 2600, great: 2200, good: 1900, ms: 22 };
+const LANE_KEYS = 'DFJK';                // both hands resting on a keyboard, the four most rhythm games use
+/** Four different keys from what somebody typed, or the usual four. PURE. */
+export function laneKeysOf(raw) {
+  const k = [...new Set(String(raw || '').toLowerCase().replace(/[^a-z0-9;,./'[\]\\-]/g, ''))];
+  return k.length === 4 ? k : [...LANE_KEYS.toLowerCase()];
+}
+// The list draws this many of somebody's levels at a time: a Pi lays out a few hundred buttons in good time, a few thousand it does not.
+const LIST_PAGE = 60;
 
 export const DEFAULTS = Object.freeze({
   tempo: 60,              // one beat a second
@@ -146,6 +172,11 @@ export const DEFAULTS = Object.freeze({
   songWaits: false,
   songWaitMs: WAIT_DEFAULT,
   songGiveUp: GIVE_UP_DEFAULT,
+  startWith: 'song',
+  ownSong: TRACKS[0].id,
+  ownLevel: 'Easy',
+  laneKeys: LANE_KEYS,
+  showLate: 0,
   // The button is there by default, FOR: nobody finds a feature that is off. AGAINST: a screen nobody brings a map to carries a button
   // it will not use, and a system file picker is a poor thing to open by accident on a kiosk. So it is a row.
   mapButton: true,
@@ -153,6 +184,12 @@ export const DEFAULTS = Object.freeze({
 
 const SETTINGS = [
   ownScoreField({ level: 'essential', note: 'Beats hit this round. A Scoreboard on the same screen can show it instead.' }),
+  { key: 'startWith', label: 'Start plays', kind: 'choice', default: 'song', level: 'essential',
+    options: [{ value: 'song', label: 'A song' }, { value: 'beat', label: 'A beat on the tiles' }] },
+  { key: 'ownSong', label: 'Which song Start plays', kind: 'choice', default: TRACKS[0].id, level: 'essential',
+    options: TRACKS.map((t) => ({ value: t.id, label: `${t.title} (${t.feel.toLowerCase()})` })), note: 'The next press after a song plays the next one.' },
+  { key: 'ownLevel', label: 'How hard those songs are', kind: 'choice', default: 'Easy', level: 'essential',
+    options: TRACK_LEVELS.map((v) => ({ value: v, label: v })) },
   { key: 'tempo', label: 'Speed of the beat', kind: 'choice', default: 60, level: 'essential',
     // A speed that flashes more than three times a second says so where it is chosen (row 2.124, 2026-10-25): told, not
     // stopped - the photosensitivity setting is what limits it (Mike: not restricted by default).
@@ -164,9 +201,10 @@ const SETTINGS = [
       { value: 'tight', label: 'Close (a tenth of a second)' }, { value: 'normal', label: 'Fairly close' },
       { value: 'generous', label: 'Generous (a quarter of a second)' }, { value: 'very-generous', label: 'Very generous' },
     ] },
-  { key: 'pressOffset', label: 'My presses land late by', kind: 'choice', default: 0, level: 'standard',
-    options: [0, 50, 100, 150, 200, 300].map((v) => ({ value: v, label: v ? `${v} thousandths of a second` : 'Nothing: judge them as they land' })),
-    note: 'For a switch that takes a moment to notice a press. It moves "on the beat" to where the presses really land.' },
+  { key: 'pressOffset', label: 'My presses land late by', kind: 'number', default: 0, min: LATE_MIN, max: LATE_MAX, step: STEP_MS, unit: 'thousandths of a second', level: 'standard',
+    note: 'For a slow switch or a Bluetooth speaker. It moves "on the beat" to where the presses really land. "Check my timing", under Songs, sets it for you.' },
+  { key: 'showLate', label: 'Show a song\'s notes later by', kind: 'number', default: 0, min: SHOW_MIN, max: SHOW_MAX, step: STEP_MS, unit: 'thousandths of a second', level: 'advanced',
+    note: 'So a note lands when you hear it. "Check my timing" sets it for you.' },
   { key: 'tiles', label: 'Tiles', kind: 'choice', default: 4, level: 'standard',
     options: [3, 4, 5, 6, 8].map((v) => ({ value: v, label: String(v) })) },
   { key: 'pattern', label: 'Which tile lights next', kind: 'choice', default: 'walk', level: 'standard',
@@ -197,15 +235,17 @@ const SETTINGS = [
     level: 'advanced', note: '0 means rounds pay nothing.' },
   { key: 'goodRoundPct', label: 'A good round is at least', kind: 'choice', default: 75, level: 'advanced',
     options: [50, 75, 90, 100].map((v) => ({ value: v, label: `${v}% on the beat` })) },
-  { key: 'mapButton', label: 'The "Open a map" button', default: true, level: 'standard', onLabel: 'Shown', offLabel: 'Hidden',
-    note: 'Plays a Beat Saber map (a .zip) from this device: its song, and a tile for each note. It stays on this device.' },
+  { key: 'mapButton', label: 'Opening maps from this device', default: true, level: 'standard', onLabel: 'Shown', offLabel: 'Hidden',
+    note: 'Plays Beat Saber maps from this device, one .zip or a folder of them. They stay on this device.' },
   { key: 'playMode', label: 'How to play a song', kind: 'choice', default: PLAY_MODE_DEFAULT, level: 'standard',
     options: [
       { value: 'one', label: 'One button: any press, for every note' },
       { value: 'two', label: 'Two buttons: the map\'s two colours, left and right' },
       { value: 'four', label: 'Four lanes: touch the target' },
     ],
-    note: 'For two buttons, Back is left and Next is right. A single switch always counts.' },
+    note: 'For two buttons, Back is left and Next is right, and so are the two mouse buttons. A single switch always counts.' },
+  { key: 'laneKeys', label: 'The four lanes\' keys, left to right', kind: 'text', default: LANE_KEYS, level: 'standard', maxLength: 8,
+    note: 'Four different keys. With two buttons, the first two are left and the last two are right.' },
   { key: 'noteArrive', label: 'How a song\'s notes arrive', kind: 'choice', default: 'auto', level: 'standard',
     options: [
       { value: 'auto', label: 'Slide in, unless this device asks for less motion' },
@@ -242,8 +282,8 @@ export const VERDICT_WORDS = Object.freeze({ hit: '✓ On the beat!', early: '�
 registerModule(
   { type: GAME, title: 'Rhythm tiles', core: 'new', routesSound: true, everyFrame: true,   /* redraws every frame: the theme scene holds still behind it by default (scene_behind.js) */
     canFlash: true,   // row 2.124: up to five beats a second with no limit set (flash_warning.js shows a note, once)
-    description: 'Tiles light up to a beat; press on the beat. One switch is all it takes. It '
-      + 'is slow and forgiving by default. It keeps to the screen\'s flashing limit when one is set. It can also play a Beat Saber map from your own device.',
+    description: 'Notes come to a target as a song plays; press as each one lands. One switch, two buttons, four keys, a mouse or touch. '
+      + 'It comes with its own songs, and it can play Beat Saber maps from a folder on your own device. It keeps to the screen\'s flashing limit when one is set.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: START_VOICE },
   (ctx) => {
     const { mount, bus, state } = ctx;
@@ -296,7 +336,16 @@ registerModule(
     let sinkId = null;            // the panel's speaker
     let mapEl = null, fileEl = null, diffsEl = null, forgetEl = null, openEl = null, mapSayEl = null;
     let stageEl = null, stageSkin = null, stageFrom = 0, stageFrame = null, stageFrameTick = 0, stagePainted = false;
-    let targetLitAt = [], lastTargetLitAt = -1e9, pops = [];
+    let targetLitAt = [], lastTargetLitAt = -1e9, pops = [], bursts = [];
+    let demoStage = null;         // the computer playing a song, silently, while it waits for Start: { notes, lights, from }
+    let loading = null;           // a song of Nimrod's being made: the press that asked for it is still being answered
+    let nextOwn = null;           // the song after the one just played
+    let check = null;             // the tap-along test: { part: 'ear' | 'eye', from, taps, ear, notes, lights }
+    // ---- the list of songs, and the person's own levels ----
+    const lib = ctx.rhythmLibrary || library;
+    let songsEl = null, resultEl = null, songsOpen = false, walk = null;
+    let own = { state: 'none', dir: null, levels: [], more: false, said: '', busy: false, asked: false }, scan = 0, find = '', shown = LIST_PAGE;
+    const fingers = new Set();    // what is held down now, so leaving the page lets all of it go
     const readZip = ctx.readMapZip || readMapZip;
     const makeSongAudio = ctx.makeSongAudio || null;
     const songSink = { setSink(id) { sinkId = id; song?.setSink(id); } };
@@ -305,7 +354,8 @@ registerModule(
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
     const demoRun = () => !!run && run.demo === true;
-    const startLine = () => (demo && !demoRested ? START_LINES.demo : START_LINES.still);
+    const songFirst = () => cfg.startWith !== 'beat';
+    const startLine = () => (songsOpen ? 'Pick a song.' : demo && !demoRested ? START_LINES.demo : START_LINES.still);
 
     const now = () => clock.now();
     const beatAt = (k) => run.origin + k * run.interval;
@@ -323,7 +373,7 @@ registerModule(
     // ---- the line under the tiles, never more than three changes a second ----------------------
     function wantStatus(text) {
       // Waiting for Start, the words say so and nothing else: the demo's verdicts are not the person's.
-      statusWant = started ? text : startLine();
+      statusWant = started && !songsOpen ? text : startLine();
       flushStatus();
     }
     function flushStatus() {
@@ -357,7 +407,8 @@ registerModule(
     // ---- start and stop ----------------------------------------------------------------------------
     function start({ demo: isDemo = false } = {}) {
       if (dead) return;
-      if (!isDemo && mapReady()) { startSong(); return; }
+      if (!isDemo && mapReady() && !map.own) { startSong(); return; }
+      if (!isDemo && songFirst()) { playOwn(nextOwn || cfg.ownSong, cfg.ownLevel); return; }
       const tp = tempoNow();
       const interval = 60000 / tp.bpm;
       const t = now();
@@ -400,7 +451,7 @@ registerModule(
         offsetMs: Number(cfg.pressOffset) || 0, gapMs: Number(cfg.minGapMs) || 0, leadMs: Number(cfg.leadMs) || 0, flashLimit: songLimit,
         audio, audioId: `${GAME}:song:${ctx.instanceId || 'rh'}`, onEnded: songEnded, onFailed: songFailed,
         waits: cfg.songWaits === true, waitMs: Number(cfg.songWaitMs) || WAIT_DEFAULT, giveUpAfter: Number(cfg.songGiveUp) || GIVE_UP_DEFAULT,
-        wallNow: now,
+        wallNow: now, smooth: true,
         onWait: () => { if (song === made) { wantStatus('Waiting for a press'); ensureLoop(); } },
         onWaitOver: (i, why) => { if (song === made && why === 'timeout') { wantStatus(`Playing ${map?.name || ''}`); ensureLoop(); } },
         onGiveUp: () => { if (song === made) { wantStatus('Playing on. A press makes it wait again.'); ensureLoop(); } },
@@ -408,7 +459,7 @@ registerModule(
       song = made;
       if (sinkId != null) song.setSink(sinkId);
       paintSkin();
-      stageFrom = 0; stageFrame = null; stagePainted = false; targetLitAt = []; pops = [];
+      stageFrom = 0; stageFrame = null; stagePainted = false; targetLitAt = []; pops = []; bursts = []; demoStage = null; check = null; showResult(null);
       judged = new Map(); lit = null; streak = 0; lastResult = null;
       round = { index: 0, hits: 0, presses: 0, beats: song.state().total };
       tones?.setActive(armed && cfg.hitSound === true);
@@ -427,17 +478,22 @@ registerModule(
     }
     function stopSong() {
       const s = song;
-      song = null; lit = null; round = null;
+      song = null; lit = null; round = null; fingers.clear();
       try { s?.stop(); } catch (err) { console.error('rhythm: song stop', err); }
       tones?.setActive(false);
       if (s) report(false);
     }
     function songEnded(r) {
       const pressed = (round?.presses || 0) > 0;
+      const of = map;
       stopSong();
+      nextOwn = of?.own ? TRACKS[(TRACKS.findIndex((t) => t.id === of.own) + 1) % TRACKS.length].id : null;
       lastResult = pressed ? { hits: r.hits, beats: r.total } : null;
       if (!pressed) { if (!dead) toStartScreen(); return; }     // a song nobody played along to: back to Start, the map still open
-      stats = { ...stats, songs: (Number(stats.songs) || 0) + 1 };
+      // A best is kept for Nimrod's own songs only: a level of the person's own leaves nothing behind, not even its name.
+      const key = of?.own ? bestKey(of.own, TRACK_LEVELS[of.picked], cfg.playMode) : null;
+      const before = Number(stats[key]) || 0;
+      stats = { ...stats, songs: (Number(stats.songs) || 0) + 1, ...(key ? { [key]: Math.max(before, r.score) } : {}) };
       try { state?.set?.({ stats }); } catch (err) { console.error('rhythm: save', err); }
       const pts = Math.round(Number(cfg.roundPoints) || 0);
       if (pts > 0 && ledger && r.total > 0 && r.hits >= Math.ceil((Number(cfg.goodRoundPct) || 75) / 100 * r.total)) {
@@ -445,6 +501,7 @@ registerModule(
           note: `Rhythm: ${r.hits} of ${r.total} on the beat in a song` })).catch((err) => console.error('rhythm: points', err));
       }
       scheduleDemo();
+      showResult({ ...r, longest: r.best, name: of?.name || '', best: key && r.score > before && before > 0 ? 'new' : before, next: nextOwn });
       render('ended');
       ensureLoop();
     }
@@ -454,7 +511,42 @@ registerModule(
       render();
       ensureLoop();
     }
-    function songPress(tile, side) {
+    const bestKey = (id, level, mode) => `best:${id}:${level}:${mode}`;
+    function showResult(r) {
+      if (!resultEl) return;
+      resultEl.hidden = !r;
+      if (!r) { resultEl.innerHTML = ''; return; }
+      const bit = (n, words) => (n ? `<li><b>${n}</b> ${words}</li>` : '');
+      resultEl.innerHTML = `<h3>${esc(r.name)}</h3><p class="rh-stars" role="img" aria-label="${r.stars} of 5 stars">${'★'.repeat(r.stars)}<span>${'★'.repeat(5 - r.stars)}</span></p>`
+        + `<p class="rh-points"><b>${r.score.toLocaleString()}</b> points${r.best === 'new' ? ', your best yet' : r.best ? `. Your best is ${Math.max(r.best, r.score).toLocaleString()}` : ''}</p>`
+        + `<ul>${bit(r.perfect, 'perfect')}${bit(r.great, 'great')}${bit(r.good, 'good')}${bit(r.total - r.hits, 'not hit')}${bit(r.longest, 'in a row at most')}${r.holds ? bit(r.held, `of ${r.holds} held to the end`) : ''}</ul>`;
+    }
+    /** One of Nimrod's own songs: made here, then played like any other. */
+    function ownReader(id) {
+      return { info: { title: TRACKS.find((t) => t.id === id)?.title || 'A song', difficulties: TRACK_LEVELS.map((difficulty) => ({ characteristic: 'Standard', difficulty })) },
+        async song() {
+          const made = await (ctx.renderTrack || renderTrack)(id, { stopped: () => dead });
+          return made ? new Blob([encodeWav(made, TRACK_RATE)], { type: 'audio/wav' }) : null;
+        },
+        async difficulty(d) { return { notes: chartOf(id, d.difficulty), problems: [] }; } };
+    }
+    async function playOwn(id, level) {
+      if (dead || loading) return;
+      const track = TRACKS.find((t) => t.id === id) || TRACKS[0];
+      const at = Math.max(0, TRACK_LEVELS.indexOf(level));
+      const mine = loading = {};
+      if (run) stop();
+      nextOwn = null; showResult(null);
+      // The same song again, at any level: its sound is already made.
+      if (map?.own !== track.id) { const read = ownReader(track.id); forgetMap(); map = { name: track.title, own: track.id, read, info: read.info, picked: null, notes: null, url: null }; }
+      const m = map;
+      wantStatus('Getting the song ready…'); render(); ensureLoop();
+      try { await pickDifficulty(at, { quiet: true }); } finally { if (loading === mine) loading = null; }
+      if (dead || map !== m || !started) return;        // somebody chose something else, or left, while it was being made
+      if (hidden) { toStartScreen(); return; }
+      if (mapReady()) startSong(); else { wantStatus('This screen cannot play the song.'); render(); ensureLoop(); }
+    }
+    function songPress(tile, side, by = null) {
       if (!song.state().playing) {                  // paused, or the browser refused sound until a press: this is that press
         Promise.resolve(song.resume()).catch(() => {});
         wantStatus(`Playing ${map?.name || ''}`);
@@ -462,14 +554,16 @@ registerModule(
         return;
       }
       if (round) round.presses++;
-      const j = song.press({ tile, side });
-      lightTarget(j ? (tile ?? side ?? j.tile) : (tile ?? side ?? 0));
+      const j = song.press({ tile, side, by });
+      const lightOn = lightTarget(j ? (tile ?? side ?? j.tile) : (tile ?? side ?? 0));
       if (!j) { render(); return; }                 // nowhere near a note: not an answer
       if (j.verdict === 'hit') {
         streak++;
         if (round) round.hits++;
-        if (cfg.hitSound && tones) tones.tone(HIT_BLIP.f, HIT_BLIP.ms, { type: 'sine', level: 0.5 });
-        pops.push({ word: Math.abs(j.delta) < GREAT_MS ? 'Great' : 'Good', target: j.tile, at: now() });
+        if (cfg.hitSound && tones) tones.tone(SONG_TICK[j.tier.id], SONG_TICK.ms, { type: 'triangle', level: 0.4 });
+        pops = pops.filter((x) => x.target !== j.tile);       // one word over a target at a time
+        pops.push({ word: j.tier.word, target: j.tile, at: now() });
+        if (lightOn) bursts.push({ target: j.tile, side: song.view().notes[j.i]?.colour === 1 ? 1 : 0, at: now() });
       } else streak = 0;
       wantStatus(VERDICT_WORDS[j.verdict]);
       render();
@@ -480,9 +574,10 @@ registerModule(
     // A press lights its target, the only thing on the stage that ever lights; a flash limit holds how often (mashing cannot strobe it).
     function lightTarget(i) {
       const t = now();
-      if (t - lastTargetLitAt < minFlashPeriodMs(limitNow())) return;
+      if (t - lastTargetLitAt < minFlashPeriodMs(limitNow())) return false;
       lastTargetLitAt = t;
       targetLitAt[i] = t;
+      return true;
     }
     function paintSkin() {
       stageSkin = skinFor(themeAt(mount), { left: cfg.noteLeft, right: cfg.noteRight });
@@ -492,23 +587,36 @@ registerModule(
       const r = stageEl?.getBoundingClientRect?.();
       return { w: Math.max(1, r?.width || 960), h: Math.max(1, r?.height || 540) };
     };
+    const labelsFor = (mode) => {
+      const k = laneKeysOf(cfg.laneKeys).map((x) => x.toUpperCase());
+      return mode === 'one' ? ['Press'] : mode === 'two' ? [`${k[0]} or ${k[1]}`, `${k[2]} or ${k[3]}`] : k;
+    };
     function paintStage() {
       if (!song || !stageEl) return;
       const t = now();
       const { playing, waiting } = song.state();
       pops = pops.filter((p) => t - p.at < POP_MS);
-      const fading = pops.length > 0 || targetLitAt.some((at) => at != null && t - at < TARGET_LIT_MS);
+      bursts = bursts.filter((b) => t - b.at < BURST_MS);
+      const fading = pops.length > 0 || bursts.length > 0 || targetLitAt.some((at) => at != null && t - at < TARGET_LIT_MS);
       // A song standing still (paused, buffering, waiting on a note) draws nothing new: a stopped screen costs a Pi nothing.
       if ((!playing || waiting) && !fading && stagePainted) return;
-      const { w, h } = stageSize();
-      const layout = stageLayout(cfg.playMode, w, h);
       const v = song.view();
-      stageFrame = songFrame({ t: v.t, notes: v.notes, lights: v.lights, answered: v.answered, missed: v.missed, mode: cfg.playMode,
+      const r = song.result();
+      const last = v.notes[v.notes.length - 1];
+      drawStage({ t: v.t - (Number(cfg.showLate) || 0), notes: v.notes, lights: v.lights, answered: v.answered, missed: v.missed, holding: v.holding, windowOf: v.windowOf,
+        mode: cfg.playMode, hud: { run: r.run, times: r.times, done: last ? v.t / (last.end ?? last.ms) : 0 } });
+      stagePainted = true;
+    }
+    // One frame of anything on the stage: a song, the computer playing one, or the test's own notes.
+    function drawStage({ t, mode, hud = null, windowOf, ...what }) {
+      const at = now();
+      const { w, h } = stageSize();
+      const layout = stageLayout(mode, w, h);
+      stageFrame = songFrame({ t, mode, ...what, ...(windowOf ? { windowOf } : {}),
         arrive: arriveFor(cfg.noteArrive, reducedMotion()), leadMs: Number(cfg.leadMs) || LEAD_DEFAULT, windowSetting: cfg.window,
-        offsetMs: Number(cfg.pressOffset) || 0, targetOf: (n) => tileOfNote(n, cfg.playMode), layout, w, from: stageFrom });
+        offsetMs: Number(cfg.pressOffset) || 0, targetOf: (n) => tileOfNote(n, mode), layout, w, from: stageFrom });
       stageFrom = stageFrame.from;
       stageFrameTick += 1;
-      stagePainted = true;
       let c = null;
       try {
         // Sharp on a big screen, but no more pixels than two to a point: this is a Pi's whole budget at 60 frames a second.
@@ -518,16 +626,237 @@ registerModule(
         c = stageEl.getContext('2d');
         if (!c) return;
         c.setTransform(scale, 0, 0, scale, 0, 0);
-        paintFrame(c, { frame: stageFrame, layout, mode: cfg.playMode, skin: stageSkin, w, h, reducedMotion: reducedMotion(),
+        const over = (x) => layout[x.target] || layout[0];
+        paintFrame(c, { frame: stageFrame, layout, mode, skin: stageSkin, w, h, reducedMotion: reducedMotion(), hud,
           font: getComputedStyle(stageEl).fontFamily || 'sans-serif',
-          lit: layout.map((_, i) => targetLitAt[i] != null && t - targetLitAt[i] < TARGET_LIT_MS),
-          labels: cfg.playMode === 'one' ? ['Press'] : cfg.playMode === 'two' ? ['Back', 'Next'] : [],
-          pops: pops.map((p) => {
-            const tg = layout[p.target] || layout[0];
-            return { word: p.word, x: tg.x, y: tg.y - tg.r * 1.1, size: tg.r * 0.45, age: (t - p.at) / POP_MS };
-          }) });
+          lit: layout.map((_, i) => targetLitAt[i] != null && at - targetLitAt[i] < TARGET_LIT_MS),
+          labels: labelsFor(mode),
+          bursts: bursts.map((b) => ({ x: over(b).x, y: over(b).y, r: over(b).r, side: b.side, age: (at - b.at) / BURST_MS })),
+          pops: pops.map((p) => ({ word: p.word, x: over(p).x, y: over(p).y - over(p).r * 1.1, size: over(p).r * 0.45, age: (at - p.at) / POP_MS })) });
       } catch (err) { console.error('rhythm: stage', err); }
     }
+    function clearStage() {
+      paintSkin();
+      stageFrom = 0; stageFrame = null; stagePainted = false; targetLitAt = []; pops = []; bursts = [];
+    }
+    // THE COMPUTER PLAYING A SONG while it waits for Start: every note met on its moment, with no sound and nothing counted.
+    function paintDemo(t) {
+      const at = t - demoAt;
+      if (at >= demoLimitMs(cfg.attractForMs)) { demoRested = true; demoStage = null; wantStatus(startLine()); return; }
+      const d = demoStage;
+      while (d.next < d.notes.length && d.notes[d.next].ms <= at) { lightTarget(tileOfNote(d.notes[d.next], d.mode)); d.next += 1; }
+      if (d.next >= d.notes.length) { demoAt = t; d.next = 0; stageFrom = 0; }
+      drawStage({ t: at, mode: d.mode, notes: d.notes, lights: d.lights, answered: (i) => i < d.next, holding: (i) => i < d.next && at < (d.notes[i].end ?? 0) });
+    }
+
+    // ---- the tap-along test (rhythm_timing.js) --------------------------------------------------------
+    function startCheck() {
+      if (dead) return;
+      closeSongs(); clearRest();
+      if (run) stop();
+      if (song) stopSong();
+      started = true; demo = false; demoStage = null; showResult(null);
+      if (!armed) { armed = true; tones?.resume(); }
+      tones?.setActive(true);
+      report(true);
+      // A second and a half to read what to do before the first beat.
+      check = { part: 'ear', from: now() + 1500, taps: [], ear: null, notes: [], lights: [] };
+      for (let k = 0; k < CHECK_BEATS; k += 1) tones?.tone(k ? CLICK.beat : CLICK.accent, CLICK.ms, { type: 'triangle', level: 0.7, inSec: (1500 + k * CHECK_BEAT_MS) / 1000 });
+      wantStatus('Listen, and press on each click.');
+      render(); ensureLoop();
+    }
+    function stopCheck(words) {
+      check = null; stageFrame = null;
+      tones?.setActive(false);
+      report(false);
+      status = ''; statusAt = -1e9;
+      wantStatus(words);
+      render(); ensureLoop(); scheduleDemo();
+    }
+    function tickCheck(t) {
+      const c = check;
+      const at = t - c.from;
+      if (c.part === 'eye') drawStage({ t: at, mode: 'one', notes: c.notes, lights: c.lights, answered: (i) => at > c.notes[i].ms + 120 });
+      if (at < CHECK_BEATS * CHECK_BEAT_MS) return;
+      const got = howLate(c.taps);
+      if (c.part === 'ear') {
+        if (!got) { stopCheck('Too few presses to tell. Nothing was changed.'); return; }
+        // A flash limit under the test's own pace: the half with something lighting is left out, and the first half still counts.
+        if (maxPerMinute(limitNow()) < 60000 / CHECK_BEAT_MS) { state?.set?.(timingFrom(got)); stopCheck('Done. Your timing is saved.'); return; }
+        const notes = Array.from({ length: CHECK_BEATS }, (_, k) => ({ ms: k * CHECK_BEAT_MS, lane: 0, row: 0, colour: k % 2, cut: 8 }));
+        check = { part: 'eye', from: t + 2500, taps: [], ear: got, notes, lights: lightTimes(notes, { leadMs: CHECK_BEAT_MS, window: 100, flashLimit: limitNow() }) };
+        clearStage();
+        wantStatus('Now watch, with no sound. Press as each one lands.');
+        render();
+        return;
+      }
+      const set = timingFrom(c.ear, got);
+      state?.set?.(set);
+      stopCheck(got ? 'Done. Your timing is saved.' : 'The first half is saved. There were too few presses in the second to tell.');
+    }
+
+    // ---- the list of songs ----------------------------------------------------------------------------
+    const isOwnOpen = () => cfg.mapButton !== false;
+    function openSongs() {
+      if (dead || songsOpen) return;
+      if (song) stopSong();
+      if (run) stop();
+      if (check) stopCheck('');
+      clearRest();
+      demoStage = null; songsOpen = true; shown = LIST_PAGE;
+      paintSongs(); render(); ensureLoop();
+      walk = createControlWalk(songsEl, { keep: true });
+      if (isOwnOpen() && !own.asked) {
+        own.asked = true;
+        Promise.resolve(lib.keptFolder()).then(({ dir, state: st }) => {
+          if (dead) return;
+          own = { ...own, dir, state: st };
+          if (st === 'ready') scanFolder(dir); else paintSongs();
+        }).catch((err) => console.error('rhythm: levels folder', err));
+      }
+    }
+    function closeSongs() {
+      if (!songsOpen) return;
+      songsOpen = false;
+      walk?.destroy(); walk = null;
+      songsEl.hidden = true; songsEl.innerHTML = '';
+    }
+    async function fillOwn(read) {
+      const mine = ++scan;
+      own = { ...own, busy: true, said: 'Looking for levels…', levels: [], more: false };
+      paintSongs();
+      try {
+        const got = await read({ stopped: () => dead || mine !== scan, onProgress: (n, of) => {
+          // Not on every one: a line changing faster than this cannot be read.
+          if (mine !== scan || n % 10) return;
+          own.said = `Reading ${n} of ${of}…`;
+          const el = songsEl?.querySelector('[data-rh-own-say]'); if (el) el.textContent = own.said;
+        } });
+        if (dead || mine !== scan) return;
+        own = { ...own, busy: false, levels: got.levels, more: got.more,
+          said: got.levels.length ? `${got.levels.length} level${got.levels.length === 1 ? '' : 's'}${got.more ? ', the most this list holds' : ''}.` : 'No levels there. A level is a .zip, or a folder with an Info.dat in it.' };
+      } catch (err) {
+        console.error('rhythm: levels', err);
+        if (dead || mine !== scan) return;
+        own = { ...own, busy: false, said: 'That folder could not be read.' };
+      }
+      paintSongs();
+    }
+    const scanFolder = (dir) => fillOwn((o) => lib.levelsIn(dir, o));
+    async function chooseFolder() {
+      if (!lib.canKeepFolder()) { songsEl.querySelector('[data-rh-folder-files]')?.click(); return; }
+      let dir = null;
+      try { dir = await lib.pickLevelsFolder(); } catch (err) { console.error('rhythm: levels folder', err); own.said = 'The browser would not open that folder.'; paintSongs(); return; }
+      if (dead || !dir) return;
+      own = { ...own, dir, state: 'ready' };
+      scanFolder(dir);
+    }
+    const matches = () => filterWith(own.levels, { query: find, text: (l) => `${l.title} ${l.artist} ${l.mapper}` });
+    const levelWords = (d) => { const base = d.difficulty === 'ExpertPlus' ? 'Expert+' : d.difficulty; const n = d.label || base;
+      return d.characteristic && d.characteristic !== 'Standard' ? `${n} (${d.characteristic})` : n; };
+    function levelsHtml() {
+      const list = matches();
+      return list.slice(0, shown).map((l) => {
+        const at = own.levels.indexOf(l);
+        const by = [l.artist && `by ${l.artist}`, l.mapper && `level by ${l.mapper}`].filter(Boolean).join(', ');
+        return `<li data-walk-key="${at}"><div class="rh-song"><b>${esc(l.title)}</b><span>${esc(by)}</span>${l.problem ? `<span class="rh-why">${esc(l.problem)}</span>` : ''}</div>`
+          + `<div class="rh-levels">${l.problem ? '' : l.difficulties.map((d, i) => (d.problem ? '' : `<button type="button" data-rh-play="${at}:${i}" aria-label="${esc(`${l.title}, ${levelWords(d)}`)}">${esc(levelWords(d))}</button>`)).join('')}</div></li>`;
+      }).join('') + (list.length > shown ? '<li><button type="button" data-rh-more>Show more</button></li>' : '');
+    }
+    function paintSongs() {
+      if (!songsOpen || !songsEl) return;
+      const pressed = (on) => ` aria-pressed="${on ? 'true' : 'false'}"`;
+      const ways = { one: 'One button', two: 'Two buttons', four: 'Four lanes' };
+      const best = (id, level) => Number(stats[bestKey(id, level, cfg.playMode)]) || 0;
+      const keeps = lib.canKeepFolder();
+      const top = songsEl.scrollTop;
+      const typing = songsEl.contains(document.activeElement) && document.activeElement.matches('[data-rh-find]');
+      songsEl.innerHTML = '<div class="rh-songs-row"><button type="button" data-rh-close>Back</button><button type="button" data-rh-check>Check my timing</button>'
+        + '<button type="button" data-rh-beat>Just the beat</button></div>'
+        + `<div class="rh-songs-row" role="group" aria-label="How to play">${PLAY_MODES.map((m) => `<button type="button" data-rh-way="${m}"${pressed(cfg.playMode === m)}>${ways[m]}</button>`).join('')}</div>`
+        + `<h3>Nimrod's songs</h3><ul>${TRACKS.map((t) => `<li><div class="rh-song"><b>${esc(t.title)}</b><span>${esc(t.feel)}, ${Math.floor(t.seconds / 60)}:${String(t.seconds % 60).padStart(2, '0')}</span></div>`
+          + `<div class="rh-levels">${TRACK_LEVELS.map((v) => `<button type="button" data-rh-own="${t.id}:${v}" aria-label="${esc(`${t.title}, ${v}`)}">${v}${best(t.id, v) ? ` <small>best ${best(t.id, v).toLocaleString()}</small>` : ''}</button>`).join('')}</div></li>`).join('')}</ul>`
+        + (!isOwnOpen() ? '' : `<h3>Your levels</h3><p class="rh-own-note">Beat Saber maps you downloaded, still zipped or not. They are read on this device and never sent anywhere.${keeps ? '' : ' This browser can\'t remember a folder, so you choose the files each time.'}</p>`
+          + `<div class="rh-songs-row">${own.state === 'ask' ? '<button type="button" data-rh-allow>Open my levels folder</button>' : ''}`
+          + `<button type="button" data-rh-folder>${own.dir ? 'Choose another folder…' : 'Choose a folder…'}</button><button type="button" data-rh-pick-files>Choose files…</button>`
+          + `${own.dir && own.state === 'ready' && !own.busy ? '<button type="button" data-rh-again>Look again</button>' : ''}${own.dir ? '<button type="button" data-rh-forget-folder>Forget the folder</button>' : ''}</div>`
+          + '<input type="file" multiple accept=".zip,application/zip" data-rh-files hidden aria-label="Beat Saber maps, as .zip files"><input type="file" webkitdirectory multiple data-rh-folder-files hidden aria-label="A folder of Beat Saber maps">'
+          + `<p data-rh-own-say role="status">${esc(own.said)}</p>${own.levels.length > 12 ? searchBoxHTML({ attr: 'data-rh-find', label: 'Find a song', placeholder: 'Find a song', value: find }) : ''}`
+          + `<ul data-rh-list>${levelsHtml()}</ul>`);
+      songsEl.hidden = false;
+      songsEl.scrollTop = top;
+      if (typing) { const box = songsEl.querySelector('[data-rh-find]'); box?.focus(); box?.setSelectionRange?.(find.length, find.length); }
+    }
+    async function playLevel(level, i) {
+      if (!level?.read || loading) return;
+      const mine = loading = {};
+      forgetMap(); nextOwn = null;
+      const m = map = { name: level.title, read: level.read, info: level.read.info, picked: null, notes: null, url: null };
+      let ready = false;
+      try { await pickDifficulty(i); ready = mapReady(); } finally { if (loading === mine) loading = null; }
+      if (dead || map !== m) return;
+      if (!ready) { own.said = mapSayEl?.textContent || 'That level could not be read.'; forgetMap(); paintMap(); sayMap(''); paintSongs(); return; }
+      closeSongs();
+      if (!startGame()) start();
+    }
+    function onSongsClick(e) {
+      const b = e.target instanceof Element ? e.target.closest('button') : null;
+      if (dead || !b || !songsEl.contains(b)) return;
+      if (!armed) { armed = true; tones?.resume(); }
+      const d = b.dataset;
+      if (d.rhClose != null) { closeSongs(); if (started) { render('back'); ensureLoop(); } else toStartScreen(); return; }
+      if (d.rhCheck != null) { startCheck(); return; }
+      if (d.rhBeat != null) { closeSongs(); forgetMap(); paintMap(); nextOwn = null; started = true; state?.set?.({ startWith: 'beat' }); cfg.startWith = 'beat'; start(); return; }
+      if (d.rhWay) { state?.set?.({ playMode: d.rhWay }); paintSongs(); return; }
+      if (d.rhOwn) {
+        const [id, level] = d.rhOwn.split(':');
+        closeSongs(); started = true; demo = false;
+        state?.set?.({ startWith: 'song', ownSong: id, ownLevel: level });
+        nextOwn = null;
+        playOwn(id, level);
+        return;
+      }
+      if (d.rhPlay) { const [at, i] = d.rhPlay.split(':').map(Number); playLevel(own.levels[at], i); return; }
+      if (d.rhMore != null) { shown += LIST_PAGE; songsEl.querySelector('[data-rh-list]').innerHTML = levelsHtml(); return; }
+      if (d.rhFolder != null) { chooseFolder(); return; }
+      if (d.rhPickFiles != null) { songsEl.querySelector('[data-rh-files]')?.click(); return; }
+      if (d.rhAgain != null) { scanFolder(own.dir); return; }
+      if (d.rhAllow != null) {
+        Promise.resolve(lib.allowFolder(own.dir)).then((ok) => { if (dead) return; if (ok) { own.state = 'ready'; scanFolder(own.dir); } else { own.said = 'The browser did not open the folder.'; paintSongs(); } });
+        return;
+      }
+      if (d.rhForgetFolder != null) { scan += 1; Promise.resolve(lib.forgetLevelsFolder()).catch(() => {}); own = { state: 'none', dir: null, levels: [], more: false, said: '', busy: false, asked: true }; paintSongs(); }
+    }
+    function onSongsChange(e) {
+      const el = e.target;
+      if (!el?.matches?.('[data-rh-files], [data-rh-folder-files]') || !el.files?.length) return;
+      const files = [...el.files];
+      fillOwn((o) => lib.levelsFromFiles(files, o));
+    }
+    function onSongsInput(e) {
+      if (!e.target?.matches?.('[data-rh-find]')) return;
+      find = e.target.value; shown = LIST_PAGE;
+      const list = songsEl.querySelector('[data-rh-list]'); if (list) list.innerHTML = levelsHtml();
+    }
+
+    // ---- keys and fingers in a song -------------------------------------------------------------------
+    const letGo = (by) => { if (fingers.delete(by)) song?.release(by); };
+    const letAllGo = () => { for (const by of [...fingers]) letGo(by); };
+    function onLaneKey(e) {
+      if (dead || hidden || !song || e.ctrlKey || e.altKey || e.metaKey || !song.state().playing) return;
+      const key = String(e.key || '').toLowerCase();
+      const at = laneKeysOf(cfg.laneKeys).indexOf(key);
+      if (at < 0 || isTyping(e.target) || boundByPerson(e)) return;
+      e.preventDefault(); e.stopPropagation();       // the screen's own shortcut on that letter waits until the song is over
+      if (e.repeat) return;
+      const by = `key:${key}`;
+      fingers.add(by);
+      press(cfg.playMode === 'four' ? at : null, cfg.playMode === 'two' ? (at > 1 ? 1 : 0) : null, by);
+    }
+    const noMenu = (e) => { if (song) e.preventDefault(); };
+    const onLaneKeyUp = (e) => letGo(`key:${String(e.key || '').toLowerCase()}`);
+    const onPointerUp = (e) => letGo(`finger:${e.pointerId}:${e.button === 2 ? 2 : 0}`);
+    const onPointerCancel = (e) => { letGo(`finger:${e.pointerId}:0`); letGo(`finger:${e.pointerId}:2`); };
 
     // ---- opening a map --------------------------------------------------------------------------------
     function forgetMap() {
@@ -539,11 +868,10 @@ registerModule(
     const diffLabel = (d) => (d.characteristic && d.characteristic !== 'Standard' ? `${d.difficulty} (${d.characteristic})` : d.difficulty);
     function paintMap() {
       if (!mapEl) return;
-      mapEl.hidden = cfg.mapButton === false && !map;
       if (openEl) openEl.hidden = cfg.mapButton === false;
-      if (forgetEl) forgetEl.hidden = !map;
+      if (forgetEl) forgetEl.hidden = !map || !!map.own;
       if (!diffsEl) return;
-      const list = map?.info?.difficulties || [];
+      const list = map?.own ? [] : map?.info?.difficulties || [];
       diffsEl.innerHTML = list.length > 1 ? list.map((d, i) => `<button type="button" data-rh-diff="${i}"`
         + `${map.picked === i ? ' aria-pressed="true"' : ' aria-pressed="false"'}>${esc(diffLabel(d))}</button>`).join('') : '';
     }
@@ -559,26 +887,30 @@ registerModule(
       if (read.problem) { sayMap(read.problem); return; }
       if (!read.info?.difficulties?.length) { sayMap('That map has no levels in it.'); return; }
       forgetMap();
-      map = { name: mapName(file), read, info: read.info, picked: null, notes: null, url: null };
+      nextOwn = null;
+      map = { name: read.info.title || mapName(file), read, info: read.info, picked: null, notes: null, url: null };
       paintMap();
       await pickDifficulty(read.info.difficulties.length === 1 ? 0 : easiest(read.info.difficulties));
     }
     // Opens on the map's easiest level: FOR the hardest: the map's own showpiece. AGAINST, and it wins: this game starts forgiving.
     const DIFF_ORDER = ['Easy', 'Normal', 'Hard', 'Expert', 'ExpertPlus'];
-    const easiest = (list) => list.reduce((best, d, i) => (rankOf(d) < rankOf(list[best]) ? i : best), 0);
+    const easiest = (list) => list.reduce((best, d, i) => (!whyNot(d) && (whyNot(list[best]) || rankOf(d) < rankOf(list[best])) ? i : best), 0);
     function rankOf(d) { const r = DIFF_ORDER.indexOf(d?.difficulty); return r < 0 ? DIFF_ORDER.length : r; }
-    async function pickDifficulty(i) {
+    async function pickDifficulty(i, { quiet = false } = {}) {
+      const say = quiet ? () => {} : sayMap;
       const m = map;
       const d = m?.info?.difficulties?.[i];
       if (!d || dead) return;
       if (song) { stopSong(); render('back'); }
-      sayMap('Reading the map…');
+      const no = whyNot(d);
+      if (no) { m.picked = null; m.notes = null; say(no); paintMap(); return; }
+      say('Reading the map…');
       let got;
       try { got = await m.read.difficulty(d); } catch (err) { console.error('rhythm: map', err); got = { notes: [], problems: ['This level could not be read.'] }; }
       if (dead || map !== m) return;
       if (!got?.notes?.length) {
         m.picked = null; m.notes = null;
-        sayMap(got?.problems?.[0] || 'This level has no notes to play.');
+        say(got?.problems?.[0] || 'This level has no notes to play.');
         paintMap();
         return;
       }
@@ -586,25 +918,26 @@ registerModule(
         let blob = null;
         try { blob = await m.read.song(); } catch (err) { console.error('rhythm: song', err); }
         if (dead || map !== m) return;
-        if (!blob) { sayMap('The song in that map could not be read.'); paintMap(); return; }
+        if (!blob) { say('The song in that map could not be read.'); paintMap(); return; }
         // Ogg does not play everywhere (older Safari): said here, not found out on the first note.
         const probe = makeSongAudio ? null : (typeof Audio === 'function' ? new Audio() : null);
-        if (probe && !probe.canPlayType?.('audio/ogg')) { sayMap('This browser cannot play that map\'s song.'); paintMap(); return; }
+        if (probe && !probe.canPlayType?.(blob.type || 'audio/ogg')) { say('This browser cannot play that map\'s song.'); paintMap(); return; }
         m.url = URL.createObjectURL(blob);
       }
       m.picked = i;
       m.notes = got.notes;
       if (run && !run.demo) stop();     // a beat going: the next press plays the song
       paintMap();
-      sayMap(`${m.name} is ready. Any press plays it.`);
+      say(`${m.name} is ready. Any press plays it.`);
       render();
       ensureLoop();
     }
     function onMapClick(e) {
       if (dead || !(e.target instanceof Element)) return;
+      if (e.target.closest('[data-rh-songs-open]')) { if (songsOpen) { closeSongs(); if (started) { render('back'); ensureLoop(); } else toStartScreen(); } else openSongs(); return; }
       if (e.target.closest('[data-rh-open]')) { try { fileEl?.click(); } catch (err) { console.error('rhythm: open', err); } return; }
       if (e.target.closest('[data-rh-forget]')) {
-        forgetMap(); paintMap(); sayMap('');
+        forgetMap(); paintMap(); sayMap(''); showResult(null);
         lastResult = null;
         render('forgot'); ensureLoop();
         return;
@@ -631,6 +964,8 @@ registerModule(
       clearRest();
       if (run) stop();
       if (song) stopSong();
+      closeSongs(); showResult(null);
+      check = null; nextOwn = null; demoStage = null;
       started = false;
       demo = demoWanted();
       demoAt = now(); demoRested = false; demoMemory = {};
@@ -638,15 +973,26 @@ registerModule(
       lastResult = null; streak = 0;
       report(false);
       status = ''; statusAt = -1e9;
-      if (demo && !hidden) start({ demo: true });
+      if (demo && !hidden) startDemo();
       wantStatus(startLine());
       render();
+    }
+    // A song's demo has no sound of its own, so somebody who asked for the demo's sounds hears the beat's.
+    function startDemo() {
+      if (!songFirst() || cfg.attractSound === true) { start({ demo: true }); return; }
+      const mode = cfg.playMode;
+      const notes = chartOf(cfg.ownSong, cfg.ownLevel);
+      const limit = limitNow();
+      const thin = createSongRun({ notes, mode, window: cfg.window, gapMs: Number(cfg.minGapMs) || 0, leadMs: Number(cfg.leadMs) || LEAD_DEFAULT, flashLimit: limit, makeAudio: () => null }).view();
+      clearStage();
+      demoStage = { mode, notes: thin.notes, lights: thin.lights, next: 0 };
+      ensureLoop();
     }
     // ANY PRESS STARTS A REAL GAME, and the beat with it.
     function startGame() {
       if (dead || started) return false;
       if (run) stop();
-      started = true; demo = false; agent = null; demoMemory = {};
+      started = true; demo = false; demoStage = null; agent = null; demoMemory = {};
       if (!armed) { armed = true; tones?.resume(); }
       status = ''; statusAt = -1e9;
       start();
@@ -670,7 +1016,7 @@ registerModule(
     // ---- the loop ----------------------------------------------------------------------------------
     function ensureLoop() {
       if (loopHandle != null || dead || hidden) return;
-      if (!run && !song && statusWant === status) return;
+      if (!run && !song && !demoStage && !check && statusWant === status) return;
       loopHandle = clock.request(frame);
     }
     function stopLoop() {
@@ -689,10 +1035,13 @@ registerModule(
       if (song && limitNow() !== songLimit) restart();
       if (song) {
         song.step();
+        streak = song.result().run;
         paintStage();
         render();
         return;
       }
+      if (check) { tickCheck(t); render(); return; }
+      if (demoStage) paintDemo(t);
       // A limit lowered (or raised) while the beat runs: the beat is re-made at the new cap at once,
       // rather than finishing the round too fast for the person the new limit is for.
       if (run && limitNow() !== run.limit) restart();
@@ -762,10 +1111,12 @@ registerModule(
     }
 
     // ---- a press ------------------------------------------------------------------------------------
-    function press(tile = null, side = null) {
-      if (dead) return;
+    function press(tile = null, side = null, by = null) {
+      if (dead || songsOpen) return;
+      if (check) { check.taps.push(now() - check.from); return; }
+      if (loading) return;           // its song is on the way
       if (startGame()) return;       // waiting for Start: any press is Start, and the beat begins
-      if (song) { songPress(tile, side); return; }
+      if (song) { songPress(tile, side, by); return; }
       if (!armed) { armed = true; tones?.resume(); if (run) tones?.setActive(cfg.sound !== 'off'); }
       quietBeats = 0;
       clearRest();
@@ -815,13 +1166,15 @@ registerModule(
       if (root) {
         root.dataset.motion = reducedMotion() ? 'reduce' : 'full';
         root.dataset.running = run || song ? '1' : '0';
-        root.dataset.song = song ? '1' : '0';
+        root.dataset.song = song || demoStage || check?.part === 'eye' ? '1' : '0';
+        root.dataset.over = songsOpen ? 'songs' : resultEl && !resultEl.hidden ? 'result' : '';
         root.dataset.started = started ? '1' : '0';
         root.dataset.demo = demoRun() ? '1' : '0';
       }
       if (overlayEl) {
         const html = started ? '' : startOverlayHtml({ demo: demo && !demoRested, note: false });
-        if (html !== lastOverlay) { overlayEl.innerHTML = html; lastOverlay = html; overlayEl.hidden = started; }
+        if (html !== lastOverlay) { overlayEl.innerHTML = html; lastOverlay = html; }
+        overlayEl.hidden = started || songsOpen;
       }
       // The hit mark is itself a change on the screen, so under a flash limit it keeps the same rule as
       // the lights: at the fastest tempos a hit whose mark would come too soon after the last one is
@@ -845,10 +1198,13 @@ registerModule(
         wantStatus(startLine());
       } else if (song) {
         // A song's words are set by its own events (startSong, songPress, the pause verb).
+      } else if (check || loading) {
+        // ...and so are the test's, and a song's on its way.
       } else if (!run) {
         if (reason || !status) {
-          const what = mapReady() ? 'the song' : 'the beat';
-          wantStatus(lastResult ? `${lastResult.hits} of ${lastResult.beats} on the beat. Press to play again.`
+          const what = mapReady() || songFirst() ? 'the song' : 'the beat';
+          const after = nextOwn && TRACKS.find((x) => x.id === nextOwn);
+          wantStatus(lastResult ? `${lastResult.hits} of ${lastResult.beats} on the beat. ${after ? `Press for the next song, ${after.title}.` : 'Press to play again.'}`
             : (reason === 'back' ? `Stopped. Press to start ${what} again.`
               : reason === 'paused' ? 'Paused. Press to go on.' : `Press to start ${what}.`));
         }
@@ -871,14 +1227,19 @@ registerModule(
 
     function onPointerDown(e) {
       if (dead || !(e.target instanceof Element) || !mount.contains(e.target)) return;
-      if (e.target.closest('[data-rh-map]')) return;     // its own buttons, not a press in the game
+      if (e.target.closest('[data-rh-map], [data-rh-songs]')) return;     // their own buttons, not a press in the game
+      const right = e.button === 2;
+      if (e.button > 0 && !(song && right)) return;                        // the middle button, or a right click with no song: the browser's
+      const by = `finger:${e.pointerId}:${right ? 2 : 0}`;
+      if (song) fingers.add(by);
       if (song && e.target === stageEl && cfg.playMode !== PLAY_MODE_DEFAULT) {
         const r = stageEl.getBoundingClientRect();
-        press(nearestTarget(stageLayout(cfg.playMode, r.width, r.height), e.clientX - r.left, e.clientY - r.top));
+        // Two buttons on a mouse are the two buttons: the right one is right, wherever it points.
+        press(right && cfg.playMode === 'two' ? 1 : nearestTarget(stageLayout(cfg.playMode, r.width, r.height), e.clientX - r.left, e.clientY - r.top), null, by);
         return;
       }
       const t = e.target.closest('[data-tile]');
-      press(t ? Number(t.dataset.tile) : null);
+      press(t ? Number(t.dataset.tile) : null, null, by);
     }
 
     return {
@@ -887,7 +1248,9 @@ registerModule(
         judged: new Map(judged), stats: { ...stats }, tones: tones?.state() || null,
         started, demo, demoRun: demoRun(), demoRested, agent: agent?.id || null, restPending: restTimer != null,
         song: song ? song.state() : null, map: map ? { name: map.name, picked: map.picked, notes: map.notes?.length || 0, ready: mapReady() } : null,
-        stage: song ? { frame: stageFrame, ticks: stageFrameTick, skin: stageSkin, lit: targetLitAt.slice(), pops: pops.slice() } : null }),
+        songsOpen, own: { state: own.state, levels: own.levels.length, busy: own.busy, said: own.said }, loading: !!loading, nextOwn,
+        check: check ? { part: check.part, from: check.from, taps: check.taps.length } : null, demoStage: demoStage ? { notes: demoStage.notes.length, next: demoStage.next } : null,
+        stage: song || demoStage || check ? { frame: stageFrame, ticks: stageFrameTick, skin: stageSkin, lit: targetLitAt.slice(), pops: pops.slice() } : null }),
       __tick: () => { if (!dead) tick(now()); },
       __openMap: (file) => openMapFile(file),
       __pickLevel: (i) => pickDifficulty(i),
@@ -898,11 +1261,12 @@ registerModule(
         mount.innerHTML = `${cssHref ? `<link rel="stylesheet" data-rh-css href="${esc(cssHref)}">` : ''}`
           + '<div class="rh-wrap gs-host" data-rh-root><div class="rh" data-rh>'
           // The map's row is on top: the Start button (game_start.js) sits along the bottom of a panel and would cover it.
-          + '<div class="rh-map" data-rh-map><button type="button" data-rh-open title="A Beat Saber map, as a .zip, from this device. It stays on this device.">Open a map…</button>'
+          + '<div class="rh-map" data-rh-map><button type="button" data-rh-songs-open>Songs</button><button type="button" data-rh-open title="A Beat Saber map, as a .zip, from this device. It stays on this device.">Open a map…</button>'
           + '<input type="file" accept=".zip,application/zip" data-rh-file hidden aria-label="A Beat Saber map, as a .zip">'
-          + '<span class="rh-levels" data-rh-diffs></span><button type="button" data-rh-forget hidden>Back to the beat</button>'
+          + '<span class="rh-levels" data-rh-diffs></span><button type="button" data-rh-forget hidden>Close the map</button>'
           + '<span class="rh-map-say" data-rh-map-say role="status" aria-live="polite" hidden></span></div>'
           + '<div class="rh-tiles" data-tiles></div><canvas class="rh-stage" data-rh-stage aria-label="The song: notes coming to a target"></canvas>'
+          + '<div class="rh-songs" data-rh-songs hidden></div><div class="rh-result" data-rh-result hidden></div>'
           + '<div class="rh-bar"><p class="rh-say" role="status" aria-live="polite"></p><p class="rh-score" data-score hidden></p></div>'
           + '</div><div data-start-host hidden></div></div>';
         rootEl = mount.querySelector('[data-rh-root]');
@@ -920,6 +1284,17 @@ registerModule(
         mapEl.addEventListener('click', onMapClick);
         fileEl.addEventListener('change', onMapFile);
         mount.addEventListener('pointerdown', onPointerDown);
+        songsEl = mount.querySelector('[data-rh-songs]');
+        resultEl = mount.querySelector('[data-rh-result]');
+        songsEl.addEventListener('click', onSongsClick);
+        songsEl.addEventListener('change', onSongsChange);
+        songsEl.addEventListener('input', onSongsInput);
+        stageEl.addEventListener('contextmenu', noMenu);
+        window.addEventListener('keydown', onLaneKey, true);
+        window.addEventListener('keyup', onLaneKeyUp, true);
+        window.addEventListener('pointerup', onPointerUp, true);
+        window.addEventListener('pointercancel', onPointerCancel, true);
+        window.addEventListener('blur', letAllGo);
 
         try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, bus }) : null; }
         catch (err) { ledger = null; console.error('rhythm: no points ledger', err); }
@@ -934,6 +1309,9 @@ registerModule(
           const next = { ...DEFAULTS };
           for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) next[k] = s[k];
           next.tempo = clampBpm(next.tempo);
+          if (!TRACKS.some((t) => t.id === next.ownSong)) next.ownSong = DEFAULTS.ownSong;
+          next.ownLevel = oneOf(next.ownLevel, TRACK_LEVELS, DEFAULTS.ownLevel);
+          next.playMode = oneOf(next.playMode, PLAY_MODES, DEFAULTS.playMode);
           next.pattern = oneOf(next.pattern, PATTERNS, DEFAULTS.pattern);
           if (!Object.prototype.hasOwnProperty.call(WINDOWS, next.window)) next.window = DEFAULTS.window;
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
@@ -955,7 +1333,7 @@ registerModule(
           if (applyCfg(s)) restart();
           paintMap();
           // "While nobody is playing" changed while it waits for Start: the demo follows at once.
-          if (!started && demoWanted() !== demo) { toStartScreen(); return; }
+          if (!started && !songsOpen && (demoWanted() !== demo || (demo && !demoRested && !!demoStage !== (songFirst() && cfg.attractSound !== true)))) { toStartScreen(); return; }
           tones?.setActive(!!run && armed && cfg.sound !== 'off' && (!run.demo || cfg.attractSound === true));
           render();
         });
@@ -968,12 +1346,14 @@ registerModule(
           if (changed && cfg.beatFrom === 'screen') restart();
         });
         // Every press verb is a tap: one switch, two switches, or the scanning "next" switch all play.
-        bus.subscribe(`${GAME}/select`, () => press());
+        bus.subscribe(`${GAME}/select`, () => (songsOpen ? walk?.select() : press()));
         // In a song played on two buttons, Next is the right tile and Prev the left (rhythm_song.js).
-        bus.subscribe(`${GAME}/next`, () => press(null, cfg.playMode === 'two' ? 1 : null));
-        bus.subscribe(`${GAME}/prev`, () => press(null, cfg.playMode === 'two' ? 0 : null));
+        bus.subscribe(`${GAME}/next`, () => (songsOpen ? walk?.next() : press(null, cfg.playMode === 'two' ? 1 : null)));
+        bus.subscribe(`${GAME}/prev`, () => (songsOpen ? walk?.prev() : press(null, cfg.playMode === 'two' ? 0 : null)));
         // back stops the beat (a person stopping it, not a gate: nothing waits behind it).
         bus.subscribe(`${GAME}/back`, () => {
+          if (songsOpen) { closeSongs(); if (started) { render('back'); ensureLoop(); } else toStartScreen(); return; }
+          if (check) { stopCheck('Stopped. Nothing was changed.'); return; }
           if (song) { stopSong(); render('back'); ensureLoop(); return; }
           if (run && !run.demo) stop('back');
         });
@@ -984,6 +1364,7 @@ registerModule(
           if (started && run && !run.demo) stop('paused');
         });
         bus.subscribe(`${GAME}/play`, () => {
+          if (songsOpen || check || loading) return;
           if (startGame()) return;
           if (song) { if (!song.state().playing) songPress(null, null); return; }
           if (!run) { quietBeats = 0; clearRest(); start(); }
@@ -995,7 +1376,7 @@ registerModule(
         render();
         // OPENS WAITING FOR START, unless this panel starts by itself (game_start.js).
         startOrWait(ctx, { fallback: DEFAULTS.autostart, values: () => cfg, waiting: () => !dead && !started, wait: toStartScreen, start: (late) => {
-          if (late) { clearRest(); if (run) stop(); demo = false; agent = null; status = ''; statusAt = -1e9; }   // the demo's beat is put away
+          if (late) { clearRest(); if (run) stop(); demo = false; demoStage = null; agent = null; status = ''; statusAt = -1e9; }   // the demo's beat is put away
           started = true; start();
         } });
       },
@@ -1003,11 +1384,12 @@ registerModule(
       onHide() {
         hidden = true;
         if (song) { stopSong(); render('hidden'); }
+        if (check) stopCheck('');
         if (run) stop(run.demo ? '' : 'hidden');
         try { state?.flush?.(); } catch { /* nothing */ }
       },
       // Back on screen, still waiting: the demo picks up again (unless it had already run its time).
-      onShow() { hidden = false; if (!started && demo && !demoRested && !run) start({ demo: true }); render(); },
+      onShow() { hidden = false; if (!started && demo && !demoRested && !run && !songsOpen) { if (demoStage) ensureLoop(); else startDemo(); } render(); },
       destroy() {
         try { unSpeaker?.(); } catch { /* gone */ } unSpeaker = null;
         forgetMap();          // the map goes when the panel does: nothing of it is kept
@@ -1018,6 +1400,16 @@ registerModule(
         mapEl?.removeEventListener('click', onMapClick);
         fileEl?.removeEventListener('change', onMapFile);
         mount.removeEventListener('pointerdown', onPointerDown);
+        walk?.destroy(); walk = null;
+        songsEl?.removeEventListener('click', onSongsClick);
+        songsEl?.removeEventListener('change', onSongsChange);
+        songsEl?.removeEventListener('input', onSongsInput);
+        stageEl?.removeEventListener('contextmenu', noMenu);
+        window.removeEventListener('keydown', onLaneKey, true);
+        window.removeEventListener('keyup', onLaneKeyUp, true);
+        window.removeEventListener('pointerup', onPointerUp, true);
+        window.removeEventListener('pointercancel', onPointerCancel, true);
+        window.removeEventListener('blur', letAllGo);
         try { tones?.destroy(); } catch { /* gone */ }
         tones = null;
         try { score?.destroy(); } catch { /* gone */ }

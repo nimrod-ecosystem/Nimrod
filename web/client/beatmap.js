@@ -12,10 +12,16 @@
 //                 v3: `colorNotes[{b, x, y, c, d}]`, `burstSliders[{b, x, y, c, d}]` (a chain: its head is a note), `bpmEvents[{b, m}]`
 //                 v4: `colorNotes[{b, i}]` indexing `colorNotesData[{x, y, c, d}]`, `chains[{hb, i}]` indexing `chainsData`;
 //                     tempo in AudioData.dat `bpmData[{si, ei, sb, eb}]` (samples), with `songFrequency`
-//   Bombs, walls, arcs' tails and lights are not notes and are left out. A note outside lanes 0-3 or rows 0-2 (a mapping
+//   arcs          v2.6 `_sliders`, v3 `sliders[{b, tb, x, y, c}]`, v4 `arcs[{hb, tb, hi}]`: a note at its head is HELD to its tail (`end`)
+//   Bombs, walls and lights are not notes and are left out. A note outside lanes 0-3 or rows 0-2 (a mapping
 //   extension) is left out, said once in `problems`.
 //
-// A NOTE: `{ ms, lane: 0-3, row: 0-2, colour: 0 | 1, cut: 0-8 }`, in time order. PURE throughout, except `readMapZip`.
+// A NOTE: `{ ms, lane: 0-3, row: 0-2, colour: 0 | 1, cut: 0-8, end? }`, in time order (`end`: held until then, ms).
+// PURE throughout, except `readMapZip` and `readMapFolder`.
+//
+// WHAT A LEVEL NEEDS (2026-12-27). A map says which Beat Saber add-ons it needs (`_requirements`). Two of them move notes off the
+// four-by-three grid, so playing such a level here would be playing it wrong: it is listed, and says why it does not play. Add-ons
+// that only change lights and colors are ignored, since none of that is drawn here.
 
 import { zipEntries, zipEntryBlob } from './zip_read.js';
 
@@ -30,10 +36,29 @@ export const DAT_MAX = 20 * 1024 * 1024;
 export const LANES = 4;
 export const ROWS = 3;
 
+// The add-ons that move notes where this game has no lane for them.
+export const NEEDS_NOT_READ = Object.freeze(['Mapping Extensions', 'Noodle Extensions']);
+/** Why a difficulty cannot be played here, in a sentence, or ''. PURE. */
+export function whyNot(d) {
+  const stop = (d?.needs || []).filter((n) => NEEDS_NOT_READ.includes(n));
+  return stop.length ? `This level needs a Beat Saber add-on (${stop.join(' and ')}) that moves its notes outside the four lanes, so it can't be played here.` : '';
+}
+
+const text = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 200) : '');
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const major = (v) => { const m = /^(\d+)/.exec(String(v || '')); return m ? Number(m[1]) : null; };
 
-/** Info.dat -> { version, songFile, bpm, offsetMs, audioDataFile, difficulties: [{ characteristic, difficulty, file }] } or null. */
+// What the map's maker called a difficulty, and the add-ons it needs: said only when there are any.
+function extras(d) {
+  const c = d?._customData || d?.customData || {};
+  const label = text(c._difficultyLabel ?? c.difficultyLabel);
+  const list = c._requirements ?? c.requirements;
+  const needs = (Array.isArray(list) ? list : []).map(text).filter(Boolean);
+  return { ...(label ? { label } : {}), ...(needs.length ? { needs } : {}) };
+}
+
+/** Info.dat -> { version, title, subtitle, artist, mapper, songFile, bpm, offsetMs, audioDataFile,
+ *  difficulties: [{ characteristic, difficulty, file, label?, needs? }] } or null. */
 export function parseInfo(info) {
   if (!info || typeof info !== 'object') return null;
   const v = major(info.version) ?? major(info._version) ?? 2;
@@ -41,10 +66,13 @@ export function parseInfo(info) {
     const a = info.audio || {};
     const bpm = num(a.bpm);
     const diffs = (Array.isArray(info.difficultyBeatmaps) ? info.difficultyBeatmaps : [])
-      .map((d) => ({ characteristic: String(d?.characteristic || 'Standard'), difficulty: String(d?.difficulty || ''), file: String(d?.beatmapDataFilename || '') }))
+      .map((d) => ({ characteristic: String(d?.characteristic || 'Standard'), difficulty: String(d?.difficulty || ''), file: String(d?.beatmapDataFilename || ''), ...extras(d) }))
       .filter((d) => d.file);
     if (!a.songFilename || !bpm || !diffs.length) return null;
-    return { version: v, songFile: String(a.songFilename), bpm, offsetMs: 0,
+    // v4 credits each difficulty's makers; the level's are all of them, each once.
+    const makers = info.difficultyBeatmaps.flatMap((d) => (Array.isArray(d?.beatmapAuthors?.mappers) ? d.beatmapAuthors.mappers : [])).map(text).filter(Boolean);
+    return { version: v, title: text(info.song?.title), subtitle: text(info.song?.subTitle), artist: text(info.song?.author), mapper: [...new Set(makers)].join(', '),
+      songFile: String(a.songFilename), bpm, offsetMs: 0,
       audioDataFile: a.audioDataFilename ? String(a.audioDataFilename) : null, difficulties: diffs };
   }
   const bpm = num(info._beatsPerMinute);
@@ -52,11 +80,12 @@ export function parseInfo(info) {
   for (const set of Array.isArray(info._difficultyBeatmapSets) ? info._difficultyBeatmapSets : []) {
     for (const d of Array.isArray(set?._difficultyBeatmaps) ? set._difficultyBeatmaps : []) {
       if (d?._beatmapFilename) diffs.push({ characteristic: String(set._beatmapCharacteristicName || 'Standard'),
-        difficulty: String(d._difficulty || ''), file: String(d._beatmapFilename) });
+        difficulty: String(d._difficulty || ''), file: String(d._beatmapFilename), ...extras(d) });
     }
   }
   if (!info._songFilename || !bpm || !diffs.length) return null;
-  return { version: 2, songFile: String(info._songFilename), bpm, offsetMs: (num(info._songTimeOffset) || 0) * 1000,
+  return { version: 2, title: text(info._songName), subtitle: text(info._songSubName), artist: text(info._songAuthorName), mapper: text(info._levelAuthorName),
+    songFile: String(info._songFilename), bpm, offsetMs: (num(info._songTimeOffset) || 0) * 1000,
     audioDataFile: null, difficulties: diffs };
 }
 
@@ -95,19 +124,24 @@ export function parseDifficulty(dat, info, { audioData = null } = {}) {
   const v = major(dat.version) ?? major(dat._version) ?? 2;
   const raw = [];        // { beat, x, y, c, d }
   let changes = [];
+  const arcs = [];       // { beat, end, x, y, c }: a note held from its head to its tail
+  const list = (x) => (Array.isArray(x) ? x : []);
   if (v >= 4) {
     const data = Array.isArray(dat.colorNotesData) ? dat.colorNotesData : [];
     for (const n of Array.isArray(dat.colorNotes) ? dat.colorNotes : []) { const d = data[n?.i]; if (d) raw.push({ beat: n.b, x: d.x, y: d.y, c: d.c, d: d.d }); }
-    const cdata = Array.isArray(dat.chainsData) ? dat.chainsData : [];
-    for (const n of Array.isArray(dat.chains) ? dat.chains : []) { const d = cdata[n?.i]; if (d) raw.push({ beat: n.hb, x: d.x, y: d.y, c: d.c, d: d.d }); }
+    // A chain's and an arc's head is in `colorNotesData` too (`i`, `hi`); `chainsData` holds only where the chain goes.
+    for (const n of list(dat.chains)) { const d = data[n?.i]; if (d) raw.push({ beat: n.hb, x: d.x, y: d.y, c: d.c, d: d.d }); }
+    for (const n of list(dat.arcs)) { const d = data[n?.hi]; if (d) arcs.push({ beat: n.hb, end: n.tb, x: d.x, y: d.y, c: d.c }); }
   } else if (v === 3) {
     for (const n of Array.isArray(dat.colorNotes) ? dat.colorNotes : []) raw.push({ beat: n?.b, x: n?.x, y: n?.y, c: n?.c, d: n?.d });
     for (const n of Array.isArray(dat.burstSliders) ? dat.burstSliders : []) raw.push({ beat: n?.b, x: n?.x, y: n?.y, c: n?.c, d: n?.d });
+    for (const n of list(dat.sliders)) arcs.push({ beat: n?.b, end: n?.tb, x: n?.x, y: n?.y, c: n?.c });
     changes = (Array.isArray(dat.bpmEvents) ? dat.bpmEvents : []).map((e) => ({ beat: e?.b, bpm: e?.m }));
   } else {
     for (const n of Array.isArray(dat._notes) ? dat._notes : []) {
       if (n?._type === 0 || n?._type === 1) raw.push({ beat: n._time, x: n._lineIndex, y: n._lineLayer, c: n._type, d: n._cutDirection });
     }
+    for (const n of list(dat._sliders)) arcs.push({ beat: n?._headTime, end: n?._tailTime, x: n?._headLineIndex, y: n?._headLineLayer, c: n?._colorType });
     const custom = dat._customData && Array.isArray(dat._customData._BPMChanges) ? dat._customData._BPMChanges : [];
     changes = custom.length ? custom.map((e) => ({ beat: e?._time, bpm: e?._BPM }))
       : (Array.isArray(dat._events) ? dat._events : []).filter((e) => e?._type === 100).map((e) => ({ beat: e._time, bpm: e._floatValue }));
@@ -115,10 +149,16 @@ export function parseDifficulty(dat, info, { audioData = null } = {}) {
   const clock = beatClock({ bpm: info.bpm, offsetMs: info.offsetMs, changes, audioData: v >= 4 ? audioData : null });
   let outside = 0;
   const notes = [];
+  const held = new Map(arcs.filter((a) => num(a.beat) != null && num(a.end) > a.beat).map((a) => [`${a.beat}:${a.x}:${a.y}:${a.c === 1 ? 1 : 0}`, a.end]));
+  const seen = new Set();   // a chain's head is often a note as well: one press, not two
   for (const n of raw) {
     if (num(n.beat) == null) continue;
     if (!(Number.isInteger(n.x) && n.x >= 0 && n.x < LANES && Number.isInteger(n.y) && n.y >= 0 && n.y < ROWS)) { outside++; continue; }
-    notes.push({ ms: Math.round(clock(n.beat)), lane: n.x, row: n.y, colour: n.c === 1 ? 1 : 0, cut: Number.isInteger(n.d) && n.d >= 0 && n.d <= 8 ? n.d : 8 });
+    const key = `${n.beat}:${n.x}:${n.y}:${n.c === 1 ? 1 : 0}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    notes.push({ ms: Math.round(clock(n.beat)), lane: n.x, row: n.y, colour: n.c === 1 ? 1 : 0, cut: Number.isInteger(n.d) && n.d >= 0 && n.d <= 8 ? n.d : 8,
+      ...(held.has(key) ? { end: Math.round(clock(held.get(key))) } : {}) });
   }
   if (outside) problems.push(`${outside} note${outside === 1 ? '' : 's'} outside the four lanes were left out.`);
   if (v >= 4 && !audioData) problems.push('No AudioData.dat: the map’s one tempo is used throughout.');
@@ -141,9 +181,36 @@ export function thinNotes(notes, minGapMs) {
   return out;
 }
 
+// A map's files, wherever they are: `byName(name)` -> { size, blob(type) } or null. Shared by a zip and a folder.
+async function openMap(byName) {
+  const readJson = async (e) => {
+    if (!e) return null;
+    if (e.size > DAT_MAX) return { tooBig: true };
+    try { const b = await e.blob('application/json'); return b ? JSON.parse((await b.text()).replace(/^\uFEFF/, '')) : null; } catch { return null; }
+  };
+  const infoFile = await byName('info.dat');
+  if (!infoFile) return { problem: 'There is no Info.dat in it, so it is not a Beat Saber map.' };
+  const info = parseInfo(await readJson(infoFile));
+  if (!info) return { problem: 'Its Info.dat could not be read as a map.' };
+  const songFile = await byName(info.songFile);
+  if (!songFile) return { problem: `The song it names (${info.songFile}) is not in the file.` };
+  return {
+    info,
+    // The song, typed as Ogg (a map's song.egg is Ogg Vorbis whatever its name), and a difficulty's notes, read when chosen.
+    song: () => songFile.blob(/\.wav$/i.test(info.songFile) ? 'audio/wav' : 'audio/ogg'),
+    async difficulty(d) {
+      const dat = await readJson(await byName(d.file));
+      if (dat && dat.tooBig) return { notes: [], problems: [`That difficulty is larger than ${DAT_MAX / 1048576} MB, so it is not read.`] };
+      const audioData = info.audioDataFile ? await readJson(await byName(info.audioDataFile)) : null;
+      return parseDifficulty(dat, info, { audioData: audioData && !audioData.tooBig ? audioData : null });
+    },
+  };
+}
+
 /**
- * A map zip the person chose -> { info, file(name) -> Blob, problems } or { problem }. Info.dat is found at the top or one folder
- * down, its name in any case; nothing is read past the caps. Never throws.
+ * A map zip the person chose -> { info, song() -> Blob, difficulty(d) } or { problem }. It is read as it is, never unpacked: each
+ * file is sliced out when it is wanted. Info.dat is found at the top or one folder down, its name in any case; nothing is read
+ * past the caps. Never throws.
  */
 export async function readMapZip(file) {
   if (!file || typeof file.size !== 'number') return { problem: 'That is not a file.' };
@@ -151,27 +218,24 @@ export async function readMapZip(file) {
   const { entries, problem } = await zipEntries(file);
   if (problem) return { problem };
   const infoEntry = entries.find((e) => /^(?:[^/]+\/)?info\.dat$/i.test(e.name));
-  if (!infoEntry) return { problem: 'There is no Info.dat in it, so it is not a Beat Saber map.' };
-  const dir = infoEntry.name.includes('/') ? infoEntry.name.slice(0, infoEntry.name.lastIndexOf('/') + 1) : '';
-  const byName = (name) => entries.find((e) => e.name.toLowerCase() === (dir + name).toLowerCase()) || null;
-  const readJson = async (e) => {
-    if (!e) return null;
-    if (e.size > DAT_MAX) return { tooBig: true };
-    try { const b = await zipEntryBlob(file, e, 'application/json'); return b ? JSON.parse(await b.text()) : null; } catch { return null; }
-  };
-  const info = parseInfo(await readJson(infoEntry));
-  if (!info) return { problem: 'Its Info.dat could not be read as a map.' };
-  const songEntry = byName(info.songFile);
-  if (!songEntry) return { problem: `The song it names (${info.songFile}) is not in the file.` };
-  return {
-    info,
-    // The song, typed as Ogg (a map's song.egg is Ogg Vorbis whatever its name), and a difficulty's notes, read when chosen.
-    song: () => zipEntryBlob(file, songEntry, 'audio/ogg'),
-    async difficulty(d) {
-      const dat = await readJson(byName(d.file));
-      if (dat && dat.tooBig) return { notes: [], problems: [`That difficulty is larger than ${DAT_MAX / 1048576} MB, so it is not read.`] };
-      const audioData = info.audioDataFile ? await readJson(byName(info.audioDataFile)) : null;
-      return parseDifficulty(dat, info, { audioData: audioData && !audioData.tooBig ? audioData : null });
-    },
-  };
+  const dir = infoEntry?.name.includes('/') ? infoEntry.name.slice(0, infoEntry.name.lastIndexOf('/') + 1) : '';
+  return openMap(async (name) => {
+    const e = entries.find((x) => x.name.toLowerCase() === (dir + name).toLowerCase());
+    return e ? { size: e.size, blob: (type) => zipEntryBlob(file, e, type) } : null;
+  });
+}
+
+/**
+ * A map already unpacked, as Beat Saber keeps them: `files` is a Map of each file's name in small letters -> () => Promise<File>.
+ * The same answer as `readMapZip`. Never throws.
+ */
+export async function readMapFolder(files) {
+  return openMap(async (name) => {
+    const get = files?.get?.(String(name).toLowerCase());
+    if (!get) return null;
+    try {
+      const f = await get();
+      return f.size > MAP_ZIP_MAX ? null : { size: f.size, blob: async (type) => f.slice(0, f.size, type) };
+    } catch { return null; }
+  });
 }

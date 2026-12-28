@@ -378,6 +378,8 @@ export const SUITES = [
   'symbol_packs',
   // row 2.222 (2026-11-06): reading a Beat Saber map the person brings (v2, v3, v4), made-up maps only.
   'beatmap',
+  // row 2.861 (2026-12-27): Nimrod's own songs, the score, holds, the tap-along test, and a folder of somebody's levels.
+  'rhythm_levels',
   // row 2.223 (2026-11-06): facts, quotes and words read into one index; flagged never shown, facts and quotes verified only.
   'research_index',
   // row 2.857 (2026-12-27): dates shown month, day, year (date_words.js).

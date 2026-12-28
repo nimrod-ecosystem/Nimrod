@@ -34,13 +34,25 @@
 //   FOR on: the person it is for cannot turn it on. It is one row away, on the panel and in "every Rhythm panel".
 //   The wait (10 s) and the give-up count (3) are rows, argued where they are declared below.
 //
+// *** EACH TARGET IS JUDGED ON ITS OWN (2026-12-27, row 2.861). *** A press that names a target is measured against that target's notes, and a
+// note's window is capped by the gap to its neighbor ON THE SAME TARGET. Before, the nearest note of any lane took the press, so two notes
+// at once in two lanes, or a quick run across them, called right presses wrong. One press is still one answer.
+//
+// NOTES TO HOLD: a note with an `end` is pressed on its moment and held until then. The press is the note, and holding is extra points, so
+// letting go early costs only the rest of them. *** A SWITCH THAT DOES NOT SAY WHEN IT IS LET GO GETS THE WHOLE HOLD *** (most send one
+// press and nothing more): a person is not marked down for what their switch cannot say.
+//
 // THINNING: `thinNotes` with a minimum gap, and a note thinned away is never shown and never judged. The gap's default is worked out,
 // not fixed (`autoGapMs`), and the screen's flash limit sets a floor under it. WHEN A RING FILLS (rhythm_stage.js, with motion off) is
 // worked out once, ahead (`lightTimes`), and does not depend on the presses, so a run of presses can never make them come faster.
-import { judgeNote, missedNotes, noteWindowMs, WINDOWS, WINDOW_MAX_FRACTION } from './rhythm_beat.js';
+import { noteWindowMs, WINDOWS, WINDOW_MAX_FRACTION } from './rhythm_beat.js';
+import { createSongScore } from './rhythm_score.js';
 import { thinNotes, LANES } from './beatmap.js';
 import { MUSIC_GROUP, VIDEO_PRIORITY } from './audio_bus.js';
 import { maxPerMinute, minFlashPeriodMs, normalizeFlashLimit, FLASH_LIMIT_DEFAULT } from './flash_limit.js';
+
+// A press looks no further than this for its note: twice the widest window.
+const REACH_MS = 2 * Math.max(...Object.values(WINDOWS));
 
 export const PLAY_MODES = Object.freeze(['one', 'two', 'four']);
 export const PLAY_MODE_DEFAULT = 'one';
@@ -69,6 +81,33 @@ export function tileOfNote(note, mode) {
   if (mode === 'two') return note.colour === 1 ? 1 : 0;
   if (mode === 'four') return note.lane;
   return 0;
+}
+// Notes on one target this close together are one swing of a saber in the map (a stack, a slide), so here they are one press. FOR more: 90 ms
+// is still eleven presses a second. AGAINST: past it, a fast run of real notes would start to lose some.
+export const ONE_SWING_MS = 90;
+// The shortest hold worth asking for, and the rest a hand gets between letting go and that target's next note.
+export const HOLD_MIN_MS = 300;
+export const HOLD_REST_MS = 200;
+/** The notes as they are played: one swing is one press, and a hold ends in time for its target's next note. PURE. */
+export function fitNotes(notes, mode) {
+  const last = new Map();
+  const kept = (notes || []).filter((n) => {
+    const at = tileOfNote(n, mode);
+    if (n.ms - (last.get(at) ?? -Infinity) < ONE_SWING_MS) return false;
+    last.set(at, n.ms);
+    return true;
+  });
+  const next = new Map();
+  for (let i = kept.length - 1; i >= 0; i -= 1) {
+    const n = kept[i], at = tileOfNote(n, mode);
+    if (n.end != null) {
+      const { end, ...plain } = n;
+      const to = Math.min(end, (next.get(at) ?? Infinity) - HOLD_REST_MS);
+      kept[i] = to - n.ms >= HOLD_MIN_MS ? { ...plain, end: to } : plain;
+    }
+    next.set(at, n.ms);
+  }
+  return kept;
 }
 /**
  * The gap "worked out for this person": for one button, the gap at which a note keeps the person's whole window (a window is capped
@@ -99,6 +138,7 @@ export function lightTimes(notes, { leadMs = LEAD_DEFAULT, window: windowSetting
   const out = [];
   let on = -Infinity, off = -Infinity;
   list.forEach((n, i) => {
+    if (i && n.ms === list[i - 1].ms) { out.push({ ...out[i - 1] }); return; }   // two at once light together: one change on the screen
     on = Math.max(Number(n.ms) - lead, off, on + period);
     off = Number(n.ms) + noteWindowMs(list, i, windowSetting) + late;
     out.push({ on, off });
@@ -111,9 +151,12 @@ export function lightTimes(notes, { leadMs = LEAD_DEFAULT, window: windowSetting
  *   start() -> Promise<{ ok, reason? }>   (a browser may refuse sound before a press: reason 'blocked')
  *   pause() resume() stop()
  *   step()        catch up: the notes that have been missed; call every frame
- *   press({ tile?, side? }) -> { verdict, i, delta, tile } | null   null: not judged (paused, buffering, or nowhere near a note)
- *   view() -> { t, notes, lights, answered(i), missed(i) }   what rhythm_stage.js draws from
- *   result() -> { hits, total, misses, presses }, state()
+ *   press({ tile?, side?, by? }) -> { verdict, i, delta, tile, tier?, hold? } | null   null: not judged (paused, buffering, or nowhere near a
+ *                 note). `by`: which finger or key, when `release(by)` will say it was let go; without it a long note is held for them
+ *   release(by)   -> { i, share } | null
+ *   view() -> { t, notes, lights, answered(i), missed(i), holding(i), windowOf(i) }   what rhythm_stage.js draws from
+ *   result() -> { hits, total, misses, presses, ...rhythm_score.js's }, state()
+ * `smooth`: fill in between the media element's own ticks (it says its time in steps, and notes drawn from that stutter).
  * `onEnded(result)` once, when the song plays out; `onFailed()` once, when the song will not play.
  * The song waits (`waits: true`): `onWait(i)` when a note stops the song, `onWaitOver(i, why)` when it goes on ('press' | 'timeout'),
  * `onGiveUp()` when it stops waiting; state() says `waiting`.
@@ -124,10 +167,20 @@ export function createSongRun({
   makeAudio = (src) => (typeof Audio === 'function' ? new Audio(src) : null), onEnded = null, onFailed = null,
   waits = false, waitMs = WAIT_DEFAULT, giveUpAfter = GIVE_UP_DEFAULT,
   wallNow = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
-  onWait = null, onWaitOver = null, onGiveUp = null,
+  onWait = null, onWaitOver = null, onGiveUp = null, onHeld = null, smooth = false,
 } = {}) {
   const m = PLAY_MODES.includes(mode) ? mode : PLAY_MODE_DEFAULT;
-  const list = thinNotes(notes, gapInForce({ gapMs, windowSetting, mode: m, flashLimit }));
+  const list = fitNotes(thinNotes(notes, gapInForce({ gapMs, windowSetting, mode: m, flashLimit })), m);
+  const targets = list.map((n) => tileOfNote(n, m));
+  const windows = new Array(list.length);
+  for (const at of new Set(targets)) {
+    const own = [];
+    targets.forEach((x, i) => { if (x === at) own.push(i); });
+    const ownNotes = own.map((i) => list[i]);
+    own.forEach((i, k) => { windows[i] = noteWindowMs(ownNotes, k, windowSetting); });
+  }
+  const points = createSongScore(list.length);
+  const holding = new Map();      // who -> the long note they are holding ('auto:i' when nobody will say it was let go)
   const lights = lightTimes(list, { leadMs, window: windowSetting, offsetMs, flashLimit });
   const answered = new Map();     // i -> verdict: a press has been judged against this note
   const missed = new Set();       // no press came in its window (a press a little later still gets told "late")
@@ -165,24 +218,71 @@ export function createSongRun({
       onGain: (level) => { gain = Number(level) || 0; enact(); } });
   } catch (err) { console.error('rhythm song: audio bus', err); }
   const active = (on) => { try { audio?.setActive?.(audioId, on); } catch { /* advice only */ } };
-  const result = () => ({ hits, total: list.length, misses: missed.size, presses });
-  const songNow = () => Number(el?.currentTime || 0) * 1000;
+  const result = () => ({ ...points.state(), hits, total: list.length, misses: missed.size, presses });
+  // BETWEEN THE ELEMENT'S TICKS the wall clock fills in, by a tenth of a second at most: longer without a tick is a stall, and time stops.
+  const FILL_MAX = 100;
+  let tickAt = -1, tickWall = 0, said = 0;
+  const songNow = () => {
+    const raw = Number(el?.currentTime || 0) * 1000;
+    if (!smooth || !el || el.paused || buffering || held >= 0) { tickAt = -1; said = raw; return raw; }
+    const w = wallNow();
+    if (raw !== tickAt) { tickAt = raw; tickWall = w; }
+    const t = raw + Math.max(0, Math.min(FILL_MAX, w - tickWall));
+    said = t < said && said - t < FILL_MAX ? said : t;       // a tick a little behind what was said does not run time backward
+    return said;
+  };
+  const missNote = (i) => { missed.add(i); points.miss(); };
+  function endHold(who, at) {
+    const i = holding.get(who);
+    if (i == null) return null;
+    holding.delete(who);
+    const n = list[i];
+    const share = Math.max(0, Math.min(1, (at - n.ms) / (n.end - n.ms)));
+    points.hold(share);
+    tell(onHeld, i, share);
+    return { i, share };
+  }
+  /** A hit: counted, and a long note taken hold of. */
+  function hit(i, delta, by) {
+    hits += 1;
+    const tier = points.hit(delta, windows[i]);
+    if (list[i].end != null) holding.set(by ?? `auto:${i}`, i);
+    return { tier, hold: list[i].end != null };
+  }
+  /** The nearest note not yet answered, on `target` (null: on any), within twice its window. -1: none. */
+  function nearest(t, target) {
+    let lo = 0, hi = list.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid].ms < t) lo = mid + 1; else hi = mid; }
+    let best = -1, far = Infinity;
+    const look = (j) => {
+      const d = Math.abs(list[j].ms - t);
+      if (d < far && !answered.has(j) && (target == null || targets[j] === target) && d <= 2 * windows[j]) { best = j; far = d; }
+      return d <= REACH_MS;
+    };
+    for (let j = lo - 1; j >= 0 && look(j); j -= 1);
+    for (let j = lo; j < list.length && look(j); j += 1);
+    return best;
+  }
   // While the song waits on a note it is stopped by us, not paused: a press there is an answer, not "go on".
   const judgeable = () => !!el && wanted && !finished && !dead && (held >= 0 || (!el.paused && !buffering));
   let cursor = 0;                 // the first note not yet answered or missed, for the waits' look-ahead
+  let swept = 0;                  // every note before this is over
   function step(atEnd = false) {
     if (atEnd) held = -1;
     if (held >= 0) {
       if (!waitRuns()) { heldSince = wallNow(); return; }      // paused or silenced: the wait starts again when it is back
-      if (wallNow() - heldSince >= waitFor) { missed.add(held); letGo('timeout'); }
+      if (wallNow() - heldSince >= waitFor) { missNote(held); letGo('timeout'); }
       return;
     }
     if (!atEnd && !judgeable()) return;
+    for (const [who, i] of [...holding]) if (atEnd || songNow() - (Number(offsetMs) || 0) >= list[i].end) endHold(who, list[i].end);
     if (waiting && !atEnd) {
       while (cursor < list.length && closed.has(cursor)) cursor += 1;
       if (cursor < list.length && Number(list[cursor].ms) + (Number(offsetMs) || 0) <= songNow()) { hold(cursor); return; }
     }
-    for (const i of missedNotes(atEnd ? Infinity : songNow(), list, { window: windowSetting, offset: offsetMs, judged: closed })) missed.add(i);
+    const t = atEnd ? Infinity : songNow() - (Number(offsetMs) || 0);
+    while (swept < list.length && closed.has(swept)) swept += 1;
+    for (let i = swept; i < list.length && list[i].ms <= t; i += 1) if (!closed.has(i) && t - list[i].ms > windows[i]) missNote(i);
   }
   el?.addEventListener?.('waiting', () => { buffering = true; });
   el?.addEventListener?.('playing', () => { buffering = false; });
@@ -224,33 +324,40 @@ export function createSongRun({
     /** The panel's speaker ("Its sound comes out of"). */
     setSink(id) { try { Promise.resolve(el?.setSinkId?.(id)).catch(() => {}); } catch { /* the default speaker */ } },
     /** A press, judged against the nearest note not yet answered. Far from any note it is not an answer, and takes no note away. */
-    press({ tile = null, side = null } = {}) {
+    press({ tile = null, side = null, by = null } = {}) {
       if (!judgeable()) return null;
       presses += 1;
       step();                         // catch up first: a note whose moment has just come is waited on, and this press answers it
       if (held >= 0) {                // the song is waiting on this note: any press answers it, and the song goes on
         const i = held;
         const named = tile != null ? tile : side;
-        const verdict = named != null && m !== PLAY_MODE_DEFAULT && named !== tileOfNote(list[i], m) ? 'wrong' : 'hit';
-        if (verdict === 'hit') hits += 1;
+        const verdict = named != null && m !== PLAY_MODE_DEFAULT && named !== targets[i] ? 'wrong' : 'hit';
         answered.set(i, verdict);
+        const got = verdict === 'hit' ? hit(i, 0, by) : (points.miss(), {});
         letGo('press');
-        return { verdict, i, delta: 0, tile: tileOfNote(list[i], m) };
+        return { verdict, i, delta: 0, tile: targets[i], ...got };
       }
       // Somebody is back: the song waits again, from the next note (after this press is judged, so it cannot stop on this one).
       if (waits && !waiting) { waiting = true; unpressed = 0; }
-      const j = judgeNote(songNow(), list, { window: windowSetting, offset: offsetMs, judged: { has: (i) => answered.has(i) } });
-      if (j.i < 0) return null;
-      if (j.verdict !== 'hit' && Math.abs(j.delta) > 2 * noteWindowMs(list, j.i, windowSetting)) return null;
-      const named = tile != null ? tile : side;
-      let verdict = j.verdict;
-      if (verdict === 'hit' && named != null && m !== PLAY_MODE_DEFAULT && named !== tileOfNote(list[j.i], m)) verdict = 'wrong';
-      if (verdict === 'hit') hits += 1;
-      answered.set(j.i, verdict);
-      missed.delete(j.i);
-      return { verdict, i: j.i, delta: j.delta, tile: tileOfNote(list[j.i], m) };
+      const t = songNow() - (Number(offsetMs) || 0);
+      const named = m === PLAY_MODE_DEFAULT ? null : (tile != null ? tile : side);
+      const inTime = (j) => j >= 0 && Math.abs(t - list[j].ms) <= windows[j];
+      // Its own target's note first; then a note due now on another target, which this press was wrong for; then its own, early or late.
+      let i = nearest(t, named), verdict = 'hit';
+      if (!inTime(i)) {
+        const other = named == null ? -1 : nearest(t, null);
+        if (inTime(other)) { i = other; verdict = 'wrong'; } else if (i >= 0) verdict = t < list[i].ms ? 'early' : 'late';
+      }
+      if (i < 0) return null;
+      const delta = t - list[i].ms;
+      answered.set(i, verdict);
+      missed.delete(i);
+      return { verdict, i, delta, tile: targets[i], ...(verdict === 'hit' ? hit(i, delta, by) : (points.miss(), {})) };
     },
-    view: () => ({ t: songNow(), notes: list, lights, answered: (i) => answered.has(i), missed: (i) => missed.has(i), held }),
+    /** The finger or key `by` was let go. */
+    release(by) { return by == null ? null : endHold(by, songNow() - (Number(offsetMs) || 0)); },
+    view: () => ({ t: songNow(), notes: list, lights, answered: (i) => answered.has(i), missed: (i) => missed.has(i), held,
+      holding: (i) => { for (const x of holding.values()) if (x === i) return true; return false; }, windowOf: (i) => windows[i] }),
     result,
     state: () => ({ mode: m, total: list.length, ...result(), wanted, buffering, finished, playing: judgeable(),
       waiting: held >= 0 && wanted, waits: waiting,

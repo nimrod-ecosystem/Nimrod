@@ -1787,13 +1787,14 @@ export const CATALOG = [
     stage: 'beta',
     group: 'practice',
     use: 'answer',
-    lead: 'Tiles light up to a beat; press on the beat.',
-    needs: 'Nothing. The beat is built in, or it can follow a tempo on the screen.',
+    lead: 'Play along to a song: press as each note lands.',
+    needs: 'Nothing. It has its own songs. It can also play Beat Saber maps you already have, from a folder on this device.',
     // Mike, 2026-10-25 (row 2.124): the claim changes, not the game. "There is a photosensitivity setting, but we don't
     // want to restrict the site on certain people's needs by default."
-    why: 'One press is the whole game, so one switch plays it. Slow and forgiving by default, one beat a second. '
-      + 'It can go faster, and the photosensitivity setting limits how fast it flashes. A hit shows as a mark and '
-      + 'words, not only a color.',
+    why: 'One switch can play it, and so can two buttons, four keys, a mouse or a touch. It is forgiving by default, '
+      + 'and it can check how late your presses land and allow for it. The photosensitivity setting limits how fast it '
+      + 'flashes. A hit shows as a mark and words, not only a color. A plain beat is '
+      + 'there for practice, one beat a second by default.',
   },
   {
     type: 'sprint',

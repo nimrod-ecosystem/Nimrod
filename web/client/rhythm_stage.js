@@ -10,6 +10,9 @@
 // A KIND MISS: the note fades as it passes. No cross, no sound, nothing added to the score.
 // MOTION OFF: the notes do not travel. A target's ring fills like a clock, the press lands when it is full, one note at a time (`lightTimes`,
 // which also holds it to the screen's flash limit). Only a target ever lights; the screen never flashes as a whole.
+// A NOTE TO HOLD (row 2.861) has a tail as long as the hold: it runs down into the target while it is held, and its ring empties where
+// nothing moves. A HIT sends one thin ring out from its target and fades: it moves, it does not flash, and it is left out with motion off
+// and whenever a flash limit held the target's own light back.
 
 import { noteWindowMs } from './rhythm_beat.js';
 import { themeIdFromRoot } from './aac_sets.js';
@@ -19,9 +22,7 @@ export const ARRIVE_CHOICES = Object.freeze(['auto', 'slide', 'ring']);
 export const POP_MS = 700;
 export const MISS_FADE_MS = 500;
 export const TARGET_LIT_MS = 160;
-// "Great" against "Good": a press inside this of the moment. A word of praise, not a score; nothing counts it.
-export const GREAT_MS = 90;
-
+export const BURST_MS = 320;
 export const NOTE_LEFT_DEFAULT = '#f08a3c';
 export const NOTE_RIGHT_DEFAULT = '#3b8fe0';
 // Design's four skins. The stage keeps its own dark ground in all of them, FOR: notes and the ring read at a distance on any panel. AGAINST: it
@@ -70,11 +71,21 @@ export function nearestTarget(layout, x, y) {
  * -> { draw: [{ kind: 'note' | 'ring', ... }], from }. `from` is where the next frame may start: every note before it is over.
  */
 export function songFrame({ t, notes, lights = [], answered = () => false, missed = () => false, mode = 'one', arrive = 'slide', leadMs = 2000,
-  windowSetting = 'generous', offsetMs = 0, targetOf = () => 0, layout = [], w = 0, from = 0 }) {
+  windowSetting = 'generous', offsetMs = 0, targetOf = () => 0, layout = [], w = 0, from = 0,
+  holding = () => false, windowOf = (i) => noteWindowMs(notes, i, windowSetting) }) {
   const draw = [];
+  // Where a note is, `dt` ms before its moment: 0 on the target, a little past it once the moment has gone.
+  const placeOf = (tg, side, dt) => {
+    const away = leadMs > 0 ? dt / leadMs : 0;
+    return mode === 'one' ? { x: tg.x + (side ? 1 : -1) * away * (w / 2 + tg.r), y: tg.y } : { x: tg.x, y: tg.y - away * (tg.y + tg.r) };
+  };
+  const tail = (i, n, tg, side, from) => {
+    const a = placeOf(tg, side, from), b = placeOf(tg, side, Math.min(leadMs, n.end - t));
+    draw.push({ kind: 'tail', i, side, x: a.x, y: a.y, x2: b.x, y2: b.y, r: tg.r * 0.55, held: holding(i) });
+  };
   let start = from;
   const pastAll = Number(offsetMs || 0) + MISS_FADE_MS + 1000;
-  while (start < notes.length && notes[start].ms + pastAll < t) start += 1;
+  while (start < notes.length && (notes[start].end ?? notes[start].ms) + pastAll < t) start += 1;
   for (let i = start; i < notes.length; i += 1) {
     const n = notes[i];
     const dt = n.ms - t;
@@ -84,11 +95,16 @@ export function songFrame({ t, notes, lights = [], answered = () => false, misse
     const cut = mode === 'one' ? 8 : n.cut;
     // The fade after a miss, wherever the note had got to, is the same in both looks.
     if (missed(i)) {
-      const since = t - (n.ms + noteWindowMs(notes, i, windowSetting) + Number(offsetMs || 0));
+      const since = t - (n.ms + windowOf(i) + Number(offsetMs || 0));
       if (since >= 0 && since < MISS_FADE_MS) draw.push({ kind: 'note', i, side, cut: 8, x: tg.x + (mode === 'one' ? (side ? -1 : 1) * tg.r * 0.2 : 0), y: tg.y + (mode === 'one' ? 0 : tg.r * 0.3), r: tg.r * 0.45, alpha: 0.3 * (1 - since / MISS_FADE_MS), missed: true });
       continue;
     }
-    if (answered(i)) continue;
+    if (answered(i)) {
+      if (n.end == null || !holding(i)) continue;
+      if (arrive === 'ring') draw.push({ kind: 'ring', i, side, x: tg.x, y: tg.y, r: tg.r * 0.86, fill: Math.max(0, Math.min(1, (n.end - t) / (n.end - n.ms))) });
+      else tail(i, n, tg, side, 0);
+      continue;
+    }
     if (arrive === 'ring') {
       const l = lights[i];
       if (!l || t < l.on) { if (l && l.on > t) break; continue; }
@@ -99,11 +115,9 @@ export function songFrame({ t, notes, lights = [], answered = () => false, misse
       continue;
     }
     if (dt > leadMs) break;
-    const away = leadMs > 0 ? dt / leadMs : 0;     // 1 at the edge of the stage, 0 on the target, a little under once it has passed
+    const { x, y } = placeOf(tg, side, dt);
     const r = tg.r * 0.55;
-    let x = tg.x, y = tg.y;
-    if (mode === 'one') x = tg.x + (side ? 1 : -1) * away * (w / 2 + tg.r);
-    else y = tg.y - away * (tg.y + tg.r);
+    if (n.end != null) tail(i, n, tg, side, dt);
     draw.push({ kind: 'note', i, side, cut, x, y, r, alpha: 1 });
   }
   return { draw, from: start };
@@ -148,12 +162,25 @@ function paintNote(c, n, skin) {
 /**
  * One frame on a 2D context. Where a target is lit, what words are up and what the targets say are the panel's:
  *   frame, layout, mode, skin, w, h, font, lit: [bool], pops: [{ word, x, y, age (0-1) }], labels: [string], reducedMotion
+ *   bursts: [{ x, y, r, side, age (0-1) }]   hud: { run, times, done (0-1, how far into the song) }, or null for none
  */
-export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-serif', lit = [], pops = [], labels = [], reducedMotion = false }) {
+export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-serif', lit = [], pops = [], labels = [], reducedMotion = false,
+  bursts = [], hud = null }) {
   c.clearRect(0, 0, w, h);
   c.fillStyle = skin.lane;
   if (mode === 'one') c.fillRect(0, layout[0].y - layout[0].r * 0.4, w, layout[0].r * 0.8);
   else layout.forEach((t) => c.fillRect(t.x - t.r * 0.8, 0, t.r * 1.6, h));
+  // The tails lie under the targets, so a target always reads as the place to press.
+  for (const d of frame.draw) {
+    if (d.kind !== 'tail') continue;
+    c.save();
+    c.globalAlpha = d.held ? 0.85 : 0.5;
+    c.strokeStyle = d.side ? skin.right : skin.left;
+    c.lineWidth = d.r * (d.held ? 1.1 : 0.8);
+    c.lineCap = 'round';
+    c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x2, d.y2); c.stroke();
+    c.restore();
+  }
   layout.forEach((t, i) => {
     c.save();
     c.translate(t.x, t.y);
@@ -180,6 +207,27 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     c.restore();
   }
   for (const d of frame.draw) if (d.kind === 'note') paintNote(c, d, skin);
+  if (!reducedMotion) for (const b of bursts) {
+    c.save();
+    c.globalAlpha = 0.8 * (1 - b.age);
+    c.strokeStyle = b.side ? skin.right : skin.left;
+    c.lineWidth = Math.max(2, b.r * 0.12 * (1 - b.age));
+    c.beginPath(); c.arc(b.x, b.y, b.r * (1 + 0.6 * b.age), 0, Math.PI * 2); c.stroke();
+    c.restore();
+  }
+  if (hud) {
+    const size = Math.round(Math.max(16, Math.min(h * 0.06, w * 0.06)));
+    c.save();
+    c.fillStyle = skin.ring;
+    c.globalAlpha = 0.25; c.fillRect(0, 0, w, Math.max(4, h * 0.012));
+    c.globalAlpha = 0.9; c.fillRect(0, 0, w * Math.max(0, Math.min(1, hud.done || 0)), Math.max(4, h * 0.012));
+    // Along the bottom, under the lanes' keys: at the top it lay over the last lane on a phone, where the notes come in.
+    const words = [hud.run >= 3 ? `${hud.run} in a row` : '', hud.times > 1 ? `x${hud.times}` : ''].filter(Boolean).join('   ');
+    c.textBaseline = 'bottom'; c.textAlign = 'center';
+    // From three in a row: "1 in a row" says nothing, and it would come and go on every press of somebody finding the beat.
+    if (words) { c.font = `800 ${size}px ${font}`; c.fillText(words, w / 2, h - size * 0.2); }
+    c.restore();
+  }
   for (const p of pops) {
     c.save();
     c.globalAlpha = 1 - p.age;
