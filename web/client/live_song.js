@@ -72,6 +72,13 @@ export function voiceOf(data) {
       if (dull) { soft = ac.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = f * 1.2; o.connect(soft); soft.connect(g); } else o.connect(g);
       g.connect(to);
       o.onended = () => { try { g.disconnect(); soft?.disconnect(); } catch { /* gone */ } };
+      if (data.ping && !dull) {
+        const [times, loud, fall] = data.ping, p = ac.createOscillator(), h = ac.createGain();
+        p.frequency.value = f * times;
+        h.gain.setValueAtTime(loud * level, at); h.gain.setTargetAtTime(0, at, fall);
+        p.connect(h); h.connect(to); p.onended = () => { try { h.disconnect(); } catch { /* gone */ } };
+        p.start(at); p.stop(at + fall * 6);
+      }
       const stop = (t = ac.currentTime) => { try { g.gain.setTargetAtTime(0, Math.max(t, at), 0.02); o.stop(Math.max(t, at) + 0.12); } catch { /* already over */ } };
       o.start(at);
       if (long != null) stop(at + long);
@@ -84,7 +91,7 @@ const hits = new WeakMap();             // AudioContext -> Map(hit -> AudioBuffe
 /** A kit from a function that gives a hit's samples: (hit, rate) -> Float32Array, or null for one it does not have. */
 export function kitOf(samples) {
   return {
-    play(ac, to, { hit, at, level = 1 }) {
+    play(ac, to, { hit, at, level = 1, long = null }) {
       let mine = hits.get(ac);
       if (!mine) hits.set(ac, mine = new Map());
       let kit = mine.get(samples);
@@ -102,6 +109,7 @@ export function kitOf(samples) {
       s.connect(g); g.connect(to);
       s.onended = () => { try { g.disconnect(); } catch { /* gone */ } };
       s.start(at);
+      if (long != null) { g.gain.setTargetAtTime(0, at + long, 0.001); s.stop(at + long + 0.01); }   // cut short, without a click
       return { stop(t = ac.currentTime) { try { s.stop(Math.max(t, at)); } catch { /* already over */ } } };
     },
   };
@@ -139,7 +147,7 @@ export async function mixLive(id, { rate = TRACK_RATE, from = 0, bars = null, ma
   for (const e of song.events) {
     const at = (e.step - from * STEPS) * per;
     if (at < 0 || e.step >= (from + count) * STEPS) continue;
-    if (e.hit) plainKit.play(ac, w.parts.drums, { hit: e.hit, at, level: e.loud });
+    if (e.hit) plainKit.play(ac, w.parts.drums, { hit: e.hit, at, level: e.loud, long: e.steps ? e.steps * per : null });
     else plain.get(e.voice).play(ac, w.parts[e.part], { midi: e.midi, at, long: e.steps * per, level: e.loud, up: e.up });
   }
   return ac.startRendering();
@@ -228,7 +236,7 @@ export function createLiveSong({ id, audio = null, audioId = 'live-song', volume
   function hand(e, t) {
     const pace = anchors[anchors.length - 1].per;
     const inst = played[e.part] || (e.hit ? plainKit : plain.get(e.voice));
-    const what = e.hit ? { hit: e.hit, at: t, level: e.loud } : { midi: e.midi, at: t, long: e.steps * pace, level: e.loud, up: e.up };
+    const what = e.hit ? { hit: e.hit, at: t, level: e.loud, long: e.steps ? e.steps * pace : null } : { midi: e.midi, at: t, long: e.steps * pace, level: e.loud, up: e.up };
     let own = null;
     if (e.part === 'tune') {
       if (taken.has(e.i)) return;
