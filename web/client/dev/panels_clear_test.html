@@ -21,7 +21,7 @@ import { mountEmbeddedKiosk } from '../module_try.js';
 import { CATALOG } from '../modules_catalog.js';
 import '../kiosk.js';
 import { getManifest } from '../module.js';
-import { contrast } from '../theme.js';
+import { applyTheme, contrast } from '../theme.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -99,7 +99,13 @@ for (const type of types) {
     if (!mod) { check(`${type}: drawn`, false); continue; }
     const s = sheets(mod);
     check(`${type}: the panel's own background shows`, stage.querySelector('.kiosk').dataset.panelSurface === 'clear' && !s.length, s.join(' | '));
-    const l = look(mod);
+    // A page wears a theme; this one had none, so there was no edge to find. One light and one dark, neither with a scene.
+    const l = { solid: [], bare: [], smudged: [] };
+    for (const id of ['default', 'dusk']) {
+      applyTheme(document.documentElement, id);
+      const got = look(mod);
+      for (const k of Object.keys(l)) l[k].push(...got[k].map((x) => `${id} ${x}`));
+    }
     check(`${type}: its buttons are see-through too`, !l.solid.length, l.solid.join(' | '));
     check(`${type}: words with nothing behind them have an edge that contrasts them`, !l.bare.length, l.bare.join(' | '));
     check(`${type}: no edge smudges words that are on a color of their own`, !l.smudged.length, l.smudged.join(' | '));
