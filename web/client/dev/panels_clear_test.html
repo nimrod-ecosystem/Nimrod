@@ -82,7 +82,7 @@ const ctx = document.createElement('canvas').getContext('2d', { willReadFrequent
 function hexOf(c) { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return `#${[d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join('')}`; }
 const nameOf = (el) => `${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ').join('.')}`;
 // Pieces of a game or a drawing, looked at rather than pressed as a button.
-const PIECES = '.av-tile,.av-sw,.cs-slot,.tl-mark,.cw-sq,.sb-place,.el-board,.bb-board,.tp-cook,.du-item,.pp-tile,.sb-sw,.sol-card,.sol-stock,.wh-card,.ab-tile,[class*="aboard"] *'
+const PIECES = '.av-tile,.av-sw,.cs-slot,.tl-mark,.cw-sq,.sb-place,.el-board,.bb-board,.tp-cook,.du-item,.pp-tile,.sb-sw,.sol-card,.sol-stock,.wh-card,.ab-tile,.pk-key,[class*="aboard"] *'
   + ',.cp-swatch,.nbtn';      // a color to choose; and the Button module's face, whose look somebody picks for it
 const EDGE_MIN = 3;           // under 3 to 1 the edge smudges the words instead
 function look(mod) {
