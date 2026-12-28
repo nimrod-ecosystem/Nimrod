@@ -963,7 +963,7 @@ export const PREBUILT_ROUTES = Object.freeze({
   'dashboard-builder': { topic: DASHBOARD_GO_TOPIC, payload: { prebuilt: 'builder' }, label: 'Go to the builder',
     phrases: ['open the builder', 'go to the builder', 'show me the builder', 'module builder'] },
   'dashboard-maker': { topic: DASHBOARD_GO_TOPIC, payload: { prebuilt: 'maker' }, label: 'Go to the Module Maker',
-    phrases: ['open the module maker', 'go to the module maker', 'show me the module maker', 'module maker'] },
+    phrases: ['open the module maker', 'open module maker', 'go to module maker', 'module maker'] },
   // The picker itself: the same `system/dashboards` a switch or a room's object sends.
   'dashboard-picker': { topic: SYSTEM_TOPICS.dashboards, payload: {}, label: 'Choose a dashboard',
     phrases: ['my dashboards', 'show my dashboards', 'choose a dashboard', 'change dashboard'] },

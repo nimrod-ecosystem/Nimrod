@@ -15,8 +15,8 @@
 import { endsOf, listWires, canWire, ruleFor, wireWords, linkId, SET, ROUND_THE_DAY } from './wires.js';
 import { bindableSettings } from './automation.js';
 import { linkTopic, wrapValue } from './links.js';
+import { esc } from './esc.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CLOCK = '*clock', WAVE = '*wave';     // the two sources that are not a panel, so nobody needs a Clock on the screen to follow the day
 const EXTRA = [{ id: CLOCK, name: 'The time of day', sends: [{ id: 'day', label: 'All day long', class: 'continuous', type: 'number', range: [0, 24] }], takes: [] },
   { id: WAVE, name: 'A slow wave', sends: [{ id: 'wave', label: 'Up and down', class: 'continuous', type: 'number', range: [0, 1] }], takes: [] }];

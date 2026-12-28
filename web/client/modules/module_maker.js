@@ -33,7 +33,7 @@ import { shelf, forWall, canHue, hasLight, createMaker } from '../world_things.j
 export const MAKER_TYPES = Object.freeze({ view: 'module_maker', things: 'maker_things', numbers: 'maker_numbers', wires: 'maker_wires' });
 const STYLE_ID = 'module-maker-style';
 const CSS = `
-.mk{box-sizing:border-box;width:100%;height:100%;overflow:hidden;color:var(--text);background:var(--surface);font-family:var(--font);line-height:1.4;container-type:size}
+.mk{box-sizing:border-box;width:100%;height:100%;overflow:hidden;color:var(--text);background:var(--see-box,var(--surface));font-family:var(--font);line-height:1.4;container-type:size}
 .mk *{box-sizing:border-box}.mk h2{margin:0 0 .4em;font-size:1.1em}.mk h3{margin:.8em 0 .3em;font-size:1em}.mk p{margin:.3em 0}
 .mk .n-btn{touch-action:manipulation}.mk-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .mk-pane{height:100%;overflow:auto;padding:10px 12px}
@@ -279,11 +279,11 @@ function make(type, pane) {
   };
 }
 const settings = walkLightFields();
-registerModule({ type: MAKER_TYPES.view, title: 'Module Maker', core: 'new', dependsOn: 'local', importance: 'optional', settings,
+registerModule({ type: 'module_maker', title: 'Module Maker', core: 'new', dependsOn: 'local', importance: 'optional', settings,
   description: 'Make a place out of things and wires, then press Play and walk around in it. Build it on a grid, and wire a button to a lamp or the time of day to the color of a wall.' }, make(MAKER_TYPES.view, null));
-registerModule({ type: MAKER_TYPES.things, title: 'Maker: Things', core: 'new', dependsOn: 'local', importance: 'optional', settings,
+registerModule({ type: 'maker_things', title: 'Maker: Things', core: 'new', dependsOn: 'local', importance: 'optional', settings,
   description: 'The things in the Module Maker’s room, and everything you can add to it. It goes beside the Module Maker.' }, make(MAKER_TYPES.things, 'things'));
-registerModule({ type: MAKER_TYPES.numbers, title: 'Maker: Numbers', core: 'new', dependsOn: 'local', importance: 'optional', settings,
+registerModule({ type: 'maker_numbers', title: 'Maker: Numbers', core: 'new', dependsOn: 'local', importance: 'optional', settings,
   description: 'Type exactly where the picked thing goes, how big it is, and its color. It goes beside the Module Maker.' }, make(MAKER_TYPES.numbers, 'numbers'));
-registerModule({ type: MAKER_TYPES.wires, title: 'Maker: Wires', core: 'new', dependsOn: 'local', importance: 'optional', settings,
+registerModule({ type: 'maker_wires', title: 'Maker: Wires', core: 'new', dependsOn: 'local', importance: 'optional', settings,
   description: 'What sets off what: a button turns on a lamp, or a clock colors a wall. It goes beside the Module Maker.' }, make(MAKER_TYPES.wires, 'wires'));
