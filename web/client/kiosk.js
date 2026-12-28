@@ -271,7 +271,7 @@ export const BAR_SIZE_FIELD = Object.freeze({ key: 'barSize', label: 'Size of th
 /** The bar's size from a screen's row: one of BAR_SIZES, else 1. Pure. */
 export const barSizeOf = (row) => { const n = Number(row && row.barSize); return BAR_SIZES.includes(n) ? n : 1; };
 import { LAYERS } from './layers.js';
-import { mountHoldToTalk, holdFields, holdOptionsFrom, canHoldToTalk, HOLD_WORDS, NOTE_LISTENING } from './hold_to_talk.js';
+import { mountHoldToTalk, holdFields, holdOptionsFrom, canHoldToTalk, HOLD_WORDS, NOTE_LISTENING, NOTE_MIC } from './hold_to_talk.js';
 import { fieldsFor, fieldItems, normalizeField, CHOOSE_MODE_FIELD, CHOOSE_MODE_KEY, chooseModeOf, chooseModeFrom, showsAtLevel, keepFields } from './settings_fields.js';
 // LIVE AND BETA (2026-10-14): the person's "Beta things" row, and a beta panel says so in its own settings.
 import { BETA_FIELD, BETA_KEY, BETA_WORDS, betaShowOf } from './beta.js';
@@ -10640,6 +10640,10 @@ export async function mountKiosk(root, {
   };
   window.addEventListener(NOTE_LISTENING, onNoteListening);
   offsScreen.push(() => window.removeEventListener(NOTE_LISTENING, onNoteListening));
+  // ...and hears with the microphone chosen for this screen, or chooses it (row 2.856).
+  const onNoteMic = (e) => { if (e?.detail) Object.assign(e.detail, { value: micValue(), pick: pickMic }); };
+  window.addEventListener(NOTE_MIC, onNoteMic);
+  offsScreen.push(() => window.removeEventListener(NOTE_MIC, onNoteMic));
   // THE SPEECH LAYER'S ACTIONS: the spoken routes ("play opposites" -> word_games/play) and the
   // switch answers to "Did you mean that?". An input bus refuses an unregistered action, so without
   // these a route phrase or a Yes switch would be logged as unknown and do nothing.
@@ -11927,9 +11931,14 @@ export async function mountKiosk(root, {
       onPick: (key, value) => { try { settings.set({ [key]: value }); } catch (err) { console.error('kiosk: speaker', err); } } });
     return speakerTester;
   }
+  const wakeSpeech = () => { if (speechStatus === 'no-mic') { try { speechRec?.reopenMic?.(); } catch (err) { console.error('kiosk: speech microphone', err); } } };
+  function pickMic(value) {
+    rememberMic(value);
+    try { if (!embedded) settings.set({ [MIC_KEY]: value }); } catch (err) { console.error('kiosk: microphone', err); }
+    micOwner.choose().catch((err) => console.error('kiosk: choose a microphone', err)).then(wakeSpeech);
+  }
   async function openMicChooser() {
     try { micTester?.close(); } catch { /* gone */ }
-    const wakeSpeech = () => { if (speechStatus === 'no-mic') { try { speechRec?.reopenMic?.(); } catch (err) { console.error('kiosk: speech microphone', err); } } };
     // Voice settings can name a microphone for spoken commands alone: said here, so "all use it" is not a wrong promise.
     const vr = menuPersonRow() || {};
     const own = ['chosen', 'both'].includes(vr.speechMic) && vr.speechMicName && speechSwitchFrom(vr).engine !== 'browser';
@@ -11943,11 +11952,7 @@ export async function mountKiosk(root, {
         onHeard: (f) => { heardFns.add(f); return () => heardFns.delete(f); } },
       open: (id) => micOwner.acquire(`mic-test-${id}`, null, id),
       close: (id) => { try { micOwner.release(`mic-test-${id}`); } catch { /* gone */ } },
-      onPick: (value) => {
-        rememberMic(value);
-        try { if (!embedded) settings.set({ [MIC_KEY]: value }); } catch (err) { console.error('kiosk: microphone', err); }
-        micOwner.choose().catch((err) => console.error('kiosk: choose a microphone', err)).then(wakeSpeech);
-      },
+      onPick: pickMic,
     });
     return micTester;
   }
