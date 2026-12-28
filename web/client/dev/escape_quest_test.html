@@ -372,6 +372,23 @@ try {
         x.destroy(); d.remove();
       }
     }
+    section('*** the words and the buttons do not cover a picture that is a clue ***');
+    {
+      // Mike, 2026-12-28: the words "cover the pictures on the clock". In the whole panel, with something carried, so the most is in the way.
+      const covered = [], at = [['clockmaker', 'clocks', ['plate1', 'plate2', 'plate3', 'plate4'], 'little1'], ['clockmaker', 'boats', ['boats'], 'boats_close'], ['clockmaker', 'photo', ['photo'], ''],
+        ['music', 'ringers', ['ringers'], ''], ['wizard', 'tapestry', ['tapestry'], 'tapestry_close']];
+      for (const [id, view, nodes, thing] of at) {
+        const room = packs.find((x) => x.f.id === id).pack.room, g = startQuest(room, seeded(4)), item = Object.keys(room.items)[0];
+        g.view = view; g.presses = 1; g.items = [item]; g.had = [item];
+        choose = 'point'; row = { room: id, kept: { [id]: g } }; m = make(); await until(() => p().three); bus.publish(`${GAME}/select`, {});
+        if (thing) p().three.press(`thing:${thing}`);
+        const top = q('.ep-foot > .er-bar').getBoundingClientRect(), stage = q('.ep-stage').getBoundingClientRect();
+        for (const n of nodes) { const r = p().three.rectOf(n); if (!r || p().three.game().view !== view) { covered.push(`${view}: ${n} is not there`); continue; }
+          const low = stage.top + r.y + r.h; if (low > top.top + 1) covered.push(`${view}: ${n} ends at ${Math.round(low - stage.top)}, the words start at ${Math.round(top.top - stage.top)}`); }
+        m.destroy();
+      }
+      check('in every close look that is only for seeing', !covered.length, covered.join(' | '));
+    }
     // Left showing, to look at.
     choose = 'point'; row = {}; m = make(); await until(() => p().three); bus.publish(`${GAME}/select`, {});
   }

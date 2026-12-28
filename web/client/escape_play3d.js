@@ -247,6 +247,8 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
     el: root, foot: root.querySelector('.ep-foot'), press: pressed, back: stepBack, again, bars, settle, buttons,
     /** The bar at the bottom of the screen shows the buttons now, so they are not drawn here too. */
     carry(on) { carried = !!on; root.dataset.carried = carried ? '1' : '0'; },
+    /** Where a node is in the picture, as in look_around3d.js. For a test that something is not covered. */
+    rectOf: (q) => eye.rectOf(q),
     /** `words`: what the picture shows, for a screen reader only. */
     line: () => line, words: () => words, over: () => go.out, game: () => go, plain: () => !eye.on(), goal: () => goalNow(room, go)?.id || null,
     /** Every stop the ring goes to, and the one it starts on: the first thing in the picture. */
