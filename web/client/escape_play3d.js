@@ -73,7 +73,7 @@ const CSS = `
 .ep[data-plain="1"] .ep-spot{position:static;min-height:48px;padding:.4em .9em;border-color:var(--border);background:var(--surface,Canvas)}
 .ep[data-plain="1"] .ep-spot > span{position:static;translate:none;opacity:1;padding:0}
 .ep:not([data-plain="1"]):not([data-boxed="1"]) :is(.ep-where,.ep-spot > span,.ep-foot .ep-bag > i,.ep-foot > .er-bar){background:none;color:#fff;font-weight:700;
-  text-shadow:0 0 2px #000,0 0 3px #000,0 0 5px #000,0 1px 8px #000,0 0 14px #000}
+  text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,0 0 3px #000,0 0 5px #000,0 1px 8px #000,0 0 14px #000}
 .ep:not([data-plain="1"]):not([data-boxed="1"]) .ep-foot > .er-bar{opacity:1;pointer-events:none}
 .ep:not([data-plain="1"]):not([data-boxed="1"]) .ep-foot > .er-bar .er-say{color:inherit;font-weight:inherit}
 .ep-heard{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
