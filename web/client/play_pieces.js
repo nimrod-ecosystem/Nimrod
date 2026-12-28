@@ -27,6 +27,8 @@ const INK = '#17110c';
 const ring = (n, r, dot, fill) => Array.from({ length: n }, (_, i) => {
   const a = (i / n) * Math.PI * 2; return `<circle cx="${n1(50 + r * Math.cos(a))}" cy="${n1(50 + r * Math.sin(a))}" r="${dot}" fill="${fill}"/>`;
 }).join('');
+// A helmet at the top of a shield, somebody looking over it.
+const helm = (y) => `<path d="M35 ${y + 28}V${y + 14}Q35 ${y + 2} 50 ${y + 2}Q65 ${y + 2} 65 ${y + 14}V${y + 28}Z" fill="#c4cad2" stroke="${INK}" stroke-width="2.5"/><path d="M39 ${y + 16}H61" stroke="${INK}" stroke-width="4"/><path d="M50 ${y + 18}V${y + 27}" stroke="${INK}" stroke-width="2"/>`;
 const round = (n, make) => Array.from({ length: n }, (_, i) => make(i, (i * 360) / n)).join('');
 const well = (rim, dark = '#14181c') => `<circle cx="50" cy="50" r="28" fill="${dark}" stroke="${rim}" stroke-width="2.5"/>`;
 const shine = '<path d="M24 34A32 32 0 0 1 42 20" stroke="#fff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round" fill="none"/>';
@@ -46,6 +48,11 @@ export const PLAY_PIECES = Object.freeze({
   plaza: { name: 'Stone circle', theme: 'medieval', color: '#c9bfae', svg: (c) => `<circle cx="50" cy="50" r="48" fill="#6e6658"/>${Array.from({ length: 12 }, (_, i) => `<rect x="42" y="4" width="16" height="17" rx="5" fill="${c}" stroke="#6e6658" stroke-width="1.5" transform="rotate(${i * 30} 50 50) skewX(${i % 2 ? 3 : -3})"/>`).join('')}<circle cx="50" cy="50" r="28" fill="#2a2219" stroke="#f4ecd8" stroke-width="2.5"/>` },
   cartWheel: { name: 'Cart wheel', theme: 'medieval', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="50" r="47" fill="#5a3d26" stroke="${INK}" stroke-width="2"/><circle cx="50" cy="50" r="38" fill="${c}"/><path d="M50 12V88M12 50H88M23 23L77 77M77 23L23 77" stroke="#5a3d26" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2.5"/><circle cx="50" cy="50" r="24" fill="${c}"/>` },
   shield: { name: 'Four-pointed shield', theme: 'medieval', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="#f4ecd8" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="${diamond(39)}" fill="${c}"/><path d="M50 11V89M11 50H89" stroke="#f4ecd8" stroke-width="5" stroke-opacity=".75"/><path d="${diamond(24)}" fill="${c}"/>` },
+  // ---- the castle's own people: a knight on foot behind each shield (Mike, 2026-12-27: *"knights on horses and the notes be the shields or
+  // something, or even on foot"*). On foot, FOR: a horse this small, two seconds long, is a smudge.
+  knightRound: { name: 'Knight with a round shield', theme: 'medieval', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="52" r="46" fill="#f4ecd8" stroke="${INK}" stroke-width="2.5"/><circle cx="50" cy="52" r="37" fill="${c}"/>${ring(8, 41.5, 2.2, '#5a3d26')}${helm(0)}` },
+  knightKite: { name: 'Knight with a four-pointed shield', theme: 'medieval', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="#f4ecd8" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="${diamond(39)}" fill="${c}"/>${helm(0)}` },
+  kiteGhost: { name: 'Little ghost', theme: 'halloween', color: '#7aa8ff', svg: (c) => `<path d="${diamond(48)}" fill="${c}" stroke="#f4f0ff" stroke-width="4" stroke-linejoin="round"/><g fill="#120a16"><ellipse cx="43" cy="21" rx="3.4" ry="4.6"/><ellipse cx="57" cy="21" rx="3.4" ry="4.6"/></g><path d="M30 74Q36 66 42 78Q46 86 50 78Q54 70 58 78Q64 86 70 74" stroke="#f4f0ff" stroke-width="3.5" fill="none" stroke-linecap="round"/>` },
   // ---- nimrod: toys dropping into a cat's bed
   catBed: { name: 'Cat bed', theme: 'nimrod', color: '#5f8f82', svg: (c) => `<circle cx="50" cy="50" r="48" fill="${c}" stroke="${INK}" stroke-width="2"/>${round(12, (i, a) => `<path d="M50 3V18" stroke="#000" stroke-opacity=".22" stroke-width="3" transform="rotate(${a} 50 50)"/>`)}<circle cx="50" cy="50" r="33" fill="#f1e6cf"/>${well('#f1e6cf')}` },
   yarnBall: { name: 'Ball of yarn', theme: 'nimrod', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="50" r="47" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M8 38Q40 10 78 16M5 54Q20 30 40 22M92 62Q60 92 22 84M95 46Q82 72 62 80M16 74Q14 60 20 48M84 26Q88 40 82 54" stroke="#fff" stroke-opacity=".5" stroke-width="4" fill="none" stroke-linecap="round"/>` },
@@ -87,19 +94,22 @@ export const PLAY_PIECES = Object.freeze({
 // WOULD IT MAKE SENSE IF YOU WERE STANDING THERE? (Mike, 2026-12-27.) Things slide down a chute, roll along a road, or fall through the air or
 // the water (`air`), each into something that could catch it. A road goes to a door, and the door is open (`gate`: its size, for the game to
 // draw it with its bars up, since the kit's gatehouse has them down).
+// A PATH in one of play_places.js's places: out of a door (or a gap in the trees) far away, then parting. Its colors: the ground, its edge, its stones.
+const PATH = Object.freeze({ y: 304, spread: 0, small: 0.24, fork: Object.freeze({ y: 418, small: 0.42, share: 0.25 }) });
+const SHOVELED = ['#5f6b78', '#e6eef4', '#7d8a97'];
 export const SETS = Object.freeze({
   nimrod: { button: 'catBed', left: 'yarnBall', right: 'toyFish', lane: 'air', tint: '#7fb5a5', turns: ['yarnBall'], top: null },
-  fall: { button: 'basketTop', left: 'roundApple', right: 'fallLeaf', lane: 'air', tint: '#e8b05a', turns: [], top: null },
-  winter: { button: 'snowRing', left: 'snowball', right: 'iceCrystal', lane: 'air', tint: '#dbe8f2', turns: [], top: null },
+  fall: { button: 'basketTop', left: 'roundApple', right: 'fallLeaf', lane: 'road', road: ['#6f4f30', '#4a3420', '#8a6540'], turns: ['roundApple'], top: PATH, backdrop: 'woodsPath' },
+  winter: { button: 'snowRing', left: 'snowball', right: 'iceCrystal', lane: 'road', road: SHOVELED, turns: ['snowball'], top: PATH, backdrop: 'cabinPath' },
   ocean: { button: 'coralRing', left: 'pearl', right: 'angelfish', lane: 'air', tint: '#7fd6e8', turns: [], top: null },
   night: { button: 'lens', left: 'moonStone', right: 'brightStar', lane: 'air', tint: '#8fb0ea', turns: [], top: null },
   cyberpunk: { button: 'neonPort', left: 'neonDisc', right: 'dataChip', lane: 'chute', rail: ['#7a1450', '#ff9ac8', '#ff2e88', '#2de2e6', '#07060f'], turns: [], top: null },
   cozy: { button: 'cushion', left: 'sewingButton', right: 'quiltPatch', lane: 'air', tint: '#f3d8a8', turns: ['sewingButton'], top: null },
-  halloween: { button: 'cauldronTop', left: 'roundPumpkin', right: 'wrappedTreat', lane: 'air', tint: '#b8a0e0', turns: [], top: null },
-  christmas: { button: 'wreath', left: 'bauble', right: 'giftTag', lane: 'air', tint: '#f2dc9a', turns: [], top: null },
+  halloween: { button: 'cauldronTop', left: 'roundPumpkin', right: 'kiteGhost', lane: 'road', road: ['#4e475c', '#2a2436', '#6c6480'], turns: ['roundPumpkin'], top: PATH, backdrop: 'graveyard' },
+  christmas: { button: 'wreath', left: 'bauble', right: 'giftTag', lane: 'road', road: SHOVELED, turns: [], top: PATH, backdrop: 'lightsStreet' },
   steampunk: { button: 'gear', left: 'cog', right: 'plate', lane: 'chute', turns: ['gear', 'cog'], top: null },
   concert: { button: 'spotlight', left: 'record', right: 'gem', lane: 'beam', turns: ['record'], top: { y: 100, spread: 1, small: 0.55 } },
-  medieval: { button: 'plaza', left: 'cartWheel', right: 'shield', lane: 'road', turns: ['cartWheel'], top: { y: 306, spread: 0, small: 0.24, fork: { y: 418, small: 0.42, share: 0.25 }, bridge: 384, gate: { w: 42, h: 71 } }, backdrop: 'castleRoads' },
+  medieval: { button: 'plaza', left: 'knightRound', right: 'knightKite', lane: 'road', turns: [], walks: true, top: { y: 306, spread: 0, small: 0.24, fork: { y: 418, small: 0.42, share: 0.25 }, bridge: 384, gate: { w: 42, h: 71 } }, backdrop: 'castleRoads' },
 });
 
 /** A piece as a whole SVG file's text; '' for one there is none of. PURE. */

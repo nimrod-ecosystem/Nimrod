@@ -287,7 +287,7 @@ const SETTINGS = [
     note: 'It is still by itself on a device that asks for less motion.' },
   { key: 'pieces', label: 'The buttons and blocks', kind: 'choice', default: 'theme', level: 'standard',
     options: [{ value: 'theme', label: 'Things from the scene, where it has them' }, { value: 'simple', label: 'Plain circles and diamonds' }],
-    note: 'Steampunk has gears, the castle has roads, and winter has snowballs. Left is round and right has four points in all of them.' },
+    note: 'Steampunk has gears, the castle has knights, and Halloween has a graveyard path. Left is round and right has four points in all of them.' },
   { key: 'noteLeft', label: 'The color of left notes (circles)', kind: 'color', default: NOTE_LEFT_DEFAULT, level: 'advanced',
     note: 'Left as it is, a theme may use its own.' },
   { key: 'noteRight', label: 'The color of right notes (diamonds)', kind: 'color', default: NOTE_RIGHT_DEFAULT, level: 'advanced',
@@ -652,9 +652,12 @@ registerModule(
       box.className = 'ls'; box.dataset.scene = scene; box.setAttribute('aria-hidden', 'true');
       box.style.cssText = 'position:absolute;inset:0;overflow:hidden';      // livescene.js brings this rule only once it has drawn a scene
       backEl.replaceChildren(box);
-      Promise.all([import('../village_kit.js'), import('../play_pieces.js'), import('../medieval_theme.js')]).then(([kit, p, m]) => {
+      const drawn = id === 'castleRoads'
+        ? Promise.all([import('../village_kit.js'), import('../play_pieces.js'), import('../medieval_theme.js')]).then(([kit, p, m]) => kit.sceneSvg({ ...p.BACKDROP_RECIPES[id], time: m.lightAt() }))
+        : import('../play_places.js').then((p) => p.placeSvg(p.PLACES[id]));
+      drawn.then((svg) => {
         if (!box.isConnected) return;
-        box.innerHTML = kit.sceneSvg({ ...p.BACKDROP_RECIPES[id], time: m.lightAt() });
+        box.innerHTML = svg;
         box.firstElementChild?.setAttribute('preserveAspectRatio', 'xMidYMid slice');
       }).catch((err) => console.error('rhythm: made backdrop', err));
       return { made: id, destroy: () => box.remove() };

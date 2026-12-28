@@ -296,7 +296,8 @@ function paintPieceNote(c, n, skin, turn) {
   if (!pic) return false;
   c.save();
   c.globalAlpha = n.alpha ?? 1;
-  drawPicture(c, pic, n.x, n.y, n.r * 1.2, skin.set.turns.includes(id) ? turn * 2 : 0);
+  // Rolling, or walking: a sway from foot to foot.
+  drawPicture(c, pic, n.x, n.y, n.r * 1.2, skin.set.turns.includes(id) ? turn * 2 : skin.set.walks ? Math.sin(turn * 12) * 0.12 : 0);
   if (n.cut != null && CUT_TURN[n.cut] !== undefined) {
     c.translate(n.x, n.y); c.rotate(CUT_TURN[n.cut]);
     c.fillStyle = skin.ink; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = n.r * 0.12; c.lineJoin = 'round';
@@ -315,15 +316,15 @@ function paintLanes(c, layout, mode, skin, w, h, scale) {
     if (!x) return;
     x.scale(scale, scale);
     if (mode === 'one') drawFlatLane(x, layout[0], skin, w);
-    else if (skin.set.lane === 'road') drawRoads(x, layout, layout.map((t) => laneTop(t, skin.set, w, h)), h);
+    else if (skin.set.lane === 'road') drawRoads(x, layout, layout.map((t) => laneTop(t, skin.set, w, h)), h, skin.set.road);
     else layout.forEach((t, i) => drawLane(x, t, laneTop(t, skin.set, w, h), skin, h, i >= layout.length / 2));
     laneSheet = { key, s };
   }
   if (laneSheet) c.drawImage(laneSheet.s, 0, 0, w, h);
 }
-const LANE_LOOK = { chute: ['#17110c', '#c9a44a'], beam: ['#0b0e18', '#8d7be0'], road: ['#5d5446', '#3f382d'], air: ['#0a0e10', '#8a98a0'] };
+const LANE_LOOK = { chute: ['#17110c', '#c9a44a'], beam: ['#0b0e18', '#8d7be0'], road: ['#5d5446', '#3f382d', '#80755f'], air: ['#0a0e10', '#8a98a0'] };
 function drawFlatLane(c, t, skin, w) {
-  const [bed, edge] = LANE_LOOK[skin.set.lane];
+  const [bed, edge] = skin.set.road || LANE_LOOK[skin.set.lane];
   c.globalAlpha = 0.85; c.fillStyle = bed; c.fillRect(0, t.y - t.r * 0.6, w, t.r * 1.2);
   c.globalAlpha = 1; c.fillStyle = edge;
   for (const y of [-0.66, 0.6]) c.fillRect(0, t.y + t.r * y, w, t.r * 0.06);
@@ -374,14 +375,14 @@ function drawLane(c, t, top, skin, h, right) {
 }
 // ROADS THAT MEET: every road's edge first, then every bed, then the stones, so where they join there is no line across. The path they share is
 // wide enough for two notes side by side (`abreast`), and over the water it is planks.
-function drawRoads(c, layout, tops, h) {
-  const [bed, edge] = LANE_LOOK.road;
+function drawRoads(c, layout, tops, h, look = LANE_LOOK.road) {
+  const [bed, edge, stone] = look;
   const strip = (rows, half) => {
     const pts = rows.map((q) => ({ ...q, w: q.r * half }));
     c.beginPath(); pts.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q.x - q.w, q.y)); [...pts].reverse().forEach((q) => c.lineTo(q.x + q.w, q.y)); c.closePath(); c.fill();
   };
   const stones = (rows, half, across) => {
-    c.fillStyle = '#80755f';
+    c.fillStyle = stone;
     let row = 0;
     for (let i = 1; i < rows.length; i += 1) {
       const a = rows[i - 1], b = rows[i];

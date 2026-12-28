@@ -32,6 +32,8 @@ import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODE
 import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
 import { listScenes } from '../livescene.js';
 import { PLAY_PIECES, SETS, BACKDROP_RECIPES, pieceFile } from '../play_pieces.js';
+import { PLACES, SCENERY, placeSvg, sceneryFile } from '../play_places.js';
+import { KIT } from '../theme_kits.js';
 import { isArt } from '../artwork.js';
 import { PIECES } from '../village_kit.js';
 import { TRACKS, TRACK_LEVELS, TRACK_RATE, chartOf, renderTrack } from '../rhythm_tracks.js';
@@ -371,7 +373,7 @@ try {
     check('the list changes it, one press at a time', t.state.get().backdrop === listScenes()[0].value && btn(t, '[data-rh-back-next]').textContent.includes(listScenes()[0].label), t.state.get().backdrop);
     t.inst.destroy();
     check('it goes with the panel', !t.host.querySelector('.ls'));
-    const still = mount({ reducedMotion: true, saved: { backdrop: 'fall' }, extra: quick });
+    const still = mount({ reducedMotion: true, saved: { backdrop: 'cozy' }, extra: quick });
     still.pub('select'); await until(() => still.probe().song?.playing);
     check('*** less motion asked for: the scene is still ***', still.host.querySelector('.ls')?.classList.contains('ls-still'));
     still.inst.destroy();
@@ -390,6 +392,16 @@ try {
     const scene = BACKDROP_RECIPES.castleRoads.pieces, one = (id) => scene.find((x) => x.piece === id), foot = (x) => x.ground ?? x.y;
     check('*** the moat is drawn over the grass, reaches out past the castle, and the bridge crosses to its far bank ***', foot(one('pond')) > foot(one('meadow')) && 300 * one('pond').scale > 420 * one('wall').scale * 1.5 && SETS.medieval.top.bridge < one('pond').y && SETS.medieval.top.bridge > one('gatehouse').y + 40);
     check('...the grass reaches the bottom of the picture, and the gate stands open at the end of the road', one('meadow').y >= 940 && laneTop(stageLayout('four', 1280, 580)[0], SETS.medieval, 1280, 580).gate.w > 20 && Math.abs(SETS.medieval.top.y - one('gatehouse').y) < 5);
+    const read = (svg) => new DOMParser().parseFromString(svg, 'image/svg+xml');
+    check('every bit of scenery is a drawing that reads, and is in the shared list', Object.keys(SCENERY).every((id) => !read(sceneryFile(id)).querySelector('parsererror') && isArt(id.replace(/([A-Z])/g, '-$1').toLowerCase())) && sceneryFile('nope') === '');
+    for (const [id, set] of sets.filter(([, x]) => PLACES[x.backdrop])) {
+      const place = PLACES[set.backdrop], svg = read(placeSvg(place));
+      check(`*** ${id}: its place is drawn, from pieces there are ***`, !svg.querySelector('parsererror') && place.pieces.every((x) => SCENERY[x.piece] || KIT[x.piece]));
+      // The path, as wide as it is where a thing stands: straight down to the fork, then out to a button at each side.
+      const wide = (y) => (y <= set.top.fork.y ? 62 : 62 + ((y - set.top.fork.y) / (700 - set.top.fork.y)) * 420), door = place.pieces.find((x) => x.x === 800);
+      const inWay = place.pieces.filter((x) => x !== door && x.y < 560 && Math.abs(x.x - 800) - 0.2 * (SCENERY[x.piece] || KIT[x.piece]).box[0] * x.scale < wide(x.y));
+      check('...nothing stands on the path, and what is at the end of it has its foot there', !inWay.length && (!door || Math.abs(door.y - set.top.y) < 5), inWay.map((x) => `${x.piece} ${x.x},${x.y}`).join('; '));
+    }
     for (const [w, h] of [[1280, 580], [390, 640], [640, 260]]) {
       const lay = stageLayout('eight', w, h), tops = lay.map((t) => laneTop(t, SETS.medieval, w, h));
       check(`${w} by ${h}: a note starts at the far end, small, and is on its button on its moment, full size`, lay.every((t, i) => { const a = alongLane(t, tops[i], -t.r), b = alongLane(t, tops[i], t.y); return Math.abs(a.x - tops[i].x) < 0.01 && Math.abs(a.y - tops[i].y) < 0.01 && a.k < 0.5 && Math.abs(b.x - t.x) < 0.01 && Math.abs(b.y - t.y) < 0.01 && b.k === 1; }));
@@ -409,6 +421,7 @@ try {
         t.state.set({ pieces: 'simple' });
         check('plain shapes: the usual village, and the plain circles', !skin().set && t.host.querySelectorAll('.rh-back .ls').length === 1 && t.probe().song?.playing === true);
         t.state.set({ pieces: 'theme', backdrop: 'fall' });
+        check('the woods are drawn in its place', await until(() => t.host.querySelector('.rh-back .rh-drift')));
         check('...and another scene takes its place, one at a time', t.host.querySelectorAll('.rh-back .ls').length === 1 && t.probe().backdrop === 'fall');
       }
       t.inst.destroy();

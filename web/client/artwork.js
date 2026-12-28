@@ -11,6 +11,7 @@
 //   cat_kit.js        Nimrod, dressed for every theme, and his hats on their own
 //   weather_icons.js  the weather
 //   play_pieces.js    what a game is played with: gears, a cart wheel, a stage light
+//   play_places.js    trees, gravestones, and houses along a path
 //   design-assets/    a few of the talk board's symbols, and Nimrod waving
 //
 // AN ID IS WHAT TRAVELS (a card or a message says `cupcake`, and each device draws its own), so an id already used in a sent card
@@ -26,6 +27,7 @@ import { objectSvg, OBJECTS } from './count_objects.js';
 import { CAT_OUTFITS, catSvg, catHat } from './cat_kit.js';
 import { iconSvg } from './weather_icons.js';
 import { PLAY_PIECES, pieceFile } from './play_pieces.js';
+import { SCENERY, sceneryFile } from './play_places.js';
 
 // ---- the pictures (Smudge's own drawings, 120 x 100). a, b, c are the card's three colours; ink is the theme's text colour. ------
 const star = (cx, cy, R, r, n = 5) => Array.from({ length: n * 2 }, (_, i) => {
@@ -141,6 +143,7 @@ function make() {
   }
   for (const [id, o] of Object.entries(OBJECTS)) add(kebab(id), o.label, 'thing', { svg: () => objectSvg(id, { size: 100 }) });
   for (const [id, x] of Object.entries(PLAY_PIECES)) add(kebab(id), x.name, `game ${kebab(x.theme)}`, { svg: () => pieceFile(id) });
+  for (const [id, x] of Object.entries(SCENERY)) add(kebab(id), x.label, `scene ${kebab(x.theme)}`, { svg: () => sceneryFile(id) });
   for (const [id, name, words] of SKY) {
     add(id, name, `weather ${words}`, { svg: () => iconSvg(id).replace(/var\(--wx-(\w+), currentColor\)/g, (_, k) => SKY_COLORS[k] || SKY_COLORS.text).replace(/^<svg(?![^>]*xmlns)/, `<svg ${XMLNS}`) });
   }
