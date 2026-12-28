@@ -199,7 +199,10 @@ function make(type, pane) {
     const DO = {
       play() { project.play(); el.querySelector('.mk-stage')?.focus({ preventScroll: true }); }, stop() { project.stop(); }, undo() { project.undo(); }, redo() { project.redo(); },
       side(name) { side?.destroy?.(); side = null; sideName = sideName === name ? '' : name; bars(); },
-      board() { root.publish(DASHBOARD_GO_TOPIC, { prebuilt: 'maker', source: type, instanceId: ctx.instanceId || null, claim: () => {} }); },
+      board() {
+        let took = false; root.publish(DASHBOARD_GO_TOPIC, { prebuilt: 'maker', source: type, instanceId: ctx.instanceId || null, claim: () => { took = true; } });
+        if (!took) say('That works on a screen. Press Use it here to put the Module Maker on one, then press Open it big there.');   // the Modules page has no dashboards to change
+      },
       looks() { more = !more; bars(); }, look(way) { say(view.orbit.go(way) || ''); },
       go(way) { view.nudge(way); }, jump() { view.jump(); }, use() { view.press(); },
     };
