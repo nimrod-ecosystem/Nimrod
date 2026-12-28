@@ -163,7 +163,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
       // Everything can send, wired or not: a press costs nothing when nobody listens. It listens only where a wire ends.
       const p = createPorts({ rootBus, instanceId: e.id, manifest: { ports: [...e.sends, ...e.takes] } });
       ports.set(e.id, p);
-      if (used.has(e.id)) for (const t of e.takes) offs.push(p.on(t.id, (env) => took(e, t.id, env)));
+      if (used.has(e.id)) for (const t of e.takes) offs.push(p.on(t.id, (v, env) => took(e, t.id, env)));
     }
     const wires = project.wires.filter((w) => !bad.has(linkId(w)));
     // A button in a panel beside this one is pressed as a switch would press it (screen_links.js does the same for a dashboard's own wires).
@@ -202,6 +202,8 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
       tell('all');
       if (playing) send(`${project.place.id}.${project.place.rooms[letter].id}`, 'entered');
     },
+    /** What it starts with is not a step somebody took: nothing to undo, and nothing to say about it. */
+    settled() { undo = []; redo = []; note = ''; tell('all'); },
     change, undo: () => go(undo, redo, 'Undone.'), redo: () => go(redo, undo, 'Done again.'), addWire,
     dropWire: (id) => change({ wires: project.wires.filter((w) => linkId(w) !== id) }, 'Removed.'),
     play, stop, send, door, subscribe(f) { subs.add(f); return () => subs.delete(f); },

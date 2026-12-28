@@ -39,7 +39,7 @@ const CSS = `
 .mk-pane{height:100%;overflow:auto;padding:10px 12px}
 .mk-main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
 .mk-top,.mk-bottom{padding:6px 8px;max-height:40cqh;overflow:auto}.mk-top{border-bottom:1px solid var(--border)}.mk-bottom{border-top:1px solid var(--border)}
-.mk-mid{position:relative;min-height:0;display:flex}.mk-side{flex:0 0 min(320px,46%);overflow:auto;border-left:1px solid var(--border);padding:8px}.mk-side[hidden]{display:none}
+.mk-mid{position:relative;min-height:0;display:flex}.mk-side{flex:0 0 min(320px,46%);overflow:auto;border-left:1px solid var(--border);padding:8px}.mk-side[hidden]{display:none}.mk-side{container-type:inline-size}
 .mk-stage{position:relative;flex:1;min-width:0;overflow:hidden;isolation:isolate;touch-action:none;outline-offset:-4px}
 .mk-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .mk-stage[data-plain="1"]{overflow:auto;padding:8px}.mk-stage[data-plain="1"] canvas{display:none}
@@ -52,6 +52,10 @@ const CSS = `
 .mk-spot:is(:focus-visible,.is-scan){outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:2px}.mk-spot[aria-pressed="true"]{border:3px dashed var(--accent)}
 .mk-num{display:grid;grid-template-columns:minmax(6em,1fr) 48px minmax(4em,6em) 48px;gap:6px;align-items:center;margin:.3em 0}
 .mk-num input{width:100%;min-height:44px;font:inherit;text-align:center;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px}
+/* Too narrow for the name and its three on one line (they need 274): the name goes above. */
+@container (max-width:290px){.mk-num{grid-template-columns:48px minmax(0,1fr) 48px}.mk-num>:first-child{grid-column:1/-1}}
+/* A short panel is for the picture: one line of smaller buttons where they fit. */
+@container (max-height:360px){.mk-top .n-btn,.mk-bottom .n-btn{padding:.2em .45em;font-size:.875rem}.mk-top,.mk-bottom{padding:3px 6px}.mk-main .mk-row{gap:4px}}
 .mk .se-wires{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.mk .se-wires li{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mk .se-wires li>span{flex:1 1 12em}
 `;
 const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${esc(label)}</button>`;
@@ -80,6 +84,7 @@ export function firstWires(project) {
   project.change({ place: made });
   project.addWire({ from: { instance: at('a', got.id), port: 'pressed' }, to: { instance: at('a', lamp.id), port: 'toggle' } });
   project.addWire({ from: { instance: 'day', port: 'hour' }, to: { instance: at('b'), port: 'wallhue' } });
+  project.settled();
 }
 
 /** The shared project for a module's context, made the first time any of the four asks. */

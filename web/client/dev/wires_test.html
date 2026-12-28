@@ -52,7 +52,7 @@ const memState = (row = {}) => { const subs = new Set(); return { get: () => row
   subscribe(f) { subs.add(f); f(row); return () => subs.delete(f); }, flush() {}, destroy() {} }; };
 const mountOne = (type, id, bus, row) => {
   const el = document.createElement('div'); el.style.cssText = 'width:300px;height:200px'; stage.append(el);
-  const state = memState(row), m = mountModule(type, { mount: el, bus, instanceId: id, state });
+  const state = memState(row), m = mountModule(type, { mount: el, bus, rootBus: bus, personId: null, instanceId: id, state });
   m.init?.();
   return { el, state, m };
 };
@@ -77,7 +77,7 @@ try {
     const heard = []; bus.subscribe(linkTopic(bus, { instance: 'b', port: 'v' }), (e) => heard.push(e.value));
     r.start();
     check('a wire made at noon carries noon at once', heard[0] === 180, heard);
-    const late = []; createPorts({ rootBus: bus, instanceId: 'b', manifest: { ports: ports.b } }).on('v', (e) => late.push(e.value));
+    const late = []; createPorts({ rootBus: bus, instanceId: 'b', manifest: { ports: ports.b } }).on('v', (v) => late.push(v));
     check('a panel shown later is told what is so now', late[0] === 180, late);
     r.destroy();
   }
@@ -236,6 +236,11 @@ try {
     w.destroy(); eng.destroy();
   }
   check('words do not go into a number setting, and it says why', canWire(P('w', 'out', 'text', 'continuous'), null, FIELDS[0]).why.length > 10);
+  {
+    const bus = createBus(), c = mountOne('counter', 'c9', bus);
+    bus.publish(linkTopic(bus, { instance: 'c9', port: 'add' }), { value: 5, class: 'event', provenance: [] });
+    check('a number sent to a counter is added to it', c.state.get().count === 5, JSON.stringify(c.state.get())); c.m.destroy();
+  }
   check('a panel\'s own ports and its presses are both offered', allPortsOf('counter', getManifest('counter')).some((p) => p.id === 'add') && allPortsOf('counter', getManifest('counter')).some((p) => p.id === 'do:select'));
 } catch (err) {
   check('unexpected error', false, String((err && err.stack) || err));

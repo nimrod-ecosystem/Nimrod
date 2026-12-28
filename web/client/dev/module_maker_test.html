@@ -70,6 +70,8 @@ try {
   }
 
   section('the project');
+  // The same whatever order its parts are written in: reading a place puts them in an order of its own.
+  const sorted = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
   const noon = () => new Date(2026, 5, 1, 12, 0, 0);
   const made = (state = kept(), more = {}) => { const bus = createBus(); const p = createProject({ state, rootBus: bus, clock: noon, setTimer: () => 0, clearTimer: () => {}, ...more }); return { p, bus, state }; };
   const at = (p, r, t) => `${p.get().place.id}.${p.get().place.rooms[r].id}${t ? `.${t}` : ''}`;
@@ -102,7 +104,7 @@ try {
     p.redo(); check('Redo takes it away again', p.broken().size === 1); p.undo();
     const more = addThing(p.get().place, 'a', 'chest'); p.change({ place: more.place }); p.undo(); const next = addThing(p.get().place, 'a', 'plant');
     check('*** a number is not used twice, even after Undo ***', next.id !== more.id && lastOf(p.get().place) > last, `${more.id} ${next.id}`);
-    const again = made(state).p; check('opened again, it is the same', J(again.get()) === J(p.get()));
+    const again = made(state).p; check('opened again, it is the same', sorted(again.get()) === sorted(p.get()));
     again.destroy(); p.destroy();
   }
   {
@@ -155,12 +157,13 @@ try {
       spotOf: () => ({ x: 50, y: 50 }), rectOf: (n) => (find(root, n)?.show === false ? null : { x: 40, y: 40, w: 60, h: 60, far: 4 }), destroy() {} }; };
     const io = { makeScene, raf: (f) => { frames.push(f); return ++ids; }, dropRaf: () => { frames.length = 0; }, pads: () => [] };
     const mount = (type, id) => { const el = document.createElement('div'); el.style.cssText = 'width:800px;height:600px'; stage.append(el);
-      const m = mountModule(type, { mount: el, bus, rootBus: bus, instanceId: id, state: kept(), makeState: (k) => rows[k], makerIO: io, reducedMotion: true, chooseMode: () => 'point' }); m.init(); return { el, m, all: (s) => [...el.querySelectorAll(s)],
+      const m = mountModule(type, { mount: el, bus, rootBus: bus, personId: null, instanceId: id, state: kept(), makeState: (k) => rows[k], makerIO: io, reducedMotion: true, chooseMode: () => 'point' }); m.init(); return { el, m, all: (s) => [...el.querySelectorAll(s)],
         press(act) { const b = [...el.querySelectorAll('[data-act]')].find((x) => x.dataset.act === act); if (!b) throw new Error(`no button ${act}: ${[...el.querySelectorAll('[data-act]')].map((x) => x.dataset.act).join(' ')}`); b.click(); } }; };
     const v = mount(MAKER_TYPES.view, 'm1'), t = mount(MAKER_TYPES.things, 'm2'), n = mount(MAKER_TYPES.numbers, 'm3'), w = mount(MAKER_TYPES.wires, 'm4');
     await new Promise((r) => setTimeout(r, 20));
     const project = () => rows.module_maker.get().project;
     check('*** a first project has a button on a lamp and a wall on the clock ***', project()?.wires.length === 2, J(project()?.wires));
+    check('... which is where it starts, not a step to undo', v.el.querySelector('[data-act="undo"]').disabled && !/Added/.test(v.el.querySelector('[data-said]').textContent));
     check('every thing in the picture is a button with a name', v.all('.mk-spot').length > 5 && v.all('.mk-spot').every((b) => b.textContent.trim()));
     const spot = v.all('.mk-spot').find((b) => /Sofa/i.test(b.textContent)), id = spot.dataset.spot; spot.click();
     check('*** pick it in the picture, and Numbers has it ***', /Sofa/i.test(n.el.querySelector('h2').textContent) && t.all(`[data-act="pick:${id}"][aria-pressed="true"]`).length === 1, n.el.textContent.slice(0, 80));

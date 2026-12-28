@@ -1555,6 +1555,7 @@ export const CATALOG = [
     use: 'touch',
     lead: 'What is in the Module Maker’s room, and everything you can add to it.',
     needs: 'A Module Maker on the same dashboard.',
+    why: 'A list is easier than aiming at the picture: pick a thing by its name, or add one with a press. The other panels show the one you picked.',
   },
   {
     type: 'maker_numbers',
@@ -1564,6 +1565,7 @@ export const CATALOG = [
     use: 'touch',
     lead: 'Type exactly where the thing you picked goes, how big it is, and its color.',
     needs: 'A Module Maker on the same dashboard.',
+    why: 'Dragging gets it close, and a number puts it just where you want it. Every number has a button for a little more and a little less, so nothing has to be typed.',
   },
   {
     type: 'maker_wires',
@@ -1573,6 +1575,7 @@ export const CATALOG = [
     use: 'touch',
     lead: 'Choose what sets off what in the Module Maker: a button, a door, the time of day, or another panel.',
     needs: 'A Module Maker on the same dashboard.',
+    why: 'It is how a place comes to do things, with no code: a button turns on a lamp, or a door starts a song. A wire that has lost an end says so.',
   },
   // row 2.837 (2026-12-27): a house in bricks that you can go into.
   {

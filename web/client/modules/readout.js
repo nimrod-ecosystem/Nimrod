@@ -57,9 +57,9 @@ registerModule(
         paint();
         if (!ctx.rootBus) return;
         ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: READOUT_PORTS } });
-        ports.on('show', (env) => {
+        ports.on('show', (value, env) => {
           if (env.edge === 'release') return;
-          now = env.value === true ? ++count : env.value;
+          now = value === true ? ++count : value;
           paint();
         });
         ports.on('clear', () => { now = null; count = 0; paint(); });

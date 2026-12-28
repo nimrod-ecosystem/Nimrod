@@ -57,7 +57,7 @@ registerModule(
         mount.querySelector('[data-dec]').addEventListener('click', () => buttons.emit('press', { dir: -1 }));
 
         if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: COUNTER_PORTS } });
-        ports?.on('add', (env) => applyDelta(env.value));
+        ports?.on('add', (n) => applyDelta(n));
         ports?.on('reset', () => state.set({ count: 0 }));
 
         let told = null;
