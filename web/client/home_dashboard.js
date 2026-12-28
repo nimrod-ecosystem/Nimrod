@@ -235,7 +235,7 @@ export function homeStatusText({ target = null, dirty = false, docCurrent = null
 // *** "MY HOME" / "START HERE" (2026-10-02, the landing). *** Everybody lands on the landing dashboard; their own
 // Home is ONE press away, and so is the way back: one button that says where it goes. `onHome`: the page's
 // own Home is what is on the stage (the button then goes to the landing). Never dimmed: with no Home made
-// yet, My Home opens the starting points (making one is how you get one).
+// yet, My Home opens the Dashboards page, where one is picked.
 // (2026-10-04: the landing is named, not assumed: `landingTitle` is Your people, or Start here for somebody whose "Open
 // on" says so.)
 export function placeButton({ onHome = false, hasHome = false, landingTitle = LANDING_TITLE_DEFAULT } = {}) {
@@ -243,7 +243,7 @@ export function placeButton({ onHome = false, hasHome = false, landingTitle = LA
     ? { act: 'myhome', label: landingTitle, title: landingTitle === START_TITLE
       ? 'four to begin with: your profile, the settings, your devices and Nimrod'
       : `${landingTitle}: the page you see first` }
-    : { act: 'myhome', label: 'My Home', title: hasHome ? 'the Home you made your own' : 'you have not made a Home yet: this shows the starting points' };
+    : { act: 'myhome', label: 'My Home', title: hasHome ? 'the Home you made your own' : 'you have not picked a Home yet: this opens the Dashboards page, to pick one' };
 }
 // *** "MORE" AND THE WAY BACK (2026-10-04). *** Your people's "More" shows Start here, filling the window as the landing
 // does; the bar then carries the way back, first, in words. Only after More (`moreFrom`): somebody whose "Open on" is
@@ -254,7 +254,7 @@ export const PEOPLE_ITEM = Object.freeze({ act: 'people', label: '‹ Your peopl
 // the SAME first place on both, says where it goes: on the dashboard it is Edit (this page, as the editor), on
 // the editor it is Dashboard (back). Same place, so a switch user's habit holds either way.
 export const EDIT_ITEM = Object.freeze({ act: 'edit', label: 'Edit',
-  title: 'the editing page: Modules, Save, History, the starting points and the edit bar' });
+  title: 'the editing page: Modules, Save, History and the edit bar' });
 export const LAND_ITEM = Object.freeze({ act: 'land', label: 'Dashboard',
   title: 'the dashboard on its own, filling the window' });
 
@@ -298,7 +298,7 @@ export function homeShellLabel(act, { menuOpen = false, full = false } = {}) {
 // *** `plain` (2026-10-04): THE ⚙ MENU OVER YOUR PEOPLE (kiosk.js "THE ⚙ MENU IN PLAIN WORDS"). *** The rows that only act
 // on a panel or a module are left out (Modules, Edit the chosen panel, Switch module, Edit bar), and the rest say what
 // they do without those words. Edit… stays first: it is the way to all of them, as on the plain bar.
-const PLAIN_EDIT_HINT = 'the editing page: Save, History, the starting points and more';
+const PLAIN_EDIT_HINT = 'the editing page: Save, History and more';
 const PLAIN_TUTORIAL_HINT = 'try Nimrod’s tutorial here: Nimrod and the settings, always in the bottom two places';
 const PLAIN_SETTING_WORDS = Object.freeze({ arriveIn: Object.freeze({ dashboard: 'The page on its own, filling the window' }) });
 const PLAIN_MENU_LEAVES = Object.freeze(['picker', 'editpanel', 'switch', 'editbar']);

@@ -1486,8 +1486,7 @@ async function liveHost() {
 // So nothing is added to anybody's screen just by looking -- which used to happen on this page (a pick
 // added the module for real). With an explicit Save, adding is part of what Save does.
 //
-// *** NOTHING HERE CAN STRAND ANYBODY. *** The starting points sit above the stage, never over it, and the
-// bar and the module work under it. Dialogs are the browser's own <dialog>: Escape and Cancel close
+// *** NOTHING HERE CAN STRAND ANYBODY. *** Dialogs are the browser's own <dialog>: Escape and Cancel close
 // them, and Cancel is first. The "you have unsaved changes" question is asked only of a person
 // leaving this page at a computer; the real kiosk never loads any of this and saves as it always did.
 // =====================================================================================================

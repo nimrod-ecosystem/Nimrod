@@ -9,9 +9,9 @@
 //     is moved and the page works as it did. The account's own is the first choice and what no answer means. "Add" puts this
 //     device's dashboards beside the account's. The account's switch and voice settings change only for "use this device's".
 //     No dashboard of the account's is removed here.
-//     (2026-12-27: it asked somebody who had only ever used the site signed in. "See it running" on the Dashboards page left a
-//     "My screen" in the browser and kept the tried module's settings under it, and any row at all counted as a setup. Opening the
-//     starter signed out did the same. AGAINST the narrower rule: a changed clock face, points earned, or switch settings alone,
+//     (2026-12-27: it asked about a "My screen" nobody had set up. "Try as a guest" in the side menu, pressed while signed in, or
+//     opening the starter signed out, makes one, and Photos saves its own choice of sample pictures there, which counted as a
+//     change. AGAINST the narrower rule: a changed clock face, points earned, or switch settings alone,
 //     made signed out by somebody whose account has dashboards, are not offered. They stay on the device.)
 //   THE COPY IN THE BROWSER STAYS, and is remembered as brought, so it is not brought twice, or into the next person's
 //     account on a shared computer. (AGAINST: signed out again, this browser still shows the old copy, and a change made

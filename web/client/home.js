@@ -737,8 +737,7 @@ export async function mountHomeTab(id, host, {
 }
 
 // THE READY-MADE DASHBOARDS, ON THE DASHBOARDS PAGE TOO (2026-12-15). Mike looked for "Your data" here ("I would expect it
-// to be on the dashboards page") and it was only among the Modules page's starting points. Each is a link to that page's
-// own "try it, then keep it", so there is one way a ready-made is made, not two. The landing one ('start') is left out: it
+// to be on the dashboards page") and it was only among the Modules page's starting points. The landing one ('start') is left out: it
 // is what Home already is.
 // *** THEY STAY HERE NOW (Mike, 2026-12-27: "those take you back to the home page now"). *** A press OPENS the dashboard itself,
 // as a screen's own list has done since row 2.34: found if it is already made, else made once (dashboards.js `ensure`).
@@ -749,7 +748,7 @@ export function readyMadeHTML(cards = exampleCards()) {
   const list = cards.filter((c) => c.key !== 'start');
   if (!list.length) return '';
   return `<div class="h-ready" data-ready data-walk-section><span>Or open a ready-made one. It is added to your list below, and Delete takes it off:</span> ${list.map((c) =>
-    `<button type="button" class="h-btn h-quiet" data-ready-key="${esc(c.key)}" title="${esc(c.blurb || '')}">${esc(c.title)}</button>`).join(' ')}</div>`;
+    `<button type="button" class="h-btn h-quiet" data-ready-key="${esc(c.key)}" title="${esc(`${c.title}. ${c.blurb || ''}`)}">${esc(c.name)}</button>`).join(' ')}</div>`;
 }
 
 // The SCREENS tab: create a screen, fill it with modules, open it.

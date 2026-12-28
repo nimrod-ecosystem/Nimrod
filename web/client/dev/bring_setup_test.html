@@ -168,7 +168,7 @@ const put = async (s, data) => { await s.load(); s.set(data); await s.flush(); s
 
     // ---- 5. STOPPED HALF WAY -------------------------------------------------------------------------------------
     let puts = 0;
-    const f = await full('f', { fetchImpl: (url, o = {}) => (o.method === 'PUT' && ++puts > 3
+    const f = await full('f', { fetchImpl: (url, o = {}) => (o.method === 'PUT' && ++puts > 1
       ? Promise.reject(new TypeError('offline')) : fetch(url, o)) });
     bring = createBringSetup(f); await bring.check(); got = await bring.choose('device');
     check('*** it stops half way: said, and the account is as it was ***', got.state === 'failed' && (await f.profiles.list()).map((p) => p.name).join() === 'Mine already'
