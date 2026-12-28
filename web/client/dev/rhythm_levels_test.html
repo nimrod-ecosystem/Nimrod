@@ -416,6 +416,8 @@ try {
       check('...the same seed is the same place, and its later looks are drawings that read', J(varied(place, 5)) === J(varied(place, 5)) && hoursOf(place).length === 3 && hoursOf(place).every((x) => !read(placeSvg(x, '-1')).querySelector('parsererror')));
     }
     check('...arranged another way, the woods are not the same woods', new Set([1, 2, 3, 4, 5, 6].map((n) => J(varied(PLACES.woodsPath, n).pieces))).size > 4);
+    // The picture is wider than it is tall, and a panel usually is more so: about 80 off the top is not seen. What is in the sky is under that.
+    check('no moon or firework is cut off by the top of a wide panel', Object.values(PLACES).every((x) => hoursOf(x).every((y) => [...(y.moon ? [[0, y.moon.y, y.moon.r]] : []), ...(y.bursts || [])].every(([, at, r]) => at - r > 90))));
     check('the day goes on by thirds of a song, and never past its last look', [0, 0.32, 0.34, 0.67, 1, 9, NaN].map((d) => hourAt(d, 3)).join() === '0,0,1,2,2,2,0');
     check('two looks up at once each have their own colors', placeSvg(PLACES.beachPath, '-1').includes('url(#pp-sea-1)') && !placeSvg(PLACES.beachPath, '-1').includes('url(#pp-sky)'));
     for (const [w, h] of [[1280, 580], [390, 640], [640, 260]]) {

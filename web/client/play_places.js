@@ -80,7 +80,7 @@ export const PLACES = Object.freeze({
     ...pair('autumnTree', 790, 800, 1.9, { color: LEAVES[0] }), p('hayBale', 260, 480, 0.6), p('pumpkinPile', 1345, 500, 0.6), p('scarecrow', 1404, 540, 0.8),
   ] },
   graveyard: { label: 'A path through a graveyard on Halloween', sky: ['#151028', '#4a3560'], grass: ['#2c3a30', '#1a2420'], line: 292, trade: [[{ piece: 'gravestone' }, { piece: 'tallStone' }], [{ piece: 'jackLantern' }, { piece: 'cauldron' }]],
-    later: [{ sky: ['#1c1238', '#7a3c5a'], moon: { x: 1100, y: 120, r: 60 } }, { sky: ['#0c1424', '#2c5a50'], moon: { x: 1010, y: 80, r: 56 }, shade: ['#0c2420', 0.16] }], moon: { x: 1160, y: 180, r: 62 }, pieces: [
+    later: [{ sky: ['#1c1238', '#7a3c5a'], moon: { x: 1100, y: 176, r: 60 } }, { sky: ['#0c1424', '#2c5a50'], moon: { x: 1030, y: 172, r: 56 }, shade: ['#0c2420', 0.16] }], moon: { x: 1160, y: 180, r: 62 }, pieces: [
     p('crypt', 800, 302, 0.82), ...pair('ironFence', 250, 306, 0.9), ...pair('ironFence', 484, 306, 0.9), ...pair('ironFence', 718, 306, 0.9), ...pair('bareTree', 330, 330, 0.7), ...pair('bareTree', 660, 470, 1.15),
     ...pair('gravestone', 170, 340, 0.5), p('tallStone', 555, 346, 0.6), p('gravestone', 1045, 350, 0.55, { flip: true }), ...pair('gravestone', 530, 470, 0.95), p('jackLantern', 255, 505, 0.7), p('jackLantern', 1376, 525, 0.8),
     p('tallStone', 120, 590, 1.2), p('gravestone', 1516, 610, 1.4), p('pumpkinPile', 1592, 655, 1), p('jackLantern', 35, 655, 1.1), ...pair('bareTree', 800, 830, 1.9),
@@ -120,13 +120,13 @@ export const PLACES = Object.freeze({
   ] },
   // SEVEN MORE HOLIDAYS. `bursts`: fireworks far off, [x, y, how big, color]. They hang there and do not go off: a flash is what a game must not add.
   candleHouse: { label: 'A path from a house with a menorah in its window', sky: ['#1b2440', '#5a6a9a'], grass: ['#b4c4da', '#8699b8'], line: 292, stars: true, drift: { shape: 'flake', colors: ['#ffffff'] }, trade: [[{ piece: 'snowman' }, { piece: 'dreidel' }, { piece: 'dreidel', color: '#c98a3c' }]],
-    later: [{ sky: ['#141b34', '#40508a'], moon: { x: 1160, y: 150, r: 44 }, shade: ['#141b40', 0.12] }, { sky: ['#0e1428', '#2c3866'], moon: { x: 1100, y: 110, r: 44 }, shade: ['#0e1434', 0.2] }], pieces: [
+    later: [{ sky: ['#141b34', '#40508a'], moon: { x: 1160, y: 150, r: 44 }, shade: ['#141b40', 0.12] }, { sky: ['#0e1428', '#2c3866'], moon: { x: 1080, y: 158, r: 44 }, shade: ['#0e1434', 0.2] }], pieces: [
     ...[100, 215, 330, 450, 1150, 1270, 1385, 1500].map((x, i) => p('snowPine', x, 298 + (i % 3) * 4, 0.5 + (i % 2) * 0.1, { color: '#34505c' })),
     p('candleHouse', 800, 306, 0.8), ...pair('snowBank', 300, 330, 0.8), ...pair('snowPine', 420, 350, 0.7, { color: '#3a5a66' }), ...pair('snowPine', 640, 470, 1.05, { color: '#3a5a66' }), p('snowman', 245, 505, 0.85), p('dreidel', 1376, 515, 1),
     ...pair('snowPine', 800, 790, 1.8, { color: '#3a5a66' }),
   ] },
   cityNight: { label: 'A walk from a hall with a clock on New Year\'s Eve', sky: ['#0a0e22', '#3a3a68'], grass: ['#3c4260', '#23273e'], line: 292, stars: true, hues: ['#262c48', '#34304e', '#22364a'], trade: [[{ piece: 'balloonBunch' }, { piece: 'balloonBunch', color: '#4fb0c8' }, { piece: 'balloonBunch', color: '#d8607c' }]],
-    later: [{ sky: ['#080b1c', '#343060'], bursts: [[430, 95, 60, '#ffd36e']] }, { sky: ['#060816', '#2c2a58'], bursts: [[430, 95, 60, '#ffd36e'], [1180, 80, 66, '#7fe0d8'], [620, 60, 40, '#ff8ab0']] }], pieces: [
+    later: [{ sky: ['#080b1c', '#343060'], bursts: [[600, 158, 52, '#ffd36e']] }, { sky: ['#060816', '#2c2a58'], bursts: [[600, 158, 52, '#ffd36e'], [990, 156, 54, '#7fe0d8'], [490, 132, 34, '#ff8ab0']] }], pieces: [
     ...[70, 190, 310, 430, 550, 1050, 1170, 1290, 1410, 1530].map((x, i) => p('cityBlock', x, 300, 0.42 + ((i * 3) % 4) * 0.07, { color: ['#262c48', '#34304e', '#22364a'][i % 3] })),
     p('clockHall', 800, 306, 0.78), ...pair('streetLamp', 280, 330, 0.55), ...pair('streetLamp', 480, 400, 0.8), ...pair('cityBlock', 700, 470, 0.95, { color: '#34304e' }), p('balloonBunch', 215, 520, 0.8), p('balloonBunch', 1395, 530, 0.8, { color: '#d8607c' }), ...pair('streetLamp', 775, 600, 1.3),
   ] },
@@ -143,18 +143,18 @@ export const PLACES = Object.freeze({
     p('potOfGold', 235, 505, 0.85), p('cloverPlanter', 1378, 515, 0.9), ...pair('autumnTree', 800, 800, 1.8, { color: GREENS[1] }),
   ] },
   lakeHouse: { label: 'Boards from a porch by a lake on the Fourth of July', sky: ['#3a4a86', '#f0a878'], sea: ['#4a5a8a', '#8a7a96'], grass: ['#6a8a56', '#44663e'], line: 292, hues: GREENS, trade: [[{ piece: 'grill' }, { piece: 'picnicTable' }]],
-    later: [{ sky: ['#1e2656', '#a0607a'], sea: ['#2c3a6a', '#5a5078'], stars: true, bursts: [[430, 90, 60, '#ff6b5a']], shade: ['#1c2050', 0.18] }, { sky: ['#0c1430', '#3a3466'], sea: ['#182248', '#34325a'], stars: true, bursts: [[430, 90, 60, '#ff6b5a'], [1180, 76, 66, '#f4f1e8'], [610, 56, 42, '#7fa6ff']], shade: ['#10163c', 0.32] }], pieces: [
+    later: [{ sky: ['#1e2656', '#a0607a'], sea: ['#2c3a6a', '#5a5078'], stars: true, bursts: [[605, 160, 52, '#ff6b5a']], shade: ['#1c2050', 0.18] }, { sky: ['#0c1430', '#3a3466'], sea: ['#182248', '#34325a'], stars: true, bursts: [[605, 160, 52, '#ff6b5a'], [1002, 156, 56, '#f4f1e8'], [410, 134, 36, '#7fa6ff']], shade: ['#10163c', 0.32] }], pieces: [
     p('porchHouse', 800, 306, 0.8), ...pair('autumnTree', 330, 330, 0.6, { color: GREENS[0] }), ...pair('autumnTree', 470, 352, 0.7, { color: GREENS[1] }), ...pair('autumnTree', 640, 460, 1, { color: GREENS[0] }),
     p('picnicTable', 200, 510, 0.76), p('grill', 1384, 515, 0.8), ...pair('autumnTree', 800, 800, 1.8, { color: GREENS[1] }),
   ] },
   moonGateGarden: { label: 'A path from a moon gate at Lunar New Year', sky: ['#2a1a34', '#a85a5a'], grass: ['#4a4a44', '#302c30'], line: 292, stars: true, hues: ['#f2b4cc', '#f8d4e0', '#e88ab8'], drift: { shape: 'leaf', colors: PETALS }, trade: [[{ piece: 'teaSet' }, { piece: 'tulipPot', color: '#e8705a' }, { piece: 'tulipPot', color: '#f2c94c' }]],
-    later: [{ sky: ['#1c1228', '#7a3c50'], shade: ['#1c1030', 0.1] }, { sky: ['#140a1c', '#4a2440'], bursts: [[430, 90, 58, '#ffc457'], [1180, 80, 62, '#ff7a5a']], shade: ['#140a24', 0.18] }], pieces: [
+    later: [{ sky: ['#1c1228', '#7a3c50'], shade: ['#1c1030', 0.1] }, { sky: ['#140a1c', '#4a2440'], bursts: [[570, 164, 54, '#ffc457'], [1040, 160, 58, '#ff7a5a']], shade: ['#140a24', 0.18] }], pieces: [
     ...[100, 220, 340, 460, 1140, 1260, 1380, 1500].map((x, i) => p('autumnTree', x, 298 + (i % 3) * 4, 0.44 + (i % 3) * 0.06, { color: ['#7a4a5a', '#8a5464', '#6e4050'][i % 3] })),
     p('moonGate', 800, 306, 0.8), ...pair('lanternPost', 230, 328, 0.6), ...pair('lanternPost', 470, 400, 0.9), ...pair('autumnTree', 660, 470, 1.05, { color: PETALS[0] }), p('teaSet', 215, 510, 0.8), p('tulipPot', 1390, 520, 0.8, { color: '#e8705a' }),
     ...pair('autumnTree', 800, 800, 1.8, { color: PETALS[2] }),
   ] },
   lampLane: { label: 'A path between lamps at Diwali', sky: ['#24123a', '#a0506a'], grass: ['#54405a', '#36263e'], line: 292, stars: true, hues: ['#c87a4a', '#b8688a', '#7a8ab0'], trade: [[{ piece: 'diyaRow' }, { piece: 'rangoliMat' }]],
-    later: [{ sky: ['#1a0e2c', '#6a3458'], shade: ['#1a0e30', 0.1] }, { sky: ['#120a1e', '#402048'], bursts: [[430, 90, 58, '#ffc457'], [1180, 80, 62, '#f28ad0']], shade: ['#120a28', 0.18] }], pieces: [
+    later: [{ sky: ['#1a0e2c', '#6a3458'], shade: ['#1a0e30', 0.1] }, { sky: ['#120a1e', '#402048'], bursts: [[590, 164, 54, '#ffc457'], [1010, 160, 56, '#f28ad0']], shade: ['#120a28', 0.18] }], pieces: [
     p('lampHouse', 800, 306, 0.8), p('lampHouse', 330, 326, 0.52, { color: '#b8688a' }), p('lampHouse', 1284, 332, 0.52, { color: '#7a8ab0', flip: true }), ...pair('autumnTree', 280, 320, 0.5, { color: '#4a6a4a' }), ...pair('autumnTree', 640, 340, 0.66, { color: '#46624a' }),
     ...pair('diyaRow', 380, 372, 0.6), p('diyaRow', 205, 505, 0.9), p('rangoliMat', 1408, 520, 0.7), ...pair('autumnTree', 720, 480, 1.1, { color: '#4a6a4a' }), ...pair('autumnTree', 800, 800, 1.8, { color: '#46624a' }),
   ] },
