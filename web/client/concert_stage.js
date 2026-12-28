@@ -179,7 +179,8 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
   const rainbow = (ms) => (x) => { const h = ((((ms / 1000) * HUE_A_SECOND + x * 6) % 256) / 256) * 6, f = (n) => { const k = (n + h) % 6; return Math.round(255 * (1 - 0.86 * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); }; return `#${f(5)}${f(3)}${f(1)}`; };
   const picture = () => {
     const t = wordColumns(time()), clockFrame = () => wordFrame(t, centred(t));
-    if (quiet()) return run.columns.length - 1 <= SIGN.cols ? wordFrame(run.columns, centred(run.columns), run.color || rainbow(0)) : clockFrame();
+    // Still: words that fit stand there. Longer ones would be cut, so the sign shows the time if it was asked for, and else is dark.
+    if (quiet()) return run.columns.length - 1 <= SIGN.cols ? wordFrame(run.columns, centred(run.columns), run.color || rainbow(0)) : run.clockSeconds > 0 ? clockFrame() : cleanFrame(null);
     const ms = now() - run.startAt, speed = safe() ? Math.min(SAFE_SPEED, run.speed) : run.speed / stretch();
     const at = signAt(ms, run.columns.length, speed, run.clockSeconds);
     if (at.dark) return cleanFrame(null);
@@ -207,6 +208,9 @@ const BAR_C = ['#8d7be0', '#5f8fe0', '#e8a34c'];
 const CSS = `
 .cs{position:absolute;inset:0;overflow:hidden;container-type:size;background:#0b0e18}
 .cs-in{position:absolute;left:50%;top:50%;width:max(100cqw,177.778cqh);height:max(100cqh,56.25cqw);translate:-50% -50%}
+/* An upright screen, as a theme: from the band's side, not the empty middle. 0.19 across is between the guitar and the drums, and the
+   stage is 177.778cqh wide there. (In a room the place says so itself, startAt, and this box is as wide as the room.) */
+@container (max-aspect-ratio:1/1){.cs-in{left:min(0px,50cqw - 33.778cqh);translate:0 -50%}}
 .cs-in>*,.cs-in svg{position:absolute;display:block}
 .cs-in svg{inset:0;width:100%;height:100%;overflow:visible}
 .cs-all{inset:0}

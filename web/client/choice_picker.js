@@ -148,6 +148,7 @@ export function mountChoicePicker(root, {
   ensureCss();
   const opts = (Array.isArray(options) ? options : []).filter((o) => o && o.value !== undefined && o.value !== null)
     .map((o) => ({ ...o, label: String(o.label ?? o.value) }));
+  const offered = opts.filter((o) => !o.offList);   // one it can name ("Keep Automatic") and does not offer (theme.js themeOptions)
   const cols = Math.max(1, Math.floor(Number(columns)) || CHOICE_PICKER_DEFAULTS.columns);
   const searchAt = Number.isFinite(Number(searchOver)) ? Number(searchOver) : CHOICE_PICKER_DEFAULTS.searchOver;
   const same = (a, b) => a === b || String(a) === String(b);
@@ -167,13 +168,13 @@ export function mountChoicePicker(root, {
 
   function shown() {
     if (isGallery) {
-      return sortFilter(opts, { query, text: themeOptionText, facets: THEME_FACETS, picked, pin: isPinnedOption,
+      return sortFilter(offered, { query, text: themeOptionText, facets: THEME_FACETS, picked, pin: isPinnedOption,
         sort: sortId, sorts: THEME_SORTS, ctx: { recent: recentThemes(storage) } });
     }
     // `filterByName` matches every word typed, any order, against a name and a path: the label is the
     // name, and the hint rides as the path so "dark" finds "Dusk (dark, calm)".
-    const named = opts.map((o, n) => ({ n, name: o.label, path: o.hint || '' }));
-    return filterByName(named, query).map((x) => opts[x.n]);
+    const named = offered.map((o, n) => ({ n, name: o.label, path: o.hint || '' }));
+    return filterByName(named, query).map((x) => offered[x.n]);
   }
 
   function tile(o) {
@@ -203,7 +204,7 @@ export function mountChoicePicker(root, {
       r.map(tile).join('')}</div>`).join('');
     // (themes) Only the pinned choices left ("With the seasons", "Follow …"): they stay, and the note says no THEME
     // matched, with the way back.
-    return isGallery && list.every(isPinnedOption) && opts.some((o) => !isPinnedOption(o)) ? rows + none : rows;
+    return isGallery && list.every(isPinnedOption) && offered.some((o) => !isPinnedOption(o)) ? rows + none : rows;
   }
 
   // THE GALLERY'S TOOLS: the library's search box, Order and Filters… (sort_filter.js), then the one row of chips a
@@ -244,7 +245,7 @@ export function mountChoicePicker(root, {
       ${title ? `<p class="chp-head">${esc(title)}</p>` : ''}
       ${cancel ? `<div class="chp-row chp-acts" data-chp-group="actions">
         <button type="button" class="chp-btn" data-chp-stop data-chp-act="cancel">${esc(keepText)}</button></div>` : ''}
-      ${isGallery ? toolsHTML() : (opts.length > searchAt ? `<label class="chp-search">Search <input type="search" data-chp-search value="${esc(query)}"
+      ${isGallery ? toolsHTML() : (offered.length > searchAt ? `<label class="chp-search">Search <input type="search" data-chp-search value="${esc(query)}"
         autocomplete="off" spellcheck="false" placeholder="Type part of a name"></label>` : '')}
       <div class="chp-grid" data-chp-results>${resultsHTML()}</div>
     </div>`;
@@ -277,7 +278,7 @@ export function mountChoicePicker(root, {
 
   // ------------------------------------------------------------------ actions
   function pick(raw) {
-    const o = opts.find((x) => String(x.value) === String(raw));
+    const o = offered.find((x) => String(x.value) === String(raw));
     if (!o) return;
     // (themes) A theme picked in a gallery is remembered on this device, for "Recently used".
     if (isGallery && THEMES[o.value]) rememberThemePick(o.value, storage);
@@ -422,7 +423,7 @@ export function mountChoicePicker(root, {
       const st = g ? stopsIn(g) : [];
       const litEl = g ? (lit.i >= 0 ? st[lit.i] : g) : null;
       return {
-        options: opts.length,
+        options: offered.length,
         tiles: root.querySelectorAll('[data-chp-pick]').length,
         shown: shown().map((o) => o.value),
         rows: gs.map((x) => x.dataset.chpGroup),

@@ -528,7 +528,6 @@ try {
       <div data-scrim><div class="st-list"><button class="st-item" data-id="set:intervalMs"><span class="st-label">Change photo every</span><span class="st-hint">8 seconds</span></button></div></div>
       <div class="rs-obj-wrap" data-id="lamp" data-role="button"><button class="rs-obj" aria-label="Lamp">.</button></div>
       <div data-help="This field moves things left and right." aria-label="X position"><input></div>
-      <article class="ex-card"><span class="ex-kind">Flat and still</span><h3>Plain Nimrod</h3><p>The original look.</p></article>
       <p class="prose">Just words.</p>
       <div data-hover-ignore><button title="never explained">Hidden</button></div>`;
     const sel = (s) => selectionAt(k.querySelector(s));
@@ -543,7 +542,6 @@ try {
     check('*** a panel: its module, from the catalog ***', sel('.k-cell .inner')?.kind === 'module'
       && explainAt(k.querySelector('.k-cell .inner')).text.startsWith(CATALOG.find((c) => c.type === 'photos').lead));
     check('*** anything with data-help explains itself (an edit-window field) ***', explainAt(k.querySelector('[data-help] input'))?.text === 'This field moves things left and right.');
-    check('a starting-point card: its kind and blurb', /Flat and still: The original look/.test(explainAt(k.querySelector('.ex-card h3'))?.text || ''));
     check('a bare button: its own words', /Plainly/.test(explainAt(k.querySelector('[data-act="plain"]'))?.text || ''));
     check('*** nothing describable (prose): null, so the box keeps what it last said ***', selectionAt(k.querySelector('.prose')) === null);
     check('data-hover-ignore (the info line itself): never explained', selectionAt(k.querySelector('[data-hover-ignore] button')) === null);

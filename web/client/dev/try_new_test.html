@@ -252,7 +252,7 @@ try {
     check('*** its screen is the test person’s own, never the owner’s ***', !!tr && (await api.get(tr.defaultId)).person_id === test1);
     check('*** “Trying it as someone new” is said over the page ***', (await until(() => ifr.contentDocument.querySelector('#home-trial [data-trial-bar]')))
       && ifr.contentDocument.querySelector('#home-trial').textContent.includes(TRYING_LABEL));
-    check('the starting points are up front (no Home yet), as for anybody new', await until(() => ifr.contentDocument.querySelector('#examples') && !ifr.contentDocument.querySelector('#examples').hidden));
+    check('no ready-made dashboards are pushed on them on Home', !ifr.contentDocument.querySelector('#examples'));
     check('*** the ⚙ menu has Start over and Back to me ***', await until(() => ifr.contentDocument.querySelector('#stage .st-item[data-id="home:trystart"]')
       && ifr.contentDocument.querySelector('#stage .st-item[data-id="home:tryback"]'), 15000));
     check('only one screen was made for them (the Bedside of their first visit)', (await api.list(test1)).length === 1);

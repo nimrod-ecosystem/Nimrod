@@ -28,7 +28,7 @@
 //   chromeSurface 'follow'  Mike: "follow scene settings ... Make see through the default". Following
 //                           reads the screen's own panel background; a screen that never chose one,
 //                           or chose clear panels, gets see-through here (see `chromeSurfaceFor`).
-//   welcomeDone false       the welcome card shows until somebody says "Don't show this again".
+//   welcomeDone false       kept as saved; nothing on Home reads it since the ready-made cards left it (2026-12-27).
 //   barHideMs 6000          in full screen the bar tucks itself away after this long (Design: 6 s). FOR
 //                           6: entering full screen is itself a press on the bar, and the next thing
 //                           somebody new wants is often the way back out, so the bar should still be
@@ -68,7 +68,7 @@ export const SCREEN_ROW_NOT_SETTINGS = Object.freeze(['kiosk', 'links', 'game'])
 export const BAR_HIDE_CHOICES = Object.freeze([0, 3000, 6000, 10000, 30000]);
 
 // `homeId` (2026-10-02): WHICH dashboard is this person's Home -- the one made when they picked a starting
-// point. null until they pick one (Home then shows the examples up front). Not a menu row: it changes by
+// point. null until they pick one. Not a menu row: it changes by
 // picking ("Start from an example…" makes another and makes it Home; the old one stays in My dashboards).
 // `hoverLine` (2026-10-02, Mike: "Hover over anything and Nimrod tells you what it does"): the one-line
 // explanation along the bottom of the page (hover_info.js), shown while Nimrod himself is not on the stage
@@ -235,7 +235,7 @@ export function homeStatusText({ target = null, dirty = false, docCurrent = null
 // *** "MY HOME" / "START HERE" (2026-10-02, the landing). *** Everybody lands on the landing dashboard; their own
 // Home is ONE press away, and so is the way back: one button that says where it goes. `onHome`: the page's
 // own Home is what is on the stage (the button then goes to the landing). Never dimmed: with no Home made
-// yet, My Home opens the starting points (making one is how you get one).
+// yet, My Home opens the Dashboards page, where one is picked.
 // (2026-10-04: the landing is named, not assumed: `landingTitle` is Your people, or Start here for somebody whose "Open
 // on" says so.)
 export function placeButton({ onHome = false, hasHome = false, landingTitle = LANDING_TITLE_DEFAULT } = {}) {
@@ -243,7 +243,7 @@ export function placeButton({ onHome = false, hasHome = false, landingTitle = LA
     ? { act: 'myhome', label: landingTitle, title: landingTitle === START_TITLE
       ? 'four to begin with: your profile, the settings, your devices and Nimrod'
       : `${landingTitle}: the page you see first` }
-    : { act: 'myhome', label: 'My Home', title: hasHome ? 'the Home you made your own' : 'you have not made a Home yet: this shows the starting points' };
+    : { act: 'myhome', label: 'My Home', title: hasHome ? 'the Home you made your own' : 'you have not picked a Home yet: this opens the Dashboards page, to pick one' };
 }
 // *** "MORE" AND THE WAY BACK (2026-10-04). *** Your people's "More" shows Start here, filling the window as the landing
 // does; the bar then carries the way back, first, in words. Only after More (`moreFrom`): somebody whose "Open on" is
@@ -254,7 +254,7 @@ export const PEOPLE_ITEM = Object.freeze({ act: 'people', label: '‹ Your peopl
 // the SAME first place on both, says where it goes: on the dashboard it is Edit (this page, as the editor), on
 // the editor it is Dashboard (back). Same place, so a switch user's habit holds either way.
 export const EDIT_ITEM = Object.freeze({ act: 'edit', label: 'Edit',
-  title: 'the editing page: Modules, Save, History, the starting points and the edit bar' });
+  title: 'the editing page: Modules, Save, History and the edit bar' });
 export const LAND_ITEM = Object.freeze({ act: 'land', label: 'Dashboard',
   title: 'the dashboard on its own, filling the window' });
 
@@ -298,7 +298,7 @@ export function homeShellLabel(act, { menuOpen = false, full = false } = {}) {
 // *** `plain` (2026-10-04): THE ⚙ MENU OVER YOUR PEOPLE (kiosk.js "THE ⚙ MENU IN PLAIN WORDS"). *** The rows that only act
 // on a panel or a module are left out (Modules, Edit the chosen panel, Switch module, Edit bar), and the rest say what
 // they do without those words. Edit… stays first: it is the way to all of them, as on the plain bar.
-const PLAIN_EDIT_HINT = 'the editing page: Save, History, the starting points and more';
+const PLAIN_EDIT_HINT = 'the editing page: Save, History and more';
 const PLAIN_TUTORIAL_HINT = 'try Nimrod’s tutorial here: Nimrod and the settings, always in the bottom two places';
 const PLAIN_SETTING_WORDS = Object.freeze({ arriveIn: Object.freeze({ dashboard: 'The page on its own, filling the window' }) });
 const PLAIN_MENU_LEAVES = Object.freeze(['picker', 'editpanel', 'switch', 'editbar']);
@@ -339,12 +339,9 @@ export function homeMenuModel({ title = '', target = null, dirty = false, busy =
     // walking the menu gets to it -- the bar then takes the scan and the menu goes (one holder at a time).
     // `canEdit`: the page says whether Your Home is on the stage (on a module page there is no bar).
     item('editbar', 'Edit bar…', { hint: 'scene, add, change: go to the bar above, so a switch can use it', disabled: !canEdit }),
-    // The starting points are up front on the page; this row is how a switch (or the plain bar's ⚙) gets
-    // back to them once a Home exists.
-    item('examples', 'Start from an example…', { hint: 'ready-made Homes to begin from' }),
+    // (2026-12-27) The ready-made ones are on the Dashboards page only: this row goes there, so a switch can.
+    item('examples', 'Dashboards…', { hint: 'the Dashboards page: yours, the ready-made ones, and which is your Home' }),
     ...HOME_SETTINGS.map((r) => item(`set:${r.key}`, r.label, { hint: settingWords(r.key) })),
-    // (Its id is the old welcome card's; since 2026-10-02 the starting points are what greets you.)
-    item('rewelcome', 'Show the examples when I arrive', { hint: 'they open up front again, until you say not to' }),
     // 2026-10-02: the tutorial dashboard, where Nimrod and the settings always are -- the way back to him
     // when he has been switched away (Mike: "If it's closed suggest ... going to the tutorial dashboard").
     item('tutorial', 'Nimrod’s tutorial', { hint: plain ? PLAIN_TUTORIAL_HINT : 'try the tutorial dashboard here: Nimrod and the settings, always in the bottom two places' }),

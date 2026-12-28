@@ -118,6 +118,13 @@ try {
   q(n, 'hide').click();
   check('hidden on this device, and it says how to get it back', q(n, '.tn-open').hidden && notePlace() === 'off' && q(n, '.tn-said').textContent === NOTE_WORDS.hidden);
 
+  // ---- beside a page's sidebar ----
+  setNotePlace('left');
+  const atX = () => Math.round(q(n, '.tn-open').getBoundingClientRect().left), alone = atX();
+  const side = document.createElement('nav'); side.className = 's-side'; stage.append(side);
+  check('beside a page\'s sidebar on a wide screen, not over its links; at the edge on a phone', alone < 40 && (innerWidth > 720 ? atX() >= 212 : atX() === alone), `${alone} ${atX()}`);
+  side.remove(); setNotePlace('off');
+
   // ---- the team room turns it back on ----
   const host = document.createElement('div'); stage.append(host);
   const room = mountTeamRoom(host, { fetchImpl: async (url) => new Response(JSON.stringify(url === '/api/me' ? { user: 'x', site_owner: true } : url === TEAM_PATH ? { posts: [], members: [], more: false } : { chats: {} }), { status: 200 }) });

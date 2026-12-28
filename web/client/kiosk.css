@@ -112,6 +112,22 @@
      its share and neighbours share one line between them. */
   .k-stage.k-grid > .k-cell{box-sizing:border-box;border-style:solid;border-color:var(--border);
     border-width:0 var(--k-panel-line,1px) var(--k-panel-line,1px) 0}
+  /* *** NO LINE ROUND A PANEL YOU CAN SEE THROUGH (Mike, 2026-12-27: "I'd rather have it just be nothing there ... Maybe you
+     can have it as an option, but I would leave it off by default"). *** The hairline was for four SOLID panels on one
+     `--surface`; round a see-through or clear one it is the only thing that shows. The width goes, not the color: a clear
+     line would leave a strip with no tint between two see-through panels. A solid panel keeps its line, on any screen.
+     The ring for a switch or a key is the panel's, not this one, and stays.
+     `data-panel-lines="on"` (kiosk.js PANEL_LINES_FIELD) brings them back, drawn round the panels where a gap is chosen. */
+  .kiosk:is([data-panel-surface="veil"],[data-panel-surface="clear"]):not([data-panel-lines="on"]) .k-stage.k-grid > .k-cell:not(:has(> .k-mod[data-panel-surface="solid"])),
+  .kiosk:not([data-panel-lines="on"]) .k-stage.k-grid > .k-cell:has(> .k-mod:is([data-panel-surface="veil"],[data-panel-surface="clear"])){border-width:0}
+  .kiosk[data-panel-lines="on"]:is([data-panel-gap="thin"],[data-panel-gap="roomy"]):is([data-panel-surface="veil"],[data-panel-surface="clear"]) .k-stage.k-grid > .k-cell:not(:has(> .k-mod[data-panel-surface="solid"])),
+  .kiosk[data-panel-lines="on"]:is([data-panel-gap="thin"],[data-panel-gap="roomy"]) .k-stage.k-grid > .k-cell:has(> .k-mod:is([data-panel-surface="veil"],[data-panel-surface="clear"])){
+    outline:1px solid var(--border);outline-offset:-1px}
+  /* While somebody is arranging, every panel's edge shows: a panel being edited, either editor open, "Arrange" pressed open on
+     a bar (not merely kept open by its setting), or Home's edit bar. An outline, so nothing inside a panel changes size. Dashed
+     in the words' color, since `--border` is close to a scene's own colors in many themes. */
+  .kiosk:has([data-editing],[data-scene-editor],.v-edit,[data-arranging]) .k-stage.k-grid > .k-cell,
+  [data-arranging] .kiosk .k-stage.k-grid > .k-cell{outline:1px dashed var(--text);outline-offset:-1px}
   /* PANEL BACKGROUNDS, A HOST SETTING (kiosk.js's `panelSurface`, screen settings menu). `solid`
      above is the only behaviour before this existed and stays the default. `veil`/`clear` reuse
      `--board-veil`/`--board-halo` -- the SAME per-theme tokens board.js's own veil/clear mode

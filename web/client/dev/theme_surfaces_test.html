@@ -61,6 +61,8 @@ const UNDRAWN = Object.freeze(['dusk', 'contrast', 'warm', 'forge']);   // the f
 // a diff a reviewer sees" the gap-list check promises.
 const ADDED_SINCE = Object.freeze({
   // Medieval (0f18a49, 2026-10-26) was here until 2026-12-27, when the last three lines it lacked got a rule (sheet_colours.js).
+  // Concert stage (row 2.841): the scene was drawn by Code; a deck and outfits are asked of Design (private NOTES_FOR_DESIGN.md).
+  concert: { added: '1af9d3b1, 2026-12-27', gaps: ['cards', 'outfits'] },
 });
 const addedGaps = (row) => Object.keys(ADDED_SINCE).filter((id) => ADDED_SINCE[id].gaps.includes(row));
 
@@ -93,8 +95,8 @@ try {
     check('...and siteThemes names no theme theme.js no longer has', stale.length === 0, stale.join(', '));
     const badDesign = listed.filter((id) => siteThemes[id] !== null && !own(cardThemes, siteThemes[id]));
     check('every Design id in siteThemes is one of Design\'s decks (21: their whole set)', badDesign.length === 0, badDesign.join(', '));
-    check('the themes with no Design id are exactly the four still themes Design has not drawn',
-      listed.filter((id) => siteThemes[id] === null).join() === UNDRAWN.join());
+    check('the themes with no Design id are exactly the four still themes Design has not drawn, and the concert stage, drawn by Code',
+      listed.filter((id) => siteThemes[id] === null).join() === [...UNDRAWN, 'concert'].join());
     const extra = site.filter((id) => !TODAY.includes(id));
     check(`themes added since 2026-10-10 (${extra.length ? extra.join(', ') : 'none'}): each is held to every line below, with no gap list to hide in but the lines written against it by hand in ADDED_SINCE`, true);
   }

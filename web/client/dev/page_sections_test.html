@@ -476,7 +476,7 @@ try {
     await until(() => inst.impl.__probe().sheet === 'theme' && tp()?.gallery === true, 3000)
     && tp().options === listThemes().length + 1 && tp().shown[0] === '' && listThemes().every((t) => tp().shown.includes(t.id))
     && !!q('[data-pp-sheet="theme"] [data-chp-search]') && !!q('[data-pp-sheet="theme"] [data-chp-sort]') && !!q('[data-pp-sheet="theme"] [data-chp-filter="kind"][data-chp-val="holiday"]')
-    && tp().shown.includes('seasons') && tp().shown.includes('device'), J(tp()));
+    && tp().shown.includes('seasons') && !tp().shown.includes('device'), J(tp()));
   // (row 2.100, Mike 2026-10-17) "this page only, or everywhere?", with Everywhere chosen already.
   const scopeBtn = (s) => q(`[data-pp-sheet="theme"] [data-pp-scope="${s}"]`);
   check('*** the gallery asks where: "Everywhere" (chosen already) or "This page only" ***',
