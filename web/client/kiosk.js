@@ -389,6 +389,7 @@ import './modules/party_board.js';     // registers 'party_board' (row 2.774: th
 import './modules/relay_run.js';       // registers 'relay_run' (row 2.754: Relay Run)
 import './modules/good_jar.js';   // row 2.771: Good things jar
 import './modules/history.js';      // registers 'history', 'history_map', and 'history_notes' (row 2.714)
+import './modules/readout.js';     // registers 'readout' (row 2.878: it shows what a wire brings)
 import './modules/how_big.js';      // registers 'how_big' (row 2.772: How big is it?)
 import './modules/lighthouse.js';      // registers 'lighthouse' (row 2.304, game jam: Little Lighthouse)
 import './modules/beanstalk.js';       // registers 'beanstalk' (game jam (2026-12-25): Beanstalk)
@@ -402,6 +403,7 @@ import './modules/brick_adventure.js'; // registers 'brick_adventure' (row 2.803
 import './modules/escape_maker.js';    // registers 'escape_maker' (row 2.786: Escape room maker)
 import './modules/puzzle_lock.js';   // row 2.838: Hidden behind a puzzle
 import './modules/game_maker.js';      // registers 'game_maker' (row 2.825: Game Maker)
+import './modules/module_maker.js';   // registers 'module_maker', 'maker_things', 'maker_numbers', 'maker_wires' (row 2.878: Module Maker)
 import './modules/world_builder.js';   // registers 'world_builder' (row 2.837: World Builder)
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
@@ -2711,6 +2713,8 @@ export async function mountKiosk(root, {
     // returns its own off, `up()` is whether the line is open now (site_feed.js reads less often while it is).
     siteNews: push ? { on: (path, fn) => push.subscribe(path, fn), up: () => push.isConnected() } : null,
     rootBus: bus, instanceId: mod.id,
+    // The other panels here, by name, for one that wires things to them (row 2.878: maker_project.js).
+    screenPanels: () => (arr.profile()?.modules || []).filter((m) => m && m.id && m.id !== mod.id).map((m) => ({ id: m.id, type: m.type, name: arr.recFor?.(m.id)?.title || getManifest(m.type)?.title || m.type })),
     // What a note made in Nimrod's notes says about where it was made (modules/nimrod.js noteContext).
     // `person` (2026-10-07, row 2.54): who this screen is for, when it knows (the people bar's name).
     noteContext: () => {
@@ -4877,6 +4881,17 @@ export async function mountKiosk(root, {
       hidePolicy: { personHid: (id) => { try { hideSound?.personHid?.(id); } catch { /* not load-bearing */ } } },
       onChange: () => { renderMods(); },
       automation,
+      // Row 2.878: this dashboard's wires (wires_panel.js). Links are kept in the doc this editor saves into; rules through the engine, as ever.
+      wiring: embedded || previewLayout ? null : {
+        bus, automation,
+        panels: () => (arr.profile()?.modules || []).filter((m) => m && m.id).map((m) => {
+          const rec = arr.recFor?.(m.id) || null, manifest = getManifest(m.type) || null;
+          return { id: m.id, type: m.type, name: rec?.title || manifest?.title || m.type, manifest, instance: rec?.instance || null };
+        }),
+        read: () => ({ links: (doc.get?.() || {}).kiosk?.links || [], automations: automation.list() }),
+        setLinks: (links) => { doc.set({ kiosk: { ...((doc.get?.() || {}).kiosk || {}), links } }); arr.screenLinks?.sync(); },
+        status: () => arr.screenLinks?.status() || [],
+      },
       // 2026-10-04: how a switch walks the Automation window follows the person's "How you choose things".
       chooseMode: () => { try { return chooseModeNow(); } catch { return chooseModeOf(null); } },
       // (row 2.145 step 5) The doc as it is now: the one editor reads its ready-made stamp (dashboards.js) from it.

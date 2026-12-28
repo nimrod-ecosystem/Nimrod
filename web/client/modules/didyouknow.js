@@ -20,6 +20,7 @@
 
 import { isoWords, datesInText } from '../date_words.js';
 import { registerModule } from '../module.js';
+import { createPorts } from '../ports.js';
 import { find, itemLine, RESEARCH_KINDS, whenKnownWords, placeWords } from '../research_index.js';
 // (2026-11-23) The loader moved to research_load.js, shared with the word games; re-exported for the suites.
 import { loadResearch, sharedResearch, forgetResearchForTest } from '../research_load.js';
@@ -34,6 +35,11 @@ import { createFactPoints, FACT_POINTS_FIELD } from '../fact_points.js';   // a 
 export { loadResearch, forgetResearchForTest };
 
 export const DYK_TYPE = 'didyouknow';
+// "It should send a signal like, hey, I changed facts" (Mike, 2026-12-28, row 2.878): on its own timer and on a press alike.
+export const DYK_PORTS = [
+  { id: 'changed', direction: 'out', class: 'event', type: 'signal', label: 'A new one is showing' },
+  { id: 'words', direction: 'out', class: 'continuous', type: 'text', label: 'What it says' },
+];
 // (2026-12-22, row 2.714) VERSES: "Bible verse of the day and things like that. Setting on your Did You Know." Only when chosen
 // here, never mixed into "Facts, quotes and words": a screen that asked for facts did not ask for scripture. ONE A DAY, the same
 // on every screen, changing at midnight, so there is no Next: a verse of the day that moves on every minute is not one.
@@ -213,7 +219,7 @@ export function cardWords(item) {
  * `state` is `{ get, set }` (the panel's own row: its settings and where it was).
  */
 export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instanceId = DYK_TYPE, rand = Math.random,
-  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, bar = null, linksOpen = () => false, openMore = null, now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let index = null;
   let base = null;       // the site's packs
   let extra = [];        // the facts from what this login asked for (row 2.710), once a person has passed them
@@ -339,6 +345,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     render();
     // Opened by a press, it can be worth a point (fact_points.js); one that comes by itself only ends the wait for the last.
     if (auto) facts?.closed(); else facts?.opened(current());
+    onChanged(current());
     if (cfg().readAloud) sayNow();     // on a press and on the timer alike: "Read each one aloud" means each
     arm();
     return auto;
@@ -421,7 +428,7 @@ export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, get
 registerModule(
   { type: DYK_TYPE, title: 'Did you know', core: 'new', dependsOn: 'none', importance: 'optional',
     description: 'A fact, a quote or a word, one at a time, each checked against a source. Show only facts, only quotes or only words if you like.',
-    settings: DYK_SETTINGS },
+    ports: DYK_PORTS, settings: DYK_SETTINGS },
   (ctx) => {
     const { mount, bus, state } = ctx;
     let panel = null;
@@ -430,6 +437,7 @@ registerModule(
     let offWords = () => {};
     let offAsk = () => {};
     let facts = null;
+    let ports = null;
     let theirs = null;     // the person's starting level for games
     let asked = null;      // the reviews of the asked-for packs only (pack_reviews.js `only`)
     const canAsk = () => typeof ctx.askMore === 'function' && dykConfig(state.get?.() || {}).showAsk;
@@ -453,7 +461,8 @@ registerModule(
         let was = words.get();
         offWords = words.subscribe(() => { const now = words.get(); if (now !== was) { was = now; panel?.refresh(); } });
         facts = createFactPoints({ makeEvents: ctx.makeEvents, bus, points: () => dykConfig(state.get?.() || {}).factPoints });
-        panel = mountDidYouKnow(mount, { facts, bar: own, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
+        if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: DYK_PORTS } });
+        panel = mountDidYouKnow(mount, { facts, bar: own, onChanged: (it) => { if (it) ports?.emit('words', itemLine(it)); ports?.emit('changed', true); }, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
           wordsAllowed: () => words.get(), start: () => theirs?.word() || null,
           askHtml: (c) => askButton(ctx, c),
           linksOpen: () => linksOpenHere({ isScreen: ctx.isScreen === true }),
@@ -492,6 +501,7 @@ registerModule(
         if (live.includes(here)) live.splice(live.indexOf(here), 1);
         try { panel?.destroy(); } catch { /* gone */ } panel = null;
         facts?.destroy(); facts = null;
+        ports?.dispose(); ports = null;
         theirs?.destroy(); theirs = null;
         offAsk(); try { asked?.destroy?.(); } catch { /* gone */ } asked = null;
         try { offWords(); } catch { /* gone */ } try { words.destroy(); } catch { /* gone */ }

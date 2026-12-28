@@ -35,7 +35,7 @@ export const VIEWS = Object.freeze({
   corner: { label: 'Corner', turn: 45, tilt: CORNER_TILT }, front: { label: 'Front', turn: 0, tilt: 0 }, right: { label: 'Right side', turn: 90, tilt: 0 },
   back: { label: 'Back', turn: 180, tilt: 0 }, left: { label: 'Left side', turn: 270, tilt: 0 }, top: { label: 'Top', turn: 0, tilt: 90 }, bottom: { label: 'Bottom', turn: 0, tilt: -90 },
 });
-const MOVES = Object.freeze({
+export const MOVES = Object.freeze({
   turnLeft: '⟲ Turn left', turnRight: '⟳ Turn right', tiltUp: 'Look from higher', tiltDown: 'Look from lower', in: '+ Closer', out: '− Farther',
   slideLeft: '← Slide', slideRight: '→ Slide', slideUp: '↑ Slide', slideDown: '↓ Slide', center: 'Center on it', fit: 'See all of it',
 });

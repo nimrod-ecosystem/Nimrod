@@ -234,6 +234,7 @@ export const SUITES = [
   // row 2.825 (2026-12-26): Game Maker, its file, its pieces, and the games that come with it.
   'game_maker',
   // row 2.837 (2026-12-27): World Builder, the house as data, and what goes in it.
+  'module_maker',
   'world_builder',
   'makes_sense',   // row 2.867: would a scene work if it were real? Roads reach doors, nothing covers a window
   'escape_room',
@@ -249,6 +250,8 @@ export const SUITES = [
   'game_jam',
   // row 2.772 (2026-12-24): How big is it?, a ladder of sizes.
   'how_big',
+  // row 2.878 (2026-12-28): any signal to anything that can take one.
+  'wires',
   'history',      // row 2.714: the panels that follow one choice
   // 2026-10-06: Quiz mix - every kind of question round by round, each player at their own level, on the shared draw.
   'quiz_mix',

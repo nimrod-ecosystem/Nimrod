@@ -38,7 +38,16 @@ const ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 // inventing a bigger one: "one module's number, text, time or picture". `boolean` is not
 // separate — a boolean is a number with a two-value range (see `normalizePort`'s `range`),
 // the same way Eurorack has no separate "gate" jack type, only a voltage read as one.
-export const PORT_TYPES = ['number', 'text', 'image', 'time'];
+//
+// THREE MORE, 2026-12-28 (row 2.878: "any verb or any module or anything ... wire it into"):
+//   signal  something happened, and there is nothing more to say: a button pressed, a minute gone, a new fact on the screen. It is the
+//           type most wires between small parts are. FOR using a number that is always 1: no new type. AGAINST: a drum that takes a loudness
+//           and a lamp that takes "turn on" would then look alike to somebody choosing. A signal can still end on a number (it is a 1), and
+//           any event can end on a signal (that it happened).
+//   note    { note: 0..127, level: 0..1 }, pressed and let go in `edge`. Several wires may end on one note port, since a chord is several.
+//   any     for something that only SHOWS what it is given (the Readout). IN ports only: a part that sends says what it sends.
+export const PORT_TYPES = ['number', 'text', 'image', 'time', 'signal', 'note', 'any'];
+const EVENTS_ONLY = ['signal', 'note'];
 export const PORT_CLASSES = ['event', 'continuous'];
 export const PORT_DIRECTIONS = ['in', 'out'];
 // How many links may terminate on a port — the gap the convergent-structure research named:
@@ -70,10 +79,14 @@ export function normalizePort(raw) {
   if (!ID_RE.test(id)) return null;
   if (!PORT_TYPES.includes(raw?.type)) return null;
   if (!PORT_CLASSES.includes(raw?.class)) return null;
+  if (EVENTS_ONLY.includes(raw.type) && raw.class !== 'event') return null;
   const direction = PORT_DIRECTIONS.includes(raw?.direction) ? raw.direction : null;
-  if (!direction) return null;
+  if (!direction || (raw.type === 'any' && direction !== 'in')) return null;
+  // `hold`: this IN port keeps showing what came last. That is the declared "hold node" `classifyPatch` asks for, inside the sink itself, so
+  // an event may end here; and since it only shows a number, it takes one of any size and needs no range.
+  const hold = direction === 'in' && raw.class === 'continuous' && raw.hold === true;
   let range = null;
-  if (raw.type === 'number' && raw.class === 'continuous') {
+  if (raw.type === 'number' && raw.class === 'continuous' && !hold) {
     const lo = Number(raw?.range?.[0]);
     const hi = Number(raw?.range?.[1]);
     if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) return null;
@@ -81,7 +94,8 @@ export function normalizePort(raw) {
   }
   // Unspecified means 'one' — the conservative reading, matching "off by default, available
   // to anybody who declares otherwise" — never a silent 'many' nobody asked for.
-  const cardinality = PORT_CARDINALITIES.includes(raw?.cardinality) ? raw.cardinality : 'one';
+  // Signals and notes are the exception: two buttons may both ring one bell, and neither has to win.
+  const cardinality = PORT_CARDINALITIES.includes(raw?.cardinality) ? raw.cardinality : (EVENTS_ONLY.includes(raw.type) ? 'many' : 'one');
   return {
     id,
     label: String(raw.label || id),
@@ -90,6 +104,7 @@ export function normalizePort(raw) {
     type: raw.type,
     range,
     cardinality,
+    ...(hold ? { hold } : {}),
   };
 }
 
@@ -128,7 +143,17 @@ export function normalizeLink(raw) {
   // its own source, and the cycle guard this would otherwise need to catch is cheaper to
   // simply refuse outright.
   if (from.instance === to.instance && from.port === to.port) return null;
-  return { from, to };
+  // `map` (2026-12-28, row 2.878): how a number is fitted from one end to the other, in automation.js's own words (`normalizeMap`): the range
+  // it comes in, the range it goes out, the curve. This record was from and to "and nothing else" until then. FOR keeping it that way:
+  // structure and fitting are two things. AGAINST, and it won: they are copied, moved and deleted together, and a wire whose fitting is
+  // kept somewhere else is a wire that comes back wrong. It is still structure: nothing here says what is on the wire now.
+  const map = plainMap(raw?.map);
+  return { from, to, ...(map ? { map } : {}) };
+}
+function plainMap(m) {
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
+  const kept = Object.entries(m).filter(([k, v]) => /^[a-zA-Z]{1,24}$/.test(k) && (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length <= 40)));
+  return kept.length ? Object.fromEntries(kept) : null;
 }
 
 // The bus topic a link's VALUE actually rides on. Reuses instance addressing (`bus.js`
@@ -171,9 +196,16 @@ export function classifyPatch(fromPort, toPort) {
   if (fromPort.class === 'continuous' && toPort.class === 'event') {
     return { ok: false, reason: 'needs-edge-node' };
   }
-  if (fromPort.class === 'event' && toPort.class === 'continuous') {
+  if (fromPort.class === 'event' && toPort.class === 'continuous' && !toPort.hold) {
     return { ok: false, reason: 'needs-hold-node' };
   }
+  // Something that only shows what it is given takes anything it can put into words.
+  if (toPort.type === 'any') {
+    return ['image', 'note'].includes(fromPort.type) ? { ok: false, reason: 'needs-converter' } : { ok: true, transform: 'identity' };
+  }
+  // That something happened: every event says that much. And a signal, where a number is wanted, is one of it.
+  if (toPort.type === 'signal') return { ok: true, transform: fromPort.type === 'signal' ? 'identity' : 'to-signal' };
+  if (fromPort.type === 'signal' && toPort.type === 'number') return { ok: true, transform: 'to-one' };
 
   if (fromPort.type === 'number' && toPort.type === 'number') {
     const same = !!fromPort.range && !!toPort.range
@@ -280,7 +312,7 @@ export function createLinkStore() {
   const links = []; // normalized {from, to} records, insertion order
 
   const sameEndpoint = (a, b) => a.instance === b.instance && a.port === b.port;
-  const sameLink = (a, b) => sameEndpoint(a.from, b.from) && sameEndpoint(a.to, b.to);
+  const sameLink = (a, b) => sameEndpoint(a.from, b.from) && sameEndpoint(a.to, b.to);   // two wires between the same two ends are one, whatever their maps
 
   function linksTo(instance, port) {
     return links.filter((l) => l.to.instance === instance && l.to.port === port);

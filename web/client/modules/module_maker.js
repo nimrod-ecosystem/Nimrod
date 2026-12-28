@@ -1,0 +1,289 @@
+// modules/module_maker.js — THE MODULE MAKER: a dashboard of tools for making a place, a game, or anything else out of things and wires (row 2.878, beta).
+//
+// Mike, 2026-12-27: "I was picturing something like Godot ... it would be maybe more of a dashboard that has like the scene maker"; "not even just a video
+// game maker. Maybe it's a module maker." 2026-12-28: yes to the first version, and to somebody who walks and jumps.
+//
+// FOUR PANELS, and each does one thing: Build and Play (the picture), Things (what is here, and what can be added), Numbers (the picked one, typed), and Wires. They
+// share maker_project.js and never speak to each other, so any can be left out, swapped, or put on another dashboard. ON ONE PANEL ALONE (a phone, or somebody who
+// added only the first), the picture's own bar opens the other three beside it, so nothing here needs four panels.
+//
+// What it stands on is in maker_project.js, maker_view.js, walker.js, wires_panel.js, and world_*.js. NOT HERE YET: rules, making a room's shape (the World Builder's
+// floor plan does it), a project from an AI, and files to give somebody.
+//
+//   KEYS WORK ONLY WHILE PLAYING, and only while the picture has the keyboard: W A S D and the arrows walk, Space jumps, E presses, Escape stops. Everywhere else Space
+//   is still play and pause (Mike's ruling of 2026-10-02), and in Step through it is still Next.
+//   ONE SWITCH: every button on the page is in the walk, and while playing they are Forward, Back, Left, Right, Jump, Press it, and Stop.
+import { registerModule } from '../module.js';
+import { bindWalk } from '../control_walk.js';
+import { createWalkLight, walkLightFields, scanningOn, WALK_LIGHT_DEFAULTS } from '../walk_light.js';
+import { flashLimit } from '../flash_limit.js';
+import { escapeHtml as esc } from '../card_face.js';
+import { SHARED_KEY } from '../brick_models.js';
+import { skyFrom } from '../sky.js';
+import { getManifest } from '../module.js';
+import { allPortsOf, SET } from '../wires.js';
+import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
+import { mountWiresPanel } from '../wires_panel.js';
+import { ROW, createProject, openProject } from '../maker_project.js';
+import { mountMakerView } from '../maker_view.js';
+import { VIEWS, MOVES } from '../orbit3d.js';
+import { SIZES, TURN_STEP, addThing, removeThing, changeThing, keepIn, openSpot, thingIn, tintRoom, sizeOf } from '../world_place.js';
+import { shelf, forWall, canHue, hasLight, createMaker } from '../world_things.js';
+
+export const MAKER_TYPES = Object.freeze({ view: 'module_maker', things: 'maker_things', numbers: 'maker_numbers', wires: 'maker_wires' });
+const STYLE_ID = 'module-maker-style';
+const CSS = `
+.mk{box-sizing:border-box;width:100%;height:100%;overflow:hidden;color:var(--text);background:var(--see-box,var(--surface));font-family:var(--font);line-height:1.4;container-type:size}
+.mk *{box-sizing:border-box}.mk h2{margin:0 0 .4em;font-size:1.1em}.mk h3{margin:.8em 0 .3em;font-size:1em}.mk p{margin:.3em 0}
+.mk .n-btn{touch-action:manipulation}.mk-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mk-pane{height:100%;overflow:auto;padding:10px 12px}
+.mk-main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
+.mk-top,.mk-bottom{padding:6px 8px;max-height:40cqh;overflow:auto}.mk-top{border-bottom:1px solid var(--border)}.mk-bottom{border-top:1px solid var(--border)}
+.mk-mid{position:relative;min-height:0;display:flex}.mk-side{flex:0 0 min(320px,46%);overflow:auto;border-left:1px solid var(--border);padding:8px}.mk-side[hidden]{display:none}.mk-side{container-type:inline-size}
+.mk-stage{position:relative;flex:1;min-width:0;overflow:hidden;isolation:isolate;touch-action:none;outline-offset:-4px}
+.mk-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mk-stage[data-plain="1"]{overflow:auto;padding:8px}.mk-stage[data-plain="1"] canvas{display:none}
+.mk-spots{position:absolute;inset:0}.mk-stage[data-plain="1"] .mk-spots{position:static;display:flex;flex-wrap:wrap;gap:8px}
+.mk-spot{position:absolute;padding:0;border:2px solid transparent;border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:none}
+.mk-spot[hidden]{display:none}.mk-stage[data-plain="1"] .mk-spot{position:static;min-height:48px;padding:.4em .9em;border-color:var(--border)}
+.mk-spot>span{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max-content;max-width:12em;padding:.2em .6em;border-radius:8px;background:var(--surface);color:var(--text);font-weight:600;opacity:0;pointer-events:none;text-shadow:none}
+.mk-stage[data-plain="1"] .mk-spot>span{position:static;translate:none;opacity:1;padding:0}
+.mk-spot:is(:hover,:focus-visible,.is-scan,[aria-pressed="true"]){border-color:var(--accent)}.mk-spot:is(:hover,:focus-visible,.is-scan)>span{opacity:1}
+.mk-spot:is(:focus-visible,.is-scan){outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:2px}.mk-spot[aria-pressed="true"]{border:3px dashed var(--accent)}
+.mk-num{display:grid;grid-template-columns:minmax(6em,1fr) 48px minmax(4em,6em) 48px;gap:6px;align-items:center;margin:.3em 0}
+.mk-num input{width:100%;min-height:44px;font:inherit;text-align:center;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px}
+/* Too narrow for the name and its three on one line (they need 274): the name goes above. */
+@container (max-width:290px){.mk-num{grid-template-columns:48px minmax(0,1fr) 48px}.mk-num>:first-child{grid-column:1/-1}}
+/* A short panel is for the picture: one line of smaller buttons where they fit. */
+@container (max-height:360px){.mk-top .n-btn,.mk-bottom .n-btn{padding:.2em .45em;font-size:.875rem}.mk-top,.mk-bottom{padding:3px 6px}.mk-main .mk-row{gap:4px}}
+.mk .se-wires{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.mk .se-wires li{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mk .se-wires li>span{flex:1 1 12em}
+`;
+const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${esc(label)}</button>`;
+
+/** What Numbers shows for a thing: [{ key, label, value, step, min, max, unit }]. Pure. */
+export function numbersOf(t, size) {
+  const [w, h, d] = size, n = (key, label, step, min, max, unit) => ({ key, label, value: Math.round((Number(t[key]) || 0) * 100) / 100, step, min, max, unit });
+  return [...(t.wall ? [n('along', 'Left or right', 0.25, -Math.max(w, d) / 2, Math.max(w, d) / 2, 'meters')] : [n('x', 'Left or right', 0.25, -w / 2, w / 2, 'meters'), n('z', 'Back or front', 0.25, -d / 2, d / 2, 'meters')]),
+    n('y', 'How high', 0.1, 0, h, 'meters'), ...(t.wall ? [] : [n('turn', 'Turned', TURN_STEP, 0, 315, 'degrees')]), n('size', 'Size', 0.25, SIZES[0], SIZES.at(-1), 'times')];
+}
+/** A typed number made one the place can keep: a turn and a size have steps, for now (world_place.js). Pure. */
+export function fitNumber(key, v) {
+  if (!Number.isFinite(v)) return null;
+  if (key === 'turn') return ((Math.round(v / TURN_STEP) * TURN_STEP) % 360 + 360) % 360;
+  if (key === 'size') return SIZES.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+  return v;
+}
+
+/** The first project: the starter house, with a button that works a lamp and a wall that goes round the colors in a day, so Play shows something at once. */
+export function firstWires(project) {
+  const { place } = project.get(), lamp = place.rooms.a?.things.find((t) => t.of === 'floorlamp');
+  if (!lamp || !place.rooms.b) return;
+  const got = addThing(place, 'a', 'button', { wall: 'north', y: 1.2 });
+  if (!got) return;
+  const made = changeThing(got.place, 'a', got.id, { along: 0.95 }), at = (r, t) => `${place.id}.${place.rooms[r].id}${t ? `.${t}` : ''}`;
+  project.change({ place: made });
+  project.addWire({ from: { instance: at('a', got.id), port: 'pressed' }, to: { instance: at('a', lamp.id), port: 'toggle' } });
+  project.addWire({ from: { instance: 'day', port: 'hour' }, to: { instance: at('b'), port: 'wallhue' } });
+  project.settled();
+}
+
+/** The shared project for a module's context, made the first time any of the four asks. */
+function projectFor(ctx) {
+  const row = (k) => { try { return ctx.makeState?.(k) || null; } catch { return null; } };
+  const root = ctx.rootBus || ctx.bus;
+  return openProject(root, () => {
+    const state = row(ROW), bricks = row(SHARED_KEY), fresh = !state?.get?.()?.project;
+    const p = createProject({ state, rootBus: root, brickRow: () => { try { return bricks?.get?.() || {}; } catch { return {}; } },
+      panels: () => { try { return (ctx.screenPanels?.() || []).filter((x) => !Object.values(MAKER_TYPES).includes(x.type)); } catch { return []; } },
+      portsOfPanel: (type) => allPortsOf(type, getManifest(type)).filter((p) => !p.id.startsWith(SET)),   // a panel's setting takes a rule, which the Edit panel makes
+       clock: () => new Date(ctx.clock?.now ? ctx.clock.now() : Date.now()) });
+    p.bricks = bricks;
+    // Not saved over a project that is still on its way: a row that has not been read yet looks empty.
+    if (fresh) Promise.resolve(state?.load?.()).catch(() => {}).then(() => { if (!state?.get?.()?.project) firstWires(p); });
+    return p;
+  });
+}
+const thingOf = (project) => { const e = project.ends().find((x) => x.id === project.picked()); return e ? { e, t: e.part.thing ? thingIn(project.get().place, e.room, e.part.thing) : null } : null; };
+const boxFor = (project) => { const maker = createMaker({ row: () => { try { return project.bricks?.get?.() || {}; } catch { return {}; } } }); return (t) => maker.get(t).size; };
+const STOP_FIRST = '<p>Press Stop to change things.</p>';
+
+// ---- Things ----
+function mountThings(el, project) {
+  let adding = false;
+  const box = boxFor(project);
+  function draw() {
+    const place = project.get().place, room = project.room(), all = project.ends().filter((e) => e.room === room && e.kind !== 'room');
+    if (project.playing()) { el.innerHTML = `<h2>Things</h2>${STOP_FIRST}`; return; }
+    el.innerHTML = adding
+      ? `<h2>Add something</h2><div class="mk-row">${btn('list', '◀ Back', ' is-go')}</div>${shelf(project.bricks?.get?.() || {}).map((g) => `<h3>${esc(g.group)}</h3><div class="mk-row">${g.items.map((i) => btn(`add:${i.of}`, i.label)).join('')}</div>`).join('')}`
+      : `<h2>Things in ${esc(place.rooms[room].name)}</h2><div class="mk-row">${Object.entries(place.rooms).map(([k, r]) => btn(`room:${k}`, r.name, ` aria-pressed="${k === room}"`)).join('')}</div>
+        <h3>Here</h3><div class="mk-row">${all.map((e) => btn(`pick:${e.id}`, e.name.replace(` in ${place.rooms[room].name}`, ''), ` aria-pressed="${project.picked() === e.id}"`)).join('')}${btn('add', 'Add something', ' is-go')}</div>`;
+  }
+  function act(a, arg) {
+    if (a === 'list') adding = false; else if (a === 'room') { project.enter(arg); return; } else if (a === 'pick') { project.pick(arg); return; }
+    else if (a === 'add' && !arg) adding = true;
+    else if (a === 'add') {
+      const place = project.get().place, room = project.room(), on = forWall(arg), got = addThing(place, room, arg, on ? { wall: 'north', y: on.up } : {});
+      if (got) { const t = openSpot(got.place, room, thingIn(got.place, room, got.id), box), kept = keepIn(got.place, room, t, box(t)); adding = false; project.change({ place: changeThing(got.place, room, got.id, kept) }); project.pick(`${place.id}.${place.rooms[room].id}.${got.id}`); return; }
+    }
+    draw();
+  }
+  return { draw, act };
+}
+
+// ---- Numbers ----
+function mountNumbers(el, project) {
+  const box = boxFor(project);
+  let was = '';
+  function draw() {
+    const got = thingOf(project);
+    if (project.playing()) { was = ''; el.innerHTML = `<h2>Numbers</h2>${STOP_FIRST}`; return; }
+    if (!got) { was = ''; el.innerHTML = '<h2>Numbers</h2><p>Pick something, in the picture or in the list of things.</p>'; return; }
+    const { e, t } = got, place = project.get().place, r = place.rooms[e.room];
+    const hue = (key, label, v) => `<div class="mk-num"><span>${label}</span>${btn(`step:${key}:-15`, '−', ` aria-label="${label}: less"`)}<input type="number" inputmode="decimal" data-num="${key}" min="0" max="359" step="15" value="${Number.isFinite(v) ? v : ''}" placeholder="its own" aria-label="${label}">${btn(`step:${key}:15`, '+', ` aria-label="${label}: more"`)}</div>`;
+    const rows = t ? numbersOf(t, sizeOf(place, e.room)).map((n) => `<div class="mk-num"><span>${n.label} (${n.unit})</span>${btn(`step:${n.key}:${-n.step}`, '−', ` aria-label="${n.label}: less"`)}<input type="number" inputmode="decimal" data-num="${n.key}" step="${n.step}" value="${n.value}" aria-label="${n.label}, in ${n.unit}">${btn(`step:${n.key}:${n.step}`, '+', ` aria-label="${n.label}: more"`)}</div>`).join('')
+      + (canHue(t) ? hue('hue', 'Color, 0 to 359', t.hue) : '') : e.kind === 'room' ? hue('wallhue', 'Wall color, 0 to 359', r.wallhue) + hue('floorhue', 'Floor color, 0 to 359', r.floorhue) : '<p>A door’s look is changed in the World Builder, for now.</p>';
+    const html = `<h2>${esc(e.name)}</h2>${rows}<div class="mk-row">${t && hasLight(t.of) ? btn('light', t.off ? 'Turn it on' : 'Turn it off') : ''}${t ? btn('take', 'Take it away') : ''}${e.kind === 'room' ? '' : btn('whole', 'The room itself')}</div>`;
+    if (html === was) return;                // a box being typed in is not swept away by something else changing
+    const had = el.ownerDocument.activeElement, key = had && el.contains(had) ? had.dataset.num || had.dataset.act : null;
+    was = html; el.innerHTML = html;
+    if (key) [...el.querySelectorAll('[data-num],[data-act]')].find((x) => (x.dataset.num || x.dataset.act) === key)?.focus();
+  }
+  function set(key, v) {
+    const got = thingOf(project); if (!got) return;
+    const { e, t } = got, place = project.get().place;
+    if (key === 'wallhue' || key === 'floorhue') { project.change({ place: tintRoom(place, e.room, key === 'wallhue' ? 'walls' : 'floor', v === null ? null : ((v % 360) + 360) % 360) }); return; }
+    if (!t) return;
+    const n = key === 'hue' ? (v === null ? undefined : ((v % 360) + 360) % 360) : fitNumber(key, v);
+    if (n === null) { was = ''; draw(); return; }
+    const next = { ...t, [key]: n };
+    if (!project.change({ place: changeThing(place, e.room, t.id, keepIn(place, e.room, next, box(next))) })) { was = ''; draw(); }
+  }
+  function act(a, arg, by) {
+    const got = thingOf(project); if (!got) return;
+    const { e, t } = got, place = project.get().place;
+    if (a === 'step') {
+      const r = place.rooms[e.room], had = t ? t[arg] : r[arg];
+      if (arg === 'size') set(arg, SIZES[Math.max(0, Math.min(SIZES.length - 1, SIZES.indexOf(t.size) + Math.sign(by)))]); else set(arg, Math.round(((Number(had) || 0) + Number(by)) * 1000) / 1000);
+    } else if (a === 'light' && t) project.change({ place: changeThing(place, e.room, t.id, { off: t.off ? undefined : true }) });
+    else if (a === 'take' && t) project.change({ place: removeThing(place, e.room, t.id) }, 'Taken away. Undo brings it back.');
+    else if (a === 'whole') project.pick(`${place.id}.${place.rooms[e.room].id}`);
+  }
+  el.addEventListener('change', (ev) => { const i = ev.target.closest?.('[data-num]'); if (i) set(i.dataset.num, i.value.trim() === '' && /hue$/.test(i.dataset.num) ? null : i.value.trim() === '' ? NaN : Number(i.value)); });
+  return { draw, act };
+}
+
+// ---- Wires ----
+function mountWires(el, project, root) {
+  el.innerHTML = '<div data-held></div><div data-list></div>';
+  const held = el.firstChild, list = el.lastChild;
+  const panel = mountWiresPanel(list, { wiring: { bus: root, ends: () => project.allEnds(), addWire: project.addWire, dropWire: project.dropWire,
+    list: () => { const bad = project.broken(); return project.get().wires.map((w) => { const id = `link:${w.from.instance}/${w.from.port}>${w.to.instance}/${w.to.port}`; return { id, kind: 'link', from: w.from, to: w.to, off: bad.get(id) || '' }; }); } } });
+  return { draw() { const on = project.playing(); held.innerHTML = on ? `<h2>Wires</h2>${STOP_FIRST}` : ''; list.hidden = on; if (!on) panel.refresh(); }, act() {}, back: () => panel.back(), destroy: () => panel.destroy() };
+}
+const PANES = { things: mountThings, numbers: mountNumbers, wires: mountWires };
+const NAMES = { things: 'Things', numbers: 'Numbers', wires: 'Wires' };
+
+/** One of the four, as a module: `pane` null is the picture. */
+function make(type, pane) {
+  return (ctx) => {
+    const { mount, bus, state } = ctx, doc = mount.ownerDocument, root = ctx.rootBus || bus;
+    let el = null, held = null, project = null, offs = [], light = null, view = null, side = null, sideName = '', cfg = { ...WALK_LIGHT_DEFAULTS }, said = '', more = false, only = null, dead = false;
+    const act = (b) => {
+      const [a, ...rest] = b.dataset.act.split(':'), home = b.closest('[data-pane]')?.dataset.pane;
+      // An address has no colon in it, and a step has its number after one: what is left goes on as it is.
+      if (home) { (side && home === sideName ? side : only).act(a, rest[0], rest[1]); return; }
+      DO[a]?.(rest.join(':'));
+    };
+    const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p) p.textContent = t; };
+    const DO = {
+      play() { project.play(); el.querySelector('.mk-stage')?.focus({ preventScroll: true }); }, stop() { project.stop(); }, undo() { project.undo(); }, redo() { project.redo(); },
+      side(name) { side?.destroy?.(); side = null; sideName = sideName === name ? '' : name; bars(); },
+      board() { root.publish(DASHBOARD_GO_TOPIC, { prebuilt: 'maker', source: type, instanceId: ctx.instanceId || null, claim: () => {} }); },
+      looks() { more = !more; bars(); }, look(way) { say(view.orbit.go(way) || ''); },
+      go(way) { view.nudge(way); }, jump() { view.jump(); }, use() { view.press(); },
+    };
+    /** Its three panels are here already: no need to offer the dashboard. */
+    const beside = () => { try { return !ctx.screenPanels || ctx.screenPanels().some((p) => p.type !== MAKER_TYPES.view && Object.values(MAKER_TYPES).includes(p.type)); } catch { return true; } };
+    function bars() {
+      if (!el || pane) return;
+      const playing = project.playing(), had = doc.activeElement?.closest?.('[data-act]'), key = had && el.contains(had) ? had.dataset.act : null, gone = (yes) => (yes ? ' disabled' : ''), lit = light?.current()?.dataset?.act;
+      el.querySelector('.mk-top').innerHTML = playing ? `<div class="mk-row">${btn('stop', '■ Stop', ' is-go')}<span>${esc(project.get().place.rooms[project.room()].name)}</span></div>`
+        : `<div class="mk-row">${btn('play', '▶ Play', ' is-go')}${btn('undo', 'Undo', gone(!project.canUndo()))}${btn('redo', 'Redo', gone(!project.canRedo()))}${Object.entries(NAMES).map(([k, v]) => btn(`side:${k}`, v, ` aria-pressed="${sideName === k}"`)).join('')}${btn('looks', 'Look around', ` aria-pressed="${more}"`)}${beside() ? '' : btn('board', 'Open it big')}</div>`
+          + (more ? `<div class="mk-row">${[...Object.entries(VIEWS).map(([k, v]) => [k, v.label]), ...Object.entries(MOVES)].map(([k, v]) => btn(`look:${k}`, v)).join('')}</div>` : '');
+      el.querySelector('.mk-bottom').innerHTML = (playing ? `<div class="mk-row">${btn('go:up', '↑ Forward')}${btn('go:down', '↓ Back')}${btn('go:left', '← Left')}${btn('go:right', '→ Right')}${btn('jump', 'Jump')}${btn('use', 'Press it')}</div>` : '')
+        + `<p role="status" data-said>${esc(project.note() || said || (playing ? 'W A S D or the arrows walk, Space jumps, and E presses a button. Drag with the right mouse button, or two fingers, to look around.' : 'Press a thing to pick it, and drag it to move it. The right mouse button, or two fingers, turns the view.'))}</p>`;
+      const box = el.querySelector('.mk-side'); box.hidden = !sideName || playing;
+      if (sideName && !side && !playing) { box.dataset.pane = sideName; box.innerHTML = '<div></div>'; side = PANES[sideName](box.firstChild, project, root); side.draw(); }
+      if (key) (el.querySelector(`[data-act="${key}"]`) || el.querySelector('.mk-top button'))?.focus({ preventScroll: true });
+      if (lit && !el.contains(light.current())) light.restart();
+    }
+    const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
+    function onKey(e) {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+      if (typing || e.ctrlKey || e.metaKey) return;
+      const mine = () => { e.preventDefault(); e.stopPropagation(); };
+      if (!project.playing()) {
+        const way = e.type === 'keydown' && view?.orbit.keyWay(e);
+        if (way) { mine(); DO.look(way); }
+        return;
+      }
+      // Somebody stepping through with a switch that types keys: they stay Next and Press, as everywhere.
+      if (scanningOn(ctx)) return;
+      // On a button somebody went to with the keyboard, Space presses it, as on any page.
+      if (e.code === 'Space' && e.target.closest?.('button')) return;
+      const way = KEYS[e.code];
+      if (way) { mine(); view.hold(way, e.type === 'keydown'); return; }
+      if (e.type !== 'keydown') { if (e.code === 'Space') mine(); return; }         // letting Space go would press the lit button
+      if (e.code === 'Space') { mine(); if (!e.repeat) view.jump(); } else if (e.code === 'KeyE') { mine(); if (!e.repeat) view.press(); } else if (e.code === 'Escape') { mine(); project.stop(); el.querySelector('[data-act="play"]')?.focus({ preventScroll: true }); }
+    }
+    const letGo = () => view?.letGo();
+    return {
+      init() {
+        if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS }));
+        held = projectFor(ctx); project = held.project;
+        mount.innerHTML = pane ? `<div class="mk"><div class="mk-pane" data-pane="${pane}"></div></div>`
+          : '<div class="mk"><div class="mk-main"><div class="mk-top"></div><div class="mk-mid"><div class="mk-stage" tabindex="0" role="group" aria-label="The picture"></div><div class="mk-side" hidden></div></div><div class="mk-bottom"></div></div></div>';
+        el = mount.firstElementChild;
+        el.addEventListener('click', (e) => { const b = e.target.closest?.('[data-act]'); if (b && el.contains(b) && !b.disabled) act(b);
+          // Pressed with a finger or a mouse: the keys go back to walking, or Space would press that button again and not jump.
+          if (!pane && e.detail > 0 && project.playing()) el.querySelector('.mk-stage')?.focus({ preventScroll: true }); });
+        const apply = (s) => { for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; };
+        apply(state?.get?.()); const offState = state?.subscribe?.(apply); if (offState) offs.push(offState);
+        light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx) });
+        offs.push(bindWalk(bus, type, light));
+        if (pane) {
+          only = PANES[pane](el.firstChild, project, root);
+          only.draw(); offs.push(project.subscribe((what) => { if (what !== 'now') only.draw(); }));
+          if (only.back) offs.push(bus.subscribe(`${type}/back`, () => only.back()));
+          return;
+        }
+        const row = () => { try { return project.bricks?.get?.() || {}; } catch { return {}; } };
+        const maker = createMaker({ row, sky: () => { const { time, weather } = skyFrom(null, { now: Date.now() }); return { time, weather }; }, later: () => view?.refresh() });
+        const reduced = () => ctx.reducedMotion ?? !!doc.defaultView.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        view = mountMakerView(el.querySelector('.mk-stage'), { project, maker, row, still: reduced, onSay: say, ...(ctx.makerIO || {}) });
+        el.addEventListener('keydown', onKey); el.addEventListener('keyup', onKey); el.addEventListener('focusout', letGo); doc.defaultView.addEventListener('blur', letGo);
+        offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
+        offs.push(project.subscribe((what) => { if (what === 'now') return; if (what === 'all') said = ''; if (project.playing() && side) { side.destroy?.(); side = null; } bars(); side?.draw(); }));
+        offs.push(bus.subscribe(`${type}/back`, () => { if (project.playing()) project.stop(); else if (sideName) DO.side(sideName); else if (more) DO.looks(); }));
+        bars();
+      },
+      onResize() {},
+      onHide() { light?.sleep(); if (!pane) project?.stop(); },      // nobody is there to play it, and a hidden picture would go on being drawn
+      destroy() {
+        if (dead) return; dead = true;
+        for (const off of offs) { try { off?.(); } catch { /* gone */ } } offs = [];
+        light?.destroy(); side?.destroy?.(); only?.destroy?.(); view?.destroy(); view = null; held?.close(); mount.innerHTML = '';
+      },
+    };
+  };
+}
+const settings = walkLightFields();
+registerModule({ type: 'module_maker', title: 'Module Maker', core: 'new', dependsOn: 'local', importance: 'optional', settings,
+  description: 'Make a place out of things and wires, then press Play and walk around in it. Build it on a grid, and wire a button to a lamp or the time of day to the color of a wall.' }, make(MAKER_TYPES.view, null));
+registerModule({ type: 'maker_things', title: 'Maker: Things', core: 'new', dependsOn: 'local', importance: 'optional', settings,
+  description: 'The things in the Module Maker’s room, and everything you can add to it. It goes beside the Module Maker.' }, make(MAKER_TYPES.things, 'things'));
+registerModule({ type: 'maker_numbers', title: 'Maker: Numbers', core: 'new', dependsOn: 'local', importance: 'optional', settings,
+  description: 'Type exactly where the picked thing goes, how big it is, and its color. It goes beside the Module Maker.' }, make(MAKER_TYPES.numbers, 'numbers'));
+registerModule({ type: 'maker_wires', title: 'Maker: Wires', core: 'new', dependsOn: 'local', importance: 'optional', settings,
+  description: 'What sets off what: a button turns on a lamp, or a clock colors a wall. It goes beside the Module Maker.' }, make(MAKER_TYPES.wires, 'wires'));

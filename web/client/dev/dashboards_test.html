@@ -109,7 +109,7 @@ function backend(user) {
       check('...and so are Home’s cards (the landing first, the 3D room last)',
         inKindOrder(EXAMPLE_ORDER.map((k) => PREBUILT_DASHBOARDS[k].kind)) && EXAMPLE_ORDER[0] === 'start' && EXAMPLE_ORDER.at(-1) === 'room3d');
       check('(the checker is a real check: a room before a still one is out of order)', !inKindOrder(['room', 'static']) && inKindOrder(['static', 'static', 'live']));
-      for (const k of [...new Set([...PREBUILT_ORDER, ...EXAMPLE_ORDER, 'builder'])]) {
+      for (const k of [...new Set([...PREBUILT_ORDER, ...EXAMPLE_ORDER, 'builder', 'maker'])]) {
         const rec = prebuiltRecord(k, { personName: 'Ada' });
         const probs = recordProblems(rec, { knownTypes: known });
         check(`*** ${k}: a valid record (registered modules, a layout that keeps every one, a real theme and panel background) ***`,
