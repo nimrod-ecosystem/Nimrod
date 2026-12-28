@@ -152,7 +152,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
 
 const STYLE_ID = 'archive-style';
 const CSS = `
-.ia{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:var(--bg);color:var(--text);
+.ia{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:var(--see-box,var(--bg));color:var(--text);
   font-family:var(--font);overflow:hidden}
 .ia-head{padding:.45em .8em .2em}
 .ia-title{display:block;font-size:1.2em;font-weight:700;line-height:1.2}

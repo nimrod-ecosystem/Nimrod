@@ -65,7 +65,7 @@ export function karaokeQuery(q, word = DEFAULTS.searchWord) {
 
 const STYLE_ID = 'karaoke-style';
 const CSS = `
-.karaoke{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:var(--bg);
+.karaoke{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:var(--see-box,var(--bg));
   color:var(--text);font-family:var(--font)}
 .kk-head{display:flex;align-items:baseline;gap:1em;flex-wrap:wrap;padding:.5em .9em}
 .kk-head b{font-size:1.3em}

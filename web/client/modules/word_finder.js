@@ -58,7 +58,7 @@ const sentence = (s) => { const t = cap(String(s).trim()); return /[.!?]$/.test(
 export const orList = (words) => (words.length < 2 ? words.join('') : words.length === 2 ? words.join(' or ') : `${words.slice(0, -1).join(', ')}, or ${words.at(-1)}`);
 
 const STYLE = `
-.wf{box-sizing:border-box;height:100%;overflow:auto;padding:12px 14px;color:var(--text);background:var(--surface);font:inherit;font-family:var(--font);line-height:1.4;container-type:inline-size}
+.wf{box-sizing:border-box;height:100%;overflow:auto;padding:12px 14px;color:var(--text);background:var(--see-box,var(--surface));font:inherit;font-family:var(--font);line-height:1.4;container-type:inline-size}
 .wf h2{margin:0 0 8px;font-size:1.3em}.wf h3{margin:18px 0 8px;font-size:1em}.wf p{margin:6px 0}
 .wf button{min-height:48px;padding:8px 14px;border-radius:12px;border:2px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;cursor:pointer}
 .wf button[aria-pressed="true"]{border-color:var(--accent);border-width:3px;font-weight:700}

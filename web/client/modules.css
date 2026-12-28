@@ -1694,7 +1694,7 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
    and halo (theme.js `panelHalo`) rather than the clear mode's, which were made for light words over a scene. */
 .aboard.ab-onpage{--ab-ink:var(--text-strong,var(--text,#0A3323));--ab-line:var(--border,#7d939d);
   --ab-lit:var(--focus,var(--accent,#8fae63))}
-.aboard.ab-onpage .ab-word{text-shadow:var(--panel-halo,var(--board-halo))}
+.aboard.ab-onpage .ab-word{text-shadow:var(--words-edge-own,var(--panel-halo,var(--board-halo)))}
 /* The coloured words (Help, Stop, Yes...) take the theme's ink here: their colours were made for a dark board, and
    on a light page (Nimrod's cream) Help measured 1.73:1, and 12.48:1 in the theme's ink. The symbol above each keeps its colour, and the word is the word. */
 .aboard.ab-onpage .ab-card .ab-word{color:var(--ab-ink)}
@@ -1958,7 +1958,7 @@ html[data-live-scene] body{background:transparent}
 .ab-crystal{position:absolute;inset:0;line-height:0;pointer-events:none}
 .ab-crystal svg{width:100%;height:100%}
 .ab-ball[data-look="crystal"] .ab-window{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:48%;
-  background:transparent;color:#1b1d22}
+  background:transparent;color:#1b1d22;text-shadow:none}
 /* (Design 85) the die: its shape and colour say the kind, drawn ABOVE the words. Measured 2026-11-28: words inside a
    triangle or a star spill past its edges, white on the light window, unreadable; so the words keep the panel's own ink. */
 .ab-die{width:92%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.2cqmin,12px)}
@@ -2111,6 +2111,12 @@ html[data-live-scene] body{background:transparent}
 .tl-buttons button:disabled{opacity:.45;cursor:not-allowed}
 .tl-buttons button:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}
 
+/* A SEE-THROUGH PANEL AND THE MODULES THAT PAINTED A SHEET OF THEIR OWN (row 2.871): archive, book club, word finder, karaoke, live
+   cameras, lessons, charts and voice review ask for `--see-box` (kiosk.css) where that sheet is written. These two are asked here. */
+.k-mod .gm,.k-mod .wb{background:var(--see-box,var(--surface))}
+/* Words on a dark sheet or frame of the module's own: the panel's edge was picked for the panel's words, so it is not theirs. */
+:is(.photos,.camera,.personal,.youtube) .status,.photos .photo-menu,.youtube :is(.yt-reach,.yt-empty){text-shadow:none}
+
 /* WORDS STRAIGHT OVER A THEME, A SCENE OR A PHOTO, WITH NO PANEL BEHIND THEM (words_over.js says how, and why it reads).
    On the words' own element, because the edges are shares of its letter size: `words-over` for reading text, `words-over-big`
    for a heading. At least semi-bold: a thin letter all but disappears inside its edge. */
@@ -2134,7 +2140,7 @@ html[data-live-scene] body{background:transparent}
   /* weather, clock */ .wx-place,.wx-temp,.wx-unit,.wx-words,.wx-detail,.wx-hrain,.wx-drain,.wx-msg-body,.wx-credit,.cd-label,.w-more,.w-none,.clock-note,
   /* progress, to-do, music, solitaire */ .g-flabel,.g-k,.g-h,.g-note,.g-flat,.g-src,.g-empty,.td-say,.td-meta,.td-slots,.mu-hint,.mu-empty,.sol-stats,
   /* words and puzzles */ .wf-top,.wf-credit,.wf-muted,.wf-kind,.s-foot,.al-top,.wg-soft,.wg-foot,.wg-count,.wb-meaning,.wb-bonus,.wh-span,.cw-name,.cw-credit,
-  /* the rest */ .kk-note,.kk-empty,.lc-sub,.lc-hint,.ia-sub,.ia-hint,.ia-empty,.wn-day,.wn-where,.slp-date,.slp-note,.wl-hint,.bc-muted,.rl-meta,.rl-note,.rl-empty,.hc-state,.hc-note,.nf-empty,.rb-soft,.gm-soft,.wtw-note,.wtw-why,
+  /* the rest */ .kk-note,.kk-empty,.lc-sub,.lc-hint,.ia-sub,.ia-hint,.ia-empty,.wn-day,.wn-where,.slp-date,.slp-count,.slp-note,.wl-hint,.bc-muted,.rl-meta,.rl-note,.rl-empty,.hc-state,.hc-note,.nf-empty,.rb-soft,.gm-soft,.wtw-note,.wtw-why,
   /* (2026-12-27) WORDS IN A BUTTON WITH NO BACKGROUND, any size: a browser gives a button `text-shadow:none`, so the panel's halo never
      reaches them. "Partly cloudy" had nothing round it. */ .wf-idk,.wf-contest,.al-idk,.tv-levelbtn,.tv-contest,.tv-review-btn,.wh-read){
   color:var(--text);opacity:1;font-weight:600;text-shadow:var(--words-edge-own,var(--panel-halo))}

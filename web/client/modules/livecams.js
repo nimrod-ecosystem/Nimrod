@@ -162,7 +162,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
 
 const STYLE_ID = 'livecams-style';
 const CSS = `
-.lc{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:var(--bg);color:var(--text);
+.lc{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:var(--see-box,var(--bg));color:var(--text);
   font-family:var(--font);overflow:hidden}
 .lc-head{padding:.45em .8em .2em}
 .lc-name{display:block;font-size:1.3em;font-weight:700;line-height:1.2}

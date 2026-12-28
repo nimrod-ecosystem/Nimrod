@@ -22,7 +22,7 @@
 
 .nt-paper{
   flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:1.5cqmin;
-  background:var(--note-paper, var(--note-paper-default));color:var(--note-ink, var(--note-ink-default));
+  background:var(--note-paper, var(--note-paper-default));color:var(--note-ink, var(--note-ink-default));text-shadow:none;
   border-radius:4px;padding:clamp(10px, 4cqmin, 40px);
   box-shadow:0 1cqmin 2.4cqmin color-mix(in srgb, var(--text) 25%, transparent);
 }

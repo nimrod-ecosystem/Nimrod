@@ -44,7 +44,7 @@ export function voiceModelPointerHTML({ canSwitch = false } = {}) {
 
 const CSS = `
 .m-voice-review{position:absolute;inset:0;overflow:auto;box-sizing:border-box;padding:16px;
-  background:var(--surface,#fff);color:var(--text,#111);font:16px/1.4 var(--font,system-ui,sans-serif)}
+  background:var(--see-box,var(--surface,#fff));color:var(--text,#111);font:16px/1.4 var(--font,system-ui,sans-serif)}
 .m-voice-review .vr-h{margin:0 0 6px;font-size:1.2em}
 .m-voice-review .vr-summary,.m-voice-review .vr-said{margin:4px 0;color:var(--text-soft,inherit)}
 .m-voice-review .vr-bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}

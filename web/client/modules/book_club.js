@@ -24,7 +24,7 @@ const SAVE_MS = 800;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const STYLE = `
-.bc{box-sizing:border-box;height:100%;overflow:auto;padding:14px 16px;color:var(--text);background:var(--surface);font:inherit;line-height:1.45}
+.bc{box-sizing:border-box;height:100%;overflow:auto;padding:14px 16px;color:var(--text);background:var(--see-box,var(--surface));font:inherit;line-height:1.45}
 .bc h2{margin:0 0 4px;font-size:1.35em}.bc h3{margin:16px 0 6px;font-size:1.05em}.bc p{margin:4px 0}
 .bc ul{list-style:none;margin:0;padding:0}.bc li{margin:0 0 10px}
 .bc button{min-height:48px;padding:8px 16px;border-radius:12px;border:2px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;cursor:pointer}

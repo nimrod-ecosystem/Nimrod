@@ -404,7 +404,7 @@ export function answersOf(q) {
 }
 
 const CSS = `
-.lp{position:relative;height:100%;display:flex;flex-direction:column;color:var(--text);background:var(--bg,transparent);font:inherit;overflow:hidden}
+.lp{position:relative;height:100%;display:flex;flex-direction:column;color:var(--text);background:var(--see-box,var(--bg,transparent));font:inherit;overflow:hidden}
 .lp-top{display:flex;justify-content:space-between;gap:10px;padding:8px 14px;color:var(--text-muted,var(--text));font-size:.9rem}
 .lp-stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:14px;padding:10px 18px;text-align:center;overflow-y:auto}
 .lp-show{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:100%}
