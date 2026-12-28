@@ -181,7 +181,7 @@ registerModule(
   { type: GAME, title: TITLE, core: 'new',
     description: 'A card game of words. The hands grow from three cards to ten. Use every card in words to go out. '
       + 'Play on your own, against the computer, or with somebody in another house. One switch can play.',
-    dependsOn: 'local', importance: 'optional', settings: SETTINGS },
+    dependsOn: 'local', importance: 'optional', fit: false, settings: SETTINGS },
   (ctx) => {
     const { mount, bus, state } = ctx;
     const rand = ctx.rand || Math.random;

@@ -234,10 +234,10 @@ export const KITCHEN_SETTINGS = [
 const STYLE_ID = 'kitchen-measures-style';
 const STYLE = `.km{height:100%;overflow:auto;box-sizing:border-box;padding:10px 12px 16px;color:var(--text)}
 .km h2,.km h3{font-size:1rem;margin:12px 0 6px}
-.km-answer{font-size:1.2rem;line-height:1.4;margin:0 0 4px;padding:10px 12px;border-radius:10px;border:1px solid var(--border,currentColor);background:var(--surface,transparent)}
+.km-answer{font-size:1.2rem;line-height:1.4;margin:0 0 4px;padding:10px 12px;border-radius:10px;border:1px solid var(--see-none,var(--border,currentColor));background:var(--see-box,var(--surface,transparent))}
 .km-answer p{margin:0}.km-answer .km-ml{font-size:.95rem;color:var(--text-muted,inherit);margin-top:4px}
 .km-row{display:flex;flex-wrap:wrap;gap:6px}
-.km button[aria-pressed="true"]{background:var(--link,#222);border-color:var(--link,#222);color:var(--on-link,var(--surface,#fff));font-weight:700}
+.km button[aria-pressed="true"]{background:var(--link,#222);text-shadow:none;border-color:var(--link,#222);color:var(--on-link,var(--surface,#fff));font-weight:700}
 .km-eq ul{margin:0;padding-left:1.2em}.km-eq li{margin:2px 0}
 .km-hint{color:var(--text-muted,inherit);font-size:.9rem;margin:6px 0 0}`;
 

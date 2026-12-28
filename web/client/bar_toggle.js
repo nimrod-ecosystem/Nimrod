@@ -264,7 +264,9 @@ export function onModuleControl(target) {
   const el = target && typeof target.closest === 'function' ? target : target?.parentElement;
   if (!el || typeof el.closest !== 'function') return false;
   const c = el.closest(MODULE_CONTROL_SELECTOR);
-  return !!c && !c.closest(SHELL_CHROME_SELECTOR) && !!c.closest('.k-mod');
+  // A big face that is a button only so it can be read aloud (`data-bar-wakes`): the press is on the panel too, and the bar comes up,
+  // or a panel made of them would leave a finger no way to its buttons on the bar (panel_buttons.js).
+  return !!c && !c.closest('[data-bar-wakes]') && !c.closest(SHELL_CHROME_SELECTOR) && !!c.closest('.k-mod');
 }
 
 /** The quiet period from a settings row, in ms. 0 = until the bar is shown again. */

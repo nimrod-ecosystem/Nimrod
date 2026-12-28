@@ -90,6 +90,8 @@ import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
+import { createLiveSong, liveEnough } from '../live_song.js';
+import { createPart, asAudio } from '../rhythm_part.js';
 import { TEMPO_TOPIC, normalizeTempo } from '../tempo.js';
 import {
   MAX_BPM, TEMPOS, WINDOWS, LIT_FRACTION, PATTERNS, clampBpm, lightEvery, windowMs, judge,
@@ -187,6 +189,9 @@ export const DEFAULTS = Object.freeze({
   startWith: 'song',
   ownSong: TRACKS[0].id,
   ownLevel: 'Easy',
+  // The player is part of the music, on Nimrod's own songs (rhythm_part.js argues both).
+  missedNote: 'soft',
+  missesDull: true,
   laneKeys: LANE_KEYS,
   showLate: 0,
   backdrop: 'theme',
@@ -239,6 +244,11 @@ const SETTINGS = [
   { key: 'sound', label: 'The beat sounds like', kind: 'choice', default: 'click', level: 'standard',
     options: [{ value: 'click', label: 'A click' }, { value: 'notes', label: 'A note for each tile' }, { value: 'off', label: 'Nothing: lights only' }] },
   { key: 'hitSound', label: 'A sound for a hit', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
+  { key: 'missedNote', label: 'A note in the song you do not press', kind: 'choice', default: 'soft', level: 'standard',
+    options: [{ value: 'soft', label: 'Plays softly' }, { value: 'silent', label: 'Does not play' }, { value: 'whole', label: 'Plays as usual: keep the song whole' }],
+    note: 'In Nimrod\'s own songs, the note you press is the note in the song. A level you bring is one recording, so it always plays whole.' },
+  { key: 'missesDull', label: 'Missing a few in a row makes the music duller', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off',
+    note: 'It opens up again as soon as you hit two. Not used when the song is kept whole.' },
   { key: 'beatFrom', label: 'Where the beat comes from', kind: 'choice', default: 'own', level: 'advanced',
     options: [{ value: 'own', label: 'Its own metronome' }, { value: 'screen', label: 'A tempo on this screen, when there is one' }],
     note: 'A tempo faster than the limit lights a tile on every 2nd (or 4th) beat.' },
@@ -277,7 +287,7 @@ const SETTINGS = [
     note: 'It is still by itself on a device that asks for less motion.' },
   { key: 'pieces', label: 'The buttons and blocks', kind: 'choice', default: 'theme', level: 'standard',
     options: [{ value: 'theme', label: 'Things from the scene, where it has them' }, { value: 'simple', label: 'Plain circles and diamonds' }],
-    note: 'Steampunk has gears, the concert stage has spotlights, and the castle has roads.' },
+    note: 'Steampunk has gears, the castle has knights, and Halloween has a graveyard path. Left is round and right has four points in all of them.' },
   { key: 'noteLeft', label: 'The color of left notes (circles)', kind: 'color', default: NOTE_LEFT_DEFAULT, level: 'advanced',
     note: 'Left as it is, a theme may use its own.' },
   { key: 'noteRight', label: 'The color of right notes (diamonds)', kind: 'color', default: NOTE_RIGHT_DEFAULT, level: 'advanced',
@@ -375,8 +385,13 @@ registerModule(
     const fingers = new Set();    // what is held down now, so leaving the page lets all of it go
     const readZip = ctx.readMapZip || readMapZip;
     const makeSongAudio = ctx.makeSongAudio || null;
+    // A song of Nimrod's is played LIVE (live_song.js) where the device can keep up, so a press can be its note; if not, mixed whole.
+    const makeLiveSong = ctx.makeLiveSong || (makeSongAudio ? null : createLiveSong);
+    let liveOk = null, part = null;          // null: not asked yet; false once it could not, for as long as this panel is here
+    // Not before a press: a browser keeps a live song silent and its clock still until then, and the mixed one says so (`start` below).
+    const playsLive = () => !!map?.own && liveOk === true && armed && !!makeLiveSong && (cfg.missedNote !== 'whole' || !map.url);
     const songSink = { setSink(id) { sinkId = id; song?.setSink(id); } };
-    const mapReady = () => !!map?.url && !!map.notes?.length;
+    const mapReady = () => (!!map?.url || playsLive()) && !!map.notes?.length;
     const report = createPlayReporter(bus, ctx);
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
@@ -474,16 +489,20 @@ registerModule(
       if (dead || !mapReady()) return;
       if (run) stop();
       songLimit = limitNow();
+      let live = null;
+      if (playsLive()) { try { live = makeLiveSong({ id: map.own, volume: 1, ...(audio?.effects ? { fx: audio.effects() } : {}) }); } catch (err) { console.error('rhythm: live song', err); } }
+      if (!live && !map.url) { liveOk = false; playOwn(map.own, TRACK_LEVELS[map.picked]); return; }
       const made = createSongRun({ url: map.url, notes: map.notes, mode: cfg.playMode, window: cfg.window,
         offsetMs: Number(cfg.pressOffset) || 0, gapMs: Number(cfg.minGapMs) || 0, leadMs: Number(cfg.leadMs) || 0, flashLimit: songLimit,
         audio, audioId: `${GAME}:song:${ctx.instanceId || 'rh'}`, onEnded: songEnded, onFailed: songFailed,
         waits: cfg.songWaits === true, waitMs: Number(cfg.songWaitMs) || WAIT_DEFAULT, giveUpAfter: Number(cfg.songGiveUp) || GIVE_UP_DEFAULT,
-        wallNow: now, smooth: true,
+        wallNow: now, smooth: !live, onHeld: (i, share) => part?.held(i, share),
         onWait: () => { if (song === made) { wantStatus('Waiting for a press'); ensureLoop(); } },
         onWaitOver: (i, why) => { if (song === made && why === 'timeout') { wantStatus(`Playing ${map?.name || ''}`); ensureLoop(); } },
         onGiveUp: () => { if (song === made) { wantStatus('Playing on. A press makes it wait again.'); ensureLoop(); } },
-        ...(makeSongAudio ? { makeAudio: makeSongAudio } : {}) });
+        ...(live ? { makeAudio: () => asAudio(live) } : makeSongAudio ? { makeAudio: makeSongAudio } : {}) });
       song = made;
+      part = live && cfg.missedNote !== 'whole' ? createPart({ song: live, asked: made.view().notes, missedNote: cfg.missedNote, dulls: cfg.missesDull !== false }) : null;
       if (sinkId != null) song.setSink(sinkId);
       paintSkin();
       stageFrom = 0; stageFrame = null; stagePainted = false; targetLitAt = []; pops = []; bursts = []; demoStage = null; check = null; showResult(null);
@@ -499,13 +518,14 @@ registerModule(
       ensureLoop();
       Promise.resolve(made.start()).then((r) => {
         if (song !== made || r?.ok) return;
+        if (live) { liveOk = false; const { own, picked } = map; stopSong(); playOwn(own, TRACK_LEVELS[picked]); return; }     // the mixed one, then
         wantStatus(r?.reason === 'no-audio' ? 'This screen cannot play the song.' : 'Press to hear the song.');
         ensureLoop();
       }).catch((err) => console.error('rhythm: song', err));
     }
     function stopSong() {
       const s = song;
-      song = null; lit = null; round = null; fingers.clear();
+      song = null; part = null; lit = null; round = null; fingers.clear();
       try { s?.stop(); } catch (err) { console.error('rhythm: song stop', err); }
       tones?.setActive(false);
       if (s) report(false);
@@ -582,12 +602,13 @@ registerModule(
       }
       if (round) round.presses++;
       const j = song.press({ tile, side, by });
+      part?.press(j);
       const lightOn = lightTarget(j ? (tile ?? side ?? j.tile) : (tile ?? side ?? 0));
       if (!j) { render(); return; }                 // nowhere near a note: not an answer
       if (j.verdict === 'hit') {
         streak++;
         if (round) round.hits++;
-        if (cfg.hitSound && tones) tones.tone(SONG_TICK[j.tier.id], SONG_TICK.ms, { type: 'triangle', level: 0.4 });
+        if (cfg.hitSound && tones && !part) tones.tone(SONG_TICK[j.tier.id], SONG_TICK.ms, { type: 'triangle', level: 0.4 });
         pops = pops.filter((x) => x.target !== j.tile);       // one word over a target at a time
         pops.push({ word: j.tier.word, target: j.tile, at: now() });
         if (lightOn) bursts.push({ target: j.tile, side: song.view().notes[j.i]?.colour === 1 ? 1 : 0, at: now() });
@@ -631,9 +652,12 @@ registerModule(
       box.className = 'ls'; box.dataset.scene = scene; box.setAttribute('aria-hidden', 'true');
       box.style.cssText = 'position:absolute;inset:0;overflow:hidden';      // livescene.js brings this rule only once it has drawn a scene
       backEl.replaceChildren(box);
-      Promise.all([import('../village_kit.js'), import('../play_pieces.js'), import('../medieval_theme.js')]).then(([kit, p, m]) => {
+      const drawn = id === 'castleRoads'
+        ? Promise.all([import('../village_kit.js'), import('../play_pieces.js'), import('../medieval_theme.js')]).then(([kit, p, m]) => kit.sceneSvg({ ...p.BACKDROP_RECIPES[id], time: m.lightAt() }))
+        : import('../play_places.js').then((p) => p.placeSvg(p.PLACES[id]));
+      drawn.then((svg) => {
         if (!box.isConnected) return;
-        box.innerHTML = kit.sceneSvg({ ...p.BACKDROP_RECIPES[id], time: m.lightAt() });
+        box.innerHTML = svg;
         box.firstElementChild?.setAttribute('preserveAspectRatio', 'xMidYMid slice');
       }).catch((err) => console.error('rhythm: made backdrop', err));
       return { made: id, destroy: () => box.remove() };
@@ -976,7 +1000,11 @@ registerModule(
         paintMap();
         return;
       }
-      if (!m.url) {
+      if (m.own && makeLiveSong && armed && cfg.missedNote !== 'whole' && liveOk === null) {
+        try { liveOk = (await (ctx.liveEnough || liveEnough)()).ok === true; } catch { liveOk = false; }
+        if (dead || map !== m) return;
+      }
+      if (!m.url && !(m.own && liveOk === true && armed && cfg.missedNote !== 'whole')) {
         let blob = null;
         try { blob = await m.read.song(); } catch (err) { console.error('rhythm: song', err); }
         if (dead || map !== m) return;
@@ -1097,6 +1125,7 @@ registerModule(
       if (song && limitNow() !== songLimit) restart();
       if (song) {
         song.step();
+        part?.step(song?.view().missed);
         streak = song.result().run;
         paintStage();
         render();
@@ -1384,7 +1413,7 @@ registerModule(
           if (s.stats && typeof s.stats === 'object') stats = keepStats(stats, s.stats);
           if (tileEls.length && Number(next.tiles) !== tileEls.length) { tileEls = []; }
           // A song restarts on the rows it is worked out from; the beat, on its own.
-          const rows = song ? ['playMode', 'minGapMs', 'leadMs', 'window', 'pressOffset', 'songWaits', 'songWaitMs', 'songGiveUp']
+          const rows = song ? ['playMode', 'minGapMs', 'leadMs', 'window', 'pressOffset', 'songWaits', 'songWaitMs', 'songGiveUp', 'missedNote', 'missesDull']
             : ['tempo', 'tiles', 'pattern', 'beatFrom', 'countIn', 'roundBeats', 'restBeats'];
           if ((song || demoStage) && ['noteLeft', 'noteRight', 'backdrop', 'backdropMotion', 'pieces'].some((k) => next[k] !== was[k])) { paintSkin(); stagePainted = false; }
           if (songsOpen && next.backdrop !== was.backdrop) paintSongs();

@@ -20,7 +20,7 @@ const STYLE_ID = 'piano-keys-style';
 const CSS = `
 .pk{display:flex;gap:.4rem;align-items:stretch}
 .pk-keys{position:relative;flex:1 1 auto;display:flex;height:clamp(6rem,22vh,9rem);min-width:0;touch-action:none;user-select:none}
-.pk-key{box-sizing:border-box;flex:1 1 0;min-width:0;padding:0 0 .4rem;border:1px solid var(--text-strong, currentColor);border-radius:0 0 8px 8px;background:var(--surface);color:var(--text);
+.pk-key{box-sizing:border-box;flex:1 1 0;min-width:0;padding:0 0 .4rem;border:1px solid var(--text-strong, currentColor);border-radius:0 0 8px 8px;background:var(--surface);color:var(--text);text-shadow:none;
   font:700 .9rem/1 var(--font);display:flex;align-items:flex-end;justify-content:center;cursor:pointer;touch-action:none}
 .pk-key.is-black{position:absolute;top:0;height:58%;width:8.6%;transform:translateX(-50%);background:var(--text-strong, currentColor);z-index:1}
 .pk-key.is-on{background:var(--accent)}

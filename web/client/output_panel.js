@@ -23,7 +23,7 @@
 // from the mute toggles below. It is left out because a half-built schedule that
 // silences someone's alerts at the wrong hour is worse than no schedule at all.
 
-import { createOutputBus, VERBS, CHANNELS, DEFAULT_ROUTING, DELIVERY_TOPIC } from './output.js';
+import { createOutputBus, CHANNELS, DEFAULT_ROUTING, DELIVERY_TOPIC, OUTPUT_KEY, RECORD_VERSION, readOutputRecord } from './output.js';
 import { defaultChannels } from './output_channels.js';
 import { createBus } from './bus.js';
 import { createRemoteReceiver, REMOTE_STREAM } from './output_remote.js';
@@ -31,8 +31,7 @@ import { createRemoteReceiver, REMOTE_STREAM } from './output_remote.js';
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export const OUTPUT_KEY = 'output-routing';
-export const RECORD_VERSION = 1;
+export { OUTPUT_KEY, RECORD_VERSION };     // the record itself is output.js's: a screen reads it too
 
 // Most urgent first. The declared order in output.js is ascending priority because the
 // index IS the priority; for a person reading a page, the thing that matters most goes
@@ -270,18 +269,7 @@ export function mountOutput(root, {
     // Validated on the way in. An unknown verb or channel in a stored record is dropped
     // rather than handed to the bus, and a record from a future version is ignored
     // wholesale — a half-understood routing table could silence someone's alerts.
-    const routing = {};
-    for (const v of VERBS) {
-      const from = (saved?.v === RECORD_VERSION && Array.isArray(saved.routing?.[v]))
-        ? saved.routing[v] : DEFAULT_ROUTING[v];
-      routing[v] = (from || []).filter((c) => CHANNELS.includes(c));
-    }
-    record = {
-      v: RECORD_VERSION,
-      routing,
-      muted: (saved?.v === RECORD_VERSION && Array.isArray(saved.muted) ? saved.muted : [])
-        .filter((c) => CHANNELS.includes(c)),
-    };
+    record = readOutputRecord(saved);
 
     body();     // the stage has to exist before the screen channel can mount into it
 

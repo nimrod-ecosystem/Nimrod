@@ -15,6 +15,7 @@
 //   dependsOn     none | local | server | network - how exposed it is, for picking a fallback.
 //                 Assumed `server` if absent, which is the pessimistic answer on purpose.
 //   importance    critical | normal | optional - how loudly the audit complains about it.
+//   fit           false: never shrunk to fit its box (fit_box.js). For one that carries things under a finger by the pixel.
 //   core          'legacy' | 'new' - which core this module runs on, added 2026-09-17 for the
 //                 rebuild's coexistence period (DECISIONS.md, "Rebuild the foundation, port the
 //                 modules, keep the substrate"). Absent means 'legacy' - the same pessimistic
@@ -53,6 +54,8 @@
 
 import { readWithLegacy } from './settings_fields.js';
 import { isOffered } from './modules_catalog.js';
+import { withGameVoice } from './game_voice.js';
+import { keepFitted } from './fit_box.js';
 
 const registry = new Map(); // type -> { manifest, factory }
 
@@ -230,6 +233,27 @@ export function extendCtx(ctx = {}, extra = {}) {
   return out;
 }
 
+// `o` tagged as this instance's: the innermost owner stays, and what it is inside is added (see `ownedAudio`).
+function ownedBy(o, instanceId) {
+  const id = String(instanceId);
+  if (o?.owner == null || o.owner === '' || String(o.owner) === id) return { ...o, owner: id };
+  return { ...o, within: [...(Array.isArray(o.within) ? o.within : []), id] };
+}
+/**
+ * The output bus as one module instance sees it: what it says carries whose words they are, so the panel's own volume, its mute and the
+ * bar's solo reach a panel reading aloud, and the bar can show which panel is talking (2026-12-27: "you would know what was making
+ * noise"). Before this a panel's "Muted" silenced its music and left it talking. Anything without `emit` is handed back untouched.
+ */
+export function ownedOutput(output, instanceId) {
+  if (!output || typeof output.emit !== 'function' || !instanceId) return output;
+  const owned = Object.create(output);
+  for (const verb of ['say', 'notify', 'alert', 'status']) {
+    if (typeof output[verb] === 'function') owned[verb] = (text, opts = {}) => output[verb](text, ownedBy(opts || {}, instanceId));
+  }
+  owned.emit = (msg = {}) => output.emit(ownedBy(msg || {}, instanceId));
+  return owned;
+}
+
 /**
  * The audio bus as one module instance sees it: the same bus, except every `register` carries
  * `owner: instanceId` unless the caller named an owner itself. A prototype over the real bus, so
@@ -253,6 +277,10 @@ export function ownedAudio(audio, instanceId) {
       ...(inner ? { within: [...(Array.isArray(s.within) ? s.within : []), String(instanceId)] } : {}),
     });
   };
+  // A short sound a module plays by itself (shortSoundLevel) is this instance's too, and so is one of a panel on it.
+  if (typeof audio.shortLevel === 'function') {
+    owned.shortLevel = (o = {}) => audio.shortLevel(ownedBy(o, instanceId));
+  }
   // THE EFFECTS, AS THIS INSTANCE'S (2026-10-02, "sound like it's in the room"): where a module connects
   // a Web Audio source (`effects().input(channel)`), it is handed ITS OWN entry point, which runs through
   // its own room reverb when one is set and then into the channel (mixer_fx.js `ownerInput`). Nested, the
@@ -310,6 +338,18 @@ export function mountModule(type, ctx) {
       get() { const a = ctx.audio; if (a !== seen) { seen = a; owned = ownedAudio(a, id); } return owned; },
     });
   }
+  if ('output' in (ctx || {}) && ctx.instanceId) {
+    const id = ctx.instanceId;
+    let seen = null, owned = null;
+    Object.defineProperty(extra, 'output', {
+      enumerable: true, configurable: true,
+      get() { const o = ctx.output; if (o !== seen) { seen = o; owned = ownedOutput(o, id); } return owned; },
+    });
+  }
+  // DO GAMES READ ALOUD (game_voice.js): the person's setting, under this panel's own. A host whose menu shows the panel's rows has
+  // laid it over the handle already; this reaches the ones mounted inside something else (a Lineup, a party game's challenge).
+  const state = ctx?.gameVoice ? withGameVoice(ctx.state, entry.manifest, ctx.gameVoice) : ctx?.state;
+  if (ctx && state !== ctx.state) extra.state = state;
   const instance = entry.factory(extendCtx(ctx, extra));
   // What the host's hide policy is told about this instance (hide_sound.js). Read at the moment of
   // the hide, never captured: `ctx.hidePolicy` may be a host getter, and absent means "do nothing",
@@ -329,8 +369,12 @@ export function mountModule(type, ctx) {
   // gets forgotten: it was forgotten on `modules.html`, which is where Mike found it.
   ctx.mount?.classList?.add('mod-host');
 
+  // A little too tall for its box: a little smaller, not a small scroll bar (fit_box.js). `fit: false` in a manifest is a module that
+  // measures by the pixel under a finger.
+  const fit = entry.manifest.fit === false ? null : keepFitted(ctx.mount);
   const box = observeBox(ctx.mount, () => {
     try { instance.onResize?.(); } catch (err) { console.error(`[${type}] onResize`, err); }
+    fit?.refit();
   });
 
   return {
@@ -362,10 +406,11 @@ export function mountModule(type, ctx) {
       // First, and outside the try: an observer left running holds the mount element and the
       // module's closure alive, which is the exact shape the soak meter caught three of.
       box.stop?.();
+      fit?.stop();
       // A remount under the same id (recovery's `remountPanel`) must not start out muted.
       tell('gone');
       try { instance.destroy?.(); }
-      finally { scoped.dispose(); ctx.state?.destroy?.(); ctx.events?.destroy?.(); }
+      finally { scoped.dispose(); state?.destroy?.(); ctx.events?.destroy?.(); }
     },
   };
 }

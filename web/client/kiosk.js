@@ -34,8 +34,9 @@ import { createPush } from './push.js';
 import { createProfilesClient } from './profile.js';
 import { mountModule, extendCtx, getManifest } from './module.js';
 import { createAutomation } from './automation.js';
-import { createOutputBus } from './output.js';
-import { createAudioBus } from './audio_bus.js';
+import { createOutputBus, applyOutputRecord, OUTPUT_KEY } from './output.js';
+import { createAudioBus, shortSoundLevel, MUTE_ALARMS_FIELD, MUTE_ALARMS_KEY } from './audio_bus.js';
+import { createSoundSection } from './sound_section.js';
 import { createScreenSpeech } from './screen_speech.js';
 import { createCameraOwner } from './camera_owner.js';
 import { defaultChannels } from './output_channels.js';
@@ -49,7 +50,7 @@ import { createArrangement, classifyLayoutChange as layoutChange, ROOM_PANEL_ID,
   CLOCK_GAMES_FIELD, CLOCK_GAMES_KEY, clockOverGames } from './arrangement.js';
 import {
   paintWho, whoWords, BAR_PERSON_FIELD, BAR_PERSON_KEY, WHO_ACT,
-  barModel, drawChips, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, paintBigger, paintSmaller, paintShuffle, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
+  barModel, drawChips, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, paintBigger, paintSmaller, paintPickedBar, paintShuffle, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
   paintMirror, paintEditPanel, drawArrangeToggle, paintBarGroups, arrangeOpenFrom, arrangeWaiting, ARRANGE_OPEN_FIELD,
   paintSave as paintSaveBtn, paintSwap as paintSwapBtn, paintNotifySpace as paintNotifySpaceBtn,
   sitOutWakePress,
@@ -66,7 +67,7 @@ import {
   moveOldBarToggleKey,   // T for the bar (row 2.72)
 } from './bar_toggle.js';
 import {
-  SHELL_NEXT, SHELL_PREV, SHELL_PANEL, SHELL_HUSH, SHELL_MENU, SHELL_FULLSCREEN, SHELL_HOME, SHELL_GO_HOME, SHELL_MIRROR,
+  SHELL_NEXT, SHELL_PREV, SHELL_PANEL, SHELL_HUSH, SHELL_MUTE_ON, SHELL_MUTE_OFF, SHELL_SOUND, muteLabel, muteTitle, SHELL_MENU, SHELL_FULLSCREEN, SHELL_HOME, SHELL_GO_HOME, SHELL_MIRROR,
   SHELL_STATE, SHELL_HELP, SHELL_HOST, PLAIN_BAR_SHOW, PLAIN_BAR_RING, PLAIN_BAR_RING_END, PLAIN_BAR_MOUNT_GRACE_MS,
   PLAIN_BAR_HOLD_DEFAULT_MS, SHELL_PLAY_PAUSE, SHELL_PROMOTE, SHELL_DEMOTE, SHELL_SAVE, SHELL_PAGE_NEXT, SHELL_PAGE_PREV, SHELL_SHUFFLE, SHELL_SHUFFLE_CHANGED,
   SHELL_MEDIA_STOP, SHELL_MEDIA_REWIND, SHELL_MEDIA_FORWARD, SHELL_MEDIA_TRACK_PREV, SHELL_MEDIA_TRACK_NEXT, SHELL_WHO,
@@ -243,6 +244,7 @@ import { createMediaSourcesClient } from './media_sources.js';                  
 import { GAMEPLAY_STREAM } from './telemetry.js';
 import { historyPage, HISTORY_ITEMS, HISTORY_PAGE } from './history_page.js';
 import { applyZoomFocus, ZOOM_FOCUS_FIELD } from './zoom_focus.js';
+import { FIT_FIELD, FIT_KEY, fitNow } from './fit_box.js';
 import { createPanelRing, PANEL_RING_FIELD } from './panel_ring.js';   // panel ring
 import { createAvatarCache, avatarHtml, avatarMotionContext, AVATAR_MOTION_FIELD, OTHERS_AVATAR_FIELDS } from './avatar_display.js';
 import { createPanelThemes, PANEL_THEME_KEY, panelThemeOf } from './panel_theme.js';   // (row 2.781) one panel's own theme
@@ -294,6 +296,7 @@ import { gameSettingsPage, GAME_SETTINGS_PAGE, createUnlockGate, moduleItem, loc
 // "Lesson topics" (quest / sandbox): a ⚙ menu page since 2026-10-03, moved from the Settings panel's own list.
 import { MODE_KEY, MODES, modeFrom } from './lessons.js';
 import { WORD_LEVEL_FIELD, PERSON_WORD_FIELDS } from './word_filter.js';
+import { createGameVoice, withGameVoice, GAMES_ALOUD_FIELD } from './game_voice.js';
 import { mountChoicePicker } from './choice_picker.js';
 import { controlPages, CONTROL_ITEMS } from './controls_view.js';
 import { connectionsPage, CONNECTION_ITEMS } from './connections.js';
@@ -890,11 +893,9 @@ export async function mountKiosk(root, {
                switch already send. So Pause / Play (the button between Back and Next) sends the
                selected panel those verbs, and is DIMMED, never hidden, on a panel that answers
                neither. The whole argument is at playPauseSelected below. -->
-          <!-- HUSH. Not a mute: her voice and any cue still come through, only the media
-               stops. It is for the ordinary moment when somebody walks in to talk to her and
-               the music is in the way. -->
-          <button data-act="hush" data-on="0"
-            title="pause the music and video so you can talk (voices and speech are still heard)">Hush</button>
+          <!-- MUTE (2026-12-27; it was Hush, which stopped music and video and left every voice talking). Its words are
+               shell_verbs.js muteLabel and muteTitle; audio_bus.js argues what still sounds. "Sound" goes before it (sound_section.js). -->
+          <button data-act="hush" data-on="0">Mute</button>
           <button data-act="settings" title="settings (Esc or M)">⚙</button>
           <button data-act="fs" title="full screen (F)">⛶</button>
           <!-- ROW 2.171: the T key as a button, with its quiet period (bar_toggle.js). -->
@@ -1381,6 +1382,7 @@ export async function mountKiosk(root, {
   let subsSig = null;
   let phoneRx = null;            // phone_mic.js: the screen's half, once the drive socket exists
   let micPill = null;            // "Microphone on: <phone>" -- NO SETTING HIDES IT (see where it is mounted)
+  let outputRow = null;          // what the person chose on the Notifications page
   let personRow = null;          // the person's row as last seen; null = no person row on this screen
   // *** WHERE THE PERSON IS, ONCE FOR THE WHOLE SITE (row 2.814; my_place.js). *** On `choiceRow`, like the other choices that are a
   // person's own. Written only once this screen knows whose it is, so a place does not land on the wrong row. Made this early because
@@ -1858,6 +1860,7 @@ export async function mountKiosk(root, {
         ...opts,
         routes,
         screenSpeech,
+        audio,
         scoped: sw.on ? focusedVoice : null,
         already: sw.on ? announcedNow : null,
         // open listening (row 2.228): commands only, so never while speech is subtitles-only.
@@ -1971,6 +1974,19 @@ export async function mountKiosk(root, {
   // (row 2.431, 2026-12-04) The person's own themes (custom_themes.js): registered beside the site's, so a screen set to
   // one paints it. A change made on another device repaints here when the theme showing (or the after-dark one) is one
   // of them; a theme that stops passing the contrast floors is taken out and the screen paints the default.
+  // WHAT THE PERSON CHOSE ON THE NOTIFICATIONS PAGE ("Read aloud: Spoken", "Spoken: Muted"). It says "shared by every screen", and until
+  // 2026-12-27 no screen read it: the page changed only itself.
+  function watchOutputChoices(personId) {
+    if (outputRow || torn || !personId) return;
+    try {
+      const row = childCtx({ id: 'output' }).makePersonState?.(personId, OUTPUT_KEY);
+      if (!row) return;
+      outputRow = row;
+      const apply = () => { if (torn) return; try { applyOutputRecord(output, (row.get() || {})[OUTPUT_KEY]); } catch (err) { console.error('kiosk: how this person is told things', err); } };
+      row.subscribe?.(apply);
+      Promise.resolve(row.load?.()).catch(() => {}).then(() => { if (!torn) { apply(); row.startPolling?.(); } });
+    } catch (err) { console.error('kiosk: how this person is told things', err); }
+  }
   function watchOwnThemes(personId) {
     if (myThemes || torn || !personId) return;
     try {
@@ -1987,6 +2003,7 @@ export async function mountKiosk(root, {
   function applyPerson(row) {
     const r = row || {};
     personRow = r;
+    gameVoice.sync();
     try { myPlace.changed(); } catch (err) { console.error('kiosk: location', err); }
     // The person is a level of the chain (2026-10-02): a screen, dashboard and device that never picked
     // follow the person's colours and backgrounds.
@@ -2481,6 +2498,7 @@ export async function mountKiosk(root, {
     const sig = JSON.stringify(embedPerson?.get?.() || null);
     if (torn || sig === embedSig) return;
     embedSig = sig;
+    try { gameVoice.sync(); } catch { /* the row answered before this screen was put together: it reads the row when it is */ }
     try { myPlace.changed(); } catch (err) { console.error('kiosk: location', err); }
     try { menu.refresh(); } catch { /* no menu yet */ }
   }
@@ -2646,6 +2664,7 @@ export async function mountKiosk(root, {
         e.view.setSubject(id);
       } catch (err) { console.error('kiosk: settings panel, follow', err); }
     }
+    if (moved) { try { tellPicked(); } catch { /* the bar is not built yet */ } }
     if (moved) for (const fn of [...pickWatchers]) { try { fn(pickedPanels.get()); } catch (err) { console.error('kiosk: picked panel', err); } }
   }
 
@@ -2659,8 +2678,10 @@ export async function mountKiosk(root, {
     try { surface = shownPanelSurface(settings.get()); } catch { /* not yet */ }
     return { motion, sceneSettings, contrast, surface, flashLimit: flashLimitNow };
   } });
+  // DO GAMES READ ALOUD: the person's own setting, off until they turn it on (game_voice.js). An embed reads the main look's row.
+  const gameVoice = createGameVoice({ read: () => (embedded ? embedPerson?.get?.() || personLook?.get?.() : personRow) });
   const childCtx = (mod) => ({
-    bus, user, profileId,
+    bus, user, profileId, gameVoice,
     // Where this person's history is kept (above): plays.js `panelPlays` copies through it.
     history: historyHost,
     // *** THE SETTINGS PANEL (modules/settings.js) MOUNTS THIS SCREEN'S OWN MENU (2026-10-03). *** Mike: "The
@@ -3104,9 +3125,9 @@ export async function mountKiosk(root, {
     // nobody's name on it has none, and is as before.
     const sharedKeys = shareableKeys(getManifest(mod.type));
     const sharedRow = sharedKeys.size ? sharedModuleRow(mod.type) : null;
-    const state = automation.wrapState(mod.id, withMyTheme(withFixedLayer(withSharedLayer(withTypeLayer(stateFor(rowKey), mod.type), sharedRow,
+    const state = withGameVoice(automation.wrapState(mod.id, withMyTheme(withFixedLayer(withSharedLayer(withTypeLayer(stateFor(rowKey), mod.type), sharedRow,
       { keys: sharedKeys, dashboard: () => typeDefaults(mod.type), openSetup: (id) => sharedModuleRow(mod.type, id) }), mod.fixed), mod.type),
-      { manifest: getManifest(mod.type) });
+      { manifest: getManifest(mod.type) }), getManifest(mod.type), gameVoice);
     // The talk board's words go through the history host too (history_place.js `route`, kind `select` only): the
     // site's log as always unless the person chose another place for them.
     const events = mod.type === 'board'
@@ -3769,7 +3790,7 @@ export async function mountKiosk(root, {
   }
   await settings.load().catch(() => {});
   if (embedded && personLook) {
-    offPersonLook = personLook.subscribe?.(() => { if (torn) return; try { syncShownTheme(); } catch (err) { console.error('kiosk: the main look', err); } }) || null;
+    offPersonLook = personLook.subscribe?.(() => { if (torn) return; gameVoice.sync(); try { syncShownTheme(); } catch (err) { console.error('kiosk: the main look', err); } }) || null;
   }
   // (row 2.94) the settings somebody kept on this screen's menu after a search: shown at every level.
   const syncKept = (s) => { try { keepFields(Array.isArray(s?.menuKept) ? s.menuKept : []); } catch { /* none kept */ } };
@@ -3882,6 +3903,12 @@ export async function mountKiosk(root, {
   offDeviceRow = deviceRow?.subscribe?.(() => { if (!torn) { syncShownTheme(); syncHoldButton(); } }) || null;
   // ZOOM ON FOCUS (row 2.37 item 6): the focused panel grows a little. Off unless the screen's row says.
   applyZoomFocus(kioskEl, settings.get()?.zoomFocus);
+  const applyFit = (s) => {
+    const v = s?.[FIT_KEY] === false ? 'off' : 'on', was = kioskEl.dataset.fitPanels;
+    kioskEl.dataset.fitPanels = v;
+    if (was && was !== v) for (const m of kioskEl.querySelectorAll('.mod-host')) { try { fitNow(m); } catch (err) { console.error('kiosk: fit', err); } }
+  };
+  applyFit(settings.get());
   // panel ring (2026-10-09; panel_ring.js argues the setting, its default and what brings the ring back): "Show
   // which panel is selected". Keys on the window for a real screen (a key with nothing focused lands on the body),
   // inside the box for an embed (a host page's keys are not ours). Guarded: never worth the screen not coming up.
@@ -3900,10 +3927,13 @@ export async function mountKiosk(root, {
     applyLayout(s);
     applyPanelSurface(s);
     try { applyZoomFocus(kioskEl, s?.zoomFocus); } catch (err) { console.error('kiosk: zoom on focus', err); }
+    applyFit(s);
+    syncCarried();
     try { panelRing?.apply(s?.[PANEL_RING_FIELD.key]); } catch (err) { console.error('kiosk: panel ring', err); }   // panel ring
     try { applyPanelCorners(kioskEl, cornersOnFrom(s, panelCornersDefault)); } catch (err) { console.error('kiosk: corners', err); }   // row 2.191
     // (row 2.191) "Arrange buttons on the bar": both bars hear it now.
     try { paintGroups(); if (useDashboard) bus.publish(SHELL_STATE, { arrangeAlways: arrangeOpenFrom(s || {}, arrangeOpenDefault) }); } catch { /* not built yet */ }
+    try { const was = audio.mutesAlarms(); if (audio.setMuteAlarms((s || {})[MUTE_ALARMS_KEY]) !== was) renderHush(); } catch { /* the default stands */ }
     // A volume or a mix changed from the menu, or from another device, is heard now.
     try { master?.sync(); } catch (err) { console.error('kiosk: master volume', err); }
     try { mixer?.sync(); } catch (err) { console.error('kiosk: mixer', err); }
@@ -4084,6 +4114,7 @@ export async function mountKiosk(root, {
     const piece = focusedPiece();
     try { paintSave(); paintSwap(); paintNotifySpace(); } catch { /* declared later; harmless before first render */ }
     drawChips(modsEl, barModel(arr, runtime, { audio }));
+    try { soundSection?.paint(); } catch { /* declared later; harmless before first render */ }
     try { paintPieceInert(controlsEl, piece); } catch { /* not drawn yet */ }
     // Switch module: dimmed with no panel to switch (D16: never hidden) -- and while a piece of the room is
     // selected, since a piece is not a panel; its title says which. A LOCKED panel's stays pressable and
@@ -5080,7 +5111,7 @@ export async function mountKiosk(root, {
   }
   controlsEl.querySelector('[data-act="mirror"]').addEventListener('click', toggleMirrorFull);
 
-  // *** THE HUSH BUTTON. *** Cici has had one; this is its twin.
+  // *** THE MUTE BUTTON *** (Hush until 2026-12-27; it keeps that name in the topic and in `data-act`).
   //
   // IT IS A TOGGLE THAT SAYS WHAT IT IS DOING, and that matters more than it sounds: silence
   // with no visible cause reads as "the screen broke", and somebody who did not press it -
@@ -5088,18 +5119,32 @@ export async function mountKiosk(root, {
   // So the label changes and the button stays lit while it is on.
   const hushBtn = controlsEl.querySelector('[data-act="hush"]');
   function renderHush() {
-    const on = !!audio?.isHushed?.();
+    const on = !!audio?.isMuted?.();
     hushBtn.dataset.on = on ? '1' : '0';
-    hushBtn.textContent = on ? 'Sound off' : 'Hush';
+    hushBtn.textContent = muteLabel(on, !!audio?.mutesAlarms?.());
+    hushBtn.setAttribute('aria-label', 'Mute');
     hushBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    hushBtn.title = on
-      ? 'the music and video are paused — press to bring them back'
-      : 'pause the music and video so you can talk (voices and speech are still heard)';
+    hushBtn.title = muteTitle(on, !!audio?.mutesAlarms?.());
     // A placed transport bar shows the same state (Stage 3b): told, whichever bar was pressed.
     if (useDashboard) bus.publish(SHELL_STATE, { hushed: on });
   }
-  hushBtn.addEventListener('click', () => { audio?.hush?.(!audio.isHushed()); renderHush(); });
+  // KEPT ON THIS DEVICE, so a screen that restarts by itself in the night does not come back loud. FOR forgetting it: nobody finds a
+  // silent screen days later. AGAINST, and it wins: the lit button says why it is silent. Not on the dashboard's row: the same
+  // dashboard on another screen is in another room.
+  const MUTE_STORE = 'nimrod.mute';
+  const muteStore = () => { try { return storage || window.localStorage; } catch { return null; } };
+  function setMute(on) {
+    audio?.mute?.(on);
+    try { if (on) muteStore()?.setItem(MUTE_STORE, '1'); else muteStore()?.removeItem(MUTE_STORE); } catch { /* it still mutes, until a reload */ }
+    renderHush();
+  }
+  try { if (muteStore()?.getItem(MUTE_STORE) === '1') audio?.mute?.(true); } catch { /* starts with its sound on */ }
+  hushBtn.addEventListener('click', () => { setMute(!audio?.isMuted?.()); });
   renderHush();
+  // "Sound ▸": a row for each panel (sound_section.js). `arr` is read at the press; the first paint can come before it.
+  let soundSection = null;
+  soundSection = createSoundSection({ root: controlsEl, actions: controlsEl.querySelector('.k-actions'), mods: modsEl, audio,
+    model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } } });
   // Pause / Play (2026-10-02; `playPauseSelected` argues it): the selected panel's.
   controlsEl.querySelector('[data-act="playpause"]')?.addEventListener('click', () => { playPauseSelected(); });
   controlsEl.querySelector('[data-act="pageprev"]')?.addEventListener('click', () => { turnPagePanel(-1); });
@@ -5396,7 +5441,7 @@ export async function mountKiosk(root, {
   ];
   // Which tab (and section) each of the screen's own rows is on.
   const SCREEN_FIELD_TABS = {
-    theme: ['theme', 0], burnIn: ['display', 0], panelSurface: ['display', 0], panelGap: ['display', 0], [PANEL_LINES_KEY]: ['display', 0],   // themes: theme on Theme
+    theme: ['theme', 0], burnIn: ['display', 0], panelSurface: ['display', 0], panelGap: ['display', 0], [PANEL_LINES_KEY]: ['display', 0], [FIT_KEY]: ['display', 0],   // themes: theme on Theme
     ...Object.fromEntries(QUIET_FIELDS.map((f) => [f.key, ['display', 0]])),   // quiet hours: beside burn-in's dim
     [SMALL_CLOCK_KEY]: ['display', 0], [CLOCK_GAMES_KEY]: ['display', 0],
     [PANEL_RING_FIELD.key]: ['display', 0],   // panel ring: "How it looks", with the panels' framing
@@ -5662,7 +5707,7 @@ export async function mountKiosk(root, {
     ],
     people: [
       { rank: 0.3, id: 'place-head', label: 'Your location', has: /^(set:myPlace$|place-)/ },
-      { rank: 0.5, has: /^(games-start-head|person:(start|kid|wordLevel))$/ },
+      { rank: 0.5, has: /^(games-start-head|person:(start|gamesReadAloud|kid|wordLevel))$/ },
       { rank: 0.7, id: 'history-head', label: 'Scores and history', has: /^history-place$/ },
     ],
   };
@@ -6215,6 +6260,7 @@ export async function mountKiosk(root, {
     // Space between panels (2026-10-02 evening): none by default, so four up is four quarters.
     { ...PANEL_GAP_FIELD, options: PANEL_GAP_FIELD.options.map((o) => ({ ...o })) },
     { ...PANEL_LINES_FIELD },
+    { ...FIT_FIELD },   // (fit_box.js) a panel a little too tall is drawn a little smaller
     // panel ring (2026-10-09; panel_ring.js argues it): "Show which panel is selected" -- always, for a while after a
     // press (the default), or never. Beside "Space between panels": both are about how the panels are framed. The
     // SCREEN's, as "Grow the panel the cursor is on" is: what a room's screen shows is the place's to choose.
@@ -6313,6 +6359,7 @@ export async function mountKiosk(root, {
   const SOUND_FIELDS = () => [
     ...MASTER_FIELDS,
     { ...GAME_MUSIC_SITE_FIELD, options: GAME_MUSIC_SITE_FIELD.options.map((o) => ({ ...o })) },
+    { ...MUTE_ALARMS_FIELD },                    // what the bar's Mute leaves sounding (audio_bus.js argues it)
     ...MIXER_FIELDS.map((f) => ({ ...f, level: 'advanced' })),
     // the hear half of mirroring (2026-10-12; call_sound.js argues both): during a call, other sound pauses, or
     // plays quietly under the voices while somebody watches along (the default), or always; and how quiet. Not on
@@ -6926,7 +6973,7 @@ export async function mountKiosk(root, {
   // the People tab, under its own heading. Opened the first time the menu is built for this person.
   let usualStart = null;
   // "This is a kid", and the words the games may use for them (word_filter.js "AND PER PERSON"): on the person's own row.
-  const wordPersonRows = () => (!menuPerson()?.set ? [] : fieldItems(PERSON_WORD_FIELDS.map(normalizeField).filter(Boolean), {
+  const wordPersonRows = () => (!menuPerson()?.set ? [] : fieldItems([GAMES_ALOUD_FIELD, ...PERSON_WORD_FIELDS].map(normalizeField).filter(Boolean), {
     values: () => menuPerson()?.get?.() || {},
     level: complexity(),
     onStep: (key, value) => { try { menuPerson()?.set?.({ [key]: value || null }); } catch (err) { console.error('kiosk: words for a person', err); } },
@@ -7758,6 +7805,7 @@ export async function mountKiosk(root, {
     try { over = voiceOpen.current(); } catch { over = null; }
     try { rec = voiceOpen.rec() || (over ? null : panelSubject()); } catch { rec = null; }
     if (!rec || !(over ? over.place === 'full' : panelFillsScreen(rec.id))) return null;
+    if (!over && rec.instance?.impl?.barWith === 'picked') return null;     // it joins the usual bar (pickedBarState, below)
     let items = null;
     try { items = rec.instance?.impl?.barButtons?.() || null; } catch { items = null; }
     if (!Array.isArray(items)) items = [];
@@ -7773,7 +7821,41 @@ export async function mountKiosk(root, {
       return (over?.id === id ? over : menuPanelRecs().find((r) => r.id === id))?.instance?.impl || null;
     } catch { return null; }
   };
+  // *** THE PICKED PANEL'S OWN FEW BUTTONS, ON EITHER BAR (panel_buttons.js has the hand-over, and the argument). ***
+  // PICKED as the Settings panel means it (`notePicked`): the panel last pressed, or the one a switch or its name on the bar moved to.
+  // Not `panelSubject()` alone: a press inside a panel does not move that one, so a finger on the weather would never have brought them up.
+  function pickedBarState() {
+    let rec = null, subject = null;
+    try { subject = panelSubject(); } catch { subject = null; }
+    try { rec = voiceOpen.rec() || menuPanelRecs().find((r) => r.id === pickedId) || subject; } catch { rec = subject; }
+    const impl = rec?.instance?.impl;
+    if (impl?.barWith !== 'picked') return null;
+    let items = null;
+    try { items = impl.barButtons?.() || null; } catch { items = null; }
+    if (!Array.isArray(items) || !items.length) return null;
+    // Back and Next are put away only when they would do the same thing to the same panel.
+    const nav = subject?.id === rec.id && ['prev', 'next'].every((d) => items.some((it) => it.does === d));
+    return { id: rec.id, name: panelName(rec), items, nav };
+  }
+  let pickedCarried = null;       // whether panels were last told that a bar can come up with their buttons on it
+  // A bar that is away for a moment can still come up at a touch. One put away by its key, or that waits to be asked, cannot: then
+  // the panels draw their own, so there is no screen where the buttons are nowhere.
+  const barCanCarry = () => barMayPopUp() || (embedded && barShowing());
+  function tellPicked() {
+    if (torn) return;
+    const s = pickedBarState();
+    paintPickedBar(controlsEl.querySelector('.k-actions'), s, (id, key) => bus.publish(SHELL_GAME_BAR_PRESS, { id, key, from: 'kiosk' }));
+    if (useDashboard) bus.publish(SHELL_STATE, { pickedBar: s });
+    const on = barCanCarry();
+    pickedCarried = on;
+    for (const r of new Set([...menuPanelRecs(), voiceOpen.rec()])) {
+      const impl = r?.instance?.impl;
+      if (impl?.barWith === 'picked') { try { impl.barCarries?.(on); } catch (err) { console.error('kiosk: picked panel', err); } }
+    }
+  }
+  function syncCarried() { try { if (barCanCarry() !== pickedCarried) tellPicked(); } catch { /* not built yet */ } }
   function tellGameBar() {
+    try { tellPicked(); } catch { /* not built yet: the next repaint says it */ }
     if (!useDashboard || torn) return;
     let gb = null;
     try { gb = gameBarState(); } catch { gb = null; }
@@ -7784,7 +7866,7 @@ export async function mountKiosk(root, {
     if (id === gameBarOn) return;
     const was = gameBarOn; gameBarOn = id || null;
     for (const [who, on] of [[was, false], [gameBarOn, true]]) {
-      if (who) { try { barPanelImpl(who)?.barCarries?.(on); } catch (err) { console.error('kiosk: game bar', err); } }
+      if (who && barPanelImpl(who)?.barWith !== 'picked') { try { barPanelImpl(who)?.barCarries?.(on); } catch (err) { console.error('kiosk: game bar', err); } }
     }
     try { voiceOpen.barCarries(!!gameBarOn && gameBarOn === voiceOpen.current()?.id); } catch { /* nothing is open */ }
   }
@@ -7883,6 +7965,7 @@ export async function mountKiosk(root, {
   // hiding is not: it says nothing about a placed bar somebody may be using.
   function foldArrange(both = false) {
     try {
+      soundSection?.fold();
       if (arrangeOpen) { arrangeOpen = false; paintGroups(); }
       if (both && useDashboard) bus.publish(SHELL_STATE, { arrangeFold: true });
     } catch { /* not built yet: nothing is open */ }
@@ -9763,7 +9846,7 @@ export async function mountKiosk(root, {
   function plainMenu() { return !viewNow && !menuAll && hostAsksPlain(); }
   const PLAIN_PART = 'This panel';
   const PLAIN_MENU_DROPS = new Set(['switch-module', 'edit-panel', 'promote', 'demote', 'play-pause', 'scan-lap', 'piece-edit',
-    'set:instancePanelSurface', 'set:panelSurface', `set:${PANEL_GAP_FIELD.key}`, `set:${PANEL_LINES_KEY}`, `set:${ZOOM_FOCUS_FIELD.key}`,
+    'set:instancePanelSurface', 'set:panelSurface', `set:${PANEL_GAP_FIELD.key}`, `set:${PANEL_LINES_KEY}`, `set:${FIT_KEY}`, `set:${ZOOM_FOCUS_FIELD.key}`,
     `set:${SMALL_CLOCK_KEY}`, `set:${CLOCK_GAMES_KEY}`, `set:${HIDE_ASK_TIMEOUT_FIELD.key}`, 'edit-view', 'dashboard-map', 'scene-editor',
     `set:${PANEL_RING_FIELD.key}`]);   // panel ring: acts only on the panels, like Grow the panel the cursor is on
   const PLAIN_MENU_WORDS = {
@@ -10379,15 +10462,16 @@ export async function mountKiosk(root, {
                 makePersonEvents: (pid, stream) => createEvents({ url: profiles.personEventsURL(pid, stream), user, push }),
                 makePersonState: (pid, key) => createState({ url: profiles.personStateURL(pid, key), user,
                   cacheKey: `person:${user}:${pid}:${key}`, push }),
-                say: (text) => output?.say?.(text, { source: 'notify' }),
+                // `through`: a notice said aloud is a person asking for this one ("come here when you have a minute"), so Mute leaves it.
+                say: (text) => output?.say?.(text, { source: 'notify', through: 'alarm' }),
                 // (step 5) an urgent kind (emergency): the person's own "Urgent" route, not the ordinary one
                 alert: (text) => output?.alert?.(text, { source: 'notify' }),
                 // (row 2.831) one from another login: the person's own "Worth knowing" choice (a sound, unless they changed
                 // it). Not its "On screen" part: the notice is already there.
-                quiet: (text) => output?.notify?.(text, { source: 'notify', exclude: ['screen'] }),
+                quiet: (text) => output?.notify?.(text, { source: 'notify', exclude: ['screen'], through: 'alarm' }),
                 // (note KE 3 b) an emergency's repeat: the soft chime, at the screen's master volume (the room panel's way).
-                // Hush silences it like every other sound here; the notice itself stays, and their phone still gets it.
-                chime: () => { if (audio?.isHushed?.()) return; const l = Number(audio?.master?.()); playSound('chime-soft', { level: Number.isFinite(l) ? l : 1 }); },
+                // Heard while the screen is muted, like an alarm, unless the setting says otherwise (audio_bus.js THROUGH).
+                chime: () => { playSound('chime-soft', { level: shortSoundLevel(audio, { through: 'alarm' }) }); },
                 // (light_cues.js) a light the person picked shows a new notice; in quiet hours only an urgent one.
                 onShown: ({ urgent }) => { if (urgent || !quietNow()) lightCues?.notice({ urgent }); },
                 // (status_light.js) the status light shows the emergency while it waits for an answer.
@@ -10473,10 +10557,10 @@ export async function mountKiosk(root, {
         try {
           const voiceRow = createState({ url: profiles.personStateURL(p.person_id, INPUTS_KEY), user,
             cacheKey: `person:${user}:${p.person_id}:${INPUTS_KEY}`, push });
-          const offSub = voiceRow.subscribe?.((s) => { if (!torn) { syncSpeech(s || {}); embedRowSeen(); } }) || null;
+          const offSub = voiceRow.subscribe?.((s) => { if (!torn) { syncSpeech(s || {}); gameVoice.sync(); embedRowSeen(); } }) || null;
           offEmbedVoice = () => { try { offSub?.(); } catch { /* gone */ } try { voiceRow.destroy?.(); } catch { /* gone */ } };
           await voiceRow.load?.().catch?.(() => {});
-          if (!torn) { voiceRow.startPolling?.(); if (!offSub) syncSpeech(voiceRow.get?.() || {}); embedPerson = voiceRow; embedPid = p.person_id; embedRowSeen(); openSpeechChecker(); }
+          if (!torn) { voiceRow.startPolling?.(); if (!offSub) syncSpeech(voiceRow.get?.() || {}); embedPerson = voiceRow; embedPid = p.person_id; gameVoice.sync(); embedRowSeen(); openSpeechChecker(); }
         } catch (err) { console.error('kiosk: voice on an embedded screen', err); }
       }
       if (makeState || embedded || !profiles.personStateURL || torn) { themeLayerIn('person'); return; }   // (row 2.164)
@@ -10512,6 +10596,7 @@ export async function mountKiosk(root, {
       watchMusic(p.person_id);
       // The person's own themes (row 2.431): a screen set to one paints it.
       watchOwnThemes(p.person_id);
+      watchOutputChoices(p.person_id);
       await startMarkerTracking(p.person_id);
       await startDevicePreference(p.person_id);
     } catch {
@@ -10988,6 +11073,7 @@ export async function mountKiosk(root, {
     // so the key's quiet period is over. (`barQuiet` is declared below; a poke during boot, before it is, has none.)
     controlsEl.classList.remove('k-bar-hidden');
     try { barQuiet.show(); } catch { /* not declared yet: nothing to end */ }
+    syncCarried();
     try { syncHelp(); } catch { /* declared above; never a reason for the bar not to come up */ }
     try { liftCorners(); } catch { /* a panel's corner above the bar; not load-bearing */ }
     armBarHide();
@@ -11030,6 +11116,7 @@ export async function mountKiosk(root, {
   offsScreen.push(bus.subscribe(PLAY_STATE_TOPIC, (p) => {
     if (!p || !p.id) return;
     if (p.playing && playKindOf(p) === 'game') barGames.set(p.id, true); else barGames.delete(p.id);
+    syncCarried();
   }));
   function gamePlaying() {
     if (callState || barGames.size === 0) return false;
@@ -11090,6 +11177,7 @@ export async function mountKiosk(root, {
     // This file's own bar, unless a placed bar carries the bar -- then the plain bar is left alone, so it still comes
     // up by itself if that bar fails (the plain bar's own rule, `syncPlainBar`). Read AFTER a summoned one is let go.
     if (!placedBarEl()) controlsEl.classList.add('hidden', 'k-bar-hidden');
+    syncCarried();
     try { liftCorners(); } catch { /* the corners come back down with it; not load-bearing */ }
   }
   function showBarByKey() {
@@ -11097,6 +11185,7 @@ export async function mountKiosk(root, {
     controlsEl.classList.remove('k-bar-hidden');
     if (useDashboard) bus.publish(SHELL_STATE, { [BAR_KEY_HIDDEN]: false });
     if (!placedBarEl()) poke();
+    syncCarried();     // a placed bar is not poked, and it can carry the panels' buttons again
   }
   function toggleBarByKey() {
     if (torn) return;
@@ -11627,7 +11716,6 @@ export async function mountKiosk(root, {
     on(SHELL_NEXT, () => { nextInPrimary(); });
     on(SHELL_PREV, () => { prevInPrimary(); });
     on(SHELL_PANEL, () => { panelNext(); });
-    on(SHELL_HUSH, () => { audio?.hush?.(!audio.isHushed()); renderHush(); });
     on(SHELL_MENU, () => { menu.toggle(); });
     on(SHELL_FULLSCREEN, () => { toggleFs(); });
     // (On a real screen the picker gets the plain bar's own "what if nobody answers": it puts itself
@@ -11714,9 +11802,17 @@ export async function mountKiosk(root, {
   // *** THE BAR BY SWITCH (2026-10-02; transport_bar.js `createBarScan` argues the groups and the default). ***
   // `shell/bar-scan` hands THE bar (the placed one when it carries the bar, else this plain one) the switch.
   // It is one more holder of the scan, and it lets go by itself the moment any of the others takes it.
+  // Mute, and the sound of each panel, from a placed bar, a switch, the Dial, or said aloud. On every path: a switch bound to Mute did
+  // nothing on a screen without a dashboard when these were only listened for on one.
+  const theBar = () => (useDashboard && plainBarState === 'off' ? kioskEl.querySelector('.tb-bar') : null) || controlsEl;
+  offsScreen.push(bus.subscribe(SHELL_HUSH, (p) => { claimed(p); setMute(!audio?.isMuted?.()); }));
+  offsScreen.push(bus.subscribe(SHELL_MUTE_ON, (p) => { claimed(p); setMute(true); }));
+  offsScreen.push(bus.subscribe(SHELL_MUTE_OFF, (p) => { claimed(p); setMute(false); }));
+  offsScreen.push(bus.subscribe(SHELL_SOUND, (p) => { claimed(p); revealBar(); theBar().querySelector('[data-act="sound"]')?.click(); }));
+  offsScreen.push(() => soundSection?.destroy());
   const barScan = createBarScan({
     bus,
-    barRoot: () => (useDashboard && plainBarState === 'off' ? kioskEl.querySelector('.tb-bar') : null) || controlsEl,
+    barRoot: theBar,
     mode: () => barScanModeOf((choiceRow().get?.() || {})[BAR_SCAN_KEY], chooseModeNow()),
     othersHold: () => torn || screensOpen || !!menu?.isOpen?.() || editScanHeld || hostScanHeld || libScanHeld || callScanHeld,
     pause: (on) => { try { runtime?.router?.setPaused?.(!!on); } catch { /* no router yet */ } },
@@ -12244,6 +12340,7 @@ export async function mountKiosk(root, {
           shuffle: () => shuffleState(),   // row 2.714: Shuffle and what it keeps, at mount (then SHELL_STATE `shuffle`)
           pages: () => pagesState(),   // row 2.190: Previous page / Next page at mount (then SHELL_STATE `pages`)
           media: () => mediaState(),   // 2026-11-08: Stop, Rewind and Fast forward at mount (then SHELL_STATE `media`)
+          pickedBar: () => pickedBarState(),   // the picked panel's own few buttons (then SHELL_STATE `pickedBar`)
           gameBar: () => gameBarState(),   // row 2.718: the buttons of a game that fills the screen (then SHELL_STATE `gameBar`)
           who: () => whoBarState(),    // ruling 34: the person button at mount (then SHELL_STATE `who`)
     mirror: () => mirrorState(), // row 2.191: Mirror dimmed with no camera, at mount (then SHELL_STATE `mirror`)
@@ -12862,6 +12959,7 @@ export async function mountKiosk(root, {
       try { subtitles?.destroy(); } catch { /* already gone */ } subtitles = null;
       // The music favourites' watch (its poll) and the actions it registered.
       try { offMusicActions?.(); } catch { /* already gone */ } offMusicActions = null;
+      try { outputRow?.destroy?.(); } catch { /* already gone */ } outputRow = null;
       try { myThemes?.destroy(); } catch { /* already gone */ } myThemes = null;   // the person's own themes' poll
       // ...and the dashboards' spoken actions, and the picker's own listener (row 2.34).
       try { offDashActions?.(); } catch { /* already gone */ } offDashActions = null;

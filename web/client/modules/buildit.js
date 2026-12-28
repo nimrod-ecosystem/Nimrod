@@ -107,7 +107,7 @@ const CSS = `
 .bi-pic>svg,.bi-choice>svg{position:absolute;inset:0;width:100%;height:100%}
 .bi-work{min-height:0;position:relative}
 .bi-choices{height:100%;display:grid;gap:.5rem;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-.bi-choice{position:relative;min-height:6rem;border-radius:12px;border:3px solid var(--border, #8a8470);background:var(--surface);cursor:pointer;padding:0}
+.bi-choice{position:relative;min-height:6rem;border-radius:12px;border:3px solid var(--see-line,var(--border, #8a8470));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);cursor:pointer;padding:0}
 .bi-choice[data-lit="1"]{outline:5px solid var(--scan-ring, var(--focus, currentColor));outline-offset:3px;box-shadow:0 0 0 3px var(--surface)}
 .bi-choice[data-tried]{opacity:.4;cursor:default}
 .bi-choice .bi-num{position:absolute;left:.4rem;top:.3rem;font:800 1.1rem/1 var(--font);color:var(--text-strong, var(--text))}

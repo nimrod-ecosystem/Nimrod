@@ -37,7 +37,7 @@ const STYLE = `
 .wn-root h3{margin:0 0 6px;font-size:1.05rem}
 .wn-day{margin:12px 0 4px;font-size:.95rem;color:var(--text-muted)}
 .wn-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.wn-item{padding:8px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--border)}
+.wn-item{padding:8px 10px;border-radius:10px;background:var(--see-box,var(--surface));border:1px solid var(--see-none,var(--border))}
 .wn-item.is-scan{outline:3px solid var(--scan-ring, var(--highlight));outline-offset:2px}
 .wn-where{display:block;color:var(--text-muted);font-size:.9rem;margin-top:2px}
 `;

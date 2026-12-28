@@ -20,6 +20,8 @@ Songs are stood in for by a fake player whose clock this page moves; one song is
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
+import { createPart, openAfter, asAudio } from '../rhythm_part.js';
+import { partsOf } from '../rhythm_tracks.js';
 import '../modules/rhythm.js';
 import { mountModule } from '../module.js';
 import { createBus } from '../bus.js';
@@ -27,9 +29,11 @@ import { createAudioBus } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
 import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODES } from '../rhythm_song.js';
-import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, alongLane, piecesReady } from '../rhythm_stage.js';
+import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
 import { listScenes } from '../livescene.js';
 import { PLAY_PIECES, SETS, BACKDROP_RECIPES, pieceFile } from '../play_pieces.js';
+import { PLACES, SCENERY, placeSvg, sceneryFile } from '../play_places.js';
+import { KIT } from '../theme_kits.js';
 import { isArt } from '../artwork.js';
 import { PIECES } from '../village_kit.js';
 import { TRACKS, TRACK_LEVELS, TRACK_RATE, chartOf, renderTrack } from '../rhythm_tracks.js';
@@ -369,7 +373,7 @@ try {
     check('the list changes it, one press at a time', t.state.get().backdrop === listScenes()[0].value && btn(t, '[data-rh-back-next]').textContent.includes(listScenes()[0].label), t.state.get().backdrop);
     t.inst.destroy();
     check('it goes with the panel', !t.host.querySelector('.ls'));
-    const still = mount({ reducedMotion: true, saved: { backdrop: 'fall' }, extra: quick });
+    const still = mount({ reducedMotion: true, saved: { backdrop: 'cozy' }, extra: quick });
     still.pub('select'); await until(() => still.probe().song?.playing);
     check('*** less motion asked for: the scene is still ***', still.host.querySelector('.ls')?.classList.contains('ls-still'));
     still.inst.destroy();
@@ -382,14 +386,29 @@ try {
     check('...and is in the shared list of artwork', ids.every((id) => isArt(id.replace(/([A-Z])/g, '-$1').toLowerCase())), J(ids));
     check('a piece takes a person\'s color, and nothing that is not one', pieceFile('cog', '#123456').includes('#123456') && !pieceFile('cog', '"><script>').includes('script') && pieceFile('nope') === '');
     check('*** in every set, left is round and right comes to four points ***', sets.every(([, s]) => /<circle/.test(PLAY_PIECES[s.left].svg('#fff')) && !/<circle cx="50" cy="50" r="4/.test(PLAY_PIECES[s.right].svg('#fff')) && PLAY_PIECES[s.right].svg('#fff').includes('M50 2L98 50L50 98L2 50Z')));
-    check('a set is for a scene there is, and its pieces exist', sets.every(([id, s]) => listScenes().some((x) => x.value === id) && [s.button, s.left, s.right, ...s.turns].every((x) => PLAY_PIECES[x])));
-    check('a scene with none keeps the plain ones', withPieces(skinFor('fall'), 'fall').set === undefined && !!withPieces(skinFor('steampunk'), 'steampunk').set);
+    check('a set is for a scene there is, and its pieces exist', sets.every(([id, s]) => listScenes().some((x) => x.value === id) && [s.button, s.left, s.right, ...s.turns, ...(s.behind || []).filter(Boolean)].every((x) => PLAY_PIECES[x])));
+    check('a scene with none keeps the plain ones', withPieces(skinFor('diwali'), 'diwali').set === undefined && !!withPieces(skinFor('steampunk'), 'steampunk').set);
     check('the picture with roads is made of the village\'s own pieces', BACKDROP_RECIPES.castleRoads.pieces.every((x) => PIECES[x.piece]));
+    const scene = BACKDROP_RECIPES.castleRoads.pieces, one = (id) => scene.find((x) => x.piece === id), foot = (x) => x.ground ?? x.y;
+    check('*** the moat is drawn over the grass, reaches out past the castle, and the bridge crosses to its far bank ***', foot(one('pond')) > foot(one('meadow')) && 300 * one('pond').scale > 420 * one('wall').scale * 1.5 && SETS.medieval.top.bridge < one('pond').y && SETS.medieval.top.bridge > one('gatehouse').y + 40);
+    check('...the grass reaches the bottom of the picture, and the gate stands open at the end of the road', one('meadow').y >= 940 && laneTop(stageLayout('four', 1280, 580)[0], SETS.medieval, 1280, 580).gate.w > 20 && Math.abs(SETS.medieval.top.y - one('gatehouse').y) < 5);
+    const read = (svg) => new DOMParser().parseFromString(svg, 'image/svg+xml');
+    check('every bit of scenery is a drawing that reads, and is in the shared list', Object.keys(SCENERY).every((id) => !read(sceneryFile(id)).querySelector('parsererror') && isArt(id.replace(/([A-Z])/g, '-$1').toLowerCase())) && sceneryFile('nope') === '');
+    for (const [id, set] of sets.filter(([, x]) => PLACES[x.backdrop])) {
+      const place = PLACES[set.backdrop], svg = read(placeSvg(place));
+      check(`*** ${id}: its place is drawn, from pieces there are ***`, !svg.querySelector('parsererror') && place.pieces.every((x) => SCENERY[x.piece] || KIT[x.piece]));
+      // The path, as wide as it is where a thing stands: straight down to the fork, then out to a button at each side.
+      const wide = (y) => (y <= set.top.fork.y ? 62 : 62 + ((y - set.top.fork.y) / (700 - set.top.fork.y)) * 420), door = place.pieces.find((x) => x.x === 800);
+      const inWay = place.pieces.filter((x) => x !== door && x.y < 560 && Math.abs(x.x - 800) - 0.2 * (SCENERY[x.piece] || KIT[x.piece]).box[0] * x.scale < wide(x.y));
+      check('...nothing stands on the path, and what is at the end of it has its foot there', !inWay.length && (!door || Math.abs(door.y - set.top.y) < 5), inWay.map((x) => `${x.piece} ${x.x},${x.y}`).join('; '));
+    }
     for (const [w, h] of [[1280, 580], [390, 640], [640, 260]]) {
       const lay = stageLayout('eight', w, h), tops = lay.map((t) => laneTop(t, SETS.medieval, w, h));
       check(`${w} by ${h}: a note starts at the far end, small, and is on its button on its moment, full size`, lay.every((t, i) => { const a = alongLane(t, tops[i], -t.r), b = alongLane(t, tops[i], t.y); return Math.abs(a.x - tops[i].x) < 0.01 && Math.abs(a.y - tops[i].y) < 0.01 && a.k < 0.5 && Math.abs(b.x - t.x) < 0.01 && Math.abs(b.y - t.y) < 0.01 && b.k === 1; }));
-      check('...the roads do not cross, and leave time to see a note', tops.every((p, i) => !i || p.x > tops[i - 1].x) && tops.every((p, i) => p.y <= lay[i].y * 0.6 + 0.01 && p.y >= 0));
+      check('*** every road comes from the one gate, and has parted from the next with 70% of the time still to go ***', tops.every((p) => p.x === w / 2 && p.y >= 0) && lay.every((t, i) => { if (!i) return true; const y = t.y - 0.7 * (t.y + t.r); return alongLane(t, tops[i], y).x > alongLane(lay[i - 1], tops[i - 1], y).x; }));
+      check('...the bridge ends before the fork, and the fork leaves the roads half the way', tops.every((p, i) => p.fork.y > p.y && p.fork.y <= p.y + (lay[i].y - p.y) * 0.5 + 1.01));
     }
+    check('two that land together cross the bridge side by side, left hand on the left; one alone keeps to the middle', J([...abreast([{ kind: 'note', i: 4, lane: 3, y: 50 }, { kind: 'note', i: 5, lane: 0, y: 50 }, { kind: 'note', i: 6, lane: 1, y: 80 }])]) === J([[5, -0.5], [4, 0.5]]));
     for (const id of Object.keys(SETS)) {
       const t = mount({ saved: { backdrop: id, playMode: 'four' }, extra: { ...quick, rhythmLibrary: noFolder } });
       t.pub('select'); await until(() => t.probe().song?.playing);
@@ -402,6 +421,7 @@ try {
         t.state.set({ pieces: 'simple' });
         check('plain shapes: the usual village, and the plain circles', !skin().set && t.host.querySelectorAll('.rh-back .ls').length === 1 && t.probe().song?.playing === true);
         t.state.set({ pieces: 'theme', backdrop: 'fall' });
+        check('the woods are drawn in its place', await until(() => t.host.querySelector('.rh-back .rh-drift')));
         check('...and another scene takes its place, one at a time', t.host.querySelectorAll('.rh-back .ls').length === 1 && t.probe().backdrop === 'fall');
       }
       t.inst.destroy();
@@ -513,6 +533,109 @@ try {
     for (let i = 0; i < 1500; i += 1) { last().currentTime = i * 0.016; t.clock.tick(16); t.inst.impl.__tick(); t.bus.publish(`${GAME}/select`); const l = t.probe().stage?.lit || []; l.forEach((x) => { if (x != null) at.add(x); }); }
     check('*** the hardest song, mashed: never more than three lights in any second ***', at.size > 5 && worstInAnySecond([...at]) <= 3, `${at.size}, worst ${worstInAnySecond([...at])}`);
     t.inst.destroy();
+  }
+
+  section('*** the player is part of the music ***');
+  {
+    // Six notes a second apart; the level asks for all but the third.
+    const tune = [1, 2, 3, 4, 5, 6].map((k) => ({ ms: k * 1000, long: 400, midi: 60 + k }));
+    const asked = tune.filter((n, i) => i !== 2);
+    const make = ({ notes = tune, ...o } = {}) => {
+      const log = [], opens = [];
+      let level = null;
+      const song = { notes, tuneLevel: (f) => { level = f; }, open: (v) => opens.push(Math.round(v * 100)), press: (n, how = {}) => { const e = { m: n.midi, missed: !!how.missed, stopped: false }; log.push(e); return { stop() { e.stopped = true; } }; } };
+      return { log, opens, part: createPart({ song, asked, ...o }), level: (k) => level(notes[k]) };
+    };
+    let g = make();
+    check('*** a note asked for sounds softly on the beat; one nobody is asked for plays itself in full ***', g.level(0) > 0 && g.level(0) < 0.5 && g.level(2) === 1);
+    g.part.press({ verdict: 'hit', i: 2 });
+    check('*** a press brings its note out in full, and the song does not play it as well ***', J(g.log) === '[{"m":64,"missed":false,"stopped":false}]' && g.level(3) === 0 && g.level(4) > 0, J(g.log));
+    g = make({ missedNote: 'silent' });
+    check('left out until pressed, for somebody who chose that; the one not asked for still plays', g.level(0) === 0 && g.level(2) === 1);
+    g = make(); g.part.press({ verdict: 'wrong', i: 1 });
+    check('a wrong, early, or late press is answered too: the right note, as a missed one', g.log[0].missed && g.log[0].m === 62);
+    g.part.step((i) => i <= 1);
+    check('...and counts once, though its window closes later as well', g.part.state().misses === 2);
+
+    check('*** the music dulls a step at a time after three misses in a row, down to a floor ***', J([0, 2, 3, 4, 5, 6, 40].map((n) => Math.round(openAfter(n) * 100))) === '[100,100,85,70,55,40,40]', J([0, 2, 3, 4, 5, 6, 40].map(openAfter)));
+    g = make(); for (const i of [0, 1, 2, 3]) g.part.press({ verdict: 'late', i });
+    check('...the player is told as it changes', J(g.opens) === '[85,70]', J(g.opens));
+    g.part.press({ verdict: 'hit', i: 4 }); g.part.press({ verdict: 'hit', i: 4 });
+    check('*** one hit brings back half of it, and a second the rest ***', J(g.opens) === '[85,70,85,100]', J(g.opens));
+    g = make({ dulls: false }); for (const i of [0, 1, 2, 3]) g.part.press({ verdict: 'late', i });
+    check('...or never, when that is turned off', !g.opens.length);
+
+    const many = Array.from({ length: 12 }, (_, k) => ({ ms: (k + 1) * 1000, long: 400, midi: 60 + k }));
+    g = make({ notes: many, asked: many });
+    g.part.step((i) => i < 7);
+    check('seven gone by: still soft', g.level(9) < 0.5 && g.opens.at(-1) === 40, J(g.opens));
+    g.part.step((i) => i < 8);
+    check('*** somebody who has stopped pressing gets the song whole and open again ***', g.part.state().listening && g.opens.at(-1) === 100 && g.level(9) === 1, J(g.opens));
+    g.part.press({ verdict: 'late', i: 8 });
+    check('...and comes back to it open, not dull', g.opens.at(-1) === 100 && !g.part.state().listening && g.level(9) < 0.5);
+
+    g = make(); g.part.press({ verdict: 'hit', i: 0, hold: true }); g.part.held(0, 0.4);
+    check('a long note stops when it is let go', g.log[0].stopped);
+    g = make(); g.part.press({ verdict: 'hit', i: 0, hold: true }); g.part.held(0, 1);
+    check('...and rings out when it was held to its end', !g.log[0].stopped);
+    const lost = [];
+    for (const { id } of TRACKS) {
+      const { events, stepMs } = partsOf(id);
+      const own = new Set(events.filter((e) => e.part === 'tune').map((e) => Math.round(e.step * stepMs)));
+      for (const level of TRACK_LEVELS) for (const n of chartOf(id, level)) if (!own.has(Math.round(n.ms))) lost.push(`${id} ${level} ${n.ms}`);
+    }
+    check('*** every note a level asks for is a note of the tune, in every song at every level ***', !lost.length, lost.slice(0, 3).join(', '));
+  }
+
+  section('*** a song of Nimrod\'s, played live, in the game ***');
+  {
+    // A live song that makes no sound: its clock is moved by hand.
+    const lives = [];
+    const liveSong = (can = true) => ({ id }) => {
+      const { events, stepMs } = partsOf(id);
+      const notes = events.filter((e) => e.part === 'tune').map((e) => ({ i: e.i, ms: Math.round(e.step * stepMs), long: Math.round(e.steps * stepMs), midi: e.midi }));
+      const s = { id, notes, at: 0, going: false, gone: false, pressed: [], opens: [], ends: [], level: null,
+        ms: () => s.at, play: () => { s.going = can; return can; }, pause: () => { s.going = false; }, volume() {}, setSink() {},
+        press: (n, how = {}) => { s.pressed.push({ ms: n.ms, missed: !!how.missed }); return { stop() {} }; },
+        open: (v) => s.opens.push(v), tuneLevel: (f) => { s.level = f; }, on: (what, fn) => { if (what === 'end') s.ends.push(fn); }, destroy: () => { s.gone = true; } };
+      lives.push(s); return s;
+    };
+    let mixed = 0;
+    const live = (can = true, o = {}) => ({ ...quick, renderTrack: async () => { mixed += 1; return new Float32Array(3200); }, makeLiveSong: liveSong(can), liveEnough: async () => ({ ok: true }), ...o });
+    let t = mount({ extra: live() });
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    let s = lives.at(-1);
+    check('*** Start plays it live, and nothing is mixed ***', !!s?.going && mixed === 0, `${lives.length} live, ${mixed} mixed`);
+    const first = chartOf(TRACKS[0].id, 'Easy')[0];
+    check('...its notes soft until they are pressed', s.level(s.notes.find((n) => n.ms === Math.round(first.ms))) < 0.5);
+    s.at = first.ms; t.pub('select');
+    check('*** a press on the beat plays that very note ***', J(s.pressed) === J([{ ms: Math.round(first.ms), missed: false }]), J(s.pressed));
+    s.at = 60000; t.clock.tick(16);
+    check('*** the rest of it gone by with no press: it dulled, then played itself, open ***', Math.min(...s.opens) < 0.5 && s.opens.at(-1) === 1, J(s.opens));
+    s.ends.forEach((f) => f()); await sleep(0);
+    check('its end is the song\'s end: the results, and the live song let go', s.gone && !btn(t, '[data-rh-result]').hidden && !t.probe().song);
+    t.inst.destroy();
+
+    t = mount({ extra: live(true, { liveEnough: async () => ({ ok: false }) }) }); let had = lives.length;
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    check('*** a device that cannot keep up gets the mixed song ***', lives.length === had && mixed === 1);
+    t.inst.destroy();
+
+    t = mount({ extra: live(false) }); had = lives.length;
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    check('*** a live song that gets no sound gives way to the mixed one, once ***', lives.length === had + 1 && lives.at(-1).gone && mixed === 2, `${lives.length - had} live, ${mixed} mixed`);
+    t.inst.destroy();
+
+    t = mount({ saved: { missedNote: 'whole' }, extra: live() }); had = lives.length;
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    check('*** "keep the song whole" plays it as it always was ***', lives.length === had && mixed === 3);
+    t.inst.destroy();
+
+    const el = asAudio(liveSong()({ id: TRACKS[0].id })); let ended = 0;
+    el.addEventListener('ended', () => { ended += 1; });
+    check('as an <audio>: stopped, playing, stopped', el.paused && (await el.play(), !el.paused) && (el.pause(), el.paused));
+    lives.at(-1).at = -80; check('...before its first bar it stands at 0', el.currentTime === 0);
+    lives.at(-1).ends.forEach((f) => f()); check('...and says when it ends', ended === 1);
   }
 
   section('one song, really made');
