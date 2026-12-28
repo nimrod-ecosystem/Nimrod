@@ -93,6 +93,7 @@ PARTS = [
     ('Which speaker sound comes out of', 'audio output volume', 'speakers.js', 'canChooseSpeaker', 'Play on: this device or another.'),
     ('Who may make sound now', 'duck mute audio volume overlap', 'audio_bus.js', 'createAudioBus', 'The arbiter: speech lowers music.'),
     ('Mute, solo, and the sound of each panel', 'mute hush solo volume mixer speaker noise quiet bar', 'sound_section.js', 'createSoundSection', 'Mute and solo are audio_bus.js\'s (mute, solo, sounding); a chime a module plays itself asks audio_bus.js\'s shortSoundLevel(ctx.audio) how loud.'),
+    ('A mixing board: a strip and a meter for each panel', 'mixer mixing board strip fader meter level loud volume mute solo', 'modules/mixing_board.js', 'meterAt', 'The bar\'s sound rows (sound_section.js soundRows, pressSound) staying open, with the kinds of sound (mixer.js) and a meter (mixer_fx.js listen). It keeps no volume of its own.'),
     ('Whether games read aloud', 'speak voice quiet trivia questions person setting', 'game_voice.js', 'withGameVoice GAMES_ALOUD_FIELD', 'The person\'s one setting, off by default. Mark a game\'s own row `gameVoice: true` and it follows.'),
     ('Reading aloud', 'speak say voice text to speech tts', 'output.js', 'createOutputBus', 'A module calls ctx.output.say; voice.js is the only file that speaks.'),
     ('Spoken commands', 'listen microphone voice control speech recognition', 'input_speech.js', '', 'Voice as a device on the input bus; engines are speech_engines.js.'),

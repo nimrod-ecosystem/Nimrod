@@ -156,6 +156,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   synth: ['learning', 'tools'],   // row 2.873: wire up a sound and play it
   instruments: ['learning', 'tools'],   // row 2.876: pick a sound and play it
   drum_pads: ['learning', 'tools'],   // row 2.876: sixteen pads to play
+  mixing_board: ['tools'],   // row 2.876: how loud each panel is
   the_pass: ['games'],   // row 2.772: The Pass
   greeting_card: ['people', 'visual'],   // row 2.772: Make a Card
   spell_it_out: ['people', 'tools'],   // row 2.772: Spell It Out

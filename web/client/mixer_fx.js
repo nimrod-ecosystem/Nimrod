@@ -449,6 +449,7 @@ export function createMixerFx({
     leaveRoom(o);
     safe(() => o.input.disconnect());
     safe(() => o.input.connect(o.down));       // the dry sound, always
+    for (const an of o.taps) safe(() => o.input.connect(an));   // a meter keeps listening when the room changes
     const size = ownerRoom.get(o.owner) || 'off';
     if (!ROOM_SOUND_PRESETS[size]) return;
     try {
@@ -486,7 +487,7 @@ export function createMixerFx({
       if (!down) return null;
       let input;
       try { input = c.createGain(); } catch { return down; }
-      const o = { owner: String(owner), ch: chId, input, down, room: null };
+      const o = { owner: String(owner), ch: chId, input, down, room: null, taps: new Set() };
       owners.set(k, o);
       wireOwner(o);
       return o.input;
@@ -502,6 +503,26 @@ export function createMixerFx({
       return v;
     },
     ownerReverb: (owner) => ownerRoom.get(String(owner)) || 'off',
+    /**
+     * A METER on one owner (the Mixing board, row 2.876): { level(), stop() }. `level()` is how loud it is this moment (root mean square),
+     * after its volume, or null when nothing of its goes through here, so a meter says "not measured" and not "silent". An analyser per
+     * entry, made at the first look and taken off by `stop`; it is a side branch, so nothing it does can be heard.
+     */
+    listen(owner) {
+      const key = String(owner); const mine = new Map(); let over = false;
+      return {
+        level() {
+          if (over || !ctx) return null;
+          for (const o of owners.values()) {
+            if (o.owner !== key || mine.has(o)) continue;
+            try { const an = ctx.createAnalyser(); o.input.connect(an); o.taps.add(an); mine.set(o, an); } catch { mine.set(o, null); }
+          }
+          const heard = [...mine.values()].map((an) => (an ? rmsOf(an) : null)).filter((v) => v !== null);
+          return heard.length ? Math.max(...heard) : null;
+        },
+        stop() { over = true; for (const [o, an] of mine) if (an) { o.taps.delete(an); safe(() => o.input.disconnect(an)); } mine.clear(); },
+      };
+    },
     /** Every owner entry: { owner, channel, room, wired } - for a suite and a diagnostic page. */
     owners: () => [...owners.values()].map((o) => ({ owner: o.owner, channel: o.ch,
       room: o.room ? o.room.key.split('|')[0] : 'off', wired: !!o.room })),

@@ -153,7 +153,8 @@ try {
     const echo = P([['tone', { shape: 'sine', level: 1 }], ['echo', { time: 0.3, again: 0.5, mix: 1 }], ['output', { level: 1 }]], ['b1.sound>b2.sound', 'b2.sound>b3.sound']);
     const said = await hear(echo, 3.6, (i, ac) => i.play(ac, ac.destination, { midi: 69, long: 0.1 }));
     const e = [0, 1, 2, 3].map((n) => peak(said, n * 0.3 + 0.02, n * 0.3 + 0.09));
-    check('*** an echo comes after the key is up, half as loud each time, and ends ***', e[1] > 0.15 && Math.abs(e[2] / e[1] - 0.5) < 0.05 && Math.abs(e[3] / e[2] - 0.5) < 0.05 && peak(said, 3.3) === 0, `${e.join()} ${peak(said, 3.3)}`);
+    // "Ends": far under what can be heard (synth_play.js FAINT is 0.005). Not exactly 0: the last of it is let go by a message that can come late on a busy computer.
+    check('*** an echo comes after the key is up, half as loud each time, and ends ***', e[1] > 0.15 && Math.abs(e[2] / e[1] - 0.5) < 0.05 && Math.abs(e[3] / e[2] - 0.5) < 0.05 && peak(said, 3.3) < 0.001, `${e.join()} ${peak(said, 3.3)}`);
     const wob = await hear(P([['tone', { shape: 'sine' }], ['wobble', { rate: 5 }], ['volume', { level: 0.5, moveBy: 0.5 }], ['output']], ['b1.sound>b3.sound', 'b2.move>b3.move', 'b3.sound>b4.sound']), 1, (i, ac) => i.play(ac, ac.destination, { midi: 81, long: 0.9 }));
     check('a wobble turns the volume up and down five times a second', peak(wob, 0.045, 0.055) > 5 * peak(wob, 0.148, 0.152) && peak(wob, 0.245, 0.255) > 5 * peak(wob, 0.348, 0.352), [0.05, 0.15, 0.25, 0.35].map((t) => peak(wob, t - 0.002, t + 0.002)).join());
     check('nothing connected: silence, and no fault', peak(await hear(P([['tone'], ['output']]), 0.3, (i, ac) => i.play(ac, ac.destination, { midi: 69, long: 0.2 }))) === 0);

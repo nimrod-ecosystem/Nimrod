@@ -65,6 +65,35 @@ export function soundRows(model, audio, heard = null) {
   return out;
 }
 
+/** What the OWN_SOUND modules on a screen answer, kept: { heard (for soundRows), send(topic, msg), ask(), destroy() }. `onChange` is told of each
+ *  answer. Call `ask` last: it is answered at once by whoever is there. */
+export function ownSounds(bus, onChange = () => {}) {
+  const heard = new Map(), offs = [];
+  const send = (topic, msg = {}) => { try { bus?.publish?.(topic, msg); } catch (err) { console.error('sound section', topic, err); } };
+  for (const [type, t] of Object.entries(OWN_SOUND)) {
+    if (typeof bus?.subscribe !== 'function') break;
+    offs.push(bus.subscribe(t.state, (m) => {
+      const v = Number(m?.volume);
+      heard.set(type, { on: !!(m?.playing || m?.waiting), waiting: !!m?.waiting, volume: Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1 });
+      onChange();
+    }));
+  }
+  return { heard, send, ask() { if (offs.length) for (const t of Object.values(OWN_SOUND)) send(t.ask); },
+    destroy() { for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } } } };
+}
+
+/** One press on a row (soundRows'): 'down', 'up', 'mute', 'solo', or 'power'. `send` is ownSounds'. The panel's own is read again at the press:
+ *  the row drawn may be older. The bar's section and the Mixing board (modules/mixing_board.js) both press this. */
+export function pressSound(audio, r, op, send = () => {}) {
+  const { rec, own } = r; const topics = OWN_SOUND[rec.type];
+  const row = rec.state.get?.() || {}; const v = panelVolumeFrom(row);
+  if (op === 'solo') { audio.solo(audio.soloed() === String(rec.id) ? null : rec.id); return; }
+  if (op === 'power') { if (own) send(own.on ? topics.off : topics.on); return; }
+  if (own && (op === 'down' || (op === 'up' && v !== 0))) { send(topics.volume, { value: stepVolume(own.volume, op === 'up' ? 1 : -1) }); return; }
+  const patch = op === 'mute' || (op === 'up' && v === 0) ? toggleMutePatch(row) : { [PANEL_VOLUME_KEY]: stepVolume(v, op === 'up' ? 1 : -1) };
+  try { rec.state.set(patch); } catch (err) { console.error('sound section: keeping it', err); }
+}
+
 const CSS_ID = 'nimrod-sound-section';
 function ensureCss(doc) {
   if (!doc || doc.getElementById(CSS_ID)) return;
@@ -123,30 +152,8 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
   mix.setAttribute('aria-label', 'the sound of each panel');
   root.append(mix);
 
-  const heard = new Map(), offs = [];
-  const send = (topic, msg = {}) => { try { bus?.publish?.(topic, msg); } catch (err) { console.error('sound section', topic, err); } };
-  for (const [type, t] of Object.entries(OWN_SOUND)) {
-    if (typeof bus?.subscribe !== 'function') break;
-    offs.push(bus.subscribe(t.state, (m) => {
-      const v = Number(m?.volume);
-      heard.set(type, { on: !!(m?.playing || m?.waiting), waiting: !!m?.waiting, volume: Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1 });
-      paint();
-    }));
-  }
-  const rowsNow = () => { try { return soundRows(model(), audio, heard); } catch (err) { console.error('sound section', err); return []; } };
-  const write = (rec, patch) => { try { rec.state.set(patch); } catch (err) { console.error('sound section: keeping it', err); } paint(); };
-  // Read again at the press: the row drawn may be older than the panel's own.
-  const press = {
-    power: (r) => send(r.own.on ? OWN_SOUND[r.rec.type].off : OWN_SOUND[r.rec.type].on),
-    down: (r) => (r.own ? send(OWN_SOUND[r.rec.type].volume, { value: stepVolume(r.own.volume, -1) }) : write(r.rec, { [PANEL_VOLUME_KEY]: stepVolume(panelVolumeFrom(r.rec.state.get?.() || {}), -1) })),
-    up: (r) => {
-      const row = r.rec.state.get?.() || {};
-      if (r.own && panelVolumeFrom(row) !== 0) { send(OWN_SOUND[r.rec.type].volume, { value: stepVolume(r.own.volume, 1) }); return; }
-      write(r.rec, panelVolumeFrom(row) === 0 ? toggleMutePatch(row) : { [PANEL_VOLUME_KEY]: stepVolume(panelVolumeFrom(row), 1) });
-    },
-    mute: (r) => write(r.rec, toggleMutePatch(r.rec.state.get?.() || {})),
-    solo: (r) => { audio.solo(audio.soloed() === String(r.rec.id) ? null : r.rec.id); paint(); },
-  };
+  const own = ownSounds(bus, () => paint());
+  const rowsNow = () => { try { return soundRows(model(), audio, own.heard); } catch (err) { console.error('sound section', err); return []; } };
   function build(rows) {
     mix.replaceChildren();
     for (const r of rows) {
@@ -158,7 +165,7 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
       const btn = (op, text) => {
         const b = doc.createElement('button');
         b.type = 'button'; b.dataset.soundKey = `${r.rec.id}:${op}`; b.textContent = text;
-        b.addEventListener('click', () => { const now = rowsNow().find((x) => x.rec.id === r.rec.id); if (now) press[op](now); });
+        b.addEventListener('click', () => { const now = rowsNow().find((x) => x.rec.id === r.rec.id); if (now) { pressSound(audio, now, op, own.send); paint(); } });
         line.append(b);
       };
       if (r.own) { line.dataset.own = ''; btn('power', 'Turn on'); }
@@ -226,9 +233,9 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
     isOpen: () => open,
     fold() { if (open) { open = false; paint(); } },
     paint,
-    destroy() { dead = true; for (const off of offs) { try { off?.(); } catch { /* gone */ } } try { unwatch?.(); } catch { /* gone */ } opener.remove(); mix.remove(); },
+    destroy() { dead = true; own.destroy(); try { unwatch?.(); } catch { /* gone */ } opener.remove(); mix.remove(); },
   };
   paint();
-  if (offs.length) for (const t of Object.values(OWN_SOUND)) send(t.ask);      // answered at once by whoever is there, so last
+  own.ask();      // answered at once by whoever is there, so last
   return api;
 }

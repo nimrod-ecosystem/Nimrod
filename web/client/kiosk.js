@@ -418,6 +418,7 @@ import './modules/electronics.js';   // row 2.758: the Electronics bench, an ESP
 import './modules/synth.js';   // row 2.873: the Synth bench, a sound wired up from blocks and cables
 import './modules/instruments.js';   // row 2.876: pick a sound, hear it, play it
 import './modules/drum_pads.js';   // row 2.876: sixteen pads, any sound on any of them
+import './modules/mixing_board.js';   // row 2.876: a strip for each panel that makes a sound
 import './modules/the_pass.js';   // row 2.772: The Pass
 import './modules/greeting_card.js';   // row 2.772: Make a Card
 import './modules/spell_it_out.js';   // row 2.772: Spell It Out
@@ -2881,6 +2882,10 @@ export async function mountKiosk(root, {
     // backup source (2026-10-08): the screen's "Backup folder for this screen" ('' = each panel's own default), read when
     // a panel's source fails; media_sources.js argues it. Read when asked, like `speakerRoute`.
     screenBackup: () => { try { return String((settings.get() || {})[BACKUP_KEY] || ''); } catch { return ''; } },
+    // Row 2.876, the Mixing board: the panels of this screen, the whole screen's sound, the volumes the bar's Sound section and Settings
+    // use, and a meter for one panel. The meter never makes the effects chain; until something has played there is nothing to measure.
+    soundBoard: { model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } }, audio, bus,
+      master: () => master, mixer: () => mixer, listen: (id) => fxReal?.listen(id) || null },
     // How long after the last press a game stops counting as being played (game_start.js gameIdleMsOf; a suite's seam).
     ...(Number.isFinite(gameIdleMs) && gameIdleMs > 0 ? { gameIdleMs } : {}),
     // HOW MANY PANELS SHARE THIS PANEL'S DASHBOARD (game_start.js `panelAlone`: "when it is the only thing on
