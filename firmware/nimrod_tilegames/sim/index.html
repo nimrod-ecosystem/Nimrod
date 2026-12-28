@@ -32,8 +32,12 @@ dl{display:flex;gap:28px;margin:0 0 18px}dt{font-size:14px;color:var(--soft)}dd{
 #fire.down{transform:translateY(3px)}
 label{display:flex;align-items:center;gap:10px}input{accent-color:var(--pop);height:44px;width:min(180px,40vw)}
 #keys{font-size:14px;color:var(--soft);margin:14px 0 0}
-@media(max-width:600px){main{gap:16px;align-items:start}canvas{height:min(62vh,520px)}.side canvas{height:auto}.side #top{grid-column:1}.side #games,.side dl{flex-direction:row}.square main{grid-template-columns:minmax(0,1fr)}.square #tiles{justify-self:center}.square canvas{width:min(calc(100vw - 50px),420px)}.square #top{grid-column:1}.square #games{flex-direction:row}.square dl{flex-direction:row}dl{flex-direction:column;gap:8px}#games{flex-direction:column;align-items:stretch}
- #pads{grid-column:1/-1;justify-content:space-between;order:3}#more{grid-column:1/-1;order:4}#side{display:contents}#top{grid-column:2}}
+/* A phone: the tiles, the numbers, and the controls fit on the screen together, and the rest is under them. */
+@media(max-width:600px){main{gap:14px 16px;align-items:center}canvas{height:min(58vh,500px)}
+ #side,#top{display:contents}h1,#games,#shapes,#say,#pads,#more{grid-column:1/-1;margin:0}
+ dl{order:1;margin:0;flex-direction:column;gap:12px}#pads{order:2;justify-content:space-between}h1,#games,#shapes,#say{order:3}#more{order:4}
+ .side canvas{height:auto}.square main{grid-template-columns:minmax(0,1fr)}.square #tiles{justify-self:center}.square canvas{width:min(calc(100vw - 50px),420px)}
+ .side dl,.square dl{flex-direction:row;gap:20px}}
 </style></head><body>
 <main>
 <div id="tiles"><canvas id="lights" role="img" aria-label="The four tiles, held upright"></canvas></div>
@@ -66,14 +70,14 @@ let fire = false, tapped = false;   // tapped: a press and its release can both 
 const LANE_KEYS = {}, padDown = new Map(); let tapLanes = 0;
 [...'12345678'].forEach((k, n) => { LANE_KEYS[k] = n; }); [...'asdfjkl;'].forEach((k, n) => { LANE_KEYS[k] = n; });
 const canvas = $('lights'), g = canvas.getContext('2d');
+// A light this small looks brighter to the eye than its number says, so the screen's colors are lifted.
+const up = (v) => Math.round(255 * Math.pow(v / 255, .6));
 function draw() {
   const cell = canvas.width / COLS, at = wasm.picture(), px = new Uint8Array(wasm.memory.buffer, at, COLS * ROWS * 3);
   g.fillStyle = '#0b0b0d'; g.fillRect(0, 0, canvas.width, canvas.height);
   for (let u = 0; u < 4; u++) { g.fillStyle = '#17181b'; g.beginPath(); g.roundRect((u * 8 % COLS + .12) * cell, (Math.floor(u * 8 / COLS) * 8 + .12) * cell, cell * 7.76, cell * 7.76, cell * .5); g.fill(); }
   for (let t = 0; t < ROWS; t++) for (let a = 0; a < COLS; a++) {
     const i = (t * COLS + a) * 3, [r, gr, b] = [px[i], px[i + 1], px[i + 2]], x = (a + .5) * cell, y = (t + .5) * cell, on = r || gr || b;
-    // A light this small looks brighter to the eye than its number says, so the screen's colors are lifted.
-    const up = (v) => Math.round(255 * Math.pow(v / 255, .6));
     if (on) { g.fillStyle = `rgba(${up(r)},${up(gr)},${up(b)},.22)`; g.beginPath(); g.arc(x, y, cell * .62, 0, 7); g.fill(); }
     g.fillStyle = on ? `rgb(${up(r)},${up(gr)},${up(b)})` : '#24262a'; g.beginPath(); g.arc(x, y, cell * (on ? .36 : .24), 0, 7); g.fill();
   }
@@ -121,7 +125,7 @@ function frame(now) {
     beep(wasm.hz(), wasm.ms());
   }
   draw(); numbers();
-  if (game === 4) [...$('eight').children].forEach((b, n) => { b.style.boxShadow = `inset 0 0 0 5px #${wasm.light(n).toString(16).padStart(6, '0')}`; });
+  if (game === 4) [...$('eight').children].forEach((b, n) => { const c = wasm.light(n); b.style.boxShadow = `inset 0 0 0 5px rgb(${up(c >> 16)},${up(c >> 8 & 255)},${up(c & 255)})`; });
 }
 const bestKey = () => 'best' + game + (shape ? 's' : '');   // each shape has its own best
 function pickShape(s) {
