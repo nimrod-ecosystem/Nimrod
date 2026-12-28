@@ -1074,6 +1074,10 @@ export function createRanker({
     const final = r.kind === 'final';
     const prev = e.results.get(r.slot);
     if (prev?.final) return;                       // one final per engine per utterance
+    // LET GO, NOT HEARD AS SILENCE (2026-12-27): a speech program that is behind answers `skipped` for what it never
+    // worked out (service.py MAX_WAIT_S). It counts as an engine that did not answer - taken as an empty answer, a later
+    // pass's would throw away the first guess it was asked to check.
+    if (final && r.skipped) { e.asked.delete(r.slot); settle(g); return; }
     const c = Number(r.confidence);
     e.results.set(r.slot, { slot: r.slot, final, text: String(r.text || ''), engine: r.engine || null,
                             confidence: r.confidence != null && Number.isFinite(c) ? Math.max(0, Math.min(1, c)) : null,

@@ -114,22 +114,25 @@ const toTab = (m, id) => {
     check('the stage renders the photos module', stageHas('.photos'));
     check('only the primary is mounted in the stage (youtube not yet)', !stageHas('.youtube'));
 
-    // ---- the hush button ------------------------------------------------------------
+    // ---- the mute button ------------------------------------------------------------
     // Silence with no visible cause reads as a broken screen, so this is a toggle that says
     // what it is doing rather than a mute that just happens.
     {
       const btn = root.querySelector('[data-act="hush"]');
-      check('the control bar offers a hush', !!btn);
-      check('it starts off, and says so', btn.dataset.on === '0' && /Hush/.test(btn.textContent));
+      check('the control bar offers a mute', !!btn);
+      check('it starts off, and says so', btn.dataset.on === '0' && btn.textContent === 'Mute');
       btn.click();
-      check('*** pressing it hushes the media ***', kiosk.audio().isHushed() === true);
+      check('*** pressing it mutes the screen ***', kiosk.audio().isMuted() === true);
       check('and the button stays LIT and relabels, so whoever finds the screen silent can '
         + 'see why and undo it',
-        btn.dataset.on === '1' && /Sound off/.test(btn.textContent) &&
+        btn.dataset.on === '1' && /Muted/.test(btn.textContent) &&
         btn.getAttribute('aria-pressed') === 'true', btn.textContent);
       btn.click();
       check('pressing again brings the sound back',
-        kiosk.audio().isHushed() === false && btn.dataset.on === '0');
+        kiosk.audio().isMuted() === false && btn.dataset.on === '0');
+      check('there is one mute on the bar, and the sound of each panel folded beside it', root.querySelectorAll('.k-controls [data-act="hush"]').length === 1
+        && root.querySelector('.k-controls [data-act="sound"]')?.getAttribute('aria-expanded') === 'false');
+      kiosk.audio().mute(false);
     }
 
     // default layout from settings: large mirror, top-right; clock bottom-left
@@ -474,7 +477,7 @@ const toTab = (m, id) => {
           'claude-page', 'reviews-page', 'screen-lock', 'screen-lock-pin', 'set:barQuietMs', 'set:barShowsItself',
           'set:barWhilePlaying',   // bar while playing (comment below)
           'set:statusIconOffline', 'set:statusIconMusicAway',   // status icons (comment below)
-          'person:start', 'screen-players', 'history-place', 'person:kid', 'person:wordLevel'].includes(i.id)
+          'person:start', 'screen-players', 'history-place', 'person:kid', 'person:wordLevel', 'person:gamesReadAloud'].includes(i.id)
         && !/^set:playAs/.test(String(i.id)));   // play as (row 2.80): the Players tab's rows, outside the lap like 'screen-players'
       // ('person:kid' and 'person:wordLevel', 2026-12-23, word_filter.js "AND PER PERSON": under "Games" on the People tab, beside
       // 'person:start' and left out for the same reason. Checked on their own below.)
@@ -645,6 +648,9 @@ const toTab = (m, id) => {
         check('the person\'s "Usual starting level for games" is on the People tab, under "Games" (2026-10-06)',
           us.length === 2 && us.every((i) => i.tab === 'people') && /Usual starting level for games/.test(us[1]?.label || '') && /^Games: for /.test(us[0]?.label || ''),
           JSON.stringify(us.map((i) => [i.id, i.tab, i.label])));
+        const aloud = kiosk.menu.items().find((i) => i.id === 'person:gamesReadAloud');
+        check('*** "Games read aloud" is there, for this person, and off (game_voice.js) ***', aloud?.tab === 'people' && /No, only shown/.test(aloud.hint || ''),
+          JSON.stringify(aloud && [aloud.tab, aloud.label, aloud.hint]));
         const kid = kiosk.menu.items().filter((i) => i.id === 'person:kid' || i.id === 'person:wordLevel');
         check('"This is a kid" and "Words the games may use for them" are there too (2026-12-23)', kid.length === 2 && kid.every((i) => i.tab === 'people')
           && /This is a kid/.test(kid[0].label), JSON.stringify(kid.map((i) => [i.id, i.tab, i.label])));
@@ -1684,6 +1690,9 @@ const toTab = (m, id) => {
 
     check('*** the bedside screen’s own mic arbiter sees the preference set on the builder page ***',
       JSON.stringify(mk.micPreferred()) === JSON.stringify(seeded), JSON.stringify(mk.micPreferred()));
+    { const { NOTE_MIC } = await import('../hold_to_talk.js'); const d = {};
+      window.dispatchEvent(new CustomEvent(NOTE_MIC, { detail: d }));
+      check('a comment asks this screen which microphone it uses, and how to choose one (row 2.856)', typeof d.value === 'string' && typeof d.pick === 'function', JSON.stringify(d)); }
     check('and the real mic owner instance is reachable for a test the same way audio/camera are',
       typeof mk.micOwner === 'function' && !!mk.micOwner());
     // *** AND IT CHOOSES FROM IT (chat note HP, row 2.408, 2026-12-03). *** The check above passed for two months while
@@ -3011,9 +3020,9 @@ const toTab = (m, id) => {
       d.k.menu.close();
       bar.querySelector('[data-act="hush"]').click();
       await sleep(40);
-      check('its Hush hushes the screen, and BOTH bars say so',
-        d.k.audio().isHushed() === true && bar.querySelector('[data-act="hush"]').textContent === 'Sound off'
-        && d.controls().querySelector('[data-act="hush"]').textContent === 'Sound off');
+      check('its Mute mutes the screen, and BOTH bars say so',
+        d.k.audio().isMuted() === true && bar.querySelector('[data-act="hush"]').textContent === '🔇 Muted, not alarms'
+        && d.controls().querySelector('[data-act="hush"]').textContent === '🔇 Muted, not alarms');
       bar.querySelector('[data-act="hush"]').click();
       await sleep(40);
       // The long press: a bound switch held down, as the input bus reports it.
@@ -4594,6 +4603,25 @@ const toTab = (m, id) => {
     await sleep(60);
     check('focus back on the panel: its chip is lit and the piece\'s chip is gone',
       !proot.querySelector('[data-mods] [data-piece]') && !!proot.querySelector(`[data-mods] .k-dot.on[data-id="${bPhotos.id}"]`));
+    // 2026-12-27: the concert stage's screen (arrangement.js SPOTS) has a row on the menu, which a switch and a keyboard reach.
+    pk.menu.open();
+    check('a room with no spot has no such row', !pk.menu.items().some((r) => String(r.id).startsWith('spot:')));
+    pk.menu.close();
+    const S = await profiles.create('TEST-stage');
+    const sPhotos = await profiles.addModule(S.id, 'photos'), sTrivia = await profiles.addModule(S.id, 'trivia');
+    await writeSettings(S, { kiosk: { layout: { preset: 'side', slots: [sTrivia.id, null], scene: { kind: 'room', preset: 'concertPlace' },
+      placed: [{ id: sPhotos.id, place: 'scene', slot: 'screen' }] } } });
+    await pk.showScreen(S.id);
+    const onScreen = (id) => !!proot.querySelector(`.rs-mount[data-spot="screen"] [data-placed="${id}"]`);
+    check('(setup) the stage is up, with the photos on its screen', await settled(() => onScreen(sPhotos.id), 6000));
+    pk.menu.open();
+    const spotRow = () => pk.menu.items().find((r) => r.id === 'spot:screen');
+    check('*** the menu has a row for what is on the big screen ***', !!spotRow() && /big screen/.test(spotRow().label) && /Photos/.test(spotRow().hint || ''), JSON.stringify(spotRow()));
+    pk.menu.close();
+    pk.menu.open(); spotRow()?.run?.();
+    check('*** pressing it puts the next panel there, and the two change places ***', await settled(() => onScreen(sTrivia.id) && !!proot.querySelector(`.k-cell[data-slot="0"] .k-mod`), 4000));
+    check('...and it is saved', await pollAsync(async () => (await readSettings(S)).kiosk?.layout?.placed?.[0]?.id === sTrivia.id));
+    try { pk.menu.close(); } catch { /* closed */ }
     pk.destroy();
     proot.remove();
   } catch (e) {

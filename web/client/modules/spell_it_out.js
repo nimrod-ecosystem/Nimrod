@@ -114,7 +114,7 @@ const CSS = `
   container-type:inline-size}
 .sio [hidden]{display:none !important}
 .sio button,.sio input{font:inherit}
-.sio button{min-height:48px;padding:.3em .9em;border-radius:10px;border:3px solid var(--border);background:var(--surface);
+.sio button{min-height:48px;padding:.3em .9em;border-radius:10px;border:3px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text-strong, var(--text));font-weight:700;cursor:pointer}
 .sio button:focus-visible,.sio input:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:2px}
 .sio .is-scan{outline:4px solid var(--scan-ring, var(--focus, var(--accent)));outline-offset:2px}
@@ -132,7 +132,7 @@ const CSS = `
 .sio-show{display:flex;flex-direction:column;align-items:center;gap:.6rem;text-align:center;flex:1}
 .sio-whole{margin:0;font-size:clamp(18px,5cqi,34px);font-weight:700;letter-spacing:.06em;overflow-wrap:anywhere;color:var(--text-strong, var(--text))}
 .sio-whole span{padding:0 .04em;border-radius:4px}
-.sio-whole .sio-now{background:var(--accent);color:var(--on-accent, var(--bg))}
+.sio-whole .sio-now{background:var(--accent);text-shadow:none;color:var(--on-accent, var(--bg))}
 .sio-whole .sio-done{opacity:.6}
 .sio-big{display:grid;place-items:center;min-width:min(100%,14em);padding:.4em 1em;border-radius:14px;border:3px solid var(--border);
   background:var(--surface)}

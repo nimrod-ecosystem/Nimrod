@@ -181,8 +181,7 @@ async function phoneChecks(W, label) {
   check(`[${label}] a 16px side gutter: the page's column has 16px padding`,
     css($('.top .wrap')).paddingLeft === '16px' && css($('section.browser').parentElement).paddingRight === '16px',
     `${css($('.top .wrap')).paddingLeft} / ${css($('section.browser').parentElement).paddingRight}`);
-  check(`[${label}] ...and Home's boxes sit inside it`, inGutter($('#detail')) && (!shown($('#examples')) || inGutter($('#examples'))),
-    `${J(R($('#detail')))} ${J(R($('#examples')))}`);
+  check(`[${label}] ...and Home's boxes sit inside it`, inGutter($('#detail')), J(R($('#detail'))));
   // settings sidebar (2026-10-08), DELIBERATELY changed: signed in, the site's links are the sidebar (a strip on top at
   // this width) and the `.top` strip is put away -- so its pages and tabs are what must be 44px. (The foot's small text
   // links -- Sign out and the like -- are as they were on My dashboards; not counted here.)
@@ -199,21 +198,13 @@ async function phoneChecks(W, label) {
 
 try {
   // ============================================================================================
-  section('*** 375 × 812: first sign-in — the starting points, the edit bar, the menu ***');
+  section('*** 375 × 812: first sign-in — the edit bar, the menu ***');
   await open(`user=${encodeURIComponent(USER)}`, 375, 812);
   check('Home is up (its buttons in the bar in the stage)', await homeUp(), `homeError=${doc.body.dataset.homeError || '-'}`);
-  check('the starting points are showing', await until(() => !$('#examples').hidden, 15000));
+  check('*** no ready-made dashboards on Home (they are on the Dashboards page) ***', !$('#examples') && !$('[data-example]'));
   check('in edit view: the menu is open and the edit bar is above the stage', await until(() => menuShown() && !$('#home-edit').hidden, 15000));
   await sleep(600);
   await phoneChecks(375, '375');
-  const strip = $('#ex-cards');
-  check('*** the starting points are ONE strip that scrolls sideways inside itself, the next card peeking ***',
-    css(strip).overflowX === 'auto' && strip.scrollWidth > strip.clientWidth + 10 && inGutter($('#examples'))
-    && R(strip.querySelector('.ex-card')).width < R(strip).width - 20,
-    `overflow=${css(strip).overflowX} scroll=${strip.scrollWidth} client=${strip.clientWidth} card=${R(strip.querySelector('.ex-card')).width}`);
-  check('...so the stage is reached within two screens, not after seven stacked cards', R($('#stage')).top + doc.documentElement.scrollTop < 2 * vh(),
-    `${R($('#stage')).top + doc.documentElement.scrollTop}`);
-  check('*** the starting points: every button at least 44px ***', smallTargets($('#examples')).length === 0, smallTargets($('#examples')).join(' ; '));
   check('*** the edit bar: every button at least 44px, and it fits ***', smallTargets($('#home-edit')).length === 0 && inGutter($('#home-edit')),
     smallTargets($('#home-edit')).join(' ; '));
   const panel = menuPanel(), stage = $('#stage');
@@ -245,9 +236,11 @@ try {
   // ---- make a Home, then the trays ------------------------------------------------------------
   section('*** 375: the trays are bottom sheets that fit ***');
   check('(setup) the menu opens again (edit view)', await menuOpenNow(true));
-  if ($('#examples').hidden) $('#stage .st-item[data-id="home:examples"]')?.click();
-  await until(() => !$('#examples').hidden, 8000);
-  $('#ex-cards [data-example="basic"] [data-ex-make]')?.click();
+  await open(`user=${encodeURIComponent(USER)}&example=basic`, 375, 812);
+  await until(() => /Plain Nimrod/.test($('#stagenote')?.textContent || '') && hb('save') && !hb('save').disabled, 45000);
+  hb('save').click();
+  await until(() => $('#home-dlg')?.open, 5000);
+  $('#home-dlg [data-home-dlg="dosaveas"]')?.click();
   check('(setup) Plain Nimrod is made this account’s Home, and the edit bar is live', await until(() => editIdle() && !eb('add').disabled, 30000));
   // On the screen, not only un-hidden: on GitHub's machines the tray was measured before it was laid out, 0 by 0.
   const trayUp = () => !tray().hidden && R(tray()).height > 0;
@@ -393,7 +386,6 @@ try {
     check(`[${W}] *** none of the phone rules apply (every one sits behind a media query that is false here) ***`,
       rules.length > 0 && rules.every((r) => !win.matchMedia(r.media.mediaText).matches), rules.map((r) => r.media.mediaText).join(' | '));
     check(`[${W}] the column keeps its desktop padding (22px)`, css($('.top .wrap')).paddingLeft === '22px', css($('.top .wrap')).paddingLeft);
-    check(`[${W}] the starting points are the card grid`, css($('#ex-cards')).display === 'grid' && css($('#ex-cards')).overflowX === 'visible');
     check(`[${W}] the trays sit in the page above the stage (not sheets)`, css($('#home-tray') || doc.body).position !== 'fixed');
     check(`[${W}] the bar wraps as before`, css($('#stage .tb-bar')).flexWrap === 'wrap');
     check(`[${W}] the stage is its desktop height (100vh − 250px, at least 440px)`,

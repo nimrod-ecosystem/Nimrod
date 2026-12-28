@@ -13,7 +13,7 @@ import { createState } from './state.js';
 import { createEvents } from './events.js';
 import { createProfilesClient } from './profile.js';
 import { mountModule, listManifests } from './module.js';
-import { applyTheme, listThemes, resolveThemeId } from './theme.js';
+import { applyTheme, themesWith, resolveThemeId } from './theme.js';
 import { listVoices, waitForVoices, speak } from './voice.js';
 import './modules/clock.js';      // registers 'clock'
 import './modules/camera.js';     // registers 'camera'
@@ -113,9 +113,9 @@ function renderAddMenu() {
   }
 }
 
-function renderThemePicker() {
+function renderThemePicker(chosen = null) {
   themePickerEl.innerHTML = '';
-  for (const t of listThemes()) {
+  for (const t of themesWith(chosen)) {
     const opt = document.createElement('option');
     opt.value = t.id; opt.textContent = t.label;
     themePickerEl.append(opt);
@@ -145,6 +145,7 @@ function reflectSettings(s) {
   // The picker shows the CHOICE ("With the seasons" stays itself), not the theme it paints today.
   applyTheme(document.documentElement, s.theme);
   themePickerEl.value = resolveThemeId(s.theme);
+  if (themePickerEl.selectedIndex < 0) { renderThemePicker(resolveThemeId(s.theme)); themePickerEl.value = resolveThemeId(s.theme); }
   const pref = (s && s.voice) || {};
   if (pref.uri) voicePickerEl.value = pref.uri;
   voiceRateEl.value = String(pref.rate || 1);

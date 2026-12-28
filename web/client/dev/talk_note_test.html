@@ -17,7 +17,7 @@
 <div id="stage"></div><div id="results"></div><div id="summary">running…</div>
 <script type="module">
 import { mountTalkNote, whatShows, showsWords, noteText, notePlace, setNotePlace, NOTE_WORDS, NOTE_KEY, ITEM_MAX, TYPE_MAX } from '../talk_note.js';
-import { heldRecognizer, NOTE_LISTENING } from '../hold_to_talk.js';
+import { heldRecognizer, NOTE_LISTENING, NOTE_MIC } from '../hold_to_talk.js';
 import { mountTeamRoom, TEAM_PATH, TEAM_WORDS, TEAM_TEXT_MAX } from '../team_room.js';
 import { mountDidYouKnow } from '../modules/didyouknow.js';
 import { paintBarGroups, barGroupOf } from '../transport_bar.js';
@@ -42,7 +42,7 @@ const fetchImpl = async (url, init = {}) => {
 // The recogniser, made up: the test says what it writes and when it ends.
 const mic = { on: 0, opts: null, dropped: 0 };
 const makeRecognizer = (o) => { mic.opts = o; return { start() { mic.on += 1; }, stop() { mic.on -= 1; o.onDone({ text: mic.text || '', error: mic.error || null }); }, drop() { mic.on -= 1; mic.dropped += 1; } }; };
-const make = (o = {}) => mountTalkNote({ fetchImpl, makeRecognizer, maker: 'Somebody', canSpeak: true, path: '/kiosk', ...o });
+const make = (o = {}) => mountTalkNote({ fetchImpl, makeRecognizer, maker: 'Somebody', canSpeak: true, openMic: null, path: '/kiosk', ...o });
 const q = (n, k) => n.el.querySelector(k.startsWith('.') || k === 'textarea' ? k : `[data-tn="${k}"]`);
 
 try {
@@ -118,6 +118,13 @@ try {
   q(n, 'hide').click();
   check('hidden on this device, and it says how to get it back', q(n, '.tn-open').hidden && notePlace() === 'off' && q(n, '.tn-said').textContent === NOTE_WORDS.hidden);
 
+  // ---- beside a page's sidebar ----
+  setNotePlace('left');
+  const atX = () => Math.round(q(n, '.tn-open').getBoundingClientRect().left), alone = atX();
+  const side = document.createElement('nav'); side.className = 's-side'; stage.append(side);
+  check('beside a page\'s sidebar on a wide screen, not over its links; at the edge on a phone', alone < 40 && (innerWidth > 720 ? atX() >= 212 : atX() === alone), `${alone} ${atX()}`);
+  side.remove(); setNotePlace('off');
+
   // ---- the team room turns it back on ----
   const host = document.createElement('div'); stage.append(host);
   const room = mountTeamRoom(host, { fetchImpl: async (url) => new Response(JSON.stringify(url === '/api/me' ? { user: 'x', site_owner: true } : url === TEAM_PATH ? { posts: [], members: [], more: false } : { chats: {} }), { status: 200 }) });
@@ -165,6 +172,48 @@ try {
   check('gone from the bar with the page\'s window', onIt(b1).hidden);
   b1.remove();
 
+  // ---- which microphone, and one that hears nothing ----
+  const level = { track: { kind: 'audio' }, stopped: 0, quiet: 0, gone: false, measured: true };
+  let at = 0, refuse = null, asked = null, tested = null;
+  const openMic = async (o) => { asked = o.value; if (refuse) throw refuse; return { track: level.track, label: 'Desk mic', measured: () => level.measured, level: () => 0.5, silent: () => level.quiet, ended: () => level.gone, stop() { level.stopped += 1; } }; };
+  const started = [];
+  const hearing = (o) => { const r = makeRecognizer(o); return { ...r, start(t) { started.push(t); r.start(); } }; };
+  const picks = [], onMic = (e) => Object.assign(e.detail, { value: 'in:Desk mic', pick: (v) => picks.push(v) });
+  window.addEventListener(NOTE_MIC, onMic);
+  const m = make({ openMic, makeRecognizer: hearing, now: () => at, openTester: (h, o) => { tested = o; return { el: null, close() {} }; } });
+  const said = () => q(m, 'line').textContent;
+  mic.on = 0; mic.text = ''; mic.error = null;
+  q(m, '.tn-open').click();
+  check('*** Speak hears with the microphone chosen here, and names it ***', await until(() => started.length === 1) && started[0] === level.track && asked === 'in:Desk mic' && q(m, 'micname').textContent === NOTE_WORDS.mic('Desk mic') && !q(m, 'mic').hidden, String(asked));
+  check('the bar moves with the sound', await until(() => q(m, 'mic').querySelector('i').style.width === '50%'));
+  at = 7000;
+  check('no words yet: it says so and offers another microphone', await until(() => said() === NOTE_WORDS.noWords('Desk mic')));
+  level.measured = false;
+  check('*** a level nobody could measure: no still bar, and nothing said about one ***', await until(() => said() === NOTE_WORDS.noWordsYet('Desk mic')) && q(m, 'mic').querySelector('.tn-bar').hidden);
+  level.measured = true; level.quiet = 5000;
+  check('*** no sound at all: said, with the microphone\'s name ***', await until(() => said() === NOTE_WORDS.silent('Desk mic')));
+  level.quiet = 0; mic.opts.onWords('there');
+  check('words arrive: the warning goes', said() === NOTE_WORDS.listening);
+  q(m, 'textarea').value = ''; q(m, 'speak').click();
+  check('stopped with nothing written: which microphone it was, and it is let go', said() === NOTE_WORDS.nothing('Desk mic') && level.stopped === 1 && mic.on === 0, said());
+  q(m, 'speak').click(); await until(() => started.length === 2); level.gone = true;
+  check('unplugged while listening: said, and it stops', await until(() => said() === NOTE_WORDS.gone('Desk mic')) && mic.on === 0 && level.stopped === 2, said());
+  level.gone = false; q(m, 'speak').click();
+  check('*** plugged back in: the next press opens it again, with no reload ***', await until(() => started.length === 3) && mic.on === 1);
+  q(m, 'choose').click();
+  check('choosing another stops listening first', mic.on === 0 && tested.current === 'in:Desk mic');
+  tested.onPick('in:Other');
+  check('the choice is kept where the page keeps it, and it listens again', picks.join() === 'in:Other' && await until(() => started.length === 4));
+  q(m, 'cancel').click();
+  refuse = { name: 'NotAllowedError' }; q(m, '.tn-open').click();
+  check('a blocked microphone: what to do, and nothing is started', await until(() => /site settings/.test(said())) && started.length === 4 && q(m, 'speak').textContent === NOTE_WORDS.speak, said());
+  refuse = { name: 'NotReadableError' }; q(m, 'speak').click();
+  check('busy elsewhere: the browser may still open its own', await until(() => started.length === 5) && started[4] === null);
+  q(m, 'cancel').click();
+  refuse = null; const had = level.stopped; q(m, '.tn-open').click(); q(m, 'cancel').click();
+  check('*** Cancel while it is still opening: nothing is left listening ***', await until(() => level.stopped === had + 1) && started.length === 5 && mic.on === 0);
+  m.destroy(); window.removeEventListener(NOTE_MIC, onMic);
+
   // ---- a browser with no voice typing ----
   const t = make({ canSpeak: false }); q(t, '.tn-open').click();
   check('no voice typing here: typing works, and it says so', q(t, 'speak').hidden && q(t, 'hears').textContent === NOTE_WORDS.noVoice && document.activeElement === q(t, 'textarea'));
@@ -178,6 +227,13 @@ try {
   FakeSR.it.onresult({ results: [[{ transcript: 'needs' }]] }); FakeSR.it.onresult({ results: [[{ transcript: 'needs' }], [{ transcript: 'needs a date' }]] });
   r.stop();
   check('hold_to_talk.js heldRecognizer: onWords as they come, onDone once', got.join('|') === 'needs|needs a date' && end.text === 'needs a date', got.join('|'));
+
+  const took = [];
+  class HandSR extends FakeSR { start(...a) { took.push(a.length); if (HandSR.no && a.length) throw new TypeError('no track here'); } }
+  heldRecognizer({ view: { SpeechRecognition: HandSR } }).start({ readyState: 'live' });
+  HandSR.no = true; heldRecognizer({ view: { SpeechRecognition: HandSR } }).start({ readyState: 'live' });
+  heldRecognizer({ view: { SpeechRecognition: HandSR } }).start({ readyState: 'ended' });
+  check('a live track is handed to it; refused or ended, its own microphone', took.join() === '1,1,0,0', took.join());
 
   // ---- Did you know marks its card ----
   const dyk = document.createElement('div'); stage.replaceChildren(dyk);

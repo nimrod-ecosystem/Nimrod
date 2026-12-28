@@ -103,7 +103,7 @@ export const roadSvg = (opts = {}) => `<svg xmlns="http://www.w3.org/2000/svg" v
 export const STRIP_SKIES = {
   default: ['#cfe3e8', '#f3ead0', '#8fb46a'], dusk: ['#3a4a6a', '#a8869a', '#4f6a5a'], contrast: ['#ffffff', '#ffffff', '#1d6b2a'], warm: ['#f3c89a', '#f8e0c0', '#a8b46a'],
   forge: ['#1f3a3c', '#3a5a5a', '#2f4a3a'], medieval: ['#a8c4d8', '#e8dcc0', '#7fa05a'], fall: ['#e8b888', '#f3d8b0', '#a8843a'], steampunk: ['#8a7a6a', '#c8b08a', '#6a5a3a'],
-  cyberpunk: ['#1a1030', '#3a1a5a', '#141024'], cozy: ['#e8c8a0', '#f3e0c8', '#8a9a5a'], winter: ['#3a4a6a', '#9aaac0', '#e6edf1'], ocean: ['#0f4a6a', '#2f8aa8', '#c9b886'],
+  concert: ['#0b0e18', '#2a2550', '#10131f'], cyberpunk: ['#1a1030', '#3a1a5a', '#141024'], cozy: ['#e8c8a0', '#f3e0c8', '#8a9a5a'], winter: ['#3a4a6a', '#9aaac0', '#e6edf1'], ocean: ['#0f4a6a', '#2f8aa8', '#c9b886'],
   night: ['#0f1a3a', '#2a3a6a', '#1f3a3a'], spring: ['#bfe0f0', '#f3e8f0', '#8fc46a'], summer: ['#7fc0e8', '#d8eef8', '#6fb04a'], newYear: ['#101a3a', '#2a2a5a', '#2a3a3a'],
   lunarNewYear: ['#6a1a1a', '#c8402e', '#4a3a2a'], valentines: ['#e8a8c0', '#f8d8e4', '#7fa862'], stPatricks: ['#a8d0e8', '#e8f3e0', '#4fb85a'], easter: ['#d8e8f8', '#fff0f4', '#a8d878'],
   july4: ['#1a2a5a', '#4a5a8a', '#3a6a3a'], halloween: ['#2a1a3a', '#6a3a5a', '#2a3a2a'], diwali: ['#2a1a4a', '#6a3a6a', '#3a4a2a'], harvest: ['#e8c890', '#f3e0b8', '#b08a3a'],

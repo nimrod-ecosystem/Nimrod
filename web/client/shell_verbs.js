@@ -14,7 +14,18 @@
 export const SHELL_NEXT = 'shell/next';            // Next: the focused panel's next thing
 export const SHELL_PREV = 'shell/prev';            // Back
 export const SHELL_PANEL = 'shell/panel';          // Panel ▸: move focus to the next panel
-export const SHELL_HUSH = 'shell/hush';            // Hush on/off
+// Mute on/off: everything the site can silence (audio_bus.js argues what still sounds). The topic keeps the name it had when the
+// button was Hush, because switches and Dials are bound to it.
+export const SHELL_HUSH = 'shell/hush';
+export const SHELL_MUTE_ON = 'shell/mute-on';      // said aloud, or a switch that should only ever mute
+export const SHELL_MUTE_OFF = 'shell/mute-off';
+export const SHELL_SOUND = 'shell/sound';          // "Sound ▸" on the bar, open or folded (sound_section.js)
+export const muteTitle = (on, alarmsToo = false) => {
+  const still = alarmsToo ? 'Calls and the talk board are still heard' : 'Calls, the talk board, and alarms are still heard';
+  return on ? `everything is muted. Press to bring the sound back. ${still}` : `mute everything: voices, music, games, and videos. ${still}`;
+};
+// The words on the button say what is still heard: a title is not seen on a touch screen, or from across a room.
+export const muteLabel = (on, alarmsToo = false) => (on ? (alarmsToo ? '🔇 Muted' : '🔇 Muted, not alarms') : 'Mute');
 export const SHELL_MENU = 'shell/menu';            // the settings menu, open/closed
 export const SHELL_FULLSCREEN = 'shell/fullscreen';
 export const SHELL_HOME = 'shell/home';            // the screen picker (the bar's "Dashboards" since row 2.172)
@@ -46,6 +57,8 @@ export const SHELL_MEDIA_TRACK_NEXT = 'shell/media-track-next';
 // (a game whose picture goes under the bar says `barOver: true`; row 2.786)
 // (`barPress(key)`, `barCarries(on)`), which draws its own buttons whenever the bar is not showing them. So a bar put
 // away, a bar that fails, or a screen with no such bar leaves the game exactly as it was before this.
+// ANY OTHER PANEL (2026-12-27; panel_buttons.js): with `barWith: 'picked'` its buttons join the usual bar, in a group of their own, while it is
+// the picked panel: SHELL_STATE `pickedBar: { id, name, items, nav } | null`, and the same CHANGED and PRESS.
 export const SHELL_GAME_BAR_CHANGED = 'shell/game-bar-changed';
 export const SHELL_GAME_BAR_PRESS = 'shell/game-bar-press';
 export const SHELL_GAME_BAR_SHOWN = 'shell/game-bar-shown';

@@ -37,6 +37,9 @@
   background:var(--surface,Canvas);color:var(--text,CanvasText);font-size:1rem;line-height:1.4}
 .bring-words{margin:0 0 10px}
 .bring-row{display:flex;flex-wrap:wrap;gap:8px}
+.bring-row > button{flex:1 1 14rem;text-align:left}
+.bring-row small{display:block;font-weight:400}
+.bring-row > .bring-usual{border:2px solid var(--accent,Highlight)}
 /* On Home the dashboard fills the window, so the bar is over it, as the "Trying it as someone new" strip is. */
 .bring-fixed{position:fixed;top:0;left:8px;right:8px;z-index:2147483000;pointer-events:none}
 .bring-fixed > *{pointer-events:auto}

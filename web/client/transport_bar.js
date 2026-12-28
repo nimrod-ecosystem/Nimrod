@@ -449,6 +449,8 @@ export function barModel(arr, runtime, { audio = null } = {}) {
   return {
     layout: arr.layout(), profile: arr.profile() || { modules: [] }, slotRecs: arr.slotRecs,
     placedRecs: arr.placedRecs || [],             // Stage R: modules placed freely are panels too
+    // `primary` is a place in the list; the panel itself, on a screen that shows one at a time, is `stageRec`.
+    stageRec: arr.stageRec?.() || null, clockRec: arr.clockRec?.() || null,     // (the corner clock: it rings)
     stageDefs: arr.stageDefs(), primary: arr.primary(), focusId: piece ? piece.id : arr.focusedRec()?.id,
     piece: piece ? { id: piece.id, label: piece.label } : null,
     runtime: runtime || null,
@@ -701,12 +703,13 @@ const CHECK_MS = 1000;
 //   play     Back, Pause, Next, the page pair, Panel ▸        -- what acts on the picked panel's content
 //   arrange  Switch module, Save, ⇄ Swap, ⤢ Bigger, ⤡ Smaller, ✎ Edit panel (and Mirror, off the bar) -- FOLDED behind
 //            "Arrange ▸" unless the screen says otherwise (ARRANGE_OPEN_FIELD); it opens in place, beside play
-//   screen   Hush, the cat, ⚙, ⛶, ▾ Hide (was "menu"; Hush moved here: it acts on the whole screen, not one panel)
+//   sound    "Sound ▸" and the rows it opens above the bar (sound_section.js, 2026-12-27)
+//   screen   Mute (was Hush), the cat, ⚙, ⛶, ▾ Hide (was "menu"; it moved here: it acts on the whole screen, not one panel)
 // The earlier argument against splitting (the halves were not side by side) is gone: the bar was reordered so they are.
 // A thin gap marks where a group starts (`data-group-start`), not a box: the bar gets no longer.
 export const BAR_GROUP_NAMES = Object.freeze({
-  game: 'this game', page: 'this page', panels: 'the panels', call: 'this call', go: 'go somewhere', play: 'play and move',
-  arrange: 'arrange the panels', screen: 'sound, help, settings, full screen and hide',
+  game: 'this game', picked: 'the panel you picked', page: 'this page', panels: 'the panels', call: 'this call', go: 'go somewhere', play: 'play and move',
+  arrange: 'arrange the panels', sound: 'the sound of each panel', screen: 'sound, help, settings, full screen and hide',
 });
 export const BAR_ACT_GROUPS = Object.freeze({
   who: 'go', gohome: 'go', home: 'go',
@@ -715,7 +718,7 @@ export const BAR_ACT_GROUPS = Object.freeze({
   mediarewind: 'play', mediastop: 'play', mediaforward: 'play', mediatrackprev: 'play', mediatracknext: 'play',
   arrange: 'arrange', switch: 'arrange', save: 'arrange', swap: 'arrange', notifyspace: 'arrange', bigger: 'arrange', smaller: 'arrange',
   editpanel: 'arrange', mirror: 'arrange',
-  hush: 'screen', help: 'screen', comment: 'screen', settings: 'screen', fs: 'screen', hidebar: 'screen',
+  sound: 'sound', hush: 'screen', help: 'screen', comment: 'screen', settings: 'screen', fs: 'screen', hidebar: 'screen',
 });
 
 /** Shuffle and what it keeps the same (row 2.714; shell_verbs.js SHELL_SHUFFLE), on either bar: hidden while the picked panel has none. */
@@ -735,13 +738,76 @@ export function paintShuffle(bar, s) {
   }
 }
 
+const PICKED_CSS_ID = 'nimrod-picked-bar';
+/**
+ * THE PICKED PANEL'S OWN FEW BUTTONS, on either bar (2026-12-27; panel_buttons.js has the hand-over, and who can still reach them).
+ * `s`: { id, name, items: [{ key, label, title, off, on }], nav } | null, from the shell. They stand together, after a call's controls,
+ * under the panel's name: a press inside a panel picks it without moving what Back, Pause and Next act on (kiosk.js notePicked), so
+ * whose buttons these are is said, not guessed. `nav`: they have a Previous and a Next for the same panel as the bar's own Back and
+ * Next, so those two are put away while these are here.
+ * Repainted in place while the buttons are the same ones, so a press does not drop the keyboard or a switch's place.
+ */
+export function paintPickedBar(actionsEl, s, send) {
+  if (!actionsEl) return;
+  const doc = actionsEl.ownerDocument;
+  if (!doc.getElementById(PICKED_CSS_ID)) {
+    const st = doc.createElement('style');
+    st.id = PICKED_CSS_ID;
+    st.textContent = '[data-picked-bar]{display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:0 8px;border-inline:1px solid rgba(255,255,255,.3)}'
+      + '[data-picked-bar][hidden]{display:none}[data-picked-name]{font-size:.82rem;font-weight:700;color:#f3f7f4}'
+      + '[data-picked-bar] button:disabled{opacity:.5;cursor:default}'
+      + '[data-picked-nav]>[data-act="back"],[data-picked-nav]>[data-act="next"]{display:none!important}';
+    (doc.head || doc.documentElement).append(st);
+  }
+  let el = actionsEl.querySelector(':scope > [data-picked-bar]');
+  const items = s?.items || [];
+  if (!el) {
+    if (!items.length) return;
+    el = doc.createElement('span');
+    el.dataset.pickedBar = '';
+    el.setAttribute('role', 'group');
+    const call = actionsEl.querySelector(':scope > [data-call-controls]');
+    if (call) call.after(el); else actionsEl.prepend(el);
+  }
+  el.hidden = !items.length;
+  actionsEl.toggleAttribute('data-picked-nav', !!(items.length && s.nav));
+  if (!items.length) { el.innerHTML = ''; delete el.dataset.for; return; }
+  const sig = JSON.stringify([s.id, items.map((it) => it.key)]);
+  if (el.dataset.for !== sig) {
+    el.dataset.for = sig;
+    el.innerHTML = '';
+    const name = doc.createElement('span');
+    name.dataset.pickedName = '';
+    el.append(name);
+    for (const it of items) {
+      const b = doc.createElement('button');
+      b.type = 'button';
+      b.dataset.picked = it.key;
+      b.addEventListener('click', () => { if (!b.disabled) { try { send(s.id, it.key); } catch (err) { console.error('transport bar: picked panel', err); } } });
+      el.append(b);
+    }
+  }
+  el.setAttribute('aria-label', s.name || BAR_GROUP_NAMES.picked);
+  el.querySelector('[data-picked-name]').textContent = s.name || '';
+  items.forEach((it) => {
+    const b = [...el.querySelectorAll('[data-picked]')].find((x) => x.dataset.picked === it.key);
+    if (b.textContent !== it.label) b.textContent = it.label;
+    b.title = it.title || it.label;
+    b.disabled = !!it.off;
+    if (it.on == null) b.removeAttribute('aria-pressed'); else b.setAttribute('aria-pressed', String(!!it.on));
+    b.dataset.on = it.on ? '1' : '0';
+  });
+}
+
 /** Which group a bar button belongs to (both bars: the plain one and the placed module). */
 export function barGroupOf(el) {
   if (!el || typeof el.closest !== 'function') return 'play';
   if (el.closest('[data-call-controls]')) return 'call';
+  if (el.closest('[data-picked-bar]')) return 'picked';
   if (el.closest('.tb-game')) return 'game';
   if (el.closest('.tb-host')) return 'page';
   if (el.closest('[data-mods], .tb-mods')) return 'panels';
+  if (el.closest('[data-sound-mix]')) return 'sound';
   return BAR_ACT_GROUPS[el.dataset?.act] || 'play';
 }
 
@@ -805,18 +871,19 @@ export function drawCommentButton(actionsEl) {
 }
 /**
  * Mark each button with its group, mark where each group starts, and fold or open the arrange group. Idempotent: the
- * bars call it on every repaint. `waiting`: reasons the folded group carries a dot ("unsaved changes").
+ * bars call it on every repaint. `byHand`: opened by a press, not by the setting that keeps it open. `waiting`: reasons the folded group carries a dot ("unsaved changes").
  */
-export function paintBarGroups(actionsEl, { open = false, waiting = [] } = {}) {
+export function paintBarGroups(actionsEl, { open = false, byHand = false, waiting = [] } = {}) {
   if (!actionsEl) return;
   ensureBarGroupCss(actionsEl.ownerDocument);
   drawCommentButton(actionsEl);
   actionsEl.dataset.arrange = open ? 'open' : 'folded';
+  actionsEl.toggleAttribute('data-arranging', byHand);   // somebody pressed it open: the panels show their edges (kiosk.css)
   let last = null;
   for (const b of actionsEl.querySelectorAll(':scope > [data-act]')) {
     const g = BAR_ACT_GROUPS[b.dataset.act] || 'play';
     b.dataset.barGroup = g;
-    const shows = !b.hidden && !(g === 'arrange' && !open && b.dataset.act !== ARRANGE_ACT);
+    const shows = !b.hidden && !(actionsEl.hasAttribute('data-picked-nav') && (b.dataset.act === 'back' || b.dataset.act === 'next')) && !(g === 'arrange' && !open && b.dataset.act !== ARRANGE_ACT);
     if (shows && g !== last) { if (last !== null) b.dataset.groupStart = ''; else delete b.dataset.groupStart; last = g; }
     else delete b.dataset.groupStart;
   }
@@ -858,10 +925,12 @@ function stopKey(el) {
   const d = el?.dataset || {};
   if (d.act) return `act:${d.act}`;
   if (d.game) return `game:${d.game}`;
+  if (d.picked) return `picked:${d.picked}`;
   if (d.host) return `host:${d.host}`;
   if (d.call) return `call:${d.call}`;
   if (d.piece) return `piece:${d.piece}`;
   if (d.soundFor) return `sound:${d.soundFor}`;
+  if (d.soundKey) return `mix:${d.soundKey}`;
   if (d.id) return `id:${d.id}`;
   if (d.i != null) return `i:${d.i}`;
   return `text:${(el?.textContent || '').trim()}`;

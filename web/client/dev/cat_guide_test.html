@@ -587,19 +587,9 @@ section('*** THE STEPS POINT AT HOME’S REAL CONTROLS ***');
     const unresolved = WALK.filter((s) => s.target && !findTarget(document, s.target)).map((s) => s.id);
     check('*** menu closed: every step points at something real on Home’s stage ***', unresolved.length === 0, unresolved.join());
     const at = (id) => findTarget(document, stepById(id).target);
-    check('with the examples shut, making your Home rings Home’s Save, ON the transport bar', at('cat-profile')?.matches('.tb-bar .tb-host [data-host="save"]'));
+    check('making your Home rings Home’s Save, ON the transport bar', at('cat-profile')?.matches('.tb-bar .tb-host [data-host="save"]'));
     check('*** Switch module (the hot swap) rings Switch module, ON the transport bar ***', at('cat-switch')?.matches('.tb-bar .tb-host [data-host="switch"]'),
       at('cat-switch')?.outerHTML?.slice(0, 80));
-    // The starting points, up front: with them on the page, the first step rings "Make this my Home".
-    const exSec = document.createElement('section');
-    exSec.id = 'examples';
-    exSec.innerHTML = '<button type="button" data-ex-make="basic">Make this my Home</button>';
-    document.body.append(exSec);
-    check('*** with the examples up front, making your Home rings the first "Make this my Home" ***',
-      at('cat-profile')?.matches('[data-ex-make="basic"]'), at('cat-profile')?.outerHTML?.slice(0, 80));
-    exSec.hidden = true;
-    check('...and the examples closed: back to Save', at('cat-profile')?.matches('[data-host="save"]'));
-    exSec.remove();
     check('the bar step rings the placed transport bar', at('cat-bar')?.matches('.tb-bar'));
     check('Modules rings Modules, on the bar', at('cat-modules')?.matches('.tb-bar [data-host="picker"]'));
     check('the panel step rings Panel ▸', at('cat-panel')?.matches('.tb-bar [data-act="panel"]'));
@@ -690,8 +680,8 @@ section('*** THE STEPS POINT AT HOME’S REAL CONTROLS ***');
 // =====================================================================================
 section('*** NO OPENING SLIDE; NOTHING SAID WHERE IT IS NOT TRUE ***');
 {
-  check('the walk starts at making your Home: the examples’ "Make this my Home", else Save', WALK[0].id === 'cat-profile'
-    && /data-ex-make/.test(String(WALK[0].target)) && /data-host="save"/.test(String(WALK[0].target)), WALK[0].id);
+  check('the walk starts at making your Home: Save', WALK[0].id === 'cat-profile'
+    && /data-host="save"/.test(String(WALK[0].target)), WALK[0].id);
   check('*** the profile game’s steps are gone (no picture rows, sign, words); Scene, Add and Switch module are in ***',
     !WALK.some((s) => ['cat-picture-rows', 'cat-sign', 'cat-words', 'cat-room'].includes(s.id))
     && ['cat-scene', 'cat-add', 'cat-switch'].every((id) => WALK.some((s) => s.id === id)), WALK.map((s) => s.id).join());

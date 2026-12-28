@@ -344,7 +344,22 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
   let drawnAt = 0;   // how wide the panel was when it was last drawn
   const cfg = () => tlConfig(state?.get?.() || {});
   const nowYear = () => { const d = now(); return d.getFullYear() + d.getMonth() / 12; };
-  const row = () => state?.get?.() || {};
+  // WHICH OF THE CHOSEN DATA IS OPEN IS NOT SAVED (2026-12-27): its id is a table, a name and a day (a medicine's, a test's),
+  // and the site keeps what is saved here. It is held on the page, and one saved before is cleared when the panel opens.
+  let held = {};
+  const row = () => ({ ...(state?.get?.() || {}), ...(['data', 'both'].includes(srcNow()) ? held : {}) });
+  const isData = (e) => e?.item?.kind === 'data';
+  /** Save where the view is and what is open, or only hold it when it is about the chosen data. */
+  function place(patch, about) {
+    if (isData(about)) { held = { ...held, ...patch }; return; }
+    held = {};
+    state?.set?.(patch);
+  }
+  function forgetData() {
+    if (!String(state?.get?.()?.sel || '').startsWith('data:')) return;
+    state?.set?.({ sel: null, center: null });
+    try { Promise.resolve(state?.flush?.()).catch(() => { /* it tries again by itself */ }); } catch { /* the same */ }
+  }
   const past = () => (cfg().source === 'history' ? getHistory() : null);
   // 'auto' (the default since 2026-12-15): the chosen data when a Data manager panel is on this page, else history's facts.
   const srcNow = () => { const s = cfg().source; if (s !== 'auto') return s; let v = null; try { v = getData(); } catch { v = null; }
@@ -438,7 +453,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       const m = mid(e);
       if (m < v.lo || m > v.hi) patch.center = m;
     }
-    state?.set?.(patch);
+    place(patch, e);
     past()?.touch(); past()?.open(e.item.id);
     render();
     try { onChoose(e); } catch (err) { console.error('timeline: onChoose', err); }
@@ -449,7 +464,8 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
   function zoomBy(d) {
     const z = Math.max(0, Math.min(TL_ZOOM_MAX, (Number(row().zoom) || 0) + d));
     const i = selIndex();
-    state?.set?.({ zoom: z, center: i >= 0 ? mid(entries[i]) : null });
+    state?.set?.({ zoom: z });
+    place({ center: i >= 0 ? mid(entries[i]) : null }, entries[i]);
     render();
   }
   /** The item nearest a year (an earlier one wins a tie). */
@@ -477,6 +493,9 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
   }, () => { if (torn) return; index = { items: [] }; recompute(); render(); });
   // Drawn again only when some were left out, or the count could not have changed which.
   Promise.resolve().then(getWeights).then((w) => { if (torn || typeof w !== 'function') return; weigh = w; if (mount?.querySelector?.('[data-tl-more]')) render(); }, () => {});
+  forgetData();
+  // The settings can arrive after the panel opens (a screen draws its last copy first).
+  const offForget = state?.subscribe?.(() => forgetData());
   return {
     next: () => choose(selIndex() + 1), prev: () => choose(selIndex() - 1), say: sayNow, zoomIn: () => zoomBy(1),
     zoomOut: () => zoomBy(-1), goYear,
@@ -484,13 +503,13 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       recompute();
       // Opened in another panel: the view follows it there, as it does for a step here.
       const i = past() ? selIndex() : -1;
-      if (i >= 0) { const v = view(), m = mid(entries[i]); if (m < v.lo || m > v.hi) state?.set?.({ center: m }); }
+      if (i >= 0) { const v = view(), m = mid(entries[i]); if (m < v.lo || m > v.hi) place({ center: m }, entries[i]); }
       render();
     },
     /** The panel changed size: how many landmarks fit is worked out again. */
     sized() { const w = mount?.clientWidth || 0; if (w && w !== drawnAt && cfg().familiar) render(); },
     current: () => entries[selIndex()] || null, size: () => entries.length, scaleKind: () => scale.kind,
-    destroy() { torn = true; mount?.removeEventListener?.('click', onClick); },
+    destroy() { torn = true; try { offForget?.(); } catch { /* gone */ } mount?.removeEventListener?.('click', onClick); },
   };
 }
 

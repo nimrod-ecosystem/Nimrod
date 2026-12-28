@@ -301,7 +301,7 @@ export const BRIEF_CSS = `
 .bf-high{border-color:var(--accent-warm-deep);font-weight:700}
 .bf-qs{margin:4px 0 4px 1.2em;padding:0}
 .bf-small{min-height:36px;padding:4px 10px;font-size:.9rem;margin-top:4px}
-.bf-primary{background:var(--link);color:#fff;border-color:var(--link);font-weight:700}
+.bf-primary{background:var(--link);text-shadow:none;color:#fff;border-color:var(--link);font-weight:700}
 .bf-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .bf-check{display:flex;gap:6px;align-items:center}
 .bf-edit{display:grid;gap:8px;padding:6px 0}

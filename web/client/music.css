@@ -19,8 +19,8 @@
 .mu-msg{color:var(--text-strong);font-weight:600}
 .mu-ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:2px solid var(--accent);border-radius:12px;background:var(--surface)}
 .mu-list,.mu-btns{display:flex;flex-wrap:wrap;gap:clamp(4px, 1.4cqmin, 12px)}
-.mu-btn{min-height:44px;padding:0 clamp(10px, 2cqmin, 20px);border:2px solid var(--border);border-radius:12px;
-  background:var(--surface);color:var(--text);font:inherit;font-weight:700;font-size:clamp(14px, 3.4cqmin, 28px);cursor:pointer}
+.mu-btn{min-height:44px;padding:0 clamp(10px, 2cqmin, 20px);border:2px solid var(--see-line,var(--border));border-radius:12px;
+  background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-weight:700;font-size:clamp(14px, 3.4cqmin, 28px);cursor:pointer}
 .mu-btn[disabled]{opacity:.5;cursor:default}
 /* THE SWITCH CURSOR: an outline AND a marker, so the lit button reads without colour. The theme's --scan-ring
    (3:1 on every surface, every theme; theme.js), not the raw --link (2026-10-04). */
@@ -35,7 +35,7 @@
 .mu-row{display:flex;flex-wrap:wrap;gap:8px}
 .mu-row input{flex:1 1 12em}
 .mu-favs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.mu-favs li{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+.mu-favs li{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--see-box,var(--surface))}
 .mu-spot{display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px solid var(--border)}
 .mu-devs{margin:0;padding-left:1.2em}
 /* The song-info card (row 2.55): the cover whole and uncropped (Spotify's artwork rule), the name and artists beside it. */

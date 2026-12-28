@@ -138,7 +138,7 @@ import {
 import {
   mountPageVisit, mountOlderMessages, VISIT_WORDS, OLDER_WORDS, wearColours, viewerThemeOf, wantsMoreContrast, knownThemes,
 } from '../page_visit.js';
-import { listThemes } from '../theme.js';
+import { themesWith, themeOptions } from '../theme.js';
 // row 2.100: the person's own row, the level "Everywhere" writes. input_runtime.js INPUTS_KEY, spelled here so the page
 // does not load the whole input stack for one word (page_sections_test checks the two agree).
 export const PERSON_ROW_KEY = 'input-bindings';
@@ -212,7 +212,7 @@ const STYLE = `
    avatar maker could not be reached. */
 .pp-scroll{box-sizing:border-box;height:100%;overflow:auto;padding:16px 16px 9rem}
 .pp-list{display:flex;flex-direction:column;gap:14px;max-width:46rem;margin:0 auto}
-.pp-card{border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:14px;display:flex;flex-direction:column;gap:12px}
+.pp-card{border:1px solid var(--border);border-radius:16px;background:var(--see-box,var(--surface));padding:14px;display:flex;flex-direction:column;gap:12px}
 .pp-card.is-scan{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
 .pp-who{display:flex;align-items:center;gap:14px;min-width:0}
 .pp-face{flex:0 0 auto;display:flex;align-items:center;justify-content:center}
@@ -265,7 +265,7 @@ const STYLE = `
 .pp-manage .h-new,.pp-manage .p-list li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pp-manage .p-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
 .pp-manage input{box-sizing:border-box;flex:1 1 12rem;min-width:0;min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid var(--border);background:var(--surface);color:var(--text-strong);font:inherit}
-.pp-manage .h-btn{min-height:48px;padding:8px 16px;border-radius:12px;border:2px solid var(--border);background:var(--surface);color:var(--text-strong);font:inherit;font-weight:600;cursor:pointer}
+.pp-manage .h-btn{min-height:48px;padding:8px 16px;border-radius:12px;border:2px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text-strong);font:inherit;font-weight:600;cursor:pointer}
 .pp-manage .h-primary{border-color:var(--accent)}
 .pp-manage .h-btn:disabled{opacity:.55;cursor:default}
 .pp-manage .h-btn.is-scan,.pp-manage .h-btn:focus-visible{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
@@ -850,7 +850,7 @@ registerModule(
     function pageThemeName(id) {
       if (!id) return PAGE_LOOK_WORDS.coloursNone;
       let t = null;
-      try { t = listThemes().find((x) => x.id === id) || null; } catch { t = null; }
+      try { t = themesWith(id).find((x) => x.id === id) || null; } catch { t = null; }
       return t ? String(t.label).split(' — ')[0] : EDIT_WORDS.newer;
     }
     // The button: "Theme for my page", the theme's name under it, and its colours as four small chips (choice_picker.js
@@ -1594,8 +1594,8 @@ registerModule(
         if (line) line.textContent = scope === 'everywhere' ? W.scopeEverywhereLine : (own ? W.coloursOwn : W.coloursLine);
       });
       let themes = [];
-      try { themes = listThemes(); } catch { themes = []; }
-      const options = [{ value: '', label: W.coloursNone, hint: W.coloursNoneHint }, ...themes.map((t) => ({ value: t.id, label: t.label }))];
+      try { themes = themeOptions(); } catch { themes = []; }
+      const options = [{ value: '', label: W.coloursNone, hint: W.coloursNoneHint }, ...themes];
       // A theme this version does not have (a newer site chose it) is kept, and named as such, not quietly swapped.
       if (cur && !options.some((o) => o.value === cur)) options.push({ value: cur, label: EDIT_WORDS.newer });
       const mine = sheet;

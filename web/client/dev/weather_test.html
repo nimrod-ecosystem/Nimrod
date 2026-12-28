@@ -37,7 +37,7 @@ import { CATALOG } from '../modules_catalog.js';
 import { verbsFor, verbTarget } from '../actions.js';
 import { expectFor } from '../health.js';
 import { iconSvg, ICON_KINDS } from '../weather_icons.js';
-import {
+import { MAX_DAYS, MAX_HOURS,
   OPEN_METEO_FORECAST, OPEN_METEO_GEOCODE, CREDIT, DEFAULTS, REFRESH_OPTIONS, MAX_REFRESH_MIN, MATCHES, FETCH_TIMEOUT_MS,
   describeCode, resolvePlace, resolveUnits, temp, windWords, forecastUrl, geocodeUrl, placesFrom, normalizeForecast,
   spokenNow, spokenDay, hourLabel, dayLabel, roundCoord,
@@ -238,8 +238,8 @@ try {
     const place = m.settings.find((r) => r.key === 'place');
     check('*** the place setting says the place is sent to Open-Meteo, and has NO default ***', /Open-Meteo/.test(place?.label) && place?.default === '');
     check('every setting is labelled and has a default', m.settings.every((r) => r.key && r.label && r.default !== undefined));
-    check('defaults: automatic units, every 30 minutes, 6 hours, 5 days', DEFAULTS.units === 'auto' && DEFAULTS.refreshMin === 30
-      && DEFAULTS.hours === 6 && DEFAULTS.days === 5 && REFRESH_OPTIONS.includes(DEFAULTS.refreshMin));
+    check('defaults: automatic units, every 30 minutes, the days, three at a time, as far ahead as there is', DEFAULTS.units === 'auto' && DEFAULTS.refreshMin === 30
+      && DEFAULTS.hours === MAX_HOURS && DEFAULTS.days === MAX_DAYS && DEFAULTS.show === 'days' && DEFAULTS.atOnce === 3 && REFRESH_OPTIONS.includes(DEFAULTS.refreshMin));
     check('catalog: absent (row pending) or described', !CATALOG.some((c) => c.type === 'weather') || CATALOG.some((c) => c.type === 'weather' && c.lead));
     const h = expectFor('weather');
     check('health: absent (row pending) or allows twice the slowest refresh', h.idle || h.expectMs >= 2 * MAX_REFRESH_MIN * 60000
@@ -284,6 +284,29 @@ try {
     check('*** now: the temperature in °F (screen language en-US) ***', t.text('[data-weather-temp]') === '68°F', t.text('[data-weather-temp]'));
     check('*** a picture AND words ***', !!t.q('[data-weather-now] svg[role="img"][aria-label="Partly cloudy"]') && t.text('[data-weather-words]') === 'Partly cloudy');
     check('feels like and wind', /Feels like 64°/.test(t.text('[data-weather-detail]')) && /Wind 10 mph/.test(t.text('[data-weather-detail]')));
+    // (Mike, 2026-12-27) Days unless told otherwise, three at a time, with Previous and Next where there was a sideways scroll bar.
+    const days = () => t.qa('.wx-day').map((b) => b.dataset.i).join(), nav = (k) => t.q(`.wx-nav [data-key="${k}"]`);
+    check('*** the days, three at a time, and no hours, until somebody asks ***', days() === '0,1,2' && !t.q('[data-weather-hours]'), days());
+    check('*** nothing scrolls sideways ***', t.qa('*').every((el) => el.scrollWidth <= el.clientWidth + 1 || !/auto|scroll/.test(getComputedStyle(el).overflowX)));
+    check('Previous is gray at the start, and Next is not', nav('prev')?.disabled === true && nav('next')?.disabled === false);
+    t.press('.wx-nav [data-key="next"]');
+    check('*** Next: the three after these ***', days() === '3,4,5' && !nav('prev').disabled, days());
+    t.press('.wx-nav [data-key="next"]');
+    check('...and at the end, the last three, with Next gray', days() === '4,5,6' && nav('next').disabled, days());
+    t.press('.wx-nav [data-key="prev"]');
+    check('Previous goes back', days() === '1,2,3', days());
+    const asked = t.net.calls.length;
+    t.press('.wx-nav [data-key="view"]');
+    check('*** "Show hours": the hours in place of the days, from the first, kept, with no new request ***', t.qa('.wx-hour').length === 3 && !t.qa('.wx-day').length
+      && t.state.get().show === 'hours' && nav('view').textContent === 'Show days' && t.net.calls.length === asked, String(t.qa('.wx-hour').length));
+    t.pub('next');
+    check('a switch’s next moves the hours on, since there is no hour to land on', t.q('.wx-hour')?.textContent.trim() !== '' && !nav('prev').disabled);
+    t.press('.wx-nav [data-key="view"]');
+    check('...and "Show days" goes back', days() === '0,1,2' && t.state.get().show === 'days', days());
+    t.state.set({ show: 'both', hours: 6, days: 5, atOnce: 7 });
+    t.host.style.width = '900px'; t.host.style.height = '700px';
+    t.inst.onResize?.(); t.inst.impl?.onResize?.();
+    await flush();
     check('the next 6 hours, each with a picture and words', t.qa('.wx-hour').length === 6 && t.qa('.wx-hour').every((li) => li.querySelector('svg') && li.querySelector('.wx-hwords').textContent.trim()));
     check('the 16:00 hour says rain and its chance', t.qa('.wx-hour')[1].textContent.includes('Rain') && t.qa('.wx-hour')[1].textContent.includes('80%'));
     check('5 days, starting Today, each with high / low and words', t.qa('.wx-day').length === 5 && t.qa('.wx-day')[0].textContent.includes('Today')
@@ -294,6 +317,7 @@ try {
     check('the good forecast is kept in the panel’s state (for a reload with no connection)', t.state.get().lastGood?.key === '40.7,-74');
     t.state.set({ hours: 0, days: 2 });
     await flush();
+    check('all there is fits: no Previous or Next', !nav('prev') && !nav('next') && !!nav('view'));
     check('hours 0 hides the hours; days is a setting', !t.q('[data-weather-hours]') && t.qa('.wx-day').length === 2);
     t.inst.destroy();
   }
@@ -468,9 +492,10 @@ try {
     t.pub('next'); t.pub('select');
     check('next, select: Tomorrow', /^Tomorrow: rain, high 64, low 50, 80 percent chance of rain\./.test(t.said[2] || ''), t.said[2]);
     t.pub('prev'); t.pub('prev'); t.pub('prev');
-    check('the walk wraps both ways', t.probe().lit === 3, String(t.probe().lit));
+    check('the walk wraps both ways', t.q('[data-on="1"]')?.dataset.i === '5', t.q('[data-on="1"]')?.dataset.i);
+    check('...and every day is reached, though three show at a time', (() => { const seen = new Set(); for (let i = 0; i < 7; i++) { t.pub('next'); seen.add(t.q('[data-on="1"]')?.dataset.i); } return seen.size === 7; })());
     t.pub('back');
-    check('back returns to now', t.probe().lit === -1 && !t.q('[data-on="1"]'));
+    check('back returns to now, and to today', t.probe().lit === -1 && !t.q('[data-on="1"]') && t.q('.wx-day')?.dataset.i === '0');
     t.press('[data-weather-now]');
     check('touching "now" reads it aloud', t.said.length === 4 && /^Now:/.test(t.said[3]));
     t.press('.wx-day[data-i="2"]');
@@ -514,11 +539,30 @@ try {
     p.inst.destroy();
   }
 
+  section('its buttons on the bar (panel_buttons.js)');
+  {
+    const t = mount({ saved: { place: '40.7, -74' } });
+    check('no weather yet: nothing to put on the bar', t.inst.impl.barButtons() === null || t.probe().status !== 'ok');
+    await flush();
+    const keys = () => (t.inst.impl.barButtons() || []).map((b) => b.key).join();
+    check('*** it lends previous, hours or days, and next ***', t.inst.impl.barWith === 'picked' && keys() === 'prev,view,next', keys());
+    t.inst.impl.barCarries(true);
+    check('*** while a bar can carry them, the panel shows none ***', !t.q('.wx-nav')?.getClientRects().length);
+    t.inst.impl.barPress('view');
+    check('a press on the bar works the panel, and they stay off it', t.qa('.wx-hour').length === 3 && !t.q('.wx-nav')?.getClientRects().length);
+    t.inst.impl.barCarries(false);
+    check('*** no bar for them: they are on the panel again ***', t.q('.wx-nav')?.getClientRects().length > 0);
+    t.inst.impl.barCarries(true); t.state.set({ buttonsAt: 'panel' });
+    check('"Always on the panel": there, and not on the bar', t.q('.wx-nav')?.getClientRects().length > 0 && t.inst.impl.barButtons() === null);
+    check('a touch on a day also brings the bar', t.qa('.wx-day,.wx-now').every((b) => b.hasAttribute('data-bar-wakes')) || t.qa('.wx-hour').length === 3);
+    t.inst.destroy();
+  }
+
   // *** THE HOURS ARE WRITTEN AS THE CLOCK IS SET (2026-12-27). *** A small screen said 00, 01, 02 beside a clock saying 11:09 PM.
   section('12 or 24 hours, as the clock');
   {
     const kept = localStorage.getItem('nimrod:clock-hours');
-    const p = mount({ saved: { place: '39.8, -89.6' } });
+    const p = mount({ saved: { place: '39.8, -89.6', show: 'hours' } });
     await flush();
     const first = () => p.text('.wx-hlabel');
     const cEl = document.createElement('div'), cState = fakeState();

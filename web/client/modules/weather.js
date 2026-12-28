@@ -43,7 +43,12 @@
 // DEFAULTS CHOSEN HERE — each is a setting, or argued where it is not, and all are on Mike's list:
 //   * units: "Automatic" — °F where the screen's language says United States (and the few others
 //     that use it), °C everywhere else. Wind follows: mph with °F, km/h with °C.
-//   * refresh every 30 minutes; the next 6 hours; the next 5 days.
+//   * refresh every 30 minutes.
+//   * WHAT IS UNDER "NOW" (Mike, 2026-12-27: "I think I would rather have days of the week for the weather forecast generally"): the
+//     days. Or the hours, or both, as it was before; a button changes it, and the choice is kept.
+//   * THREE AT A TIME (his number: "it can show like the next 3 days, but you can look further ahead if you want"), with Previous and
+//     Next, where there was a strip that scrolled sideways. A narrow box shows fewer. So it looks as far ahead as it can, 7 days and
+//     12 hours, where it used to stop at 5 and 6: what is further on takes no room now.
 //   * NOT settings, argued in place below: the 1-decimal rounding (COORD_DECIMALS), five geocoder
 //     matches (MATCHES), a 20 s request timeout (FETCH_TIMEOUT_MS), "old" after two missed refreshes
 //     (STALE_AFTER_REFRESHES).
@@ -51,6 +56,7 @@
 import { hourOptions, onClockHours } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { iconSvg } from '../weather_icons.js';
+import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { reachTrouble, cantReachWords, cantReachWhy } from '../outside_reach.js';
 // (row 2.814) The place lookup is shared: the site's one location (my_place.js) uses it too.
 import { OPEN_METEO_GEOCODE, OPEN_METEO_HOST, COORD_DECIMALS, MATCHES, FETCH_TIMEOUT_MS, roundCoord, typedPosition, geocodeUrl, placesFrom, getJson, placeShort, askMyPlace } from '../my_place.js';
@@ -79,9 +85,21 @@ const SETTINGS = [
       { value: 'f', label: '°F, wind in mph' }, { value: 'c', label: '°C, wind in km/h' }] },
   { key: 'refreshMin', label: 'Check for new weather every', kind: 'choice', default: 30, level: 'advanced',
     options: REFRESH_OPTIONS.map((m) => ({ value: m, label: m < 60 ? `${m} minutes` : `${m / 60} hour${m === 60 ? '' : 's'}` })) },
-  { key: 'hours', label: 'Hours ahead to show', kind: 'number', default: 6, min: 0, max: MAX_HOURS, step: 1, level: 'standard' },
-  { key: 'days', label: 'Days to show', kind: 'number', default: 5, min: 1, max: MAX_DAYS, step: 1, level: 'standard' },
+  { key: 'show', label: 'Under the weather now, show', kind: 'choice', default: 'days', level: 'essential',
+    options: [{ value: 'days', label: 'The days' }, { value: 'hours', label: 'The hours' }, { value: 'both', label: 'Both' }] },
+  { key: 'atOnce', label: 'How many at a time', kind: 'choice', default: 3, level: 'standard',
+    options: [...[2, 3, 4, 5, 6, 7].map((n) => ({ value: n, label: String(n) })), { value: 0, label: 'As many as fit' }],
+    note: 'Previous and Next show the rest. A narrow panel shows fewer.' },
+  { key: 'hours', label: 'Hours ahead, at most', kind: 'number', default: MAX_HOURS, min: 0, max: MAX_HOURS, step: 1, level: 'standard' },
+  { key: 'days', label: 'Days ahead, at most', kind: 'number', default: MAX_DAYS, min: 1, max: MAX_DAYS, step: 1, level: 'standard' },
+  PANEL_BUTTONS_FIELD,
 ];
+// The least room one day or hour gets, in px: "Tomorrow" at the smallest size its words are drawn, and a little air.
+export const LEAST_WIDE = 72;
+/** How many fit side by side: what was asked for (0: any number), and no more than the box has room for. PURE. */
+export const howMany = (asked, width) => Math.max(1, Math.min(Number(asked) > 0 ? Number(asked) : Infinity, Math.floor((width || 0) / LEAST_WIDE) || 1));
+/** Where a row of `len` starts after moving on (1) or back (-1) by `n`, never past either end. PURE. */
+export const moveOn = (from, d, n, len) => Math.min(Math.max(from + d * n, 0), Math.max(0, len - n));
 export const DEFAULTS = Object.freeze(Object.fromEntries(SETTINGS.map((s) => [s.key, s.default])));
 
 const esc = (s) => String(s == null ? '' : s)
@@ -291,6 +309,8 @@ registerModule(
     let tickTimer = null;
     let inflight = null;          // the AbortController of the request in flight
     let lit = -1;
+    let from = 0;                 // the first day (or hour) showing, when there are more than fit
+    let drawnWide = 0;            // how many were side by side in the last drawing
     let lastSpeech = null;
     let dead = false;
     let rootEl = null;
@@ -422,13 +442,49 @@ registerModule(
       const loopKey = `${p.kind}|${p.key || p.query || ''}|${cfg.refreshMin}|${cfg.days}`;
       if (loopKey !== lastLoopKey) {
         lastLoopKey = loopKey;
-        if (p.key !== activeKey || p.kind === 'search') { activeKey = p.key || null; lit = -1; }
+        if (p.key !== activeKey || p.kind === 'search') { activeKey = p.key || null; lit = -1; from = 0; }
         restart();
       } else render();                 // units, hours shown: redraw from what is already here
     }
 
     // ---- actions -----------------------------------------------------------------------------
     const dayCount = () => Math.min(clampInt(cfg.days, 1, MAX_DAYS, DEFAULTS.days), shown()?.model.days.length || 0);
+    const hourCount = () => Math.min(clampInt(cfg.hours, 0, MAX_HOURS, DEFAULTS.hours), shown()?.model.hours.length || 0);
+    const showing = () => (['days', 'hours', 'both'].includes(cfg.show) ? cfg.show : DEFAULTS.show);
+    // The panel, less its own margins (the 0.95; weather.css `.wx` padding); before it is laid out, what was asked for.
+    const wide = () => { const w = rootEl?.clientWidth || 0; return w ? howMany(cfg.atOnce, w * 0.95) : (Number(cfg.atOnce) || DEFAULTS.atOnce); };
+    const rowLength = () => Math.max(showing() === 'hours' ? 0 : dayCount(), showing() === 'days' ? 0 : hourCount());
+    function turn(d) {
+      const to = moveOn(from, d, wide(), rowLength());
+      if (to === from) return false;
+      from = to; lit = -1;
+      render();
+      return true;
+    }
+    /** What this panel can be asked to do, as buttons: { key, label, title, off }. None until there is weather to look through. */
+    function buttonsNow() {
+      if (!shown() || asking) return [];
+      const more = rowLength() > wide(), hours = showing() === 'hours';
+      const what = hours ? 'hours' : 'days';
+      return [
+        ...(more ? [{ key: 'prev', label: '◂ Previous', title: `the ${what} before these`, off: from === 0, does: 'prev' }] : []),
+        { key: 'view', label: hours ? 'Show days' : 'Show hours', title: hours ? 'the days ahead, in place of the hours' : 'the hours ahead, in place of the days' },
+        ...(more ? [{ key: 'next', label: 'Next ▸', title: `the ${what} after these`, off: from >= rowLength() - wide(), does: 'next' }] : []),
+      ];
+    }
+    const own = createPanelButtons(ctx, { items: () => buttonsNow(), press: (key) => press(key),
+      redraw: () => { const el = rootEl?.querySelector('.wx-nav'); if (el) el.hidden = !own.here(); } });
+    function press(key) {
+      if (dead || asking) return;
+      if (key === 'prev' || key === 'next') turn(key === 'next' ? 1 : -1);
+      else if (key === 'view') {
+        from = 0; lit = -1;
+        const show = showing() === 'hours' ? 'days' : 'hours';
+        cfg.show = show;
+        try { state?.set?.({ show }); } catch { /* this visit only */ }
+        render();
+      }
+    }
     function readNow() {
       const g = shown();
       if (!g) { say(status === 'none' ? 'No place is set for the weather yet.' : 'There is no weather yet.'); return; }
@@ -447,10 +503,11 @@ registerModule(
       if (asking) { if (el.matches('input')) el.focus(); else el.click(); return; }
       const a = el.dataset.act;
       if (a === 'pick') { choose(matches[Number(el.dataset.i)]); return; }
-      if (a === 'day') { lit = Number(el.dataset.i); paintLit(); readDay(lit); return; }
+      if (a === 'day') { lit = walk().indexOf(el); paintLit(); readDay(Number(el.dataset.i)); return; }
       if (a === 'now') { readNow(); return; }
       if (a === 'retry') { restart(); return; }
       if (a === 'where') askWhere(el);
+      if (a === 'bar') press(el.dataset.key);
     }
 
     // ---- drawing ---------------------------------------------------------------------------
@@ -485,6 +542,11 @@ registerModule(
       }
     }
 
+    function ownButtonsHtml() {
+      const list = buttonsNow();
+      return list.length ? `<div class="wx-nav"${own.here() ? '' : ' hidden'}>${list.map((b) => `<button type="button" class="wx-btn" data-act="bar" data-key="${b.key}" title="${esc(b.title)}"${b.off ? ' disabled' : ''}>${esc(b.label)}</button>`).join('')}</div>` : '';
+    }
+
     function forecastHtml(g) {
       const u = units();
       const m = g.model;
@@ -494,14 +556,18 @@ registerModule(
       const feels = temp(n.feelsC, u);
       const detail = [feels != null && feels !== temp(n.tempC, u) ? `Feels like ${feels}°` : '', windWords(n.windKmh, u) ? `Wind ${windWords(n.windKmh, u)}` : '']
         .filter(Boolean).join(' · ');
-      const hoursN = clampInt(cfg.hours, 0, MAX_HOURS, DEFAULTS.hours);
-      const hours = m.hours.slice(0, hoursN);
-      const days = m.days.slice(0, dayCount());
+      const n1 = wide(), view = showing();
+      drawnWide = n1;
+      from = moveOn(from, 0, n1, rowLength());
+      const part = (list, len) => { const at = moveOn(from, 0, n1, len); return list.slice(0, len).map((x, i) => [x, i]).slice(at, at + n1); };
+      const hours = view === 'days' ? [] : part(m.hours, hourCount());
+      const days = view === 'hours' ? [] : part(m.days, dayCount());
+      const buttons = ownButtonsHtml();
       const notice = stale ? `<div class="wx-stale" role="status" data-weather-stale>
           <p>Not updated since ${esc(sinceWords(g.at, now()))}. This is the last weather it had.</p>
           <button type="button" class="wx-btn wx-btn-small" data-act="retry">Try again now</button></div>` : '';
       return `${notice}
-        <button type="button" class="wx-now" data-act="now" data-weather-now aria-label="Read the weather now aloud">
+        <button type="button" class="wx-now" data-bar-wakes data-act="now" data-weather-now aria-label="Read the weather now aloud">
           ${iconSvg(c.icon, { label: c.words, cls: 'wx-icon wx-icon-now' })}
           <span class="wx-now-text">
             <span class="wx-place" data-weather-place>${stale ? 'Last known' : 'Now'}${place().name ? ` · ${esc(place().name)}` : ''}</span>
@@ -510,27 +576,29 @@ registerModule(
             ${detail ? `<span class="wx-detail" data-weather-detail>${esc(detail)}</span>` : ''}
           </span>
         </button>
-        ${hours.length ? `<ol class="wx-hours" aria-label="The next ${hours.length} hours" data-weather-hours>${hours.map((h) => {
+        ${hours.length ? `<ol class="wx-hours" aria-label="${hours.length} of the hours ahead" style="--wx-n:${n1}" data-weather-hours>${hours.map(([h]) => {
           const hc = describeCode(h.code, h.isDay);
           return `<li class="wx-hour"><span class="wx-hlabel">${esc(hourLabel(h.time))}</span>${iconSvg(hc.icon, { label: hc.words })}
             <span class="wx-htemp">${deg(h.tempC)}</span><span class="wx-hwords">${esc(hc.short)}</span>
             ${h.rainPct != null ? `<span class="wx-hrain">${esc(chanceWords(h.rainPct, hc.snow))}</span>` : ''}</li>`;
         }).join('')}</ol>` : ''}
-        ${days.length ? `<ol class="wx-days" aria-label="The next ${days.length} days" data-weather-days>${days.map((d, i) => {
+        ${days.length ? `<ol class="wx-days" aria-label="${days.length} of the days ahead" style="--wx-n:${n1}" data-weather-days>${days.map(([d, i]) => {
           const dc = describeCode(d.code, true);
-          return `<li><button type="button" class="wx-day" data-walk data-act="day" data-i="${i}" aria-label="${esc(spokenDay(m, i, u))}">
+          return `<li><button type="button" class="wx-day" data-bar-wakes data-walk data-act="day" data-i="${i}" aria-label="${esc(spokenDay(m, i, u))}">
             <span class="wx-dlabel">${esc(dayLabel(d.date, i))}</span>${iconSvg(dc.icon, { label: dc.words })}
             <span class="wx-dwords">${esc(dc.short)}</span>
             <span class="wx-dtemps">${deg(d.maxC)} <span class="wx-dlow">/ ${deg(d.minC)}</span></span>
             ${d.rainPct != null ? `<span class="wx-drain">${esc(chanceWords(d.rainPct, dc.snow))}</span>` : ''}</button></li>`;
         }).join('')}</ol>` : ''}
+        ${buttons}
         <p class="wx-credit">${esc(CREDIT)}</p>`;
     }
 
     function render() {
       if (dead || !rootEl || asking) return;
       const g = shown();
-      rootEl.innerHTML = `<div class="wx" data-weather data-status="${isStale() ? 'stale' : status}">${g ? forecastHtml(g) : setupHtml()}</div>`;
+      rootEl.innerHTML = `<div class="wx" data-weather data-status="${isStale() ? 'stale' : status}" data-show="${showing()}">${g ? forecastHtml(g) : setupHtml()}</div>`;
+      own.changed();
       paintLit();
       // Row 2.37: the room's window shows the weather it is told (room_scene.js listens for `weather/now`
       // and asks with `weather/ask`); the room itself never goes to the network. A typed position is not
@@ -571,8 +639,19 @@ registerModule(
     const freshBox = () => { if (asking && !walk().some((b) => b.dataset.on)) lit = -1; };
     function moveLit(d) {
       freshBox();
-      const n = walk().length;
-      if (!n) return;
+      const list = walk();
+      const n = list.length;
+      // The hours have nothing to land on, so there next and prev turn the row, and go round.
+      if (!n) { if (shown() && !asking && !turn(d)) { from = d > 0 ? 0 : Math.max(0, rowLength() - wide()); render(); } return; }
+      // Past the last day showing, the row moves on with the highlight, and round at either end: every day is reached, as before.
+      if (lit >= 0 && list[lit]?.dataset.act === 'day' && (d > 0 ? lit === n - 1 : lit === 0) && dayCount() > n) {
+        const day = Number(list[lit].dataset.i), total = dayCount(), want = ((day + d) % total + total) % total;
+        from = want === 0 ? 0 : want === total - 1 && d < 0 ? total - n : moveOn(from, d, n, total);
+        lit = -1; render();
+        lit = walk().findIndex((b) => b.dataset.i === String(want));
+        paintLit();
+        return;
+      }
       lit = lit < 0 ? (d > 0 ? 0 : n - 1) : ((lit + d) % n + n) % n;
       paintLit();
     }
@@ -591,6 +670,7 @@ registerModule(
     }
 
     return {
+      ...own.impl,
       __probe: () => ({ status: isStale() ? 'stale' : status, lit, cfg: { ...cfg }, units: units(), place: place(), chosen,
         matches: matches.map((m) => ({ ...m })), lastGood, stale: isStale(), timerPending: tickTimer != null }),
       init() {
@@ -600,20 +680,21 @@ registerModule(
         rootEl = mount.querySelector('[data-weather-root]');
         mount.addEventListener('click', onClick);
         applyState(state?.get?.());
-        state?.subscribe?.((s) => { if (dead) return; applyState(s); carryOver(); onSettings(); });
+        own.set(state?.get?.());
+        state?.subscribe?.((s) => { if (dead) return; own.set(s); applyState(s); carryOver(); onSettings(); });
         offPlace = myPlace?.subscribe(() => { if (dead) return; carryOver(); onSettings(); }) || null;
         offHours = onClockHours(() => { if (!dead) render(); });   // the clock may load after this, or be changed
         bus.subscribe('weather/next', () => moveLit(1));
         bus.subscribe('weather/prev', () => moveLit(-1));
         bus.subscribe('weather/select', () => selectLit());
-        bus.subscribe('weather/back', () => { lit = -1; paintLit(); });
+        bus.subscribe('weather/back', () => { lit = -1; if (from) { from = 0; render(); } else paintLit(); });
         bus.subscribe('weather/ask', () => render());   // a room's window, just mounted, wants the weather now
         carryOver();
         if (place().kind === 'none') myPlace?.want();
         render();
         onSettings();
       },
-      onResize() {},
+      onResize() { if (shown() && !asking && wide() !== drawnWide) render(); },
       onHide() { try { state?.flush?.(); } catch { /* nothing to do */ } },
       destroy() {
         dead = true;

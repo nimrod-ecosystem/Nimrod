@@ -77,6 +77,7 @@ import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 // choosing the music folder (2026-10-10; media_sources.js "CHOOSING THE ALBUM" argues the row)
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 import { createPlayWatch } from '../game_start.js';
+import { shortSoundLevel } from '../audio_bus.js';
 
 // *** BUMP THIS WHENEVER A RECORDED FIELD IS ADDED OR CHANGES MEANING. ***
 // It rides on every row as `producer_version`, and it is what lets a reader in two years tell
@@ -558,11 +559,13 @@ registerModule(
     }
     function tone(freq, ms, type = 'sine') {
       if (!ac || !sfx || !cfg.sound) return;
+      const lv = shortSoundLevel(ctx.audio);
+      if (!(lv > 0.0002)) return;
       try {
         const o = ac.createOscillator(); const g = ac.createGain();
         o.type = type; o.frequency.value = freq;
         g.gain.setValueAtTime(0.0001, ac.currentTime);
-        g.gain.exponentialRampToValueAtTime(1, ac.currentTime + 0.01);
+        g.gain.exponentialRampToValueAtTime(lv, ac.currentTime + 0.01);
         g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + ms / 1000);
         o.connect(g); g.connect(sfx); o.start(); o.stop(ac.currentTime + ms / 1000 + 0.02);
       } catch { /* audio is a nicety */ }

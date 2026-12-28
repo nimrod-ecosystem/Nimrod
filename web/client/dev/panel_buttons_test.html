@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>a panel’s own buttons, on the bar while it is picked</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  /* A box the size of the screen being checked. The kiosk is normally fixed to the window; pinned to this box
+     instead (transport_test's way), so the numbers are about a 1280x720 or 1920x1080 screen whatever window
+     the suite runs in. */
+  /* Pinned to the page's top left (absolute, not in the flow), so the results growing above it never move it
+     between one measurement and the next. */
+  .box{position:absolute;left:0;top:0;overflow:hidden;border:0}
+  .box .kiosk{position:absolute}
+</style>
+</head>
+<body>
+<h1>a panel’s own buttons, on the bar while it is picked</h1>
+<p>Mike, 2026-12-27: <i>“the previous, read it, next, ask for more. Those could all be transport bar buttons as well.”</i> panel_buttons.js, both bars, and a real kiosk. Needs the server.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { createBus } from '../bus.js';
+import { createProfilesClient } from '../profile.js';
+import { createState } from '../state.js';
+import { mountKiosk } from '../kiosk.js';
+import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
+import { paintPickedBar, barGroups } from '../transport_bar.js';
+import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
+import { BAR_TOGGLE_TOPIC, onModuleControl } from '../bar_toggle.js';
+
+const USER = 'panel-buttons-' + Math.floor(Math.random() * 1e6);
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => { failed++; out.append(Object.assign(document.createElement('div'),
+  { className: 'fail', textContent: 'FAIL  uncaught: ' + (e.error?.stack || e.message) })); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 10000) => { const t = Date.now() + ms; while (Date.now() < t) { try { if (await fn()) return true; } catch { /* not yet */ } await sleep(50); } return false; };
+const J = (x) => JSON.stringify(x);
+const memStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
+const R = (el) => el.getBoundingClientRect();
+const near = (a, b, tol = 0.75) => Math.abs(a - b) <= tol;
+
+const profiles = createProfilesClient({ user: USER });
+async function writeRow(pid, key, patch) {
+  const h = createState({ url: profiles.stateURL(pid, key), user: USER });
+  try { await h.load().catch(() => {}); h.set(patch); await h.flush(); } finally { h.destroy(); }
+}
+
+
+async function quadScreen(name, types, extra = {}) {
+  const p = await profiles.create(name);
+  const ids = [];
+  for (const t of types) ids.push((await profiles.addModule(p.id, t)).id);
+  await writeRow(p.id, 'settings', { kiosk: { layout: { preset: 'quad', slots: ids } }, ...extra });
+  return { ...p, ids };
+}
+
+/** Mount a real kiosk for `pid` in a W x H box. `rows` collects the settings handles it makes for itself, so a
+ *  change can be made through the screen's own row, exactly where the ⚙ menu's row writes. */
+async function mountAt(pid, W, H, { dashboardDefault = false } = {}) {
+  const box = document.createElement('div');
+  box.className = 'box';
+  box.style.width = `${W}px`; box.style.height = `${H}px`;
+  document.body.append(box);
+  const rows = [];
+  const makeState = (key, opts = {}, forPid = pid) => {
+    const h = createState({ url: profiles.stateURL(forPid, key), user: USER, ...opts });
+    if (key === 'settings' && forPid === pid) rows.push(h);
+    return h;
+  };
+  const bus = createBus();
+  const kiosk = await mountKiosk(box, { user: USER, profileId: pid, profiles, bus, makeState,
+    storage: memStore(), session: memStore(), navigate: () => {}, reloadPage: () => {}, dashboardDefault });
+  const grid = () => box.querySelector('.k-stage.k-grid');
+  const cells = () => (grid() ? [...grid().children].filter((c) => c.classList.contains('k-cell')) : []);
+  await until(() => cells().length === 4 && cells().every((c) => !!c.querySelector('.k-mod')), 15000);
+  return { box, kiosk, bus, rows, grid, cells, kioskEl: box.querySelector('.kiosk'),
+    done() { try { kiosk.destroy(); } catch { /* gone */ } box.remove(); } };
+}
+
+
+try {
+  const seen = (el) => !!el && el.getClientRects().length > 0;
+  section('*** the shared part ***');
+  {
+    const bus = createBus(); let told = 0, redraws = 0, off = false; const pressed = [];
+    bus.subscribe(SHELL_GAME_BAR_CHANGED, () => { told++; });
+    const own = createPanelButtons({ bus, instanceId: 'x' }, { items: () => [{ key: 'a', label: 'A', off }, { key: 'b', label: 'B' }], press: (key) => pressed.push(key), redraw: () => { redraws++; } });
+    check('until a bar has them, the panel draws them itself', own.here() === true && own.impl.barWith === 'picked');
+    own.impl.barCarries(true); own.impl.barCarries(true);
+    check('a bar has them: off the panel, drawn again once', own.here() === false && redraws === 1, String(redraws));
+    own.changed(); own.changed();
+    check('the bar is told only when they changed', told === 1, String(told));
+    off = true; own.changed(); own.impl.barPress('a'); own.impl.barPress('b'); own.impl.barPress('nope');
+    check('a gray one, or one it does not have, does nothing', J(pressed) === J(['b']) && told === 2);
+    own.set({ buttonsAt: 'panel' });
+    check('*** "Always on the panel" ***', own.here() === true && own.impl.barButtons() === null && PANEL_BUTTONS_FIELD.default === 'bar');
+  }
+
+  section('*** on a bar ***');
+  {
+    const bar = document.createElement('div');
+    bar.innerHTML = '<div class="k-actions"><span data-call-controls></span><button data-act="back">Back</button><button data-act="playpause">Pause</button><button data-act="next">Next</button></div>';
+    document.body.append(bar);
+    const acts = bar.firstChild, sent = [];
+    const s = { id: 'w', name: 'Weather', nav: true, items: [{ key: 'prev', label: 'Previous', off: true, does: 'prev' }, { key: 'view', label: 'Show hours' }, { key: 'next', label: 'Next', does: 'next' }] };
+    const paint = (x) => paintPickedBar(acts, x, (id, key) => sent.push(`${id}:${key}`));
+    paint(null);
+    check('nothing picked with buttons: nothing added', !acts.querySelector('[data-picked-bar]'));
+    paint(s);
+    const groups = () => barGroups(bar).map((g) => `${g.key}(${g.stops.map((b) => b.textContent)})`).join(' ');
+    check('*** a group of their own, named, that a switch walks; the bar’s own Back and Next stand down ***', groups() === 'picked(Show hours,Next) play(Pause)', groups());
+    check('it says whose they are', acts.querySelector('[data-picked-name]').textContent === 'Weather' && acts.querySelector('[data-picked-bar]').getAttribute('aria-label') === 'Weather');
+    const view = acts.querySelector('[data-picked="view"]');
+    view.focus(); view.click();
+    paint({ ...s, items: s.items.map((it) => (it.key === 'view' ? { ...it, label: 'Show days' } : it)) });
+    check('a press reaches the panel, and the keyboard stays on the button when its words change', J(sent) === J(['w:view']) && document.activeElement === view && view.textContent === 'Show days');
+    paint({ ...s, nav: false });
+    check('picked, but Back and Next are another panel’s: those stay', groups() === 'picked(Show hours,Next) play(Back,Pause,Next)', groups());
+    paint(null);
+    check('*** nothing picked: gone, and Back and Next are back ***', groups() === 'play(Back,Pause,Next)', groups());
+    bar.className = 'k-mod';
+    bar.innerHTML = '<button id="q">x</button><button id="r" data-bar-wakes>y</button>';
+    check('a touch on a face that only reads aloud brings the bar; one on a real button does not', onModuleControl(bar.querySelector('#q')) && !onModuleControl(bar.querySelector('#r')));
+    bar.remove();
+  }
+
+  for (const [W, H] of [[1920, 1080], [390, 844]]) for (const dash of [false, true]) {
+    const path = `${W} ${dash ? 'dashboard path' : 'today’s path'}`;
+    section(`*** a real kiosk, ${path} ***`);
+    const p = await quadScreen(`btn-${W}-${dash}`, ['clock', 'didyouknow', 'weather', 'calculator']);
+    const k = await mountAt(p.id, W, H, { dashboardDefault: dash });
+    const cell = (i) => k.cells()[i];
+    const dyk = () => cell(1).querySelector('.dyk > .dyk-bar');
+    const bars = () => [...k.box.querySelectorAll('[data-picked-bar]')].filter(seen);
+    check(`[${path}] (setup) a fact is up`, await until(() => !!cell(1).querySelector('.dyk-card') && !cell(1).querySelector('[data-dyk-empty]'), 15000), cell(1).textContent.slice(0, 80));
+    check(`[${path}] *** its buttons are off the panel ***`, await until(() => !seen(dyk()), 4000));
+    const touch = (el) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true, pointerType: 'touch', clientX: R(el).left + 5, clientY: R(el).top + 5 }));
+    touch(cell(1).querySelector('.dyk-card'));
+    check(`[${path}] *** touched: they are on the bar, under its name ***`, await until(() => bars().length === 1 && /Did you know/i.test(bars()[0].textContent), 4000), bars().map((b) => b.textContent).join('|'));
+    const words = () => [...(bars()[0]?.querySelectorAll('[data-picked]') || [])].map((b) => b.dataset.picked).join();
+    check(`[${path}] previous, read it, next`, /^prev,say,(more,)?next/.test(words()), words());
+    const was = cell(1).querySelector('.dyk-card').textContent;
+    bars()[0]?.querySelector('[data-picked="next"]')?.click();
+    check(`[${path}] *** Next on the bar shows the next one ***`, await until(() => cell(1).querySelector('.dyk-card').textContent !== was, 3000));
+    touch(cell(0).querySelector('.k-mod'));
+    check(`[${path}] another panel touched: they leave the bar`, await until(() => !bars().length, 3000), bars().map((b) => b.textContent).join('|'));
+    // The key puts the bar away when it is up, and brings it when it has gone by itself: pressed again if it was the second.
+    const key = async (want) => { for (let i = 0; i < 2; i++) { k.bus.publish(BAR_TOGGLE_TOPIC, { from: 'test' }); if (await until(want, 1500)) return true; } return false; };
+    check(`[${path}] *** the bar put away: the buttons are on the panel, so they are always somewhere ***`, await key(() => seen(dyk())));
+    check(`[${path}] ...and off it when the bar is back`, await key(() => !seen(dyk())));
+    k.done();
+  }
+} catch (err) { failed++; out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (err.stack || err) })); }
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>

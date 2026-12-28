@@ -9,6 +9,11 @@
  *   - `baton` still works as the old name of `using` (the module's port and the device team say "baton"), and `shared`
  *     given as WORDS (not one of the drawn things) is read as the thing's name, so an older setting still shows;
  *   - `SHARED_DEFAULTS`: each place's thing by its name, for the module's sentence.
+ *
+ * 2026-12-27 (Mike: "make it more like a real office ... replace the art that's already there"): the 1600 by 900 scene and its
+ * three backdrops are gone, because they had places for four workers. office_room.js draws one room of cubicles instead, as big as
+ * its panel, out of what stays here: the stations' furniture, the progress objects, the shared things and the break tables. What
+ * the notes below say of officeSvg is now officeRoom's, apart from where things stand.
  */
 /* aiOffice.js: the AI office, an idle scene where the work is real (note 82, Mike 2026-11-27: "all your AI are working
  * in an office together and there's different workstations for different things ... progress ... measured by a crop
@@ -37,14 +42,8 @@
  * it shows, or put the office on any backdrop (pass `backdrop` as markup). The workers are the cast's own figures, so
  * they move with the motion library.
  */
-import { castSvg } from './cast.js';
-import { figureSvg } from './character_kit.js';
-
 const ink = '#2a1e12';
 const clamp = (p) => Math.max(0, Math.min(100, +p || 0));
-/* (Code) a cast member the site does not have yet is drawn as a plain worker, not left out */
-const castOr = (id, o) => castSvg(id, o) || figureSvg({ tone: '#d8a47a', hair: 'long', hairColor: '#2a1a3a' }, { ...o, outfit: 'cozyCardigan' }, 'Worker');
-const strip = (svg) => { const s = svg.replace(/^<svg[^>]*>/, ''); return s.slice(0, s.lastIndexOf('</svg>')).replace(/<title>[^<]*<\/title>/, ''); };
 
 /* ---------- progress objects, each drawn round its own foot at (0, 0) ---------- */
 export const PROGRESS = {
@@ -123,13 +122,6 @@ const F = {
   ledgerCrate: () => `<rect x="-90" y="-90" width="180" height="90" fill="#a8743a" stroke="${ink}" stroke-width="3"/><path d="M-90 -45H90M-30 -90V0M30 -90V0" stroke="#6b4a32" stroke-width="3"/><rect x="-40" y="-110" width="80" height="20" fill="#f4ecd8" stroke="${ink}" stroke-width="2"/>`,
 };
 
-/* ---------- backdrops ---------- */
-const BACK = {
-  office: () => `<rect width="1600" height="900" fill="#cfe0d6"/><rect y="0" width="1600" height="560" fill="#e6dcc4"/><rect y="520" width="1600" height="40" fill="#8f9c7a"/><rect y="560" width="1600" height="340" fill="#9a6a42"/>${Array.from({ length: 28 }, (_, i) => `<path d="M${i * 60} 560V900" stroke="rgba(0,0,0,.18)" stroke-width="2"/>`).join('')}<rect x="640" y="90" width="320" height="230" fill="#bfe0f0" stroke="${ink}" stroke-width="6"/><path d="M800 90V320M640 205H960" stroke="${ink}" stroke-width="5"/><circle cx="1290" cy="150" r="54" fill="#fbf6ec" stroke="${ink}" stroke-width="5"/><path d="M1290 150V112M1290 150L1316 162" stroke="${ink}" stroke-width="5" stroke-linecap="round"/><rect x="120" y="180" width="300" height="16" fill="#8a5f3c" stroke="${ink}" stroke-width="3"/>${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${140 + i * 26}" y="${140 - (i % 3) * 6}" width="20" height="${40 + (i % 3) * 6}" fill="${['#9e5449', '#14636A', '#c9a24a', '#4d6730', '#7a5a8a', '#3f5a72'][i]}" stroke="${ink}" stroke-width="2"/>`).join('')}`,
-  village: () => `<rect width="1600" height="900" fill="#bfe0f0"/><path d="M0 520Q400 420 800 500T1600 480V900H0Z" fill="#9cc47a"/><path d="M0 600Q800 540 1600 600V900H0Z" fill="#8ab468"/><path d="M0 700H1600V900H0Z" fill="#c9b48a"/><path d="M200 520l60 -120l60 120Z M1240 500l50 -100l50 100Z" fill="#7a8a5a"/><rect x="620" y="300" width="360" height="220" fill="#d8c8a8" stroke="${ink}" stroke-width="4"/><path d="M600 300L800 180L1000 300Z" fill="#9e5449" stroke="${ink}" stroke-width="4"/><rect x="760" y="420" width="80" height="100" fill="#6b4a32" stroke="${ink}" stroke-width="3"/><circle cx="1400" cy="120" r="50" fill="#f6d36b"/>`,
-  farm: () => `<rect width="1600" height="900" fill="#cfe7f2"/><path d="M0 500Q500 430 1000 480T1600 470V900H0Z" fill="#a8c878"/>${Array.from({ length: 10 }, (_, i) => `<path d="M${i * 170} 520L${i * 170 + 300} 900" stroke="#94b464" stroke-width="22"/>`).join('')}<path d="M0 700H1600V900H0Z" fill="#b89a6a"/><rect x="1120" y="250" width="300" height="270" fill="#9e3a2a" stroke="${ink}" stroke-width="4"/><path d="M1100 260L1270 140L1440 260Z" fill="#6e2a1e" stroke="${ink}" stroke-width="4"/><rect x="200" y="300" width="70" height="220" rx="30" fill="#c9cfd8" stroke="${ink}" stroke-width="4"/><path d="M190 300q45 -40 90 0" fill="#8a9aa8" stroke="${ink}" stroke-width="4"/><circle cx="160" cy="110" r="48" fill="#f6d36b"/>${Array.from({ length: 8 }, (_, i) => `<path d="M${40 + i * 70} 640v60M${40 + i * 70} 660h70" stroke="#8a6a44" stroke-width="6"/>`).join('')}`,
-};
-
 /* ---- the one shared thing in each place (notes 82 update, 88): each stands on 0 0, about 260 wide ---- */
 export const SHARED = {
   /* the big computer: a tall cabinet with a wide screen; its lights glow slowly while someone is at it (never flash) */
@@ -185,16 +177,14 @@ export const BREAK = {
     + `<g transform="translate(150 -122)"><path d="M-22 0L-26 -60Q-26 -70 -16 -70H16Q26 -70 26 -60L22 0Z" fill="#f6e27a" fill-opacity=".85" stroke="${ink}" stroke-width="2.4"/><path d="M26 -56q16 2 14 20t-16 16" fill="none" stroke="${ink}" stroke-width="4"/><circle cx="-6" cy="-40" r="7" fill="#f6c445" stroke="${ink}" stroke-width="1.6"/></g>`,
 };
 export const BREAK_LABELS = { office: 'the break table', village: 'the cider bench', farm: 'the picnic table' };
-/* where the break table stands, and where the people round it stand, in the table's own units across its centre */
-export const BREAK_SPOT = { x: 435, floor: 600, scale: 0.6, seats: [-170, -70, 30, 130] };
-/* the drink in a waiting worker's hand follows the place: a tankard in the village, cider on the farm (propsKit) */
-const DRINK_THEME = { office: null, village: 'medieval', farm: 'harvest' };
+/* where the people round it stand, in the table's own units across its centre */
+export const BREAK_SPOT = { seats: [-170, -70, 30, 130] };
 
 export const SHARED_LABELS = { bigComputer: 'the big computer', mapTable: 'the map table', tractor: 'the tractor', toolShed: 'the tool shed' };
 
 export const OFFICE_THEMES = {
   office: {
-    label: 'The office', backdrop: BACK.office, shared: 'bigComputer',
+    label: 'The office', shared: 'bigComputer',
     stations: {
       research: { label: 'Research', x: 250, furniture: F.researchDesk, progress: 'plant', who: { look: { tone: '#c98a5a', hair: 'bun', hairColor: '#2a1a10', glasses: true }, outfit: 'cozyCardigan' }, motion: 'think' },
       drawing: { label: 'Drawing', x: 620, furniture: F.drawingTable, progress: 'pages', who: { look: { tone: '#8a5a3a', hair: 'short', hairColor: '#1b1410' }, outfit: 'fallFlannel' }, motion: 'make' },
@@ -203,7 +193,7 @@ export const OFFICE_THEMES = {
     },
   },
   village: {
-    label: 'The castle and village', backdrop: BACK.village, shared: 'mapTable',
+    label: 'The castle and village', shared: 'mapTable',
     stations: {
       research: { label: 'Research', x: 250, furniture: F.lectern, progress: 'pages', cast: 'librarian', motion: 'think' },
       drawing: { label: 'Drawing', x: 620, furniture: F.easel, progress: 'crop', cast: 'nuit', motion: 'make' },
@@ -212,7 +202,7 @@ export const OFFICE_THEMES = {
     },
   },
   farm: {
-    label: 'The farm', backdrop: BACK.farm, shared: 'tractor',
+    label: 'The farm', shared: 'tractor',
     stations: {
       research: { label: 'Research', x: 250, furniture: F.potting, progress: 'plant', cast: 'farmer', motion: 'think' },
       drawing: { label: 'Drawing', x: 620, furniture: F.chalkboard, progress: 'crop', who: { look: { tone: '#8a5a3a', hair: 'short', hairColor: '#1b1410' }, outfit: 'farmerSmock' }, motion: 'make' },
@@ -221,67 +211,6 @@ export const OFFICE_THEMES = {
     },
   },
 };
-
-let N = 0;
-/* where the shared thing stands: at the back, between the second and third stations, drawn smaller for depth */
-export const SHARED_SPOT = { x: 805, floor: 650, scale: 0.7 };
-const plate = (x, y, text, w) => `<g transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-18" width="${w}" height="34" rx="8" fill="#fbf6ec" stroke="${ink}" stroke-width="2.4"/><text y="7" text-anchor="middle" font-family="ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="800" font-size="20" fill="${ink}">${text}</text></g>`;
-const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-export function officeSvg({ theme = 'office', workers = {}, progress = {}, using = null, baton = null, shared, sharedLabel, backdrop, animated = true, labels = true, progressKinds = {}, restAt = 'break', potsAt = 'break', breakTable, names = {} } = {}) {
-  const T = OFFICE_THEMES[theme] || OFFICE_THEMES.office, id = 'ao' + ++N, FLOOR = 800, SP = SHARED_SPOT;
-  /* (Code) `shared` as words, not a drawn thing: the place's own thing, with those words as its name */
-  const sh = SHARED[shared] ? shared : T.shared, shName = esc(sharedLabel || (shared && !SHARED[shared] ? shared : '') || SHARED_LABELS[sh] || sh);
-  const who = using ?? baton, at = who && T.stations[who] ? who : null;
-  /* (Code) a station's name as renamed, escaped */
-  const lab = (sid) => esc(names[sid] || T.stations[sid].label);
-  const kindOf = (sid, st) => (PROGRESS[progressKinds[sid]] ? progressKinds[sid] : st.progress);
-  const css = `<style>@media (prefers-reduced-motion: no-preference){#${id} .glow{animation:${id}g 3.2s ease-in-out infinite alternate}#${id} .puff{animation:${id}p 4s ease-out infinite}@keyframes ${id}g{from{opacity:1}to{opacity:.55}}@keyframes ${id}p{from{opacity:.8;transform:translateY(0)}to{opacity:0;transform:translateY(-30px)}}}</style>`;
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="${T.label}: the AI workstations${at ? `; ${lab(at)} is using ${shName}` : ''}" id="${id}"><title>${T.label}</title>${css}`;
-  s += backdrop || T.backdrop();
-  const figFor = (st, state, scale) => {
-    const opts = { animated };
-    if (state === 'waiting') {
-      const o = { ...opts, motion: 'drink', theme: DRINK_THEME[theme] || undefined };
-      return st.cast ? castOr(st.cast, { pose: 'stand', ...o }) : figureSvg(st.who.look, { outfit: st.who.outfit, pose: 'stand', ...o });
-    }
-    return state === 'idle'
-      ? (st.cast ? castOr(st.cast, { pose: 'sleep', motion: 'sleepBreathe', ...opts }) : figureSvg(st.who.look, { outfit: st.who.outfit, pose: 'sleep', motion: 'sleepBreathe', ...opts }))
-      : (st.cast ? castOr(st.cast, { pose: 'stand', motion: st.motion, ...opts }) : figureSvg(st.who.look, { outfit: st.who.outfit, pose: 'stand', motion: st.motion, ...opts }));
-  };
-  /* the shared thing, at the back; the worker using it stands behind it on a pool of light */
-  s += `<ellipse cx="${SP.x}" cy="${SP.floor + 6}" rx="${at ? 190 : 150}" ry="${at ? 34 : 22}" fill="${at ? '#f6d77a' : '#000'}" opacity="${at ? .55 : .12}"/>`;
-  const dx = (SHARED_STAND[sh] || 0) * SP.scale, ox = dx < 0 ? SP.x - dx / 2 : SP.x, wx = ox + dx;
-  const fig = at ? `<g transform="translate(${wx - 100 * SP.scale} ${SP.floor - 320 * SP.scale - 12}) scale(${SP.scale})">${strip(figFor(T.stations[at], 'working'))}</g>` : '';
-  const thing = `<g transform="translate(${ox} ${SP.floor}) scale(${SP.scale})">${SHARED[sh](!!at)}</g>`;
-  /* beside a tall thing the worker is drawn in front of it; behind a low one, before it */
-  s += dx < 0 ? thing + fig : fig + thing;
-  if (labels) s += plate(SP.x, SP.floor - 262, at ? `${lab(at)} is using ${shName}` : `${shName[0].toUpperCase() + shName.slice(1)} · free`, at ? 360 : 280);
-  /* the break table at the back, in the gap between the first two stations: who is resting stands behind it, the coffee pots stand on it */
-  const BS = BREAK_SPOT, bt = breakTable || BREAK[theme] || BREAK.office;
-  const stateOf = (sid) => (at === sid ? 'working' : workers[sid] || 'working');
-  const resting = Object.keys(T.stations).filter((sid) => restAt === 'break' && stateOf(sid) !== 'working');
-  const pot = (sid, kind) => PROGRESS[kind](progress[sid] ?? 0).replace(/id="cpj"/g, `id="cpj-${id}-${sid}"`).replace(/url\(#cpj\)/g, `url(#cpj-${id}-${sid})`);
-  const pots = Object.entries(T.stations).filter(([sid, st]) => potsAt === 'break' && kindOf(sid, st) === 'coffee');
-  s += `<ellipse cx="${BS.x}" cy="${BS.floor + 6}" rx="170" ry="22" fill="#000" opacity=".12"/>`;
-  resting.forEach((sid, i) => {
-    const dx = BS.seats[i % BS.seats.length] * BS.scale;
-    s += `<g transform="translate(${BS.x + dx - 100 * BS.scale} ${BS.floor - 320 * BS.scale - 4}) scale(${BS.scale})">${strip(figFor(T.stations[sid], stateOf(sid)))}</g>`;
-  });
-  s += `<g transform="translate(${BS.x} ${BS.floor}) scale(${BS.scale})">${bt()}`
-    + pots.map(([sid, st], i) => { const px = 140 - i * 140; return `<g transform="translate(${px} -122) scale(.45)">${pot(sid, 'coffee')}</g><text x="${px}" y="-40" text-anchor="middle" font-family="ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="800" font-size="24" fill="${ink}" paint-order="stroke" stroke="#fbf6ec" stroke-width="6">${lab(sid)}</text>`; }).join('')
-    + `</g>`;
-  if (labels && resting.length) s += plate(BS.x, BS.floor - 266, `At ${esc(BREAK_LABELS[theme] || 'the break table')}: ${resting.map((sid) => lab(sid)).join(', ')}`, 40 + 11 * (4 + (BREAK_LABELS[theme] || 'the break table').length + resting.map((sid) => names[sid] || T.stations[sid].label).join(', ').length));
-  for (const [sid, st] of Object.entries(T.stations)) {
-    const state = stateOf(sid), kind = kindOf(sid, st), away = at === sid, rest = resting.includes(sid);
-    /* the worker stands behind the station, so the station is drawn in front; a figure is 200 wide, 320 tall */
-    if (!away && !rest) s += `<g transform="translate(${st.x - 100 * .95} ${FLOOR - 320 * .95 - 18}) scale(.95)">${strip(figFor(st, state === 'waiting' && restAt !== 'break' ? 'waiting' : state))}</g>`;
-    s += `<g transform="translate(${st.x} ${FLOOR})">${st.furniture()}</g>`;
-    if (!(potsAt === 'break' && kind === 'coffee')) s += `<g transform="translate(${st.x + 170} ${FLOOR + 40}) scale(.8)">${pot(sid, kind)}</g>`;
-    const tag = away ? ' · away' : state === 'waiting' ? ' · waiting' : state === 'idle' ? (rest ? ' · resting' : ' · napping') : '';
-    if (labels) s += plate(st.x, FLOOR + 72, `${lab(sid)} · ${Math.round(clamp(progress[sid] ?? 0))}%${tag}`, tag ? 250 : 192);
-  }
-  return s + '</svg>';
-}
 
 /** (Code) Each place's shared thing by its name ("the big computer"), for the module's sentence and its settings' note. */
 export const SHARED_DEFAULTS = Object.freeze(Object.fromEntries(Object.entries(OFFICE_THEMES).map(([k, th]) => [k, SHARED_LABELS[th.shared] || th.shared])));

@@ -1087,13 +1087,16 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   // Which part of the room is in the middle of an upright screen, 0 to 1 across. A place whose own middle is left empty says where to
   // start (`startAt`).
   let middle = recipe.startAt ?? 0.5;
+  let spotShown = 0;         // the width of the spot whose panel is shown (`showSpot`), in the room's own px; 0: none
   let bringing = false;      // it is on its way to what the switch is on: `middle` is where it is going, not where it is
   function fit() {
     const r = root.getBoundingClientRect();
     const whole = Math.min(r.width / W, r.height / H);
     if (!(whole > 0)) return scale;
     const upright = r.height > r.width && !cam;
-    const k = upright ? Math.max(whole, Math.min(r.height / H, Math.max(1, r.width / (W * IN_VIEW)))) : whole;
+    const k = upright ? Math.max(whole, Math.min(r.height / H, Math.max(1, r.width / (W * IN_VIEW)),
+      // ...and with a panel in a spot, no taller than leaves that panel whole across, or its words are cut off at both sides.
+      spotShown ? r.width / spotShown : Infinity)) : whole;
     const wide = W * k > r.width + 1;
     scale = k;
     pan.toggleAttribute('data-wide', wide);
@@ -1117,6 +1120,14 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     if (!pan.hasAttribute('data-wide')) return;
     bringing = true;
     pan.scrollTo({ left: middle * W * scale - pan.clientWidth / 2, behavior: animated() ? 'smooth' : 'auto' });
+  }
+  /** A panel went into spot `id` (null: none has one): on an upright screen, start on it, and let all of it show. */
+  function showSpot(id) {
+    const rec = id ? recs.find((r) => r.it.id === id) : null;
+    const v = rec?.box?.visible;
+    if (!v) { if (spotShown) { spotShown = 0; middle = recipe.startAt ?? 0.5; fit(); } return; }
+    spotShown = v.w; middle = (v.left + v.w / 2) / W;
+    fit();
   }
   const ro = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(() => { if (!destroyed) fit(); }) : null;
   ro?.observe(root);
@@ -1409,13 +1420,15 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
         const m = doc.createElement('span');
         m.className = 'rs-mount';
         if (quadOf(it) && quadMatrix(w, h, quadOf(it))) m.dataset.quad = '';
+        // A SPOT (room_presets.js `spotsOf`): part of the picture already, so while it is empty it shows no card (room_scene.css).
+        if (it.spot) m.dataset.spot = it.id;
         applyStyle(m, { width: w, height: h });
         const slot = doc.createElement('div');
         slot.className = 'rs-slot';
         slot.dataset.slot = it.id;
         const card = doc.createElement('span');
         card.className = 'rs-slot-card';
-        const t = doc.createElement('b'); t.textContent = MODULE_LABELS[it.module] || it.module || 'Module';
+        const t = doc.createElement('b'); t.textContent = it.spot || MODULE_LABELS[it.module] || it.module || 'Module';
         const s = doc.createElement('small'); s.textContent = 'place for a module';
         card.append(t, s);
         m.append(slot, card);
@@ -2415,7 +2428,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
 
   // ------------------------------------------------------------------ the API
   const api = {
-    root, stage,
+    root, stage, showSpot,
     get light() { return light; },
     get scale() { return scale; },
     recipe: () => recipe,

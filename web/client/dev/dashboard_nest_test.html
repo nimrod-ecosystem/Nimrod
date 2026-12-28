@@ -561,7 +561,7 @@ const views = (box) => [...box.querySelectorAll('.view')];
       check('*** a POINTER on the cabinet lands on the bar\'s button (nothing of the room covers it) ***',
         !!hit && (hit === hushEl || hushEl.contains(hit)), hit ? `${hit.tagName}.${hit.className}` : 'nothing');
       cabBar?.querySelector('[data-act="hush"]')?.click();
-      check('*** a button on the cabinet works: Hush hushes ***', await settled(() => kt.audio().isHushed() === true, 2000));
+      check('*** a button on the cabinet works: Mute mutes ***', await settled(() => kt.audio().isMuted() === true, 2000));
       cabBar?.querySelector('[data-act="hush"]')?.click();
       kt.menu.open({ tab: 'display', focus: 'set:barPlace' }); kt.menu.select();
       check('*** back to "Along the bottom": the bar returns to its dock ***', await settled(() => kt.dashboard().barPlace() === 'dock', 4000)

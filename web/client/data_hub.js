@@ -320,6 +320,6 @@ export function uncheckedWords(v) {
 export function emptyWords(v) {
   if (v.status === 'none') return 'Add a Data manager panel to this dashboard and choose what to show in it.';
   if (v.status === 'reading') return v.words || 'Reading the tables…';
-  if (!v.rows.length) return 'Nothing chosen in the Data manager matches. Tick a table or a series there.';
+  if (!v.rows.length) return 'Nothing chosen in the Data manager matches. Pick a group there, or clear the picks.';
   return '';
 }

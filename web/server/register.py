@@ -25,10 +25,12 @@ What it reads (the public repo only; nothing private is ever under these folders
 
   py -3.13 web/server/register.py              (the whole register, as JSON, to stdout)
   py -3.13 web/server/register.py --find fullscreen
+--find can go on to search things that are not in this repo (notes, a parts list): see more_places().
 Served by the site at /api/register; read by people at /register.html.
 """
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -54,6 +56,7 @@ ONE_HOME = {
 # from it, and how to use it. test_register.py checks that every file and name exists. Lifted a new part out? Add its row.
 PARTS = [
     # a room
+    ('A module on a stage screen or in a spot', 'spot dock background screen stage swap place panel tv', 'arrangement.js', 'createArrangement', '`putInSpot(spot, id)` puts one of a dashboard\'s panels in a place the picture has for it (room_presets.js `spotsOf`: a module item with a `spot` name).'),
     ('A module as a thing in a room', 'object furniture click open inside hold jar fridge window', 'room_things.js', 'THINGS createRoomThings heldBy', 'A piece with `holds: "<module type>"` (room_parts.js) opens that module there in the room.'),
     ('Nature sounds', 'rain waves birds crickets fire white noise background ambience', 'nature_player.js', 'createNaturePlayer', 'One of the ready mixes (nature_sounds.js MIXES) behind a game or a scene, with no panel.'),
     # what a game needs
@@ -75,11 +78,16 @@ PARTS = [
     ('Bricks for games', 'block tile colours', 'brick_face.js', 'BRICK_FACE_CSS ensureBrickFaceStyle', 'The Nimrod brick, drawn flat.'),
     # sound and speech
     ('Short game sounds', 'beep tone click effect noise', 'game_tones.js', 'createGameTones', 'Synthesised sounds that respect the volume.'),
+    ('A wired-up synth sound', 'synth synthesizer instrument note play cable cables patch filter envelope oscillator wobble lfo echo keyboard piano keys massive reaktor modular', 'synth_play.js', 'instrumentOf', 'A sound as plain data (synth.js) played as an instrument: play(ac, to, note). savedSounds in modules/synth.js reads a person\'s own.'),
+    ('Piano keys to play a sound with', 'piano keyboard keys notes play letters octave touch switch instrument', 'piano_keys.js', 'bindPiano', 'Thirteen keys for finger, mouse, letters, or a switch. It says which note; synth_speaker.js plays it.'),
+    ('A sound picked from a list, with three plain knobs', 'instrument instruments sounds preset presets kontakt pick hear bright brighter attack release', 'instruments.js', 'withFeel', 'The ready-made sounds by kind, what each plays to be heard, and brightness, start, and end for any synth sound.'),
     ('Nimrod\'s own songs', 'music tune background default song soundtrack level', 'game_songs.js', 'gameSongUrl GAME_SONGS', 'Written as notes in rhythm_tracks.js: a song added there is in every game and in the rhythm game.'),
     ('A song played live, part by part', 'music synth instrument sequencer tempo stems mute layer filter rhythm press note', 'live_song.js', 'createLiveSong voiceOf kitOf', 'Parts drop out, change instrument, or speed up while it plays. An instrument is one play() call.'),
     ('Music under a game', 'background song soundtrack', 'game_music_host.js', 'gameMusicFields createGameMusicHost', 'The settings rows and the player.'),
     ('Which speaker sound comes out of', 'audio output volume', 'speakers.js', 'canChooseSpeaker', 'Play on: this device or another.'),
     ('Who may make sound now', 'duck mute audio volume overlap', 'audio_bus.js', 'createAudioBus', 'The arbiter: speech lowers music.'),
+    ('Mute, solo, and the sound of each panel', 'mute hush solo volume mixer speaker noise quiet bar', 'sound_section.js', 'createSoundSection', 'Mute and solo are audio_bus.js\'s (mute, solo, sounding); a chime a module plays itself asks audio_bus.js\'s shortSoundLevel(ctx.audio) how loud.'),
+    ('Whether games read aloud', 'speak voice quiet trivia questions person setting', 'game_voice.js', 'withGameVoice GAMES_ALOUD_FIELD', 'The person\'s one setting, off by default. Mark a game\'s own row `gameVoice: true` and it follows.'),
     ('Reading aloud', 'speak say voice text to speech tts', 'output.js', 'createOutputBus', 'A module calls ctx.output.say; voice.js is the only file that speaks.'),
     ('Spoken commands', 'listen microphone voice control speech recognition', 'input_speech.js', '', 'Voice as a device on the input bus; engines are speech_engines.js.'),
     ('Conversation mode', 'hands free keep talking no wake word phrase listen', 'input_speech.js', 'CONVERSATION_TOPIC', 'On screen: listening_cue.js. A panel that takes any sentence sets talks: true.'),
@@ -95,7 +103,9 @@ PARTS = [
     ('Buttons', 'button press touch style large', 'buttons.css', '', 'The class n-btn (is-go, is-soft, is-strong, is-game...): size, colour and focus ring are done, on every page. The Start button is gs-btn in game_start.js; word-game answers are wg-btn in modules.css.'),
     ('Looking at a 3D thing from outside', '3d view camera orbit rotate pan zoom turn top bottom front side center blender tinkercad godot', 'orbit3d.js', 'createOrbit flatView VIEWS LOOK_TOPIC', 'Mouse, fingers, keys, buttons, a switch and spoken words move the eye; your page draws. Inside a room: look_around3d.js.'),
     ('One switch walking through controls', 'scan scanning switch highlight step select', 'control_walk.js', 'createControlWalk bindWalk', 'One walk through a panel\'s controls.'),
+    ('A panel that shrinks a little to fit', 'scroll bar overflow too tall smaller compress size scale zoom fit box', 'fit_box.js', 'keepFitted fitNow', 'module.js does it for every module it mounts. `fit: false` in a manifest: one that measures by the pixel under a finger.'),
     ('The bar under a screen', 'transport pause play next back skip toolbar', 'transport_bar.js', '', 'Its buttons are bus words in shell_verbs.js; a module does not draw its own.'),
+    ('A panel\'s own buttons on the bar', 'lend settings quick hotkey picked selected module transport previous next hide', 'panel_buttons.js', 'createPanelButtons PANEL_BUTTONS_FIELD', 'Say what the buttons are and what a press does. They are on the bar while the panel is the picked one, and on the panel where no bar can carry them.'),
     ('Pause and hold', 'stop wait held', 'held.js', 'createHeldSignal', 'Somebody stopped this, and it is waiting for them.'),
     ('Yes or no question', 'confirm dialog alert prompt are you sure popup', 'ask_in_place.js', 'confirmInPlace promptInPlace', 'Asked where the press was, not in a browser box.'),
     ('Full screen', 'fullscreen maximise expand', 'fullscreen.js', 'toggleFullscreen', 'The one way in and out.'),
@@ -149,7 +159,7 @@ OWN_COPY = {
     'a shuffle of its own': (r'\b(?:const|function)\s+shuffled?\b', ('rng.js',), ''),
     'an esc() of its own': (r'\b(?:const|function)\s+(?:esc|escapeHtml|escHtml|escapeHTML)\b', ('esc.js', 'quiz_flow.js'), ''),
     'speaking without the output bus': (r'\bspeechSynthesis\b|\bSpeechSynthesisUtterance\b', ('voice.js',), ''),
-    'a sound maker of its own': (r'\bcreateOscillator\(', ('game_tones.js', 'live_song.js'), ''),   # live_song.js plays through game_tones.js's way to the speaker
+    'a sound maker of its own': (r'\bcreateOscillator\(', ('game_tones.js', 'live_song.js', 'synth_play.js'), ''),   # live_song.js plays through game_tones.js's way to the speaker
     'opening the microphone or camera itself': (r'\bgetUserMedia\(', ('mic_owner.js', 'camera_owner.js', 'mic_choice.js'), ''),
     'a settings store in memory of its own': (r'\bfunction\s+mem(?:ory)?(?:State|Row)\b', ('memory_state.js',), ''),
     'a motion loop of its own': (r'\bfunction\s+(?:ensureLoop|startLoop)\b', ('game_kit.js',), ''),
@@ -474,6 +484,33 @@ def find(reg, words):
     return hits
 
 
+MORE = 'nimrod-register-more'
+
+
+def more_places(root=WEB.parent):
+    """The scripts --find runs after its own search, so one command also finds what somebody keeps outside this repo.
+
+    One path to a line in this clone's own `.git/info/nimrod-register-more`, a file git never commits (the name check's list
+    sits beside it). Each script is given the words and prints what it found. With no such file, --find is the code alone.
+    Only the command line does this: the site's /api/register never reads the file or runs anything."""
+    try:
+        common = subprocess.run(['git', '-C', str(root), 'rev-parse', '--git-common-dir'], capture_output=True, text=True, check=True)
+        lines = (Path(root) / common.stdout.strip() / 'info' / MORE).read_text(encoding='utf-8').splitlines()
+    except (OSError, subprocess.CalledProcessError):
+        return []
+    return [Path(x.strip()) for x in lines if x.strip() and not x.lstrip().startswith('#')]
+
+
+def find_more(words, root=WEB.parent):
+    for script in more_places(root):
+        if not script.is_file():
+            print(f'(not searched: a script named in .git/info/{MORE} is not there)')
+            continue
+        sys.stdout.flush()
+        if subprocess.run([sys.executable, str(script), *words]).returncode:
+            print(f'(a script named in .git/info/{MORE} stopped with an error, so what is above may not be everything)')
+
+
 if __name__ == '__main__':
     # Windows prints in the computer's old code page, which has no minus sign or tick: --find stopped on them.
     sys.stdout.reconfigure(encoding='utf-8')
@@ -483,5 +520,6 @@ if __name__ == '__main__':
             where = r.get('file') or r.get('path') or r.get('home') or ''
             print(f"{kind:10} {r.get('part') or r.get('name') or r.get('type') or r.get('job') or r.get('pack') or r.get('id')}  {where}"
                   f"{':' + str(r['line']) if r.get('line') else ''}  {r.get('about', '')[:100]}")
+        find_more(sys.argv[2:])
     else:
         json.dump(reg, sys.stdout, ensure_ascii=False, indent=1)
