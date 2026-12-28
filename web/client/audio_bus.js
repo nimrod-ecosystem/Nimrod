@@ -29,7 +29,7 @@
 //      to the most recently activated, so opening a second game preempts the first.
 //
 // Plus three things that SILENCE rather than duck, because they are conversations and not cues:
-// HUSH (somebody talking in the room, on a button), a CALL (see CALL_MODES), and a source that
+// MUTE (the bar's button, below), a CALL (see CALL_MODES), and a source that
 // registered with `silence: true` (a person talking TO the screen - `listening_cue.js`'s "pause
 // everything" mode, and a voice game that is waiting for an answer; row 2.28). A duck is
 // right for a sentence and wrong for five minutes — a bed murmuring under a conversation is
@@ -218,10 +218,41 @@ function channelFloorValue(v, dflt) {
 }
 const defaultFloorOf = (ch) => (CHANNEL_FLOORS[ch] != null ? CHANNEL_FLOORS[ch] : 0);
 
+// *** MUTE COVERS EVERYTHING THE SITE CAN SILENCE (2026-12-27). *** Mike: "a mute button on the transport bar ... by default, I would think
+// it would mute everything". The button used to be Hush, which paused music and video and left every voice talking, so pressing it did
+// nothing about a game reading aloud. Mute is 0 for every source: speech, music, game sounds and videos. A level, not a stop: unmuting
+// brings back what was playing, at the volume it had.
+//
+// WHAT STILL SOUNDS, and why (`through` on a source, or on one message):
+//   'voice'  A PERSON, not the screen: a call, the intercom, a voice being made louder (amplify), and the talk board's own words. Muting
+//            somebody's voice because the television was loud is a different act, and calls have their own mute. The default for the call
+//            and talk tiers and the board's channel.
+//   'alarm'  SOMEBODY ASKED TO BE TOLD: an alarm or timer that is up, a call ringing, somebody asking for someone to come. FOR muting these
+//            too: "everything" is what the word says, and a room can want real quiet. AGAINST, and it is the default: a mute somebody forgot
+//            would eat the alarm they set, and nothing on the screen would say so in time. So it is a setting (MUTE_ALARMS_KEY).
+export const THROUGH = Object.freeze(['voice', 'alarm']);
+export const MUTE_ALARMS_KEY = 'muteAlarms';
+export const MUTE_ALARMS_FIELD = Object.freeze({
+  key: MUTE_ALARMS_KEY, label: 'Mute also silences alarms, ringing calls, and asking for someone', kind: 'toggle', default: false, level: 'standard',
+  onLabel: 'Yes, everything but people talking', offLabel: 'No, those are still heard',
+  help: 'Calls, the intercom, and the talk board’s voice are heard either way.',
+});
+/** How loud a short sound that plays itself (a chime) should be now: 0 while muted. For a module that has no source of its own to
+ *  register. `opts.through` as above. No bus, or a broken one: full. PURE but for the bus's note that this owner made a sound. */
+export function shortSoundLevel(audio, opts = {}) {
+  try {
+    const n = Number(typeof audio?.shortLevel === 'function' ? audio.shortLevel(opts) : audio?.master?.());
+    return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1;
+  } catch { return 1; }
+}
+// How long a panel counts as "making sound" after a short one (a chime): long enough to see the small speaker, which a half-second chime
+// would otherwise only blink. Not a flash: it goes on once and off once.
+export const SHORT_SOUND_SHOWS_MS = 2000;
+
 export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pause',
                                  master = 1, masterFloor = MASTER_FLOOR,
                                  faders = {}, floors = {},
-                                 callDuck = CALL_DUCK_TO, watched = false } = {}) {
+                                 callDuck = CALL_DUCK_TO, watched = false, now = () => Date.now() } = {}) {
   const sources = new Map();      // id -> {id, tier, tierP, channel, group, gp, duck, onGain, active, seq, level, owner}
   // *** HIDDEN AND MUTED (2026-10-01, hide_sound.js). *** Owners (module instance ids) whose sources
   // are muted because their panel is hidden and its "When hidden" setting says so. A DECISION, like
@@ -261,7 +292,23 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
     return Number.isFinite(g) ? Math.max(0, Math.min(1, g)) : 1;
   }
   let seq = 0;
-  let hushed = false;
+  let muted = false;                         // the bar's Mute
+  let alarmsToo = false;                     // MUTE_ALARMS_KEY
+  let soloKey = null;                        // the one panel heard, as a path ('tv>yt'), or null
+  const shorts = new Map();                  // owner -> { at, within }: the last short sound each made (shortLevel)
+  const spoke = new Set();                   // owners that have said or played something without a source of their own
+  const watchers = new Set();
+  let telling = false;
+  // Told once for a burst of changes, after it: a watcher draws, and drawing must not run inside the arithmetic.
+  function tell() {
+    if (telling || !watchers.size) return;
+    telling = true;
+    Promise.resolve().then(() => { telling = false; for (const f of [...watchers]) { try { f(); } catch (err) { console.error('audio bus: a watcher', err); } } });
+  }
+  const throughOf = (s) => s.through || (s.tier === 'call' || s.tier === 'talk' || s.channel === 'aac' ? 'voice' : null);
+  const excused = (t) => t === 'voice' || (t === 'alarm' && !alarmsToo);
+  // Muted, or somebody else has the solo. A decision, like a hidden panel's mute: 0, no floor lifts it, and it ducks nobody.
+  const isOff = (t, path) => !excused(t) && (muted || (soloKey !== null && !inPath(soloKey.split('>'), path)));
   let inRecompute = false;
   let onCall = CALL_MODES.includes(callMode) ? callMode : 'pause';
   let underCall = callDuckValue(callDuck);   // CALL_DUCK_TO: the media's level under a call that ducks it
@@ -324,7 +371,7 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
       // Hidden-and-muted reaches what a hidden TV has on it too (`within`), and a level of 0 is mute.
       const isMuted = (s) => !!((s.owner && mutedOwners.has(s.owner))
         || (Array.isArray(s.within) && s.within.some((w) => mutedOwners.has(w)))
-        || ownerGain(s) === 0);
+        || ownerGain(s) === 0 || isOff(throughOf(s), pathOf(s)));
       // Everything below decides with the sources that can actually be HEARD. A muted one still
       // gets its 0 (step 4c), but it ducks nobody, wins no group and starts no call.
       const active = all.filter((s) => !isMuted(s));
@@ -376,15 +423,14 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
           level *= depth;
         }
         if (s.group && winners.get(s.group)?.id !== s.id) level = 0;          // 2. exclusivity
-        if (hushed && s.tier === 'media') level = 0;                          // 3. hush
         // 4. a call, when it pauses ('pause', or 'together' with nobody watching along). Same shape as
-        // hush and for the same reason: this is a conversation, not a cue, and half-volume music under
+        // a mute and for the same reason: this is a conversation, not a cue, and half-volume music under
         // it helps nobody.
         if (inCall && !callDucks && s.tier === 'media') level = 0;
         // 4b. a source ABOVE it that asked to silence media while it is active. The same "pause"
         // the call mode means - level 0, not a stopped player - and the same reason: somebody is
-        // talking to the screen. Owned by that source rather than by the hush button, so turning
-        // it off can never un-hush a room somebody hushed by hand.
+        // talking to the screen. Owned by that source rather than by the Mute button, so turning
+        // it off can never unmute a screen somebody muted by hand.
         if (s.tier === 'media' && active.some((o) => o.silence && o.tierP > s.tierP)) level = 0;
         // 5. fader x master x the panel's own volume (a TV's too), then the floor.
         let heard = mixed(level * ownerGain(s), s.channel, g);
@@ -398,6 +444,7 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
       for (const s of all) if (isMuted(s)) apply(s, 0);
     } finally {
       inRecompute = false;
+      tell();
     }
   }
 
@@ -415,7 +462,7 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
     // `whenDucked` (spotify sdk): 'duck' (default) or 'pause' - see DUCK_MODES. Sticks across re-registers.
     register(id, { tier = 'media', group = null, groupPriority = null, onGain = null,
                    duck = null, channel = null, silence = null, owner = null, within = null,
-                   whenDucked = null } = {}) {
+                   whenDucked = null, through = null } = {}) {
       if (!id) return null;
       let s = sources.get(id);
       if (!s) {
@@ -440,7 +487,19 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
       if (onGain) s.onGain = onGain;
       if (owner !== null && owner !== undefined && owner !== '') s.owner = String(owner);
       if (Array.isArray(within)) s.within = within.filter((w) => w != null && w !== '').map(String);
+      if (THROUGH.includes(through)) s.through = through;       // still heard while muted (see MUTE above)
       return s;
+    },
+    // Whose sound a SHARED source is making now (the speech channel says everybody's words, one at a time): the panel's own volume, mute
+    // and solo then reach its words too. Null for nobody's. Call it before `setActive`.
+    setOwner(id, { owner = null, within = null, through = null } = {}) {
+      const s = sources.get(id);
+      if (!s) return;
+      s.owner = owner == null || owner === '' ? null : String(owner);
+      s.within = Array.isArray(within) ? within.filter((w) => w != null && w !== '').map(String) : [];
+      s.through = THROUGH.includes(through) ? through : null;
+      if (s.owner) spoke.add(s.owner);
+      if (s.active) recompute();
     },
 
     // ---- A PANEL'S OWN VOLUME (see `levels` above) ----------------------------------------
@@ -507,17 +566,54 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
     },
     whenDucked: (id) => (sources.has(id) ? (sources.get(id).whenDucked || 'duck') : null),
 
-    // *** SEPARATE FROM THE DUCK ON PURPOSE. *** A duck is momentary and leaves a bed
-    // audible; this is "stop, I am talking to somebody in this room". It silences media and
-    // leaves the voice tier alone, so she stays audible while everything else stops.
-    hush(on) {
+    // ---- MUTE AND SOLO (argued at THROUGH, above) -------------------------------------------
+    mute(on) {
       const next = !!on;
-      if (hushed === next) return hushed;
-      hushed = next;
-      recompute();
-      return hushed;
+      if (muted !== next) { muted = next; recompute(); }
+      return muted;
     },
-    isHushed: () => hushed,
+    isMuted: () => muted,
+    setMuteAlarms(on) {
+      const next = on === true;
+      if (alarmsToo !== next) { alarmsToo = next; recompute(); }
+      return alarmsToo;
+    },
+    mutesAlarms: () => alarmsToo,
+    // Only this panel is heard (an owner, or a path like setLevel's), with what mute lets through; null for everybody again. One at a
+    // time, and not kept: it is for listening to one thing for a while, so a reload starts with everybody.
+    solo(path) {
+      const next = pathKey(path) || null;
+      if (next !== soloKey) { soloKey = next; recompute(); }
+      return soloKey;
+    },
+    soloed: () => soloKey,
+    // See shortSoundLevel. The master, times the panel's own volume; 0 while it is muted or another panel has the solo.
+    shortLevel({ owner = null, within = null, through = null } = {}) {
+      const s = { owner: owner == null || owner === '' ? null : String(owner), within: Array.isArray(within) ? within.map(String) : [] };
+      const path = pathOf(s);
+      if (s.owner) spoke.add(s.owner);
+      const off = isOff(through, path) || path.some((o) => mutedOwners.has(o));
+      const v = off ? 0 : ownerGain(s) * masterValue(masterGain, floor);
+      if (v > 0 && s.owner) {
+        shorts.set(s.owner, { at: now(), within: s.within });
+        tell();
+        try { setTimeout(tell, SHORT_SOUND_SHOWS_MS + 50); } catch { /* the speaker goes at the next change instead */ }
+      }
+      return v;
+    },
+    // The panels being heard right now: a Set of owners, with what each is inside (a TV is making sound when something on it is).
+    sounding() {
+      const out = new Set();
+      const add = (s) => { if (s.owner) out.add(s.owner); for (const w of s.within || []) out.add(w); };
+      for (const s of sources.values()) if (s.active && s.tier !== 'talk' && s.level > 0) add(s);
+      const t = now();
+      for (const [owner, x] of shorts) if (t - x.at < SHORT_SOUND_SHOWS_MS) add({ owner, within: x.within }); else shorts.delete(owner);
+      return out;
+    },
+    // Has this panel a sound of any kind: a source of its own, or something it has said or chimed since it opened.
+    canSound(owner) { return !!owner && (spoke.has(String(owner)) || this.sourcesOf(owner).length > 0); },
+    // Told (once, just after) whenever anything above may have changed. Returns the unsubscribe.
+    watch(fn) { if (typeof fn !== 'function') return () => {}; watchers.add(fn); return () => watchers.delete(fn); },
 
     // 'pause' (the bus's default), 'duck', or 'together' (pause unless watched along). Changeable live,
     // because the right answer differs between a phone call and watching something together.
@@ -598,10 +694,18 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
     // What a source on `ch` would be heard at with nothing ducking it: fader x master, lifted to the
     // floor. For a sound that has no `onGain` and reads its level when it starts - the speech
     // channel. Anything that goes wrong is full volume.
-    channelLevel(ch) {
+    // `who` ({ owner, within, through }): for one panel's sound, so its own volume, Mute and a solo count.
+    channelLevel(ch, who = null) {
       let g = 1;
       try { g = masterValue(masterGain, floor); } catch { g = 1; }
-      const v = mixed(1, ch, g);
+      let own = 1;
+      if (who) {
+        const s = { owner: who.owner == null ? null : String(who.owner), within: Array.isArray(who.within) ? who.within.map(String) : [] };
+        const path = pathOf(s);
+        own = isOff(who.through || null, path) || path.some((o) => mutedOwners.has(o)) ? 0 : ownerGain(s);
+        if (own === 0) return 0;
+      }
+      const v = mixed(own, ch, g);
       return Number.isFinite(v) ? v : 1;
     },
     // Everything a mixer screen shows, in one read.
@@ -626,6 +730,6 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
       return out;
     },
 
-    destroy() { sources.clear(); mutedOwners.clear(); levels.clear(); capOf.clear(); hushed = false; },
+    destroy() { sources.clear(); mutedOwners.clear(); levels.clear(); capOf.clear(); watchers.clear(); shorts.clear(); spoke.clear(); muted = false; soloKey = null; },
   };
 }

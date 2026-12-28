@@ -279,7 +279,7 @@ export function createOutputBus({
   // at once). It is how a game knows its answer has finished being said, with or without a bus (quiz_flow.js
   // createSpeechWatch); a channel is never handed it.
   function emit({ verb = 'notify', text = '', source = null, data = null, ttlMs = null,
-                  priority = null, exclude = [], onReport = null } = {}) {
+                  priority = null, exclude = [], onReport = null, owner = null, within = null, through = null } = {}) {
     const v = VERBS.includes(verb) ? verb : 'notify';
     const item = {
       id: `o${++seq}`,
@@ -291,6 +291,10 @@ export function createOutputBus({
       ttlMs: Number.isFinite(ttlMs) && ttlMs > 0 ? Number(ttlMs) : defaultTtlMs,
       preemptions: 0,
       ...(typeof onReport === 'function' ? { onReport } : {}),
+      // Whose words they are (module.js ownedOutput), and what still sounds while the screen is muted (audio_bus.js THROUGH): an `alert`
+      // is by definition the message that was meant to interrupt.
+      ...(owner != null && owner !== '' ? { owner: String(owner), ...(Array.isArray(within) && within.length ? { within: within.map(String) } : {}) } : {}),
+      ...(through || v === 'alert' || (source && ownVoice.includes(source)) ? { through: through || 'alarm' } : {}),
     };
 
     // `exclude` exists for exactly one caller: the remote receiver, re-emitting a

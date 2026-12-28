@@ -114,22 +114,25 @@ const toTab = (m, id) => {
     check('the stage renders the photos module', stageHas('.photos'));
     check('only the primary is mounted in the stage (youtube not yet)', !stageHas('.youtube'));
 
-    // ---- the hush button ------------------------------------------------------------
+    // ---- the mute button ------------------------------------------------------------
     // Silence with no visible cause reads as a broken screen, so this is a toggle that says
     // what it is doing rather than a mute that just happens.
     {
       const btn = root.querySelector('[data-act="hush"]');
-      check('the control bar offers a hush', !!btn);
-      check('it starts off, and says so', btn.dataset.on === '0' && /Hush/.test(btn.textContent));
+      check('the control bar offers a mute', !!btn);
+      check('it starts off, and says so', btn.dataset.on === '0' && btn.textContent === 'Mute');
       btn.click();
-      check('*** pressing it hushes the media ***', kiosk.audio().isHushed() === true);
+      check('*** pressing it mutes the screen ***', kiosk.audio().isMuted() === true);
       check('and the button stays LIT and relabels, so whoever finds the screen silent can '
         + 'see why and undo it',
-        btn.dataset.on === '1' && /Sound off/.test(btn.textContent) &&
+        btn.dataset.on === '1' && /Muted/.test(btn.textContent) &&
         btn.getAttribute('aria-pressed') === 'true', btn.textContent);
       btn.click();
       check('pressing again brings the sound back',
-        kiosk.audio().isHushed() === false && btn.dataset.on === '0');
+        kiosk.audio().isMuted() === false && btn.dataset.on === '0');
+      check('there is one mute on the bar, and the sound of each panel folded beside it', root.querySelectorAll('.k-controls [data-act="hush"]').length === 1
+        && root.querySelector('.k-controls [data-act="sound"]')?.getAttribute('aria-expanded') === 'false');
+      kiosk.audio().mute(false);
     }
 
     // default layout from settings: large mirror, top-right; clock bottom-left
@@ -3014,9 +3017,9 @@ const toTab = (m, id) => {
       d.k.menu.close();
       bar.querySelector('[data-act="hush"]').click();
       await sleep(40);
-      check('its Hush hushes the screen, and BOTH bars say so',
-        d.k.audio().isHushed() === true && bar.querySelector('[data-act="hush"]').textContent === 'Sound off'
-        && d.controls().querySelector('[data-act="hush"]').textContent === 'Sound off');
+      check('its Mute mutes the screen, and BOTH bars say so',
+        d.k.audio().isMuted() === true && bar.querySelector('[data-act="hush"]').textContent === '🔇 Muted'
+        && d.controls().querySelector('[data-act="hush"]').textContent === '🔇 Muted');
       bar.querySelector('[data-act="hush"]').click();
       await sleep(40);
       // The long press: a bound switch held down, as the input bus reports it.

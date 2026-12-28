@@ -217,7 +217,10 @@ export const SYSTEM_ACTIONS = [
   // agree), so each is one press however it is reached. Save keeps the switches since the dashboard was saved, as the
   // bar's Save does; on Home, Home's own Save above is the one. Not on the remote-drive allowlist, for the reason the
   // rest of this list is not.
-  { id: 'shell/hush', label: 'Hush on or off (music and video pause; voices are still heard)', topic: 'shell/hush', group: 'System' },
+  { id: 'shell/hush', label: 'Mute everything, on or off (calls, the talk board, and alarms are still heard)', topic: 'shell/hush', group: 'System' },
+  { id: 'shell/mute-on', label: 'Mute everything', topic: 'shell/mute-on', group: 'System' },
+  { id: 'shell/mute-off', label: 'Bring the sound back', topic: 'shell/mute-off', group: 'System' },
+  { id: 'shell/sound', label: 'The bar: the sound of each panel', topic: 'shell/sound', group: 'System' },
   { id: 'shell/mirror', label: 'Mirror: the camera full screen, on or off', topic: 'shell/mirror', group: 'System' },
   { id: 'shell/save', label: 'Save this dashboard (keep the modules switched since it was saved)', topic: 'shell/save', group: 'System' },
 ];

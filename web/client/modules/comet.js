@@ -61,6 +61,7 @@ import { createPlayWatch } from '../game_start.js';
 import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
+import { shortSoundLevel } from '../audio_bus.js';
 
 // *** CHALLENGE (row 2.165, 2026-10-31). *** Mike: "Motion for the comet game should have a challenge mode where they
 // keep getting faster." What gets faster is the HEARTS, rising: the comet itself never moves on its own - it sits
@@ -271,12 +272,14 @@ registerModule(
     }
     function tone(freq, dur, peak) {
       if (!ac || !cfg.sound) return;
+      const lv = shortSoundLevel(ctx.audio);
+      if (!(peak * lv > 0.0002)) return;
       try {
         const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
         o.type = 'sine';
         o.frequency.setValueAtTime(freq, t);
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(peak, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(peak * lv, t + 0.01);
         g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
         o.connect(g); g.connect(sfx); o.start(t); o.stop(t + dur + 0.02);
       } catch { /* a dead audio context must never stop the picture */ }

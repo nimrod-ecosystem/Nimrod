@@ -47,6 +47,7 @@
 import { dateLocale } from '../date_words.js';
 import { clockSays, hourOptions } from '../clock_hours.js';
 import { registerModule } from '../module.js';
+import { shortSoundLevel } from '../audio_bus.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 
 // *** THE ALERT PULSE AND THE FLASH LIMIT (photosensitivity audit, 2026-09-30). *** The finished
@@ -567,7 +568,8 @@ registerModule(
     function fireAlert(kind) {
       alertKind = kind;
       alertUntil = now() + 4000;
-      beep(kind === 'pomodoro-break' ? 660 : 880, soundGain);
+      // The level now, not `soundGain`: the bus leaves that at 0 once an alarm has stopped, and the next timer to end was silent.
+      beep(kind === 'pomodoro-break' ? 660 : 880, shortSoundLevel(ctx.audio, { through: 'alarm' }));
     }
     // One short beep. `level` is the audio bus's say for this panel (1 with no bus): 0 is silent - a call, Hush, a
     // muted panel - and the visual alert carries on regardless.
@@ -610,7 +612,7 @@ registerModule(
     const audio = ctx.audio || null;
     const AUDIO_ID = `clock:${ctx.instanceId || 'clock'}`;
     let soundGain = 1;
-    try { audio?.register?.(AUDIO_ID, { tier: 'sfx', onGain: (l) => { soundGain = Number.isFinite(Number(l)) ? Number(l) : 1; } }); }
+    try { audio?.register?.(AUDIO_ID, { tier: 'sfx', through: 'alarm', onGain: (l) => { soundGain = Number.isFinite(Number(l)) ? Number(l) : 1; } }); }
     catch { /* the bus is advice; the clock works without it */ }
 
     // ---------------------------------------------------------------------------------

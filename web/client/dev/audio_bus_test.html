@@ -28,7 +28,7 @@
 <script type="module">
 import * as AB from '../audio_bus.js';
 const { createAudioBus, DUCK_TO, MUSIC_GROUP, VIDEO_PRIORITY, GAME_MUSIC_PRIORITY, CALL_MODES,
-  MASTER_FLOOR, CHANNEL_IDS, CHANNEL_FLOORS, TIER_CHANNEL, CALL_DUCK_TO } = AB;
+  MASTER_FLOOR, CHANNEL_IDS, CHANNEL_FLOORS, TIER_CHANNEL, CALL_DUCK_TO, shortSoundLevel } = AB;
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -115,25 +115,62 @@ const video = { tier: 'media', group: MUSIC_GROUP, groupPriority: VIDEO_PRIORITY
         JSON.stringify(r.bus.state()));
     }
 
-    section('hush — "stop, I am talking to somebody in this room"');
+    section('mute — everything, and what is still heard');
     {
       const r = rig();
       r.src('game', game); r.src('voice', { tier: 'voice' });
       r.bus.setActive('game', true);
-      r.bus.hush(true);
-      check('hush silences media outright, not to the duck depth', r.last('game') === 0);
+      r.bus.mute(true);
+      check('mute silences media outright, not to the duck depth', r.last('game') === 0);
       r.bus.setActive('voice', true);
-      check('*** but she stays audible — hush does not touch the voice tier ***',
-        r.bus.levelOf('voice') === 1);
-      check('it reports itself', r.bus.isHushed() === true);
-      r.bus.hush(false);
-      // The voice is STILL active here, so lifting the hush returns the bed to the DUCKED
+      check('*** and a voice reading aloud: it was Hush, which left every voice talking (2026-12-27) ***',
+        r.bus.levelOf('voice') === 0);
+      check('it reports itself', r.bus.isMuted() === true);
+      r.bus.mute(false);
+      // The voice is STILL active here, so unmuting returns the bed to the DUCKED
       // level rather than full - the two rules compose, they do not override each other.
-      check('lifting the hush brings the media back, still ducked under the live voice',
+      check('unmuting brings the media back, still ducked under the live voice',
         r.last('game') === DUCK_TO, String(r.last('game')));
       r.bus.setActive('voice', false);
       check('...and to full once the voice stops too', r.last('game') === 1);
-      check('hushing twice is idempotent', r.bus.hush(true) === true && r.bus.hush(true) === true);
+      check('muting twice is idempotent', r.bus.mute(true) === true && r.bus.mute(true) === true);
+    }
+
+    {
+      const r = rig();
+      for (const [id, spec] of Object.entries({ game, sfx: { tier: 'sfx' }, voice: { tier: 'voice' }, board: { tier: 'voice', channel: 'aac' },
+        call: { tier: 'call' }, amplify: { tier: 'talk', channel: 'amplify' }, alarm: { tier: 'sfx', through: 'alarm' } })) { r.src(id, spec); r.bus.setActive(id, true); }
+      r.bus.mute(true);
+      const heard = () => Object.keys(r.seen).filter((id) => r.last(id) > 0).sort().join();
+      check('*** muted: a call, the talk board, an amplified voice, and an alarm are still heard, and nothing else ***', heard() === 'alarm,amplify,board,call', heard());
+      r.bus.setMuteAlarms(true);
+      check('...and not the alarm, for somebody who chose that', heard() === 'amplify,board,call', heard());
+      r.bus.mute(false);
+      check('one more press brings it all back', r.last('sfx') > 0 && r.last('voice') > 0 && r.last('alarm') > 0, heard());
+    }
+    {
+      let t = 1000;
+      const bus = createAudioBus({ now: () => t });
+      const got = {}; const add = (id, spec) => { bus.register(id, { ...spec, onGain: (l) => { got[id] = l; } }); bus.setActive(id, true); };
+      add('a', { tier: 'sfx', owner: 'one' }); add('b', { tier: 'sfx', owner: 'two' }); add('c', { tier: 'sfx', owner: 'yt', within: ['tv'] }); add('alarm', { tier: 'sfx', through: 'alarm', owner: 'clock' });
+      bus.solo('two');
+      check('*** solo: only that panel is heard, and an alarm ***', got.b === 1 && got.a === 0 && got.c === 0 && got.alarm === 1, JSON.stringify(got));
+      bus.solo('tv');
+      check('a TV alone: what is on it is heard', got.c === 1 && got.b === 0, JSON.stringify(got));
+      check('who is making sound: the ones heard, and the TV one is on', [...bus.sounding()].sort().join() === 'clock,tv,yt', [...bus.sounding()].join());
+      bus.solo(null);
+      check('solo off: everybody', got.a === 1 && got.b === 1 && got.c === 1);
+      bus.setActive('a', false); bus.setLevel('one', 0.5);
+      check('a chime a panel plays itself: at the panel\'s own volume', shortSoundLevel(bus, { owner: 'one' }) === 0.5, String(shortSoundLevel(bus, { owner: 'one' })));
+      check('...it shows as making sound for a moment, then not', bus.sounding().has('one') && ((t += 5000), !bus.sounding().has('one')));
+      bus.mute(true);
+      check('...silent while muted, unless it is an alarm', shortSoundLevel(bus, { owner: 'one' }) === 0 && shortSoundLevel(bus, { through: 'alarm' }) === 1);
+      check('no bus, or an older one: a chime still plays', shortSoundLevel(null) === 1 && shortSoundLevel({ master: () => 0.5 }) === 0.5);
+      let told = 0; const off = bus.watch(() => { told += 1; });
+      bus.mute(false); bus.solo('two'); bus.solo(null); await Promise.resolve(); await Promise.resolve();
+      check('a watcher is told once for a burst', told === 1, String(told));
+      off(); bus.mute(true); await Promise.resolve(); await Promise.resolve();
+      check('...and not after it stops watching', told === 1);
     }
 
     section('*** a call PAUSES, it does not duck — auto-answer settles it ***');
@@ -235,20 +272,20 @@ const video = { tier: 'media', group: MUSIC_GROUP, groupPriority: VIDEO_PRIORITY
       const r = rig();
       r.src('video', video); r.src('call', { tier: 'call' });
       r.bus.setCallMode('together'); r.bus.setWatched(true);
-      r.bus.setActive('video', true); r.bus.hush(true); r.bus.setActive('call', true);
-      check('a hushed room stays hushed on a call watched along', r.last('video') === 0);
+      r.bus.setActive('video', true); r.bus.mute(true); r.bus.setActive('call', true);
+      check('a muted screen stays muted on a call watched along', r.last('video') === 0);
     }
     {
       // A call while somebody is hushing: both say silence, and neither undoes the other.
       const r = rig();
       r.src('game', game); r.src('call', { tier: 'call' });
       r.bus.setActive('game', true);
-      r.bus.hush(true);
+      r.bus.mute(true);
       r.bus.setActive('call', true);
       r.bus.setActive('call', false);
-      check('ending a call does not lift a hush that somebody else set', r.last('game') === 0);
-      r.bus.hush(false);
-      check('...and lifting the hush is what brings it back', r.last('game') === 1);
+      check('ending a call does not lift a mute that somebody else set', r.last('game') === 0);
+      r.bus.mute(false);
+      check('...and unmuting is what brings it back', r.last('game') === 1);
     }
 
     section('the details that were bugs in the original');
@@ -346,8 +383,8 @@ const video = { tier: 'media', group: MUSIC_GROUP, groupPriority: VIDEO_PRIORITY
       r.bus.setMaster(0.5);
       check('*** the master cannot un-silence what the arbiter silenced (the losing music stays at 0) ***',
         r.last('game') === 0, String(r.last('game')));
-      r.bus.hush(true);
-      check('...nor what hush silenced', r.last('video') === 0, String(r.last('video')));
+      r.bus.mute(true);
+      check('...nor what mute silenced', r.last('video') === 0, String(r.last('video')));
     }
     {
       const r = rig();
@@ -524,9 +561,9 @@ const video = { tier: 'media', group: MUSIC_GROUP, groupPriority: VIDEO_PRIORITY
       r.bus.setActive('video', true);
       check('*** a floor does not un-silence the losing music (exclusivity is a decision, not a volume) ***',
         r.last('game') === 0, String(r.last('game')));
-      r.bus.hush(true);
-      check('*** ...nor a hush ***', r.last('video') === 0, String(r.last('video')));
-      r.bus.hush(false);
+      r.bus.mute(true);
+      check('*** ...nor a mute ***', r.last('video') === 0, String(r.last('video')));
+      r.bus.mute(false);
       r.bus.setActive('call', true);
       check('*** ...nor a call set to pause ***', r.last('video') === 0, String(r.last('video')));
       r.bus.setActive('call', false);
@@ -588,16 +625,16 @@ const video = { tier: 'media', group: MUSIC_GROUP, groupPriority: VIDEO_PRIORITY
         r.last('video') === 0, JSON.stringify(r.seen.video));
       check('...and a voice (the game asking, her AAC) is left audible', r.bus.levelOf('voice') > 0,
         String(r.bus.levelOf('voice')));
-      check('*** it is not the hush button: the room is not marked hushed ***', r.bus.isHushed() === false);
+      check('*** it is not the Mute button: the screen is not marked muted ***', r.bus.isMuted() === false);
       r.bus.setActive('listen', false);
       check('and it comes straight back when the source goes quiet', r.last('video') === DUCK_TO,
         `${r.last('video')} (still ducked by the voice, as before)`);
       r.bus.setActive('voice', false);
       check('...to full once the voice has finished too', r.last('video') === 1, String(r.last('video')));
-      r.bus.hush(true); r.bus.setActive('listen', true); r.bus.setActive('listen', false);
-      check('*** a silence ending never un-hushes a room somebody hushed by hand ***',
-        r.bus.isHushed() === true && r.last('video') === 0, `${r.bus.isHushed()} ${r.last('video')}`);
-      r.bus.hush(false);
+      r.bus.mute(true); r.bus.setActive('listen', true); r.bus.setActive('listen', false);
+      check('*** a silence ending does not unmute a screen somebody muted by hand ***',
+        r.bus.isMuted() === true && r.last('video') === 0, `${r.bus.isMuted()} ${r.last('video')}`);
+      r.bus.mute(false);
       const r2 = rig();
       r2.src('video', video); r2.src('cue', { tier: 'talk' });
       r2.bus.setActive('video', true); r2.bus.setActive('cue', true);
