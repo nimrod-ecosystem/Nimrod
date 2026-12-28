@@ -21,7 +21,8 @@
 <script type="module">
 import { officeSvg, OFFICE_THEMES, PROGRESS, SHARED_DEFAULTS } from '../ai_office.js';
 import { aoConfig, batonStation, officeArgs, officeWords, teamWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS } from '../modules/ai_office.js';
-import { teamFrom, readOffice, createTeamFeed } from '../team_office.js';
+import { teamFrom, readOffice, createTeamFeed, lookHere, TEAM_HERE, TEAM_KEY } from '../team_office.js';
+import { officeFloor, withFloor, floorPlan, floorWords, readThreads, plainLook, FLOOR_DESKS, WORK_LABELS } from '../office_floor.js';
 import { cuesFor, cueLabel, cueLayer, cueCardSvg, cueTask } from '../task_cues.js';
 import { ownerStation } from '../modules/ai_office.js';
 import { parseTodo, allTasks, drawTaskLine } from '../todo_md.js';
@@ -184,6 +185,65 @@ try {
       && officeWords(aoConfig({}), { drawing: 10 }, null, ['drawing']) === 'Waiting for a turn: Drawing.');
     check('with nothing connected and no team here, it says how to connect something', /Nothing is connected yet/.test(teamWords('none', false))
       && teamWords('none', true) === '' && teamWords('ok', false) === '');
+  }
+
+  section('upstairs: a plain worker for each AI open on this computer (office_floor.js)');
+  {
+    const T = (id, state = 'working', work = 'games') => ({ id, state, work });
+    const many = (n, state) => Array.from({ length: n }, (_, i) => T((i + 1).toString(16).padStart(8, '0'), state));
+    check('*** only a known state, a known kind and a made-up id are read; a title sent by mistake is dropped ***',
+      J(readThreads([{ id: 'a1', state: 'working', work: 'games', name: 'Secret' }, { id: 'b2', state: 'working', work: 'Secret plan' }, { id: '<b>', state: 'working' }, { id: 'c3', state: 'moon' }, null]))
+        === J([T('a1'), T('b2', 'working', 'other')]) && readThreads(undefined) === null);
+    check('an answer without them is as it was; with them, they are handed on', !('threads' in readOffice({ stations: {} }, AO_STATIONS))
+      && J(readOffice({ stations: {}, threads: [T('a1')] }, AO_STATIONS).threads) === J([T('a1')]));
+    check('nobody: no floor, and the room is as Design drew it', officeFloor({ threads: [] }).height === 0 && officeFloor({}).svg === ''
+      && withFloor(officeSvg({}), officeFloor({ threads: [] })).includes('viewBox="0 0 1600 900"'));
+    const boxes = (n) => { const p = floorPlan(many(n)); return [p.rows, p.desks.length, p.more, new Set(p.desks.map((d) => `${d.x},${d.y}`)).size]; };
+    check('*** one row of desks, then two, then a count: nobody shares a desk ***', J(boxes(7)) === J([1, 7, 0, 7]) && J(boxes(8)) === J([2, 8, 0, 8])
+      && J(boxes(FLOOR_DESKS + 5)) === J([2, FLOOR_DESKS, 5, FLOOR_DESKS]) && officeFloor({ threads: many(FLOOR_DESKS + 5) }).svg.includes('and 5 more'), J([boxes(7), boxes(8), boxes(21)]));
+    const a = floorPlan([T('a1'), T('b2'), T('c3')]), b = floorPlan([T('b2'), T('c3'), T('d4')], a.places);
+    check('a worker keeps their desk when another leaves', b.places.b2.desk === a.places.b2.desk && b.places.c3.desk === a.places.c3.desk && b.places.d4.desk === a.places.a1.desk);
+    const f = officeFloor({ threads: [T('a1'), T('b2', 'waiting', 'lights'), T('c3', 'finished'), T('d4', 'resting')] });
+    check('a desk says its kind of work, a waiting one says so, and the finished are counted', ['>Games<', '>Waiting<', '>Finished: 1<'].every((x) => f.svg.includes(x)) && !f.svg.includes('>Lights<'));
+    const moves = (o) => (officeFloor(o).svg.match(/<style>/g) || []).length;
+    check('*** at most the number the setting says move; none at 0 ***', moves({ threads: many(12), moving: 0 }) === 0 && moves({ threads: many(12), moving: 4 }) < moves({ threads: many(12), moving: 16 }));
+    check('*** every moving part is only for a screen that has not asked for less motion ***', (f.svg.match(/<style>[^]*?<\/style>/g) || []).every((x) => x.startsWith('<style>@media (prefers-reduced-motion: no-preference){')));
+    const w1 = officeFloor({ threads: [T('a1')] }), w2 = officeFloor({ threads: [T('a1', 'finished')], before: w1.places });
+    check('somebody who stopped walks to the sofa; on a first draw nobody walks', /w0\{animation:/.test(w2.svg) && !/w0\{animation:/.test(w1.svg));
+    check('the same id looks the same', J(plainLook('a1b2c3d4')) === J(plainLook('a1b2c3d4')) && J(plainLook('a1b2c3d4')) !== J(plainLook('0b2c3d4e')));
+    check('the sentence', floorWords([T('a1'), T('b2'), T('c3', 'finished'), T('d4', 'resting')]) === 'AIs on this computer: 2 working, 1 just finished, 1 resting.'
+      && floorWords([]) === 'No AI is open on this computer.' && floorWords(null) === '');
+    check('every place has its floor', ['office', 'village', 'farm'].every((theme) => officeFloor({ threads: many(3), theme }).height > 0));
+
+    const stage = document.getElementById('stage'), ts = []; let presses = 0;
+    stage.style.textShadow = '0 0 6px #000';
+    const p = mountOffice(stage, { state: { get: () => ({}) }, onLook: () => { presses++; }, setTimer: (fn) => { ts.push(fn); return ts.length; }, clearTimer: () => {} });
+    const run = () => ts.splice(0).forEach((fn) => fn());
+    check('*** the plates carry no halo from a clear panel ***', getComputedStyle(stage.querySelector('.ao-scene text')).textShadow === 'none' && getComputedStyle(stage.querySelector('.ao-says')).textShadow !== 'none');
+    const over = () => stage.querySelector('.ao-top').getBoundingClientRect().bottom <= stage.querySelector('.ao-scene').getBoundingClientRect().top + 1;
+    check('*** the words are above the picture, clear of the screen’s bar ***', over());
+    check('no button until this is known to be the owner', !stage.querySelector('[data-ao-look]'));
+    p.room('/home#team-room'); run();
+    const btn = stage.querySelector('[data-ao-look]');
+    check('the owner’s button to look for the AIs here', btn?.getBoundingClientRect().height >= 44);
+    btn.click();
+    check('a press looks once, and says so', presses === 1 && /Looking/.test(stage.querySelector('[data-ao-looked]').textContent));
+    p.look(false); run();
+    check('no answer is said, and the button stays', /did not answer/.test(stage.querySelector('[data-ao-looked]').textContent) && !!stage.querySelector('[data-ao-look]'));
+    p.look(true); p.team({ stations: {}, baton: null, waiting: [], threads: [T('a1'), T('b2', 'resting')] }); run();
+    const svg = stage.querySelector('.ao-scene svg'), box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+    check('*** then the AIs are upstairs, said in words, and "nobody has a job" is not ***', stage.querySelectorAll('[data-thread]').length === 2
+      && stage.querySelector('[data-ao-says]').textContent.trim() === 'AIs on this computer: 1 working, 1 resting.' && !stage.querySelector('[data-ao-look]'), stage.querySelector('[data-ao-says]').textContent);
+    check('the taller picture keeps its shape and stays inside the panel', Math.abs(box.width / box.height - vb.width / vb.height) < 0.02 && box.bottom <= stage.getBoundingClientRect().bottom + 1 && over(),
+      `${box.width}x${box.height} of ${vb.width}x${vb.height}`);
+    p.destroy(); stage.innerHTML = ''; stage.style.textShadow = '';
+
+    const kept = new Map(), storage = { setItem: (k, v) => kept.set(k, v) };
+    const answer = (body, ok = true) => async () => ({ ok, json: async () => body });
+    check('*** the address is kept only once the team has answered ***', await lookHere({ stations: AO_STATIONS, storage, fetchImpl: async () => { throw new Error('no'); } }) === null
+      && await lookHere({ stations: AO_STATIONS, storage, fetchImpl: answer({ hello: 1 }) }) === null && kept.size === 0
+      && await lookHere({ stations: AO_STATIONS, storage, fetchImpl: answer({ stations: {} }) }) === TEAM_HERE && kept.get(TEAM_KEY) === TEAM_HERE);
+    check('the kinds are the ones the team sends (team/threads.py KINDS)', J(Object.keys(WORK_LABELS)) === J(['lights', 'devices', 'games', 'music', 'drawing', 'testing', 'research', 'writing', 'site', 'other']));
   }
 
   section('the ports: any data can drive any station');

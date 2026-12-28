@@ -8,14 +8,20 @@
 // only from the page's address (`team=<address>`, kept for next time; `team=off` forgets it), which a launcher adds only
 // where Chromium's local-network policy is set, or a person adds in their own browser, where they can answer the box
 // themselves. Loopback addresses only. No address: nothing is sent, and the panel says the team is not set up here.
+// (2026-12-27) Or a press on the panel's own button, "Show the AIs on this computer" (`lookHere`): a press is somebody there to
+// answer the box. The address is kept only once the team has answered.
 
 import { isLoopbackUrl } from './screen_lock.js';
+import { readThreads } from './office_floor.js';
 
 export const TEAM_PARAM = 'team';
 export const TEAM_KEY = 'nimrod:team-office';
 // How often it asks, by default (a setting on the panel). Five seconds, argued, as Home controls': a loopback request to
 // this computer, cheap enough to keep the picture current, slow enough that nobody's computer notices.
 export const TEAM_EVERY_MS = 5000;
+
+// Where the team listens unless it was told otherwise (web/team/coordinator.py DEFAULT_PORT).
+export const TEAM_HERE = 'http://127.0.0.1:8799';
 
 const defaultStorage = () => { try { return globalThis.localStorage || null; } catch { return null; } };
 
@@ -33,7 +39,7 @@ export function teamFrom({ search = (typeof location !== 'undefined' ? location.
 /**
  * An answer from GET /office, checked: `{ stations: { id: progress }, baton, waiting: [id] }`, or null when it is not one.
  * `waiting`: the stations whose every running job is in line for a baton (web/team/office.py); an older team without it,
- * none. PURE.
+ * none. `threads` (office_floor.js) only where the team tells of the AI sessions open there. PURE.
  */
 export function readOffice(v, stations) {
   if (!v || typeof v !== 'object' || !v.stations || typeof v.stations !== 'object') return null;
@@ -43,7 +49,18 @@ export function readOffice(v, stations) {
     if (Number.isFinite(p)) out[id] = Math.max(0, Math.min(100, p));
   }
   const waiting = Array.isArray(v.waiting) ? stations.filter((id) => v.waiting.includes(id)) : [];
-  return { stations: out, baton: stations.includes(v.baton) ? v.baton : null, waiting };
+  const threads = readThreads(v.threads);
+  return { stations: out, baton: stations.includes(v.baton) ? v.baton : null, waiting, ...(threads ? { threads } : {}) };
+}
+
+/** One look for the team on this computer, after a press. Its address, kept for next time, or null when it did not answer. */
+export async function lookHere({ stations, address = TEAM_HERE, storage = defaultStorage(), fetchImpl = (...a) => fetch(...a) } = {}) {
+  try {
+    const r = await fetchImpl(`${address}/office`, { cache: 'no-store' });
+    if (!r || !r.ok || !readOffice(await r.json(), stations)) return null;
+  } catch { return null; }
+  try { storage?.setItem?.(TEAM_KEY, address); } catch { /* not kept: this visit only */ }
+  return address;
 }
 
 /**

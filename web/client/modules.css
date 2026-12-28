@@ -2009,10 +2009,14 @@ html[data-live-scene] body{background:transparent}
 .tl-tick{position:absolute;bottom:0;transform:translateX(-50%);white-space:nowrap;font-size:clamp(10px,2.6cqmin,20px);opacity:.8}
 .tl-tick[data-end="a"]{transform:none}
 .tl-tick[data-end="b"]{transform:translateX(-100%)}
-/* (Design 82, note HD 2, 2026-11-28) The AI office: Design's 16:9 scene as large as the panel allows, its sentence under it. */
+/* (Design 82, note HD 2, 2026-11-28) The AI office: Design's 16:9 scene as large as the panel allows, its sentence above it (the screen's bar comes up over the bottom). */
 .ao{display:flex;flex-direction:column;height:100%;padding:clamp(4px,1.5cqmin,12px);gap:clamp(4px,1cqmin,10px);box-sizing:border-box;container-type:size}
 .ao-scene{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}
+.ao-scene,.ao-card,.ao-look{text-shadow:none}   /* a clear panel's halo is for words on the page's own background; in the picture it smudged the plates */
 .ao-scene svg{max-width:100%;max-height:100%;aspect-ratio:16/9;display:block;border-radius:max(6px,1.2cqmin)}
+.ao-top{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 16px;padding:0 44px}   /* the sides are for the panel's own corner buttons */
+.ao-room{display:inline-flex;align-items:center;min-height:44px;color:inherit}
+.ao-look{min-height:48px;padding:6px 16px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
 .ao-says{margin:0;text-align:center;font-size:clamp(12px,3.4cqmin,28px)}
 .ao{position:relative}
 .ao-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,80%);cursor:pointer;

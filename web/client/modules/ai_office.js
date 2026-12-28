@@ -10,6 +10,9 @@
 // THE DEVICE TEAM fills the stations a link has not: the coordinator's GET /office (web/team/office.py), asked only where
 // the page was told the team's address (team_office.js: the same rule as Home controls' bridge). A link wins.
 //
+// THE AI SESSIONS OPEN ON THIS COMPUTER (2026-12-27) are a floor above the room, a plain worker each (office_floor.js), when the
+// device team here tells of them. They go from the team to this page on the same computer, and nowhere else: never to the site.
+//
 // It draws only when a number changes, at most four times a second (a link can send many numbers a second, and a 1600 by
 // 900 drawing redrawn each time would be work for nothing; a quarter of a second is quicker than anyone reads a percentage).
 // The workers stand still for now: the site's character kit has not got Design's newer motions yet.
@@ -21,7 +24,8 @@
 import { registerModule } from '../module.js';
 import { createPorts } from '../ports.js';
 import { officeSvg, OFFICE_THEMES, PROGRESS, PROGRESS_LABELS, SHARED, SHARED_LABELS } from '../ai_office.js';
-import { teamFrom, createTeamFeed, TEAM_EVERY_MS } from '../team_office.js';
+import { teamFrom, createTeamFeed, lookHere, TEAM_EVERY_MS } from '../team_office.js';
+import { officeFloor, withFloor, floorWords, FLOOR_MOVING } from '../office_floor.js';
 import { cueLayer, cueCardSvg, cueTask, cuesFor, TASK_CUE_DEFAULTS } from '../task_cues.js';
 import { readList, TODO_DEFAULT_LIST } from '../todo_folder.js';
 import { parseTodo, allTasks } from '../todo_md.js';
@@ -59,6 +63,9 @@ export const AO_SETTINGS = [
     options: [{ value: 'break', label: 'Go to the break table' }, { value: 'desk', label: 'Stay at their desk' }] },
   { key: 'potsAt', label: 'The coffee pots', kind: 'choice', default: 'break', level: 'advanced',
     options: [{ value: 'break', label: 'On the break table' }, { value: 'station', label: 'At each station' }] },
+  { key: 'moving', label: 'How many of the AIs upstairs move at once', kind: 'choice', default: FLOOR_MOVING, level: 'advanced',
+    options: [0, 2, 4, 8, 16].map((v) => ({ value: v, label: v ? String(v) : 'None' })),
+    note: 'Fewer is easier on a slow screen. A screen that asks for less motion shows them all still.' },
   { key: 'every', label: 'Ask the device team every', kind: 'choice', default: TEAM_EVERY_MS, level: 'advanced',
     options: [3000, 5000, 10000, 30000].map((ms) => ({ value: ms, label: `${ms / 1000} seconds` })),
     note: 'Only where this screen was told where the team is. Takes effect when the panel next opens.' },
@@ -94,6 +101,7 @@ export function aoConfig(s = {}) {
   c.thing = SHARED[r.thing] ? r.thing : OFFICE_THEMES[c.theme].shared;
   c.sharedLabel = typeof r.shared === 'string' && r.shared.trim() ? r.shared.trim().slice(0, 32) : '';
   c.shared = c.sharedLabel || SHARED_LABELS[c.thing] || c.thing;      // the name in force, for the sentence
+  c.moving = [0, 2, 4, 8, 16].includes(Number(r.moving ?? FLOOR_MOVING)) ? Number(r.moving ?? FLOOR_MOVING) : FLOOR_MOVING;
   c.restAt = r.restAt === 'desk' ? 'desk' : 'break';
   c.potsAt = r.potsAt === 'station' ? 'station' : 'break';
   for (const id of AO_STATIONS) {
@@ -141,7 +149,10 @@ export function officeArgs(cfg, progress, baton, waiting = []) {
     shared: cfg.thing, ...(cfg.sharedLabel ? { sharedLabel: cfg.sharedLabel } : {}), restAt: cfg.restAt, potsAt: cfg.potsAt };
 }
 
-/** The sentence under the picture: who is using the shared thing, who is working. PURE. */
+/** What officeWords says when no station has a job. */
+export const NO_JOBS = 'Nobody has a job right now.';
+
+/** The sentence over the picture: who is using the shared thing, who is working. PURE. */
 export function officeWords(cfg, progress, baton, waiting = []) {
   const name = (id) => cfg.names[id] || STATION_LABEL[id];
   const has = (id) => typeof progress[id] === 'number' && progress[id] < 100;
@@ -150,7 +161,7 @@ export function officeWords(cfg, progress, baton, waiting = []) {
   const b = baton ? `${name(baton)} is using ${cfg.shared || SHARED_LABELS.bigComputer}. ` : '';
   const w = held.length ? ` Waiting for a turn: ${held.map(name).join(', ')}.` : '';
   const words = busy.length ? `Working: ${busy.map((id) => `${name(id)} ${Math.round(Math.max(0, progress[id]))}%`).join(', ')}.`
-    : held.length ? '' : 'Nobody has a job right now.';
+    : held.length ? '' : NO_JOBS;
   return `${b}${words}${w}`.trim();
 }
 
@@ -166,7 +177,7 @@ export function teamWords(team, anyLinked) {
  * the device team's feed calls (team_office.js), `team(null)` when it does not answer. A LINK WINS: a station or the baton
  * a link has set keeps the link's value, and the team fills the rest.
  */
-export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h),
+export function mountOffice(mount, { state, team = 'none', onLook = null, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h),
   now = () => new Date() } = {}) {
   const linked = {};
   let tasks = [];           // (JZ 4 a) the list's tasks, in the cues' shape (task_cues.js cueTask)
@@ -175,6 +186,8 @@ export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) =>
   let fromTeam = { stations: {}, baton: null, waiting: [] };
   let room = '';            // the team room's address, for the site's owner only (row 2.731: two things, each opens the other)
   let teamState = team;     // 'none' (not set up here), 'ok', 'quiet' (not answering)
+  let owner = false, looked = '';     // the button that looks for the team here; what came of the last press
+  let places = {};          // where each worker upstairs stood at the last draw (office_floor.js)
   let timer = null;
   let torn = false;
   let draws = 0;
@@ -192,12 +205,22 @@ export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) =>
     draws++;
     const extra = teamWords(teamState, Object.keys(linked).length > 0 || linkedBaton !== undefined);
     const cues = cueLayer({ theme: c.theme, tasks, today: now(), settings: c.cueSettings, stationOf: (o) => ownerStation(o, c) });
-    const scene = officeSvg(officeArgs(c, p, b, w)).replace(/<\/svg>\s*$/, `${cues.svg}</svg>`);
+    const threads = fromTeam.threads || null;
+    const floor = officeFloor({ threads, theme: c.theme, moving: c.moving, before: places, labels: c.labels });
+    places = floor.places;
+    const scene = withFloor(officeSvg(officeArgs(c, p, b, w)).replace(/<\/svg>\s*$/, `${cues.svg}</svg>`), floor);
+    // With the AIs upstairs to tell of, "nobody has a job" about the team's own jobs would be the wrong thing to say.
+    const jobs = officeWords(c, p, b, w);
+    const says = [floorWords(threads), threads && jobs === NO_JOBS ? '' : jobs].filter(Boolean).join(' ');
+    const look = owner && onLook && teamState === 'none' && !Object.keys(linked).length;
     const shown = card ? tasks.find((t) => t.id === card.id) : null;
     if (card && !shown) closeCard(false);
-    mount.innerHTML = `<div class="ao" data-ao data-ao-team="${teamState}" data-ao-cues="${cues.count}"><div class="ao-scene" data-ao-scene>${scene}</div>`
-      + `<p class="ao-says" data-ao-says aria-live="polite">${esc(officeWords(c, p, b, w))}${extra ? ` <span data-ao-team-words>${esc(extra)}</span>` : ''}</p>`
-      + (room ? `<a data-ao-room style="display:inline-flex;align-items:center;min-height:44px;color:inherit" href="${esc(room)}">Open the team room</a>` : '')
+    mount.innerHTML = `<div class="ao" data-ao data-ao-team="${teamState}" data-ao-cues="${cues.count}">`
+      // Above the picture: the screen's bar comes up over the bottom of a panel, and hid these words (Mike, 2026-12-27).
+      + `<div class="ao-top"><p class="ao-says" data-ao-says aria-live="polite">${esc(says)}${extra ? ` <span data-ao-team-words>${esc(extra)}</span>` : ''}</p>`
+      + (look ? `<button type="button" class="ao-look" data-ao-look>Show the AIs on this computer</button>${looked ? `<span data-ao-looked role="status">${esc(looked)}</span>` : ''}` : '')
+      + (room ? `<a class="ao-room" data-ao-room href="${esc(room)}">Open the team room</a>` : '')
+      + `</div><div class="ao-scene" data-ao-scene>${scene}</div>`
       + (card && shown ? `<div class="ao-card" data-ao-card="${esc(shown.id)}" role="status">${cueCardSvg({ task: shown, cue: card.cue, today: now(), settings: c.cueSettings })}</div>` : '')
       + '</div>';
   }
@@ -220,6 +243,7 @@ export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) =>
   const onPress = (e) => {
     const el = e.target instanceof Element ? e.target : null;
     if (!el || !mount.contains(el)) return;
+    if (el.closest('[data-ao-look]')) { looked = 'Looking…'; draw(); onLook?.(); return; }
     if (el.closest('[data-ao-card]')) { closeCard(true); return; }
     const q = el.closest('.tq');
     if (q) openCard(q.getAttribute('data-task'), q.getAttribute('data-cue'));
@@ -251,7 +275,13 @@ export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) =>
       if (JSON.stringify(next) === JSON.stringify(tasks)) return;
       tasks = next; soon();
     },
-    room(href) { room = href || ''; soon(); },
+    room(href) { room = href || ''; owner = !!room; soon(); },
+    /** What came of the press: the team is here (its feed takes over), or it did not answer. */
+    look(found) {
+      looked = found ? '' : 'The device team did not answer. It may not be running, or the browser was not allowed to ask.';
+      if (found) teamState = 'quiet';
+      soon();
+    },
     refresh: soon, now: draw,
     get draws() { return draws; }, get baton() { return batonNow(); }, get teamState() { return teamState; },
     get card() { return card ? card.id : null; },
@@ -290,13 +320,21 @@ registerModule(
       init() {
         // (HD 2) The device team on this computer, only where the page was told where it is (team_office.js says why).
         const address = teamFrom();
-        panel = mountOffice(mount, { state, team: address ? 'quiet' : 'none' });
+        const every = Number(state.get?.()?.every) || TEAM_EVERY_MS;
+        const listen = (at) => {
+          feed = createTeamFeed({ address: at, stations: AO_STATIONS, every, onView: (v) => panel?.team(v) });
+          feed.start();
+        };
+        panel = mountOffice(mount, { state, team: address ? 'quiet' : 'none',
+          onLook: () => lookHere({ stations: AO_STATIONS }).then((at) => {
+            if (listTorn) return;
+            panel?.look(!!at);
+            if (at && !feed?.live) listen(at);
+          }) });
         ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: AO_PORTS } });
         for (const id of AO_STATIONS) ports.on(id, (v) => panel?.set(id, v));
         ports.on('baton', (v) => panel?.pass(v));
-        const every = Number(state.get?.()?.every) || TEAM_EVERY_MS;
-        feed = createTeamFeed({ address, stations: AO_STATIONS, every, onView: (v) => panel?.team(v) });
-        feed.start();
+        listen(address);
         state.subscribe?.(() => panel?.refresh());
         readTasks();
         // The way to the team room, for the site's owner signed in. A screen's own key is not the owner, so a TV shows none.
