@@ -230,7 +230,9 @@ try {
     check('...and on to a room, it goes onto the walls as before', J(applyScene(onStage.layout, 'room:living').layout.slots) === '[null]');
     const one = applyScene({ preset: 'full', slots: ['a'] }, 'room:concertPlace').layout;
     check('*** one panel that filled the screen goes to the stage’s screen, rather than hide the stage ***', J(one.slots) === '[null]' && J(one.placed) === J([{ id: 'a', place: 'scene', slot: 'screen' }]), J(one));
-    check('...and back on a theme it is an ordinary panel again', (() => { const p = applyScene(one, 'theme:dusk').layout.placed[0]; return p.place === 'screen' && !p.slot; })());
+    check('*** ...and back on a theme it fills the screen again, as it did ***', J(applyScene(one, 'theme:dusk').layout) === J({ preset: 'full', slots: ['a'] }), J(applyScene(one, 'theme:dusk').layout));
+    const both = applyScene({ ...onStage.layout, placed: [{ id: 'e', place: 'scene', slot: 'screen' }] }, 'theme:dusk').layout;
+    check('...with a grid in front, the grid stays and the one on the stage’s screen comes in front of it', J(both.slots) === J(grid.slots) && both.placed[0].place === 'screen' && !both.placed[0].slot, J(both));
     const stages = applyScene(null, 'room:concertPlace', { ids: ['m1', 'm2'] }).layout.placed;
     check('with no arrangement yet, the first is on the screen and none is lost', stages[0].slot === 'screen' && J(stages.map((p) => p.id)) === J(['m1', 'm2']) && !stages[1].slot, J(stages));
     const empty = { preset: 'full', slots: [null], scene: { kind: 'room', preset: 'concertPlace' } };

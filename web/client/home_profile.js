@@ -417,6 +417,15 @@ export function applyScene(layout, choiceId, { theme = null, ids = [] } = {}) {
   }
   if (!layout) return { layout: null, theme: c.key };
   const L = { ...base };
+  // Off a stage, the panel on its screen fills the screen again when nothing else is in the grid: it is what a single full-screen
+  // panel became there (above), so choosing the stage and then a theme puts the dashboard back as it was.
+  const spot = roomPreset(base.scene?.preset)?.keepsPanels && !(L.slots || []).some(Boolean) ? spotsOf(roomRecipe(base))[0] : null;
+  const back = spot ? (L.placed || []).find((p) => p && p.place === 'scene' && p.slot === spot.id) : null;
+  if (back) {
+    L.preset = 'full'; L.slots = [back.id];
+    L.placed = L.placed.filter((p) => p !== back);
+    if (!L.placed.length) delete L.placed;
+  }
   delete L.scene;
   if (Array.isArray(L.placed)) {
     L.placed = L.placed.map((p0) => {
