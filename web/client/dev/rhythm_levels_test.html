@@ -392,7 +392,10 @@ try {
     check('a piece takes a person\'s color, and nothing that is not one', pieceFile('cog', '#123456').includes('#123456') && !pieceFile('cog', '"><script>').includes('script') && pieceFile('nope') === '');
     check('*** in every set, left is round and right comes to four points ***', sets.every(([, s]) => /<circle/.test(PLAY_PIECES[s.left].svg('#fff')) && !/<circle cx="50" cy="50" r="4/.test(PLAY_PIECES[s.right].svg('#fff')) && PLAY_PIECES[s.right].svg('#fff').includes('M50 2L98 50L50 98L2 50Z')));
     check('a set is for a scene there is, and its pieces exist', sets.every(([id, s]) => listScenes().some((x) => x.value === id) && [s.button, s.left, s.right, ...s.turns, ...(s.behind || []).filter(Boolean)].every((x) => PLAY_PIECES[x])));
-    check('a scene with none keeps the plain ones', withPieces(skinFor('diwali'), 'diwali').set === undefined && !!withPieces(skinFor('steampunk'), 'steampunk').set);
+    check('*** every scene there is has pieces of its own ***', listScenes().every((x) => SETS[x.value]), listScenes().filter((x) => !SETS[x.value]).map((x) => x.value).join());
+    check('...and no two pieces share a name', new Set([...ids, ...Object.keys(SCENERY)]).size === ids.length + Object.keys(SCENERY).length);
+    check('a menorah in a window has nine flames, the middle one higher', (() => { const f = [...new DOMParser().parseFromString(sceneryFile('candleHouse'), 'image/svg+xml').querySelectorAll('ellipse[fill="#e8602c"]')].map((e) => Number(e.getAttribute('cy'))); return f.length === 9 && f.every((y, i) => (i === 4 ? y < f[0] : y === f[0])); })());
+    check('a scene with none keeps the plain ones', withPieces(skinFor('plain'), 'no-such-scene').set === undefined && !!withPieces(skinFor('steampunk'), 'steampunk').set);
     check('the picture with roads is made of the village\'s own pieces', BACKDROP_RECIPES.castleRoads.pieces.every((x) => PIECES[x.piece]));
     const scene = BACKDROP_RECIPES.castleRoads.pieces, one = (id) => scene.find((x) => x.piece === id), foot = (x) => x.ground ?? x.y;
     check('*** the moat is drawn over the grass, reaches out past the castle, and the bridge crosses to its far bank ***', foot(one('pond')) > foot(one('meadow')) && 300 * one('pond').scale > 420 * one('wall').scale * 1.5 && SETS.medieval.top.bridge < one('pond').y && SETS.medieval.top.bridge > one('gatehouse').y + 40);
