@@ -226,7 +226,7 @@ const SETTINGS = [
   ASK_FIELD,
   { key: 'showScore', label: 'Score', default: true, level: 'standard',
     onLabel: 'Show how many are right so far', offLabel: 'No score on screen' },
-  { key: 'speak', label: 'Say the questions aloud', default: true, level: 'standard',
+  { key: 'speak', label: 'Say the questions aloud', gameVoice: true, default: true, level: 'standard',
     onLabel: 'On', offLabel: 'Off' },
   { key: 'sayChoice', label: 'Say the switch choice too', default: true, level: 'standard',
     onLabel: 'Yes ("Is it COLD?")', offLabel: 'Only the question',

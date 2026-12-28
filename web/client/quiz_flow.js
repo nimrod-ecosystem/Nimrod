@@ -283,7 +283,7 @@ export const ASK_ANOTHER_FIELD = Object.freeze({ key: 'askAnother', label: 'Betw
 export function flowSettings({ lines = {}, labels = {}, sayChoice = true } = {}) {
   const allLines = { ...FLOW_LINES, ...lines };
   return [
-    { key: 'speak', label: 'Say the questions aloud', default: true, level: 'standard',
+    { key: 'speak', label: 'Say the questions aloud', gameVoice: true, default: true, level: 'standard',
       onLabel: 'On', offLabel: 'Off' },
     ...(sayChoice ? [{ key: 'sayChoice', label: 'Say the switch choice too', default: true, level: 'standard',
       onLabel: 'Yes ("Is it this one?")', offLabel: 'Only the question',

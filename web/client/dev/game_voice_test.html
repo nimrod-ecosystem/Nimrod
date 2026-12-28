@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>game_voice — games read aloud only when the person has turned it on — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:fixed;left:0;top:0;width:800px;height:520px;visibility:hidden}
+</style>
+</head>
+<body>
+<h1>game_voice</h1>
+<p>A game on a dashboard kept reading its questions aloud although somebody had turned that off. Reading aloud in games is the person's
+own setting now, off until they turn it on; a choice made for one game still wins. No server needed: the rows are fakes.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createGameVoice, withGameVoice, gameVoiceKeys, gamesAloudOf, GAMES_ALOUD_KEY, GAMES_ALOUD_FIELD, QUIET_GAMES } from '../game_voice.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import '../modules/view.js';
+import '../modules/trivia.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = (v) => JSON.stringify(v);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function fakeRow(initial = {}) {
+  let v = { ...initial };
+  const subs = new Set();
+  return {
+    get: () => v, set(p) { v = { ...v, ...p }; for (const f of [...subs]) f(v); return Promise.resolve(); },
+    subscribe(f) { subs.add(f); f(v); return () => subs.delete(f); }, watchers: () => subs.size,
+    load: () => Promise.resolve(), flush: () => Promise.resolve(), startPolling() {}, destroyed: 0, destroy() { this.destroyed += 1; },
+  };
+}
+(async () => {
+  try {
+    // ---- the setting ----
+    check('*** off by default, and only a clear yes is yes ***', GAMES_ALOUD_FIELD.default === false && !gamesAloudOf(null) && !gamesAloudOf({})
+      && !gamesAloudOf({ [GAMES_ALOUD_KEY]: 'x' }) && gamesAloudOf({ [GAMES_ALOUD_KEY]: true }));
+    let person = null;
+    const voice = createGameVoice({ read: () => person });
+    const man = getManifest('trivia');
+    check('Trivia\'s row follows it', J(gameVoiceKeys(man)) === J(['speak']));
+
+    // ---- the layer ----
+    const own = fakeRow({ other: 1 });
+    const st = withGameVoice(own, man, voice);
+    const heard = []; const off = st.subscribe((r) => heard.push(r.speak));
+    check('nobody\'s row yet: quiet', st.get().speak === false && st.get().other === 1 && J(heard) === '[false]', J(heard));
+    person = { [GAMES_ALOUD_KEY]: true }; voice.sync(); voice.sync();
+    check('turned on: the panel hears it at once, and once', st.get().speak === true && J(heard) === '[false,true]', J(heard));
+    check('nothing was written on the panel', !('speak' in own.get()), J(own.get()));
+    st.set({ speak: false });
+    check('*** a panel turned off stays off with the person\'s setting on ***', st.get().speak === false);
+    person = null; voice.sync(); st.set({ speak: true });
+    check('*** a panel turned on by hand reads, with the person\'s setting off ***', st.get().speak === true);
+    st.set({ speak: null });
+    check('put back to following: quiet again', st.get().speak === false);
+    check('laid over once, however many hosts do it', withGameVoice(st, man, voice) === st);
+    check('a module with no such row, or no setting to read: its own handle back', withGameVoice(own, { settings: [{ key: 'speak' }] }, voice) === own
+      && withGameVoice(own, man, null) === own);
+    off(); st.destroy();
+    check('it lets go', own.watchers() === 0 && own.destroyed === 1);
+
+    // ---- a dashboard with three Trivia panels, the way a screen mounts them ----
+    const BANK = 'Which star is closest to Earth?|The Sun|Sirius|Vega|Polaris';
+    const rows = { unset: fakeRow({ contentSource: 'bank', bankText: BANK }), off: fakeRow({ contentSource: 'bank', bankText: BANK, speak: false }),
+      on: fakeRow({ contentSource: 'bank', bankText: BANK, speak: true }) };
+    const noEvents = () => ({ load: () => Promise.resolve(), get: () => ({ events: [], total: 0 }), append: () => Promise.resolve(),
+      subscribe: () => () => {}, startPolling() {}, destroy() {} });
+    let said = 0;
+    const output = { say: () => { said += 1; return `s${said}`; }, cancel: () => true };
+    const host = document.createElement('div'); document.getElementById('host').append(host);
+    const bus = createBus();
+    const dash = mountModule('view', { mount: host, bus, rootBus: bus, viewId: 'v', user: 'u', personId: null, output, gameVoice: voice,
+      arrangement: { id: 'v', modules: Object.keys(rows).map((id) => ({ id, type: 'trivia' })) },
+      storage: { getItem: () => null, setItem() {}, removeItem() {} },
+      makeState: (key) => rows[key] || fakeRow(key === 'settings' ? { layout: { cols: '1fr 1fr 1fr', slots: Object.keys(rows) } } : {}),
+      makeEvents: noEvents, state: fakeRow() });
+    await dash.init(); await sleep(300);
+    const recs = () => { const a = (dash.impl.arrangement?.() || {}); return [a.stageRec?.(), ...(a.slotRecs || []), ...(a.placedRecs || [])].filter(Boolean); };
+    const got = Object.fromEntries(recs().map((r) => [r.id, r.state.get().speak]));
+    check('*** on a dashboard: the untouched Trivia is quiet, one turned on reads, one turned off does not ***',
+      got.unset === false && got.on === true && got.off === false, J(got));
+    dash.destroy();
+
+    // ---- the game itself: mounted, pressed, listened to ----
+    async function play(row, v) {
+      said = 0;
+      const h = document.createElement('div'); document.getElementById('host').append(h);
+      const b = createBus();
+      const m = mountModule('trivia', { mount: h, bus: b, rootBus: b, user: 'u', personId: null, instanceId: 'p', output, state: row, events: noEvents(),
+        makeState: () => fakeRow(), makeEvents: noEvents, ...(v ? { gameVoice: v } : {}) });
+      await m.init(); await sleep(50);
+      const opt = h.querySelector('[data-opt]');
+      opt?.click(); await sleep(50);
+      const n = said; m.destroy(); h.remove();
+      return { pressed: !!opt, n };
+    }
+    const base = { contentSource: 'bank', bankText: BANK };
+    const quiet = await play(fakeRow(base), voice);
+    check('*** a press on an untouched Trivia: not a word ***', quiet.pressed && quiet.n === 0, J(quiet));
+    person = { [GAMES_ALOUD_KEY]: true }; voice.sync();
+    const loud = await play(fakeRow(base), voice);
+    check('...and read aloud once the person has turned it on', loud.pressed && loud.n > 0, J(loud));
+    const pageOnly = await play(fakeRow(base), QUIET_GAMES);
+    check('a page with nobody\'s settings: quiet', pageOnly.pressed && pageOnly.n === 0, J(pageOnly));
+
+    // ---- no game is left out: a row that reads a game aloud and starts on must follow the setting ----
+    const GAMES = ['trivia', 'word_games', 'brain_games', 'card_sort', 'crossword', 'name_that', 'quick_change', 'quiz_mix', 'spelling', 'think_games',
+      'whodunit', 'whoswho', 'word_builder', 'word_trellis', 'simple_math', 'dressup', 'sortbricks', 'party_board', 'brick_adventure', 'adventure'];
+    const missed = [];
+    for (const t of GAMES) {
+      try { await import(`../modules/${t}.js`); } catch (err) { missed.push(`${t}: ${err.message}`); continue; }
+      if (!gameVoiceKeys(getManifest(t)).length) missed.push(t);
+    }
+    check('*** every game that reads aloud follows it ***', !missed.length, missed.join(', '));
+  } catch (err) { check('the suite ran', false, String(err?.stack || err)); }
+  const s = document.getElementById('summary');
+  s.textContent = `${passed} passed, ${failed} failed`;
+  s.className = failed ? 'fail' : 'pass';
+})();
+</script>
+</body>
+</html>

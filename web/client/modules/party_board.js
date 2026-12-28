@@ -78,7 +78,7 @@ const SETTINGS = [
     note: 'Roll a real die, and say it: “I rolled a 6”, “Betty rolled a 3”. Or press the number. Hearing it needs “Spoken commands”, under Voice.' },
   { key: 'alsoHere', label: 'With phones, this screen has a player too', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'Only the phones play',
     note: 'For when nobody is chosen in Players. Choose people there and they always play, on this screen or on their phone.' },
-  { key: 'speak', label: 'Say whose turn it is and what happened', default: true, level: 'standard', onLabel: 'Said aloud', offLabel: 'Only shown' },
+  { key: 'speak', label: 'Say whose turn it is and what happened', gameVoice: true, default: true, level: 'standard', onLabel: 'Said aloud', offLabel: 'Only shown' },
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
 ];
 const TONES = { roll: [330, 120, 'triangle'], step: [440, 60, 'sine'], star: [659, 320, 'triangle'], over: [784, 420, 'triangle'] };

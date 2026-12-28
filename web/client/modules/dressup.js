@@ -328,7 +328,7 @@ const SETTINGS = [
   { key: 'scanMs', label: 'How long each choice stays lit', kind: 'choice', default: 4000, level: 'standard',
     options: [2000, 3000, 4000, 6000, 10000, 15000].map((v) => ({ value: v, label: `${v / 1000} seconds` })),
     note: 'Never faster than the screen\'s flashing limit.', appliesWhen: (v) => !v || v.lightMoves !== 'off' },
-  { key: 'speak', label: 'Say what to put on aloud', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
+  { key: 'speak', label: 'Say what to put on aloud', gameVoice: true, default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
   { key: 'sayChoice', label: 'Say each outfit as it lights', default: true, level: 'standard',
     onLabel: 'Yes ("Parka?")', offLabel: 'No', note: 'Somebody using a switch needs it.' },
   ...gameMusicFields({ defaultMode: MUSIC_DEFAULT }),   // row 2.107: the same music rows every game has, off here

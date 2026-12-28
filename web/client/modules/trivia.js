@@ -718,7 +718,7 @@ const SETTINGS = [
   answerSourceField(),
   // *** READING ALOUD (2026-10-04). *** The first row is quiz_flow.js's, word for word (key, label, default,
   // level), so a caregiver who learned it in Brain games finds it here.
-  { key: 'speak', label: 'Say the questions aloud', default: true, level: 'standard',
+  { key: 'speak', label: 'Say the questions aloud', gameVoice: true, default: true, level: 'standard',
     onLabel: 'On', offLabel: 'Off',
     note: 'The question and its answers, then "Correct." and why. Nothing is said until somebody first presses '
       + 'or taps the game.' },

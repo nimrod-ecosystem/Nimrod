@@ -53,6 +53,7 @@
 
 import { readWithLegacy } from './settings_fields.js';
 import { isOffered } from './modules_catalog.js';
+import { withGameVoice } from './game_voice.js';
 
 const registry = new Map(); // type -> { manifest, factory }
 
@@ -310,6 +311,10 @@ export function mountModule(type, ctx) {
       get() { const a = ctx.audio; if (a !== seen) { seen = a; owned = ownedAudio(a, id); } return owned; },
     });
   }
+  // DO GAMES READ ALOUD (game_voice.js): the person's setting, under this panel's own. A host whose menu shows the panel's rows has
+  // laid it over the handle already; this reaches the ones mounted inside something else (a Lineup, a party game's challenge).
+  const state = ctx?.gameVoice ? withGameVoice(ctx.state, entry.manifest, ctx.gameVoice) : ctx?.state;
+  if (ctx && state !== ctx.state) extra.state = state;
   const instance = entry.factory(extendCtx(ctx, extra));
   // What the host's hide policy is told about this instance (hide_sound.js). Read at the moment of
   // the hide, never captured: `ctx.hidePolicy` may be a host getter, and absent means "do nothing",
@@ -365,7 +370,7 @@ export function mountModule(type, ctx) {
       // A remount under the same id (recovery's `remountPanel`) must not start out muted.
       tell('gone');
       try { instance.destroy?.(); }
-      finally { scoped.dispose(); ctx.state?.destroy?.(); ctx.events?.destroy?.(); }
+      finally { scoped.dispose(); state?.destroy?.(); ctx.events?.destroy?.(); }
     },
   };
 }
