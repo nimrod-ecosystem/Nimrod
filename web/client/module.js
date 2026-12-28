@@ -231,6 +231,27 @@ export function extendCtx(ctx = {}, extra = {}) {
   return out;
 }
 
+// `o` tagged as this instance's: the innermost owner stays, and what it is inside is added (see `ownedAudio`).
+function ownedBy(o, instanceId) {
+  const id = String(instanceId);
+  if (o?.owner == null || o.owner === '' || String(o.owner) === id) return { ...o, owner: id };
+  return { ...o, within: [...(Array.isArray(o.within) ? o.within : []), id] };
+}
+/**
+ * The output bus as one module instance sees it: what it says carries whose words they are, so the panel's own volume, its mute and the
+ * bar's solo reach a panel reading aloud, and the bar can show which panel is talking (2026-12-27: "you would know what was making
+ * noise"). Before this a panel's "Muted" silenced its music and left it talking. Anything without `emit` is handed back untouched.
+ */
+export function ownedOutput(output, instanceId) {
+  if (!output || typeof output.emit !== 'function' || !instanceId) return output;
+  const owned = Object.create(output);
+  for (const verb of ['say', 'notify', 'alert', 'status']) {
+    if (typeof output[verb] === 'function') owned[verb] = (text, opts = {}) => output[verb](text, ownedBy(opts || {}, instanceId));
+  }
+  owned.emit = (msg = {}) => output.emit(ownedBy(msg || {}, instanceId));
+  return owned;
+}
+
 /**
  * The audio bus as one module instance sees it: the same bus, except every `register` carries
  * `owner: instanceId` unless the caller named an owner itself. A prototype over the real bus, so
@@ -254,6 +275,10 @@ export function ownedAudio(audio, instanceId) {
       ...(inner ? { within: [...(Array.isArray(s.within) ? s.within : []), String(instanceId)] } : {}),
     });
   };
+  // A short sound a module plays by itself (shortSoundLevel) is this instance's too, and so is one of a panel on it.
+  if (typeof audio.shortLevel === 'function') {
+    owned.shortLevel = (o = {}) => audio.shortLevel(ownedBy(o, instanceId));
+  }
   // THE EFFECTS, AS THIS INSTANCE'S (2026-10-02, "sound like it's in the room"): where a module connects
   // a Web Audio source (`effects().input(channel)`), it is handed ITS OWN entry point, which runs through
   // its own room reverb when one is set and then into the channel (mixer_fx.js `ownerInput`). Nested, the
@@ -309,6 +334,14 @@ export function mountModule(type, ctx) {
     Object.defineProperty(extra, 'audio', {
       enumerable: true, configurable: true,
       get() { const a = ctx.audio; if (a !== seen) { seen = a; owned = ownedAudio(a, id); } return owned; },
+    });
+  }
+  if ('output' in (ctx || {}) && ctx.instanceId) {
+    const id = ctx.instanceId;
+    let seen = null, owned = null;
+    Object.defineProperty(extra, 'output', {
+      enumerable: true, configurable: true,
+      get() { const o = ctx.output; if (o !== seen) { seen = o; owned = ownedOutput(o, id); } return owned; },
     });
   }
   // DO GAMES READ ALOUD (game_voice.js): the person's setting, under this panel's own. A host whose menu shows the panel's rows has

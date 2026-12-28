@@ -45,12 +45,13 @@ import {
   sitOutWakePress, paintSave, paintSwap, paintNotifySpace, paintMirror, paintEditPanel, drawArrangeToggle, paintBarGroups, arrangeWaiting, paintMediaButtons, paintWho, WHO_ACT,
 } from '../transport_bar.js';
 import {
-  SHELL_NEXT, SHELL_PREV, SHELL_PANEL, SHELL_HUSH, SHELL_MENU, SHELL_FULLSCREEN, SHELL_HOME, SHELL_GO_HOME,
+  SHELL_NEXT, SHELL_PREV, SHELL_PANEL, SHELL_HUSH, muteLabel, muteTitle, SHELL_MENU, SHELL_FULLSCREEN, SHELL_HOME, SHELL_GO_HOME,
   SHELL_MIRROR, SHELL_STATE, SHELL_HELP, SHELL_HOST, FULLSCREEN_BAR_HIDE_DEFAULT_MS, SHELL_SWITCH_MODULE,
   SHELL_PLAY_PAUSE, SHELL_PROMOTE, SHELL_DEMOTE, SHELL_SAVE, SHELL_PAGE_NEXT, SHELL_PAGE_PREV, SHELL_SHUFFLE,
   SHELL_MEDIA_STOP, SHELL_MEDIA_REWIND, SHELL_MEDIA_FORWARD, SHELL_MEDIA_TRACK_PREV, SHELL_MEDIA_TRACK_NEXT, SHELL_WHO,
   SHELL_GAME_BAR_PRESS, SHELL_GAME_BAR_SHOWN,
 } from '../shell_verbs.js';
+import { createSoundSection } from '../sound_section.js';
 import { CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC, CALL_HANGUP_TOPIC, QUICK_SWAP_TOPIC, EDIT_PANEL_TOPIC, NOTIFY_SPACE_TOPIC } from '../actions.js';
 import { EDGE_TOPIC } from '../input.js';
 import { BAR_KEY_HIDDEN, BAR_TOGGLE_TOPIC, onModuleControl } from '../bar_toggle.js';
@@ -110,8 +111,7 @@ const BUTTONS = [
   { act: 'editpanel', verb: EDIT_PANEL_TOPIC, label: '✎ Edit panel', title: 'no panel is picked' },
   // Mirror is off the bar (row 2.191): the settings menu, the C key and a switch still reach it. Drawn hidden, for the editable bar.
   { act: 'mirror', verb: SHELL_MIRROR, label: 'Mirror', title: 'the camera, full screen', embed: false, hidden: true },
-  { act: 'hush', verb: SHELL_HUSH, label: 'Hush',
-    title: 'pause the music and video so you can talk (voices and speech are still heard)' },
+  { act: 'hush', verb: SHELL_HUSH, label: muteLabel(false), title: muteTitle(false) },
   { act: 'settings', verb: SHELL_MENU, label: '⚙', title: 'settings' },
   { act: 'fs', verb: SHELL_FULLSCREEN, label: '⛶', title: 'full screen' },
   // ▾ Hide (row 2.171, Mike 2026-11-01: "a hide button/hotkey for when it get's in the way of other UI"): the same
@@ -127,7 +127,8 @@ registerModule(
     const { mount } = ctx;
     const say = ctx.rootBus || ctx.bus;
     let root = null, modsEl = null;
-    let hushed = !!ctx.audio?.isHushed?.();
+    let hushed = !!ctx.audio?.isMuted?.();        // the bar's Mute (the shell's word is still `hushed`)
+    let sound = null;                             // "Sound ▸" (sound_section.js)
     // Whether the Nimrod button is offered: the shell's reading of the person's "Cat help" when there
     // is a shell (it re-reads and says so on SHELL_STATE), else this device's own.
     let helpShown = (() => {
@@ -200,7 +201,7 @@ registerModule(
     // HIDDEN, not dimmed, ARGUED against D16's "dimmed, never hidden": that rule is about a control that can act on
     // this screen and cannot right now; these never act on this page, and a row of grey panel words is exactly the
     // building vocabulary the page is meant to keep out of the way. Edit (the host's first button) brings all of it back.
-    const PLAIN_HIDES = Object.freeze(['back', 'playpause', 'next', 'panel', 'switch', 'save', 'swap', 'notifyspace', 'bigger', 'smaller', 'editpanel', 'arrange']);
+    const PLAIN_HIDES = Object.freeze(['back', 'playpause', 'next', 'panel', 'switch', 'save', 'swap', 'notifyspace', 'bigger', 'smaller', 'editpanel', 'arrange', 'sound']);
     const plainHost = () => { try { return typeof host?.plainBar === 'function' && !!host.plainBar(); } catch { return false; } };
 
     // THE HOST PAGE FLOATS THIS BAR OVER THE PANELS (Home's dashboard filling the window, 2026-10-02 late:
@@ -224,6 +225,7 @@ registerModule(
       root.style.visibility = tucked ? 'hidden' : '';
       if (tucked) root.dataset.tucked = '1'; else delete root.dataset.tucked;
       // (row 2.191) Tucked away, nobody is looking at it: arrange folds.
+      if (tucked) sound?.fold();
       if (tucked && arrangeOpen) { arrangeOpen = false; draw(); }
       syncGame();
     }
@@ -409,7 +411,9 @@ registerModule(
       const h = root.querySelector('[data-act="hush"]');
       if (h) {
         h.dataset.on = hushed ? '1' : '0';
-        h.textContent = hushed ? 'Sound off' : 'Hush';
+        h.textContent = muteLabel(hushed, !!ctx.audio?.mutesAlarms?.());
+        h.setAttribute('aria-label', 'Mute');
+        h.title = muteTitle(hushed, !!ctx.audio?.mutesAlarms?.());
         h.setAttribute('aria-pressed', hushed ? 'true' : 'false');
       }
       if (helpEl) helpEl.hidden = !helpShown;
@@ -456,6 +460,7 @@ registerModule(
       drawHost();
       wordShell();
       // (row 2.191) The groups, seen, and "Arrange ▸" folded or open. Last, so it reads what every rule above hid.
+      sound?.paint();
       paintBarGroups(shell, { open: arrangeOpen || arrangeAlways, byHand: arrangeOpen, waiting: arrangeWaiting(saveS, bigger) });
       drawGame();
     }
@@ -504,6 +509,8 @@ registerModule(
         } else {
           root.append(modsEl, actions);
         }
+        sound = createSoundSection({ root, actions, mods: modsEl, audio: ctx.audio || null, onOpen: () => reveal(),
+          model: () => barModel(arrangement(), null, { audio: ctx.audio || null }) });
         // The game's buttons, before everything (row 2.718): in the bar only while there is a game's (drawGame).
         gameEl = document.createElement('div');
         gameEl.className = 'tb-actions tb-game';

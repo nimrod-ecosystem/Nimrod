@@ -608,6 +608,31 @@ function rig({ routing = DEFAULT_ROUTING, channels = null, ...rest } = {}) {
       check('*** a per-message voice override reaches the actual utterance ***',
         spoken[1].rate === 1.8, String(spoken[1].rate));
     }
+    // ================= a screen follows the Notifications page (2026-12-27) =================
+    section('what somebody chose on the Notifications page, on a screen');
+    {
+      const { applyOutputRecord, readOutputRecord } = await import('../output.js');
+      const r = rig();
+      const saved = (routing, muted = []) => ({ v: 1, routing: { ...DEFAULT_ROUTING, ...routing }, muted });
+      applyOutputRecord(r.output, undefined);
+      check('nothing saved: the usual ways', JSON.stringify(r.output.getRouting()) === JSON.stringify(DEFAULT_ROUTING), JSON.stringify(r.output.getRouting()));
+      applyOutputRecord(r.output, saved({ say: [] }));
+      r.output.say('a question', { source: 'trivia' });
+      check('*** "Read aloud" with Spoken unticked: a game is not spoken ***', r.output.active('speech') === 0 && r.dropped('no-channel').length === 1);
+      r.output.say('water', { source: 'board' });
+      check('*** ...and the talk board still is: that is a person speaking ***', r.output.active('speech') === 1);
+      r.output.silence();
+      applyOutputRecord(r.output, saved({}, ['speech']));
+      r.output.say('a question', { source: 'trivia' });
+      check('"Spoken: Muted" is quiet too', r.output.active('speech') === 0 && r.output.isMuted('speech'));
+      r.output.say('Asked Sam to come.', { source: 'come-ask' });
+      check('...and asking somebody to come is still answered', r.output.active('speech') === 1);
+      r.output.silence();
+      applyOutputRecord(r.output, saved({ say: ['speech', 'remote', 'screen'] }));
+      check('a screen does not send what it reads aloud to the other devices', JSON.stringify(r.output.getRouting().say) === '["speech"]' && !r.output.isMuted('speech'),
+        JSON.stringify(r.output.getRouting()));
+      check('a record from a later version is left alone', JSON.stringify(readOutputRecord({ v: 99, routing: { say: [] }, muted: ['speech'] })) === JSON.stringify(readOutputRecord(null)));
+    }
     {
       const chans = defaultChannels({ mount: document.getElementById('stage') });
       check('the device only advertises channels it can actually do',

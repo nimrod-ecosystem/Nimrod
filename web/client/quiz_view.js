@@ -43,6 +43,7 @@ import {
 import { gameAgentFor, askAgent } from './game_agent.js';
 import { createGameMusicHost } from './game_music_host.js';
 import { followPanelSpeaker } from './speakers.js';
+import { shortSoundLevel } from './audio_bus.js';
 
 // How often the computer makes a move in a quiz demo: long enough to read the answer it has lit, quick
 // enough that the panel looks alive. Argued, not a setting (nobody's play changes with it).
@@ -328,8 +329,7 @@ export function quizModule(spec) {
 
     function chime() {
       if (!cfg.sound) return;
-      const level = Number(ctx.audio?.master?.());
-      const lv = Number.isFinite(level) ? level : 1;
+      const lv = shortSoundLevel(ctx.audio);
       (typeof ctx.chime === 'function' ? ctx.chime : (l) => defaultChime(l, type))(lv);
     }
 
