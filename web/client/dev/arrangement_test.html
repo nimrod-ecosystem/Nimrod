@@ -881,7 +881,7 @@ try {
     const sign = t.kioskEl.querySelectorAll('.cs-sign')[1], sr = sign.getBoundingClientRect();
     check('*** a press on a sign chooses the signs, though the band and the dark front are drawn over them ***', getComputedStyle(sign).pointerEvents === 'auto' && (() => { sign.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: sr.left + 2, clientY: sr.top + 2 })); return t.arr.editSelection()?.target?.id === 'signs'; })(), J(t.arr.editSelection()?.target?.id));
     t.arr.editSelection()?.set('shows', 'clock');
-    check('...and what is chosen there is on them, and on the card', await until(() => rsEl().dataset.signShows === 'clock' && t.arr.editSelection()?.values().shows === 'clock'));
+    check('...and what is chosen there is on them, and on the card', await until(() => rsEl().dataset.signShows === 'clock' && t.arr.editSelection()?.values().shows === 'clock'), J([{ ...rsEl().dataset }, t.arr.editSelection()?.target, t.arr.editSelection()?.values(), saved.scene, t.arr.signs()?.values]));
     t.arr.recFor('w1').el.click();
     t.arr.editSelection()?.set('spot', 'p1');
     check('...and another panel picked there swaps the two', await until(() => inScreen('p1') && cellOf('w1') === '0'));
