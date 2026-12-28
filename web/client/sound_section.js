@@ -53,6 +53,16 @@ export function soundRows(model, audio) {
   return out;
 }
 
+/** One press on a panel's row: 'down', 'up', 'mute' or 'solo'. Read again at the press: the row drawn may be older than the panel's own.
+ *  The bar's section and the Mixing board (modules/mixing_board.js) both press this. */
+export function pressSound(audio, rec, op) {
+  const row = rec.state.get?.() || {};
+  const v = panelVolumeFrom(row);
+  if (op === 'solo') { audio.solo(audio.soloed() === String(rec.id) ? null : rec.id); return; }
+  const patch = op === 'mute' || (op === 'up' && v === 0) ? toggleMutePatch(row) : { [PANEL_VOLUME_KEY]: stepVolume(v, op === 'up' ? 1 : -1) };
+  try { rec.state.set(patch); } catch (err) { console.error('sound section: keeping it', err); }
+}
+
 const CSS_ID = 'nimrod-sound-section';
 function ensureCss(doc) {
   if (!doc || doc.getElementById(CSS_ID)) return;
@@ -110,17 +120,6 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
   root.append(mix);
 
   const rowsNow = () => { try { return soundRows(model(), audio); } catch (err) { console.error('sound section', err); return []; } };
-  const write = (rec, patch) => { try { rec.state.set(patch); } catch (err) { console.error('sound section: keeping it', err); } paint(); };
-  // Read again at the press: the row drawn may be older than the panel's own.
-  const press = {
-    down: (r) => write(r.rec, { [PANEL_VOLUME_KEY]: stepVolume(panelVolumeFrom(r.rec.state.get?.() || {}), -1) }),
-    up: (r) => {
-      const row = r.rec.state.get?.() || {};
-      write(r.rec, panelVolumeFrom(row) === 0 ? toggleMutePatch(row) : { [PANEL_VOLUME_KEY]: stepVolume(panelVolumeFrom(row), 1) });
-    },
-    mute: (r) => write(r.rec, toggleMutePatch(r.rec.state.get?.() || {})),
-    solo: (r) => { audio.solo(audio.soloed() === String(r.rec.id) ? null : r.rec.id); paint(); },
-  };
   function build(rows) {
     mix.replaceChildren();
     for (const r of rows) {
@@ -132,7 +131,7 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
       const btn = (op, text) => {
         const b = doc.createElement('button');
         b.type = 'button'; b.dataset.soundKey = `${r.rec.id}:${op}`; b.textContent = text;
-        b.addEventListener('click', () => { const now = rowsNow().find((x) => x.rec.id === r.rec.id); if (now) press[op](now); });
+        b.addEventListener('click', () => { const now = rowsNow().find((x) => x.rec.id === r.rec.id); if (now) { pressSound(audio, now.rec, op); paint(); } });
         line.append(b);
       };
       btn('down', '−'); span('snd-vol'); btn('up', '+'); btn('mute', 'Mute'); btn('solo', 'Solo');

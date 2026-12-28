@@ -951,6 +951,8 @@ export const MODULE_VERBS = {
   instruments:   { next: 'instruments/next', prev: 'instruments/prev', select: 'instruments/select', launch: 'instruments/note', play: 'instruments/hear', pause: 'instruments/stop' },
   // Row 2.876, Drum pads: next / prev walk the pads and the rest; launch plays the last pad again; play plays every pad once.
   drum_pads:     { next: 'drum_pads/next', prev: 'drum_pads/prev', select: 'drum_pads/select', launch: 'drum_pads/note', play: 'drum_pads/hear', pause: 'drum_pads/stop' },
+  // Row 2.876, Mixing board: next / prev walk the strips and what is in them. No pause: a Pause meant for a video must not mute the screen.
+  mixing_board:  { next: 'mixing_board/next', prev: 'mixing_board/prev', select: 'mixing_board/select' },
   // The Pass (row 2.772): the light along the cooks, then along the choices.
   the_pass:      { next: 'the_pass/next', prev: 'the_pass/prev', select: 'the_pass/select' },
   // (row 2.772) Make a Card: the walk through its buttons; back leaves the big card.

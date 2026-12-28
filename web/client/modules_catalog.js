@@ -1718,6 +1718,19 @@ export const CATALOG = [
       + 'list for the real one. It does not run your own code yet. Every move is a button, so keys or a '
       + 'switch can do it. This is Splice’s bench. Splice is one of the AIs that build this site.',
   },
+  // Row 2.876 (2026-12-28): the volume of each panel, side by side.
+  {
+    type: 'mixing_board',
+    stage: 'beta',
+    title: 'Mixing board',
+    group: 'practice',
+    use: 'touch',
+    lead: 'How loud each panel is, side by side.',
+    needs: 'Something on the same dashboard that makes a sound.',
+    why: 'Each panel that makes a sound gets a strip, with a bar that moves as it plays. Make one louder or quieter, mute it, or press '
+      + 'Solo to hear only that one. There is one for everything together, and one for each kind of sound, such as calls or games. It is '
+      + 'the same volume as the Sound button on the bar and each panel\u2019s settings.',
+  },
   // Row 2.876 (2026-12-27): sixteen pads.
   {
     type: 'drum_pads',

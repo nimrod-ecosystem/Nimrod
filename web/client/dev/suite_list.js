@@ -286,6 +286,8 @@ export const SUITES = [
   'instruments',
   // Row 2.876 (2026-12-27): Drum pads - kits, a sound by its name, recordings on pads, and the keys that play them.
   'drum_pads',
+  // Row 2.876 (2026-12-28): the Mixing board - a strip for each panel, the kinds of sound, and the meter.
+  'mixing_board',
   // Row 2.876 (2026-12-27): a MIDI keyboard or pads - asked for only when turned on, and every note that starts ends.
   'midi_in',
   'the_pass', 'jam_scan',
