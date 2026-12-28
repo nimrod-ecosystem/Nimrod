@@ -2115,7 +2115,7 @@ html[data-live-scene] body{background:transparent}
    cameras, lessons, charts and voice review ask for `--see-box` (kiosk.css) where that sheet is written. These two are asked here. */
 .k-mod .gm,.k-mod .wb{background:var(--see-box,var(--surface))}
 /* Words on a dark sheet or frame of the module's own: the panel's edge was picked for the panel's words, so it is not theirs. */
-:is(.photos,.camera,.personal,.youtube) .status,.photos .photo-menu,.youtube :is(.yt-reach,.yt-empty){text-shadow:none}
+:is(.photos,.camera,.personal,.youtube) .status,.photos .photo-menu,.youtube :is(.yt-reach,.yt-empty,.settings){text-shadow:none}
 
 /* WORDS STRAIGHT OVER A THEME, A SCENE OR A PHOTO, WITH NO PANEL BEHIND THEM (words_over.js says how, and why it reads).
    On the words' own element, because the edges are shares of its letter size: `words-over` for reading text, `words-over-big`
@@ -2136,7 +2136,7 @@ html[data-live-scene] body{background:transparent}
   .clock .when,.clock .date,/* facts, quotes, words, verses, history */ .dyk-head,.dyk-pos,.dyk-who,.dyk-example,.dyk-source,.dyk-asof,.dyk-when,.dyk-empty,.vm-small,
   /* trivia */ .tv-count,.tv-score,.tv-credit,.tv-src,.tv-explain,.tv-answer-src,.tv-contested,.tv-review,.tv-empty,.tv-fmt,
   /* quests, charts, timeline */ .q-sub,.q-hours-row,.q-subjects,.q-src,.q-empty,.q-curs,.q-ex-head,.q-ex-why,.q-inflation,.pc-note,.pc-empty,.pc-said,.tl-data-note,.tl-empty,
-  /* people, profile, devices, your data, settings, Nimrod */ .pp-sub,.pp-note,.pf-kind,.pf-note,.pf-status,.dv-lead,.dv-lede,.dv-state,.dv-note,.dv-empty,.di-hint,.dm-hint,.spg-note,.ng-where,.ng-status,
+  /* people, profile, devices, your data, settings, Nimrod */ .pp-sub,.pp-note,.pf-kind,.pf-note,.pf-status,.dv-lead,.dv-lede,.dv-state,.dv-note,.dv-empty,.di-hint,.dm-hint,.st-head,.st-item:not(.on) .st-hint,.chp-note,.chp-tile:not([aria-pressed="true"]) .chp-hint,.spg-note,.ng-where,.ng-status,
   /* weather, clock */ .wx-place,.wx-temp,.wx-unit,.wx-words,.wx-detail,.wx-hrain,.wx-drain,.wx-msg-body,.wx-credit,.cd-label,.w-more,.w-none,.clock-note,
   /* progress, to-do, music, solitaire */ .g-flabel,.g-k,.g-h,.g-note,.g-flat,.g-src,.g-empty,.td-say,.td-meta,.td-slots,.mu-hint,.mu-empty,.sol-stats,
   /* words and puzzles */ .wf-top,.wf-credit,.wf-muted,.wf-kind,.s-foot,.al-top,.wg-soft,.wg-foot,.wg-count,.wb-meaning,.wb-bonus,.wh-span,.cw-name,.cw-credit,
