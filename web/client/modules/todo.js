@@ -21,6 +21,7 @@ import { dateLocale } from '../date_words.js';
 import { shownTime } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
+import { publishDue, TODO_DUE_ASK } from '../todo_due.js';
 import { parseTodo, addTask, updateTask, tickPatch, fitsIn, TODO_PRIORITY_LEVELS, PRIORITY_ORDER, subtaskProgress } from '../todo_md.js';
 import { matchesQuery, queryWords, sortWith, searchBoxHTML, selectHTML, labelledSelectHTML, filtersButtonHTML, ensureSortFilterCss } from '../sort_filter.js';
 import { readList, changeList, allow, TODO_DEFAULT_LIST, listFileName, readRecord, changeRecord } from '../todo_folder.js';
@@ -696,6 +697,12 @@ registerModule(
       if (run && !force) return;                   // a run's view is drawn by its own presses only
       adoptSaved();                                // the screen's person may have been found since the last read
       paint(read);
+      tellDue(read);
+    }
+
+    // (row 2.880) How many are due, for anything on the screen that answers to it: counts, never words (todo_due.js).
+    function tellDue(read = lastState === 'ok' ? { state: 'ok', text: lastText } : null) {
+      if (read?.state === 'ok') publishDue(ctx.bus, parseTodo(read.text).tasks, today(now()));
     }
 
     async function readRecords(read) {
@@ -931,6 +938,7 @@ registerModule(
         root.addEventListener('submit', onSubmit);
         walk = createControlWalk(root);
         offs.push(bindWalk(ctx.bus, TODO_TYPE, walk));
+        offs.push(ctx.bus.subscribe(TODO_DUE_ASK, () => tellDue()));
         try { cfg = { ...TODO_DEFAULTS, ...(state?.get?.() || {}) }; } catch { cfg = { ...TODO_DEFAULTS }; }
         adoptSaved();
         try { const off = state?.subscribe?.((s) => applyCfg(s)); if (typeof off === 'function') offs.push(off); } catch { /* no state */ }
