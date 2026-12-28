@@ -29,6 +29,9 @@
 import { CURSOR_TOPICS } from './actions.js';
 
 export const CURSOR_DEVICE = 'command';
+// (2026-12-27) The joystick's glide names itself apart from a voice or a switch, so the big cursor can fade the one and
+// leave the others (cursor.js IDLE_BY_DEVICE).
+export const STICK_DEVICE = 'command:joystick';
 
 // How far each command goes. PERCENT OF THE SCREEN'S SHORTER SIDE, so "a bit" up is as far as "a bit"
 // left on a wide screen. Each argued, and each a setting (CURSOR_DRIVE_FIELDS):
@@ -141,6 +144,9 @@ export function attachCursorDrive({
     const t = underCursor();
     if (!t) return null;
     if (held) up({ click: false });
+    // The joystick's circle may have faded: say the same aim again, so what is being pressed is seen.
+    const a = aim.latest?.();
+    if (a?.device === STICK_DEVICE) aim.report(STICK_DEVICE, a.x, a.y);
     fire(t, 'pointerdown', true, 1);
     fire(t, 'mousedown', false, 1);
     // Something that takes typing or a key (a text box, a button) gets keyboard focus, as a real click gives it.
@@ -192,7 +198,7 @@ export function attachCursorDrive({
     if (!w || !h) return null;
     const px = Math.min(w, h) * (clamp(num(cfg().glideSpeed, CURSOR_DRIVE_DEFAULTS.glideSpeed), 1, 1000) / 100) * dt;
     const at = here();
-    const a = aim.report(CURSOR_DEVICE, clamp(at.x + (speedOf(glideV.x) * px) / w, 0, 1),
+    const a = aim.report(STICK_DEVICE, clamp(at.x + (speedOf(glideV.x) * px) / w, 0, 1),
       clamp(at.y + (speedOf(glideV.y) * px) / h, 0, 1));
     if (held) {   // a drag: what is under the cursor hears it move
       const u = underCursor();
