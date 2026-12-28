@@ -193,7 +193,9 @@
   .kiosk .k-stage .k-mod:is([data-panel-surface="veil"],[data-panel-surface="clear"]){
     --see-btn:color-mix(in srgb,var(--surface) 30%,transparent);--see-btn-on:color-mix(in srgb,var(--surface-alt) 60%,transparent);
     --see-line:color-mix(in srgb,var(--text) 55%,transparent);--see-words:var(--words-edge-own);--see-drop:0 2px 6px rgba(0,0,0,.35);
-    --see-box:transparent;--see-none:transparent}
+    --see-box:transparent;--see-none:transparent;
+    /* a list's own highlight, drawn inside, since a list that scrolls cuts off what is outside its rows */
+    --see-on:inset 0 0 0 4px var(--scan-ring,var(--link)),inset 0 0 0 7px var(--bg)}
   /* The one a switch or the keyboard is on: its ring has a band of the page's color under it, so it stands out from any picture. The
      band is wider than the ring and its gap (5px and up); an outline is drawn over a shadow. */
   .kiosk:is([data-panel-surface="veil"],[data-panel-surface="clear"]) .k-stage .k-mod:not([data-panel-surface="solid"]) :is(button,.n-btn):is(:focus-visible,.is-scan,[data-on="1"]),
@@ -201,7 +203,7 @@
   /* A browser gives a button no shadow on its words, whatever its panel has. Weighs nothing, so any rule that says otherwise wins. */
   :where(.k-mod button){text-shadow:inherit}
   .kiosk .k-stage .k-mod[data-panel-surface="solid"],
-  .kiosk .k-placed-overlay > .k-pcell > .k-mod.k-mod.k-mod{--see-btn:initial;--see-btn-on:initial;--see-line:initial;--see-words:initial;--see-drop:initial;--see-box:initial;--see-none:initial}
+  .kiosk .k-placed-overlay > .k-pcell > .k-mod.k-mod.k-mod{--see-btn:initial;--see-btn-on:initial;--see-line:initial;--see-words:initial;--see-drop:initial;--see-box:initial;--see-none:initial;--see-on:initial}
   /* WHICH PANEL THE NEXT PRESS WILL ACT ON. Drawn on the CELL, outside the panel's own box, so
      it never covers the content — a ring over somebody's photograph would be the wrong trade.
      `outline` rather than `border` because a border would resize the cell and shift the grid

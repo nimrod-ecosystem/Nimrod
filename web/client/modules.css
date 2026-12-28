@@ -927,7 +927,7 @@
 /* THE SWITCH CURSOR. Same treatment as `.tv-opt[data-on]` on purpose — one switch, two quizzes,
    one thing to learn. Without this the option a press would choose is invisible. */
 .wordforge .wf-opt[data-on="1"]{border-color:var(--link,#105666);
-  box-shadow:0 0 0 3px rgba(16,86,102,.18)}
+  box-shadow:var(--see-on,0 0 0 3px rgba(16,86,102,.18))}
 .wordforge .wf-opt[data-on="1"]::before{content:"\25B8\00a0"}
 .wordforge .wf-opt.is-right{border-color:var(--accent);background:var(--ok-surface);text-shadow:none;box-shadow:inset 3px 0 0 var(--accent)}
 .wordforge .wf-opt.is-wrong{border-color:var(--accent-warm);background:var(--bad-surface);text-shadow:none;box-shadow:inset 3px 0 0 var(--accent-warm-deep)}
@@ -1519,7 +1519,7 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
 }
 /* THE HIGHLIGHT IS A BORDER AND AN ARROW, never color alone — module-input-spec, and it is
    also what makes it visible to somebody scanning from across a room. */
-.tv-opt[data-on="1"] { border-color: var(--link, #105666); box-shadow: 0 0 0 3px rgba(16,86,102,.18); }
+.tv-opt[data-on="1"] { border-color: var(--link, #105666); box-shadow: var(--see-on,0 0 0 3px rgba(16,86,102,.18)); }
 .tv-opt[data-on="1"]::before { content: "\25B8\00a0"; }
 /* RIGHT AND WRONG, themed, and not by colour alone (MIKE_LIST_20260930). These were a hardcoded
    green border on a hardcoded pale wash (#eef6f0) with a CSS-drawn tick, and a hardcoded red border
