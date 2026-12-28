@@ -20,8 +20,10 @@
 <script type="module">
 import { createBus } from '../bus.js';
 import { createWalker, WALK } from '../walker.js';
-import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT, FORMAT_2, FORMAT_3 } from '../maker_project.js';
-import { cleanDoes, cleanCode, wants, wheelOf } from '../maker_puzzles.js';
+import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT, FORMAT_2, FORMAT_3, FORMAT_4 } from '../maker_project.js';
+import { bringRoom, STANDS } from '../escape_bring.js';
+import * as D from '../escape_design.js';
+import { cleanDoes, cleanCode, wants, wheelOf, dealCode, withCode, canFinish, FACES } from '../maker_puzzles.js';
 import { askFor, takeAsk, buildYourOwn } from '../maker_ask.js';
 import { nearWalls, doorAt, inside, solidsOf, stageOf } from '../maker_view.js';
 import { MAKER_TYPES, numbersOf, fitNumber } from '../modules/module_maker.js';
@@ -168,6 +170,62 @@ try {
     p.stop(); p.play(); check('Stop hides it again', p.nowIn('a')[lantern].shown === false && !p.nowIn('a')[cat]?.later); p.stop(); p.destroy();
   }
   {
+    const lock = { kind: 'colors', code: '012' }, tries = Array.from({ length: 200 }, () => dealCode({ ...lock, mixed: true }));
+    check('a new code is as long, has no color twice, and is not always one', tries.every((c) => c.length === 3 && new Set(c).size === 3) && new Set(tries).size > 20 && dealCode(lock) === '012');
+    check('... and is never what the wheels start at', Array.from({ length: 300 }, () => dealCode({ kind: 'levers', code: '00', mixed: true })).every((c) => c !== '00') && Array.from({ length: 9 }, () => dealCode({ kind: 'levers', code: '0', mixed: true })).every((c) => c === '1'));
+    check('a clue has the code in it, whole or in parts', withCode('Try {all}!', lock, '012') === 'Try 🔴 red, 🔵 blue, 🟢 green!' && withCode('First {1}', { code: '47' }, '47') === 'First 4' && withCode('On the wall:', { code: '47' }, '47') === 'On the wall: 4, 7.');
+    check('a kind that is not one is letters and numbers, and a part that is not on the wheel is left out', J(cleanDoes({ 'h1.r1.t2': { kind: 'soup', code: 'ab' }, 'h1.r1.t3': { kind: 'levers', code: '0915' } })) === J({ 'h1.r1.t2': { code: 'AB' }, 'h1.r1.t3': { kind: 'levers', code: '01' } }));
+    const { p, state } = made(); p.start('escape'); const does = p.get().does, chest = Object.keys(does).find((k) => does[k].code === '1010'), pic = Object.keys(does).find((k) => /behind the picture/.test(does[k].say)), out = Object.keys(does).find((k) => does[k].code === '312');
+    p.setDoes(chest, { mixed: true, hints: ['Look up'], name: 'Sea chest' }); p.setDoes(pic, { about: chest, say: 'It says {all}.' }); check('*** kept so an older page leaves it alone, and the same when read again ***', state.get().project.format === FORMAT_4 && sorted(readProject(JSON.parse(J(state.get().project)))) === sorted(p.get()));
+    p.play(); const a = p.codeOf(chest); check('*** the clue tells the code there is now ***', p.wordsOf(pic) === `It says ${[...a].join(', ')}.` && p.tryCode(chest, a), p.wordsOf(pic)); const h = p.hintsOf(chest);
+    check('*** hints: mine first, then where to look, then the answer ***', h[0] === 'Look up' && /Picture/.test(h[1]) && h.at(-1) === `The answer: ${[...a].join(', ')}.`, J(h)); p.stop();
+    check('what somebody called it is its name', p.ends().find((e) => e.id === chest).name === 'Sea chest in Study');
+    check('*** it can be finished, and says so ***', p.canFinish()?.ok === true); p.dropWire(p.get().wires.map((w) => `link:${w.from.instance}/${w.from.port}>${w.to.instance}/${w.to.port}`)[0]); check('the way out has its own code, so the bedroom shut does not matter', p.canFinish().ok);
+    p.setDoes(out, { code: '', locked: true }); check('*** nothing opens the way out: it can’t be, and says why ***', p.canFinish().ok === false && /Bedroom/.test(p.canFinish().say), J(p.canFinish())); p.setDoes(out, { locked: false }); check('nothing to get out of, nothing to say', p.canFinish() === null); p.destroy();
+  }
+  section('rooms from the Escape room maker');
+  {
+    const seeded = (s) => () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+    check('everything that could stand in one is on the shelf', D.TYPE_IDS.every((t) => t === 'door' || STANDS[t]) && Object.values(STANDS).every((s) => createMaker().get({ of: s.of, mat: '', look: '' }).size[0] > 0.1));
+    /** Everything there is, pressed, with each code as a player would have it. True when the way out lets go. */
+    const solve = (p) => {
+      const door = p.ends().find((e) => e.part.door).id;
+      for (let r = 0; r < 14 && p.locked(door); r++) for (const e of p.ends()) {
+        if (e.kind === 'room' || p.nowIn('a')[e.part.thing]?.shown === false) continue;
+        if (p.locked(e.id)) { if (p.does(e.id).code) p.tryCode(e.id, p.codeOf(e.id)); if (p.locked(e.id)) continue; }
+        if (e.part.thing) p.send(e.id, 'pressed');
+      }
+      return !p.locked(door);
+    };
+    const bad = [], odd = [], kinds = new Set(), types = new Set(); let n = 0;
+    for (const level of ['easy', 'middle', 'hard']) for (let locks = 1; locks <= 7; locks++) for (let k = 1; k <= 12; k++) {
+      const d = D.mixDesign(seeded(k * 7919 + locks), { locks, level }), was = J(d), { p, state } = made(); n += 1;
+      p.start('', (id) => bringRoom(d, id)); const got = p.get(), place = got.place;
+      if (J(d) !== was) bad.push('the room given was changed');
+      if (p.canFinish()?.ok !== true || p.broken().size || sorted(readProject(JSON.parse(J(state.get().project)))) !== sorted(got)) bad.push(`${level} ${locks} ${k}: ${J(p.canFinish())} ${J([...p.broken()])}`);
+      const doors = doorsOf(place, 'a'); if (doors.length !== 1 || doors[0].to !== null || doors[0].wall !== d.pieces.find((x) => x.type === 'door').wall) bad.push(`${level} ${locks} ${k}: the door`);
+      p.play();
+      for (const e of p.ends()) { const x = p.does(e.id); if (!x) continue; for (const w of [p.wordsOf(e.id), ...p.hintsOf(e.id)]) if (/[{}]|undefined|null|NaN/.test(w)) odd.push(w); if (x.kind || x.code) kinds.add(x.kind || (/^\d/.test(x.code) ? 'numbers' : 'word')); }
+      for (const [key, x] of Object.entries(got.does)) if (x.about && !p.wordsOf(key).includes(FACES[p.does(x.about).kind]?.faces[p.codeOf(x.about)[0]] || p.codeOf(x.about)[0]) && !/last|locked/.test(p.wordsOf(key))) odd.push(`no code in: ${p.wordsOf(key)}`);
+      if (!solve(p)) bad.push(`${level} ${locks} ${k}: not finished`);
+      for (const x of d.pieces) types.add(x.type); p.destroy();
+    }
+    check(`*** ${n} rooms come across, and every one can be finished ***`, !bad.length, bad.slice(0, 4).join(' || '));
+    check('*** every line in them reads as words, and every clue has its code ***', !odd.length, odd.slice(0, 4).join(' || '));
+    check('every kind of code came up, and most of the things', kinds.size === 5 && types.size > 14, `${[...kinds]} ${types.size}`);
+    // One that could not be finished there can't be here, and says so.
+    const make = (pieces) => D.readDesign({ format: D.DESIGN_FORMAT, id: 'rtest1', name: 'Mine', pieces }), bring = (d) => { const { p } = made(); p.start('', (id) => bringRoom(d, id)); return p; };
+    const door = (lock) => ({ id: 'p1', type: 'door', wall: 'east', slot: 0, lock });
+    let p = bring(make([door({ kind: 'key' })])); check('no key for the way out: it can’t be finished here either', p.canFinish().ok === false); p.destroy();
+    p = bring(make([door({ kind: 'key' }), { id: 'p2', type: 'chest', wall: 'north', slot: 1, lock: { kind: 'key' }, holds: [{ kind: 'key', for: 'p1' }, { kind: 'key', for: 'p2' }] }])); check('... nor a chest with its own key inside', p.canFinish().ok === false); p.destroy();
+    p = bring(make([door({ kind: 'none' })])); p.play(); check('a door that was never locked lets anybody out', solve(p) && p.canFinish().ok); p.destroy();
+    p = bring(make([door({ kind: 'word', answer: 'MOON', hints: ['Up', '', ''] }), { id: 'p2', type: 'painting', wall: 'south', slot: 2, name: 'Grandpa', say: 'He looks away.', holds: [{ kind: 'clue', for: 'p1', how: 'own', text: 'It starts with {1}.' }] }]));
+    const g = Object.entries(p.get().does).find(([, x]) => x.name === 'Grandpa'), t = p.get().place.rooms.a.things.find((x) => x.of === 'picture'); check('*** what somebody wrote is kept: a name, their own words, a hint ***', p.wordsOf(g[0]) === 'He looks away. It starts with M.' && p.get().name === 'Mine' && Object.values(p.get().does).some((x) => x.code === 'MOON' && x.hints[0] === 'Up'), p.wordsOf(g[0]));
+    check('... and it hangs where it hung', t.wall === 'south' && t.along > 1, J(t)); p.destroy();
+    check('what is not a room brings nothing', bringRoom({}, 'x') === null && bringRoom(null, 'x') === null);
+    askFor('bring', 1000, { a: 1 }); check('a room goes along with the press', J(takeAsk(2000)) === J({ room: { a: 1 } }));
+  }
+  {
     askFor('escape', 1000); check('what a game asked for is taken once', takeAsk(2000) === 'escape' && takeAsk(2000) === null);
     askFor('escape', 1000); check('... and not a long time after', takeAsk(1000 + 10 * 60000) === null);
     const bus = createBus(), went = [], opened = []; buildYourOwn('escape', { bus, source: 'escape_room', backTo: 'x', goTo: (u) => went.push(u) });
@@ -236,6 +294,7 @@ try {
     v.press('side:projects'); check('Projects names this one, and offers what to start', !!v.el.querySelector('[data-pname]') && v.all('[data-act^="new:"]').length === 3);
     v.press('new:escape'); await new Promise((r) => setTimeout(r, 20)); check('*** an escape room from its button ***', project().name === 'My escape room' && v.all('[data-act^="open:"]').length === 1, project().name); v.press('side:projects');
     { const pl = project().place, idOf = (of) => pl.rooms.a.things.find((t) => t.of === of).id, spotOf = (id) => v.all('.mk-spot').find((b) => b.dataset.name === id), said = () => v.el.querySelector('[data-said]').textContent;
+      t.press(`pick:${pl.id}.${pl.rooms.a.id}.${idOf('plant')}`); n.el.querySelector('[data-act="choose:kind"]').click(); const li = document.querySelector('.chp-dialog'); check('what a code is made of is picked from the shared list', li && /Levers/.test(li.textContent)); [...li.querySelectorAll('[data-chp-pick]')].find((x) => /Levers/.test(x.textContent)).click(); check('*** picked, and the list is gone ***', project().does[`${pl.id}.${pl.rooms.a.id}.${idOf('plant')}`]?.kind === 'levers' && !document.querySelector('.chp-dialog'), J(project().does)); n.el.querySelector('[data-act="nocode"]').click();
       t.press(`pick:${pl.id}.${pl.rooms.a.id}.${idOf('plant')}`); const w1 = n.el.querySelector('[data-word="say"]'); w1.value = 'Just a plant'; w1.dispatchEvent(new Event('change', { bubbles: true })); check('*** type what a thing says ***', project().does[`${pl.id}.${pl.rooms.a.id}.${idOf('plant')}`].say === 'Just a plant');
       v.press('play'); go(0.1); check('only what does something can be pressed', v.all('.mk-spot').length === 6, v.all('.mk-spot').map((b) => b.textContent).join());
       spotOf(idOf('plant')).click(); check('... and it says it', said() === 'Just a plant', said());

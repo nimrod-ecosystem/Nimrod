@@ -32,6 +32,7 @@ import { startQuest } from '../escape_quest.js';
 import { packOf, out } from '../rooms3d/made.js';
 import { SHARED_KEY, ROOM_PREFIX, savedRooms, roomToPlay } from '../escape_mine.js';
 import * as D from '../escape_design.js';
+import { buildYourOwn } from '../maker_ask.js';
 
 export const TYPE = 'escape_maker';
 export const TITLE = 'Escape room maker';
@@ -303,7 +304,7 @@ registerModule(
       return `<h3>Your rooms</h3>${list.length ? `<div class="em-row">${list.map((x) => btn(`open:${x.id}`, x.name, pressed(x.id === d.id))).join('')}</div>` : '<p>None are kept yet. A room is kept by itself once you change something in it.</p>'}`
         + `<h3>Start another</h3><div class="em-row">${btn('blank', 'An empty room')}${btn('copy', 'A copy of this one')}</div><p class="em-soft">Or one made by chance:</p>${mixForm()}`
         + `<h3>This room</h3><p class="em-soft">${using?.id === d.id ? 'The Escape room game opens this one when “One I made” is picked in its settings.' : 'To play it in the Escape room game, press “Use it in the game”, then pick “One I made” in that game’s settings.'}</p>`
-        + `<div class="em-row">${btn('use', 'Use it in the game', checked.ok ? '' : ' disabled')}${btn('file', 'Save it as a file')}${btn('load', 'Open a file')}${btn('delete', sure > now() ? 'Press again to delete it' : 'Delete it')}</div><input type="file" accept=".json,application/json" data-file hidden>`;
+        + `<div class="em-row">${btn('use', 'Use it in the game', checked.ok ? '' : ' disabled')}${btn('maker', 'Copy it to the Module Maker')}${btn('file', 'Save it as a file')}${btn('load', 'Open a file')}${btn('delete', sure > now() ? 'Press again to delete it' : 'Delete it')}</div><input type="file" accept=".json,application/json" data-file hidden>`;
     }
     const FORMS = { things: thingsForm, room: roomForm, check: checkForm, rooms: roomsForm };
     function drawForm() {
@@ -394,6 +395,8 @@ registerModule(
       blank() { open(D.readDesign({ ...D.blankDesign(rand), name: nextName('My escape room') })); DO.tab('things'); },
       copy() { open(D.readDesign({ ...structuredClone(d), id: D.newId(rand), name: `${d.name.slice(0, D.TEXT.name - 7)} (copy)` }), true); line = 'This is the copy.'; drawTop(); },
       open(id) { const x = savedRooms(row()).find((r) => r.id === id); if (x) open(x); },
+      /** Building goes on there (row 2.878): walk about in it, add rooms, and wire things together. The one here stays as it is. */
+      maker() { save(); store()?.flush?.(); buildYourOwn('bring', { bus, source: TYPE, backTo: TITLE, room: structuredClone(d), goTo: ctx.navigate || ((url) => { win.location.href = url; }) }); line = 'Copied. This one stays here too.'; drawTop(); },
       use() { save(); store()?.set?.({ play: d.id }); drawForm(); line = 'The Escape room game will open this one.'; drawTop(); },
       delete() {
         if (sure <= now()) { sure = now() + DELETE_MS; drawForm(); return; }

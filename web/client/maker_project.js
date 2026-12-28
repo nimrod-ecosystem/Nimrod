@@ -23,7 +23,7 @@ import { portsOfThing, portsOfDoor, portsOfRoom } from './world_ports.js';
 import { starterHouse, houseId, readPlace, sizeOf, doorsOf, isNewer, lastOf } from './world_place.js';
 import { labelOf } from './world_things.js';
 import { linkId, pressIn, DO } from './wires.js';
-import { cleanDoes, cleanOne, puzzlePorts, locks, newerParts, cleanCode, STARTS } from './maker_puzzles.js';
+import { cleanDoes, cleanOne, puzzlePorts, locks, canFinish, levelOf, dealCode, withCode, codeWords, cleanCode, STORY_MOST, STARTS } from './maker_puzzles.js';
 
 export const ROW = 'module_maker';
 export const FORMAT = 'nimrod.project.v1';
@@ -32,9 +32,12 @@ export const FORMAT = 'nimrod.project.v1';
 export const FORMAT_2 = 'nimrod.project.v2';
 // And a third, the same way, for one with something hidden or something said later.
 export const FORMAT_3 = 'nimrod.project.v3';
-const known = (f) => [FORMAT, FORMAT_2, FORMAT_3].includes(f);
-const formatOf = (does) => (newerParts(does) ? FORMAT_3 : Object.keys(does || {}).length ? FORMAT_2 : FORMAT);
-const stamped = (p) => ({ ...p, format: formatOf(p.does) });
+// And a fourth: codes that are pictures, that change, clues that follow them, hints, and a story.
+export const FORMAT_4 = 'nimrod.project.v4';
+const FORMATS = [FORMAT, FORMAT_2, FORMAT_3, FORMAT_4], known = (f) => FORMATS.includes(f);
+const formatOf = (does, story) => FORMATS[levelOf(does, story) - 1];
+const stamped = (p) => ({ ...p, format: formatOf(p.does, p.story) });
+const cleanStory = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, STORY_MOST) : '');
 export const KEPT = 'kept_';
 export const PROJECTS_MAX = 30;       // about ten kilobytes each, and a row holds two megabytes (server storage_line.py). A list longer than this is hard to use
 export const UNDO_MOST = 50;          // as the World Builder: each step is a few kilobytes
@@ -54,8 +57,8 @@ export function readProject(p) {
   const place = readPlace(p.place);
   if (!place) return null;
   const wires = (Array.isArray(p.wires) ? p.wires : []).slice(0, WIRES_MAX).map((w) => { const l = normalizeLink(w); return l && { ...l, was: Array.isArray(w.was) ? w.was.slice(0, 2).map((x) => String(x || '').slice(0, 80)) : [] }; }).filter(Boolean);
-  const does = cleanDoes(p.does);
-  return { format: formatOf(does), id: place.id, name: String(p.name || place.name).slice(0, 60), place, room: place.rooms[p.room] ? p.room : Object.keys(place.rooms)[0], wires, ...(Object.keys(does).length ? { does } : {}) };
+  const does = cleanDoes(p.does), story = cleanStory(p.story);
+  return { format: formatOf(does, story), id: place.id, name: String(p.name || place.name).slice(0, 60), place, room: place.rooms[p.room] ? p.room : Object.keys(place.rooms)[0], wires, ...(Object.keys(does).length ? { does } : {}), ...(story ? { story } : {}) };
 }
 
 /**
@@ -69,12 +72,12 @@ export function endsOfPlace(place, row = null, does = {}) {
     put(`${place.id}.${r.id}`, r.name, 'room', letter, {}, portsOfRoom());
     const size = sizeOf(place, letter), seen = {};
     for (const t of r.things) {
-      const label = labelOf(t.of, row); seen[label] = (seen[label] || 0) + 1;       // two lamps in a room: "Lamp" and "Lamp 2"
+      const label = does[`${place.id}.${r.id}.${t.id}`]?.name || labelOf(t.of, row); seen[label] = (seen[label] || 0) + 1;       // two lamps in a room: "Lamp" and "Lamp 2"
       put(`${place.id}.${r.id}.${t.id}`, `${label}${seen[label] > 1 ? ` ${seen[label]}` : ''} in ${r.name}`, t.of, letter, { thing: t.id }, portsOfThing(t, { size }));
     }
     for (const d of doorsOf(place, letter)) {
       if (doors.has(d.id)) continue;                                                 // one door is in two rooms
-      doors.add(d.id); put(`${place.id}.${d.id}`, `Door in ${r.name}`, 'door', letter, { door: d.id }, portsOfDoor());
+      doors.add(d.id); put(`${place.id}.${d.id}`, `${does[`${place.id}.${d.id}`]?.name || 'Door'} in ${r.name}`, 'door', letter, { door: d.id }, portsOfDoor());
     }
   }
   return out;
@@ -92,8 +95,8 @@ export function brokenWires(wires, kindOf, has = () => true) {
 /**
  * The project, shared. `state` its row; `rootBus` the screen's bus; `panels()` the dashboard's own [{ id, type, name }] and `portsOfPanel(type)` their ports.
  */
-export function createProject({ state = null, rootBus, panels = () => [], portsOfPanel = () => [], brickRow = () => null, clock = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) }) {
-  let project = newProject(+clock()), undo = [], redo = [], picked = null, playing = false, now = {}, runner = null, ports = new Map(), offs = [], tick = null, dead = false, mine = '', note = '', inside = null, won = '';       // inside: the room being played in, which is not a change to the project
+export function createProject({ state = null, rootBus, panels = () => [], portsOfPanel = () => [], brickRow = () => null, clock = () => new Date(), rand = Math.random, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) }) {
+  let project = newProject(+clock()), undo = [], redo = [], picked = null, playing = false, now = {}, runner = null, ports = new Map(), offs = [], tick = null, dead = false, mine = '', note = '', inside = null, won = '', deal = {};       // deal: each lock's code for this time of playing.   inside: the room being played in, which is not a change to the project
   const subs = new Set(), tell = (what) => { for (const f of [...subs]) { try { f(what); } catch (err) { console.error('module maker: a pane', err); } } };
   const read = () => { try { return state?.get?.() || {}; } catch { return {}; } };
   const newer = () => { const p = read().project; return !!p && ((typeof p.format === 'string' && !known(p.format)) || isNewer(p.place)); };
@@ -174,7 +177,20 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   /** Locked now? A wire that opens a door opens a locked one. */
   const locked = (key) => locks(doesOf(key)) && !now[key]?.unlocked && !now[key]?.open;
   function unlock(key) { if (!playing || !locked(key)) return false; setNow(key, { unlocked: true }); send(key, 'unlocked'); return true; }
-  const tryCode = (key, text) => locked(key) && !!doesOf(key).code && cleanCode(text) === doesOf(key).code && unlock(key);
+  const tryCode = (key, text) => locked(key) && !!doesOf(key).code && cleanCode(text) === codeOf(key) && unlock(key);
+  const codeOf = (key) => deal[key] || doesOf(key)?.code || '';
+  /** What a thing says, with the code in it when it is a clue. `which` is 'say' or 'later'. */
+  function wordsOf(key, which = 'say') {
+    const d = doesOf(key), of = d?.about && doesOf(d.about);
+    return !d?.[which] ? '' : of?.code ? withCode(d[which], of, codeOf(d.about)) : d[which];
+  }
+  /** The hints for a lock: somebody's own, then where its clue is, then the answer. */
+  function hintsOf(key) {
+    const d = doesOf(key); if (!d?.code) return [];
+    const at = Object.keys(project.does).find((k) => project.does[k].about === key), clue = at && ends().find((e) => e.id === at);
+    const look = clue ? `Look at this: ${clue.name}.` : 'Look around for something that could be a code.';
+    return [...(d.hints || []).filter(Boolean), look, `The answer: ${codeWords(d, codeOf(key))}.`];
+  }
 
   function sayDay() {
     const d = clock(), p = ports.get(DAY);
@@ -184,7 +200,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   }
   function play() {
     if (playing || dead) return;
-    playing = true; now = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.hidden).map(([k]) => [k, { shown: false }])); picked = null; note = ''; won = ''; inside = project.room;
+    playing = true; now = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.hidden).map(([k]) => [k, { shown: false }])); deal = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.mixed).map(([k, d]) => [k, dealCode(d, rand)])); picked = null; note = ''; won = ''; inside = project.room;
     const all = ends(), used = new Set(project.wires.flatMap((w) => [w.from.instance, w.to.instance])), bad = broken();
     for (const e of [{ id: DAY, sends: DAY_PORTS, takes: [] }, ...all]) {
       // Everything can send, wired or not: a press costs nothing when nobody listens. It listens only where a wire ends.
@@ -198,10 +214,11 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     for (const to of presses.values()) offs.push(rootBus.subscribe(linkTopic(rootBus, to), () => pressIn(rootBus, to.instance, panelOf(to.instance)?.type, to.port.slice(DO.length))));
     runner = createLinkRunner({ rootBus, store: { all: () => wires }, portsOf: (id) => { const e = allEnds().find((x) => x.id === id); return e ? [...e.sends, ...e.takes] : []; } });
     runner.start(); sayDay(); tell('all');
+    send(`${project.place.id}.${project.place.rooms[inside].id}`, 'entered');       // somebody is in the first room as soon as it starts
   }
   function stop() {
     if (!playing) return;
-    playing = false; inside = null; won = ''; clearTimer(tick); tick = null;
+    playing = false; inside = null; won = ''; deal = {}; clearTimer(tick); tick = null;
     runner?.destroy(); runner = null;
     for (const off of offs) { try { off?.(); } catch { /* gone */ } } offs = [];
     // What a steady input was last told belongs to that play: the next one starts from the project, not from there.
@@ -235,8 +252,8 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     return got ? swap(got) : no('That one could not be read. It is still kept.');
   }
   /** A new one from a scene to start from. */
-  function start(kind) {
-    const blank = newProject(+clock()), make = STARTS[kind]?.make, from = make ? make(blank.id) : {};
+  function start(kind, make = STARTS[kind]?.make) {
+    const blank = newProject(+clock()), from = make ? make(blank.id) : {};
     return swap({ ...blank, ...from, name: from.name || 'A new project' });
   }
   const remove = (id) => { if (!read()[KEPT + id]) return false; state?.set?.({ [KEPT + id]: null }); return no('Deleted.') || true; };
@@ -261,12 +278,12 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     settled() { undo = []; redo = []; note = ''; tell('all'); },
     change, undo: () => go(undo, redo, 'Undone.'), redo: () => go(redo, undo, 'Done again.'), addWire,
     dropWire: (id) => change({ wires: project.wires.filter((w) => linkId(w) !== id) }, 'Removed.'),
-    play, stop, send, door, does: doesOf, locked, unlock, tryCode, won: () => won,
+    play, stop, send, door, does: doesOf, locked, unlock, tryCode, codeOf, wordsOf, hintsOf, won: () => won,
     /** Out of the last door. It goes on being played, so Stop still puts everything back. */
     finish(words) { if (!playing || won) return; won = words || 'You got out!'; tell('all'); },
-    /** What a thing says and what locks it, changed: `more` is { say?, later?, code?, locked?, hidden? }. */
+    /** What a thing says and what locks it, changed: `more` is { say?, later?, code?, locked?, hidden?, kind?, mixed?, about?, hints? }. */
     setDoes(key, more) { const { [key]: had, ...rest } = project.does || {}, one = cleanOne({ ...had, ...more }); return change({ does: Object.keys(one).length ? { ...rest, [key]: one } : rest }); },
-    tell: (words) => { note = words; tell('all'); }, list, open, start, remove, rename: (name) => { const v = String(name || '').trim().slice(0, 60); return !!v && change({ name: v }); }, ready, subscribe(f) { subs.add(f); return () => subs.delete(f); },
+    tell: (words) => { note = words; tell('all'); }, list, open, start, remove, rename: (name) => { const v = String(name || '').trim().slice(0, 60); return !!v && change({ name: v }); }, canFinish: () => canFinish(project), setStory: (v) => change({ story: cleanStory(v) }), ready, subscribe(f) { subs.add(f); return () => subs.delete(f); },
     destroy() { if (dead) return; stop(); dead = true; try { offRow?.(); } catch { /* gone */ } subs.clear(); },
   };
 }

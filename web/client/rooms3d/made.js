@@ -8,7 +8,7 @@
 // `out()` puts that on the real wall. So a thing works on any wall, at any size, without a number of its own for each.
 import { part, node, box, rod, ball, lathe } from '../scene3d.js';
 import * as P from '../props3d.js';
-import { telescope, cauldron, bottle } from '../props3d_magic.js';
+import { telescope, cauldron, bottle, soup } from '../props3d_magic.js';
 import { roomOf, readDesign, opens, isCode, partsOf, clueText, keyOf, holdId, faceAt, theOf, PICTURES, COLORS, TYPES } from '../escape_design.js';
 import { inWords } from '../escape_quest.js';
 
@@ -138,12 +138,10 @@ const BUILD = {
   bookcase: (p, f) => ({ kids: [P.bookcase({ name: NAME(p), w: 1.25, h: 2.05, material: f, seed: 5 + p.slot * 3 + p.wall.length, gaps: [{ row: 3, from: 0.27, to: 0.99 }, { row: 2, from: 0.24, to: 1.02 }] }),
     node('', { at: [0, 1.24, 0], parts: [part(box(0.68, 0.32, 0.01, 0), 'soot', [0, 0.16, 0.03])] }), node(`${NAME(p)}.door`, { at: [0.35, 1.4, 0.26], parts: [part(box(0.7, 0.33, 0.018, 0.005), f, [-0.35, 0, 0]), part(box(0.58, 0.22, 0.014, 0.008), 'oak', [-0.35, 0, 0.008])] })], lock: side(p, 1.0, 0.27),
     spots: [{ at: [-0.17, 1.36, 0.16], lean: 6 }, { at: [0.17, 1.36, 0.16], lean: 6 }], move: (o) => ({ [`${NAME(p)}.door`]: { turn: [0, o ? 112 : 0, 0] } }), eye: { eye: [0, 1.45, 1.25], look: [0, 1.36, 0.15], wide: 0.95 } }),
-  safe: (p, f) => ({ kids: [node('', { parts: [part(box(0.66, 0.05, 0.3, 0.008), f, [0, 1.725, 0.15]), part(box(0.66, 0.05, 0.3, 0.008), f, [0, 1.275, 0.15]), ...[-1, 1].map((s) => part(box(0.05, 0.5, 0.3, 0.008), f, [s * 0.305, 1.5, 0.15])), part(box(0.6, 0.45, 0.01, 0), 'soot', [0, 1.5, 0.01])] }),
-    node(`${NAME(p)}.door`, { at: [-0.28, 1.5, 0.3], parts: [part(box(0.55, 0.39, 0.04, 0.008), f, [0.28, 0, 0]), part(P.cog(0.075, 0.02, 10), 'brass', [0.38, 0, 0.035]), part(rod(0.014, 0.05, 12), 'brass', [0.38, 0, 0.02], [90, 0, 0])] })], lock: side(p, 1.13, 0.02),
+  safe: (p, f) => ({ kids: [P.safe({ name: NAME(p), at: [0, 1.25, 0], material: f })], lock: side(p, 1.13, 0.02),
     spots: [{ at: [-0.14, 1.42, 0.2], lean: 6 }, { at: [0.14, 1.42, 0.2], lean: 6 }], move: (o) => ({ [`${NAME(p)}.door`]: { turn: [0, o ? -108 : 0, 0] } }), eye: { eye: [0, 1.55, 1.2], look: [0, 1.46, 0.1], wide: 0.9 } }),
   painting: (p, f, ctx) => ({ kids: [P.framed({ at: [0, 1.62, 0], w: 0.92, h: 0.64, px: 900, material: f, draw: shown(p, ctx) || view(Number(p.id.slice(1))) })], eye: { eye: [0, 1.6, 1.15], look: [0, 1.62, 0], wide: 1.12 } }),
-  board: (p, f, ctx) => ({ kids: [P.framed({ at: [0, 1.5, 0], w: 1.16, h: 0.76, px: 900, material: f, draw: shown(p, ctx, { paper: '#22302a', ink: '#eef0e6' }) || ((g, w, h) => { g.fillStyle = '#22302a'; g.fillRect(0, 0, w, h); g.fillStyle = '#eef0e6'; g.globalAlpha = 0.05; g.fillRect(w * 0.1, h * 0.2, w * 0.6, h * 0.3); g.fillRect(w * 0.3, h * 0.5, w * 0.6, h * 0.25); g.globalAlpha = 1; }) }),
-    node('', { parts: [part(box(1.1, 0.03, 0.08, 0.006), f, [0, 1.06, 0.05]), part(rod(0.007, 0.07, 8), 'white', [0.2, 1.083, 0.06], [0, 20, -90])] })], eye: { eye: [0, 1.5, 1.3], look: [0, 1.5, 0], wide: 1.36 } }),
+  board: (p, f, ctx) => ({ kids: [P.blackboard({ at: [0, 1.5, 0], material: f, draw: shown(p, ctx, { paper: '#22302a', ink: '#eef0e6' }) })], eye: { eye: [0, 1.5, 1.3], look: [0, 1.5, 0], wide: 1.36 } }),
   letter: (p, f, ctx) => ({ kids: [P.table({ at: [0, 0, 0.34], w: 0.72, h: 0.76, d: 0.52, material: f }), P.page({ at: [0, 0.761, 0.36], turn: [0, 3, 0], w: 0.36, h: 0.25, px: 900, draw: shown(p, ctx) || ((g, w, h) => { g.fillStyle = '#efe3c4'; g.fillRect(0, 0, w, h); }) }), P.candle({ name: `${NAME(p)}.c`, at: [-0.27, 0.76, 0.24], lit: true })], eye: { eye: [0, 1.32, 0.78], look: [0, 0.76, 0.35], wide: 0.52 } }),
   armchair: (p, f) => ({ kids: [P.armchair({ at: [0, 0, 0.55], cloth: f })] }),
   plant: () => ({ kids: [P.plant({ at: [0, 0, 0.42], scale: 2 })] }),
@@ -155,7 +153,7 @@ const BUILD = {
     glow: { at: [0, 1.7, 0.6], color: ctx.d.look.light === 'day' ? [1.6, 1.55, 1.4] : [0.4, 0.55, 0.95], reach: 3.4 } }),
   clock: (p, f) => ({ kids: [P.tallClock({ name: NAME(p), material: f, time: [(Number(p.id.slice(1)) * 5) % 12, 20] })] }),
   telescope: (p) => ({ kids: [telescope({ name: NAME(p), at: [0, 0, 0.62], turn: [0, -28, 0] })] }),
-  cauldron: (p) => ({ kids: [cauldron({ name: NAME(p), at: [0, 0, 0.5], scale: 1.2, lit: true, draw: (g, w) => { g.fillStyle = '#7a8f3a'; g.beginPath(); g.arc(w / 2, w / 2, w * 0.5, 0, 7); g.fill(); g.fillStyle = '#c9d27a'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(w * (0.25 + ((i * 0.37) % 0.5)), w * (0.25 + ((i * 0.23) % 0.5)), w * 0.03, 0, 7); g.fill(); } } })],
+  cauldron: (p) => ({ kids: [cauldron({ name: NAME(p), at: [0, 0, 0.5], scale: 1.2, lit: true, draw: soup })],
     glow: { at: [0, 0.4, 0.8], color: [1.3, 0.6, 0.22], reach: 2.4 } }),
 };
 /** What is drawn on a thing that shows: its clue or its note; null when there is none. */

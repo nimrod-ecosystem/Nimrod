@@ -18,6 +18,8 @@ export function bottle(o = {}) {
     g.fillStyle = '#efe3c4'; g.fillRect(0, 0, w, w); emblem(g, o.sign, w / 2, w / 2, w * 0.36);
   } }] });
 }
+/** Soup, for a cauldron's `draw`. */
+export const soup = (g, w) => { g.fillStyle = '#7a8f3a'; g.beginPath(); g.arc(w / 2, w / 2, w * 0.5, 0, 7); g.fill(); g.fillStyle = '#c9d27a'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(w * (0.25 + ((i * 0.37) % 0.5)), w * (0.25 + ((i * 0.23) % 0.5)), w * 0.03, 0, 7); g.fill(); } };
 /** A pot on three legs. `<name>.fire` burns under it; `<name>.brew` is what is in it (`draw` paints it, from above). */
 export function cauldron(o = {}) {
   const m = o.material || 'iron', parts = [part(ring(0.262, 0.014, 36, 8), m, [0, 0.505, 0]),

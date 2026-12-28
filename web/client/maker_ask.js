@@ -14,20 +14,21 @@ const KEY = 'nimrod-maker-start';
 const OLD_MS = 120000;                // two minutes: a page that never opened does not start a room the next day
 let here = null;
 
-export function askFor(kind, now = Date.now()) {
-  here = { kind: String(kind), at: now };
+/** `room`: a room somebody made, to be copied into the maker. It goes along with the press, so one changed a second ago is the one that comes. */
+export function askFor(kind, now = Date.now(), room = null) {
+  here = { kind: String(kind), at: now, ...(room ? { room } : {}) };
   try { sessionStorage.setItem(KEY, JSON.stringify(here)); } catch { /* no storage: this page still knows */ }
 }
-/** What was asked for, once: a word maker_puzzles.js STARTS knows, or null. */
+/** What was asked for, once: a word maker_puzzles.js STARTS knows, { room }, or null. */
 export function takeAsk(now = Date.now()) {
   let got = here;
   try { got = got || JSON.parse(sessionStorage.getItem(KEY) || 'null'); sessionStorage.removeItem(KEY); } catch { /* as above */ }
   here = null;
-  return got && typeof got.kind === 'string' && now - got.at < OLD_MS && now >= got.at ? got.kind : null;
+  return got && typeof got.kind === 'string' && now - got.at < OLD_MS && now >= got.at ? (got.room ? { room: got.room } : got.kind) : null;
 }
 /** Open the maker with `kind`. `goTo(url)` is for a page that is not a screen. */
-export function buildYourOwn(kind, { bus, source, backTo, goTo }) {
-  askFor(kind);
+export function buildYourOwn(kind, { bus, source, backTo, goTo, room = null }) {
+  askFor(kind, Date.now(), room);
   let taken = false;
   try { bus?.publish?.(SPEECH_OPEN_TOPIC, { module: MAKER, place: 'full', source, backTo, claim: () => { taken = true; } }); } catch (err) { console.error('build your own', err); }
   if (!taken) { goTo(`/modules.html?m=${MAKER}&from=${encodeURIComponent(source)}`); return; }

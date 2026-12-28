@@ -351,6 +351,19 @@ export function framed(o = {}) {
   parts.push(part(box(w, h, 0.01, 0), 'walnut', [0, 0, 0.005]));
   return node(o.name, { ...place(o), parts, pictures: [{ w, h, at: [0, 0, 0.012], px: o.px || 640, draw: o.draw || (() => {}) }], kids: o.kids || [] });
 }
+/** A safe with a wheel on its door, its foot at 0. `<name>.door` turns to open it. */
+export function safe(o = {}) {
+  const m = o.material || 'iron';
+  return node(o.name, { ...place(o), parts: [part(box(0.66, 0.05, 0.3, 0.008), m, [0, 0.475, 0.15]), part(box(0.66, 0.05, 0.3, 0.008), m, [0, 0.025, 0.15]),
+    ...[-1, 1].map((s) => part(box(0.05, 0.5, 0.3, 0.008), m, [s * 0.305, 0.25, 0.15])), part(box(0.6, 0.45, 0.01, 0), 'soot', [0, 0.25, 0.01])],
+  kids: [node(`${o.name}.door`, { at: [-0.28, 0.25, 0.3], parts: [part(box(0.55, 0.39, 0.04, 0.008), m, [0.28, 0, 0]), part(cog(0.075, 0.02, 10), 'brass', [0.38, 0, 0.035]), part(rod(0.014, 0.05, 12), 'brass', [0.38, 0, 0.02], [90, 0, 0])] }), ...(o.kids || [])] });
+}
+/** A blackboard for a wall, with a ledge and a piece of chalk. `draw` is what is written on it; without it, it has been wiped. */
+export function blackboard(o = {}) {
+  const m = o.material || 'oak';
+  return framed({ ...o, w: 1.16, h: 0.76, px: 900, material: m, draw: o.draw || ((g, w, h) => { g.fillStyle = '#22302a'; g.fillRect(0, 0, w, h); g.fillStyle = '#eef0e6'; g.globalAlpha = 0.05; g.fillRect(w * 0.1, h * 0.2, w * 0.6, h * 0.3); g.fillRect(w * 0.3, h * 0.5, w * 0.6, h * 0.25); g.globalAlpha = 1; }),
+    kids: [node('', { parts: [part(box(1.1, 0.03, 0.08, 0.006), m, [0, -0.44, 0.05]), part(rod(0.007, 0.07, 8), 'white', [0.2, -0.417, 0.06], [0, 20, -90])] }), ...(o.kids || [])] });
+}
 /** A sheet of paper lying down, or up against something when it is turned. */
 export const page = (o = {}) => node(o.name, { ...place(o), noShadow: true, pictures: [{ w: o.w || 0.21, h: o.h || 0.29, at: [0, 0.003, 0], turn: [-90, 0, 0], px: o.px || 512, draw: o.draw || (() => {}) }] });
 /** Handwriting for a page: `lines` as they are to be broken. */
