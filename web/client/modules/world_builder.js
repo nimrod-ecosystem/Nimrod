@@ -27,7 +27,7 @@ import { escapeHtml as esc } from '../card_face.js';
 import { createScene3d } from '../scene3d.js';
 import { createLook3d, PART_MS } from '../look_around3d.js';
 import { modelSvg, SHARED_KEY, BUILD_PREFIX } from '../brick_models.js';
-import { WALL, WALLS, SIZES, TURN_STEP, THINGS_MAX, HOME, starterHouse, houseId, lastOf, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
+import { WALL, WALLS, SIZES, TURN_STEP, THINGS_MAX, HOME, starterHouse, houseId, lastOf, isNewer, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
 import { planOf, doorKey, joins, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, nameRoom, ROOM_NAMES } from '../world_plan.js';
 import { material } from '../materials.js';
 import { skyFrom, SKY_TICK_MS } from '../sky.js';
@@ -145,14 +145,20 @@ registerModule(
     }
     function load() {
       const kept = read(shared || state).home, got = kept && readPlace(kept.place);
-      if (kept && !got) console.error('world builder: the kept house could not be read, so the starter house is shown. The kept one is left as it is until something is changed.');
+      if (kept && !got && !newer()) console.error('world builder: the kept house could not be read, so the starter house is shown. The kept one is put aside when something is changed.');
       place = got || starterHouse(houseId(now())); updated = got ? Number(kept.updated) || 0 : 0;
       // Every house was called the same once. This one gets its own name from when it was last changed, so each device gives it the same one.
       if (place.id === HOME) place = { ...place, id: updated ? `h${Math.round(updated).toString(36)}` : houseId(now()) };
     }
+    // A page left open for days is older than the house another device saved. It neither shows that house as the starter one nor writes over it.
+    const newer = () => isNewer(read(shared || state).home?.place);
+    const NEWER = 'This house was saved by a newer World Builder. Reload the page to open it.';
     function save() {
+      if (newer()) { note = `That was not saved. ${NEWER}`; return; }
+      const was = read(shared || state).home;
       updated = Math.round(now());
-      try { (shared || state)?.set?.({ home: { place: structuredClone(place), updated } }); }
+      // One that is damaged is put aside, not written over: what is wrong with it may be one letter. Only the last one is kept.
+      try { (shared || state)?.set?.({ home: { place: structuredClone(place), updated }, ...(was && !readPlace(was.place) ? { aside: was } : {}) }); }
       catch (err) { console.error('world builder: save', err); note = 'That could not be saved.'; }
     }
     /** A change somebody made: kept, and the way back remembered. */
@@ -164,6 +170,7 @@ registerModule(
 
     // ---- the model ----------------------------------------------------------------------------------------------------------------------
     function modelPage() {
+      if (newer()) return `<div class="wb-page"><div><h2>${TITLE}</h2><p role="status">${NEWER}</p></div></div>`;
       return `<div class="wb-page"><div><h2>${esc(place.name)}</h2><p role="status">${esc(note)}</p></div><div class="wb-model">${modelSvg(modelOf(place, { cut, base: false }), { side, floor: true, sockets: false, title: `${place.name}, in bricks` })}</div>`
         + `<div class="wb-row">${Object.entries(place.rooms).map(([id, r]) => btn(`enter:${id}`, `Go into: ${r.name}`, ' is-go')).join('')}`
         + `${btn('side', 'Turn it')}${btn('cut', cut ? 'Show the whole walls' : 'Cut the walls away')}${undo.length ? btn('undo', 'Undo') : ''}${btn('plan', 'Change the rooms')}${btn('copy', 'Put a copy in the Brick Builder')}`
@@ -464,7 +471,7 @@ registerModule(
       undo() {
         const was = undo.pop(); if (!was) return;
         // What is put in after this gets a number of its own, not the one of what was just undone.
-        place = { ...was.place, last: Math.max(lastOf(place), lastOf(was.place)) }; save(); note = 'Undone.';
+        place = { ...was.place, last: Math.max(lastOf(place), lastOf(was.place)) }; note = 'Undone.'; save();
         if (page === 'model') { draw(); return; }
         if (page === 'plan') { keepMark(); bar(); layPlan(); return; }
         if (!place.rooms[room]) { leave(); return; }

@@ -424,8 +424,17 @@ try {
     press('fresh'); check('... and the second press does it', saved().rooms.a.walls === 'greenwall'); const newer = saved().id; press('undo'); check('... and it can be undone', saved().rooms.a.walls === 'brick'); check('*** the new house was another house, and neither is called home ***', newer !== saved().id && ![newer, saved().id].includes(HOME), J([newer, saved().id]));
     m.destroy(); check('it leaves nothing running', !host.innerHTML && !timers.length);
     start(); press('enter:a'); check('*** next time the house is as it was left ***', p().place.rooms.a.walls === 'brick' && p().place.rooms.a.floor === 'marble'); m.destroy();
-    rows.world_builder = kept({ home: { place: { format: 'odd' }, updated: 5 } }); start();
-    check('a kept house that cannot be read is not written over', p().place.name === 'Starter house' && rows.world_builder.get().home.place.format === 'odd');
+    const wrong = { place: { ...copy(house), map: '####' }, updated: 5 }; rows.world_builder = kept({ home: wrong }); start();
+    check('a kept house that cannot be read is not written over', p().place.name === 'Starter house' && J(rows.world_builder.get().home) === J(wrong));
+    press('enter:a'); press('panel:walls'); press('walls:brick'); check('*** ... and once something is changed, the damaged one is put aside, not lost ***', saved().rooms.a.walls === 'brick' && J(rows.world_builder.get().aside) === J(wrong));
+    press('walls:pink'); check('... and stays there', J(rows.world_builder.get().aside) === J(wrong)); press('close'); press('model');
+    const next = { place: { ...copy(house), format: 'nimrod.place.v2', wires: [1] }, updated: t + 9 };
+    press('enter:a'); rows.world_builder.set({ home: next }); press('panel:walls'); press('walls:brick');
+    check('*** a house from a newer World Builder, come while somebody is inside: not written over, and it says so ***', J(rows.world_builder.get().home) === J(next) && /not saved/.test(q('.wb-bar').textContent), q('.wb-bar').textContent);
+    press('close'); press('undo'); check('... not by Undo either', J(rows.world_builder.get().home) === J(next));
+    bus.publish(`${TYPE}/back`); check('... and outside there is nothing to press that could', p().page === 'model' && !all('[data-act]').length && /newer World Builder/.test(q('[role=status]').textContent), q('.wb').textContent); m.destroy();
+    start(); check('... nor when it is opened new', !all('[data-act]').length && J(rows.world_builder.get().home) === J(next)); m.destroy();
+    rows.world_builder = kept(); start();
     rows.world_builder.set({ home: { place: paintRoom(house, 'a', 'walls', 'pink'), updated: t + 5 } }); check('one changed on another device shows here', p().place.rooms.a.walls === 'pink'); const first = p().place.id;
     m.destroy(); start(); check('*** a house that was called home gets one id, the same each time it is opened, and opening it writes nothing ***', p().place.id === first && first !== HOME && rows.world_builder.get().home.place.id === HOME, first);
     { press('enter:a'); press('panel:add'); press('add:lantern'); const id = p().sel; press('undo'); press('panel:add'); press('add:lantern'); check('*** put in, undone, and put in again: another id ***', !!id && p().sel !== id && thingIn(saved(), 'a', p().sel) && saved().id === first, J([id, p().sel])); }

@@ -143,6 +143,8 @@ function cleanThing(t, i, taken) {
   if (typeof t.wall === 'string' && own(WALL, t.wall)) return { ...both, wall: t.wall, along: tidy(num(t.along, -50, 50, 0)) };
   return { ...both, x: tidy(num(t.x, -50, 50, 0)), z: tidy(num(t.z, -50, 50, 0)), turn: ((Math.round(num(t.turn, -3600, 3600, 0) / TURN_STEP) * TURN_STEP) % 360 + 360) % 360 };
 }
+/** Is it kept in a form this file does not know? Then a newer Nimrod wrote it, and it is not for this one to write over. */
+export const isNewer = (p) => typeof p?.format === 'string' && p.format !== FORMAT;
 /** A place as kept, made safe; null when it cannot be stood in. Things past the most are left out. Pure. */
 export function readPlace(p) {
   if (!p || typeof p !== 'object' || p.format !== FORMAT || typeof p.map !== 'string' || p.map.length > 5000 || !p.rooms || typeof p.rooms !== 'object') return null;
