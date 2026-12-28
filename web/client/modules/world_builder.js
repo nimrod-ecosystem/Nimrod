@@ -27,12 +27,12 @@ import { escapeHtml as esc } from '../card_face.js';
 import { createScene3d } from '../scene3d.js';
 import { createLook3d, PART_MS } from '../look_around3d.js';
 import { modelSvg, SHARED_KEY, BUILD_PREFIX } from '../brick_models.js';
-import { WALL, WALLS, SIZES, TURN_STEP, THINGS_MAX, HOME, starterHouse, houseId, lastOf, isNewer, readPlace, sizeOf, doorsOf, thingIn, paintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
+import { WALL, WALLS, SIZES, TURN_STEP, THINGS_MAX, HOME, starterHouse, houseId, lastOf, isNewer, readPlace, sizeOf, doorsOf, thingIn, paintRoom, tintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
 import { planOf, doorKey, joins, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, nameRoom, ROOM_NAMES } from '../world_plan.js';
-import { material } from '../materials.js';
+import { material, hued } from '../materials.js';
 import { skyFrom, SKY_TICK_MS } from '../sky.js';
 import { WINDOW_VIEWS } from '../window_view.js';
-import { shelf, labelOf, canWear, isBrick, forWall, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS, CLOTH_LOOKS, DOOR_LOOKS, WINDOW_LOOKS } from '../world_things.js';
+import { shelf, labelOf, canWear, canHue, hasLight, isBrick, forWall, createMaker, HUES, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS, CLOTH_LOOKS, DOOR_LOOKS, WINDOW_LOOKS } from '../world_things.js';
 import { roomScene, lightFor, poseOf, viewsOf, waysIn, pointAt } from '../world_room3d.js';
 
 export const TYPE = 'world_builder';
@@ -181,6 +181,7 @@ registerModule(
     // ---- the floor plan ------------------------------------------------------------------------------------------------------------------------
     const boxOf = (t) => maker.get(t).size;
     const SIDE = { north: 'Back wall', east: 'Right wall', south: 'Front wall', west: 'Left wall' };
+    const floorColor = (r) => { const c = material(r.floor).color; return Number.isFinite(r.floorhue) ? hued(c, r.floorhue) : c; };
     const nameOf = (id) => place.rooms[id]?.name || '';
     function gateWord(plan, d) {
       const j = joins(plan, d) || [], [a, b] = j;
@@ -200,7 +201,7 @@ registerModule(
       const rect = (x, z, w, d, fill, more = '') => `<rect x="${r1(x)}" y="${r1(z)}" width="${r1(w)}" height="${r1(d)}" fill="${fill}"${more}/>`;
       const svg = sheet.querySelector('svg'); svg.setAttribute('viewBox', `${f.x} ${f.z} ${f.w} ${f.d}`);
       svg.innerHTML = all.map(([, r]) => rect(r.x - 1, r.z - 1, r.w + 2, r.d + 2, 'currentColor')).join('')
-        + all.map(([id, r]) => rect(r.x, r.z, r.w, r.d, material(place.rooms[id].floor).color)).join('')
+        + all.map(([id, r]) => rect(r.x, r.z, r.w, r.d, floorColor(place.rooms[id]))).join('')
         + plan.doors.map((d) => (d.along === 'x' ? rect(d.x, d.z, d.n, 1, '#e8c27a') : rect(d.x, d.z, 1, d.n, '#e8c27a'))).join('')
         // What stands in a room is drawn faintly, to see what a wall or a door will come to. Under a finger it is left out: it has not moved yet.
         + (drag ? '' : all.map(([id, r]) => place.rooms[id].things.filter((t) => !t.wall).map((t) => {
@@ -289,7 +290,8 @@ registerModule(
       for (const [, l] of all) count.set(l, (count.get(l) || 0) + 1);
       return new Map(all.map(([id, l]) => { if (count.get(l) < 2) return [id, l]; seen.set(l, (seen.get(l) || 0) + 1); return [id, `${l} ${seen.get(l)}`]; }));
     };
-    const OF_ONE = ['shape', 'mat', 'frame', 'view', 'cloth'];        // what the bar shows that belongs to the thing or the door that is chosen
+    const DIM = 0.25;                // four steps from as bright as it is down to a quarter: few enough to press through
+    const OF_ONE = ['shape', 'mat', 'hue', 'light', 'frame', 'view', 'cloth'];        // what the bar shows that belongs to the thing or the door that is chosen
     const gateOf = (id) => (id && doorsOf(place, room).find((d) => d.id === id)) || null;
     const doorWord = (d) => (d.to ? `Door to: ${place.rooms[d.to].name}` : d.wall === 'south' ? 'Front door' : 'Door outside');
     /** The buttons over the picture, each on its thing. */
@@ -328,8 +330,16 @@ registerModule(
     function barHtml() {
       const r = place.rooms[room], t = sel && thingIn(place, room, sel), gate = t ? null : gateOf(sel), one = t || gate, say = `<p role="status">${esc(note)}</p>`;
       const on = !!eye?.on(), look = on ? [btn('above', at === 'above' ? 'Stand up in the room' : 'Look from above')] : [];
-      if (panel === 'walls') return say + row(btn('close', '◀ Done', ' is-go'), pick('walls', WALL_LOOKS, r.walls)) + UP_CLOSE;
-      if (panel === 'floor') return say + row(btn('close', '◀ Done', ' is-go'), pick('floor', FLOOR_LOOKS, r.floor)) + UP_CLOSE;
+      if (panel === 'walls') return say + row(btn('close', '◀ Done', ' is-go'), btn('panel:wallhue', 'Color'), pick('walls', WALL_LOOKS, r.walls)) + UP_CLOSE;
+      if (panel === 'floor') return say + row(btn('close', '◀ Done', ' is-go'), btn('panel:floorhue', 'Color'), pick('floor', FLOOR_LOOKS, r.floor)) + UP_CLOSE;
+      const tint = (act, hue) => say + row(btn('close', '◀ Done', ' is-go'), btn(`${act}:`, 'Its own color', ` aria-pressed="${!Number.isFinite(hue)}"`), pick(act, HUES, String(hue)));
+      if (panel === 'wallhue' || panel === 'floorhue') return tint(panel, r[panel]);
+      if (panel === 'hue' && t) return tint('hue', t.hue);
+      if (panel === 'light' && t) {
+        const b = t.brightness ?? 1;
+        return say + row(btn('close', '◀ Done', ' is-go'), btn('light', t.off ? 'Turn it on' : 'Turn it off'), btn('dimmer', 'Dimmer', b <= DIM ? ' disabled' : ''), btn('brighter', 'Brighter', b >= 1 ? ' disabled' : ''),
+          btn('lighthue:', 'Its own color', ` aria-pressed="${!Number.isFinite(t.lighthue)}"`), pick('lighthue', HUES, String(t.lighthue)));
+      }
       const came = (act, on, words = 'As it came') => btn(`${act}:`, words, ` aria-pressed="${on}"`), shut = btn('close', '◀ Done', ' is-go');
       if (panel === 'mat' && one) return say + row(shut, came('mat', !one.mat, t && isBrick(t.of) ? 'Its own colors' : undefined), pick('mat', THING_LOOKS, one.mat)) + UP_CLOSE;
       if (panel === 'frame' && gate) return say + row(shut, came('frame', !gate.frame), pick('frame', THING_LOOKS, gate.frame)) + UP_CLOSE;
@@ -345,7 +355,7 @@ registerModule(
           ...(t.wall ? [btn('move:up', 'Up'), btn('move:down', 'Down'), btn('nextwall', 'To the next wall')]
             : [btn('move:away', '↑ Farther'), btn('move:near', '↓ Closer'), btn('spin', 'Turn it'), btn('move:up', 'Raise it'), btn('move:down', 'Lower it', gone(!t.y))]),
           btn('bigger', 'Bigger', gone(i >= SIZES.length - 1)), btn('smaller', 'Smaller', gone(i <= 0)),
-          ...(canWear(t) ? [btn('panel:mat', 'Material')] : []), ...(t.of === 'window' ? [btn('panel:shape', 'Shape'), btn('panel:view', 'What is outside'), btn('panel:cloth', 'Curtains')] : []), ...(isBrick(t.of) ? [btn('smooth', t.look ? 'Show the bricks' : 'Smooth, no holes')] : []),
+          ...(hasLight(t.of) ? [btn('panel:light', 'Light')] : []), ...(canWear(t) ? [btn('panel:mat', 'Material')] : []), ...(canHue(t) ? [btn('panel:hue', 'Color')] : []), ...(t.of === 'window' ? [btn('panel:shape', 'Shape'), btn('panel:view', 'What is outside'), btn('panel:cloth', 'Curtains')] : []), ...(isBrick(t.of) ? [btn('smooth', t.look ? 'Show the bricks' : 'Smooth, no holes')] : []),
           btn('take', 'Take it away'), btn('undo', 'Undo', gone(!undo.length)), ...look);
       }
       return say + row(...(on && at !== 'above' ? [btn('look:left', '◀ Look left'), btn('look:right', 'Look right ▶')] : []), ...look, btn('panel:walls', 'Wallpaper'), btn('panel:floor', 'Floor'),
@@ -427,6 +437,9 @@ registerModule(
       const is = { shape: t.shape || 'square', view: t.view || '', cloth: t.cloth || 'linen' };
       if (Object.entries(more).some(([k, v]) => is[k] !== v)) alter(more);
     }
+    const colorRoom = (part, h, key) => { if (String(place.rooms[room][key] ?? '') === (h || '')) return; change(tintRoom(place, room, part, h ? Number(h) : null)); bar(); redo(); };
+    /** One step brighter or dimmer, and never quite out: Turn it off does that. It goes on too, or a press would seem to do nothing. */
+    const glow = (by) => { const t = thingIn(place, room, sel); if (!t || !hasLight(t.of)) return; const b = Math.min(1, Math.max(DIM, (t.brightness ?? 1) + by)); alter({ brightness: b < 1 ? b : undefined, off: undefined }); };
     /** The wall in front of you. With no picture nobody is looking anywhere, so left and right stay the same in every room. */
     const facing = () => (eye.on() && at !== 'above' ? at : 'north');
     const DO = {
@@ -488,7 +501,14 @@ registerModule(
       thing: choose,
       walls(m) { change(paintRoom(place, room, 'walls', m)); bar(); redo(); },
       floor(m) { change(paintRoom(place, room, 'floor', m)); bar(); redo(); },
-      mat(m) { if (gateOf(sel)) dress({ mat: m || '' }); else if (thingIn(place, room, sel)?.mat !== (m || '')) alter({ mat: m || '' }); },
+      mat(m) { if (gateOf(sel)) dress({ mat: m || '' }); else if (thingIn(place, room, sel)?.mat !== (m || '')) alter({ mat: m || '', hue: undefined }); },          // a new material comes in its own color
+      hue(h) { const t = thingIn(place, room, sel); if (t && String(t.hue ?? '') !== (h || '')) alter({ hue: h ? Number(h) : undefined }); },
+      wallhue(h) { colorRoom('walls', h, 'wallhue'); },
+      floorhue(h) { colorRoom('floor', h, 'floorhue'); },
+      lighthue(h) { const t = thingIn(place, room, sel); if (t && hasLight(t.of) && String(t.lighthue ?? '') !== (h || '')) alter({ lighthue: h ? Number(h) : undefined, off: undefined }); },
+      dimmer() { glow(-DIM); },
+      brighter() { glow(DIM); },
+      light() { const t = thingIn(place, room, sel); if (t && hasLight(t.of)) alter({ off: t.off ? undefined : true }, t.off ? 'It is on.' : 'It is off.'); },
       frame(m) { dress({ frame: m || '' }); },
       shape(s) { if (gateOf(sel)) dress({ shape: s }); else reshape({ shape: s }); },
       view(v) { reshape({ view: v || '' }); },

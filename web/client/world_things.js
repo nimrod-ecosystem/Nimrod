@@ -11,7 +11,7 @@ import { part, node, box, rod, bake, place, mul, MATERIALS } from './scene3d.js'
 import { GRID, worldBoxes, worldSockets, jointsOf } from './brick_builder.js';
 import { modelsFor, modelById } from './brick_models.js';
 import { brickColoursFor } from './brick_colours.js';
-import { material, material3d } from './materials.js';
+import { material, material3d, hued } from './materials.js';
 import { drawOutside, skyOf } from './window_view.js';
 
 const PLAIN_FIVE = Object.freeze(brickColoursFor('default').map((c) => c.hex));
@@ -21,33 +21,34 @@ const boats = (g, w, h) => {
   P.emblem(g, 'sun', w * 0.78, h * 0.26, h * 0.13, '#e0a93c'); P.emblem(g, 'boat', w * 0.36, h * 0.52, h * 0.27, '#8c2f2f');
 };
 /**
- * name -> { label, group, wall?, up?, wears?, light?, make(o) }. `wears`: what props3d.js calls the thing's main material, when it can
- * change. `own(t, sky, wear)`: what else is that thing's to choose. `up`: how high the middle of a thing for a wall starts. `light`: the light it gives, from the thing's own place.
+ * name -> { label, group, wall?, up?, wears?, came?, light?, presses?, make(o) }. `wears`: what props3d.js calls the thing's main material, when
+ * it can change; `came`: the one it has there by itself, so a hue can turn that one. `presses`: it is a button. `own(t, sky, wear)`: what else is that thing's to choose. `up`: how high the middle of a thing for a wall starts. `light`: the light it gives, from the thing's own place.
  */
 export const THINGS = Object.freeze({
-  sofa: { label: 'Sofa', group: 'Seats', wears: 'cloth', make: P.sofa },
-  armchair: { label: 'Armchair', group: 'Seats', wears: 'cloth', make: P.armchair },
-  stool: { label: 'Stool', group: 'Seats', wears: 'material', make: P.stool },
-  table: { label: 'Table', group: 'Tables and storage', wears: 'material', make: P.table },
-  smalltable: { label: 'Small table', group: 'Tables and storage', wears: 'material', make: (o) => P.table({ w: 0.6, h: 0.55, d: 0.5, ...o }) },
-  bookcase: { label: 'Bookcase', group: 'Tables and storage', wears: 'material', make: P.bookcase },
-  cupboard: { label: 'Cupboard', group: 'Tables and storage', wears: 'material', make: P.cupboard },
-  chest: { label: 'Chest', group: 'Tables and storage', wears: 'material', make: (o) => P.chest({ w: 0.8, h: 0.4, d: 0.45, round: true, ...o }) },
-  fridge: { label: 'Fridge', group: 'Kitchen', wears: 'material', make: P.fridge },
-  sink: { label: 'Kitchen sink', group: 'Kitchen', wears: 'material', make: P.sink },
-  fireplace: { label: 'Fireplace', group: 'Around the room', wears: 'material', light: { at: [0, 0.5, 0.5], color: [1.5, 0.75, 0.3], reach: 3.5 }, make: P.fireplace },
-  tallclock: { label: 'Grandfather clock', group: 'Around the room', wears: 'material', make: (o) => P.tallClock({ time: [10, 10], ...o }) },
-  floorlamp: { label: 'Floor lamp', group: 'Around the room', wears: 'material', light: { at: [0, 1.42, 0], color: [1.1, 0.85, 0.5], reach: 3.5 }, make: P.floorLamp },
+  sofa: { label: 'Sofa', group: 'Seats', wears: 'cloth', came: 'bluecloth', make: P.sofa },
+  armchair: { label: 'Armchair', group: 'Seats', wears: 'cloth', came: 'redcloth', make: P.armchair },
+  stool: { label: 'Stool', group: 'Seats', wears: 'material', came: 'oak', make: P.stool },
+  table: { label: 'Table', group: 'Tables and storage', wears: 'material', came: 'oak', make: P.table },
+  smalltable: { label: 'Small table', group: 'Tables and storage', wears: 'material', came: 'oak', make: (o) => P.table({ w: 0.6, h: 0.55, d: 0.5, ...o }) },
+  bookcase: { label: 'Bookcase', group: 'Tables and storage', wears: 'material', came: 'walnut', make: P.bookcase },
+  cupboard: { label: 'Cupboard', group: 'Tables and storage', wears: 'material', came: 'walnut', make: P.cupboard },
+  chest: { label: 'Chest', group: 'Tables and storage', wears: 'material', came: 'oak', make: (o) => P.chest({ w: 0.8, h: 0.4, d: 0.45, round: true, ...o }) },
+  fridge: { label: 'Fridge', group: 'Kitchen', wears: 'material', came: 'white', make: P.fridge },
+  sink: { label: 'Kitchen sink', group: 'Kitchen', wears: 'material', came: 'pine', make: P.sink },
+  fireplace: { label: 'Fireplace', group: 'Around the room', wears: 'material', came: 'stone', light: { at: [0, 0.5, 0.5], color: [1.5, 0.75, 0.3], reach: 3.5 }, make: P.fireplace },
+  tallclock: { label: 'Grandfather clock', group: 'Around the room', wears: 'material', came: 'walnut', make: (o) => P.tallClock({ time: [10, 10], ...o }) },
+  floorlamp: { label: 'Floor lamp', group: 'Around the room', wears: 'material', came: 'brass', light: { at: [0, 1.42, 0], color: [1.1, 0.85, 0.5], reach: 3.5 }, make: P.floorLamp },
   rug: { label: 'Rug', group: 'Around the room', make: P.rug },
   plant: { label: 'Plant', group: 'Around the room', make: P.plant },
   cat: { label: 'Sleeping cat', group: 'Around the room', make: P.cat },
   globe: { label: 'Globe', group: 'Small things', make: P.globe },
-  lantern: { label: 'Lantern', group: 'Small things', wears: 'material', light: { at: [0, 0.2, 0], color: [0.7, 0.45, 0.2], reach: 2.5 }, make: (o) => P.lantern({ lit: true, ...o }) },
+  lantern: { label: 'Lantern', group: 'Small things', wears: 'material', came: 'brass', light: { at: [0, 0.2, 0], color: [0.7, 0.45, 0.2], reach: 2.5 }, make: (o) => P.lantern({ lit: true, ...o }) },
   candle: { label: 'Candle', group: 'Small things', light: { at: [0, 0.25, 0], color: [0.5, 0.32, 0.14], reach: 2 }, make: (o) => P.candle({ lit: true, ...o }) },
-  window: { label: 'Window', group: 'For a wall', wall: true, up: 1.45, wears: 'frame', make: P.windowed,
+  window: { label: 'Window', group: 'For a wall', wall: true, up: 1.45, wears: 'frame', came: 'cream', make: P.windowed,
     own: (t, sky, wear) => ({ shape: t.shape, curtains: t.cloth === 'none' ? '' : wear(t.cloth) || 'linen', draw: (g, w, h) => drawOutside(g, w, h, skyOf(t.view || '', sky)) }) },
-  picture: { label: 'Picture', group: 'For a wall', wall: true, up: 1.6, wears: 'material', make: (o) => P.framed({ draw: boats, ...o }) },
-  wallclock: { label: 'Wall clock', group: 'For a wall', wall: true, up: 1.8, wears: 'material', make: P.wallClock },
+  picture: { label: 'Picture', group: 'For a wall', wall: true, up: 1.6, wears: 'material', came: 'brass', make: (o) => P.framed({ draw: boats, ...o }) },
+  button: { label: 'Button', group: 'For a wall', wall: true, up: 1.2, wears: 'material', came: 'red', presses: true, make: P.pushButton },
+  wallclock: { label: 'Wall clock', group: 'For a wall', wall: true, up: 1.8, wears: 'material', came: 'walnut', make: P.wallClock },
 });
 const BRICK = 'brick:';
 /** How big one 40 mm brick cell of a model is at full size, metres, by the kind of model: a chair of ours is 3 cells wide. A house or a
@@ -61,6 +62,10 @@ const modelOf = (of, row) => modelById(of.slice(BRICK.length), row);
 /** A shelf's own word on a thing for a wall: { up }, or null for one that stands on the floor. */
 export const forWall = (of) => (known(of)?.wall ? { up: known(of).up } : null);
 export const canWear = (t) => isBrick(t.of) || !!known(t.of)?.wears;
+/** Can it be turned to a hue? The rug, the plant, the cat, the globe, and the candle are made in colors of their own. */
+export const canHue = canWear;
+export const hasLight = (of) => !!known(of)?.light;
+export const isButton = (of) => !!known(of)?.presses;
 export const labelOf = (of, row = null) => (isBrick(of) ? modelOf(of, row)?.name : known(of)?.label) || 'Something that is gone';
 /** What can be added, in groups: [{ group, items: [{ of, label }] }]. `row` is the person's Brick builder row. */
 export function shelf(row = null) {
@@ -71,12 +76,12 @@ export function shelf(row = null) {
 }
 
 /** A brick model as one node, its lowest middle at 0,0,0. `mat` a material's name for all of it, or '' for its own colors;
- *  `five` the theme's brick colors, for the parts that follow it. */
-export function brickNode(build, { name = '', cell = CELL_M.own, mat = '', smooth = false, five = PLAIN_FIVE } = {}) {
+ *  `five` the theme's brick colors, for the parts that follow it. `hue` turns its own colors, all to that one: light and dark ones still differ. */
+export function brickNode(build, { name = '', cell = CELL_M.own, mat = '', smooth = false, five = PLAIN_FIVE, hue = null } = {}) {
   const k = cell / GRID, parts = [], colors = new Map(), all = build.parts.map((p) => [p, worldBoxes(p)]), every = all.flatMap(([, b]) => b);
   const paint = (c) => {
     if (mat) return mat;
-    if (!colors.has(c)) { const hex = /^theme[1-5]$/.test(c) ? five[Number(c[5]) - 1] : c; colors.set(c, { color: hex, two: hex, shine: 0.35 }); }
+    if (!colors.has(c)) { const its = /^theme[1-5]$/.test(c) ? five[Number(c[5]) - 1] : c, hex = hue === null ? its : hued(its, hue); colors.set(c, { color: hex, two: hex, shine: 0.35 }); }
     return colors.get(c);
   };
   const lo = ['x0', 'y0', 'z0'].map((q) => Math.min(...every.map((b) => b[q]))), hi = ['x1', 'y1', 'z1'].map((q) => Math.max(...every.map((b) => b[q])));
@@ -118,16 +123,34 @@ export function boundsOf(top) {
   return lo[0] === Infinity ? { lo: [0, 0, 0], hi: [0, 0, 0] } : { lo, hi };
 }
 
+/** A light's color turned to a hue, as strong as it was. */
+function shone(color, hue) {
+  if (!Number.isFinite(hue)) return color;
+  const c = [1, 3, 5].map((i) => parseInt(hued('#ff5050', hue).slice(i, i + 2), 16)), k = Math.max(...color) / Math.max(...c);
+  return c.map((v) => v * k);
+}
+/** What glows in a lamp, turned to its light's hue: the bulb, the flame, the embers. */
+function shine(n, hue) {
+  if (!Number.isFinite(hue)) return;
+  n.parts = n.parts.map((q) => { const m = typeof q.material === 'string' ? MATERIALS[q.material] : q.material; return m?.glow ? { ...q, material: { ...m, color: hued(m.color, hue), two: hued(m.two || m.color, hue) } } : q; });
+  for (const kid of n.kids) shine(kid, hue);
+}
 /**
  * A maker of things that remembers what it has measured, since measuring one means building it. `row()` the person's Brick builder row,
  * `five()` the theme's five brick colors as #rrggbb, `sky()` the one outside now (sky.js skyFrom).
- * `get(t)` -> { node(id), size: [wide, high, deep] at size 1, light }. `wear(name)` -> a material for a part. One whose pattern is a picture is
+ * `get(t)` -> { node(id), size: [wide, high, deep] at size 1, light }, with `t.hue` and its light as they are now: they do not change its size, so
+ * it is not measured again, and a hue can go round all day. `light` is null when it is out. `wear(name, hue)` -> a material for a part. One whose pattern is a picture is
  * a plain color until the picture is made, and then `later()` is called: make the room again.
  */
 export function createMaker({ row = () => null, five = () => PLAIN_FIVE, sky = () => null, later = () => {} } = {}) {
   const kept = new Map(), worn = new Map();
-  function wear(name) {
+  function wear(name, hue) {
     if (!name) return undefined;
+    if (Number.isFinite(hue)) {
+      // The same pattern and shine in another color. A picture with colors of its own (`own`) gives them up for this one.
+      const m = material(name), look = OWN.has(name) ? { pattern: m.pattern, fine: m.fine, shine: m.shine, metal: m.metal, glow: m.glow } : wear(name);
+      return { ...look, own: false, color: hued(m.color, hue), two: hued(m.two, hue) };
+    }
     if (OWN.has(name)) return name;
     if (!worn.has(name)) {
       const m = material(name);
@@ -137,10 +160,10 @@ export function createMaker({ row = () => null, five = () => PLAIN_FIVE, sky = (
     return worn.get(name);
   }
   function raw(t, model) {
-    if (model) return () => brickNode(model.build, { cell: CELL_M[model.kind] || CELL_M.own, mat: wear(t.mat), smooth: t.look === 'smooth', five: five() });
+    if (model) return () => brickNode(model.build, { cell: CELL_M[model.kind] || CELL_M.own, mat: wear(t.mat, t.hue), smooth: t.look === 'smooth', five: five(), hue: !t.mat && Number.isFinite(t.hue) ? t.hue : null });
     const k = known(t.of);
     if (!k) return (name) => node(name, { parts: [part(box(0.3, 0.3, 0.3, 0.01), 'linen', [0, 0.15, 0])] });      // a model that was deleted: a plain box, to take away
-    return (name) => k.make({ name, ...(t.mat && k.wears ? { [k.wears]: wear(t.mat) } : {}), ...(k.own ? k.own(t, sky(), wear) : {}) });
+    return (name) => k.make({ name, ...(k.wears && (t.mat || Number.isFinite(t.hue)) ? { [k.wears]: wear(t.mat || k.came, t.hue) } : {}), ...(k.light ? { lit: !t.off } : {}), ...(k.own ? k.own(t, sky(), wear) : {}) });
   }
   return {
     wear,
@@ -149,13 +172,15 @@ export function createMaker({ row = () => null, five = () => PLAIN_FIVE, sky = (
       const key = [t.of, t.mat, t.look, model?.build.updated || 0, !!model, model ? five() : '', ...(known(t.of)?.own ? [t.shape, t.cloth, t.view, t.view ? '' : JSON.stringify(sky())] : [])].join('|');
       let got = kept.get(key);
       if (!got) {
-        const make = raw(t, model), b = boundsOf(make('x')), k = known(t.of), mid = (a) => -(b.lo[a] + b.hi[a]) / 2;
+        const make = raw({ ...t, hue: undefined, lighthue: undefined, off: false }, model), b = boundsOf(make('x')), k = known(t.of), mid = (a) => -(b.lo[a] + b.hi[a]) / 2;
         // Things are made with their back or their middle at 0. Here every one turns about its own middle, and stands on the floor.
         const off = k?.wall ? [mid(0), mid(1), 0] : [mid(0), b.lo[1] > LIES ? -b.lo[1] : 0, mid(2)];
-        got = { size: b.hi.map((v, a) => v - b.lo[a]), node: (id) => node(id, { kids: [node('', { at: off, kids: [make(`${id}.it`)] })] }), light: k?.light ? { ...k.light, at: k.light.at.map((v, a) => v + off[a]) } : null };
+        got = { off, size: b.hi.map((v, a) => v - b.lo[a]), light: k?.light ? { ...k.light, at: k.light.at.map((v, a) => v + off[a]) } : null };
         kept.set(key, got);
       }
-      return got;
+      const make = raw(t, model), bright = Number.isFinite(t.brightness) ? Math.min(1, Math.max(0, t.brightness)) : 1, lit = got.light && !t.off && bright > 0;
+      return { size: got.size, light: lit ? { ...got.light, color: shone(got.light.color, t.lighthue).map((v) => v * bright) } : null,
+        node: (id) => { const n = make(`${id}.it`); if (got.light) shine(n, t.lighthue); return node(id, { kids: [node('', { at: got.off, glow: got.light ? bright : 1, kids: [n] })] }); } };
     },
   };
 }
@@ -176,5 +201,7 @@ export const THING_LOOKS = named([['oak', 'Oak'], ['pine', 'Pine'], ['walnut', '
   ['bluecloth', 'Blue cloth'], ['greencloth', 'Green cloth'], ['fur', 'Fur'],
   ['iron', 'Iron'], ['plastic', 'Plastic'], ['ice', 'Ice'], ['neon', 'Neon'], ['gravel', 'Gravel'], ...CRAFT, ['foil', 'Foil'], ['buttons', 'Buttons'], ['yarn', 'Knitted yarn']]);
 export const CLOTH_LOOKS = named([['linen', 'Linen'], ['redcloth', 'Red'], ['bluecloth', 'Blue'], ['greencloth', 'Green'], ['white', 'White'], ['yellow', 'Yellow'], ['pink', 'Pink'], ['fabric', 'Woven blue'], ['felt', 'Felt'], ['yarn', 'Knitted']]);
+/** Ten hues with a name each. Not even steps: people have more words between red and green than between green and blue. */
+export const HUES = Object.freeze([[0, 'Red'], [25, 'Orange'], [48, 'Yellow'], [85, 'Lime'], [130, 'Green'], [175, 'Teal'], [200, 'Sky blue'], [225, 'Blue'], [270, 'Purple'], [325, 'Pink']].map(([h, label]) => Object.freeze({ id: String(h), label, color: hued('#b04a4a', h) })));
 export const DOOR_LOOKS = words([['panel', 'Paneled'], ['arch', 'Arched'], ['glass', 'Glass'], ['round', 'Low and round']]);
 export const WINDOW_LOOKS = words([['square', 'Square'], ['arch', 'Arched'], ['round', 'Round'], ['tall', 'Tall']]);
