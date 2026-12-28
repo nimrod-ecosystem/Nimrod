@@ -41,9 +41,9 @@
       <b>Two channels from one key.</b> SPACE is bound to <code>pressgame/press</code>, so it
       drives the game — and the same physical press also appears as <code>edge_down</code> /
       <code>edge_up</code> with its real hold, which the game itself does not react to.
-      <br><br><b>It talks and hums.</b> "Wait", "Go", a reward word, and gentle lines if you
+      <br><br><b>It talks, and it has music.</b> "Wait", "Go", a reward word, and gentle lines if you
       mash during the wait — spoken through the output bus, so the person's own routing decides
-      how. The hum underneath is synthesised, so it needs no music folder — and it
+      how. The music underneath is Nimrod's own songs, so it needs no music folder — and it
       <b>ducks under every cue</b>, because a screen has one pair of ears.
       <br><br><b>Hold the key down</b> to see <code>heldMs</code> grow while
       <code>requiredHoldMs</code> stays 0 — that is the difference between "could not let go"
@@ -103,7 +103,7 @@ bus.subscribe('pressgame/trial', show);
 // exactly what WOULD be appended, meta and all.
 const events = { append: () => Promise.resolve(), destroy() {} };
 
-// The speaker arbiter and the output bus, exactly as the kiosk builds them — so the hum
+// The speaker arbiter and the output bus, exactly as the kiosk builds them — so the music
 // ducks under each spoken cue instead of burying it.
 const audio = createAudioBus();
 const output = createOutputBus({ bus, channels: defaultChannels({ audio }) });

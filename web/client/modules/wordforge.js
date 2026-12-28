@@ -61,7 +61,6 @@ import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '..
 import { answerMarkHtml } from '../answer_mark.js';
 import { packCredit } from '../definition_credit.js';
 import { createPlayWatch } from '../game_start.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
 
@@ -248,12 +247,12 @@ export const DEFAULTS = {
   ...Object.fromEntries(LADDER_ROWS.map((r) => [r.key, r.default])),
   // *** MUSIC (row 2.107, 2026-10-31). *** Mike: "What happened to adding music to the games?" The same rows as every
   // game with music (game_music_host.js), played only while somebody is playing (the play watch: from a press until
-  // nobody has pressed for the idle time, or the panel hides). DEFAULT 'mine' (your Music folder, else a quiet hum),
+  // nobody has pressed for the idle time, or the panel hides). DEFAULT 'same' (as other games),
   // argued (Rule 1): FOR 'off', as the answer games that read their questions aloud (quiz_flow.js): it is a word game.
   // AGAINST, and it decides it: this panel says nothing aloud and listens for nothing - the question is READ, on the
   // screen - so the reason those games are quiet does not reach it, and it is the action and card games' default.
   // One row turns it off. [Guess, on Mike's list.]
-  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
+  music: 'same', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
   // A READY-MADE PACK, DEFAULT SINCE 2026-09-22 — same additive shape Trivia's own
   // `contentSource` ships (2026-09-08 MIKE_CHANGE_LIST §3), flipped the same day and for the
   // same reason: Mike, "There should be default packs, so people can play the games without
@@ -1203,8 +1202,7 @@ registerModule(
         // Row 2.107: the music, on the speaker arbiter (media tier, music group), as every game's. Made before the
         // settings are read (`applyState`, below), which hands it each change.
         musicHost = createGameMusicHost(ctx, { audio: ctx.audio || null, audioId: `wordforge-music:${ctx.instanceId || 'wf'}`,
-          cfg: () => cfg,
-          make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+          cfg: () => cfg });
         unSpeaker = followPanelSpeaker(state, () => [musicHost?.music]);
 
         // NAMED rather than inline, so a change to the SHARED bank row can re-run exactly the

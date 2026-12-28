@@ -29,13 +29,13 @@ export function createSynthSpeaker({ ctx, id, patch, tell = () => {}, busy = () 
   return {
     /** `seconds`: how long, or null until its `stop`. `wait`: how many seconds from now. */
     play(midi, seconds = null, { wait = 0 } = {}) {
-      const port = dead ? null : tones.port();
-      if (!port) { tell('There is no sound to be had here.'); return null; }
+      const way = dead ? null : tones.node();
+      if (!way) { tell('There is no sound to be had here.'); return null; }
       tones.resume();
-      if (!inst || instAc !== port.ac) { inst = instrumentOf(patch()); instAc = port.ac; }
+      if (!inst || instAc !== way.ac) { inst = instrumentOf(patch()); instAc = way.ac; }
       tones.setActive(true); rest();
       if (tones.state().gain === 0) tell('The sound is off, or something else has the speaker.');
-      return inst.play(port.ac, port.to, { midi, at: port.ac.currentTime + wait, long: seconds || HOLD_MAX_S, level: 1 });
+      return inst.play(way.ac, way.out, { midi, at: way.ac.currentTime + wait, long: seconds || HOLD_MAX_S, level: 1 });
     },
     set: (name, value) => { inst?.set(name, value); },
     rewire, sounding: () => inst?.sounding() || 0, state: () => tones.state(),

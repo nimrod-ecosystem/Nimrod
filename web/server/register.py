@@ -78,6 +78,8 @@ PARTS = [
     ('A wired-up synth sound', 'synth synthesizer instrument note play cable cables patch filter envelope oscillator wobble lfo echo keyboard piano keys massive reaktor modular', 'synth_play.js', 'instrumentOf', 'A sound as plain data (synth.js) played as an instrument: play(ac, to, note). savedSounds in modules/synth.js reads a person\'s own.'),
     ('Piano keys to play a sound with', 'piano keyboard keys notes play letters octave touch switch instrument', 'piano_keys.js', 'bindPiano', 'Thirteen keys for finger, mouse, letters, or a switch. It says which note; synth_speaker.js plays it.'),
     ('A sound picked from a list, with three plain knobs', 'instrument instruments sounds preset presets kontakt pick hear bright brighter attack release', 'instruments.js', 'withFeel', 'The ready-made sounds by kind, what each plays to be heard, and brightness, start, and end for any synth sound.'),
+    ('Nimrod\'s own songs', 'music tune background default song soundtrack level', 'game_songs.js', 'gameSongUrl GAME_SONGS', 'Written as notes in rhythm_tracks.js: a song added there is in every game and in the rhythm game.'),
+    ('A song played live, part by part', 'music synth instrument sequencer tempo stems mute layer filter rhythm press note', 'live_song.js', 'createLiveSong voiceOf kitOf', 'Parts drop out, change instrument, or speed up while it plays. An instrument is one play() call.'),
     ('Music under a game', 'background song soundtrack', 'game_music_host.js', 'gameMusicFields createGameMusicHost', 'The settings rows and the player.'),
     ('Which speaker sound comes out of', 'audio output volume', 'speakers.js', 'canChooseSpeaker', 'Play on: this device or another.'),
     ('Who may make sound now', 'duck mute audio volume overlap', 'audio_bus.js', 'createAudioBus', 'The arbiter: speech lowers music.'),
@@ -150,7 +152,7 @@ OWN_COPY = {
     'a shuffle of its own': (r'\b(?:const|function)\s+shuffled?\b', ('rng.js',), ''),
     'an esc() of its own': (r'\b(?:const|function)\s+(?:esc|escapeHtml|escHtml|escapeHTML)\b', ('esc.js', 'quiz_flow.js'), ''),
     'speaking without the output bus': (r'\bspeechSynthesis\b|\bSpeechSynthesisUtterance\b', ('voice.js',), ''),
-    'a sound maker of its own': (r'\bcreateOscillator\(', ('game_tones.js', 'synth_play.js'), ''),
+    'a sound maker of its own': (r'\bcreateOscillator\(', ('game_tones.js', 'live_song.js', 'synth_play.js'), ''),   # live_song.js plays through game_tones.js's way to the speaker
     'opening the microphone or camera itself': (r'\bgetUserMedia\(', ('mic_owner.js', 'camera_owner.js', 'mic_choice.js'), ''),
     'a settings store in memory of its own': (r'\bfunction\s+mem(?:ory)?(?:State|Row)\b', ('memory_state.js',), ''),
     'a motion loop of its own': (r'\bfunction\s+(?:ensureLoop|startLoop)\b', ('game_kit.js',), ''),

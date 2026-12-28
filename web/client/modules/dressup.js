@@ -55,7 +55,6 @@ import {
 import { reducedMotionOf } from '../game_kit.js';
 import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD, normalize } from '../input_speech.js';
 import { watchTheme, deckFor } from '../card_deck.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { figureBody, OUTFITS, DEFAULT_CHARACTERS, courtOutfit } from '../character_kit.js';
@@ -874,8 +873,7 @@ registerModule(
 
         // Row 2.107: the music, on the speaker arbiter (media tier, music group), as every game's.
         musicHost = createGameMusicHost(ctx, { audio: ctx.audio || null, audioId: `${GAME}-music:${ctx.instanceId || 'du'}`,
-          cfg: () => cfg, defaultMode: MUSIC_DEFAULT,
-          make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+          cfg: () => cfg, defaultMode: MUSIC_DEFAULT });
         unSpeaker = followPanelSpeaker(state, () => [musicHost?.music]);
         const applyCfg = (snap) => {
           const s = snap || {};

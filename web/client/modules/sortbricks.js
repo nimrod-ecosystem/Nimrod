@@ -52,7 +52,6 @@ import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { SYSTEM_TOPICS } from '../actions.js';
 import { SHELL_STATE } from '../shell_verbs.js';
@@ -700,8 +699,7 @@ registerModule(
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) });
         // Row 2.107: the music, on the speaker arbiter (media tier, music group), as every game's.
         musicHost = createGameMusicHost(ctx, { audio, audioId: `${GAME}-music:${ctx.instanceId || 'sb'}`, cfg: () => cfg,
-          defaultMode: MUSIC_DEFAULT,
-          make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+          defaultMode: MUSIC_DEFAULT });
 
         const applyCfg = (snap) => {
           const s = snap || {};

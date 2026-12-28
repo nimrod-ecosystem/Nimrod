@@ -104,8 +104,8 @@ function mount({ host = scratch(), bus = createBus(), saved = {}, reducedMotion 
                  points = fakeStream(), clock = manualClock(), injectClock = true, contexts = [],
                  flashLimitPerSecond, demo = false, timers = null, extra = {}, rand = () => 0.42 } = {}) {
   // The sections written before 2026-10-02's demo test a still game waiting for its first press, so they
-  // mount with the demo off; `demo: true` mounts it as it now ships (the computer tapping along).
-  const state = fakeState(demo ? saved : { attract: false, ...saved });
+  // mount with the demo off, and with Start playing the beat (row 2.861 made a song the default; rhythm_levels_test.html has those); `demo: true` mounts it as it now ships (the computer tapping along).
+  const state = fakeState({ startWith: 'beat', ...(demo ? {} : { attract: false }), ...saved });
   const inst = mountModule(GAME, {
     mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null,
     instanceId: `rh${++n}`, reducedMotion, rand, audio,
@@ -1016,7 +1016,7 @@ try {
     el.currentTime = 2.0;
     t.pub('select');
     t.inst.impl.__tick();
-    check('*** a press on the note scores, lights the target and says so ***', t.probe().round.hits === 1 && t.probe().stage.lit[0] != null && t.probe().stage.pops[0]?.word === 'Great', JSON.stringify(t.probe().stage.pops));
+    check('*** a press on the note scores, lights the target and says so ***', t.probe().round.hits === 1 && t.probe().stage.lit[0] != null && t.probe().stage.pops[0]?.word === 'Perfect', JSON.stringify(t.probe().stage.pops));
     check('the note it hit has gone from the stage', !t.probe().stage.frame.draw.some((d) => d.i === 0));
     check('the score counts the song\'s notes', /1 of 3 on the beat/.test(t.host.querySelector('[data-score]').textContent), t.host.querySelector('[data-score]').textContent);
     t.pub('pause');
@@ -1106,7 +1106,7 @@ try {
     check('*** mashing cannot strobe a target past the flash limit ***', lightsAt.size >= 1 && worstInAnySecond([...lightsAt]) <= 1, [...lightsAt].join());
     mash.inst.destroy();
     const hide = mount({ saved: { mapButton: false } });
-    check('the button can be hidden', hide.host.querySelector('[data-rh-map]').hidden === true);
+    check('the button can be hidden, and the songs are still there', hide.host.querySelector('[data-rh-open]').hidden === true && !hide.host.querySelector('[data-rh-songs-open]').hidden);
     hide.inst.destroy();
 
     let limit = 3;
@@ -1158,7 +1158,7 @@ try {
 const live = document.getElementById('host');
 const clock = manualClock();
 const liveBus = createBus();
-const show = mountModule(GAME, { mount: live, bus: liveBus, state: fakeState({}), personId: null, instanceId: 'live',
+const show = mountModule(GAME, { mount: live, bus: liveBus, state: fakeState({ startWith: 'beat' }), personId: null, instanceId: 'live',
   clock, makeAudioContext: createFakeAudioContext });
 show.init();
 // Shown mid-round with a hit on the lit tile, the way a player sees it (the clock stays stopped there).

@@ -276,7 +276,7 @@ try {
   }
   {
     const t = createGameTones({ makeContext: () => new OfflineAudioContext(1, RATE, RATE), fx: null, volume: 0.5 });
-    const a = t.port(); check('game_tones’ port is where its own tones go, at its own level', a.ac && a.to.gain.value === 0.5 && t.port().to === a.to); t.destroy(); check('...and there is none after destroy', t.port() === null);
+    const a = t.node(); check('game_tones’ node is where its own tones go, at its own level', a.ac && a.out.gain.value === 0.5 && t.node().out === a.out); t.destroy(); check('...and there is none after destroy', t.node() === null);
   }
 } catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
 for (const k of ['keys', 'robot']) mountSynthView(box(), { patch: S.readySound(k) });   // to look at, not checked
