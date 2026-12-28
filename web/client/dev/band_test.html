@@ -215,7 +215,7 @@ function rig(opts = {}) {
       check('*** each can be turned off, and what the person set is back ***', !p.probe().rules.some((x) => /day|weather/.test(x)) && p.probe().open === 0.9 && p.probe().tempo === TEMPO.usual, J(p.probe()));
       p.state.set({ callPhrase: 'knock', callSound: 'saw', home: 7 });
       check('its phrase, its instrument, and the key are the person\'s', p.probe().parts.call.phrase === 'knock' && p.probe().parts.call.sound === 'saw' && p.probe().key === 7);
-      p.bus.publish(TOPICS.volume, { value: 0.2 }); check('a volume from the bar is kept', p.state.get().volume === 20 && p.states.at(-1).volume === 20);
+      p.bus.publish(TOPICS.volume, { value: 0.2 }); check('a volume from the bar is kept', p.state.get().volume === 20 && p.states.at(-1).volume === 0.2);
       p.press('toggle');
       check('*** Stop: quiet, and what was changed by hand is forgotten ***', !p.probe().playing && p.probe().byHand.length === 0 && p.states.at(-1).playing === false);
 

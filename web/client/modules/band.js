@@ -127,7 +127,7 @@ registerModule(
     }
     // A message is only heard when it is sent, so those who know are asked to say it again.
     function ask() { for (const t of ['weather/ask', TODO_DUE_ASK]) { try { bus.publish(t, { source: TYPE }); } catch { /* nobody to ask */ } } }
-    function tell() { try { bus.publish(TOPICS.state, { playing: band.state().playing, waiting: band.state().waiting, volume: cfg.volume }); } catch { /* nobody listening */ } }
+    function tell() { try { bus.publish(TOPICS.state, { playing: band.state().playing, waiting: band.state().waiting, volume: cfg.volume / 100 }); } catch { /* nobody listening */ } }
 
     function play() {
       note = '';
