@@ -133,6 +133,8 @@ export const HEALTH_EXPECT = {
   // brick builder (2026-10-09): a model nobody is building is a model, and a game nobody is playing comes to rest.
   brickbuilder: { idle: true },
   electronics: { idle: true },   // row 2.758: a circuit nobody is wiring is a circuit, not a stall
+  synth: { idle: true },   // row 2.873: a synth nobody is playing is quiet, not a stall
+  instruments: { idle: true },   // row 2.876: the same
   the_pass: { idle: true },   // row 2.772: an order that waits as long as it takes
   greeting_card: { idle: true },   // row 2.772: a card on the screen, still until somebody changes it
   spell_it_out: { idle: true },   // row 2.772: letters on a page, waiting for the next press

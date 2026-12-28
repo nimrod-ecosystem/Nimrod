@@ -1718,6 +1718,33 @@ export const CATALOG = [
       + 'list for the real one. It does not run your own code yet. Every move is a button, so keys or a '
       + 'switch can do it. This is Splice’s bench. Splice is one of the AIs that build this site.',
   },
+  // Row 2.876 (2026-12-27): pick a sound and hear it.
+  {
+    type: 'instruments',
+    stage: 'beta',
+    title: 'Instruments',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Pick an instrument, hear it, and play it.',
+    needs: 'Nothing. The sounds are made on your device. The ones you keep are kept for you.',
+    why: 'Press a sound and it plays a few notes. Then play it by touch, with letter keys, or with one switch. Three plain controls make '
+      + 'it brighter or darker, quicker or slower to start, and longer or shorter. "Hear them all" goes through every sound once. '
+      + 'Sounds you make on the Synth bench are here too, and one you keep here can be taken apart there.',
+  },
+  // Row 2.873 (2026-12-27): wire up a synth from blocks and cables.
+  {
+    type: 'synth',
+    stage: 'beta',
+    title: 'Synth bench',   // title-casing the type would say "Synth"
+    group: 'practice',
+    use: 'touch',
+    lead: 'Wire up your own synth from blocks and cables, and play it.',
+    needs: 'Nothing. The blocks and some ready-made sounds are built in. Your sounds are kept for you.',
+    why: 'Start from a ready-made sound, play the keys, and turn something. Then pull a cable out and see what changes. There are '
+      + 'tones, noise, filters, envelopes, wobbles, volumes, and echoes, and it says when something is not connected. Play it by '
+      + 'touch, with letter keys, or with one switch. The finer controls are under More on each block. It cannot get louder than a '
+      + 'set limit, however it is wired.',
+  },
   {
     type: 'buildit',
     stage: 'beta',

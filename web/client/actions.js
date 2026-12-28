@@ -944,6 +944,11 @@ export const MODULE_VERBS = {
   electronics:   { next: 'electronics/next', prev: 'electronics/prev', select: 'electronics/select',
                    left: 'electronics/left', right: 'electronics/right', up: 'electronics/up', down: 'electronics/down',
                    launch: 'electronics/here' },
+  // Row 2.873, the Synth bench: next / prev walk the sections and what is in them; launch plays the last note again (one switch is
+  // an instrument); play starts the tune, pause silences it.
+  synth:         { next: 'synth/next', prev: 'synth/prev', select: 'synth/select', launch: 'synth/note', play: 'synth/tune', pause: 'synth/stop' },
+  // Row 2.876, Instruments: next / prev walk the sections; launch plays the last note again; play plays a few notes of the sound.
+  instruments:   { next: 'instruments/next', prev: 'instruments/prev', select: 'instruments/select', launch: 'instruments/note', play: 'instruments/hear', pause: 'instruments/stop' },
   // The Pass (row 2.772): the light along the cooks, then along the choices.
   the_pass:      { next: 'the_pass/next', prev: 'the_pass/prev', select: 'the_pass/select' },
   // (row 2.772) Make a Card: the walk through its buttons; back leaves the big card.

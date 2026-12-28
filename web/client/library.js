@@ -150,6 +150,8 @@ export const MODULE_CATEGORIES = Object.freeze({
   bricks: ['3d', 'visual'],   // bricks module (row 2.76): every Nimrod part, one module, under the 3D chip
   brickbuilder: ['3d', 'tools'], buildit: ['games', '3d'],   // brick builder (2026-10-09): make a model; Build it
   electronics: ['games', 'learning', 'tools'],   // row 2.758: wire an ESP32 on the screen
+  synth: ['learning', 'tools'],   // row 2.873: wire up a sound and play it
+  instruments: ['learning', 'tools'],   // row 2.876: pick a sound and play it
   the_pass: ['games'],   // row 2.772: The Pass
   greeting_card: ['people', 'visual'],   // row 2.772: Make a Card
   spell_it_out: ['people', 'tools'],   // row 2.772: Spell It Out

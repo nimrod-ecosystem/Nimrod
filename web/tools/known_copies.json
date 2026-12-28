@@ -349,7 +349,8 @@
   },
   "a slider of its own": {
    "electronics_view.js": 1,
-   "modules/nimrod.js": 1
+   "modules/nimrod.js": 1,
+   "synth_view.js": 1
   },
   "a sound maker of its own": {
    "intercom.js": 1,
