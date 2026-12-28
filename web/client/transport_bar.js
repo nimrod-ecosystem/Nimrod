@@ -449,6 +449,8 @@ export function barModel(arr, runtime, { audio = null } = {}) {
   return {
     layout: arr.layout(), profile: arr.profile() || { modules: [] }, slotRecs: arr.slotRecs,
     placedRecs: arr.placedRecs || [],             // Stage R: modules placed freely are panels too
+    // `primary` is a place in the list; the panel itself, on a screen that shows one at a time, is `stageRec`.
+    stageRec: arr.stageRec?.() || null, clockRec: arr.clockRec?.() || null,     // (the corner clock: it rings)
     stageDefs: arr.stageDefs(), primary: arr.primary(), focusId: piece ? piece.id : arr.focusedRec()?.id,
     piece: piece ? { id: piece.id, label: piece.label } : null,
     runtime: runtime || null,
