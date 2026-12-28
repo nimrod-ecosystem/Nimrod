@@ -88,7 +88,7 @@ function cleanPad(raw) {
 /** A kit from anywhere, made safe, or null when it is not one. PURE. */
 export function normalizeKit(raw) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.pads)) return null;
-  return { schema: SCHEMA, id: /^[\w-]{1,40}$/.test(raw.id) && !Object.hasOwn(READY_KITS, raw.id) ? raw.id : newId(), name: String(raw.name || '').trim().slice(0, 40) || 'A kit',
+  return { schema: SCHEMA, id: typeof raw.id === 'string' && /^[\w-]{1,40}$/.test(raw.id) && !Object.hasOwn(READY_KITS, raw.id) ? raw.id : newId(), name: String(raw.name || '').trim().slice(0, 40) || 'A kit',
     pads: Array.from({ length: PADS }, (_, i) => cleanPad(raw.pads[i])), updated: Number(raw.updated) || 0 };
 }
 export const readyKit = (key) => (Object.hasOwn(READY_KITS, key) ? normalizeKit(READY_KITS[key]) : null);

@@ -75,6 +75,7 @@ try {
     check('*** anything from anywhere is made safe ***', bad.pads[0] === null && bad.pads[1] === null && bad.pads[2].level === 1 && bad.pads[2].tune === -12 && !('key' in bad.pads[2]) && bad.pads[3].midi === 127 && bad.pads.length === 16 && bad.id !== '../x', J(bad.pads.slice(0, 5)));
     check('what is not a kit is null', K.normalizeKit(null) === null && K.normalizeKit({}) === null && K.readyKit('toString') === null);
     check('made safe twice is the same', J(K.normalizeKit(bad)) === J(bad));
+    check('*** two new kits are two kits ***', (() => { const [a, b] = [K.normalizeKit({ id: null, pads: [] }), K.normalizeKit({ pads: [] })]; return a.id !== b.id && ![a.id, b.id].some((x) => /null|undefined/.test(x)); })());
     check('a kit cannot take the name of a ready-made one', K.normalizeKit({ id: 'drums', pads: [] }).id !== 'drums');
     const d = K.readyKit('drums');
     check('the number pad plays them, each key one pad', new Set(d.pads.map((_, i) => K.keyOf(d, i))).size === 16 && K.keyOf(d, 0) === 'Numpad1' && K.sayKey('Numpad1') === 'Num 1' && K.sayKey('KeyQ') === 'Q' && K.sayKey('NumpadAdd') === 'Num +');

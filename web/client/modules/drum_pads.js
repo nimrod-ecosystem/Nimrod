@@ -54,7 +54,7 @@ const CSS = `
 .dp-say{min-height:1.4em}
 .dp-row{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
 .dp-row h4{flex-basis:100%;font-size:1rem;color:var(--text-strong, var(--text))}
-.dp summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.dp summary{min-height:44px;padding:.6rem 0;font-weight:700;cursor:pointer}
 `;
 const ORDER = [12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3];   // the bottom row is the first, as on a pad controller
 
@@ -87,7 +87,7 @@ registerModule(
       const p = kit.pads[chosen]; const full = isFull(p);
       const own = savedSounds(row());
       return `<div class="dp-row" data-walk-section aria-label="Pad ${chosen + 1}"><h4>Pad ${chosen + 1}: ${esc(padSays(chosen))}</h4>`
-        + (full ? `${btn('lower', 'Lower')}${btn('higher', 'Higher')}<span>${p.tone ? noteName(p.midi + p.tune) : p.tune ? `${p.tune > 0 ? '+' : ''}${p.tune}` : 'As it was made'}</span>`
+        + (full ? `${btn('lower', 'Lower')}${btn('higher', 'Higher')}<span>${p.tone ? noteName(p.midi + p.tune) : p.tune ? `${p.tune > 0 ? 'Higher' : 'Lower'} by ${Math.abs(p.tune)}` : 'As it was made'}</span>`
           + `${btn('quieter', 'Quieter')}${btn('louder', 'Louder')}<span>${Math.round(p.level * 100)}%</span>${btn('padname', 'Rename')}${btn('clear', 'Empty it')}` : '')
         + `${btn('key', learning ? 'Press a key now' : `Key: ${esc(sayKey(keyOf(kit, chosen))) || 'none'}`, ` aria-pressed="${learning}"`)}${undo.length ? btn('undo', 'Undo') : ''}</div>`
         + `<div class="dp-row" data-walk-section aria-label="Your own sound"><h4>Put a sound on it</h4>${btn('record', 'Record one')}${btn('file', 'Use a sound file')}</div>`
