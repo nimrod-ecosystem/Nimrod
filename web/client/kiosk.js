@@ -107,7 +107,7 @@ import {
   RELOCK_CHOICES, lockHelperFrom, createLockReporter, ensureLockCss, desktopHelperUrl, createDesktopExit,
 } from './screen_lock.js';
 // (Mike, 2026-12-11) The one way into and out of full screen: the bar's button, the menu's row, Bigger and Smaller.
-import { fullscreenKind, enterFullscreen, leaveFullscreen, fullscreenHelperUrl, createFullscreenHelper, LEAVE_KEY_LINE,
+import { fullscreenKind, canEnterFullscreen, enterFullscreen, leaveFullscreen, fullscreenHelperUrl, createFullscreenHelper, LEAVE_KEY_LINE,
   isTouchFirst } from './fullscreen.js';
 import { isStandalone } from './push_notices.js';   // the installed app, or a browser tab
 // (2026-12-13) the account's dashboards kept together, or per person.
@@ -7794,7 +7794,7 @@ export async function mountKiosk(root, {
   // the game. There it stays behind More. Nor in a browser that has none to give (an iPhone's).
   function fullScreenItem() {
     const kind = fullscreenKind(fsOpts());
-    if (kind === 'browser' || (kind === 'none' && !(root.requestFullscreen || root.webkitRequestFullscreen))) return [];
+    if (kind === 'browser' || (kind === 'none' && !canEnterFullscreen(root))) return [];
     return [{ key: BAR_FULL_KEY, label: kind === 'page' ? '\u26F6 Leave full screen' : '\u26F6 Full screen' }];
   }
   const barPanelImpl = (id) => {
