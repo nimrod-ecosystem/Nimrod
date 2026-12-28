@@ -24,6 +24,8 @@
 // choice goes first (`micLadder`) and the list is what to fall back to; the call, intercom and phone microphone pages use
 // it too (`openChosen`), remembered in this browser (`rememberMic`), because a microphone belongs to a computer.
 // Conversation mode is spoken commands kept open, so it hears with the same one.
+import { PROFILES } from './mic_owner.js';
+
 export const MIC_KEY = 'micUse';
 export const MIC_LOCAL_KEY = 'nimrod.micUse';
 export const IN_PREFIX = 'in:';
@@ -131,6 +133,43 @@ export function micField(list = mics) {
     options: [{ value: '', label: 'This computer’s own default' }, ...named.map((m) => ({ value: `${IN_PREFIX}${m.label}`, label: m.label }))],
     note: 'What calls, spoken commands and the intercom hear with on this device. "Test the microphones" shows which one '
       + 'hears you. A microphone unplugged later is not an error: another is used until it is back.',
+  };
+}
+
+/**
+ * Can this browser's voice typing be HANDED a microphone, so it hears with the chosen one? Desktop Chrome and Edge (Chromium's notice:
+ * desktop, from 133; an older one ignores what it is handed). Not a phone, which gives the microphone to one of them at a time. PURE.
+ */
+export const canHandMic = (ua = (typeof navigator !== 'undefined' ? navigator.userAgent : '')) => /\bChrom(e|ium)\//.test(ua) && !/Android|Mobile/i.test(ua);
+
+/**
+ * The chosen microphone, open, with its name and a level. Raw, as spoken commands have it (mic_owner.js PROFILES).
+ * -> { track, label, level(), silent(), ended(), stop() }; throws what getUserMedia throws. `silent()`: how long, in ms, it has sent
+ * nothing but exact zeros (see DEAD_MIC_MS); 0 when it cannot be measured, so nothing is claimed that was not measured.
+ */
+export async function openMeter({ value = chosenMic(), md, gum, now = () => Date.now(),
+  AudioContextImpl = (typeof AudioContext !== 'undefined' ? AudioContext : null) } = {}) {
+  const stream = await openChosen({ audio: { ...PROFILES.raw } }, { value, ...(md ? { md } : {}), ...(gum ? { gum } : {}) });
+  const track = stream.getAudioTracks()[0];
+  let ctx = null, an = null, buf = null, since = null;
+  try {
+    ctx = new AudioContextImpl();
+    Promise.resolve(ctx.resume?.()).catch(() => {});
+    an = ctx.createAnalyser(); an.fftSize = 2048; buf = new Float32Array(an.fftSize);
+    ctx.createMediaStreamSource(stream).connect(an);
+  } catch { an = null; }
+  const read = () => {
+    if (!an || ctx.state !== 'running') { since = null; return false; }
+    an.getFloatTimeDomainData(buf);
+    if (!allZero(buf)) since = null; else if (since == null) since = now();
+    return true;
+  };
+  return {
+    track, label: track?.label || '',
+    level() { if (!read()) return 0; let sum = 0; for (const v of buf) sum += v * v; return Math.min(1, Math.sqrt(sum / buf.length) * 4); },   // levelOf's scale
+    silent: () => (read() && since != null ? now() - since : 0),
+    ended: () => track?.readyState === 'ended',
+    stop() { for (const t of stream.getTracks()) { try { t.stop(); } catch { /* stopped */ } } try { ctx?.close?.(); } catch { /* closed */ } },
   };
 }
 

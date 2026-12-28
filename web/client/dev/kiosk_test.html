@@ -1684,6 +1684,9 @@ const toTab = (m, id) => {
 
     check('*** the bedside screen’s own mic arbiter sees the preference set on the builder page ***',
       JSON.stringify(mk.micPreferred()) === JSON.stringify(seeded), JSON.stringify(mk.micPreferred()));
+    { const { NOTE_MIC } = await import('../hold_to_talk.js'); const d = {};
+      window.dispatchEvent(new CustomEvent(NOTE_MIC, { detail: d }));
+      check('a comment asks this screen which microphone it uses, and how to choose one (row 2.856)', typeof d.value === 'string' && typeof d.pick === 'function', JSON.stringify(d)); }
     check('and the real mic owner instance is reachable for a test the same way audio/camera are',
       typeof mk.micOwner === 'function' && !!mk.micOwner());
     // *** AND IT CHOOSES FROM IT (chat note HP, row 2.408, 2026-12-03). *** The check above passed for two months while
