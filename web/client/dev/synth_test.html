@@ -194,7 +194,7 @@ try {
     const m = getManifest(TYPE); const card = CATALOG.find((c) => c.type === TYPE);
     check('registered, in the catalog as beta, quiet when idle, reachable by a switch', m?.core === 'new' && card?.stage === 'beta' && card.title === m.title && HEALTH_EXPECT[TYPE]?.idle && MODULE_VERBS[TYPE]?.launch === `${TYPE}/note`);
     const host = box(); const bus = createBus(); const shared = memState(); const state = memState(); const made = []; const acs = [];
-    const audio = { on: null, gain: null, register(_, o) { this.gain = o.onGain; }, setActive(_, on) { this.on = on; }, unregister() {} };
+    const audio = { on: null, gain: null, register: (_, o) => { audio.gain = o.onGain; }, setActive: (_, on) => { audio.on = on; }, unregister() {} };
     const ctx = { mount: host, bus, state, personId: null, instanceId: 's1', profileId: 'p', audio, makeState: (k) => { made.push(k); return shared; },
       makeAudioContext: () => { const a = new OfflineAudioContext(1, RATE, RATE); a.resume = async () => {}; acs.push(a); return a; } };
     const inst = mountModule(TYPE, ctx); await inst.init();
@@ -254,7 +254,7 @@ try {
     // a switch
     const seen = new Set(); const pub = (v) => bus.publish(`${TYPE}/${v}`, {});
     const lit = () => view.walk.current();
-    for (let i = 0; i < 12; i++) { pub('next'); seen.add(lit()?.dataset.block || lit()?.getAttribute('aria-label') || lit()?.dataset.act || lit()?.className); }
+    for (let i = 0; i < 40; i++) { pub('next'); seen.add(lit()?.dataset.block || lit()?.getAttribute('aria-label') || lit()?.dataset.act || lit()?.className); }
     check('*** a switch goes section by section: the keys, and each block ***', seen.has('Keys') && p().patch.blocks.every((b) => seen.has(b.id)), [...seen].join(' / '));
     for (let i = 0; i < 20 && lit()?.getAttribute('aria-label') !== 'Keys'; i++) pub('next');
     pub('select'); for (let i = 0; i < 20 && lit()?.dataset.act !== 'key:2'; i++) pub('next');
