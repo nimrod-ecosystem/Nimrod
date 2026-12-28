@@ -158,12 +158,13 @@ void drawTask(void *) {
     float dt = (now - last) / 1000.0f;
     if (dt > 0.1f) dt = 0.1f;
     last = now;
+    // Here, so a backoff cannot keep it up longer, and before a game is given the lights, since its face shows the status
+    // too. Signed, so an answeredAt set on the other core a moment after this millis() reads as "just now", not as fifty
+    // days ago.
+    if (status && (int32_t)(millis() - answeredAt) > (int32_t)SIGN_STALE_MS) status = 0;
     lent = lend;                         // between two pictures, so the game and this task never send at once
     if (lent) { wasOff = false; vTaskDelay(pdMS_TO_TICKS(20)); continue; }
     if (brightShown != brightIdx) { brightShown = brightIdx; FastLED.setBrightness(nsign::BRIGHT_LEVELS[brightShown % 4]); }
-    // Here, so a backoff cannot keep it up longer. Signed, so an answeredAt set on the other core a moment after this
-    // millis() reads as "just now", not as fifty days ago.
-    if (status && (int32_t)(millis() - answeredAt) > (int32_t)SIGN_STALE_MS) status = 0;
     nsign::clearFb();
     if (!on) {
       if (!wasOff) { nsign::showFb(); wasOff = true; }   // dark once, then left alone

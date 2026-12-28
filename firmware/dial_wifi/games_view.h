@@ -37,10 +37,14 @@ Preferences prefs;
 uint8_t sound = 1;
 
 // The sign's lights, lent: its task finishes the picture it is on, says so, and draws nothing until they are given back.
-void borrow() {
+// False when it did not stand aside in a second (five times its longest pause): two tasks must not send to the lights at once.
+bool borrow() {
   signview::lend = true;
   const uint32_t since = millis();
   while (!signview::lent && millis() - since < 1000) delay(5);
+  if (signview::lent) return true;
+  signview::lend = false;
+  return false;
 }
 void giveBack() { nsign::clearFb(); nsign::showFb(); signview::lend = false; }
 
@@ -172,7 +176,12 @@ void play(int32_t &knobAt, int32_t stepsPerClick) {
       if (item == SOUND) { sound = (uint8_t)((sound + 1) % 3); prefs.putUChar("sound", sound); }
       else {
         if (prefs.getUChar("last", 0) != item) prefs.putUChar("last", (uint8_t)item);
-        borrow();
+        if (!borrow()) {
+          nimrod::face(tilegames::gameName(item), "The sign kept the lights", "Try again", "");
+          delay(2000);
+          start = M5Dial.Encoder.read(); touched = millis(); last = "";
+          continue;
+        }
         int best = 0;
         memoryLine("before");
         run(item, stepsPerClick, best);
