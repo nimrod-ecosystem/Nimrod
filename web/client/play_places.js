@@ -14,6 +14,7 @@
 // the path, the street across it, or the lanes go: they are drawn over this picture, so they would cut it off.
 
 import { KIT } from './theme_kits.js';
+import { mulberry32, shuffle } from './rng.js';
 
 const ell = (x, y, rx, ry, c, more = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}"${more}/>`;
 const box = (x, y, w, h, c, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"${more}/>`;
@@ -46,7 +47,8 @@ export const SCENERY = Object.freeze({
   beachHut: { label: 'Beach hut', theme: 'summer', box: [240, 230], color: '#4fb0b8', svg: (c) => `${box(14, 40, 72, 56, '#f8f2e4')}${[14, 32, 50, 68].map((x) => box(x, 40, 9, 56, c)).join('')}${path('M4 44L50 6L96 44L90 48L50 16L10 48Z', '#e8705a')}${path('M14 44L50 16L86 44Z', '#f8f2e4')}${ell(50, 33, 5, 5, c)}${box(39, 54, 22, 46, '#3a2a20')}${path('M39 54L32 58V100H39Z', '#e8705a')}${box(8, 94, 31, 6, '#a07a50')}${box(61, 94, 31, 6, '#a07a50')}` },
 });
 
-const drawingOf = (id) => (Object.prototype.hasOwnProperty.call(SCENERY, id) ? SCENERY[id] : Object.prototype.hasOwnProperty.call(KIT, id) ? KIT[id] : null);
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const drawingOf = (id) => (own(SCENERY, id) ? SCENERY[id] : own(KIT, id) ? KIT[id] : null);
 /** A piece of scenery as a whole SVG file's text; '' for one there is none of. PURE. */
 export function sceneryFile(id) {
   const d = Object.prototype.hasOwnProperty.call(SCENERY, id) ? SCENERY[id] : null;
@@ -57,42 +59,50 @@ const p = (piece, x, y, scale = 1, o = {}) => ({ piece, x, y, scale, ...o });
 // The same thing on both sides of the path, the other one turned about and not quite level with it: planted, not printed.
 const pair = (piece, out, y, scale, o = {}) => [p(piece, 800 - out, y, scale, o), p(piece, 800 + out + 14, y + 8, scale * 0.96, { ...o, flip: true })];
 const LEAVES = ['#c96a21', '#a8471c', '#d99a3f'], PETALS = ['#f2b4cc', '#f8d4e0', '#e88ab8'], GREENS = ['#5f9a52', '#4a8648', '#79b060'];
-/** `sky` and `grass`: two colors each, top to bottom. `sea`: the same, for water as far as the sky. `line`: where they meet. `drift`: what comes down in front, slowly. */
+/** `sky` and `grass`: two colors each, top to bottom. `sea`: the same, for water as far as the sky. `line`: where they meet. `drift`: what comes down in front, slowly.
+ *  `hues`, `trade`, and `later`: how it may change (`varied` and `hoursOf`, below). */
 export const PLACES = Object.freeze({
-  woodsPath: { label: 'A path through the woods in fall', sky: ['#e39a4a', '#f3d9a0'], grass: ['#8a6a32', '#6a4422'], line: 292, drift: { shape: 'leaf', colors: LEAVES }, pieces: [
+  woodsPath: { label: 'A path through the woods in fall', sky: ['#e39a4a', '#f3d9a0'], grass: ['#8a6a32', '#6a4422'], line: 292, hues: LEAVES, trade: [[{ piece: 'hayBale' }, { piece: 'pumpkinPile' }, { piece: 'scarecrow' }, { piece: 'appleBasket' }]],
+    later: [{ sky: ['#c8583c', '#f0b070'], shade: ['#7a2c1c', 0.14] }, { sky: ['#2c2c52', '#b0687a'], stars: true, shade: ['#1c1c44', 0.3] }], drift: { shape: 'leaf', colors: LEAVES }, pieces: [
     ...[110, 220, 330, 440, 540, 630, 700, 905, 980, 1080, 1180, 1290, 1400, 1510].map((x, i) => p('autumnTree', x, 296 + (i % 3) * 4, 0.5 + (i % 3) * 0.06, { color: ['#8a4a22', '#a8602a', '#94522a'][i % 3] })),
     ...pair('autumnTree', 190, 340, 0.66, { color: LEAVES[0] }), ...pair('autumnTree', 528, 440, 0.95, { color: LEAVES[2] }), ...pair('autumnTree', 798, 600, 1.3, { color: LEAVES[1] }),
     ...pair('autumnTree', 790, 800, 1.9, { color: LEAVES[0] }), p('hayBale', 260, 480, 0.6), p('pumpkinPile', 1345, 500, 0.6), p('scarecrow', 1404, 540, 0.8),
   ] },
-  graveyard: { label: 'A path through a graveyard on Halloween', sky: ['#151028', '#4a3560'], grass: ['#2c3a30', '#1a2420'], line: 292, moon: { x: 1160, y: 180, r: 62 }, pieces: [
+  graveyard: { label: 'A path through a graveyard on Halloween', sky: ['#151028', '#4a3560'], grass: ['#2c3a30', '#1a2420'], line: 292, trade: [[{ piece: 'gravestone' }, { piece: 'tallStone' }], [{ piece: 'jackLantern' }, { piece: 'cauldron' }]],
+    later: [{ sky: ['#1c1238', '#7a3c5a'], moon: { x: 1100, y: 120, r: 60 } }, { sky: ['#0c1424', '#2c5a50'], moon: { x: 1010, y: 80, r: 56 }, shade: ['#0c2420', 0.16] }], moon: { x: 1160, y: 180, r: 62 }, pieces: [
     p('crypt', 800, 302, 0.82), ...pair('ironFence', 250, 306, 0.9), ...pair('ironFence', 484, 306, 0.9), ...pair('ironFence', 718, 306, 0.9), ...pair('bareTree', 330, 330, 0.7), ...pair('bareTree', 660, 470, 1.15),
     ...pair('gravestone', 170, 340, 0.5), p('tallStone', 555, 346, 0.6), p('gravestone', 1045, 350, 0.55, { flip: true }), ...pair('gravestone', 530, 470, 0.95), p('jackLantern', 255, 505, 0.7), p('jackLantern', 1376, 525, 0.8),
     p('tallStone', 120, 590, 1.2), p('gravestone', 1516, 610, 1.4), p('pumpkinPile', 1592, 655, 1), p('jackLantern', 35, 655, 1.1), ...pair('bareTree', 800, 830, 1.9),
   ] },
-  lightsStreet: { label: 'A path from a house covered in Christmas lights', sky: ['#0e1430', '#4a5a86'], grass: ['#b4c6d6', '#8fa5ba'], line: 292, stars: true, drift: { shape: 'flake', colors: ['#ffffff'] }, pieces: [
+  lightsStreet: { label: 'A path from a house covered in Christmas lights', sky: ['#0e1430', '#4a5a86'], grass: ['#b4c6d6', '#8fa5ba'], line: 292, hues: ['#4a6a5a', '#7a6a4a', '#8a4238', '#4a5a7a'], later: [{ sky: ['#0a0e22', '#30406e'], shade: ['#0a1030', 0.12] }, { sky: ['#080a1a', '#24325c'], moon: { x: 1160, y: 150, r: 44 }, shade: ['#0a1030', 0.2] }], stars: true, drift: { shape: 'flake', colors: ['#ffffff'] }, pieces: [
     p('lightsHouse', 800, 306, 0.8), ...pair('snowPine', 245, 312, 0.5), ...pair('snowPine', 330, 330, 0.62), ...pair('streetLamp', 175, 342, 0.55), ...pair('snowBank', 470, 350, 0.9),
     p('lightsHouse', 330, 330, 0.55, { color: '#4a6a5a' }), p('lightsHouse', 1290, 336, 0.55, { color: '#7a6a4a', flip: true }), p('snowman', 250, 500, 0.85), p('xmasTree', 1388, 510, 0.95), p('presents', 1425, 545, 0.8),
     ...pair('streetLamp', 690, 600, 1.15), ...pair('snowPine', 770, 800, 1.8),
   ] },
-  cabinPath: { label: 'A path from a cabin in the snow', sky: ['#23263a', '#7f93ac'], grass: ['#c2d0dc', '#93a8ba'], line: 292, stars: true, drift: { shape: 'flake', colors: ['#ffffff'] }, pieces: [
+  cabinPath: { label: 'A path from a cabin in the snow', sky: ['#23263a', '#7f93ac'], grass: ['#c2d0dc', '#93a8ba'], line: 292, trade: [[{ piece: 'snowman' }, { piece: 'sled' }]],
+    later: [{ sky: ['#1a1c38', '#5a6a9a'], moon: { x: 1160, y: 150, r: 44 }, shade: ['#141c40', 0.14] }, { sky: ['#4a4a78', '#f0b4a8'], stars: false, shade: ['#c06a7a', 0.1] }], stars: true, drift: { shape: 'flake', colors: ['#ffffff'] }, pieces: [
     ...[120, 240, 350, 470, 580, 1010, 1130, 1250, 1370, 1490].map((x, i) => p('snowPine', x, 298 + (i % 3) * 4, 0.52 + (i % 2) * 0.1, { color: '#34564c' })),
     p('snowCabin', 800, 306, 0.8), ...pair('snowPine', 250, 340, 0.62), ...pair('snowBank', 520, 420, 0.9), ...pair('snowPine', 650, 470, 1.05), p('snowman', 232, 510, 0.85), p('sled', 1413, 525, 0.9),
     ...pair('snowPine', 843, 650, 1.5),
   ] },
-  cottageGarden: { label: 'A path from a cottage in spring', sky: ['#8cc8e8', '#e4f2ec'], grass: ['#8fc06a', '#5f9a4c'], line: 292, drift: { shape: 'leaf', colors: PETALS }, pieces: [
+  cottageGarden: { label: 'A path from a cottage in spring', sky: ['#8cc8e8', '#e4f2ec'], grass: ['#8fc06a', '#5f9a4c'], line: 292, hues: PETALS,
+    later: [{ sky: ['#7ab4dc', '#f8e0b0'], shade: ['#f0a040', 0.1] }, { sky: ['#7a6ab0', '#f8b498'], shade: ['#8a4a70', 0.18] }], drift: { shape: 'leaf', colors: PETALS }, pieces: [
     ...[110, 230, 350, 470, 580, 1020, 1130, 1250, 1370, 1490].map((x, i) => p('autumnTree', x, 298 + (i % 3) * 4, 0.44 + (i % 3) * 0.06, { color: GREENS[i % 3] })),
     p('cottage', 800, 306, 0.8), ...pair('hedge', 270, 318, 0.8), ...pair('autumnTree', 400, 352, 0.7, { color: PETALS[0] }), ...pair('autumnTree', 620, 470, 1.0, { color: PETALS[1] }),
     p('tulipPot', 254, 500, 0.7), p('tulipPot', 204, 520, 0.8, { color: '#f2c94c' }), p('tulipPot', 1362, 510, 0.75, { color: '#e88ab8' }), ...pair('autumnTree', 800, 800, 1.8, { color: PETALS[0] }),
   ] },
-  beachPath: { label: 'Boards from a beach hut to the front', sky: ['#5ab4e4', '#d4eef4'], sea: ['#2a86b0', '#66bccb'], grass: ['#f0dda8', '#dcc080'], line: 292, pieces: [
+  beachPath: { label: 'Boards from a beach hut to the front', sky: ['#5ab4e4', '#d4eef4'], sea: ['#2a86b0', '#66bccb'], grass: ['#f0dda8', '#dcc080'], line: 292, trade: [[{ piece: 'sandcastle', color: '#c99a58' }, { piece: 'beachUmbrella' }, { piece: 'beachUmbrella', color: '#e8705a' }]],
+    later: [{ sky: ['#e07a50', '#fbd08a'], sea: ['#a8566a', '#f0a070'], shade: ['#c0502c', 0.13] }, { sky: ['#1c2450', '#8a5a88'], sea: ['#1c3060', '#6a5a90'], stars: true, moon: { x: 1160, y: 150, r: 44 }, shade: ['#1c2050', 0.32] }], pieces: [
     p('beachHut', 800, 306, 0.8), ...pair('palmTree', 330, 336, 0.7), ...pair('palmTree', 600, 440, 1.0), p('beachUmbrella', 1390, 490, 0.8), p('beachUmbrella', 470, 352, 0.45, { color: '#e8705a' }),
     p('sandcastle', 232, 505, 0.8, { color: '#c99a58' }), ...pair('palmTree', 800, 790, 1.8),
   ] },
-  farmLane: { label: 'A lane from a barn at harvest', sky: ['#e8b060', '#f8e4b4'], grass: ['#b89a4e', '#8a6e34'], line: 292, drift: { shape: 'leaf', colors: LEAVES }, pieces: [
+  farmLane: { label: 'A lane from a barn at harvest', sky: ['#e8b060', '#f8e4b4'], grass: ['#b89a4e', '#8a6e34'], line: 292, trade: [[{ piece: 'hayBale' }, { piece: 'pumpkinPile' }, { piece: 'scarecrow' }, { piece: 'appleBasket' }]],
+    later: [{ sky: ['#c86040', '#f8bc78'], shade: ['#8a3418', 0.14] }, { sky: ['#30305a', '#c07878'], stars: true, moon: { x: 1160, y: 150, r: 44 }, shade: ['#1c1c44', 0.28] }], drift: { shape: 'leaf', colors: LEAVES }, pieces: [
     ...[90, 210, 330, 450, 560, 1040, 1150, 1270, 1390, 1510].map((x, i) => p('cornStalks', x, 300 + (i % 2) * 6, 0.62)),
     p('barn', 800, 306, 0.8), ...pair('cornStalks', 500, 372, 0.9), ...pair('cornStalks', 680, 452, 1.15), p('hayBale', 230, 505, 0.7), p('scarecrow', 1404, 520, 0.8), p('pumpkinPile', 1594, 655, 1), p('hayBale', 4, 655, 1),
   ] },
-  eggMeadow: { label: 'A path from a rose arch at Easter', sky: ['#a4d4ec', '#f4eef0'], grass: ['#a2cc78', '#74aa58'], line: 292, drift: { shape: 'leaf', colors: PETALS }, pieces: [
+  eggMeadow: { label: 'A path from a rose arch at Easter', sky: ['#a4d4ec', '#f4eef0'], grass: ['#a2cc78', '#74aa58'], line: 292, hues: GREENS, trade: [[{ piece: 'bunnyStatue' }, { piece: 'eggBasket' }, { piece: 'tulipPot' }]],
+    later: [{ sky: ['#8cc0e8', '#fbe4b8'], shade: ['#f0b050', 0.08] }, { sky: ['#8878b8', '#f8c0a8'], shade: ['#8a5080', 0.15] }], drift: { shape: 'leaf', colors: PETALS }, pieces: [
     ...[120, 250, 380, 510, 1090, 1220, 1350, 1480].map((x, i) => p('autumnTree', x, 296 + (i % 3) * 4, 0.42 + (i % 3) * 0.06, { color: GREENS[i % 3] })),
     ...[160, 340, 520, 700, 900, 1080, 1260, 1440].map((x) => p('hedge', x, 300, 0.8)), p('gardenArch', 800, 306, 0.86), ...pair('autumnTree', 640, 470, 1.0, { color: PETALS[1] }),
     p('bunnyStatue', 250, 505, 0.85), p('eggBasket', 1378, 515, 0.7), ...pair('autumnTree', 800, 800, 1.8, { color: GREENS[0] }),
@@ -100,15 +110,42 @@ export const PLACES = Object.freeze({
 });
 
 const DRIFT = { leaf: 'M0 -9Q9 0 0 9Q-9 0 0 -9Z', flake: 'M0 -5A5 5 0 1 1 0 5A5 5 0 1 1 0 -5Z' };
-/** A place as SVG text, 1600 by 900. A piece no kit has is left out. PURE. */
-export function placeSvg(place) {
-  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><defs>${[['sky', place.sky], ['grass', place.grass], ...(place.sea ? [['sea', place.sea]] : [])].map(([id, [a, b]]) => `<linearGradient id="pp-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('')}</defs>`,
-    `<rect width="1600" height="${place.line + 2}" fill="url(#pp-sky)"/>`];
+/**
+ * THE SAME PLACE, ARRANGED ANOTHER WAY (Mike, 2026-12-27: *"you can have just different fall scenes"*): its trees or houses trade colors (`hues`), and the
+ * things in it trade spots (`trade`: lists of what may stand where any of them does). Made from what a person already placed, and not from
+ * nothing, argued: FOR from nothing: no end of places. AGAINST: these spots are known to be clear of every lane, so nothing taking one is made
+ * wider than what stood there. The same seed is the same place. PURE.
+ */
+export function varied(place, seed) {
+  const rand = mulberry32(seed >>> 0), hues = place.hues || [], swap = new Map();
+  shuffle(hues, rand).forEach((c, i) => swap.set(hues[i], c));
+  const pieces = place.pieces.map((it) => (swap.has(it.color) ? { ...it, color: swap.get(it.color) } : it));
+  for (const list of place.trade || []) {
+    const named = (it) => list.find((x) => x.piece === it.piece);
+    const spots = pieces.flatMap((it, i) => (named(it) ? [i] : []));
+    // Enough to go round, each different until they run out.
+    const next = Array.from({ length: Math.ceil(spots.length / list.length) }, () => shuffle(list, rand)).flat();
+    spots.forEach((at, k) => {
+      const { color, flip, ...was } = pieces[at], to = next[k];
+      const size = Math.min(1, drawingOf(was.piece).box[0] / drawingOf(to.piece).box[0]);
+      pieces[at] = { ...was, piece: to.piece, scale: was.scale * size, ...(to.color ? { color: to.color } : {}) };
+    });
+  }
+  return { ...place, pieces };
+}
+/** A place as the day goes on: how it starts, then each of its `later` looks (`shade`: a color over it all, and how strong). PURE. */
+export const hoursOf = (place) => [place, ...(place.later || []).map((x) => ({ ...place, ...x }))];
+/** Which of `n` looks a song has reached, `done` of the way through (0 to 1). PURE. */
+export const hourAt = (done, n) => Math.max(0, Math.min(n - 1, Math.floor((Number(done) || 0) * n)));
+/** A place as SVG text, 1600 by 900. A piece no kit has is left out. `tag`: for two of them in one page, whose colors would mix. PURE. */
+export function placeSvg(place, tag = '') {
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><defs>${[['sky', place.sky], ['grass', place.grass], ...(place.sea ? [['sea', place.sea]] : [])].map(([id, [a, b]]) => `<linearGradient id="pp-${id}${tag}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('')}</defs>`,
+    `<rect width="1600" height="${place.line + 2}" fill="url(#pp-sky${tag})"/>`];
   if (place.stars || place.moon) out.push(Array.from({ length: 40 }, (_, i) => ell((i * 397) % 1600, (i * 211) % 250, 1 + (i % 3) * 0.5, 1 + (i % 3) * 0.5, '#fff', ' opacity=".7"')).join(''));
   if (place.moon) { const { x, y, r } = place.moon; out.push(ell(x, y, r * 1.5, r * 1.5, '#f7c97a', ' fill-opacity=".16"'), ell(x, y, r, r, '#f7dc9a'), ell(x - r * 0.3, y - r * 0.2, r * 0.2, r * 0.2, '#e8b868'), ell(x + r * 0.3, y + r * 0.35, r * 0.14, r * 0.14, '#e8b868')); }
   // A band about as deep as the far trees are tall: far enough off to be the sea, and not a pond.
-  if (place.sea) out.push(`<rect y="${place.line - 74}" width="1600" height="76" fill="url(#pp-sea)"/>`, Array.from({ length: 12 }, (_, i) => box((i * 389) % 1560, place.line - 62 + (i * 17) % 50, 46, 2, '#fff', ' fill-opacity=".45"')).join(''));
-  out.push(`<rect y="${place.line}" width="1600" height="${900 - place.line}" fill="url(#pp-grass)"/>`);
+  if (place.sea) out.push(`<rect y="${place.line - 74}" width="1600" height="76" fill="url(#pp-sea${tag})"/>`, Array.from({ length: 12 }, (_, i) => box((i * 389) % 1560, place.line - 62 + (i * 17) % 50, 46, 2, '#fff', ' fill-opacity=".45"')).join(''));
+  out.push(`<rect y="${place.line}" width="1600" height="${900 - place.line}" fill="url(#pp-grass${tag})"/>`);
   for (const it of [...place.pieces].sort((a, b) => a.y - b.y)) {
     const d = drawingOf(it.piece);
     if (!d) continue;
@@ -116,6 +153,7 @@ export function placeSvg(place) {
     if (d.glow) out.push(ell(it.x + (d.glow.x / 100 - 0.5) * w, it.y - h + (d.glow.y / 100) * h, d.glow.r * it.scale * 0.6, d.glow.r * it.scale * 0.6, '#ffc878', ' fill-opacity=".14"'));
     out.push(`<g${it.flip ? ` transform="translate(${2 * it.x} 0) scale(-1 1)"` : ''}><svg x="${(it.x - w / 2).toFixed(1)}" y="${(it.y - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible">${d.svg(it.color || d.color)}</svg></g>`);
   }
+  if (place.shade) out.push(`<rect width="1600" height="900" fill="${place.shade[0]}" fill-opacity="${place.shade[1]}"/>`);
   // Sixteen of them, slow: a little life at the edges of a picture somebody is watching notes in front of.
   if (place.drift) out.push(Array.from({ length: 16 }, (_, i) => `<g class="rh-drift" style="animation-duration:${11 + (i % 5) * 2}s;animation-delay:-${(i * 3.7) % 17}s"><path transform="translate(${(i * 613) % 1600} 0)" d="${DRIFT[place.drift.shape]}" fill="${place.drift.colors[i % place.drift.colors.length]}" fill-opacity=".8"/></g>`).join(''));
   out.push('</svg>');
