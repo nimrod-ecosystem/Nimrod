@@ -205,10 +205,17 @@ export function createLiveSong({ id, audio = null, audioId = 'live-song', volume
   const timeOf = (step) => { let a = anchors[0]; for (const b of anchors) if (b.step <= step) a = b; return a.t + (step - a.step) * a.per; };
   // What is being HEARD now, in the context's seconds. The browser says which moment reached the speaker and when; a browser that does not
   // is asked for its delay. It is not past what has been made (a context the browser has put to sleep).
+  // EVENED OUT: a Pi's answers wander by 30 ms from one moment to the next (measured 2026-12-27), and a note drawn by them would shiver. So
+  // the page's own clock carries it, moved a twentieth of the way to each new answer; a tenth of a second out is a real jump, and is taken.
+  let ahead = null;
   function heard() {
     try {
       const s = ac.getOutputTimestamp?.();
-      if (s && s.contextTime > 0 && s.performanceTime > 0) return Math.min(ac.currentTime, s.contextTime + Math.max(0, now() - s.performanceTime) / 1000);
+      if (s && s.contextTime > 0 && s.performanceTime > 0) {
+        const said = s.contextTime - s.performanceTime / 1000;
+        ahead = ahead == null || Math.abs(said - ahead) > 0.1 ? said : ahead + (said - ahead) / 20;
+        return Math.min(ac.currentTime, now() / 1000 + ahead);
+      }
     } catch { /* asked the other way */ }
     return ac.currentTime - (Number(ac.outputLatency) || Number(ac.baseLatency) || 0);
   }
@@ -262,7 +269,7 @@ export function createLiveSong({ id, audio = null, audioId = 'live-song', volume
     anchors = [{ step: at, t, per: per() }];
     next = events.findIndex((e) => e.step >= at - 1e-6);
     if (next < 0) next = events.length;
-    sent = 0; shown = at > 0 ? at : -Infinity; running = true;
+    sent = 0; ahead = null; shown = at > 0 ? at : -Infinity; running = true;
     for (const n of notes) if (n.ms >= at * song.stepMs - 1) taken.delete(n.i);
     w.all.gain.cancelScheduledValues(ac.currentTime);
     w.all.gain.setTargetAtTime(1 / WIDE, ac.currentTime, 0.01);
