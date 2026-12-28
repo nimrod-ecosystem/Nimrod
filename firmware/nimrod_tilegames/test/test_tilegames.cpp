@@ -70,6 +70,10 @@ static Input player(int g, int frame) {
     const int me = W == 32 ? 5 : 3;
     for (int a = me + 1; a <= me + 3; a++) { const Rgb c = at(a, H - 2); in.down |= !lit(at(a, H - 1)) || (c.r == 255 && c.g == 0); }
   }
+  if (g == BEAT_RAIN) for (int n = 0; n < 8; n++) {   // a note is bright on the line
+    const Rgb c = at(n * (W / 8), H - 3);
+    if (std::fmax(c.r, std::fmax(c.g, c.b)) > 120) in.lanes |= (uint8_t)(1 << n);
+  }
   if (g == SKY_SHIELD) {
     // The lowest rock, and the middle of the mark (the only thing with green under blue and no red on black).
     float ra = -1, rt = -1, ma = 0, mt = 0; int n = 0;
@@ -99,6 +103,20 @@ int main() {
   check(sideways() && width() == 32 && signX(0, 7) == 0 && signY(0, 7) == 7, "Roof Run lies as the sign does");
   start(STAR_PATROL, 1);
   check(!sideways() && width() == 8, "and the next game stands up again");
+  // a level a host hands over: three notes, pressed in time and not
+  const Beat three[] = {{500, 0, 440}, {1000, 7, 880}, {1500, 3, 660}};
+  setChart(three, 3);
+  start(BEAT_RAIN, 1);
+  int heard = 0;
+  for (int k = 0; k < 40 * 8 && level() == 1; k++) {
+    Input in; const float now = (k + 1) * DT - 2.5f;   // the song starts 2.5 s in
+    for (const Beat &b : three) if (b.lane != 3 && std::fabs(now - b.ms / 1000.0f) < 0.02f) in.lanes |= (uint8_t)(1 << b.lane);
+    step(DT, in);
+    const Sound s = takeSound(); heard += s.hz == 440 || s.hz == 880;
+  }
+  check(heard == 2 && score() == 4 && level() == 2, "a host's level plays: two pressed in time, one missed, and on");
+  check(lit(laneLight(0)) && !lit(laneLight(8)), "a button has its light, and there are eight");
+  setChart(nullptr, 0);
   printf("flash changes in a second, on pictures that flash: %d and %d\n", flashesOf(blinks), flashesOf(ramps));
   for (int turn = 0; turn < SHAPE_COUNT * GAME_COUNT; turn++) {
     const int g = turn % GAME_COUNT, shape = turn / GAME_COUNT;
@@ -140,7 +158,7 @@ int main() {
       uint32_t r = seed * 7919 + 1;
       for (int k = 0; k < 6000; k++) {
         r = r * 1103515245u + 12345u;
-        Input in; in.x = (float)((r >> 8) % 9) - 4; in.y = (float)((r >> 12) % 9) - 4; in.down = r >> 16 & 1; in.knob = (int)(r >> 20) % 41 - 20;
+        Input in; in.x = (float)((r >> 8) % 9) - 4; in.y = (float)((r >> 12) % 9) - 4; in.down = r >> 16 & 1; in.lanes = (uint8_t)(r >> 18); in.knob = (int)(r >> 20) % 41 - 20;
         step(k % 50 == 0 ? 0 : k % 51 == 0 ? -1 : k % 7 == 0 ? 5 : DT, in);
         check(lives() >= 0 && lives() <= 3 && score() >= 0 && level() >= 1, "the numbers stay sensible", who);
       }

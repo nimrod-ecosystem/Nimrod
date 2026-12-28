@@ -23,6 +23,8 @@
 //   Wall Breaker  bat a ball up at a wall. The button lets the ball go (it goes by itself after SERVE_S).
 //   Sky Shield    rocks fall on three houses. Move the mark, press, and a burst opens there and stops what touches it.
 //   Roof Run      run and jump, with no end. The roofs come by themselves, so one button is enough.
+//   Beat Rain     eight lanes for eight buttons (Mike: "a 8-button rhythm game"): press each note as it crosses the line.
+//                 puzzle_board's Beat Line has four lanes, by pairs of buttons, and random notes; here they are tunes.
 //
 // SAFE LIGHT. A game never fills the picture, and show() also holds how fast the whole picture may get brighter (RISE).
 // The host's own limits (nimrod_sign's MAX_MILLIAMPS and its brightness setting) apply after that.
@@ -47,11 +49,13 @@ struct Rgb { uint8_t r, g, b; };
 struct Input {
   float x = 0, y = 0;   // the stick, -1..1: x + right, y + toward you
   bool down = false;    // the button is held
+  uint8_t lanes = 0;    // Beat Rain's eight buttons, bit 0 the left one, set while held
   int knob = 0;         // clicks turned since the last step, + clockwise
 };
+struct Beat { uint32_t ms; uint8_t lane; uint16_t hz; };   // a note to press: when, which of eight lanes, and its sound
 struct Sound { uint16_t hz, ms; };   // hz 0: nothing
 
-enum Game : uint8_t { STAR_PATROL, WALL_BREAKER, SKY_SHIELD, ROOF_RUN, GAME_COUNT };
+enum Game : uint8_t { STAR_PATROL, WALL_BREAKER, SKY_SHIELD, ROOF_RUN, BEAT_RAIN, GAME_COUNT };
 const char *gameName(int game);
 const char *gameHint(int game);      // one short line for the host's own screen
 
@@ -61,6 +65,11 @@ int height();
 bool sideways();                     // that is so now
 void start(int game, uint32_t seed);
 void step(float dt, const Input &in);
+
+// A level of the host's own for Beat Rain, in time order (the site's rhythm game folds any level to eight buttons), instead of
+// the tunes here. Before start(). It is read where it is, so it has to stay there; count 0 goes back to the tunes.
+void setChart(const Beat *beats, int count);
+Rgb laneLight(int lane);             // the light for button `lane` itself (a Byte Button has one in each)
 
 Rgb at(int a, int t);                // the picture as it may be shown
 int signX(int a, int t);             // light (a, t) on the 32 by 8 sign, for four tiles in a row (not SQUARE)
