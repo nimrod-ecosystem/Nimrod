@@ -52,7 +52,7 @@ const room = {
     bells: { label: 'Five bells', eye: [1.12, 1.55, 0.85], look: [1.12, 1.62, 2.6], wide: 1.45, back: 'south' },
     nook: { label: 'The cupboard', eye: [1.12, 0.95, 1.1], look: [1.12, 0.5, 2.4], wide: 0.95, back: 'bells' },
     cage: { label: 'The bird', eye: [-1.4, 1.36, 1.2], look: [-1.4, 1.02, 2.2], wide: 0.78, back: 'south' },
-    ringers: { label: 'The painting', eye: [-1.15, 1.72, 0.5], look: [-2.6, 1.72, 0.5], wide: 1.45, back: 'west' },
+    ringers: { label: 'The painting', eye: [-1.15, 1.56, 0.5], look: [-2.6, 1.56, 0.5], wide: 1.45, back: 'west' },   // low, so the words are under the painting
     horn: { label: 'The gramophone, close', eye: [-1.0, 1.5, -0.95], look: [-2.2, 1.14, -0.95], wide: 1.2, back: 'west' },
   },
   items: {
