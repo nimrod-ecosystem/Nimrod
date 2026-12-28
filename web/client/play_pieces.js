@@ -109,7 +109,8 @@ export const PLAY_PIECES = Object.freeze({
 // WOULD IT MAKE SENSE IF YOU WERE STANDING THERE? (Mike, 2026-12-27.) Things slide down a chute, roll along a road, or fall through the air or
 // the water (`air`), each into something that could catch it. A road goes to a door, and the door is open (`gate`: its size, for the game to
 // draw it with its bars up, since the kit's gatehouse has them down).
-// A PATH in one of play_places.js's places: out of a door (or a gap in the trees) far away, then parting. Its colors: the ground, its edge, its stones.
+// A PATH in one of play_places.js's places: out of a door (or a gap in the trees) far away, then parting. Its colors: the ground, its edge, its stones; then 'boards' where it is
+// planks, and the third color is the gaps between them.
 const crossAt = (y, small, spread) => Object.freeze({ y, small, spread, walk: 0.12, turn: 0.18 });
 const PATH = Object.freeze({ y: 304, spread: 0, small: 0.24, cross: crossAt(374, 0.34, 0.42) });
 // NOT EVERY PLACE HAS THE SAME ROADS (Mike, 2026-12-28: *"you could make them different for each one to some extent too"*):
@@ -132,7 +133,7 @@ export const SETS = Object.freeze({
   christmas: { button: 'wreath', left: 'bauble', right: 'giftTag', lane: 'road', road: SHOVELED, turns: [], top: PATH, backdrop: 'lightsStreet' },
   steampunk: { button: 'gear', left: 'cog', right: 'plate', lane: 'chute', turns: ['gear', 'cog'], top: null },
   spring: { button: 'flowerRing', left: 'roundBlossom', right: 'butterflyKite', lane: 'road', road: ['#9a8464', '#6e5a3e', '#bda684'], turns: ['roundBlossom'], top: WINDING, backdrop: 'cottageGarden' },
-  summer: { button: 'sandRing', left: 'beachBall', right: 'paperKite', lane: 'road', road: ['#a07a50', '#6e4f30', '#bd9668'], turns: ['beachBall'], top: PATH, backdrop: 'beachPath' },
+  summer: { button: 'sandRing', left: 'beachBall', right: 'paperKite', lane: 'road', road: ['#b48a5c', '#6e4f30', '#8a6540', 'boards'], turns: ['beachBall'], top: PATH, backdrop: 'beachPath' },
   harvest: { button: 'basketTop', left: 'roundPumpkin', right: 'fallLeaf', lane: 'road', road: ['#7a5c3a', '#54391f', '#96744c'], turns: ['roundPumpkin'], top: LONG, backdrop: 'farmLane' },
   easter: { button: 'grassNest', left: 'roundEgg', right: 'butterflyKite', lane: 'road', road: ['#9a8464', '#6e5a3e', '#bda684'], turns: ['roundEgg'], top: TWO_STREETS, backdrop: 'eggMeadow' },
   concert: { button: 'spotlight', left: 'record', right: 'gem', lane: 'beam', turns: ['record'], top: { y: 100, spread: 1, small: 0.55 } },

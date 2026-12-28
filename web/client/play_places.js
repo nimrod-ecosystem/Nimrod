@@ -86,7 +86,7 @@ export const PLACES = Object.freeze({
   ] },
   beachPath: { label: 'Boards from a beach hut to the front', sky: ['#5ab4e4', '#d4eef4'], sea: ['#2a86b0', '#66bccb'], grass: ['#f0dda8', '#dcc080'], line: 292, pieces: [
     p('beachHut', 800, 306, 0.8), ...pair('palmTree', 330, 336, 0.7), ...pair('palmTree', 600, 440, 1.0), p('beachUmbrella', 1390, 490, 0.8), p('beachUmbrella', 470, 352, 0.45, { color: '#e8705a' }),
-    p('sandcastle', 232, 505, 0.8), ...pair('palmTree', 800, 790, 1.8),
+    p('sandcastle', 232, 505, 0.8, { color: '#c99a58' }), ...pair('palmTree', 800, 790, 1.8),
   ] },
   farmLane: { label: 'A lane from a barn at harvest', sky: ['#e8b060', '#f8e4b4'], grass: ['#b89a4e', '#8a6e34'], line: 292, drift: { shape: 'leaf', colors: LEAVES }, pieces: [
     ...[90, 210, 330, 450, 560, 1040, 1150, 1270, 1390, 1510].map((x, i) => p('cornStalks', x, 300 + (i % 2) * 6, 0.62)),

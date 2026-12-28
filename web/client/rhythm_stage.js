@@ -441,7 +441,7 @@ function drawLane(c, t, top, skin, h, right) {
 // whatever is in the background. And they could have to, make a turn one way and then go down whichever path"*). The path they share is wide
 // enough for two notes side by side (`abreast`), and over the water it is planks.
 function drawRoads(c, layout, tops, h, look = LANE_LOOK.road) {
-  const [bed, edge, stone] = look;
+  const [bed, edge, stone, kind] = look, boards = kind === 'boards';
   const strip = (rows, half) => {
     const pts = rows.map((q) => ({ ...q, w: q.r * half }));
     c.beginPath(); pts.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q.x - q.w, q.y)); [...pts].reverse().forEach((q) => c.lineTo(q.x + q.w, q.y)); c.closePath(); c.fill();
@@ -453,7 +453,9 @@ function drawRoads(c, layout, tops, h, look = LANE_LOOK.road) {
       const a = rows[i - 1], b = rows[i];
       for (let y = a.y; y < b.y && row < 900; row += 1) {
         const u = (y - a.y) / (b.y - a.y), x = a.x + u * (b.x - a.x), r = a.r + u * (b.r - a.r);
-        for (let j = 0; j < across; j += 1) {
+        // A board lies across the way, so its gap is one line from side to side.
+        if (boards) { c.globalAlpha = 0.8; c.fillRect(x - r * half, y, r * half * 2, Math.max(1, r * 0.05)); }
+        else for (let j = 0; j < across; j += 1) {
           c.globalAlpha = 0.5 + ((row * 7 + j * 3) % 5) * 0.08;
           c.beginPath(); c.ellipse(x + r * half * ((2 * j + 1) / across - 1 + (row % 2 ? 0.07 : -0.07)), y, (r * half * 0.86) / across, r * 0.12, 0, 0, Math.PI * 2); c.fill();
         }
@@ -485,6 +487,7 @@ function drawRoads(c, layout, tops, h, look = LANE_LOOK.road) {
   for (const { y, r, from, to } of streets) {
     c.fillStyle = stone;
     const step = r * 0.5;
+    if (boards) { c.globalAlpha = 0.8; for (let x = from - r * 0.7; x < to + r * 0.9; x += step) c.fillRect(x, y - r * 0.94 * FLAT, Math.max(1, r * 0.05), r * 1.88 * FLAT); c.globalAlpha = 1; continue; }
     for (let k = 0; k < 3; k += 1) for (let j = 0, x = from - r * 0.7 + (k % 2) * step * 0.5; x < to + r * 0.8; x += step, j += 1) {
       c.globalAlpha = 0.5 + ((k * 7 + j * 3) % 5) * 0.08;
       c.beginPath(); c.ellipse(x, y + (k - 1) * r * 0.36, step * 0.43, r * 0.13, 0, 0, Math.PI * 2); c.fill();
@@ -623,7 +626,8 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
       for (const k of [1.1, 1.2]) { c.globalAlpha = 0.5 / (k * 2); c.lineWidth = t.r * 0.16; c.beginPath(); c.arc(0, 0, t.r * k, 0, Math.PI * 2); c.stroke(); }
     }
     c.restore();
-    if (labels[i]) {
+    // 14 is the smallest letter worth reading; where a button has no room for one (sixteen on a phone, which has no keys), there is none.
+    if (labels[i] && (layout.length < 9 || t.r * fit * 1.4 >= 14)) {
       // In the middle of its button, 0.7 of its radius high: a letter that size has room round it (words
       // are made to fit), and nothing glows over it. FOR under the
       // button, as it was: a note never covers it. AGAINST, and it wins: under there it was a quarter of the size and behind the glow.
