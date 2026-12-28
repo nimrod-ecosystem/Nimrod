@@ -52,6 +52,32 @@ const TUNES = [
       rest: { drums: 0, chords: ['Bb', 'C'], tune: ['D5 - - - F5 . . .', 'E5 - - - G5 . . .'] },
       out: { drums: 2, chords: ['Dm', 'Dm'], tune: ['D5 . A4 . F5 . A4 .', 'D5 - - - - - . .'] },
     }, order: ['in', 'a', 'a', 'b', 'c', 'a', 'rest', 'b', 'c', 'c', 'out'] },
+  { id: 'cloud-harbor', title: 'Cloud Harbor', bpm: 72, feel: 'Very calm', lead: 'bell',
+    parts: {
+      in: { drums: 0, chords: ['G', 'C'], tune: ['D5 - - - B4 . . .', 'C5 - - - G4 . . .'] },
+      a: { drums: 0, chords: ['G', 'Em', 'C', 'D'], tune: ['B4 . D5 . G5 - - .', 'E5 - - . B4 . . .', 'C5 . E5 . G5 - - .', 'F#5 - - . D5 . . .'] },
+      b: { drums: 1, chords: ['Em', 'Bm', 'C', 'G'], tune: ['G5 - - . E5 . B4 .', 'F#5 - - . D5 . B4 .', 'E5 . D5 . C5 - - .', 'D5 - - - B4 . . .'] },
+      c: { drums: 1, chords: ['C', 'D', 'Bm', 'Em'], tune: ['E5 . G5 . C5 . E5 .', 'D5 . F#5 . A5 - - .', 'F#5 . D5 . B4 . D5 .', 'E5 - - - G4 . B4 .'] },
+      out: { drums: 0, chords: ['C', 'G'], tune: ['E5 . C5 . G4 . . .', 'G4 - - - - - . .'] },
+    }, order: ['in', 'a', 'a', 'b', 'c', 'a', 'c', 'out'] },
+  { id: 'pocket-robots', title: 'Pocket Robots', bpm: 108, feel: 'Playful', lead: 'square',
+    parts: {
+      in: { drums: 1, chords: ['D', 'A'], tune: ['D5 . D5 . A4 . . .', 'C#5 . C#5 . A4 . . .'] },
+      a: { drums: 2, chords: ['D', 'G', 'D', 'A'], tune: ['D5 . F#5 D5 A4 . A4 .', 'B4 . D5 B4 G4 . G4 .', 'A4 . D5 . F#5 . A5 .', 'E5 C#5 A4 . E5 - - .'] },
+      b: { drums: 1, chords: ['Bm', 'G', 'Em', 'A'], tune: ['F#5 - - . D5 . B4 .', 'G5 - - . D5 . B4 .', 'E5 . G5 . B4 . G5 .', 'C#5 . E5 . A5 - - .'] },
+      c: { drums: 2, chords: ['G', 'A', 'F#m', 'Bm'], tune: ['G5 . G5 B4 D5 . G5 .', 'A5 . A5 C#5 E5 . A5 .', 'F#5 . C#5 . A4 . C#5 .', 'D5 . B4 . F#5 - - .'] },
+      rest: { drums: 0, chords: ['G', 'A'], tune: ['B4 - - - D5 . . .', 'C#5 - - - E5 . . .'] },
+      out: { drums: 1, chords: ['A', 'D'], tune: ['E5 . C#5 . A4 . . .', 'D5 - - - - - . .'] },
+    }, order: ['in', 'a', 'b', 'a', 'c', 'rest', 'a', 'b', 'c', 'c', 'out'] },
+  { id: 'copper-canyon', title: 'Copper Canyon', bpm: 116, feel: 'An adventure', lead: 'saw',
+    parts: {
+      in: { drums: 0, chords: ['Em', 'Em'], tune: ['E5 - - - B4 . . .', 'G5 - - - E5 . . .'] },
+      a: { drums: 1, chords: ['Em', 'D', 'C', 'D'], tune: ['E5 . G5 . B4 . E5 .', 'F#5 . D5 . A4 - - .', 'G4 . C5 . E5 . G5 .', 'A5 - - . F#5 . D5 .'] },
+      b: { drums: 2, chords: ['G', 'D', 'Am', 'Em'], tune: ['B4 . D5 G5 . D5 B4 .', 'A4 . D5 F#5 . D5 A4 .', 'C5 . E5 A5 . E5 C5 .', 'B4 - - - G5 . E5 .'] },
+      c: { drums: 2, chords: ['C', 'D', 'G', 'B'], tune: ['G5 E5 C5 E5 G5 . E5 .', 'A5 F#5 D5 F#5 A5 . F#5 .', 'B5 . G5 . D5 . G5 .', 'F#5 . D#5 . B4 - - .'] },
+      rest: { drums: 0, chords: ['C', 'D'], tune: ['E5 - - - G5 . . .', 'F#5 - - - A5 . . .'] },
+      out: { drums: 1, chords: ['Em', 'Em'], tune: ['E5 . B4 . G5 . B4 .', 'E5 - - - - - . .'] },
+    }, order: ['in', 'a', 'a', 'b', 'c', 'a', 'rest', 'b', 'c', 'c', 'out'] },
 ];
 
 const CHORD_STEPS = { '': [0, 4, 7], m: [0, 3, 7] };
