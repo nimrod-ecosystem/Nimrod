@@ -489,7 +489,7 @@ export function createMusicRouter({
       // (row 2.423) and which of them is the person's default playlist, for the Dial's Playlist and the games.
       let dflt = '';
       try { dflt = read(preferred, null)?.name || ''; } catch { dflt = ''; }
-      try { bus.publish(MUSIC_TOPICS.here, { names, default: dflt || names[0] || '' }); } catch { /* fine */ }
+      try { bus.publish(MUSIC_TOPICS.here, { names, default: dflt || names[0] || '', playing: !!current && !pausedNow }); } catch { /* fine */ }
     }),
   ];
 

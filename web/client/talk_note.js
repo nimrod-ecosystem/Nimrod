@@ -19,11 +19,16 @@
 // and in games (Mike, 2026-12-27: "It should be anywhere, maybe somewhere on the transport bar"). A page with no bar has a round
 // one in a corner instead, never both: over a game it would cover the game.
 //
+// WHICH MICROPHONE: the one chosen for this device (mic_choice.js), handed to the browser's voice typing, with its name and a level on
+// show. Until 2026-12-27 it was the browser's own default whatever was chosen, and a silent one looked like Speak not working (Mike:
+// "The speak button didn't seem to be hearing me"). It is opened again at each press, so one plugged back in needs no reload.
+//
 // IT IS A MAILBOX. Nothing here wakes an AI, and the thank-you says so.
 
 import { zVar } from './layers.js';
 import { browserHasVoiceTyping, browserVoiceMaker } from './nimrod_helper.js';
-import { heldRecognizer, HOLD_WORDS, NOTE_LISTENING } from './hold_to_talk.js';
+import { heldRecognizer, HOLD_WORDS, NOTE_LISTENING, NOTE_MIC } from './hold_to_talk.js';
+import { openMeter, openMicTester, askForMics, testOpen, testClose, chosenMic, rememberMic, micProblem, micProblemText, canHandMic, DEAD_MIC_MS } from './mic_choice.js';
 import { sendToSite } from './site_feed.js';
 import { TEAM_PATH, TEAM_TEXT_MAX } from './team_room.js';
 import { drawCommentButton, COMMENT_ACT, COMMENT_FLAG, COMMENT_OPEN, COMMENT_DRAWN } from './transport_bar.js';
@@ -42,10 +47,18 @@ export const NOTE_CHANGED = 'nimrod-note-place';
 // the team room's 2,000 for what goes with the words. LISTEN_MAX_MS 120 s: 2,000 characters is about two minutes of speech.
 // SENT_MS 6 s: two short sentences, read once.
 export const ITEM_MAX = 300, TYPE_MAX = TEAM_TEXT_MAX - 500, LISTEN_MAX_MS = 120000, SENT_MS = 6000;
+// NO_WORDS_MS 6 s with nothing written: longer than starting a sentence and the browser writing it. LEVEL_MS: ten times a second looks live.
+export const NO_WORDS_MS = 6000, LEVEL_MS = 100;
 
 export const NOTE_WORDS = Object.freeze({
   button: 'Comment', title: 'Leave a comment', beta: 'Beta', speak: 'Speak', stop: 'Stop listening', send: 'Send', cancel: 'Cancel',
   type: 'Your comment', placeholder: 'Say it or type it', listening: 'Listening. Press Stop listening when you are done.',
+  opening: 'Opening the microphone…', mic: (n) => `Microphone: ${n || 'this browser’s own choice'}`, choose: 'Choose another microphone',
+  noWords: (n) => `No words yet. If the bar does not move when you talk, “${n}” is not hearing you: choose another microphone, or type it.`,
+  noWordsYet: (n) => `No words yet from “${n}”. Keep talking, choose another microphone, or type it.`,
+  silent: (n) => `No sound at all is coming from “${n}”. Choose another microphone, or type it.`,
+  gone: (n) => `“${n}” was unplugged or stopped. Plug it back in and press Speak, choose another microphone, or type it.`,
+  nothing: (n) => `I did not hear any words from “${n}”. Press Speak to try again, choose another microphone, or type it.`,
   hears: (m) => `When you press Speak, this browser may send the sound to ${m} to turn it into words. Typing sends no sound.`,
   noVoice: 'This browser has no voice typing. Type it here, or use the microphone on your phone’s keyboard.',
   with: 'Send this with it', where: 'It goes to the team room, which only you and the AIs you let in can read.',
@@ -116,6 +129,8 @@ body:has(.hold-talk[data-side="right"]:not([hidden])) .talk-note[data-side="righ
 .tn-box p{margin:0;overflow-wrap:anywhere}.tn-box textarea{box-sizing:border-box;width:100%;min-height:5.5em;padding:10px;border-radius:10px;border:1px solid var(--border);
   background:var(--bg,var(--surface));color:var(--text);font:inherit;resize:vertical}
 .tn-box label{display:flex;gap:10px;align-items:flex-start;overflow-wrap:anywhere}.tn-box input{flex:none;width:24px;height:24px;margin:0}
+.tn-mic{display:grid;gap:6px;justify-items:start}.tn-bar{width:100%;height:14px;border-radius:7px;background:var(--border);overflow:hidden}
+.tn-bar i{display:block;height:100%;width:0;background:var(--accent,var(--focus,currentColor))}
 .tn-row{display:flex;flex-wrap:wrap;gap:8px}.tn-small{font-size:.9rem}
 .tn-said{position:absolute;left:50%;bottom:max(96px,16%);transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;margin:0;padding:10px 14px;
   border-radius:12px;border:1px solid var(--border);background:var(--surface);font-weight:600}
@@ -127,7 +142,8 @@ const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
  * One to a page: a second mount gives back null.
  */
 export function mountTalkNote({ user = null, doc = document, view = window, fetchImpl, makeRecognizer = heldRecognizer, maker = browserVoiceMaker(),
-  canSpeak = browserHasVoiceTyping(view), path, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  canSpeak = browserHasVoiceTyping(view), path,
+  openMic = canHandMic(view.navigator?.userAgent) && view.navigator?.mediaDevices ? openMeter : null, openTester = openMicTester, now = () => Date.now(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   if (doc.querySelector('.talk-note')) return null;
   const W = NOTE_WORDS;
   const el = doc.createElement('div');
@@ -137,12 +153,15 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
       <textarea maxlength="${TYPE_MAX}" aria-label="${W.type}" placeholder="${W.placeholder}"></textarea><p role="status" data-tn="line"></p>
       <div class="tn-row"><button type="button" class="n-btn" data-tn="speak">${W.speak}</button><button type="button" class="n-btn is-go" data-tn="send">${W.send}</button>
         <button type="button" class="n-btn" data-tn="cancel">${W.cancel}</button></div>
+      <div class="tn-mic" data-tn="mic" hidden><p class="tn-small" data-tn="micname"></p><div class="tn-bar" aria-hidden="true"><i></i></div>
+        <button type="button" class="n-btn is-soft" data-tn="choose">${W.choose}</button></div>
       <label class="tn-small"><input type="checkbox" checked data-tn="with"><span><b>${W.with}:</b> <span data-tn="shows"></span></span></label>
       <p class="tn-small" data-tn="hears"></p><p class="tn-small">${W.where}</p>
       <div class="tn-row"><button type="button" class="n-btn is-soft" data-tn="move">${W.move}</button><button type="button" class="n-btn is-soft" data-tn="hide">${W.hide}</button></div></div>`;
   const $ = (k) => el.querySelector(`[data-tn="${k}"]`);
   const btn = el.querySelector('.tn-open'), box = el.querySelector('.tn-box'), words = el.querySelector('textarea'), toast = el.querySelector('.tn-said');
   let rec = null, before = '', cap = null, sentTimer = null, busy = false, dead = false, shows = '', from = null;
+  let meter = null, opening = 0, wait = false, levelTimer = null, since = 0, heard = false, tester = null;
   $('hears').textContent = canSpeak ? W.hears(maker) : W.noVoice;
   $('speak').hidden = !canSpeak;
 
@@ -174,35 +193,78 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
   }
   const line = (t) => { $('line').textContent = t; };
   const say = (t) => { clearTimer(sentTimer); toast.textContent = t; if (t) sentTimer = setTimer(() => { toast.textContent = ''; }, SENT_MS); };
-  const tellPage = (on) => { try { view.dispatchEvent(new CustomEvent(NOTE_LISTENING, { detail: { on } })); } catch (err) { console.error('comment', err); } };
+  let told = false;
+  const tellPage = (on) => { if (told === on) return; told = on; try { view.dispatchEvent(new CustomEvent(NOTE_LISTENING, { detail: { on } })); } catch (err) { console.error('comment', err); } };
   const add = (t) => { words.value = [before, t].filter(Boolean).join(' ').slice(0, TYPE_MAX); };
 
+  const micHere = () => { const d = { value: chosenMic(), pick: rememberMic }; view.dispatchEvent(new CustomEvent(NOTE_MIC, { detail: d })); return d; };
+  const micName = () => meter?.label || '';
+  function letGo() { clearTimer(levelTimer); try { meter?.stop(); } catch { /* gone */ } meter = null; $('mic').querySelector('i').style.width = '0'; }
+  function watchLevel() {
+    if (!meter) return;
+    const seenIt = meter.measured();
+    $('mic').querySelector('.tn-bar').hidden = !seenIt;
+    $('mic').querySelector('i').style.width = `${Math.round(meter.level() * 100)}%`;
+    if (meter.ended()) { const n = micName(); stopNow(); line(W.gone(n)); return; }
+    if (!heard) line(meter.silent() >= DEAD_MIC_MS ? W.silent(micName()) : now() - since >= NO_WORDS_MS ? (seenIt ? W.noWords : W.noWordsYet)(micName()) : W.listening);
+    levelTimer = setTimer(watchLevel, LEVEL_MS);
+  }
+  function choose() {
+    stopNow(); line('');
+    const { value, pick } = micHere();
+    tester?.close();
+    tester = openTester(doc.body, { ask: () => askForMics(), current: value, onPick: (v) => { pick(v); if (!box.hidden) speak(); }, open: testOpen, close: testClose });
+    const full = doc.fullscreenElement || doc.webkitFullscreenElement;
+    if (full && tester.el && !full.contains(tester.el)) full.append(tester.el);
+    tester.el?.querySelector('[data-mic-close]')?.focus();
+  }
+
   function ended() {
-    clearTimer(cap); rec = null;
+    clearTimer(cap); rec = null; wait = false; opening += 1; letGo();
     $('speak').textContent = W.speak; $('speak').setAttribute('aria-pressed', 'false');
     words.readOnly = false;
     tellPage(false);
   }
   function speak() {
+    if (wait) { stopNow(); line(''); return; }
     if (rec) { clearTimer(cap); rec.stop(); return; }
-    before = words.value.trim();
-    const mine = makeRecognizer({ view, onWords: (t) => { if (rec === mine) add(t); }, onDone: ({ text, error }) => {
+    if (!openMic) { listen(); return; }
+    const mine = ++opening;
+    wait = true; tellPage(true); line(W.opening); words.readOnly = true;
+    $('speak').textContent = W.stop; $('speak').setAttribute('aria-pressed', 'true');
+    openMic({ value: micHere().value }).then((m) => {
+      if (mine !== opening) { m.stop(); return; }
+      meter = m;
+      $('micname').textContent = W.mic(micName()); $('mic').hidden = false;
+    }, (err) => {
+      if (mine !== opening) return;
+      $('micname').textContent = W.mic(''); $('mic').hidden = false;
+      // In use elsewhere, or something nobody can name: the browser may still open its own. Blocked or missing: it cannot.
+      if (['busy', 'other'].includes(micProblem(err).kind)) return;
+      ended(); line(micProblemText(err));
+    }).then(() => { if (mine === opening) { wait = false; listen(); } });
+  }
+  function listen() {
+    before = words.value.trim(); heard = false; since = now();
+    const mine = makeRecognizer({ view, onWords: (t) => { if (rec === mine) { add(t); if (t && !heard) { heard = true; line(W.listening); } } }, onDone: ({ text, error }) => {
       if (rec !== mine) return;
       if (text) add(text);
+      const name = micName(), silent = (meter?.silent() || 0) >= DEAD_MIC_MS;
       ended();
       line(text ? '' : error === 'not-allowed' || error === 'service-not-allowed' ? HOLD_WORDS.blocked : error === 'audio-capture' ? HOLD_WORDS.noMic
-        : error && error !== 'no-speech' && error !== 'aborted' ? HOLD_WORDS.failed : HOLD_WORDS.nothing);
+        : error && error !== 'no-speech' && error !== 'aborted' ? HOLD_WORDS.failed : !name ? HOLD_WORDS.nothing : silent ? W.silent(name) : W.nothing(name));
     } });
-    if (!mine) { line(HOLD_WORDS.failed); return; }
+    if (!mine) { ended(); line(HOLD_WORDS.failed); return; }
     rec = mine;
     tellPage(true);
     words.readOnly = true;          // what is typed meanwhile would be written over
     $('speak').textContent = W.stop; $('speak').setAttribute('aria-pressed', 'true');
     line(W.listening);
     cap = setTimer(() => rec?.stop(), LISTEN_MAX_MS);
-    mine.start();
+    mine.start(meter?.track || null);
+    watchLevel();
   }
-  function hush() { if (rec) { rec.drop(); ended(); } }
+  function stopNow() { if (rec) rec.drop(); if (rec || wait) ended(); }
   function open() {
     if (!box.hidden) return;
     from = doc.activeElement === btn ? null : doc.activeElement;
@@ -215,14 +277,14 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
   }
   function close() {
     const had = box.contains(doc.activeElement);
-    hush(); words.value = ''; box.hidden = true; place();
+    stopNow(); tester?.close(); tester = null; words.value = ''; box.hidden = true; place();
     // Back to where they were, not to this button: a dashboard's Space or Enter would open it again.
     if (had) { doc.activeElement.blur(); if (from?.isConnected && from !== doc.body) from.focus({ preventScroll: true }); }
     from = null;
   }
   async function send() {
     if (busy) return;
-    if (rec) hush();                // the words so far are in the box
+    stopNow();                      // the words so far are in the box
     const t = words.value.trim();
     if (!t) { line(W.empty); words.focus(); return; }
     busy = true; $('send').disabled = true;
@@ -232,7 +294,7 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
     $('send').disabled = false;
     if (r.ok) { close(); say(W.sent); } else line([401, 403, 404].includes(r.status) ? W.signIn : r.said || W.failed);
   }
-  const ACTS = { speak, send, cancel: close, move: () => setNotePlace(notePlace() === 'right' ? 'left' : 'right'), hide: () => { setNotePlace('off'); close(); say(W.hidden); } };
+  const ACTS = { speak, choose, send, cancel: close, move: () => setNotePlace(notePlace() === 'right' ? 'left' : 'right'), hide: () => { setNotePlace('off'); close(); say(W.hidden); } };
   const ac = new AbortController(), o = { signal: ac.signal };
   el.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -245,12 +307,12 @@ export function mountTalkNote({ user = null, doc = document, view = window, fetc
   el.addEventListener('keydown', (e) => { if (box.hidden && e.key !== 'Enter' && e.key !== ' ') return; e.stopPropagation(); if (e.key === 'Escape' && !box.hidden) { e.preventDefault(); close(); } }, o);
   el.addEventListener('keyup', (e) => { if (!box.hidden) e.stopPropagation(); }, o);
   for (const t of ['fullscreenchange', 'webkitfullscreenchange']) doc.addEventListener(t, fullNow, o);
-  doc.addEventListener('visibilitychange', () => { if (doc.hidden && rec) rec.stop(); }, o);
+  doc.addEventListener('visibilitychange', () => { if (!doc.hidden) return; if (rec) rec.stop(); else if (wait) { stopNow(); line(''); } }, o);
   for (const t of [NOTE_CHANGED, COMMENT_DRAWN]) view.addEventListener(t, () => { if (!drawing) { drawing = true; try { seeBars(); } finally { drawing = false; } } }, o);
   view.addEventListener(COMMENT_OPEN, open, o);
   house(); drawing = true; seeBars(); drawing = false;
   return { el, open, close, destroy() {
-    dead = true; hush(); clearTimer(sentTimer); ac.abort(); for (const o of watching) o.disconnect(); el.remove();
+    dead = true; stopNow(); tester?.close(); clearTimer(sentTimer); ac.abort(); for (const o of watching) o.disconnect(); el.remove();
     delete doc.documentElement.dataset[COMMENT_FLAG];
     for (const a of doc.querySelectorAll('[data-arrange]')) drawCommentButton(a);
   } };

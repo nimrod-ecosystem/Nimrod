@@ -119,7 +119,7 @@ export function addUpPoints(events) {
   const out = [];
   for (const g of groups.values()) {
     const tags = [...g.tags];
-    out.push({ kind: POINTS_KIND, data: { ...g.data, amount: g.amount, note: 'from before you signed in',
+    out.push({ kind: POINTS_KIND, data: { ...g.data, amount: g.amount, note: 'from this device, before it was in your account',
       ...(g.minutes ? { minutes: g.minutes } : {}), tags: tags.slice(0, TAGS_EACH) } });
     // More tags than one entry holds: entries worth nothing that only carry the rest.
     for (let i = TAGS_EACH; i < tags.length; i += TAGS_EACH) {
@@ -145,8 +145,10 @@ export function setupWords(setup) {
 }
 
 /** The question: what is here, what is in the account, and what happens if nothing is pressed. */
+// It does not say when it was made, or that anybody was signed out: "Try as a guest" makes one while somebody is signed in (Mike,
+// 2026-12-27: "the warning shouldn't say you were signed out if it's something that's happening when people aren't signed out").
 export function askWords(setup, theirs) {
-  return `This device has ${setup.profiles.length > 1 ? 'dashboards' : 'a dashboard'} made while nobody was signed in: ${setupWords(setup)}. `
+  return `This device has ${setup.profiles.length > 1 ? 'dashboards that are' : 'a dashboard that is'} not in your account: ${setupWords(setup)}. `
     + `Your account has ${setupWords({ profiles: theirs })}. You are using your account’s now, and nothing in it is deleted whichever you pick.`;
 }
 
@@ -155,7 +157,7 @@ export function bringChoices(setup) {
   const what = setupWords(setup);
   const it = setup.profiles.length > 1 ? 'them' : 'it';
   return [
-    { id: 'account', label: 'Keep using my account’s', hint: `Nothing changes. ${what} ${setup.profiles.length > 1 ? 'stay' : 'stays'} on this device, for when nobody is signed in` },
+    { id: 'account', label: 'Keep using my account’s', hint: `Nothing changes. ${what} ${setup.profiles.length > 1 ? 'stay' : 'stays'} on this device only` },
     { id: 'both', label: `Add ${what} to my account`, hint: `Your account keeps its own dashboards and gets ${it} too` },
     ...(setup.hasPersonSettings ? [{ id: 'device', label: `Add ${it}, and use this device’s settings`,
       hint: 'The same, and the switch, voice and other settings made here replace the ones in your account' }] : []),
@@ -383,7 +385,7 @@ export function mountBringBar(el, { ask, choose, onDone = null, onClose = null }
   bar.className = 'bring';
   bar.dataset.bring = '';
   bar.setAttribute('role', 'region');
-  bar.setAttribute('aria-label', 'Your setup from before you signed in');
+  bar.setAttribute('aria-label', 'Dashboards on this device that are not in your account');
   const words = doc.createElement('p');
   words.className = 'bring-words';
   words.setAttribute('role', 'status');

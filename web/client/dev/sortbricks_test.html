@@ -611,12 +611,12 @@ try {
       check('*** off by default: played, and no music ***', !audio.state()[`${GAME}-music:${t.id}`]?.active);
       t.inst.destroy();
     }
-    await musicPlayChecks({ check, name: 'Sort the bricks', src: `${GAME}-music:gm1`, open: ({ audio, makeAudioContext, instanceId, saved }) => {
+    await musicPlayChecks({ check, name: 'Sort the bricks', src: `${GAME}-music:gm1`, open: ({ audio, makeAudioContext, gameSongs, instanceId, saved }) => {
       const bus = createBus();
       const timers = fakeTimers();
       const state = fakeState({ level: 3, autostart: true, ...saved });
       const inst = mountModule(GAME, { mount: scratch(), bus, state, events: null, user: 'u', profileId: 'p', personId: null,
-        instanceId, rand: seeded(), audio, output: fakeOutput(), setTimer: timers.set, clearTimer: timers.clear, makeAudioContext,
+        instanceId, rand: seeded(), audio, output: fakeOutput(), setTimer: timers.set, clearTimer: timers.clear, makeAudioContext, gameSongs,
         makeEvents: () => fakeStream() });
       inst.init();
       return { press: () => bus.publish(verbTarget(GAME, 'next').topic), pause: () => bus.publish(`${GAME}/pause`, null, { from: 'transport' }),

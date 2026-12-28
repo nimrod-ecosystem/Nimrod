@@ -584,7 +584,7 @@ const rowsOf = (a, kind) => a.filter((x) => x.data?.kind === kind).map((x) => x.
       const r = rig({ waitMs: 4000 });
       const st = r.impl.__probe().music;
       check('a game has music with nothing configured at all',
-        st && st.mode === 'ambient', JSON.stringify(st));
+        st && st.mode === 'songs', JSON.stringify(st));
       check('but it is not playing until somebody presses — autoplay is refused everywhere',
         st && st.playing === false);
       r.impl.__press('verb');
@@ -633,7 +633,7 @@ const rowsOf = (a, kind) => a.filter((x) => x.data?.kind === kind).map((x) => x.
 
       // No source chosen: the folder row says why there is nothing to choose, and "Music from" lists the sources.
       {
-        const r = rig({ music: 'ambient' }, null, extra);
+        const r = rig({ music: 'songs' }, null, extra);
         await settle();
         const c = r.impl.settingsChoices();
         check('"Music from" lists this screen\'s sources (it used to have none, everywhere)',
@@ -681,7 +681,7 @@ const rowsOf = (a, kind) => a.filter((x) => x.data?.kind === kind).map((x) => x.
         check('a folder the source does not have stays, last, as "... — not in this source"',
           last && last.value === 'Gone' && /not in this source/.test(last.label)
             && c.musicAlbum.options.some((o) => o.value === 'Calm'), JSON.stringify(c.musicAlbum));
-        check('...the music falls back to the quiet hum, never silence', r.impl.__probe().music.tracks === 0
+        check('...the music falls back to Nimrod\'s songs, never silence', r.impl.__probe().music.mode === 'songs'
           && /could not be reached/.test(r.impl.__probe().music.note), JSON.stringify(r.impl.__probe().music));
         r.inst.destroy();
       }

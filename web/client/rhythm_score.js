@@ -1,0 +1,55 @@
+// rhythm_score.js - HOW A SONG IS SCORED (row 2.861), with no screen and no clock. rhythm_song.js says what each press was; this adds up.
+//
+// Two numbers, kept apart on purpose:
+//   ACCURACY  how close the presses were, as a share of a perfect song. A run does not change it, so it says the same thing at any length.
+//   SCORE     the same, with runs counting for more (x2, x3, x4). The one to beat.
+//
+// *** "PERFECT" IS MEASURED AGAINST THE PERSON'S OWN WINDOW ("How close to the beat counts"), NOT A FIXED TIME. *** FOR a fixed one: a
+// score means the same for everybody. AGAINST, and it wins: somebody who plays with a generous window because a hand takes time would
+// see "Good" on their best press forever. A tighter window is the harder game, and it is one row away.
+//
+// NOTHING IS EVER TAKEN AWAY and a song never ends early (rhythm_song.js, no fail): a miss ends a run, and that is all.
+
+// Shares of the window: inside a third is Perfect, inside two thirds is Great, the rest of it is Good. Even thirds, so each is as wide as the next.
+export const TIERS = Object.freeze([
+  Object.freeze({ id: 'perfect', word: 'Perfect', within: 1 / 3, points: 100 }),
+  Object.freeze({ id: 'great', word: 'Great', within: 2 / 3, points: 75 }),
+  Object.freeze({ id: 'good', word: 'Good', within: 1, points: 50 }),
+]);
+// Notes in a row for x2, x3 and x4. Low, so a beginner on Easy (about 35 notes) sees all three.
+export const RUN_STEPS = Object.freeze([8, 16, 32]);
+export const HOLD_POINTS = 50;          // holding a long note to its end: worth a Good press, on top
+// Accuracy for each star. Five stars leaves room for some Greats; one star is for finishing with anything pressed at all.
+export const STAR_STEPS = Object.freeze([0.0001, 0.4, 0.6, 0.78, 0.92]);
+
+/** How good a hit was: `delta` ms from its moment, in a window of `window` ms. PURE. */
+export const tierOf = (delta, window) => TIERS.find((t) => Math.abs(delta) <= window * t.within + 0.5) || TIERS[TIERS.length - 1];
+export const timesFor = (run) => 1 + RUN_STEPS.filter((n) => run >= n).length;
+export const starsFor = (accuracy) => STAR_STEPS.filter((n) => accuracy >= n).length;
+
+/** A song's score. `total`: its notes. */
+export function createSongScore(total) {
+  const count = { perfect: 0, great: 0, good: 0 };
+  let score = 0, base = 0, run = 0, best = 0, held = 0, holds = 0;
+  return {
+    /** A hit. Returns its tier. */
+    hit(delta, window) {
+      const t = tierOf(delta, window);
+      run += 1; best = Math.max(best, run);
+      count[t.id] += 1; base += t.points; score += t.points * timesFor(run);
+      return t;
+    },
+    /** A long note let go of, or held to its end: `share` of it, 0 to 1. */
+    hold(share) {
+      const s = Math.max(0, Math.min(1, Number(share) || 0));
+      holds += 1; if (s >= 0.9) held += 1;                 // the last tenth is forgiven: nobody lets go exactly on time
+      score += Math.round((s >= 0.9 ? 1 : s) * HOLD_POINTS) * timesFor(run);
+    },
+    /** A miss, or a press that was not a hit: the run ends. */
+    miss() { run = 0; },
+    state() {
+      const accuracy = total > 0 ? base / (total * TIERS[0].points) : 0;
+      return { score, accuracy, stars: starsFor(accuracy), run, best, times: timesFor(run), held, holds, ...count, hits: count.perfect + count.great + count.good, total };
+    },
+  };
+}

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>rhythm: songs, levels from a folder, holds, scores, and the tap-along test</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../rhythm.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>rhythm, the songs (row 2.861)</h1>
+<p>Nimrod's own songs, the score, notes to hold, the tap-along test, and a folder of levels (made up here; no real map or song is used).
+Songs are stood in for by a fake player whose clock this page moves; one song is really made, briefly, at the end.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import '../modules/rhythm.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { createAudioBus } from '../audio_bus.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
+import { createSongRun, tileOfNote, targetsFor, alsoTakes, PLAY_MODES } from '../rhythm_song.js';
+import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame } from '../rhythm_stage.js';
+import { listScenes } from '../livescene.js';
+import { TRACKS, TRACK_LEVELS, TRACK_RATE, chartOf, renderTrack } from '../rhythm_tracks.js';
+import { createSongScore, tierOf } from '../rhythm_score.js';
+import { howLate, timingFrom, CHECK_BEAT_MS, CHECK_BEATS } from '../rhythm_timing.js';
+import { levelsIn, levelsFromFiles, canKeepFolder, keptFolder, pickLevelsFolder } from '../rhythm_library.js';
+import { encodeWav } from '../recorder.js';
+import { worstInAnySecond } from '../flash_limit.js';
+import { zipBlob } from '../zip_store.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function manualClock(start = 100000) {
+  let t = start, cb = null, id = 0;
+  return {
+    now: () => t,
+    request(f) { cb = f; return ++id; },
+    cancel(h) { if (h === id) cb = null; },
+    pending: () => !!cb,
+    tick(ms) { t += ms; const f = cb; cb = null; if (f) f(t); },
+    to(T, frame = 16) { while (t < T - 1e-9) this.tick(Math.min(frame, T - t)); },
+    run(ms, frame = 16) { this.to(t + ms, frame); },
+  };
+}
+function fakeState(initial = {}) {
+  let v = { ...initial };
+  const subs = new Set();
+  return {
+    get: () => v,
+    set(p) { v = { ...v, ...p }; for (const fn of [...subs]) fn(v); },
+    subscribe(fn) { subs.add(fn); fn(v); return () => subs.delete(fn); },
+    flush() {}, load: async () => {}, startPolling() {}, destroy() {},
+  };
+}
+function fakeStream() {
+  let events = [];
+  const snap = () => ({ events: [...events], total: events.length });
+  return {
+    append(kind, data) { events = [...events, { id: events.length + 1, kind, data }]; return Promise.resolve(); },
+    load: () => Promise.resolve(), get: snap, subscribe() { return () => {}; }, startPolling() {}, destroy() {},
+    peek: () => events,
+  };
+}
+function scratch(w = 960, h = 540) {
+  const el = document.createElement('div');
+  el.style.cssText = `position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:${w}px;height:${h}px`;
+  document.body.append(el);
+  return el;
+}
+let n = 0;
+function mount({ host = scratch(), bus = createBus(), saved = {}, reducedMotion = false, audio = createAudioBus(),
+                 points = fakeStream(), clock = manualClock(), injectClock = true, contexts = [],
+                 flashLimitPerSecond, demo = false, timers = null, extra = {}, rand = () => 0.42 } = {}) {
+  // The sections written before 2026-10-02's demo test a still game waiting for its first press, so they
+  // mount with the demo off, and with Start playing the beat (row 2.861 made a song the default; rhythm_levels_test.html has those); `demo: true` mounts it as it now ships (the computer tapping along).
+  const state = fakeState({ ...(demo ? {} : { attract: false }), ...saved });
+  const inst = mountModule(GAME, {
+    mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null,
+    instanceId: `rh${++n}`, reducedMotion, rand, audio,
+    ...(timers ? { setTimer: timers.set, clearTimer: timers.clear } : {}),
+    ...extra,
+    ...(injectClock ? { clock } : {}),
+    ...(flashLimitPerSecond !== undefined ? { flashLimitPerSecond } : {}),
+    makeAudioContext: () => { const c = createFakeAudioContext(); contexts.push(c); return c; },
+    makeEvents: (k) => (k === 'points' ? points : fakeStream()),
+  });
+  inst.init();
+  const probe = () => inst.impl.__probe();
+  return { inst, host, bus, state, points, probe, clock, audio, contexts, id: `rh${n}`,
+    pub: (verb) => bus.publish(`${GAME}/${verb}`),
+    say: () => host.querySelector('.rh-say')?.textContent || '',
+    beat: (k) => { const r = probe().run; return r.origin + k * r.interval; },
+    // the absolute beat index of play-beat `i` of round `r`, with the default 4 / 16 / 4
+    playK: (i, r = 0, { countIn = 4, roundBeats = 16, restBeats = 4 } = {}) => probe().run.k0 + r * (countIn + roundBeats + restBeats) + countIn + i };
+}
+async function cssReady(host) {
+  const link = host.querySelector('link[data-rh-css]');
+  if (link && !link.sheet) await new Promise((r) => { link.addEventListener('load', r); link.addEventListener('error', r); setTimeout(r, 3000); });
+}
+const fakeSong = () => {
+  const on = {};
+  const el = { src: '', currentTime: 0, paused: true, volume: 1, preload: '',
+    addEventListener: (k, f) => { (on[k] = on[k] || []).push(f); }, fire: (k) => (on[k] || []).forEach((f) => f()),
+    play() { el.paused = false; return Promise.resolve(); }, pause() { el.paused = true; }, removeAttribute() { el.src = ''; }, load() {},
+    setSinkId() { return Promise.resolve(); } };
+  return el;
+};
+const J = (v) => JSON.stringify(v);
+const until = async (f, ms = 3000) => { const end = Date.now() + ms; while (Date.now() < end && !f()) await sleep(5); return !!f(); };
+const infoOf = (o = {}) => ({ _version: '2.0.0', _songName: o.title || 'Song', _songAuthorName: o.artist || 'Band', _levelAuthorName: o.mapper || 'Mapper', _songFilename: 'song.egg', _beatsPerMinute: 60,
+  _difficultyBeatmapSets: [{ _beatmapCharacteristicName: 'Standard', _difficultyBeatmaps: (o.levels || ['Easy']).map((d) => ({ _difficulty: d, _beatmapFilename: `${d}.dat`,
+    ...(o.needs ? { _customData: { _requirements: [o.needs] } } : {}) })) }] });
+const NOTES = JSON.stringify({ _version: '2.0.0', _notes: [2, 4, 6].map((t, i) => ({ _time: t, _lineIndex: i, _lineLayer: 0, _type: i % 2, _cutDirection: 8 })) });
+const levelFiles = (o) => [['Info.dat', JSON.stringify(infoOf(o))], ...(o.levels || ['Easy']).map((d) => [`${d}.dat`, NOTES]), ['song.egg', 'OggS']];
+const zipOf = (o) => zipBlob(levelFiles(o).map(([name, text]) => ({ name, text })));
+// A folder as the browser hands one over.
+const fileH = (name, body) => ({ kind: 'file', name, getFile: async () => new File([body], name) });
+const dirH = (name, kids) => ({ kind: 'directory', name, async* entries() { for (const k of kids) yield [k.name, k]; } });
+const shelf = () => dirH('levels', [
+  fileH('b.zip', zipOf({ title: 'Banana', levels: ['Hard', 'Easy'] })),
+  fileH('holiday photos.zip', zipBlob([{ name: 'photo.txt', text: 'hi' }])),
+  fileH('readme.txt', 'hello'),
+  dirH('apple', levelFiles({ title: 'Apple', artist: 'The Pips', mapper: 'Core' }).map(([n, t]) => fileH(n, t))),
+  dirH('more', [dirH('needs', levelFiles({ title: 'Cherry', needs: 'Noodle Extensions' }).map(([n, t]) => fileH(n, t)))]),
+  { kind: 'directory', name: 'locked', entries() { throw new Error('no'); } },
+]);
+
+(async () => {
+try {
+  section('Nimrod\'s own songs');
+  for (const t of TRACKS) {
+    const all = TRACK_LEVELS.map((l) => chartOf(t.id, l));
+    check(`${t.title}: more notes at each harder level, in order, all inside the song`, all[0].length < all[1].length && all[1].length <= all[2].length
+      && all.every((c) => c.every((n, i) => n.ms >= 0 && n.ms < t.seconds * 1000 && n.lane >= 0 && n.lane < 4 && (!i || n.ms >= c[i - 1].ms))), all.map((c) => c.length).join());
+  }
+
+  section('the score');
+  {
+    check('nearest the moment is Perfect, then Great, then Good', tierOf(10, 240).word === 'Perfect' && tierOf(-120, 240).word === 'Great' && tierOf(230, 240).word === 'Good');
+    const s = createSongScore(20);
+    for (let i = 0; i < 20; i += 1) s.hit(0, 200);
+    check('every note met on its moment: all of it, and five stars', s.state().accuracy === 1 && s.state().stars === 5 && s.state().best === 20 && s.state().times > 1, J(s.state()));
+    s.miss();
+    check('a miss ends the run and takes nothing away', s.state().run === 0 && s.state().best === 20 && s.state().score > 0);
+  }
+
+  section('the tap-along test, the sums');
+  {
+    const taps = Array.from({ length: CHECK_BEATS }, (_, k) => k * CHECK_BEAT_MS + 150 + (k % 3) * 10);
+    const got = howLate(taps);
+    check('steady taps 160 late are 160 late', Math.round(got.late) === 160, J(got));
+    check('*** one wild tap changes nothing ***', Math.abs(howLate(taps.map((t, k) => (k === 5 ? t + 390 : t))).late - 160) <= 10);
+    check('three taps say nothing', howLate(taps.slice(0, 5)) === null && timingFrom(null) === null);
+    check('late by ear and less by eye: the picture is shown later by the difference', J(timingFrom({ late: 200 }, { late: 80 })) === J({ pressOffset: 200, showLate: 120 }), J(timingFrom({ late: 200 }, { late: 80 })));
+  }
+
+  section('a note to hold');
+  {
+    const el = fakeSong(), held = [];
+    const run = createSongRun({ url: 'x', notes: [{ ms: 1000, end: 3000, lane: 0, row: 0, colour: 0, cut: 8 }, { ms: 5000, end: 7000, lane: 0, row: 0, colour: 0, cut: 8 }], makeAudio: () => el, onHeld: (h) => held.push(h) });
+    await run.start();
+    el.currentTime = 1; const j = run.press({ tile: 0, by: 'k' });
+    check('its press is a hit, and it is being held', j?.verdict === 'hit' && run.view().holding(0));
+    el.currentTime = 2; run.step(); run.release('k');
+    check('*** let go halfway: still a hit, not held to the end ***', !run.view().holding(0) && run.result().hits === 1 && run.result().held === 0 && run.result().misses === 0, J(run.result()));
+    el.currentTime = 5; run.press({ tile: 0 });
+    el.currentTime = 7.1; run.step();
+    check('*** a switch that only says "pressed" is never asked to hold ***', run.result().held === 1 && run.result().hits === 2, J(run.result()));
+  }
+
+  section('*** a folder of levels ***');
+  {
+    const seen = [];
+    const { levels, more } = await levelsIn(shelf(), { onProgress: (n) => seen.push(n) });
+    check('*** zips, a level already unzipped, and one a folder further down: listed by title ***', levels.map((l) => l.title).join() === 'Apple,Banana,Cherry', levels.map((l) => l.title).join());
+    check('...with the artist, who made it, and its levels', levels[0].artist === 'The Pips' && levels[0].mapper === 'Core' && levels[1].difficulties.length === 2, J(levels[0].difficulties));
+    check('*** one that needs an add-on says which ***', !levels[0].problem && /Noodle/.test(levels[2].problem), levels[2].problem);
+    check('a zip that is not a level is left out; a folder that will not open hides nothing', levels.length === 3 && !more && seen.length > 0);
+    const stop = await levelsIn(shelf(), { stopped: () => true });
+    check('closing the list stops the reading', stop.levels.length === 0);
+    const loose = levelFiles({ title: 'Loose' }).map(([n, t]) => { const f = new File([t], n); Object.defineProperty(f, 'webkitRelativePath', { value: `picked/loose/${n}` }); return f; });
+    const chosen = await levelsFromFiles([new File([zipOf({ title: 'Zipped' })], 'z.zip'), ...loose]);
+    check('*** files chosen by hand (Firefox, Safari): the same list ***', chosen.levels.map((l) => l.title).join() === 'Loose,Zipped', J(chosen.levels.map((l) => l.title)));
+    check('which browsers can keep a folder is asked of the browser', canKeepFolder({ showDirectoryPicker() {} }) && !canKeepFolder({}));
+    check('nobody choosing a folder is not an error', await pickLevelsFolder({ view: { showDirectoryPicker: async () => { throw Object.assign(new Error('x'), { name: 'AbortError' }); } }, remember: async () => {} }) === null);
+    const kept = (p) => keptFolder({ recall: async () => ({ handle: { queryPermission: async () => p } }) });
+    check('a kept folder is ready, or asks', (await kept('granted')).state === 'ready' && (await kept('prompt')).state === 'ask' && (await keptFolder({ recall: async () => ({ handle: null }) })).state === 'none');
+  }
+
+  // Everything below is the panel. A song is "made" at once here: a tenth of a second of nothing.
+  const made = [];
+  const quick = { renderTrack: async () => new Float32Array(3200), makeSongAudio: () => { const el = fakeSong(); made.push(el); return el; } };
+  const last = () => made[made.length - 1];
+  const noFolder = { keptFolder: async () => ({ dir: null, state: 'none' }), canKeepFolder: () => true, levelsIn, levelsFromFiles, pickLevelsFolder: async () => shelf(), allowFolder: async () => true, forgetLevelsFolder: async () => {} };
+  const btn = (t, sel) => t.host.querySelector(sel);
+
+  section('*** Start plays a song ***');
+  {
+    check('it is the default, on the easiest level, with one button', DEFAULTS.startWith === 'song' && DEFAULTS.ownLevel === 'Easy' && DEFAULTS.playMode === 'one');
+    const t = mount({ extra: { ...quick, rhythmLibrary: noFolder } });
+    t.pub('select');
+    check('one press', await until(() => t.probe().song?.playing), J(t.probe()));
+    check('...and it is a song of Nimrod\'s, not the beat', t.probe().map?.name === TRACKS[0].title && !t.probe().running, J(t.probe().map));
+    const chart = chartOf(TRACKS[0].id, 'Easy');
+    last().currentTime = chart[0].ms / 1000; t.pub('select'); t.clock.tick(16);
+    check('a press on its first note is Perfect', t.probe().stage.pops[0]?.word === 'Perfect' && t.probe().round.hits === 1, J(t.probe().stage.pops));
+    last().fire('ended'); await sleep(0); t.clock.run(1000);
+    const res = btn(t, '[data-rh-result]');
+    check('*** it ends with stars, points and what was hit ***', !res.hidden && /points/.test(res.textContent) && !!res.querySelector('.rh-stars[aria-label]'), res.textContent);
+    check('the best is kept, and the counts from before are too', Object.keys(t.state.get().stats || {}).some((k) => k.startsWith('best:')) && t.probe().stats.songs === 1, J(t.state.get().stats));
+    check('*** the next press plays the next song, so one switch reaches them all ***', t.probe().nextOwn === TRACKS[1].id && t.say().includes(TRACKS[1].title), t.say());
+    t.clock.run(5000); t.pub('select');
+    check('...and does', await until(() => t.probe().song?.playing && t.probe().map.name === TRACKS[1].title), J(t.probe().map));
+    check('the results have gone', res.hidden);
+    last().fire('ended'); await sleep(0); t.state.set({ ownSong: TRACKS[0].id, ownLevel: 'Hard' }); t.clock.run(3000); t.pub('select');
+    check('a level picked in the settings is the one that plays next', await until(() => t.probe().song?.playing) && t.probe().map.notes === chartOf(TRACKS[0].id, 'Hard').length, J(t.probe().map));
+    t.inst.destroy();
+    const old = mount({ saved: { stats: { songs: 7, bestRound: 12, best: 3 } }, extra: quick });
+    old.pub('select'); await until(() => old.probe().song?.playing);
+    last().currentTime = chart[0].ms / 1000; old.pub('select'); last().fire('ended'); await sleep(0);
+    check('*** numbers kept before are still counted ***', old.probe().stats.songs === 8 && old.probe().stats.bestRound === 12, J(old.probe().stats));
+    old.inst.destroy();
+    let finish = null;
+    const gone = mount({ extra: { ...quick, renderTrack: () => new Promise((r) => { finish = r; }) } });
+    const n0 = made.length;
+    gone.pub('select'); gone.pub('select'); await sleep(0);
+    check('while it is being made, it says so', /ready/i.test(gone.say()) && gone.probe().loading, gone.say());
+    gone.inst.destroy(); finish(new Float32Array(100)); await sleep(10);
+    check('*** leaving while a song is being made plays nothing ***', made.slice(n0).every((e) => e.paused));
+  }
+
+  section('the computer plays a song, silently, while it waits for Start');
+  {
+    const t = mount({ demo: true, extra: quick });
+    t.clock.run(6000);
+    check('notes are met on the stage', t.probe().demoStage?.next > 0 && !t.probe().song, J(t.probe().demoStage));
+    check('*** with no sound and nothing counted ***', t.contexts.every((c) => c.made.oscillators.length === 0) && !t.probe().stats.songs && !t.points.peek().length);
+    check('Start is there', !!btn(t, '[data-start]') && !btn(t, '[data-start-host]').hidden);
+    t.pub('select');
+    check('any press plays it for real', await until(() => t.probe().song?.playing) && !t.probe().demoStage);
+    t.inst.destroy();
+    const still = mount({ demo: true, reducedMotion: true, extra: quick });
+    still.clock.run(3000);
+    check('reduced motion: a still screen', !still.probe().demoStage);
+    still.inst.destroy();
+  }
+
+  section('*** a button for each lane ***');
+  {
+    check('four different keys, or the usual four', laneKeysOf('asdf').join('') === 'asdf' && laneKeysOf('aa').join('') === 'dfjk' && laneKeysOf('').join('') === 'dfjk');
+    const key = (type, k, target = document.body, more = {}) => { const e = new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true, ...more }); target.dispatchEvent(e); return e; };
+    const notes = [0, 1, 2, 3].map((l) => ({ ms: 2000 + l * 1000, lane: l, row: 0, colour: l % 2, cut: 8 }));
+    notes[3].end = 7000;
+    const reader = async () => ({ info: { difficulties: [{ characteristic: 'Standard', difficulty: 'Easy' }] }, song: async () => new Blob(['o'], { type: 'audio/ogg' }), difficulty: async () => ({ notes, problems: [] }) });
+    const t = mount({ saved: { playMode: 'four' }, extra: { ...quick, readMapZip: reader } });
+    check('before a song, a letter is left alone', key('keydown', 'd').defaultPrevented === false && !t.probe().started);
+    await t.inst.impl.__openMap(new File(['z'], 'm.zip'));
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    ['d', 'f', 'j'].forEach((k, i) => { last().currentTime = 2 + i; key('keydown', k); key('keyup', k); });
+    check('*** D, F and J each hit their own lane ***', t.probe().round.hits === 3, J(t.probe().song));
+    const box = document.createElement('input'); document.body.append(box); box.focus();
+    last().currentTime = 5;
+    check('typing in a box is typing', key('keydown', 'k', box).defaultPrevented === false && t.probe().round.hits === 3); box.remove();
+    check('a shortcut with Ctrl is the browser\'s', key('keydown', 'k', document.body, { ctrlKey: true }).defaultPrevented === false);
+    key('keydown', 'k'); t.clock.tick(16);
+    check('a long note runs into its target while the key is down', t.probe().stage.frame.draw.some((d) => d.kind === 'tail' && d.held), J(t.probe().stage.frame.draw));
+    key('keydown', 'k', document.body, { repeat: true });
+    last().currentTime = 5.5; t.clock.tick(16); key('keyup', 'k'); t.clock.tick(16);
+    check('...and stops when it is let go', !t.probe().stage.frame.draw.some((d) => d.kind === 'tail' && d.held) && t.probe().round.hits === 4);
+    t.inst.destroy();
+    check('*** after it is gone the keys are the page\'s again ***', key('keydown', 'd').defaultPrevented === false);
+    const m = mount({ saved: { playMode: 'two' }, extra: { ...quick, readMapZip: reader } });
+    await cssReady(m.host);
+    await m.inst.impl.__openMap(new File(['z'], 'm.zip'));
+    m.pub('select'); await until(() => m.probe().song?.playing);
+    const st = btn(m, '[data-rh-stage]'), r = st.getBoundingClientRect(), left = stageLayout('two', r.width, r.height)[0];
+    const down = (button) => st.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button, pointerId: 1, clientX: r.left + left.x, clientY: r.top + left.y }));
+    last().currentTime = 2; down(0); last().currentTime = 3; down(2);
+    check('*** two mouse buttons are two buttons: the right one is right, wherever it points ***', m.probe().round.hits === 2, J(m.probe().song));
+    m.inst.destroy();
+  }
+
+  section('*** as many buttons as somebody wants: any level folds down to them ***');
+  {
+    const every = []; for (let lane = 0; lane < 4; lane += 1) for (let row = 0; row < 3; row += 1) for (const colour of [0, 1]) for (let cut = 0; cut < 9; cut += 1) every.push({ ms: 0, lane, row, colour, cut });
+    check('*** every kind of note a map can hold has a button, however many there are, and every button has notes ***', PLAY_MODES.every((m) => {
+      const used = new Set(every.map((n) => tileOfNote(n, m))); return used.size === targetsFor(m) && [...used].every((t) => t >= 0 && t < targetsFor(m)); }));
+    const n = (cut, colour = 0) => ({ ms: 0, lane: 1, row: 0, colour, cut });
+    check('eight: left, down, up, right, for each hand', [2, 1, 0, 3].map((c) => tileOfNote(n(c), 'eight')).join() === '0,1,2,3' && [2, 1, 0, 3].map((c) => tileOfNote(n(c, 1), 'eight')).join() === '4,5,6,7');
+    check('*** a slanted cut takes either of its keys; one with no way to cut takes any key of its hand ***', tileOfNote(n(5), 'eight') === 3 && alsoTakes(n(5), 'eight', 2) && !alsoTakes(n(5), 'eight', 1) && !alsoTakes(n(5), 'eight', 6)
+      && [0, 1, 2, 3].every((t) => alsoTakes(n(8), 'eight', t)) && !alsoTakes(n(8), 'eight', 4));
+    const el = fakeSong(), run = createSongRun({ url: 'x', mode: 'eight', notes: [{ ...n(5), ms: 1000 }, { ...n(0), ms: 3000 }], makeAudio: () => el });
+    await run.start();
+    el.currentTime = 1; const a = run.press({ tile: 2 }); el.currentTime = 3; const b = run.press({ tile: 1 });
+    check('...and is judged so; the wrong way is still wrong', a.verdict === 'hit' && b.verdict === 'wrong', J([a, b]));
+    check('a key for each button, all different', PLAY_MODES.every((m) => new Set(keysFor(m)).size >= targetsFor(m)));
+    for (const [w, h] of [[1280, 720], [390, 760]]) check(`${w} by ${h}: side by side, none touching, all on the stage`, ['three', 'six', 'eight'].every((m) => stageLayout(m, w, h).every((t, i, all) => t.x - t.r >= 0 && t.x + t.r <= w && (!i || t.x - all[i - 1].x > t.r * 2))));
+    const t = mount({ saved: { playMode: 'eight' }, extra: quick });
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    const first = chartOf(TRACKS[0].id, 'Easy')[0]; last().currentTime = first.ms / 1000;
+    const k = keysFor('eight')[tileOfNote(first, 'eight')];
+    const e = new KeyboardEvent('keydown', { key: { arrowleft: 'ArrowLeft', arrowdown: 'ArrowDown', arrowup: 'ArrowUp', arrowright: 'ArrowRight' }[k] || k, bubbles: true, cancelable: true }); document.body.dispatchEvent(e);
+    check('*** eight on the panel: its key hits its note, and the page does not scroll ***', t.probe().round.hits === 1 && e.defaultPrevented, J(t.probe().song));
+    t.inst.destroy();
+  }
+
+  section('words and keys on the buttons');
+  {
+    const two = [{ age: 0.6 }, { age: 0.1 }];
+    check('*** words that fit side by side all show; where they would run together, only the newest ***', J(popsToShow(two, 40, 80)) === '[0,1]' && J(popsToShow(two, 80, 40)) === '[1]' && J(popsToShow([], 0, 40)) === '[]');
+    const wrote = [], order = [];
+    const c = new Proxy({ canvas: null }, { get: (o, k) => (k === 'fillText' ? (t, x, y) => { wrote.push([t, x, y]); order.push('text'); } : k === 'drawImage' ? () => order.push('note')
+      : k === 'measureText' ? (t) => ({ width: t.length * 11 }) : o[k] !== undefined ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+    const at = stageLayout('eight', 390, 640);
+    paintFrame(c, { frame: { draw: [{ kind: 'note', x: 50, y: 90, r: 10, side: 0, cut: 1 }] }, layout: at, mode: 'eight', skin: overScene(skinFor('fall'), 'fall'), w: 390, h: 640,
+      labels: at.map((_, i) => String(i)), pops: [{ word: 'Perfect', x: at[1].x, y: 500, size: 18, age: 0.5 }, { word: 'Perfect', x: at[0].x, y: 500, size: 18, age: 0 }] });
+    const word = wrote.filter((x) => x[0] === 'Perfect');
+    check('eight buttons on a phone: one word, all of it on the screen', word.length === 1 && word[0][1] >= 38.5, J(word));
+    check('each key is in its button', wrote.filter((x) => x[0] !== 'Perfect').length === 8 && wrote.filter((x) => x[0] !== 'Perfect').every((x) => x[1] === 0 && x[2] === 0), J(wrote));
+    check('a note is drawn over the words, not under them', order.at(-1) === 'note', order.join());
+  }
+
+  section('*** what is behind a song ***');
+  {
+    check('the theme\'s scene, a chosen one, or none', sceneFor('theme', 'fall') === 'fall' && sceneFor('theme', null) === 'nimrod' && sceneFor('winter', 'fall') === 'winter' && sceneFor('clear', 'fall') === null && sceneFor('plain', 'fall') === null);
+    check('a scene dresses the notes; it never changes left, right, or a person\'s own colors', overScene(skinFor('winter', { left: '#123456' }), 'winter').left === '#123456' && overScene(skinFor('winter'), 'winter').mark === 'flake');
+    const lum = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+    const lane = overScene(skinFor('nimrod'), 'nimrod').lane.match(/[\d.]+/g).map(Number), shade = overScene(skinFor('nimrod'), 'nimrod').shade.match(/[\d.]+/g).map(Number);
+    const mix = [0, 1, 2].map((i) => { const a = 255 * (1 - shade[3]) + shade[i] * shade[3]; return a * (1 - lane[3]) + lane[i] * lane[3]; });
+    const L = (c) => 0.2126 * lum(c[0]) + 0.7152 * lum(c[1]) + 0.0722 * lum(c[2]);
+    const ratio = (L([0xe9, 0xee, 0xf0]) + 0.05) / (L(mix) + 0.05);
+    check('*** the targets read on their lanes even over pure white (3 to 1 is the rule for a shape) ***', ratio >= 3, ratio.toFixed(2));
+    const t = mount({ saved: { backdrop: 'steampunk', playMode: 'four' }, extra: { ...quick, rhythmLibrary: noFolder } });
+    await cssReady(t.host);
+    check('nothing is drawn behind before a song', t.probe().backdrop === null);
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    const back = btn(t, '[data-rh-back]'), st = btn(t, '[data-rh-stage]');
+    check('*** the scene is behind the song, the same size, and under it ***', t.probe().backdrop === 'steampunk' && getComputedStyle(back).display === 'block' && Math.abs(back.getBoundingClientRect().height - st.getBoundingClientRect().height) < 2 && Math.abs(back.getBoundingClientRect().width - st.getBoundingClientRect().width) < 2, `${t.probe().backdrop} ${J(back.getBoundingClientRect())} ${J(st.getBoundingClientRect())}`);
+    t.state.set({ backdrop: 'fall' });
+    check('changed while a song plays: the song goes on', t.probe().backdrop === 'fall' && t.probe().song?.playing === true);
+    t.state.set({ backdrop: 'clear' });
+    check('my own background: nothing drawn, and nothing painted over it', t.probe().backdrop === null && !/gradient/.test(st.style.background));
+    t.state.set({ backdrop: 'plain' });
+    check('plain is what it was', t.probe().backdrop === null && /gradient/.test(st.style.background));
+    btn(t, '[data-rh-songs-open]').click(); btn(t, '[data-rh-back-next]').click();
+    check('the list changes it, one press at a time', t.state.get().backdrop === listScenes()[0].value && btn(t, '[data-rh-back-next]').textContent.includes(listScenes()[0].label), t.state.get().backdrop);
+    t.inst.destroy();
+    check('it goes with the panel', !t.host.querySelector('.ls'));
+    const still = mount({ reducedMotion: true, saved: { backdrop: 'fall' }, extra: quick });
+    still.pub('select'); await until(() => still.probe().song?.playing);
+    check('*** less motion asked for: the scene is still ***', still.host.querySelector('.ls')?.classList.contains('ls-still'));
+    still.inst.destroy();
+  }
+
+  section('*** the list of songs ***');
+  {
+    const t = mount({ extra: { ...quick, rhythmLibrary: noFolder } });
+    await cssReady(t.host);
+    btn(t, '[data-rh-songs-open]').click();
+    const box = btn(t, '[data-rh-songs]');
+    check('Nimrod\'s songs, at each level', !box.hidden && box.querySelectorAll('[data-rh-own]').length === TRACKS.length * TRACK_LEVELS.length);
+    check('Start is out of the way, and it fits its panel', btn(t, '[data-start-host]').hidden && box.getBoundingClientRect().bottom <= t.host.getBoundingClientRect().bottom + 1 && box.scrollWidth <= box.clientWidth + 1, `${box.scrollWidth}/${box.clientWidth}`);
+    t.clock.run(1000);
+    check('the words under it are about the list', t.say() === 'Pick a song.', t.say());
+    btn(t, '[data-rh-way="four"]').click();
+    check('how to play is chosen here', t.state.get().playMode === 'four' && btn(t, '[data-rh-way="four"]').getAttribute('aria-pressed') === 'true');
+    btn(t, '[data-rh-folder]').click();
+    check('*** a folder is chosen, and its levels are listed ***', await until(() => t.probe().own.levels === 3 && !t.probe().own.busy) && /Banana/.test(box.textContent) && /The Pips/.test(box.textContent) && /Core/.test(box.textContent), box.textContent.slice(-300));
+    check('...the one that cannot play says why, with no button', /Noodle/.test(box.textContent) && [...box.querySelectorAll('[data-rh-play]')].length === 3, String(box.querySelectorAll('[data-rh-play]').length));
+    check('*** nothing of anybody\'s levels is kept in the panel\'s settings ***', !/Banana|Apple|Pips|levels"/.test(J(t.state.get())), J(t.state.get()));
+    btn(t, '[data-rh-play^="1:"]').click();
+    check('*** its button plays it: the song and its own notes ***', await until(() => t.probe().song?.playing) && t.probe().map.name === 'Banana' && t.probe().map.notes === 3 && !t.probe().songsOpen, J(t.probe().map));
+    last().currentTime = 2; t.pub('select');
+    last().fire('ended'); await sleep(0);
+    check('*** ...and playing it leaves no trace of its name ***', !/Banana/.test(J(t.state.get())) && t.probe().stats.songs === 1, J(t.state.get()));
+    t.inst.destroy();
+
+    const w = mount({ extra: { ...quick, rhythmLibrary: noFolder } });
+    btn(w, '[data-rh-songs-open]').click();
+    let lit = null;
+    for (let i = 0; i < 40 && !lit?.matches('[data-rh-own]'); i += 1) { w.pub('next'); lit = w.host.querySelector('.is-scan'); }
+    check('*** a switch walks the list ***', !!lit?.matches('[data-rh-own]'), lit?.outerHTML);
+    w.pub('select');
+    check('...and picks from it', await until(() => w.probe().song?.playing) && !w.probe().songsOpen, J(w.probe().song));
+    w.pub('back'); btn(w, '[data-rh-songs-open]').click(); w.pub('back');
+    check('Back closes the list', !w.probe().songsOpen);
+    w.inst.destroy();
+
+    const files = mount({ extra: { ...quick, rhythmLibrary: { ...noFolder, canKeepFolder: () => false } } });
+    btn(files, '[data-rh-songs-open]').click();
+    check('a browser that cannot keep a folder says so', /can't remember a folder/.test(btn(files, '[data-rh-songs]').textContent));
+    files.inst.destroy();
+    const ask = mount({ extra: { ...quick, rhythmLibrary: { ...noFolder, keptFolder: async () => ({ dir: shelf(), state: 'ask' }) } } });
+    btn(ask, '[data-rh-songs-open]').click(); await until(() => btn(ask, '[data-rh-allow]'));
+    btn(ask, '[data-rh-allow]')?.click();
+    check('*** a folder from last time needs one press ***', await until(() => ask.probe().own.levels === 3));
+    ask.inst.destroy();
+    const locked = mount({ saved: { mapButton: false }, extra: { ...quick, rhythmLibrary: noFolder } });
+    btn(locked, '[data-rh-songs-open]').click();
+    check('opening maps turned off: no folder offered', !btn(locked, '[data-rh-folder]') && !!btn(locked, '[data-rh-own]'));
+    btn(locked, '[data-rh-beat]').click();
+    check('"Just the beat" plays the beat', locked.probe().running && !locked.probe().songsOpen);
+    locked.inst.destroy();
+  }
+
+  section('it fits: a whole screen, a quarter of one, a small panel, a phone');
+  for (const [w, h] of [[1280, 720], [960, 540], [640, 400], [390, 760]]) {
+    const t = mount({ host: scratch(w, h), saved: { playMode: 'four' }, extra: { ...quick, rhythmLibrary: noFolder } });
+    await cssReady(t.host);
+    const panel = t.host.getBoundingClientRect(), at = `${w} by ${h}`;
+    const inside = (el) => { const r = el.getBoundingClientRect(); return r.left >= panel.left - 1 && r.right <= panel.right + 1 && r.top >= panel.top - 1 && r.bottom <= panel.bottom + 1; };
+    const box = btn(t, '[data-rh-songs]');
+    btn(t, '[data-rh-songs-open]').click(); btn(t, '[data-rh-folder]').click();
+    await until(() => t.probe().own.levels === 3 && !t.probe().own.busy);
+    const buttons = [...box.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
+    check(`${at}: the list stays in its panel, with room to read it`, inside(box) && box.clientHeight >= h * 0.4 && box.scrollWidth <= box.clientWidth + 1, `${box.clientHeight} high, ${box.scrollWidth}/${box.clientWidth} wide`);
+    check(`${at}: every button in it is big enough to touch, and inside`, buttons.every((r) => r.height >= 43 && r.left >= panel.left - 1 && r.right <= panel.right + 1), J(buttons.filter((r) => r.height < 43 || r.right > panel.right + 1).slice(0, 3)));
+    btn(t, `[data-rh-own="${TRACKS[0].id}:Easy"]`).click(); await until(() => t.probe().song?.playing);
+    const st = btn(t, '[data-rh-stage]');
+    last().currentTime = chartOf(TRACKS[0].id, 'Easy')[0].ms / 1000; t.pub('select'); t.clock.tick(16);
+    const lanes = stageLayout('four', st.getBoundingClientRect().width, st.getBoundingClientRect().height);
+    check(`${at}: the lanes have most of the panel, and their targets are on it`, inside(st) && st.clientHeight >= h * 0.5 && lanes.every((l) => l.x - l.r >= -1 && l.x + l.r <= st.clientWidth + 1 && l.y + l.r <= st.clientHeight + 1), `${st.clientWidth}x${st.clientHeight} ${J(lanes)}`);
+    last().fire('ended'); await sleep(0); t.clock.run(1000);
+    const res = btn(t, '[data-rh-result]');
+    check(`${at}: the results fit without scrolling`, !res.hidden && inside(res) && res.scrollHeight <= res.clientHeight + 1 && res.scrollWidth <= res.clientWidth + 1, `${res.scrollWidth}x${res.scrollHeight} in ${res.clientWidth}x${res.clientHeight}`);
+    t.inst.destroy();
+  }
+
+  section('*** the tap-along test on the panel ***');
+  {
+    const run = async (opts) => {
+      const t = mount({ extra: { ...quick, rhythmLibrary: noFolder }, ...opts });
+      btn(t, '[data-rh-songs-open]').click(); btn(t, '[data-rh-check]').click();
+      const tapAll = (late) => { const from = t.probe().check.from; for (let k = 0; k < CHECK_BEATS; k += 1) { t.clock.to(from + k * CHECK_BEAT_MS + late); t.pub('select'); } t.clock.to(from + CHECK_BEATS * CHECK_BEAT_MS + 40); };
+      return { t, tapAll };
+    };
+    const a = await run({});
+    check('it clicks', a.t.contexts.some((c) => c.made.oscillators.length >= CHECK_BEATS));
+    a.tapAll(200);
+    check('then it is watched, in silence', a.t.probe().check?.part === 'eye', J(a.t.probe().check));
+    a.tapAll(120);
+    check('*** both settings come from the taps ***', !a.t.probe().check && Math.abs(a.t.state.get().pressOffset - 200) <= 20 && Math.abs(a.t.state.get().showLate - 80) <= 20, J(a.t.state.get()));
+    a.t.inst.destroy();
+    const b = await run({}); b.t.clock.run(1500 + CHECK_BEATS * CHECK_BEAT_MS + 100);
+    check('nobody tapping changes nothing', !b.t.probe().check && b.t.state.get().pressOffset === undefined && /Nothing was changed/.test(b.t.say()), b.t.say());
+    b.t.inst.destroy();
+    const c = await run({ flashLimitPerSecond: 1 }); c.tapAll(100);
+    check('*** a flash limit slower than the test: the lit half is left out ***', !c.t.probe().check && Math.abs(c.t.state.get().pressOffset - 100) <= 20, J(c.t.probe().check));
+    c.t.inst.destroy();
+  }
+
+  section('the flash limit holds in the game\'s own songs');
+  {
+    const t = mount({ flashLimitPerSecond: 3, saved: { playMode: 'four', ownLevel: 'Hard', ownSong: 'night-train' }, extra: quick });
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    const at = new Set();
+    for (let i = 0; i < 1500; i += 1) { last().currentTime = i * 0.016; t.clock.tick(16); t.inst.impl.__tick(); t.bus.publish(`${GAME}/select`); const l = t.probe().stage?.lit || []; l.forEach((x) => { if (x != null) at.add(x); }); }
+    check('*** the hardest song, mashed: never more than three lights in any second ***', at.size > 5 && worstInAnySecond([...at]) <= 3, `${at.size}, worst ${worstInAnySecond([...at])}`);
+    t.inst.destroy();
+  }
+
+  section('one song, really made');
+  {
+    const s = await renderTrack(TRACKS[0].id, { rate: 8000 });
+    let peak = 0, bad = 0; for (const v of s) { if (!Number.isFinite(v)) bad += 1; peak = Math.max(peak, Math.abs(v)); }
+    check('it is the length it says, loud enough, and never clips', !bad && peak > 0.3 && peak <= 1 && Math.abs(s.length / 8000 - TRACKS[0].seconds) < 3, `${s.length / 8000}s peak ${peak}`);
+    const url = URL.createObjectURL(new Blob([encodeWav(s, 8000)], { type: 'audio/wav' }));
+    const a = new Audio(); const ok = await new Promise((r) => { a.onloadedmetadata = () => r(true); a.onerror = () => r(false); a.src = url; });
+    check('*** the browser opens it as a sound ***', ok && Math.abs(a.duration - TRACKS[0].seconds) < 3, String(a.duration));
+    URL.revokeObjectURL(url);
+    check('made at a rate a screen plays', TRACK_RATE >= 22050);
+  }
+} catch (err) {
+  check('the suite ran to the end without throwing', false, String(err && err.stack || err));
+}
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

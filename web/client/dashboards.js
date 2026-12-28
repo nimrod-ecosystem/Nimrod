@@ -374,6 +374,20 @@ export const PREBUILT_DASHBOARDS = Object.freeze({
     },
     settings: { theme: DEFAULT_THEME, panelSurface: 'clear' },
   }),
+  // The concert stage (row 2.841's place) as a dashboard, 2026-12-27: photos on its big screen (the place's own spot,
+  // room_presets.js), a small clock in the corner, and nothing in front of the band. A still theme: the stage is the one thing moving.
+  stage: Object.freeze({
+    key: 'stage', label: 'Concert stage', name: 'Concert stage', kind: 'room', title: 'Concert stage (beta)',
+    blurb: 'A band on a stage, with your photos on the big screen behind them. Any other panel can go on that screen instead.',
+    modules: [{ ref: 'photos', type: 'photos' }, { ref: 'clock', type: 'clock' }],
+    layout: {
+      preset: 'full', slots: [null],
+      scene: { kind: 'room', preset: 'concertPlace' },
+      placed: [{ ref: 'photos', place: 'scene', slot: 'screen' }],
+    },
+    kiosk: { clock: { corner: 'bl' } },       // the editing card opens at the top right, and Done is at the top left
+    settings: { theme: 'dusk', panelSurface: 'veil' },
+  }),
   fireside: Object.freeze({
     key: 'fireside', label: 'Fireside', name: 'Fireside attic', kind: 'room', title: 'Fireside attic',
     blurb: 'Design’s attic at night: a fire, snow out of the window, your picture and your name on the wall.',
@@ -467,7 +481,8 @@ export const PREBUILT_ORDER = Object.freeze(['basic', 'classic', 'room', 'tutori
 // 2026-12-15: Your data (the four data panels) joins the Still group, after Photos with a clock.
 // 2026-12-24: Word quests joins the Still group, after Your data.
 // 2026-12-26: Through history joins it too, after Word quests.
-export const EXAMPLE_ORDER = Object.freeze(['start', 'basic', 'photoclock', 'data', 'quests', 'history', 'classic', 'room', 'study', 'fireside', 'room3d']);
+// 2026-12-27: the Concert stage joins the rooms, last of them.
+export const EXAMPLE_ORDER = Object.freeze(['start', 'basic', 'photoclock', 'data', 'quests', 'history', 'classic', 'room', 'study', 'fireside', 'stage', 'room3d']);
 
 /** Home's cards: one per starting point, in EXAMPLE_ORDER, in words (`kindLabel`). */
 export function exampleCards(order = EXAMPLE_ORDER) {
