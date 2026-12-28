@@ -290,6 +290,12 @@ export const clockHands = (name, r, z = 0.01, material = 'black', [h, m] = [0, 0
   node(`${name}.hour`, { at: [0, 0, z], turn: handTurns(h, m).hour, noShadow: true, parts: [part(hand(r * 0.52, r * 0.035), material)] }),
   node(`${name}.minute`, { at: [0, 0, z + 0.006], turn: handTurns(h, m).minute, noShadow: true, parts: [part(hand(r * 0.78, r * 0.024), material), part(rod(r * 0.05, 0.01), 'brass', [0, 0, 0], [90, 0, 0])] }),
 ];
+/** A push button for a wall. `<name>.cap` is what is pressed: move it 0.02 toward the wall and it is in. */
+export function pushButton(o = {}) {
+  const r = o.r || 0.09, flat = [90, 0, 0];
+  return node(o.name, { ...place(o), parts: [part(lathe([[0, 0], [r * 1.35, 0], [r * 1.4, 0.008], [r * 1.3, 0.02], [0, 0.02]], 32), o.plate || 'steel', [0, 0, 0], flat)],
+    kids: [node(`${o.name}.cap`, { at: [0, 0, 0.02], parts: [part(lathe([[0, 0], [r, 0], [r, 0.024], [r * 0.86, 0.038], [r * 0.5, 0.044], [0, 0.046]], 32), o.material || 'red', [0, 0, 0], flat)] })] });
+}
 /** A small clock for a wall. `time` [hour, minute]; `picture(g, w)` is painted on its face. */
 export function wallClock(o = {}) {
   const r = o.r || 0.15, m = o.material || 'walnut';

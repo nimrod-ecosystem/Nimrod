@@ -13,7 +13,7 @@
 //     map     rows of letters, one a cell:  # wall   a to z the floor of that room   D a door between two rooms   > a door to outside   . outside
 //     cell    how many metres one cell is at full size: THE SCALE OF THIS LEVEL. In the model a cell is one 40 mm brick.
 //     inside  the id of the place this one stands in, or null. Not used yet: it is what "up a level" will follow.
-//     rooms   { a: { id, name, walls, floor, things: [...] } } by its letter on the map
+//     rooms   { a: { id, name, walls, floor, wallhue, floorhue, things: [...] } } by its letter on the map. The hues, 0 to 359, only where one was picked
 //     doors   { '<x>_<z>': { id, shape, mat, frame } } by the first cell of each door. It is one door, from both its sides
 //     last    the highest number any id in it has had
 //   IDS THAT LAST (row 2.878, so something can be wired to a door or a lamp): a room is r1, a door d1, a thing t1. An id goes where its
@@ -23,6 +23,8 @@
 //   A THING: { id, of, x, z, y, turn, size, mat, look }  on the floor: metres from the room's middle, y how high, turn in degrees
 //        or: { id, of, wall, along, y, size, mat, look }  on a wall: metres to the right of its middle (seen from inside)
 //        a window also has { shape, view, cloth }: props3d.js WINDOW_SHAPES, window_view.js WINDOW_VIEWS, and its curtains: '', 'none', or a cloth
+//        and, only where somebody chose it: hue, 0 to 359, its material turned to that color; and of a lamp, off: true, its light is out;
+//        lighthue, its light in that color; brightness, 0 to 1, where 1 is as it came
 //     of      a world_things.js name, or 'brick:<model id>'.   mat  a material's name, or '' for its own.   look  '' or 'smooth'
 //
 // A ROOM IS A RECTANGLE, for now. FOR any shape: a map can draw one. AGAINST: standing in an L-shaped room and looking at a wall needs
@@ -129,6 +131,8 @@ const word = (v, or, most = 40) => (typeof v === 'string' && v.trim() ? v.replac
 const material = (v, or) => (typeof v === 'string' && onTheList(v) ? v : or);
 /** A door's own look, made safe: { shape, mat, frame }. Pure. */
 export const cleanDoor = (d) => ({ shape: DOOR_SHAPES.includes(d?.shape) ? d.shape : DOOR_SHAPES[0], mat: material(d?.mat, ''), frame: material(d?.frame, '') });
+/** A picked hue as 0 to 359, under the name it is kept by; nothing when there is none. */
+const hueAs = (key, v) => (Number.isFinite(v) ? { [key]: ((Math.round(v) % 360) + 360) % 360 } : {});
 /** What a window has of its own; what is as it came is left out. */
 function cleanWindow(t) {
   const cloth = t.cloth === 'none' ? 'none' : material(t.cloth, '');
@@ -139,7 +143,7 @@ function cleanThing(t, i, taken) {
   let id = typeof t.id === 'string' && /^t\d{1,9}$/.test(t.id) ? t.id : `t${i + 1}`;
   for (let n = 1; taken.has(id); n++) id = `t${n}`;
   taken.add(id);
-  const both = { id, of: t.of, y: tidy(num(t.y, 0, 20, 0)), size: SIZES.includes(t.size) ? t.size : 1, mat: material(t.mat, ''), look: t.look === 'smooth' ? 'smooth' : '', ...(t.of === 'window' ? cleanWindow(t) : {}) };
+  const both = { id, of: t.of, y: tidy(num(t.y, 0, 20, 0)), size: SIZES.includes(t.size) ? t.size : 1, mat: material(t.mat, ''), look: t.look === 'smooth' ? 'smooth' : '', ...(t.of === 'window' ? cleanWindow(t) : {}), ...hueAs('hue', t.hue), ...(t.off === true ? { off: true } : {}), ...hueAs('lighthue', t.lighthue), ...(Number.isFinite(t.brightness) && t.brightness < 1 ? { brightness: tidy(num(t.brightness, 0, 1, 1)) } : {}) };
   if (typeof t.wall === 'string' && own(WALL, t.wall)) return { ...both, wall: t.wall, along: tidy(num(t.along, -50, 50, 0)) };
   return { ...both, x: tidy(num(t.x, -50, 50, 0)), z: tidy(num(t.z, -50, 50, 0)), turn: ((Math.round(num(t.turn, -3600, 3600, 0) / TURN_STEP) * TURN_STEP) % 360 + 360) % 360 };
 }
@@ -153,7 +157,7 @@ export function readPlace(p) {
   for (const id of [...new Set(p.map)].filter(isRoom).sort()) {
     const c = cellsOf(map, id), r = own(p.rooms, id) && p.rooms[id] && typeof p.rooms[id] === 'object' ? p.rooms[id] : {}, taken = new Set();
     if (!c?.full) return null;
-    rooms[id] = { ...(isId('r', r.id) ? { id: r.id } : {}), name: word(r.name, `Room ${id.toUpperCase()}`), walls: material(r.walls, 'plaster'), floor: material(r.floor, 'floorboards'),
+    rooms[id] = { ...(isId('r', r.id) ? { id: r.id } : {}), name: word(r.name, `Room ${id.toUpperCase()}`), walls: material(r.walls, 'plaster'), floor: material(r.floor, 'floorboards'), ...hueAs('wallhue', r.wallhue), ...hueAs('floorhue', r.floorhue),
       things: (Array.isArray(r.things) ? r.things : []).slice(0, THINGS_MAX).map((t, i) => cleanThing(t, i, taken)).filter(Boolean) };
   }
   if (!Object.keys(rooms).length) return null;
@@ -164,7 +168,15 @@ export function readPlace(p) {
 // ---- changing it: each gives a new place, and the old one is still good for Undo -----------------------------------------------------
 export const thingIn = (place, room, id) => place.rooms[room]?.things.find((t) => t.id === id) || null;
 const withRoom = (place, room, change) => ({ ...place, rooms: { ...place.rooms, [room]: { ...place.rooms[room], ...change } } });
-export const paintRoom = (place, room, part, name) => (['walls', 'floor'].includes(part) && onTheList(name) ? withRoom(place, room, { [part]: name }) : place);
+const HUE_OF = Object.freeze({ walls: 'wallhue', floor: 'floorhue' });
+/** Other wallpaper, or another floor. It comes in its own color: a tint left on it would make "Blue wallpaper" red. */
+export function paintRoom(place, room, part, name) { return own(HUE_OF, part) && onTheList(name) ? withRoom(tintRoom(place, room, part, null), room, { [part]: name }) : place; }
+/** The walls or the floor turned to a hue, or with null back to their own color. */
+export function tintRoom(place, room, part, hue) {
+  if (!own(HUE_OF, part)) return place;
+  const { [HUE_OF[part]]: gone, ...r } = place.rooms[room];
+  return { ...place, rooms: { ...place.rooms, [room]: { ...r, ...hueAs(HUE_OF[part], hue) } } };
+}
 /** One more thing, in the room's middle or in the middle of `wall`: { place, id }, or null when the room has as many as it takes. */
 export function addThing(place, room, of, { wall = null, y = 0, turn = 0 } = {}) {
   const { things } = place.rooms[room];
