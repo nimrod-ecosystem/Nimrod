@@ -366,10 +366,19 @@ export function currentScene(layout, theme) {
 // `ids`: every module on the dashboard. Used only when there is no arrangement yet (the one-at-a-time
 // stage, where every module takes its turn): going to a room then hangs each of them on its wall, or they
 // would be on the dashboard and nowhere to be seen.
-export function applyScene(layout, choiceId, { theme = null, ids = [] } = {}) {
+/** The kind of panel a choice is for (room_presets.js `wants`: your pictures, a video), or null. The host finds or adds one and
+ *  passes its id to applyScene as `behind`. */
+export const sceneWants = (choiceId) => { const [kind, key] = String(choiceId || '').split(':'); return kind === 'room' ? roomPreset(key)?.wants || null : null; };
+const wantedSpot = (scene) => (scene?.kind === 'room' && roomPreset(scene.preset)?.wants ? spotsOf(presetRecipe(scene.preset))[0].id : null);
+
+export function applyScene(layout, choiceId, { theme = null, ids = [], behind = null } = {}) {
   const c = sceneChoices().find((x) => x.id === choiceId);
   if (!c) return null;
+  if (sceneWants(choiceId)) return pictureBehind(layout, c, { theme, ids, behind });
   const base = clone(layout) || { preset: 'full', slots: [null] };
+  // Off a picture or a video of your own and into a room: that panel waits in the list, rather than hang on a wall.
+  const own = wantedSpot(base.scene);
+  if (own && ROOM_KINDS.has(c.kind) && base.placed) base.placed = base.placed.filter((p) => p?.slot !== own);
   if (ROOM_KINDS.has(c.kind)) {
     const L = { ...base };
     const moved = layout ? [] : [...ids];
@@ -427,6 +436,8 @@ export function applyScene(layout, choiceId, { theme = null, ids = [] } = {}) {
     if (!L.placed.length) delete L.placed;
   }
   delete L.scene;
+  // ...and one that was a picture or a video behind the others waits in the list, rather than come in front of them.
+  if (own && L.placed) { L.placed = L.placed.filter((p) => p?.slot !== own); if (!L.placed.length) delete L.placed; }
   if (Array.isArray(L.placed)) {
     L.placed = L.placed.map((p0) => {
       if (!p0 || p0.place !== 'scene') return p0;
@@ -438,6 +449,23 @@ export function applyScene(layout, choiceId, { theme = null, ids = [] } = {}) {
     });
   }
   return { layout: L, theme: c.key };
+}
+
+/** Your pictures or a video behind the panels: everything in front stays as it is, off the walls of a room if there was one, and
+ *  panel `behind` goes in the spot. With no arrangement yet (one at a time), the first of the others are laid out in front. */
+function pictureBehind(layout, c, { theme, ids, behind }) {
+  const same = layout?.scene?.kind === 'room' && layout.scene.preset === c.key;
+  const others = ids.filter((id) => id !== behind);
+  const L = !layout ? { preset: others.length > 2 ? 'quad' : others.length === 2 ? 'side' : 'full', slots: others.length ? others.slice(0, 4) : [null] }
+    : same ? clone(layout) : wantedSpot(layout.scene) ? { ...clone(layout), placed: (clone(layout).placed || []).filter((p) => p?.slot !== wantedSpot(layout.scene)) }
+      : applyScene(layout, `theme:${DEFAULT_THEME}`).layout;
+  if (!same) L.scene = { kind: 'room', preset: c.key };
+  const spot = wantedSpot(L.scene);
+  if (behind && !(L.placed || []).some((p) => p?.slot === spot)) {
+    L.slots = (L.slots || []).map((id) => (id === behind ? null : id));
+    L.placed = [...(L.placed || []).filter((p) => p?.id !== behind), { id: behind, place: 'scene', slot: spot }];
+  }
+  return { layout: L, theme: theme && paintedTheme(theme).scene ? DEFAULT_THEME : undefined };
 }
 
 // Design's Room tray (home-dashboard `dashboard.js` ROOM_ROWS), each row CYCLING its value on a press.

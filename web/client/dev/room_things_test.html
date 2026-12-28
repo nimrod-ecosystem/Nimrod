@@ -213,6 +213,20 @@ try {
       sc.slots().get('screen').el.append(document.createElement('i'));
       check('with a panel there, the bars behind it are not drawn', !shows(h.querySelector('.cs-bar')));
       sc.destroy(); check('...and closing it leaves nothing', h.innerHTML === '');
+      const own = mountRoomScene(h, presetRecipe('ownPictures'), { bus: createBus(), reducedMotion: true }), mount = h.querySelector('.rs-fill > .rs-mount[data-spot="behind"]');
+      check('*** your pictures behind the panels: one spot as big as the screen, and no room drawn ***', !!mount && box2(mount).every((n, i) => Math.abs(n - box2(h.querySelector('.rs'))[i]) < 2) && !h.querySelector('[data-wall], .rs-outside') && own.slots().get('behind').el.parentElement === mount, J([mount && box2(mount), box2(h.querySelector('.rs'))]));
+      own.slots().get('behind').el.append(document.createElement('i'));
+      const mr = mount.getBoundingClientRect(), hit = mr.width && mr.top >= 0 && mr.bottom <= innerHeight ? document.elementFromPoint(mr.left + mr.width / 2, mr.top + mr.height / 2) : null;
+      check('...and a press reaches the panel in it', !hit || mount.contains(hit), hit?.className);
+      own.destroy();
+      const wb = createBus(); let asked = 0; wb.subscribe('weather/ask', () => { asked++; });
+      const ws = mountRoomScene(h, presetRecipe('concertPlace'), { bus: wb, reducedMotion: true, signs: { shows: 'weather' } }), on = () => h.querySelector('.rs').dataset;
+      check('signs that show the weather ask for it, and keep the stage’s own words until it comes', asked === 1 && !on().signShows, J([asked, { ...on() }]));
+      wb.publish('weather/now', { icon: 'sun', words: 'Clear', temp: 72 });
+      check('*** then they show it, with the temperature alone for a still stage ***', on().signShows === 'words' && on().signWords === '72° Clear' && on().signShort === '72°', J({ ...on() }));
+      ws.setOptions({ signs: null });
+      check('chosen away, they are the stage’s own again', !on().signShows && !on().signWords && !on().signShort);
+      ws.destroy();
     }
     const host = box(); const bus = createBus(); const { make } = rowsStore(); const inst = {};
     const things = createRoomThings({ owner: 's', mount: async ({ id, key, type, thing }, el) => { const state = make(key); const i = mountModule(type, { mount: el, bus, state, personId: null, instanceId: key, thing }); i.init(); inst[id] = { i, el, thing }; return { instance: i, state }; } });
