@@ -85,7 +85,7 @@ function fakeRow(initial = {}) {
     const dash = mountModule('view', { mount: host, bus, rootBus: bus, viewId: 'v', user: 'u', personId: null, output, gameVoice: voice,
       arrangement: { id: 'v', modules: Object.keys(rows).map((id) => ({ id, type: 'trivia' })) },
       storage: { getItem: () => null, setItem() {}, removeItem() {} },
-      makeState: (key) => rows[key] || fakeRow(key === 'settings' ? { layout: { cols: '1fr 1fr 1fr', slots: Object.keys(rows) } } : {}),
+      makeState: (key) => rows[key] || fakeRow(key === 'settings' ? { kiosk: { layout: { preset: 'quad', slots: [...Object.keys(rows), null] } } } : {}),
       makeEvents: noEvents, state: fakeRow() });
     await dash.init(); await sleep(300);
     const recs = () => { const a = (dash.impl.arrangement?.() || {}); return [a.stageRec?.(), ...(a.slotRecs || []), ...(a.placedRecs || [])].filter(Boolean); };
