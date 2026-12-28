@@ -461,10 +461,10 @@ try {
   check('*** Undo: the clock comes BACK, in the same place, and Photos goes ***', await until(async () => {
     const ms = await modsOf(HID); return ms.some((m) => m.type === 'clock') && !ms.some((m) => m.type === 'photos');
   }, 15000));
+  await until(editIdle, 15000);     // Undo adds the clock first and writes its place after: read the place once Undo is done
   const clockBack = (await modsOf(HID)).find((m) => m.type === 'clock');
   const back = (await layoutOf(HID)).placed.find((p) => p.id === clockBack?.id);
   check('...at its old x and y', back && back.x === before.x && back.y === before.y, J(back));
-  await until(editIdle, 15000);
   check('Redo is available after an Undo', !eb('redo').disabled);
   eb('redo').click();
   check('*** Redo: Photos again ***', await until(async () => (await modsOf(HID)).some((m) => m.type === 'photos') && !(await modsOf(HID)).some((m) => m.type === 'clock'), 15000));
