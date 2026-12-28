@@ -2,6 +2,7 @@
 //   c++ -std=c++17 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined src/NimrodTileGames.cpp test/test_tilegames.cpp -o t && ./t
 #include "../src/NimrodTileGames.h"
 #include "../src/HeldButton.h"
+#include "../../nimrod_units/src/ButtonRest.h"   // here because this is the test that runs on GitHub
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -121,7 +122,22 @@ static void heldButtons() {
   check(callsIn(c, 2, CALL_MS * 3, CALL_MS * 4 - 5) == 0, "and the time starts when one is left alone");
   check(callsIn(c, 2, CALL_MS * 4 - 5, CALL_MS * 4 + 10) == 1, "which then is one");
   HeldButton d; check(callsIn(d, 0, 0, CALL_MS * 3) == 0, "nothing held is no call");
+  HeldButton f; callsIn(f, 4, 0, CALL_MS - 5); f.look(0, CALL_MS - 5);   // one failed read: every button reads as let go
+  check(callsIn(f, 4, CALL_MS, CALL_MS * 2 - 5) == 0 && callsIn(f, 4, CALL_MS * 2 - 5, CALL_MS * 2 + 10) == 1, "after a failed read the hold starts again");
   HeldButton e; check(callsIn(e, 1, 0xFFFFFFFFu - 1000, 0xFFFFFFFFu - 10) == 0 && e.look(1, 2000) == -1 && e.look(1, 3100) == 0, "the clock starting over does not matter");
+}
+// Which level is a press, whichever way round the unit is and whatever is held as it is found.
+static void buttonRest() {
+  for (int way = 0; way < 2; way++) for (int held = 0; held < 256; held++) {
+    const uint8_t up = way ? 0xFF : 0x00;
+    int n = 0; for (int i = 0; i < 8; i++) n += held >> i & 1;
+    units::ButtonRest r; r.learn((uint8_t)(up ^ held));
+    if (n < 4) check(r.known && r.up == up && r.down((uint8_t)(up ^ held)) == held && r.down(up) == 0, "found with up to three held, none reads backward");
+    if (n == 4) check(!r.known, "four and four is no answer");
+    if (n > 4) { r.learn(up); check(r.up == up, "a wrong first answer is put right when nothing is held"); }
+    units::ButtonRest k; k.learn(up); k.learn((uint8_t)(up ^ held));
+    if (n < 8) check(k.up == up, "a known answer stands with any seven held as it is found again");
+  }
 }
 // Star Patrol's steady fire: a press turns it on, letting go does not turn it off, the next press does.
 static int shotsIn(uint8_t lanes, int frames) { int n = 0; for (int k = 0; k < frames; k++) { Input in; in.lanes = lanes; step(DT, in); n += takeSound().hz == 1500; } return n; }
@@ -136,6 +152,7 @@ static void steadyFire() {
 
 int main() {
   heldButtons();
+  buttonRest();
   steadyFire();
   printf("the games' state: %u bytes\n", stateBytes());
   check(stateBytes() < 4096, "the state is under 4 KB");

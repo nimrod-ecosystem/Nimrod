@@ -1,5 +1,6 @@
 // NimrodUnits.cpp - see NimrodUnits.h.
 #include "NimrodUnits.h"
+#include "ButtonRest.h"
 
 namespace units {
 
@@ -12,7 +13,7 @@ uint8_t turn = 0;
 uint32_t bbSetups = 0;
 static bool allowedHere = false;
 static int restX = 128, restY = 128;
-static uint8_t bbUp = 0;
+static ButtonRest bbRest;                    // kept when the unit goes away: the level does not change
 static uint32_t lookedAt = 0;
 static bool stickOther = false;              // (2026-12-27) the joystick is another task's (stick())
 static bool stickFound = false;              // ...and whether that task has found it
@@ -46,12 +47,16 @@ bool raw(uint8_t addr, uint8_t *out) {
   return ok;
 }
 
-static void bbSetup() {
+// False when it cannot yet be told which level is a press (ButtonRest.h): look() then finds it again on its next pass.
+static bool bbSetup() {
+  uint8_t v;
+  if (read(BB, 0x00, &v, 1)) bbRest.learn(v);
+  if (!bbRest.known) return false;
   uint8_t mode = 0;
   write(BB, 0x19, &mode, 1);
   for (uint8_t i = 0; i < 9; i++) { uint8_t br = 120; write(BB, 0x10 + i, &br, 1); }
-  read(BB, 0x00, &bbUp, 1);
   bbSetups++;
+  return true;
 }
 
 // Found, with where it rests taken as the middle.
@@ -105,7 +110,7 @@ void look() {
     uint8_t c;
     for (int i = 0; i < 8 && raw(KB, &c) && c; i++) {}   // keys pressed before it was found are not typed
   }
-  if (!now.bb && M5.Ex_I2C.scanID(BB, HZ)) { now.bb = true; bbSetup(); }
+  if (!now.bb && M5.Ex_I2C.scanID(BB, HZ)) now.bb = bbSetup();
 }
 
 void begin(bool allowed) {
@@ -139,7 +144,9 @@ void poll() {
   }
   if (now.bb) {
     uint8_t v;
-    if (read(BB, 0x00, &v, 1)) now.bbDown = v ^ bbUp; else { now.bb = false; now.bbDown = 0; }
+    // A failed read lets go of every button, so one still held when the unit is found again is a new press, and its word
+    // goes to the screen twice. Accepted: a word said twice is much better than a call for help that was lost.
+    if (read(BB, 0x00, &v, 1)) now.bbDown = bbRest.down(v); else { now.bb = false; now.bbDown = 0; }
   }
   if (millis() - lookedAt > LOOK_MS && !((now.joy || stickOther) && now.kb && now.bb)) look();
 }

@@ -7,7 +7,7 @@
 //   Joystick 2  0x63: 0x10 X and 0x11 Y one byte each (about 128 at rest), 0x20 its button (0 = pressed).
 //   CardKB2     0x5F: read one byte, no register: the ASCII of a key just pressed, 0 for none; Enter 0x0A or 0x0D,
 //               Backspace 0x08, Tab 0x09, Esc (Fn+1) 0x1B. It must be in I2C mode (its factory setting).
-//   Byte Button 0x47: 0x00 the 8 switches one bit each (the level at start is taken as "up"); 0x10+n brightness of
+//   Byte Button 0x47: 0x00 the 8 switches one bit each (which level is "up": ButtonRest.h); 0x10+n brightness of
 //               light n; 0x19 the lights' mode (0 = set by us); 0x20+4n light n's colour as B, G, R, 0.
 // A register is read as firmware/dual_buttons does: the register written, a STOP, then the read (some of these units do
 // not answer a repeated start), falling back to M5Unified's readRegister.
