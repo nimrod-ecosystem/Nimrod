@@ -13,10 +13,12 @@
 // ONLY WHEN THAT MAKES IT FIT: a long list stays full size and scrolls, because small AND scrolling is the worst of both.
 //   STEPS end at 80%. Mike asked for "a little": at 80% an ordinary line is still an ordinary line, and a panel needing more than that
 //   has too much in it for its box, which is that module's to fix.
-//   LEAST_PX: words are never taken under 12 px, the smallest the site's panels use for a line meant to be read. Words that were
-//   smaller than that already (a credit) do not count: they would stop every panel that has one.
+//   LEAST_PX: words are never taken under 12 px, the smallest the site's panels use for a line meant to be read. A line that would
+//   be is HELD at 12 while the rest shrinks: it used to stop the shrinking, and "From Wikipedia", 12 px on a phone, stopped every card of
+//   Through history and Did you know (2026-12-28). Words that were smaller than 12 already (a credit) shrink with the rest.
 //   LEAST_PRESS: nor is anything that is pressed taken under 44 px, the site's smallest for a finger. One that is smaller already is not
-//     made smaller still.
+//     made smaller still. It is HELD at that size while what is round it shrinks. It used to stop the shrinking altogether, so one
+//     answer a pixel over the smallest left Word Forge its small scroll bar, on the questions that ran a line over (2026-12-28).
 //
 // NOT DONE to a part that holds a picture that moves, a web page or another panel (what is drawn there is not words, and a pointer over
 // a canvas is measured in its own size), to a box somebody types in, or to a module that says `fit: false` in its manifest: those carry
@@ -39,7 +41,8 @@ function ensureCss(doc) {
   if (doc.getElementById(CSS_ID)) return;
   const st = doc.createElement('style');
   st.id = CSS_ID;
-  st.textContent = '[data-fitted]>*{zoom:var(--fitted)}';
+  st.textContent = '[data-fitted]>*{zoom:var(--fitted)}'
+    + '[data-fit-font]{font-size:var(--fit-font)!important}[data-fit-h]{min-height:var(--fit-h)!important}[data-fit-w]{min-width:var(--fit-w)!important}';
   (doc.head || doc.documentElement).append(st);
 }
 const over = (el) => el.scrollHeight - el.clientHeight > 1;
@@ -54,13 +57,28 @@ function partOf(el) {
     at = kids[0];
   }
 }
-function setSize(el, z) {
-  if (z === 1) { el.removeAttribute('data-fitted'); el.style.removeProperty('--fitted'); }
-  else { el.style.setProperty('--fitted', String(z)); el.setAttribute('data-fitted', ''); }
+/** Draw the part `el` at full size again, with nothing held. */
+export function fullSize(el) { setSize(el, 1); }
+/** `press` and `words`: what is pressed and what is read in `el` (pressIn, wordsIn), each held at its smallest while the rest is drawn at `z`. */
+function setSize(el, z, press = [], words = []) {
+  if (z === 1) {
+    el.removeAttribute('data-fitted'); el.style.removeProperty('--fitted');
+    for (const k of ['h', 'w', 'font']) for (const b of el.querySelectorAll(`[data-fit-${k}]`)) { b.removeAttribute(`data-fit-${k}`); b.style.removeProperty(`--fit-${k}`); }
+    return;
+  }
+  el.style.setProperty('--fitted', String(z)); el.setAttribute('data-fitted', '');
+  // Said in the size before the shrinking, and rounded up to a tenth: the browser rounds a length down, and 43.99 is under 44.
+  for (const { b, px } of words) if (px * z < LEAST_PX) { b.style.setProperty('--fit-font', `${Math.ceil(LEAST_PX / z * 10) / 10}px`); b.setAttribute('data-fit-font', ''); }
+  // A side that is big enough at this size is left to its own rules.
+  for (const { b, w, h } of press) for (const [k, side] of [['h', h], ['w', w]]) {
+    const least = Math.min(side, LEAST_PRESS);
+    if (side * z >= least) continue;
+    b.style.setProperty(`--fit-${k}`, `${Math.ceil(least / z * 10) / 10}px`); b.setAttribute(`data-fit-${k}`, '');
+  }
 }
-/** The smallest words in `el` that are LEAST_PX or more at full size: their size, or Infinity. */
-function smallestWords(el) {
-  let least = Infinity;
+/** What holds words in `el`, at LEAST_PX or more, each with its size now (full size): [{ b, px }]. */
+function wordsIn(el) {
+  const out = [];
   const seen = new Set();
   const walk = el.ownerDocument.createTreeWalker(el, 4 /* text */);
   while (walk.nextNode()) {
@@ -69,19 +87,16 @@ function smallestWords(el) {
     seen.add(p);
     if (!p.getClientRects().length) continue;
     const px = parseFloat(getComputedStyle(p).fontSize) || 0;
-    if (px >= LEAST_PX && px < least) least = px;
+    if (px >= LEAST_PX) out.push({ b: p, px });
   }
-  return least;
+  return out;
 }
 
-/** The shorter side of the smallest thing in `el` that is pressed, at full size, or Infinity. */
-function smallestPress(el) {
-  let least = Infinity;
-  for (const b of el.querySelectorAll('button,a[href],input,select,summary,[role="button"],[role="checkbox"],[role="slider"]')) {
-    const r = b.getBoundingClientRect();
-    if (r.width && r.height) least = Math.min(least, r.width, r.height);
-  }
-  return least;
+/** What is pressed in `el`, each with its size now (full size): [{ b, w, h }]. A link in a line of words is words: it has no box to hold. */
+function pressIn(el) {
+  return [...el.querySelectorAll('button,a[href],input,select,summary,[role="button"],[role="checkbox"],[role="slider"]')]
+    .map((b) => { const r = b.getBoundingClientRect(); return { b, w: r.width, h: r.height }; })
+    .filter(({ b, w, h }) => w && h && getComputedStyle(b).display !== 'inline');
 }
 
 /** Make each scrolling part of `mount` fit, now. Returns [{ el, size }] for the parts that were made smaller. */
@@ -103,11 +118,10 @@ export function fitNow(mount) {
     // Smaller letters are both lower and more to a line, so the height goes down by about the square. Further over than that: leave it.
     const last = FIT_STEPS[FIT_STEPS.length - 1];
     if (el.scrollHeight * last * last > el.clientHeight) continue;
-    const least = smallestWords(el), press = smallestPress(el), part = partOf(el), top = el.scrollTop;
+    const words = wordsIn(el), press = pressIn(el), part = partOf(el), top = el.scrollTop;
     let fitted = 0;
     for (const z of FIT_STEPS) {
-      if (least * z < LEAST_PX || press * z < LEAST_PRESS) break;
-      setSize(part, z);
+      setSize(part, z, press, words);
       if (!over(el)) { fitted = z; break; }
     }
     if (fitted) done.push({ el, size: fitted });
