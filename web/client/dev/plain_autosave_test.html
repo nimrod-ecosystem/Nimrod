@@ -131,9 +131,11 @@ try {
     const on = tiles.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
     const next = tiles[(on + 1) % tiles.length];
     next.click();
-    await until(() => !$('#stage [data-chp-pick]'), 2000);
-    const held = win.__home.pending()?.settings?.theme ?? null;
-    return held === next.dataset.chpPick ? held : `(held ${held}, picked ${next.dataset.chpPick})`;
+    const pick = next.dataset.chpPick; let held = null;
+    await until(() => { held = win.__home.pending()?.settings?.theme ?? held; return !$('#stage [data-chp-pick]'); }, 2000);
+    // On a busy computer the page can have saved it, and hold nothing, before this looks: then the row says. The checks below read it too.
+    if (held !== pick) await until(async () => { held = win.__home.pending()?.settings?.theme ?? (await rowOn(pe, landing, 'settings', E)).theme; return held === pick; }, 3000);
+    return held === pick ? held : `(held ${held}, picked ${pick})`;
   }
   // "Messages for you to show" (Your people's own setting, held in the draft under its panel's row): one press.
   async function pressIncoming() {
