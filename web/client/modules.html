@@ -2966,6 +2966,7 @@ function paintEdit() {
   const show = HOME.on && HOME.subject === HD.PROFILE_SUBJECT && !!HOME.target
     && (HOME.editView || HOME.tray === 'switch' || HOME.scan.on);
   bar.hidden = !show;
+  $h('stage')?.toggleAttribute('data-arranging', show && !HOME.land);   // see-through panels show their edges (kiosk.css)
   if (!show) { tray.hidden = true; paintScanCursor(); return; }
   const live = homeLive() && !HOME.editBusy;
   const list = things();

@@ -12,7 +12,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 // The settings seats.py LOOK_KEYS shares, in words. One it does not know reads "a setting".
 const KEY_WORDS = Object.freeze({
-  theme: 'the theme', panelSurface: 'the panels’ background', panelGap: 'the space between panels', sceneMotion: 'moving pictures',
+  theme: 'the theme', panelSurface: 'the panels’ background', panelGap: 'the space between panels', panelLines: 'lines between panels', sceneMotion: 'moving pictures',
   reduceMotion: 'less motion', flashLimitPerSecond: 'the flash limit', subtitlesOn: 'subtitles', listenVisual: 'what shows while it listens',
   holdMs: 'how long to hold a press', wordLevel: 'which words games may use',
 });

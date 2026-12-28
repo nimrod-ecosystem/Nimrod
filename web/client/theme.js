@@ -850,14 +850,21 @@ export function refreshUserFont({ storage } = {}) {
 // wants Christmas all December, or the Halloween look all October, now just picks it. "With the seasons" stays,
 // last, as the choice that follows the date. A holiday theme picked by hand is that theme every day: it does not
 // switch itself off when the holiday ends (that is what "With the seasons" is for).
-// (2026-10-07) "Best for this device" (theme_default.js) last of all: the default, and the way back to it.
+// (2026-12-27) The automatic choice (theme_default.js, `device`) is NOT in it: it is a rule about the device, not a look, and has
+// a row of its own (kiosk.js THEME_AUTO_KEY). It is still a value a row may hold, so a field that shows one takes
+// `themeOptions()`, which can name it without offering it, and a plain <select> takes `themesWith(what is chosen)`.
 export function listThemes() {
   return [
     ...Object.entries(THEMES).map(([id, t]) => ({ id, label: t.label })),
     ...Object.entries(FOLLOW_THEMES).map(([id, t]) => ({ id, label: t.label, follows: true })),
-    { id: DEVICE_THEME, label: DEVICE_THEME_LABEL, follows: true },
   ];
 }
+const AUTOMATIC = Object.freeze({ id: DEVICE_THEME, label: DEVICE_THEME_LABEL, follows: true });
+/** The themes as a field's options, and the automatic choice as one that is named when it is in force and never offered. */
+export const themeOptions = () => [...listThemes().map((t) => ({ value: t.id, label: t.label })),
+  { value: AUTOMATIC.id, label: AUTOMATIC.label, offList: true }];
+/** The themes, and the automatic choice only while it is what is chosen (a <select> has to hold what it shows). */
+export const themesWith = (current) => (isDeviceTheme(current) ? [...listThemes(), AUTOMATIC] : listThemes());
 
 // --- anonymous theme choice -------------------------------------------------------
 // "Themes are per-PROFILE" (DECISIONS.md) still holds for anyone signed in -- see
@@ -887,7 +894,7 @@ export function mountThemePicker(selectEl, { onChange = null } = {}) {
   if (!selectEl) return;
   const current = resolveThemeId(getStoredTheme());
   selectEl.innerHTML = '';
-  for (const { id, label } of listThemes()) {
+  for (const { id, label } of themesWith(current)) {
     const opt = document.createElement('option');
     opt.value = id; opt.textContent = label;
     if (id === current) opt.selected = true;

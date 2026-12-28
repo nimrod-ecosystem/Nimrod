@@ -15,7 +15,7 @@
 // OFF: one button, in the conversation. Kept in this browser, so off here is off in every conversation shown here.
 
 import { pageColours, ACCESS_THEMES } from './page_sections.js';
-import { THEMES, applyTheme, listThemes, resolveThemeId, paintedTheme } from './theme.js';
+import { THEMES, applyTheme, listThemes, resolveThemeId, paintedTheme, DEVICE_THEME } from './theme.js';
 import { mountThemeStill, fitStill } from './theme_gallery.js';
 
 // ---- "Colours for my page" (2026-10-05; the rule is page_sections.js pageColours) ----------------------------------
@@ -36,7 +36,7 @@ export function viewerThemeOf(el) {
 export function wantsMoreContrast(win = (typeof window !== 'undefined' ? window : null)) {
   try { return !!(win?.matchMedia?.('(prefers-contrast: more)').matches || win?.matchMedia?.('(forced-colors: active)').matches); } catch { return false; }
 }
-export const knownThemes = () => { try { return listThemes().map((t) => t.id); } catch { return []; } };
+export const knownThemes = () => { try { return [...listThemes().map((t) => t.id), DEVICE_THEME]; } catch { return []; } };
 // What wearing a theme changed on each element, so taking it off puts back exactly what was there.
 const WORN = new WeakMap();
 /**

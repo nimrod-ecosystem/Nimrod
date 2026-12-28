@@ -35,7 +35,7 @@ import links
 CAP = "set_up"
 SHARED_ROWS = frozenset({"ratings", "ratings_trivia", "lesson-record", "my-themes"})
 MIXED_ROW = "input-bindings"
-LOOK_KEYS = frozenset({"theme", "panelSurface", "panelGap", "sceneMotion", "reduceMotion", "flashLimitPerSecond", "subtitlesOn",
+LOOK_KEYS = frozenset({"theme", "panelSurface", "panelGap", "panelLines", "sceneMotion", "reduceMotion", "flashLimitPerSecond", "subtitlesOn",
                        "listenVisual", "holdMs", "wordLevel"})
 LOG_ROW = "set-up-changes"       # on the person's own login: what a helper changed, newest last
 LOG_MAX = 30                     # a look back over a visit or two, in one small row

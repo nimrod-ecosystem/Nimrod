@@ -55,7 +55,7 @@ import { catImageURL } from '../cat_guide.js';
 import { ownerFrom } from '../site_defaults.js';
 import { sendToSite } from '../site_feed.js';
 import { theirTheme, theirThemeOn, setTheirTheme, THEIR_WORDS } from '../their_theme.js';
-import { listThemes } from '../theme.js';
+import { themesWith } from '../theme.js';
 import { mountTeamRoom } from '../team_room.js';
 import { NUDGE_WORDS, nudgeLink, nudgePressed, readChats } from '../nudge.js';
 import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
@@ -452,7 +452,7 @@ registerModule(
           <textarea id="pf-f-persona" data-pf-field="persona" maxlength="${PERSONA_MAX}">${esc(d.persona)}</textarea>
           <label for="pf-f-good">What it is good at (one line)</label><input id="pf-f-good" data-pf-field="goodAt" maxlength="${GOOD_AT_MAX}" value="${esc(d.goodAt)}">
           <label for="pf-f-theme">Its theme: how it looks when you talk to it, and its room</label>
-          <select id="pf-f-theme" data-pf-field="theme"><option value="">None: the look around it</option>${listThemes().map((t) => `<option value="${esc(t.id)}"${t.id === d.theme ? ' selected' : ''}>${esc(t.label)}</option>`).join('')}</select>
+          <select id="pf-f-theme" data-pf-field="theme"><option value="">None: the look around it</option>${themesWith(d.theme).map((t) => `<option value="${esc(t.id)}"${t.id === d.theme ? ' selected' : ''}>${esc(t.label)}</option>`).join('')}</select>
         </div>
         <div class="pf-btns">
           ${btn('voice', `Voice: ${esc(voiceChoice(d.voice).label)}`, { help: 'How its replies sound, when this screen speaks. A voice trained on recordings is not built.' })}

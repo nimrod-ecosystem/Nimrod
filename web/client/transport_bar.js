@@ -805,13 +805,14 @@ export function drawCommentButton(actionsEl) {
 }
 /**
  * Mark each button with its group, mark where each group starts, and fold or open the arrange group. Idempotent: the
- * bars call it on every repaint. `waiting`: reasons the folded group carries a dot ("unsaved changes").
+ * bars call it on every repaint. `byHand`: opened by a press, not by the setting that keeps it open. `waiting`: reasons the folded group carries a dot ("unsaved changes").
  */
-export function paintBarGroups(actionsEl, { open = false, waiting = [] } = {}) {
+export function paintBarGroups(actionsEl, { open = false, byHand = false, waiting = [] } = {}) {
   if (!actionsEl) return;
   ensureBarGroupCss(actionsEl.ownerDocument);
   drawCommentButton(actionsEl);
   actionsEl.dataset.arrange = open ? 'open' : 'folded';
+  actionsEl.toggleAttribute('data-arranging', byHand);   // somebody pressed it open: the panels show their edges (kiosk.css)
   let last = null;
   for (const b of actionsEl.querySelectorAll(':scope > [data-act]')) {
     const g = BAR_ACT_GROUPS[b.dataset.act] || 'play';
