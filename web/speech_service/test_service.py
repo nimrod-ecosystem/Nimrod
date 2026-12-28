@@ -147,6 +147,18 @@ async def session_tests():
           got == [('a', 'one'), ('b', 'two')], got)
 
 
+# ------------------------------------------------------------------ how many cores Whisper takes ----
+def thread_tests():
+    from unittest import mock
+    from speech_service import backends as B
+    got = {}
+    for logical in (None, 1, 2, 4, 8, 12, 32):
+        with mock.patch.object(B.os, 'cpu_count', lambda n=logical: n):
+            got[logical] = B.default_threads()
+    check('*** Whisper takes the physical cores, but at most 4: a big computer keeps the rest for other work ***',
+          got == {None: 1, 1: 1, 2: 1, 4: 2, 8: 4, 12: 4, 32: 4}, got)
+
+
 # ------------------------------------------------------------------ the queue has a limit ----
 async def queue_tests():
     import re as _re
@@ -1231,6 +1243,7 @@ if __name__ == '__main__':
         live(sys.argv[i + 1], sys.argv[i + 2], grammar=g, secret=sec)
         sys.exit(0)
     asyncio.run(session_tests())
+    thread_tests()
     asyncio.run(queue_tests())
     asyncio.run(threaded_feed_tests())
     asyncio.run(hints_tests())
