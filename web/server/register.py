@@ -75,6 +75,7 @@ PARTS = [
     ('Bricks for games', 'block tile colours', 'brick_face.js', 'BRICK_FACE_CSS ensureBrickFaceStyle', 'The Nimrod brick, drawn flat.'),
     # sound and speech
     ('Short game sounds', 'beep tone click effect noise', 'game_tones.js', 'createGameTones', 'Synthesised sounds that respect the volume.'),
+    ('Nimrod\'s own songs', 'music tune background default song soundtrack level', 'game_songs.js', 'gameSongUrl GAME_SONGS', 'Written as notes in rhythm_tracks.js: a song added there is in every game and in the rhythm game.'),
     ('Music under a game', 'background song soundtrack', 'game_music_host.js', 'gameMusicFields createGameMusicHost', 'The settings rows and the player.'),
     ('Which speaker sound comes out of', 'audio output volume', 'speakers.js', 'canChooseSpeaker', 'Play on: this device or another.'),
     ('Who may make sound now', 'duck mute audio volume overlap', 'audio_bus.js', 'createAudioBus', 'The arbiter: speech lowers music.'),

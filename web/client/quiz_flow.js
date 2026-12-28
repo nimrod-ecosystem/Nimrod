@@ -209,8 +209,8 @@ export const FLOW_DEFAULTS = Object.freeze({
   // music to the games?" The same rows as Wait and Go, Brick drop, Brick breaker and Stack line (game_music_host.js),
   // added HERE so Spelling, Name that, Brain games, Thinking games, Who's who, Word builder, Card sort, Quiz mix and
   // Math have them from one place, played while the game is being played (quiz_view.js).
-  // DEFAULT 'off' HERE, 'mine' (your music) in the action, card and building games. Argued (Rule 1):
-  //   FOR 'mine', as the other games: one default everywhere is simpler to explain, and the bed is ducked under speech
+  // DEFAULT 'off' HERE, 'same' (as other games) in the action, card and building games. Argued (Rule 1):
+  //   FOR 'same', as the other games: one default everywhere is simpler to explain, and the bed is ducked under speech
   //     and silenced while the screen listens (audio_bus.js), so it never covers a word outright.
   //   AGAINST, and it decides it: in these games the SPOKEN QUESTION IS THE GAME - every one of them says its question
   //     aloud by default (`speak: true`) and takes a spoken answer - and a bed under a question, even ducked to half,

@@ -386,9 +386,9 @@ try {
       check('*** off by default: played, and no music ***', !audio.state()[`${GAME}-music:${GAME}-1`]?.active);
       r.inst.destroy();
     }
-    await musicPlayChecks({ check, name: 'Dress-up', src: `${GAME}-music:gm1`, open: ({ audio, makeAudioContext, instanceId, saved }) => {
+    await musicPlayChecks({ check, name: 'Dress-up', src: `${GAME}-music:gm1`, open: ({ audio, makeAudioContext, gameSongs, instanceId, saved }) => {
       // Waiting for Start (`fresh`): set to start by itself, a game is being played from the moment it starts.
-      const r = R(saved, { fresh: true, extra: { audio, makeAudioContext, instanceId } });
+      const r = R(saved, { fresh: true, extra: { audio, makeAudioContext, gameSongs, instanceId } });
       return { press: () => r.publish(`${GAME}/next`), pause: () => r.publish(`${GAME}/pause`), hide: () => r.inst.impl.onHide(),
         show: () => r.inst.impl.onShow(), set: (p) => r.setCfg(p), destroy: () => r.inst.destroy() };
     } });

@@ -29,6 +29,7 @@ Time is <b>stepped</b>, never waited for: the game is driven through an injected
 
 <script type="module">
 import '../modules/brickbreaker.js';
+import { fakeSongs } from './game_music_checks.js';
 import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
 import { createAudioBus } from '../audio_bus.js';
@@ -112,6 +113,7 @@ function mount({ host = scratch(), bus = createBus(), saved = {}, reducedMotion 
     ...(timers ? { setTimer: timers.set, clearTimer: timers.clear } : {}),
     ...extra,
     ...(injectClock ? { clock } : {}),
+    gameSongs: fakeSongs(),
     makeAudioContext: () => { const c = createFakeAudioContext(); contexts.push(c); return c; },
     makeEvents: (k) => (k === 'points' ? points : fakeStream()),
   });
@@ -361,7 +363,7 @@ try {
     check('the slow default is the second-slowest of four speeds (there is a slower one)', BALL_SPEEDS['very-slow'] < BALL_SPEEDS.slow
       && BALL_SPEEDS.slow < BALL_SPEEDS.medium);
     const rows = m.settings;
-    check('*** row 2.107: the game\'s music is the shared rows, your Music folder by default ***', (() => { const R = Object.fromEntries((m?.settings || getManifest(GAME).settings).map((r) => [r.key, r])); return R.music?.default === 'mine' && R.music.options.map((o) => o.value).join() === 'mine,folder,favourite,ambient,nature,off' && !!R.musicFavourite && !!R.musicSourceId && !!R.musicAlbum; })());
+    check('*** row 2.107: the game\'s music is the shared rows, the same as other games by default ***', (() => { const R = Object.fromEntries((m?.settings || getManifest(GAME).settings).map((r) => [r.key, r])); return R.music?.default === 'same' && R.music.options.map((o) => o.value).join() === 'same,songs,mine,folder,favourite,nature,off' && !!R.musicFavourite && !!R.musicSourceId && !!R.musicAlbum; })());
     check('every setting row is labelled', rows.every((r) => r.key && r.label));
     check('every choice a switch can reach is a short list', rows.filter((r) => r.kind === 'choice' && !r.emptyLabel).every((r) => r.options.length >= 2 && r.options.length <= 7));
   }
