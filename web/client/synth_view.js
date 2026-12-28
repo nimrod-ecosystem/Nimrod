@@ -44,7 +44,7 @@ const CSS = `
 .sy-rack{flex:1 0 auto;overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
 .sy-in{position:relative;display:flex;gap:2.6rem;align-items:center;width:max-content;min-width:100%;padding:.8rem}
 .sy-col{display:flex;flex-direction:column;gap:.8rem}
-.sy-block{width:13.5rem;padding:.5rem;border-radius:10px;border:2px solid var(--border);background:var(--surface);display:flex;flex-direction:column;gap:.35rem}
+.sy-block{width:13.5rem;padding:.5rem;border-radius:10px;border:2px solid var(--border);background:var(--see-box,var(--surface));display:flex;flex-direction:column;gap:.35rem}
 .sy-block h4{margin:0;font-size:1.05rem;color:var(--text-strong, var(--text))}
 .sy-what{font-size:.9rem}
 .sy-jacks{display:flex;justify-content:space-between;gap:.4rem}
