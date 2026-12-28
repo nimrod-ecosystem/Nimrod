@@ -23,15 +23,18 @@ import { portsOfThing, portsOfDoor, portsOfRoom } from './world_ports.js';
 import { starterHouse, houseId, readPlace, sizeOf, doorsOf, isNewer, lastOf } from './world_place.js';
 import { labelOf } from './world_things.js';
 import { linkId, pressIn, DO } from './wires.js';
-import { cleanDoes, cleanOne, puzzlePorts, locks, cleanCode, STARTS } from './maker_puzzles.js';
+import { cleanDoes, cleanOne, puzzlePorts, locks, newerParts, cleanCode, STARTS } from './maker_puzzles.js';
 
 export const ROW = 'module_maker';
 export const FORMAT = 'nimrod.project.v1';
 // One with `does` in it says so, and only then: a page left open on the first version would save it with every lock and note gone, and that version leaves
 // alone what it does not know.
 export const FORMAT_2 = 'nimrod.project.v2';
-const known = (f) => f === FORMAT || f === FORMAT_2;
-const stamped = (p) => ({ ...p, format: Object.keys(p.does || {}).length ? FORMAT_2 : FORMAT });
+// And a third, the same way, for one with something hidden or something said later.
+export const FORMAT_3 = 'nimrod.project.v3';
+const known = (f) => [FORMAT, FORMAT_2, FORMAT_3].includes(f);
+const formatOf = (does) => (newerParts(does) ? FORMAT_3 : Object.keys(does || {}).length ? FORMAT_2 : FORMAT);
+const stamped = (p) => ({ ...p, format: formatOf(p.does) });
 export const KEPT = 'kept_';
 export const PROJECTS_MAX = 30;       // about ten kilobytes each, and a row holds two megabytes (server storage_line.py). A list longer than this is hard to use
 export const UNDO_MOST = 50;          // as the World Builder: each step is a few kilobytes
@@ -52,7 +55,7 @@ export function readProject(p) {
   if (!place) return null;
   const wires = (Array.isArray(p.wires) ? p.wires : []).slice(0, WIRES_MAX).map((w) => { const l = normalizeLink(w); return l && { ...l, was: Array.isArray(w.was) ? w.was.slice(0, 2).map((x) => String(x || '').slice(0, 80)) : [] }; }).filter(Boolean);
   const does = cleanDoes(p.does);
-  return { format: Object.keys(does).length ? FORMAT_2 : FORMAT, id: place.id, name: String(p.name || place.name).slice(0, 60), place, room: place.rooms[p.room] ? p.room : Object.keys(place.rooms)[0], wires, ...(Object.keys(does).length ? { does } : {}) };
+  return { format: formatOf(does), id: place.id, name: String(p.name || place.name).slice(0, 60), place, room: place.rooms[p.room] ? p.room : Object.keys(place.rooms)[0], wires, ...(Object.keys(does).length ? { does } : {}) };
 }
 
 /**
@@ -150,6 +153,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   function took(e, port, env) {
     const key = e.id;
     if (port === 'unlock') unlock(key);
+    else if (port === 'saylater') setNow(key, { later: true });
     else if (port === 'toggle') {
       const t = e.part.thing && project.place.rooms[e.room].things.find((x) => x.id === e.part.thing);
       setNow(key, { on: !(now[key]?.on ?? !t?.off) });
@@ -180,7 +184,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   }
   function play() {
     if (playing || dead) return;
-    playing = true; now = {}; picked = null; note = ''; won = ''; inside = project.room;
+    playing = true; now = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.hidden).map(([k]) => [k, { shown: false }])); picked = null; note = ''; won = ''; inside = project.room;
     const all = ends(), used = new Set(project.wires.flatMap((w) => [w.from.instance, w.to.instance])), bad = broken();
     for (const e of [{ id: DAY, sends: DAY_PORTS, takes: [] }, ...all]) {
       // Everything can send, wired or not: a press costs nothing when nobody listens. It listens only where a wire ends.
@@ -260,7 +264,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     play, stop, send, door, does: doesOf, locked, unlock, tryCode, won: () => won,
     /** Out of the last door. It goes on being played, so Stop still puts everything back. */
     finish(words) { if (!playing || won) return; won = words || 'You got out!'; tell('all'); },
-    /** What a thing says and what locks it, changed: `more` is { say?, code?, locked? }. */
+    /** What a thing says and what locks it, changed: `more` is { say?, later?, code?, locked?, hidden? }. */
     setDoes(key, more) { const { [key]: had, ...rest } = project.does || {}, one = cleanOne({ ...had, ...more }); return change({ does: Object.keys(one).length ? { ...rest, [key]: one } : rest }); },
     tell: (words) => { note = words; tell('all'); }, list, open, start, remove, rename: (name) => { const v = String(name || '').trim().slice(0, 60); return !!v && change({ name: v }); }, ready, subscribe(f) { subs.add(f); return () => subs.delete(f); },
     destroy() { if (dead) return; stop(); dead = true; try { offRow?.(); } catch { /* gone */ } subs.clear(); },

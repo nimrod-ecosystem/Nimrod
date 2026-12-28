@@ -24,6 +24,7 @@ import { SYSTEM_TOPICS } from '../actions.js';
 import { createUnlockGate } from '../unlocks.js';
 import { readingMs } from '../advance.js';
 import { esc } from '../quiz_flow.js';
+import { buildYourOwn } from '../maker_ask.js';
 import { reducedMotionOf } from '../game_kit.js';
 import { buildSvg } from '../brick_builder.js';
 import { LOOKS, lookOf, lookFace, lookBody } from '../player_looks.js';
@@ -218,6 +219,7 @@ registerModule(
       else if (a === 'be') { looks = { ...looks, [looking]: arg === 'own' ? '' : arg }; looking = null; save({ looks }); render(); }
       else if (a === 'looked') { looking = null; render(); }
       else if (a === 'settings') openSettings();
+      else if (a === 'own') buildYourOwn('adventure', { bus, source: GAME, backTo: TITLE, goTo: ctx.navigate || ((url) => { mount.ownerDocument.defaultView.location.href = url; }) });
       else if (a === 'setup') { stopWalk(); g = null; render(); }
       else if (g && a === 'go') {
         const p = playerNow(g), from = { x: p.x, z: p.z }, way = go(g, arg);
@@ -331,7 +333,7 @@ registerModule(
       return `<div class="ba-page">${ADVENTURES.length > 1 ? `<div class="ba-row" role="group" aria-label="Which adventure">${ADVENTURES.map((x) => button('story', `${esc(x.title)}<small>${boardsIn(x)} boards${games[x.id] ? ', part way' : ''}</small>`, { arg: x.id, pressed: x === a })).join('')}</div>` : ''}<h2>${esc(a.title)}</h2><p>${esc(a.about)}</p>`
         + `<div class="ba-row">${ps.map((p) => button('look', `<span class="ba-who">${faceOf(p)}<span>${many ? `${esc(p.name)}: ` : 'You are '}${esc(lookNow(p) === 'own' ? (many ? 'own avatar' : 'yourself') : LOOKS.find((l) => l.id === lookNow(p)).name)}<small>Change</small></span></span>`, { arg: p.id })).join('')}</div>`
         + `<div class="ba-row" role="group" aria-label="How to play">${MODES.map((m) => button('mode', MODE_WORDS[m], { arg: m, pressed: m === cfg.mode })).join('')}</div><p>${MODE_NOTES[cfg.mode]}</p>`
-        + `<div class="ba-row">${kept ? button('goon', 'Go on', { cls: 'gs-btn', main: true }) : ''}${button('start', kept ? 'Start again' : 'Start', { cls: 'gs-btn', main: !kept })}</div>${note ? `<p role="status">${esc(note)}</p>` : ''}</div>`;
+        + `<div class="ba-row">${kept ? button('goon', 'Go on', { cls: 'gs-btn', main: true }) : ''}${button('start', kept ? 'Start again' : 'Start', { cls: 'gs-btn', main: !kept })}${button('own', 'Build your own')}</div>${note ? `<p role="status">${esc(note)}</p>` : ''}</div>`;
     }
     function looksHtml() {
       const ps = players(), p = ps.find((x) => x.id === looking), mine = lookNow(p), taken = new Set(ps.filter((x) => x !== p).map((x) => lookNow(x)));
