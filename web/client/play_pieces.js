@@ -14,6 +14,9 @@
 // A SET (`SETS`) is what one scene uses: which pieces, which of them turn, and `lane`: 'chute' | 'beam' | 'road', drawn by rhythm_stage.js,
 // because a lane is as long as its panel. `top` is where the far end of the lanes is in the 1600 by 900 picture behind, so a road comes out
 // of the gate and a beam out of its lamp: y, how far apart the lanes still are there (1: as at the bottom), and how big a note is there.
+// `fork`: every lane is ONE path from `top` to here, and splits after it (Mike, 2026-12-27: *"have them merge into a V and then go to like the
+// drawbridge as like one path"*). `share`: how much of a note's time goes on that path. A quarter, argued: FOR more: the walk over the bridge
+// is the pretty part. AGAINST: until the fork nobody can see which button a note is for, and three quarters of the time is left for that.
 
 const n1 = (v) => Math.round(v * 10) / 10;
 const teeth = (n, r, out, half) => Array.from({ length: n }, (_, i) => {
@@ -45,7 +48,7 @@ export const PLAY_PIECES = Object.freeze({
 export const SETS = Object.freeze({
   steampunk: { button: 'gear', left: 'cog', right: 'plate', lane: 'chute', turns: ['gear', 'cog'], top: null },
   concert: { button: 'spotlight', left: 'record', right: 'gem', lane: 'beam', turns: ['record'], top: { y: 100, spread: 1, small: 0.55 } },
-  medieval: { button: 'plaza', left: 'cartWheel', right: 'shield', lane: 'road', turns: ['cartWheel'], top: { y: 398, spread: 0.2, small: 0.3 }, backdrop: 'castleRoads' },
+  medieval: { button: 'plaza', left: 'cartWheel', right: 'shield', lane: 'road', turns: ['cartWheel'], top: { y: 306, spread: 0, small: 0.24, fork: { y: 418, small: 0.42, share: 0.25 }, bridge: 384 }, backdrop: 'castleRoads' },
 });
 
 /** A piece as a whole SVG file's text; '' for one there is none of. PURE. */
@@ -58,15 +61,16 @@ export function pieceFile(id, color) {
 
 const p = (piece, x, y, scale = 1, o = {}) => ({ piece, x, y, scale, ...o });
 /**
- * Pictures made for a game to be played on. `castleRoads`: the village's own pieces (village_kit.js), with the castle in the middle and far
- * away and open grass in front of it, so the roads have somewhere to run. Houses and trees stay at the sides, off the roads.
+ * Pictures made for a game to be played on. `castleRoads`: the village's own pieces (village_kit.js), with the castle in the middle, far away,
+ * and standing in its moat (the kit's pond, larger). The only way out is the gate, where `top` is; the bridge and the road are the game's
+ * (rhythm_stage.js), so they meet it at any size. Open grass in front, and the houses and trees at the sides, off the roads.
  */
 export const BACKDROP_RECIPES = Object.freeze({
   castleRoads: { look: 'crafted', frame: false, label: 'A castle with roads coming out of its gate', pieces: [
-    p('sun', 1330, 210, 0.8), p('cloud', 330, 170), p('cloud', 1080, 120, 0.7), p('birds', 560, 190),
-    p('farHills', 800, 470, 1.1), p('meadow', 800, 960, 2.5),
-    p('tower', 620, 385, 0.62), p('tower', 980, 385, 0.62, { flip: true }), p('castleKeep', 800, 350, 0.72), p('wall', 800, 392, 0.9), p('gatehouse', 800, 402, 0.62),
-    p('pine', 420, 430, 0.5), p('pine', 1190, 425, 0.5), p('windmill', 300, 500, 0.6), p('cottage', 1330, 510, 0.6, { flip: true }),
-    p('timberHouse', 120, 640, 0.8), p('cottage', 1500, 700, 0.85), p('tree', 60, 880), p('tree', 1545, 895, 1, { flip: true }),
+    p('sun', 1330, 235, 0.6), p('cloud', 330, 190, 0.8), p('cloud', 1090, 170, 0.6), p('birds', 540, 200, 0.8),
+    p('farHills', 800, 390, 1.1), p('meadow', 800, 905, 2.7), p('pond', 800, 397, 2.05),
+    p('tower', 690, 300, 0.42), p('tower', 910, 300, 0.42, { flip: true }), p('castleKeep', 800, 288, 0.45), p('wall', 800, 304, 0.6), p('gatehouse', 800, 308, 0.42),
+    p('pine', 440, 330, 0.36), p('pine', 1180, 326, 0.36), p('windmill', 290, 400, 0.45), p('cottage', 1340, 400, 0.45, { flip: true }),
+    p('timberHouse', 130, 560, 0.7), p('cottage', 1490, 600, 0.75), p('tree', 60, 860), p('tree', 1545, 880, 1, { flip: true }),
   ] },
 });

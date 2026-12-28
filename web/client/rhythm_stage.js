@@ -65,13 +65,35 @@ export const withPieces = (skin, sceneId) => (Object.prototype.hasOwnProperty.ca
 export function laneTop(t, set, w, h) {
   if (!set?.top) return { x: t.x, y: -t.r, small: 1 };
   const s = Math.max(w / 1600, h / 900);
-  const y = (h - 900 * s) / 2 + set.top.y * s;
-  return { x: w / 2 + (t.x - w / 2) * set.top.spread, y: Math.max(0, Math.min(t.y * 0.6, y)), small: set.top.small };
+  const down = (y) => (h - 900 * s) / 2 + y * s;
+  const y = Math.max(0, Math.min(t.y * 0.6, down(set.top.y)));
+  const top = { x: w / 2 + (t.x - w / 2) * set.top.spread, y, small: set.top.small };
+  const f = set.top.fork;
+  // On a panel of an odd shape the fork keeps to the far half, so the roads have room to part.
+  return f ? { ...top, fork: { x: top.x, y: Math.max(y + 1, Math.min(y + (t.y - y) * 0.5, down(f.y))), small: f.small, share: f.share }, bridge: down(set.top.bridge ?? set.top.y) } : top;
 }
 /** A place on the straight lane, moved onto the lane its set draws: the same share of the way, so a note still arrives on its moment. PURE. */
 export function alongLane(t, top, y) {
-  const away = (t.y - y) / (t.y + t.r);
+  return onLane(t, top, (t.y - y) / (t.y + t.r));
+}
+/** `away`: 0 on the button, 1 at the far end, below 0 past the button. */
+export function onLane(t, top, away) {
+  const f = top.fork;
+  if (f) {
+    const split = 1 - f.share, near = away <= split;
+    const [a, b, u] = near ? [{ x: t.x, y: t.y, small: 1 }, f, away / split] : [f, top, (away - split) / f.share];
+    const mix = (k) => a[k] + u * (b[k] - a[k]);
+    return { x: mix('x'), y: mix('y'), k: Math.max(0.1, mix('small')) };
+  }
   return { x: t.x + away * (top.x - t.x), y: t.y + away * (top.y - t.y), k: Math.max(0.1, 1 - away * (1 - top.small)) };
+}
+/** Notes that land together, side by side where their lanes are one path: a note's number -> how many places left (-) or right (+). PURE. */
+export function abreast(draw) {
+  const rows = new Map();
+  for (const d of draw) if (d.kind === 'note' && !d.missed && d.lane != null) { const k = Math.round(d.y * 10); rows.set(k, [...(rows.get(k) || []), d]); }
+  const out = new Map();
+  for (const row of rows.values()) if (row.length > 1) row.sort((a, b) => a.lane - b.lane).forEach((d, i) => out.set(d.i, i - (row.length - 1) / 2));
+  return out;
 }
 /** The theme on screen, from the nearest element that wears one (the same walk as card_deck.js's, without loading a deck of cards). */
 export function themeAt(el) {
@@ -293,6 +315,7 @@ function paintLanes(c, layout, mode, skin, w, h, scale) {
     if (!x) return;
     x.scale(scale, scale);
     if (mode === 'one') drawFlatLane(x, layout[0], skin, w);
+    else if (skin.set.lane === 'road') drawRoads(x, layout, layout.map((t) => laneTop(t, skin.set, w, h)), h);
     else layout.forEach((t, i) => drawLane(x, t, laneTop(t, skin.set, w, h), skin, h, i >= layout.length / 2));
     laneSheet = { key, s };
   }
@@ -313,6 +336,9 @@ function drawLane(c, t, top, skin, h, right) {
   const past = top.y < t.y ? -(h - t.y) / (t.y - top.y) : 0;
   if (kind === 'beam') {
     // Dark first, so a note reads on it wherever the show behind is bright; then the light, widening from its lamp to the button.
+    // A lamp at the front of a stage stands on something: a post to the floor, and a foot.
+    c.fillStyle = '#23262e'; c.fillRect(t.x - t.r * 0.09, t.y, t.r * 0.18, h - t.y - t.r * 0.25);
+    c.beginPath(); c.ellipse(t.x, h - t.r * 0.22, t.r * 0.6, t.r * 0.16, 0, 0, Math.PI * 2); c.fill();
     shape(0, 1, 0.98, 0.3); c.globalAlpha = 0.5; c.fillStyle = bed; c.fill();
     const g = c.createLinearGradient(top.x, top.y, t.x, t.y);
     g.addColorStop(0, side); g.addColorStop(1, 'rgba(255,233,184,.35)');
@@ -332,20 +358,54 @@ function drawLane(c, t, top, skin, h, right) {
     }
     return;
   }
-  shape(past, 1, 1.02); c.fillStyle = edge; c.fill();
-  shape(past, 1, 0.9); c.fillStyle = bed; c.fill();
-  // Rows of cobbles, each row a little lower and larger than the last, as the road comes nearer.
-  c.fillStyle = '#80755f';
-  for (let v = 1, row = 0; v > past && row < 400; row += 1) {
-    const k = Math.max(0.1, 1 - v * (1 - top.small)), step = (t.r * 0.3 * k) / (t.y - top.y);
-    for (let j = 0; j < 4; j += 1) {
-      const half = -0.68 + j * 0.44 + (row % 2 ? 0.12 : -0.08), [x, y] = at(v, half);
-      c.globalAlpha = 0.5 + ((row * 7 + j * 3) % 5) * 0.08;
-      c.beginPath(); c.ellipse(x, y, t.r * 0.19 * k, t.r * 0.12 * k, 0, 0, Math.PI * 2); c.fill();
+}
+// ROADS THAT MEET: every road's edge first, then every bed, then the stones, so where they join there is no line across. The path they share is
+// wide enough for two notes side by side (`abreast`), and over the water it is planks.
+function drawRoads(c, layout, tops, h) {
+  const [bed, edge] = LANE_LOOK.road;
+  const strip = (rows, half) => {
+    const pts = rows.map((q) => ({ ...q, w: q.r * half }));
+    c.beginPath(); pts.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q.x - q.w, q.y)); [...pts].reverse().forEach((q) => c.lineTo(q.x + q.w, q.y)); c.closePath(); c.fill();
+  };
+  const stones = (rows, half, across) => {
+    c.fillStyle = '#80755f';
+    let row = 0;
+    for (let i = 1; i < rows.length; i += 1) {
+      const a = rows[i - 1], b = rows[i];
+      for (let y = a.y; y < b.y && row < 900; row += 1) {
+        const u = (y - a.y) / (b.y - a.y), x = a.x + u * (b.x - a.x), r = a.r + u * (b.r - a.r);
+        for (let j = 0; j < across; j += 1) {
+          c.globalAlpha = 0.5 + ((row * 7 + j * 3) % 5) * 0.08;
+          c.beginPath(); c.ellipse(x + r * half * ((2 * j + 1) / across - 1 + (row % 2 ? 0.07 : -0.07)), y, (r * half * 0.86) / across, r * 0.12, 0, 0, Math.PI * 2); c.fill();
+        }
+        y += Math.max(1, r * 0.3);
+      }
     }
-    v -= step;
-  }
-  c.globalAlpha = 1;
+    c.globalAlpha = 1;
+  };
+  const roads = layout.map((t, i) => {
+    const top = tops[i], from = top.fork ? 1 - top.fork.share : 1, start = onLane(t, top, from);
+    // Past the button and off the bottom of the panel, on the same line.
+    const past = onLane(t, top, -(from * (h - t.y)) / Math.max(1, t.y - start.y));
+    return [start, { x: t.x, y: t.y, k: 1 }, past].map((q) => ({ x: q.x, y: q.y, r: t.r * q.k }));
+  });
+  const t0 = layout[0], top = tops[0], f = top.fork;
+  const trunk = f ? [{ x: top.x, y: top.y, r: t0.r * top.small }, { x: f.x, y: f.y + t0.r * 0.2, r: t0.r * f.small }] : null;
+  c.fillStyle = edge; roads.forEach((q) => strip(q, 1.02)); if (trunk) strip(trunk, 1.72);
+  c.fillStyle = bed; roads.forEach((q) => strip(q, 0.9)); if (trunk) strip(trunk, 1.55);
+  roads.forEach((q) => stones(q, 0.86, 4));
+  if (!trunk) return;
+  stones(trunk, 1.5, 5);
+  // The drawbridge, from the gate to the far bank, with its two chains.
+  const end = Math.min(f.y, top.bridge), k = (end - top.y) / Math.max(1, f.y - top.y);
+  if (end <= top.y + 2) return;
+  const near = { x: top.x, y: end, r: t0.r * (top.small + k * (f.small - top.small)) }, deck = [{ x: top.x, y: top.y, r: t0.r * top.small }, near];
+  c.fillStyle = '#3f2a18'; strip(deck, 1.85);
+  c.fillStyle = '#8a5f3c'; strip(deck, 1.68);
+  c.strokeStyle = '#5a3d26'; c.lineWidth = Math.max(1, t0.r * 0.035);
+  for (let n = 1; n < 8; n += 1) { const y = top.y + ((end - top.y) * n) / 8, r = (deck[0].r + ((near.r - deck[0].r) * n) / 8) * 1.68; c.beginPath(); c.moveTo(top.x - r, y); c.lineTo(top.x + r, y); c.stroke(); }
+  c.strokeStyle = '#2a2219'; c.lineWidth = Math.max(1, t0.r * 0.05);
+  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(top.x + s * deck[0].r * 1.7, top.y - (end - top.y) * 0.7); c.lineTo(top.x + s * near.r * 1.75, end - 2); c.stroke(); }
 }
 function paintNote(c, n, skin, scale = 1, turn = 0) {
   if (skin.set && paintPieceNote(c, n, skin, turn)) return;
@@ -376,10 +436,17 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
   if (set && mode !== 'one') {
     // The song says how far along each thing is; the set says where that is.
     const tops = layout.map((t) => laneTop(t, set, w, h));
+    const pairs = set.top?.fork ? abreast(frame.draw) : null;
     frame = { ...frame, draw: frame.draw.map((d) => {
       if (d.lane == null) return d;
-      const g = layout[d.lane], a = alongLane(g, tops[d.lane], d.y);
-      if (d.kind === 'tail') { const b = alongLane(g, tops[d.lane], d.y2); return { ...d, x: a.x, y: a.y, r: d.r * a.k, x2: b.x, y2: b.y, r2: d.r * b.k }; }
+      const g = layout[d.lane], top = tops[d.lane], a = alongLane(g, top, d.y);
+      if (pairs?.has(d.i)) {
+        // Apart by a note and a little on the shared path, and back in the middle of its own road a third of the way down it.
+        const away = (g.y - d.y) / (g.y + g.r), split = 1 - top.fork.share;
+        a.x += pairs.get(d.i) * g.r * 1.4 * a.k * Math.max(0, Math.min(1, (away - split * 0.67) / (split * 0.33)));
+      }
+      const via = top.fork && d.kind === 'tail' && a.y > top.fork.y && alongLane(g, top, d.y2).y < top.fork.y ? { via: { x: top.fork.x, y: top.fork.y, r: d.r * top.fork.small } } : {};
+      if (d.kind === 'tail') { const b = alongLane(g, tops[d.lane], d.y2); return { ...d, ...via, x: a.x, y: a.y, r: d.r * a.k, x2: b.x, y2: b.y, r2: d.r * b.k }; }
       return { ...d, x: a.x, y: a.y, r: d.r * a.k };
     }) };
   }
@@ -404,7 +471,11 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     if (d.r2 != null) {
       const k = d.held ? 0.55 : 0.4;
       c.fillStyle = c.strokeStyle;
-      c.beginPath(); c.moveTo(d.x - d.r * k, d.y); c.lineTo(d.x + d.r * k, d.y); c.lineTo(d.x2 + d.r2 * k, d.y2); c.lineTo(d.x2 - d.r2 * k, d.y2); c.closePath(); c.fill();
+      const at = [d, ...(d.via ? [d.via] : []), { x: d.x2, y: d.y2, r: d.r2 }];
+      c.beginPath();
+      at.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q.x - q.r * k, q.y));
+      [...at].reverse().forEach((q) => c.lineTo(q.x + q.r * k, q.y));
+      c.closePath(); c.fill();
     } else { c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x2, d.y2); c.stroke(); }
     c.restore();
   }

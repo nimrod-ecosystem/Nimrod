@@ -27,7 +27,7 @@ import { createAudioBus } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
 import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODES } from '../rhythm_song.js';
-import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, alongLane, piecesReady } from '../rhythm_stage.js';
+import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
 import { listScenes } from '../livescene.js';
 import { PLAY_PIECES, SETS, BACKDROP_RECIPES, pieceFile } from '../play_pieces.js';
 import { isArt } from '../artwork.js';
@@ -388,8 +388,10 @@ try {
     for (const [w, h] of [[1280, 580], [390, 640], [640, 260]]) {
       const lay = stageLayout('eight', w, h), tops = lay.map((t) => laneTop(t, SETS.medieval, w, h));
       check(`${w} by ${h}: a note starts at the far end, small, and is on its button on its moment, full size`, lay.every((t, i) => { const a = alongLane(t, tops[i], -t.r), b = alongLane(t, tops[i], t.y); return Math.abs(a.x - tops[i].x) < 0.01 && Math.abs(a.y - tops[i].y) < 0.01 && a.k < 0.5 && Math.abs(b.x - t.x) < 0.01 && Math.abs(b.y - t.y) < 0.01 && b.k === 1; }));
-      check('...the roads do not cross, and leave time to see a note', tops.every((p, i) => !i || p.x > tops[i - 1].x) && tops.every((p, i) => p.y <= lay[i].y * 0.6 + 0.01 && p.y >= 0));
+      check('*** every road comes from the one gate, and has parted from the next with 70% of the time still to go ***', tops.every((p) => p.x === w / 2 && p.y >= 0) && lay.every((t, i) => { if (!i) return true; const y = t.y - 0.7 * (t.y + t.r); return alongLane(t, tops[i], y).x > alongLane(lay[i - 1], tops[i - 1], y).x; }));
+      check('...the bridge ends before the fork, and the fork leaves the roads half the way', tops.every((p, i) => p.fork.y > p.y && p.fork.y <= p.y + (lay[i].y - p.y) * 0.5 + 1.01));
     }
+    check('two that land together cross the bridge side by side, left hand on the left; one alone keeps to the middle', J([...abreast([{ kind: 'note', i: 4, lane: 3, y: 50 }, { kind: 'note', i: 5, lane: 0, y: 50 }, { kind: 'note', i: 6, lane: 1, y: 80 }])]) === J([[5, -0.5], [4, 0.5]]));
     for (const id of Object.keys(SETS)) {
       const t = mount({ saved: { backdrop: id, playMode: 'four' }, extra: { ...quick, rhythmLibrary: noFolder } });
       t.pub('select'); await until(() => t.probe().song?.playing);
