@@ -37,6 +37,13 @@ export const SCENERY = Object.freeze({
   lightsHouse: { label: 'House with Christmas lights', theme: 'christmas', box: [350, 270], color: '#8a4238', svg: (c) => `${box(72, 4, 8, 20, '#6a4038')}${path('M71 4Q76 -1 81 4Z', '#eef4f8')}${box(12, 36, 76, 64, c)}${path('M4 38L50 8L96 38Z', '#4a5468')}${path('M4 38L50 8L96 38L90 38Q70 28 50 15Q30 28 10 38Z', '#eef4f8')}${[18, 43.5, 69].map((x) => `${box(x, 44, 13, 14, '#ffd98a')}${line(`M${x + 6.5} 44V58M${x} 51H${x + 13}`, '#f4f8fa', 1.4)}`).join('')}${[18, 69].map((x) => `${box(x, 70, 13, 17, '#ffd98a')}${line(`M${x + 6.5} 70V87M${x} 78H${x + 13}`, '#f4f8fa', 1.4)}`).join('')}${box(42, 68, 16, 32, '#ffcf7a')}${path('M42 68L37 71V100H42Z', '#2f6a40')}${ell(39.5, 80, 1.8, 3.6, '#c9483b')}${lights(5, 39, 50, 10, 12, 1)}${lights(50, 10, 95, 39, 12, 1)}${lights(12, 62, 41, 62, 7)}${lights(59, 62, 88, 62, 7)}${lights(41, 98, 41, 66, 6, 0)}${lights(41, 65, 59, 65, 5, 0)}${lights(59, 66, 59, 98, 6, 0)}${lights(12, 40, 12, 98, 8, 0)}${lights(88, 40, 88, 98, 8, 0)}` },
   streetLamp: { label: 'Street lamp in the snow', theme: 'christmas', box: [60, 230], color: '#2a3040', svg: (c) => `${ell(50, 16, 48, 13, '#ffd98a', ' fill-opacity=".22"')}${box(44, 24, 12, 72, c)}${box(30, 94, 40, 6, c)}${path('M28 8H72L64 25H36Z', '#ffe0a0')}${box(24, 6, 52, 3, c)}${path('M24 6Q50 -4 76 6Z', '#eef4f8')}${ell(50, 40, 22, 5, '#2f6a40')}${ell(50, 42, 6, 2.4, '#c9483b')}` },
   snowBank: { label: 'Snowbank', theme: 'winter', box: [260, 60], color: '#e6eef4', svg: (c) => `${path('M0 100Q10 40 34 34Q56 0 76 40Q96 44 100 100Z', c)}${path('M50 100Q60 60 76 40Q96 44 100 100Z', '#8fa9bd', ' fill-opacity=".35"')}` },
+  cottage: { label: 'Garden cottage', theme: 'spring', box: [330, 250], color: '#f0e4c8', svg: (c) => `${box(72, 6, 8, 22, '#9a6a50')}${box(12, 42, 76, 58, c)}${path('M3 46Q26 10 50 8Q74 10 97 46Q74 40 50 40Q26 40 3 46Z', '#a8843e')}${path('M50 8Q74 10 97 46Q74 40 50 40Z', '#000', ' fill-opacity=".12"')}${path('M42 100V66Q42 56 50 56Q58 56 58 66V100Z', '#3a2a1c')}${path('M42 66L37 69V100H42Z', '#4f8a6a')}${[18, 66].map((x) => `${box(x, 56, 16, 18, '#bfe0ea')}${line(`M${x + 8} 56V74M${x} 65H${x + 16}`, '#fff', 1.6)}${box(x - 1, 74, 18, 5, '#7a5236')}${[2, 7, 12].map((d, i) => ell(x + d + 1, 73, 2.6, 2.8, ['#e86a6a', '#f2c94c', '#e88ab8'][i])).join('')}`).join('')}` },
+  hedge: { label: 'Garden hedge', theme: 'spring', box: [240, 70], color: '#4f8a4a', svg: (c) => `${ell(50, 97, 50, 6, '#000', ' fill-opacity=".18"')}${path('M1 100V38Q4 16 16 20Q24 4 36 16Q50 2 62 16Q76 4 84 20Q97 16 99 38V100Z', c)}${[[18, 40], [38, 30], [58, 44], [78, 34], [30, 66], [68, 70]].map(([x, y]) => ell(x, y, 7, 9, '#fff', ' fill-opacity=".1"')).join('')}` },
+  gardenArch: { label: 'Rose arch', theme: 'easter', box: [150, 190], color: '#f4f1e8', svg: (c) => `${path('M12 100V44Q12 4 50 4Q88 4 88 44V100H76V46Q76 16 50 16Q24 16 24 46V100Z', c)}${[[18, 92], [17, 74], [18, 56], [20, 38], [29, 21], [42, 11], [58, 11], [71, 21], [80, 38], [82, 56], [83, 74], [82, 92]].map(([x, y], i) => `${ell(x, y, 10, 7, '#5a944e')}${ell(x + (i % 2 ? 3 : -3), y, 4.4, 3.6, i % 3 ? '#e88ab8' : '#f7e08a')}`).join('')}` },
+  barn: { label: 'Red barn', theme: 'harvest', box: [350, 270], color: '#a03a2c', svg: (c) => `${path('M10 100V44L24 18L50 5L76 18L90 44V100Z', c)}${path('M6 46L22 16L50 2L78 16L94 46L89 48L75 21L50 9L25 21L11 48Z', '#5a4a44')}${[20, 30, 70, 80].map((x) => box(x, 46, 0.8, 54, '#000', ' fill-opacity=".2"')).join('')}${box(42, 22, 16, 15, '#3a2018')}${line('M42 22H58V37H42ZM42 22L58 37M58 22L42 37', '#f4ecd8', 1.4)}${box(40, 58, 20, 42, '#22140e')}${[27, 60].map((x) => `${box(x, 58, 13, 42, '#8a2f24')}${line(`M${x + 0.8} 59H${x + 12.2}V99H${x + 0.8}ZM${x + 0.8} 59L${x + 12.2} 99M${x + 12.2} 59L${x + 0.8} 99`, '#f4ecd8', 1.4)}`).join('')}` },
+  cornStalks: { label: 'Row of corn', theme: 'harvest', box: [200, 170], color: '#a89a4a', svg: (c) => `${ell(50, 98, 50, 4, '#000', ' fill-opacity=".2"')}${[8, 24, 40, 56, 72, 90].map((x, i) => { const t = i % 2 ? 4 : 10; return `${box(x - 1, t + 8, 2.4, 92 - t, '#8a7a36')}${path(`M${x} ${t}Q${x + 4} ${t + 8} ${x} ${t + 18}Q${x - 4} ${t + 8} ${x} ${t}Z`, '#d8b45a')}${path(`M${x} 48Q${x + 12} 26 ${x + 10} 58Q${x + 6} 46 ${x} 58Z`, c)}${path(`M${x} 62Q${x - 12} 40 ${x - 10} 74Q${x - 6} 60 ${x} 72Z`, c)}${ell(x + 3, 52, 2.4, 8, '#f0c84a')}`; }).join('')}` },
+  palmTree: { label: 'Palm tree', theme: 'summer', box: [220, 340], color: '#3f8a5a', svg: (c) => `${ell(50, 98.5, 20, 2, '#000', ' fill-opacity=".2"')}${path('M44 99Q50 60 47 26L53 26Q58 62 55 99Z', '#8a6844')}${[36, 48, 60, 72, 84].map((y) => line(`M47 ${y}Q51 ${y + 2} 55 ${y}`, '#6a4c30', 1)).join('')}${['M50 26Q30 6 4 24Q28 18 50 26Z', 'M50 26Q70 6 96 24Q72 18 50 26Z', 'M50 26Q24 22 12 48Q30 30 50 26Z', 'M50 26Q76 22 88 48Q70 30 50 26Z', 'M50 26Q38 4 26 4Q42 10 50 26Z', 'M50 26Q62 4 76 4Q58 10 50 26Z'].map((d) => path(d, c)).join('')}${ell(46, 28, 3, 2.4, '#5a3d26')}${ell(54, 29, 3, 2.4, '#5a3d26')}` },
+  beachHut: { label: 'Beach hut', theme: 'summer', box: [240, 230], color: '#4fb0b8', svg: (c) => `${box(14, 40, 72, 56, '#f8f2e4')}${[14, 32, 50, 68].map((x) => box(x, 40, 9, 56, c)).join('')}${path('M4 44L50 6L96 44L90 48L50 16L10 48Z', '#e8705a')}${path('M14 44L50 16L86 44Z', '#f8f2e4')}${ell(50, 33, 5, 5, c)}${box(39, 54, 22, 46, '#3a2a20')}${path('M39 54L32 58V100H39Z', '#e8705a')}${box(8, 94, 31, 6, '#a07a50')}${box(61, 94, 31, 6, '#a07a50')}` },
 });
 
 const drawingOf = (id) => (Object.prototype.hasOwnProperty.call(SCENERY, id) ? SCENERY[id] : Object.prototype.hasOwnProperty.call(KIT, id) ? KIT[id] : null);
@@ -49,8 +56,8 @@ export function sceneryFile(id) {
 const p = (piece, x, y, scale = 1, o = {}) => ({ piece, x, y, scale, ...o });
 // The same thing on both sides of the path, the other one turned about and not quite level with it: planted, not printed.
 const pair = (piece, out, y, scale, o = {}) => [p(piece, 800 - out, y, scale, o), p(piece, 800 + out + 14, y + 8, scale * 0.96, { ...o, flip: true })];
-const LEAVES = ['#c96a21', '#a8471c', '#d99a3f'];
-/** `sky` and `grass`: two colors each, top to bottom. `line`: where they meet. `drift`: what comes down in front, slowly. */
+const LEAVES = ['#c96a21', '#a8471c', '#d99a3f'], PETALS = ['#f2b4cc', '#f8d4e0', '#e88ab8'], GREENS = ['#5f9a52', '#4a8648', '#79b060'];
+/** `sky` and `grass`: two colors each, top to bottom. `sea`: the same, for water as far as the sky. `line`: where they meet. `drift`: what comes down in front, slowly. */
 export const PLACES = Object.freeze({
   woodsPath: { label: 'A path through the woods in fall', sky: ['#e39a4a', '#f3d9a0'], grass: ['#8a6a32', '#6a4422'], line: 292, drift: { shape: 'leaf', colors: LEAVES }, pieces: [
     ...[110, 220, 330, 440, 540, 630, 700, 905, 980, 1080, 1180, 1290, 1400, 1510].map((x, i) => p('autumnTree', x, 296 + (i % 3) * 4, 0.5 + (i % 3) * 0.06, { color: ['#8a4a22', '#a8602a', '#94522a'][i % 3] })),
@@ -72,15 +79,35 @@ export const PLACES = Object.freeze({
     p('snowCabin', 800, 306, 0.8), ...pair('snowPine', 250, 340, 0.62), ...pair('snowBank', 520, 420, 0.9), ...pair('snowPine', 650, 470, 1.05), p('snowman', 232, 510, 0.85), p('sled', 1413, 525, 0.9),
     ...pair('snowPine', 843, 650, 1.5),
   ] },
+  cottageGarden: { label: 'A path from a cottage in spring', sky: ['#8cc8e8', '#e4f2ec'], grass: ['#8fc06a', '#5f9a4c'], line: 292, drift: { shape: 'leaf', colors: PETALS }, pieces: [
+    ...[110, 230, 350, 470, 580, 1020, 1130, 1250, 1370, 1490].map((x, i) => p('autumnTree', x, 298 + (i % 3) * 4, 0.44 + (i % 3) * 0.06, { color: GREENS[i % 3] })),
+    p('cottage', 800, 306, 0.8), ...pair('hedge', 270, 318, 0.8), ...pair('autumnTree', 400, 352, 0.7, { color: PETALS[0] }), ...pair('autumnTree', 620, 470, 1.0, { color: PETALS[1] }),
+    p('tulipPot', 254, 500, 0.7), p('tulipPot', 204, 520, 0.8, { color: '#f2c94c' }), p('tulipPot', 1362, 510, 0.75, { color: '#e88ab8' }), ...pair('autumnTree', 800, 800, 1.8, { color: PETALS[0] }),
+  ] },
+  beachPath: { label: 'Boards from a beach hut to the front', sky: ['#5ab4e4', '#d4eef4'], sea: ['#2a86b0', '#66bccb'], grass: ['#f0dda8', '#dcc080'], line: 292, pieces: [
+    p('beachHut', 800, 306, 0.8), ...pair('palmTree', 330, 336, 0.7), ...pair('palmTree', 600, 440, 1.0), p('beachUmbrella', 1390, 490, 0.8), p('beachUmbrella', 470, 352, 0.45, { color: '#e8705a' }),
+    p('sandcastle', 232, 505, 0.8), ...pair('palmTree', 800, 790, 1.8),
+  ] },
+  farmLane: { label: 'A lane from a barn at harvest', sky: ['#e8b060', '#f8e4b4'], grass: ['#b89a4e', '#8a6e34'], line: 292, drift: { shape: 'leaf', colors: LEAVES }, pieces: [
+    ...[90, 210, 330, 450, 560, 1040, 1150, 1270, 1390, 1510].map((x, i) => p('cornStalks', x, 300 + (i % 2) * 6, 0.62)),
+    p('barn', 800, 306, 0.8), ...pair('cornStalks', 500, 372, 0.9), ...pair('cornStalks', 680, 452, 1.15), p('hayBale', 230, 505, 0.7), p('scarecrow', 1404, 520, 0.8), p('pumpkinPile', 1594, 655, 1), p('hayBale', 4, 655, 1),
+  ] },
+  eggMeadow: { label: 'A path from a rose arch at Easter', sky: ['#a4d4ec', '#f4eef0'], grass: ['#a2cc78', '#74aa58'], line: 292, drift: { shape: 'leaf', colors: PETALS }, pieces: [
+    ...[120, 250, 380, 510, 1090, 1220, 1350, 1480].map((x, i) => p('autumnTree', x, 296 + (i % 3) * 4, 0.42 + (i % 3) * 0.06, { color: GREENS[i % 3] })),
+    ...[160, 340, 520, 700, 900, 1080, 1260, 1440].map((x) => p('hedge', x, 300, 0.8)), p('gardenArch', 800, 306, 0.86), ...pair('autumnTree', 640, 470, 1.0, { color: PETALS[1] }),
+    p('bunnyStatue', 250, 505, 0.85), p('eggBasket', 1378, 515, 0.7), ...pair('autumnTree', 800, 800, 1.8, { color: GREENS[0] }),
+  ] },
 });
 
 const DRIFT = { leaf: 'M0 -9Q9 0 0 9Q-9 0 0 -9Z', flake: 'M0 -5A5 5 0 1 1 0 5A5 5 0 1 1 0 -5Z' };
 /** A place as SVG text, 1600 by 900. A piece no kit has is left out. PURE. */
 export function placeSvg(place) {
-  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><defs>${[['sky', place.sky], ['grass', place.grass]].map(([id, [a, b]]) => `<linearGradient id="pp-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('')}</defs>`,
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><defs>${[['sky', place.sky], ['grass', place.grass], ...(place.sea ? [['sea', place.sea]] : [])].map(([id, [a, b]]) => `<linearGradient id="pp-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('')}</defs>`,
     `<rect width="1600" height="${place.line + 2}" fill="url(#pp-sky)"/>`];
   if (place.stars || place.moon) out.push(Array.from({ length: 40 }, (_, i) => ell((i * 397) % 1600, (i * 211) % 250, 1 + (i % 3) * 0.5, 1 + (i % 3) * 0.5, '#fff', ' opacity=".7"')).join(''));
   if (place.moon) { const { x, y, r } = place.moon; out.push(ell(x, y, r * 1.5, r * 1.5, '#f7c97a', ' fill-opacity=".16"'), ell(x, y, r, r, '#f7dc9a'), ell(x - r * 0.3, y - r * 0.2, r * 0.2, r * 0.2, '#e8b868'), ell(x + r * 0.3, y + r * 0.35, r * 0.14, r * 0.14, '#e8b868')); }
+  // A band about as deep as the far trees are tall: far enough off to be the sea, and not a pond.
+  if (place.sea) out.push(`<rect y="${place.line - 74}" width="1600" height="76" fill="url(#pp-sea)"/>`, Array.from({ length: 12 }, (_, i) => box((i * 389) % 1560, place.line - 62 + (i * 17) % 50, 46, 2, '#fff', ' fill-opacity=".45"')).join(''));
   out.push(`<rect y="${place.line}" width="1600" height="${900 - place.line}" fill="url(#pp-grass)"/>`);
   for (const it of [...place.pieces].sort((a, b) => a.y - b.y)) {
     const d = drawingOf(it.piece);
