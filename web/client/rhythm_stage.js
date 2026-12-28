@@ -68,20 +68,31 @@ export function laneTop(t, set, w, h) {
   const down = (y) => (h - 900 * s) / 2 + y * s;
   const y = Math.max(0, Math.min(t.y * 0.6, down(set.top.y)));
   const top = { x: w / 2 + (t.x - w / 2) * set.top.spread, y, small: set.top.small };
-  const f = set.top.cross;
+  let f = set.top.cross;
   if (!f) return top;
+  // A second street for the right hand (and a middle lane, straight on), where the set has one. On a tall, narrow panel the lanes are too close for the path to go on past the first.
+  if (f.right && t.x > w / 2 - 1 && w > h) f = f.right;
   // On a panel of an odd shape the street keeps to the far part, so the lanes have room to come down.
-  const cross = { x: w / 2 + (t.x - w / 2) * f.spread, y: Math.max(y + 1, Math.min(y + (t.y - y) * 0.4, down(f.y))), small: f.small, walk: f.walk, turn: f.turn };
+  const cross = { x: w / 2 + (t.x - w / 2) * f.spread, y: Math.max(y + 1, Math.min(y + (t.y - y) * 0.4, down(f.y))), small: f.small, walk: f.walk, turn: f.turn, bend: (f.bend || 0) * t.r };
   return { ...top, cross, bridge: down(set.top.bridge ?? set.top.y), gate: set.top.gate ? { w: set.top.gate.w * s, h: set.top.gate.h * s } : null };
 }
 /** A place on the straight lane, moved onto the lane its set draws: the same share of the way, so a note still arrives on its moment. PURE. */
 export function alongLane(t, top, y) {
   return onLane(t, top, (t.y - y) / (t.y + t.r));
 }
+// A bend is drawn as this many straight bits. FOR more: smoother. AGAINST: eight already turn by less than the eye picks out at this size.
+const BEND_BITS = 8;
 /** The corners of a lane, from its button (`at` 0) to its far end (`at` 1): straight, or down the path, along the street, and round. PURE. */
 export function laneCorners(t, top) {
   const f = top.cross, near = { x: t.x, y: t.y, small: 1, at: 0 }, far = { x: top.x, y: top.y, small: top.small, at: 1 };
-  return f ? [near, { x: f.x, y: f.y, small: f.small, at: 1 - f.walk - f.turn }, { x: top.x, y: f.y, small: f.small, at: 1 - f.walk }, far] : [near, far];
+  // Out one way and back the other, the same for every lane, so they stay as far apart as straight ones; and easing in, so a button leans as its
+  // whole lane does.
+  const own = f ? 1 - f.walk - f.turn : 0;
+  const bends = !f?.bend ? [] : Array.from({ length: BEND_BITS - 1 }, (_, j) => {
+    const u = (j + 1) / BEND_BITS, small = 1 + u * (f.small - 1);
+    return { x: t.x + u * (f.x - t.x) + f.bend * small * Math.sin(u * Math.PI * 2) * Math.sin(u * Math.PI), y: t.y + u * (f.y - t.y), small, at: u * own };
+  });
+  return f ? [near, ...bends, { x: f.x, y: f.y, small: f.small, at: own }, { x: top.x, y: f.y, small: f.small, at: 1 - f.walk }, far] : [near, far];
 }
 /** `away`: 0 on the button, 1 at the far end, below 0 past the button. */
 export function onLane(t, top, away) {
@@ -90,6 +101,15 @@ export function onLane(t, top, away) {
   while (i < on.length - 1 && away > on[i].at) i += 1;
   const a = on[i - 1], b = on[i], u = (away - a.at) / (b.at - a.at), mix = (k) => a[k] + u * (b[k] - a[k]);
   return { x: mix('x'), y: mix('y'), k: Math.max(0.1, mix('small')) };
+}
+// HIGH, MIDDLE, AND LOW (Mike, 2026-12-28: *"it's going high along the path or low or medium along the path"*). How far off the ground a note
+// flies for each step up, in its own radius: enough that the ground shows under a middle one, and a high one stays near its own path.
+const LIFT = 1.15;
+/** How high over its path a note is, in its own radius: up as it leaves the door, and down onto its button by its moment. PURE. */
+export function liftOf(high, away) {
+  const step = Math.max(0, Math.min(2, Number(high) || 0));
+  // It lands over the last fifth, so where to press and when look the same for all three.
+  return step * LIFT * Math.max(0, Math.min(1, away / 0.2, (1 - away) / 0.1));
 }
 /** Notes that land together, side by side where their lanes are one path: a note's number -> how many places left (-) or right (+). PURE. */
 export function abreast(draw) {
@@ -188,7 +208,7 @@ export function songFrame({ t, notes, lights = [], answered = () => false, misse
     const { x, y } = placeOf(tg, side, dt);
     const r = tg.r * 0.55;
     if (n.end != null) tail(i, n, tg, side, dt);
-    draw.push({ kind: 'note', i, side, lane, cut, x, y, r, alpha: 1 });
+    draw.push({ kind: 'note', i, side, lane, cut, x, y, r, alpha: 1, high: n.high ?? n.row ?? 0 });
   }
   return { draw, from: start };
 }
@@ -304,9 +324,11 @@ function paintPieceNote(c, n, skin, turn) {
   // have the things feel like part of the world ... as opposed to just overlaid on the front"*).
   if (skin.set.lane === 'road') {
     c.save(); c.fillStyle = '#000'; c.globalAlpha = (n.alpha ?? 1) * 0.34;
-    c.beginPath(); c.ellipse(n.x, n.y + n.r * 0.1, n.r * 0.95, n.r * 0.3, 0, 0, Math.PI * 2); c.fill(); c.restore();
+    // The shadow stays on the path, smaller the higher the note is: it says which path is this note's.
+    const near = 1 - (n.lift || 0) * 0.12;
+    c.beginPath(); c.ellipse(n.x, n.y + n.r * 0.1, n.r * 0.95 * near, n.r * 0.3 * near, 0, 0, Math.PI * 2); c.fill(); c.restore();
     // Its place on the path is where it stands, not its middle: with the middle there, everything looked beside its path (Mike, 11:20 PM).
-    n = { ...n, y: n.y - n.r };
+    n = { ...n, y: n.y - n.r * (1 + (n.lift || 0)) };
   }
   // Rolling, or walking: a sway from foot to foot.
   const sway = skin.set.walks ? Math.sin(turn * 12) * 0.12 : 0, who = skin.set.behind?.[n.side ? 1 : 0], body = who && pictureOf(who);
@@ -436,28 +458,34 @@ function drawRoads(c, layout, tops, h, look = LANE_LOOK.road) {
   const t0 = layout[0], top = tops[0], f = top.cross;
   const roads = layout.map((t, i) => {
     const from = tops[i].cross ? 1 - tops[i].cross.walk - tops[i].cross.turn : 1, start = onLane(t, tops[i], from);
+    const bends = laneCorners(t, tops[i]).filter((q) => q.at > 0 && q.at < from).reverse().map((q) => ({ ...q, k: q.small }));
     // Past the button and off the bottom of the panel, on the same line.
     const past = onLane(t, tops[i], -(from * (h - t.y)) / Math.max(1, t.y - start.y));
-    return [start, { x: t.x, y: t.y, k: 1 }, past].map((q) => ({ x: q.x, y: q.y, r: t.r * q.k }));
+    return [start, ...bends, { x: t.x, y: t.y, k: 1 }, past].map((q) => ({ x: q.x, y: q.y, r: t.r * q.k }));
   });
-  const trunk = f ? [{ x: top.x, y: top.y, r: t0.r * top.small }, { x: top.x, y: f.y, r: t0.r * f.small }] : null;
+  // Every street, far to near: how far it reaches, always from the path they share.
+  const streets = [...new Set(f ? tops.map((q) => q.cross.y) : [])].sort((a, b) => a - b).map((y) => {
+    const on = tops.filter((q) => q.cross.y === y), xs = [top.x, ...on.map((q) => q.cross.x)];
+    return { y, r: t0.r * on[0].cross.small, from: Math.min(...xs), to: Math.max(...xs) };
+  });
+  const trunk = f ? [{ x: top.x, y: top.y, r: t0.r * top.small }, // Past the first street only one hand's notes are left on it, so it is 0.7 as wide: that keeps it off the other hand's inner lane.
+    ...streets.map((s, i) => ({ x: top.x, y: s.y, r: s.r * (i ? 0.7 : 1) }))] : null;
   // The street lies across the view, so it is as deep as a road is wide, seen that flat.
-  const r = f ? t0.r * f.small : 0, ends = f ? [Math.min(...tops.map((q) => q.cross.x)), Math.max(...tops.map((q) => q.cross.x))] : null;
-  const street = (half) => { if (f) c.fillRect(ends[0] - r * half, f.y - r * half * FLAT, ends[1] - ends[0] + r * half * 2, r * half * FLAT * 2); };
+  const street = (half) => streets.forEach(({ y, r, from, to }) => c.fillRect(from - r * half, y - r * half * FLAT, to - from + r * half * 2, r * half * FLAT * 2));
   c.fillStyle = edge; roads.forEach((q) => strip(q, 1.02)); if (trunk) strip(trunk, 1.72); street(1.12);
   c.fillStyle = bed; roads.forEach((q) => strip(q, 0.9)); if (trunk) strip(trunk, 1.55); street(0.96);
-  roads.forEach((q) => stones(q.map((x, i) => (f && !i ? { ...x, y: x.y + r * FLAT } : x)), 0.86, 4));
-  if (f) {
+  roads.forEach((q) => stones(q.map((x, i) => (f && !i ? { ...x, y: x.y + x.r * FLAT } : x)), 0.86, 4));
+  for (const { y, r, from, to } of streets) {
     c.fillStyle = stone;
     const step = r * 0.5;
-    for (let k = 0; k < 3; k += 1) for (let j = 0, x = ends[0] - r * 0.7 + (k % 2) * step * 0.5; x < ends[1] + r * 0.8; x += step, j += 1) {
+    for (let k = 0; k < 3; k += 1) for (let j = 0, x = from - r * 0.7 + (k % 2) * step * 0.5; x < to + r * 0.8; x += step, j += 1) {
       c.globalAlpha = 0.5 + ((k * 7 + j * 3) % 5) * 0.08;
-      c.beginPath(); c.ellipse(x, f.y + (k - 1) * r * 0.36, step * 0.43, r * 0.13, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(x, y + (k - 1) * r * 0.36, step * 0.43, r * 0.13, 0, 0, Math.PI * 2); c.fill();
     }
     c.globalAlpha = 1;
   }
   if (!trunk) return;
-  stones([trunk[0], { ...trunk[1], y: trunk[1].y - r * FLAT }], 1.5, 5);
+  trunk.slice(1).forEach((b, i) => { const a = trunk[i]; stones([i ? { ...a, y: a.y + a.r * FLAT } : a, { ...b, y: b.y - b.r * FLAT }], 1.5, 5); });
   if (top.gate) {
     // The way out, open: dark inside, and the ends of the raised bars at the top of the arch.
     const { w, h: tall } = top.gate, r = w / 2, spring = top.y - tall + r;
@@ -522,7 +550,9 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
         const via = laneCorners(g, top).filter((q) => q.at > share(d.y) && q.at < share(d.y2)).map((q) => ({ x: q.x, y: q.y, r: d.r * q.small }));
         return { ...d, via, x: a.x, y: a.y, r: d.r * a.k, x2: b.x, y2: b.y, r2: d.r * b.k };
       }
-      return { ...d, x: a.x, y: a.y, r: d.r * a.k };
+      // Walkers keep their feet on the ground.
+      const lift = set.lane === 'road' && !set.walks ? liftOf(d.high, (g.y - d.y) / (g.y + g.r)) : 0;
+      return { ...d, x: a.x, y: a.y, r: d.r * a.k, lift };
     }) };
   }
   const say = (words, x, y, size) => {

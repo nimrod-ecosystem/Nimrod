@@ -101,16 +101,23 @@ export const PLAY_PIECES = Object.freeze({
 // A PATH in one of play_places.js's places: out of a door (or a gap in the trees) far away, then parting. Its colors: the ground, its edge, its stones.
 const crossAt = (y, small, spread) => Object.freeze({ y, small, spread, walk: 0.12, turn: 0.18 });
 const PATH = Object.freeze({ y: 304, spread: 0, small: 0.24, cross: crossAt(374, 0.34, 0.42) });
+// NOT EVERY PLACE HAS THE SAME ROADS (Mike, 2026-12-28: *"you could make them different for each one to some extent too"*):
+//   WINDING    the lanes bend one way and then the other, together, as a trail through trees does. `bend`: how far, in button sizes.
+//   TWO STREETS  the left hand's lanes leave from the far street, and the right hand's from a nearer one (`right`), as in a graveyard's rows.
+//   LONG       one long path out, and the street wide and near. The walk is longer because the path is, so nothing hurries.
+const WINDING = Object.freeze({ ...PATH, cross: Object.freeze({ ...PATH.cross, bend: 0.8 }) });
+const TWO_STREETS = Object.freeze({ ...PATH, cross: Object.freeze({ ...PATH.cross, right: Object.freeze({ ...crossAt(440, 0.44, 0.54), walk: 0.22, turn: 0.15 }) }) });
+const LONG = Object.freeze({ ...PATH, cross: Object.freeze({ ...crossAt(424, 0.42, 0.52), walk: 0.2, turn: 0.16 }) });
 const SHOVELED = ['#5f6b78', '#e6eef4', '#7d8a97'];
 export const SETS = Object.freeze({
   nimrod: { button: 'catBed', left: 'yarnBall', right: 'toyFish', lane: 'air', tint: '#7fb5a5', turns: ['yarnBall'], top: null },
-  fall: { button: 'basketTop', left: 'roundApple', right: 'fallLeaf', lane: 'road', road: ['#6f4f30', '#4a3420', '#8a6540'], turns: ['roundApple'], top: PATH, backdrop: 'woodsPath' },
-  winter: { button: 'snowRing', left: 'snowball', right: 'iceCrystal', lane: 'road', road: SHOVELED, turns: ['snowball'], top: PATH, backdrop: 'cabinPath' },
+  fall: { button: 'basketTop', left: 'roundApple', right: 'fallLeaf', lane: 'road', road: ['#6f4f30', '#4a3420', '#8a6540'], turns: ['roundApple'], top: WINDING, backdrop: 'woodsPath' },
+  winter: { button: 'snowRing', left: 'snowball', right: 'iceCrystal', lane: 'road', road: SHOVELED, turns: ['snowball'], top: LONG, backdrop: 'cabinPath' },
   ocean: { button: 'coralRing', left: 'pearl', right: 'angelfish', lane: 'air', tint: '#7fd6e8', turns: [], top: null },
   night: { button: 'lens', left: 'moonStone', right: 'brightStar', lane: 'air', tint: '#8fb0ea', turns: [], top: null },
   cyberpunk: { button: 'neonPort', left: 'neonDisc', right: 'dataChip', lane: 'chute', rail: ['#7a1450', '#ff9ac8', '#ff2e88', '#2de2e6', '#07060f'], turns: [], top: null },
   cozy: { button: 'cushion', left: 'sewingButton', right: 'quiltPatch', lane: 'air', tint: '#f3d8a8', turns: ['sewingButton'], top: null },
-  halloween: { button: 'cauldronTop', left: 'roundPumpkin', right: 'kiteGhost', behind: [null, 'friendlyGhost'], lane: 'road', road: ['#4e475c', '#2a2436', '#6c6480'], turns: ['roundPumpkin'], top: PATH, backdrop: 'graveyard' },
+  halloween: { button: 'cauldronTop', left: 'roundPumpkin', right: 'kiteGhost', behind: [null, 'friendlyGhost'], lane: 'road', road: ['#4e475c', '#2a2436', '#6c6480'], turns: ['roundPumpkin'], top: TWO_STREETS, backdrop: 'graveyard' },
   christmas: { button: 'wreath', left: 'bauble', right: 'giftTag', lane: 'road', road: SHOVELED, turns: [], top: PATH, backdrop: 'lightsStreet' },
   steampunk: { button: 'gear', left: 'cog', right: 'plate', lane: 'chute', turns: ['gear', 'cog'], top: null },
   concert: { button: 'spotlight', left: 'record', right: 'gem', lane: 'beam', turns: ['record'], top: { y: 100, spread: 1, small: 0.55 } },
