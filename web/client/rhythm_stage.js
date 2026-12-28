@@ -552,7 +552,8 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     c.fillStyle = skin.good;
     c.font = wordFont(p);
     c.textAlign = 'center';
-    say(p.word, Math.max(wide[i] / 2, Math.min(w - wide[i] / 2, p.x)), p.y - (set ? p.size * 0.4 : 0) - (reducedMotion ? 0 : p.age * p.size), Math.max(18, p.size));
+    const half = wide[i] / 2 + p.size * 0.15;      // and room for its outline
+    say(p.word, Math.max(half, Math.min(w - half, p.x)), p.y - (set ? p.size * 0.4 : 0) - (reducedMotion ? 0 : p.age * p.size), Math.max(18, p.size));
     c.restore();
   }
   for (const d of frame.draw) if (d.kind === 'note') paintNote(c, d, skin, scale, turn);
