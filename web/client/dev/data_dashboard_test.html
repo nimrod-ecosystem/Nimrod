@@ -97,6 +97,36 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       && T.chooseRows(all, { from: '2026-03-10' }).map((x) => x.what).includes('Example medicine')
       && T.chooseRows(all, { to: '2026-03-01' }).length === 2);
 
+    // ---- the groups (data_groups.js; Mike, 2026-12-27) ----
+    const G = await import('../data_groups.js');
+    const table = (path, text, source = 'health') => { const id = `${source}:${path}`; const x = T.readTable(text, { name: id }); return { id, source, path, rows: x.rows, dated: x.dated, roles: x.roles }; };
+    const LABS = 'date,test,value,unit,low,high,note,source\n'
+      + [['SODIUM LEVEL', 140], ['Urea Nitrogen (BUN)', 12], ['Alanine Aminotransferase (ALT)', 20], ['Magnesium, Serum', 2], ['BP Systolic', 118], ['Diastolic blood pressure', 76], ['Heart Rate', 70], ['Temp', 98]]
+        .map(([n2, v2]) => `2026-05-01,${n2},${v2},u,1,200,,portal download`).join('\n')
+      + '\n2026-05-01,Glucose,5,u,,,URINALYSIS,portal download\n2026-05-01,"Sodium, Urine",50,u,,,,portal download\n2026-05-01,Examplase,3,u,,,EXAMPLE PANEL; flag H,portal download\n';
+    const EVENTS = 'date,kind,title,detail,source,until\n2026-01-01,medicine,EXAMPLOL 10 mg tablet,,portal download,2026-02-01\n2026-03-01,medicine,Examplol 20 mg tablet,,portal download,\n'
+      + '2026-01-05,visit,Office visit,,portal download,\n2026-01-06,problem,Example condition,,portal download,\n';
+    const WEATHER = 'date,name,value\n2026-05-01,Temperature,70\n2026-05-02,Rain,1\n';
+    const gs = G.groupsOf([table('results.csv', LABS), table('timeline.csv', EVENTS), table('back yard.csv', WEATHER, 'data'), table('home.csv', 'date,test,value,unit\n2026-05-02,Sodium,141,u\n')]);
+    const cat = (id) => gs.find((g) => g.id === id);
+    const labels = (id) => cat(id)?.items.map((i) => i.label).join('|');
+    check('*** the groups, in order: medications first, a table that is not health under its own name ***', gs.map((g) => g.label).join('|')
+      === 'Medications|Blood pressure|Other vital signs|Blood work|Urine tests|Other tests|Visits|Conditions|Back yard', gs.map((g) => g.label).join('|'));
+    check('*** the ways a portal writes a test are one plain name, in its panels ***', labels('blood') === 'ALT|BUN (urea nitrogen)|Magnesium|Sodium'
+      && cat('blood').subs.map((x) => `${x.id}:${x.items.length}`).join() === 'blood/bmp:2,blood/cmp:3,blood/minerals:1', labels('blood') + J(cat('blood').subs.map((x) => x.id)));
+    check('...the same test in two tables is one thing to tick', cat('blood').items.find((i) => i.label === 'Sodium').keys.length === 2);
+    check('*** a urine test is never put with blood, by its name or by its panel ***', labels('urine') === 'Glucose|Sodium, Urine', labels('urine'));
+    check('...blood pressure both ways round; a temperature is a vital sign in health tables, not in a weather log', labels('bp') === 'BP Systolic|Diastolic blood pressure'
+      && labels('vitals') === 'Heart Rate|Temp' && labels('table:data:back yard.csv') === 'Rain|Temperature', labels('bp') + labels('vitals'));
+    check('...a test nobody listed: under Other tests, in the panel its table names', cat('tests').subs.map((x) => x.label).join() === 'EXAMPLE PANEL' && labels('tests') === 'Examplase', labels('tests'));
+    check('*** one medicine in two strengths is one thing, found by either name ***', labels('meds') === 'Examplol' && cat('meds').items[0].keys.length === 2 && /20 mg/.test(cat('meds').items[0].words), labels('meds'));
+    check('...nothing is left out: every series is in a group', gs.reduce((n2, g) => n2 + g.items.reduce((m2, i) => m2 + i.keys.length, 0), 0) === 18, String(gs.reduce((n2, g) => n2 + g.items.reduce((m2, i) => m2 + i.keys.length, 0), 0)));
+    const less = G.togglePick(gs, ['blood'], 'blood#sodium', false);
+    check('...taking one out of a whole category keeps the others and the panels it is not in', !less.includes('blood') && less.includes('blood/minerals') && !less.includes('blood/bmp')
+      && G.keysOf(gs, less).length === 3 && !G.itemPicked(cat('blood'), cat('blood').items.find((i) => i.label === 'Sodium'), less), J(less));
+    const joined = G.joinSeries(T.seriesOf([...table('a.csv', LABS).rows, ...table('b.csv', 'date,test,value,unit\n2026-05-01,Sodium,140,u\n2026-05-02,Sodium,141,u\n').rows, ...table('c.csv', 'date,test,value,unit\n2026-05-02,Sodium,3,%\n').rows]).filter((x) => /^sodium( level)?$/i.test(x.what)));
+    check('*** one test from two tables is one line, a result in both once; another unit is its own line ***', joined.map((x) => `${x.unit}:${x.rows.length}:${x.from}`).sort().join() === '%:1:1,u:2:2', J(joined.map((x) => [x.unit, x.rows.length, x.from])));
+
     // ---- the folders ----
     const H = await import('../data_hub.js');
     const health = memDir('Records', { 'results.csv': RESULTS, 'brief.md': '# x', Tables: memDir('Tables', { 'meds.tsv': MEDS, 'contacts.csv': NODATE, Deep: memDir('Deep', { A: memDir('A', { B: memDir('B', { 'deep.csv': RESULTS }) }) }) }),
@@ -201,7 +231,7 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     // Tick one table: every showing panel follows.
     const cb = box.querySelector('[data-dm-table="health:results.csv"]');
     cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true }));
-    check('*** ticked one table: the choice is saved and the others show only it ***', J(dmState.get().tables) === J(['health:results.csv'])
+    check('*** ticked one table: the choice is kept in this browser, the file\'s name is not in the settings the site keeps, and the others show only it ***', J(store.m.get('data:picks').tables) === J(['health:results.csv']) && !/results/.test(J(dmState.get()))
       && hub.view().rows.length === 4 && infoBox.querySelectorAll('[data-di-tables] li').length === 1);
     box.querySelector('[data-dm-range="month"]').click();
     check('a quick date range: saved by name, turned into a start day', dmState.get().range === 'month' && /^\d{4}-\d{2}-\d{2}$/.test(choiceOf(dmConfig(dmState.get())).from));
@@ -213,19 +243,57 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     // name with a NUL, which an HTML attribute turns into U+FFFD; the checks above set choices in code and never went
     // through the page. These tick the boxes themselves.
     const allSeries = hub.view().series.length, allRows = hub.view().rows.length;
-    const sb = box.querySelector('[data-dm-series]');
-    const sKey = sb.dataset.dmSeries;
-    sb.checked = true; sb.dispatchEvent(new Event('change', { bubbles: true }));
-    check('*** a series ticked in the page: saved, and the panels show exactly it ***', dmState.get().series.length === 1
-      && hub.view().series.length === 1 && hub.view().series[0].key === sKey && hub.view().rows.length > 0, J(hub.view().series.map((s) => s.key)));
+    const tick = (b, sel, on = true) => { const x = b.querySelector(sel); if (!x) throw new Error(`no ${sel}`); x.checked = on; x.dispatchEvent(new Event('change', { bubbles: true })); };
+    const names = () => hub.view().series.map((s) => s.what).join();
+    tick(box, '[data-dm-item="blood#sodium"]');
+    check('*** a thing ticked in the page: the panels show exactly it, and its name is not in the settings the site keeps ***',
+      names() === 'Sodium' && hub.view().rows.length === 2 && !/sodium/i.test(J(dmState.get())) && J(store.m.get('data:picks').picks) === J(['blood#sodium']), names() + J(dmState.get()));
+    box.querySelector('[data-dm-act="clear"]').click();
+    const find = (w) => { const q = box.querySelector('[data-dm-q]'); q.value = w; q.dispatchEvent(new Event('input', { bubbles: true })); };
+    find('basic metabolic');
+    check('*** Find by a panel\'s name: the panel, opened, with its tests and nothing else ***', [...box.querySelectorAll('[data-dm-item]')].map((x) => x.dataset.dmItem).every((x) => ['blood#sodium', 'blood#potassium'].includes(x))
+      && box.querySelector('[data-dm-open="blood/bmp"]').open && !!box.querySelector('[data-dm-pick="blood/bmp"]'), box.querySelector('[data-dm-groups]').textContent);
+    find('sodium');
+    check('...by one test: no "Show all" on a group shown in part', !box.querySelector('[data-dm-pick="blood/bmp"]') && !!box.querySelector('[data-dm-item="blood#sodium"]'));
     box.querySelector('[data-dm-act="tick-shown"]').click();
-    check('...Tick the ones shown: every series, every line, still shown', hub.view().series.length === allSeries && hub.view().rows.length === allRows,
-      `${hub.view().series.length}/${allSeries} ${hub.view().rows.length}/${allRows}`);
+    check('...Pick the ones found: only those', names() === 'Sodium', names());
+    find('zzzz');
+    check('...a name that is nowhere: said', !!box.querySelector('[data-dm-none]'));
+    find('');
+    tick(box, '[data-dm-pick="blood"]');
+    check('*** Show all on a category: everything in it, nothing outside it ***', names() === 'Potassium,Sodium' && box.querySelector('[data-dm-pick="blood/bmp"]').checked, names());
+    tick(box, '[data-dm-item="blood#sodium"]', false);
+    check('*** one thing taken out of a "Show all": the rest stay, the group is part picked, and the same test in another panel follows ***', names() === 'Potassium'
+      && box.querySelector('[data-dm-pick="blood"]').indeterminate && ![...box.querySelectorAll('[data-dm-item="blood#sodium"]')].some((x) => x.checked), names());
+    box.querySelector('[data-dm-open="blood"] > summary').click();
+    tick(box, '[data-dm-pick="urine"]');
+    check('...a drop-down somebody opened stays open when something is ticked; two categories are shown together', box.querySelector('[data-dm-open="blood"]').open
+      && !box.querySelector('[data-dm-open="urine"]').open && names() === 'Potassium,Urine color', names());
+    const oldState = fakeRow({ series: [T.seriesKey(r.rows[0])], tables: ['health:results.csv'], range: 'all' });
+    const kept = store.m.get('data:picks'); store.m.delete('data:picks');
+    {
+      // Ticks an older version saved with the settings: they count, and move to this device at the next change.
+      const b2 = document.createElement('div'); document.body.append(b2);
+      const hub2 = H.dataHub('suite-old');
+      const dm2 = mountDataManager(b2, { state: oldState, hub: hub2, store, view: {} }); await dm2.ready;
+      const before = hub2.view().series.map((s) => s.what).join();
+      check('*** ticks an older version saved with the settings: cleared from there as the panel opens, with nobody pressing anything, and still used here ***',
+        before === 'Sodium' && !oldState.get().series.length && !oldState.get().tables.length && J(store.m.get('data:picks').tables) === J(['health:results.csv']), before + J(oldState.get()));
+      oldState.push({ series: ['health:other.csv␟example'], tables: ['health:other.csv'] }); await sleep(20);
+      check('...and again when another page still on the old version saves some, without changing what is picked here', !/other/.test(J(oldState.get()) + J(store.m.get('data:picks')))
+        && hub2.view().series.map((s) => s.what).join() === 'Sodium', J(oldState.get()));
+      tick(b2, '[data-dm-item="blood#potassium"]');
+      check('*** ...the next pick adds to them ***', hub2.view().series.map((s) => s.what).join() === 'Potassium,Sodium'
+        && store.m.get('data:picks').picks.length === 2 && !store.m.get('data:picks').series.length, J(store.m.get('data:picks')));
+      const dm3 = mountDataManager(b2, { state: oldState, hub: hub2, store, view: {} }); await dm3.ready;
+      check('...and are there the next time the page opens', hub2.view().series.map((s) => s.what).join() === 'Potassium,Sodium', J(hub2.get().choice));
+      dm2.destroy(); dm3.destroy(); b2.remove(); store.m.set('data:picks', kept);
+    }
     check('...a tick saved before the fix (a NUL, or the U+FFFD a page made of it) still counts',
       T.chooseRows(all, { series: [T.seriesKey(r.rows[0]).replace(T.KEY_JOIN, '�')] }).length === 2
       && T.chooseRows(all, { series: [T.seriesKey(r.rows[0]).replace(T.KEY_JOIN, '\u0000')] }).length === 2);
     box.querySelector('[data-dm-act="clear"]').click();
-    check('...Untick all: everything again', hub.view().series.length === allSeries && !dmState.get().series.length);
+    check('...Untick all: everything again', hub.view().series.length === allSeries && hub.view().rows.length === allRows && !store.m.get('data:picks').picks.length);
 
     // *** THE SEARCH IN DATA INFO (Mike: "click on the doc and it takes over the info tab ctrl F-ed to the term") ***
     for (let i = 0; i < 100 && hub.get().docsStatus !== 'ready'; i++) await sleep(20);
@@ -294,6 +362,41 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     check('...Next shows the next ones', /2 of 2/.test(ch.querySelector('[data-page]')?.textContent || ''));
     cInst.destroy();
 
+    // *** STACKED ON ONE TIME LINE (Mike, 2026-12-27: a panel over time beside the medications) ***
+    {
+      const C = await import('../modules/charts.js');
+      const HR = await import('../health_results.js');
+      const hs = H.dataHub('suite-stack');
+      const ts = [table('results.csv', RESULTS), table('timeline.csv', EVENTS)];
+      hs.set({ tables: ts, status: 'ready' });
+      const cs = document.createElement('div'); document.body.append(cs);
+      const say = [];
+      const st2 = fakeRow({ from: 'data' });
+      const ci = mountModule('charts', { mount: cs, bus: createBus(), state: st2, instanceId: 'stack', personId: null, profileId: 'p', dataHub: hs, output: { say(t) { say.push(t); return 'u'; }, cancel() {} } });
+      ci.init(); await sleep(30);
+      const lineX = (svg) => [...svg.querySelectorAll('line[x1]')].filter((l) => l.getAttribute('x1') === l.getAttribute('x2')).map((l) => l.getAttribute('x1')).join();
+      const svgs = [...cs.querySelectorAll('.pc-fig svg')];
+      check('*** the charts and the medicines are drawn on the same days: their date lines are at the same places ***', svgs.length === 3 && new Set(svgs.map((x) => x.getAttribute('viewBox').split(' ')[2])).size === 1
+        && new Set(svgs.map(lineX)).size === 1, J(svgs.map(lineX)));
+      check('...one column; the medicine still going is there, dashed and said; the visit before these dates is counted, not drawn', !!cs.querySelector('.pc-stack')
+        && [...cs.querySelectorAll('[data-lane]')].map((x) => x.dataset.lane).join() === 'meds#examplol' && /no end date in the table/.test(cs.querySelector('[data-lane] title').textContent)
+        && !!cs.querySelector('[data-lane] line[stroke-dasharray]') && /^1 more is outside/.test(cs.querySelector('[data-lanes-out]')?.textContent || ''), cs.textContent.slice(0, 300));
+      check('...and in a table a screen reader reads', /Examplol/.test(cs.querySelector('table[data-lanes-reading]')?.textContent || ''));
+      hs.set({ choice: { tables: ['health:timeline.csv'], series: [], from: '', to: '', q: '' } });
+      check('*** only medicines and visits: bars and dots, no empty table of numbers ***', cs.querySelectorAll('[data-lane]').length === 2 && cs.querySelectorAll('[data-lane] rect').length === 1
+        && !cs.querySelector('[data-series]') && !/0 with numbers/.test(cs.textContent), cs.textContent.slice(0, 200));
+      cs.querySelector('[data-act="say"]').click();
+      check('...Say it names them', /Examplol; Office visit/.test(say[0] || ''), say[0]);
+      st2.push({ dataShow: 'lines' });
+      check('...set to "A line over time for each": as it was before', !cs.querySelector('[data-lane]') && !cs.querySelector('.pc-stack'));
+      ci.destroy(); cs.remove();
+      check('...date lines: a year of months, ten years of years, none for a week', HR.dateTicks('2026-01-10', '2026-12-20').every((x) => /^2026-\d\d$/.test(x.label))
+        && HR.dateTicks('2016-01-10', '2026-12-20').every((x) => /^\d{4}$/.test(x.label)) && !HR.dateTicks('2026-05-02', '2026-05-09').length);
+      check('...a narrow drawing has fewer date lines, and a panel is drawn at its own width', HR.dateTicks('2026-01-10', '2026-12-20', 300).length < HR.dateTicks('2026-01-10', '2026-12-20').length
+        && C.drawWidth(390) === 350 && C.drawWidth(100) === 260 && C.drawWidth(0) === 600);
+      check('...one day only still has a time line', C.sharedDays({}, [{ rows: [{ when: '2026-05-10' }] }], []).from === '2026-04-26');
+    }
+
     // *** CHARTS LEFT AT ITS DEFAULT FOLLOWS A DATA MANAGER ON THE PAGE (Mike built his own data dashboard from the modules
     // and his Charts kept showing plays). Without one, it is the plays, as before.
     const mk = (h) => { const m = document.createElement('div'); document.body.append(m);
@@ -320,7 +423,17 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     check('...drawn: marks, and the chosen day\'s card lists its lines', tl.querySelectorAll('[data-tl-id]').length === items.length && !!tl.querySelector('[data-tl-data]'), tl.textContent.slice(0, 200));
     tp.say();
     check('...Read it says the day\'s lines', tsaid.length === 1 && /:/.test(tsaid[0]), tsaid[0]);
+    tp.next(); tp.prev(); tp.zoomIn();
+    check('*** which of the chosen data is open is not saved (its id is a name and a day); how far it is zoomed in is ***', !tlState.get().sel && tlState.get().center == null
+      && tlState.get().zoom === 1 && !/results|sodium|medicine/i.test(J(tlState.get())) && !!tp.current(), J(tlState.get()));
     tp.destroy();
+    {
+      const was = fakeRow({ source: 'data', sel: 'data:health:x.csv:Example medicine:2026-02-01', center: 2026.1, zoom: 2 });
+      const tb = document.createElement('div');
+      const tq = mountTimeline(tb, { getIndex: async () => ({ items: [] }), state: was, getData: () => hub.view() });
+      check('*** ...and one saved before is cleared as the panel opens ***', was.get().sel === null && was.get().center === null && was.get().zoom === 2, J(was.get()));
+      tq.destroy();
+    }
     const tl2 = document.createElement('div'); document.body.append(tl2);
     const tp2 = mountTimeline(tl2, { getIndex: async () => ({ items: [] }), state: fakeRow({}), getData: () => hub.view() });
     const tl3 = document.createElement('div'); document.body.append(tl3);
