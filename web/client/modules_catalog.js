@@ -1591,6 +1591,18 @@ export const CATALOG = [
     needs: 'A Module Maker on the same dashboard.',
     why: 'It is how a place comes to do things, with no code: a button turns on a lamp, or a door starts a song. A wire that has lost an end says so.',
   },
+  // row 2.881 (2026-12-28): seasons, workers, and a camp in some year of history.
+  {
+    type: 'stranded',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Your time machine breaks down in some year of history. Look after a small camp, season by season, and make the parts to jump again.',
+    needs: 'Nothing. Seven real places and times are built in, from 7000 BC to 1943.',
+    why: 'Say who farms, gathers, builds, and works on the machine, and put up buildings made of Nimrod bricks. Charts show who is doing what and where the food goes. '
+      + 'Trouble is announced a season ahead, and the neighbors come for their share every fall. Pick a year or land anywhere, and take one thing with you when you go. '
+      + 'Nothing runs on a clock, the last season can be taken back, and all of it can be done with one switch.',
+  },
   // row 2.837 (2026-12-27): a house in bricks that you can go into.
   {
     type: 'world_builder',
