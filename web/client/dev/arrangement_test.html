@@ -238,7 +238,9 @@ try {
       'panelAt',
       // 2026-11-26 (B1, deliberately): whether edit mode can edit the dashboard's background here (the ⚙ menu's "Edit the
       // background…" asks). Driven in the background section below.
-      'canEditBackground'];
+      'canEditBackground',
+      // 2026-12-27: a panel on the concert stage's screen (deliberately; driven in the concert stage section below and by kiosk_test).
+      'spots', 'putInSpot', 'syncPlaceMotion'];
     const got = arr ? Object.keys(arr) : [];
     check('the surface is exactly the one kiosk.js calls (Stage 2 builds on it)',
       want.length === got.length && want.every((k) => got.includes(k)),

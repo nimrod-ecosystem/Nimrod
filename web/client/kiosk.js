@@ -5290,7 +5290,8 @@ export async function mountKiosk(root, {
   // WHAT IS ON THE STAGE'S SCREEN (arrangement.js SPOTS), a row for each spot of the place behind this dashboard: the way to choose
   // it with a switch or a keyboard, which edit mode (presses) is not. No spots, no rows.
   function spotItems() {
-    if (embedded || !canChangeLayout()) return [];
+    // (Not `canChangeLayout`: nothing is rebuilt, so a dashboard switched to on this screen has it too, saved to its own row.)
+    if (embedded || previewLayout) return [];
     let list = [];
     try { list = arr.spots?.() || []; } catch { list = []; }
     return fieldItems(list.map((s) => normalizeField(s.field)).filter(Boolean), {

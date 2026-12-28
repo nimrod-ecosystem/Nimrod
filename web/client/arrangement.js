@@ -607,6 +607,7 @@ export function createArrangement({
     // are all placed in the scene is not announced as empty -- and one whose placed modules all failed
     // names them, the same as failed slots.
     await mountPlaced();
+    showSpots();
     // The room's ✎ corner: a room with nothing in it yet has no panel whose corners would draw it.
     try { ensureRoomCorner(); } catch { /* not load-bearing */ }
     // (Row 2.824) A room that was drawn is not a screen with nothing on it.
@@ -1112,6 +1113,8 @@ export function createArrangement({
       holds: placedOf().find((e) => e.place === 'scene' && e.slot === s.id)?.id || null,
     }));
   }
+  /** On an upright screen, where a place is wider than the screen, it starts on the spot that holds a panel (room_scene.js). */
+  const showSpots = () => { try { roomScene?.showSpot?.(spots().find((s) => s.holds)?.id || null); } catch { /* where it was */ } };
   /** What can go in a spot: this dashboard's panels, by name (a second one of a name is numbered). Nothing that only covers or
    *  only sounds: those are not looked at in a place. */
   function spotChoices() {
@@ -1172,6 +1175,7 @@ export function createArrangement({
     const r = await applyPlaced(next);
     if (!r?.applied) return { ok: false, reason: r?.reason || 'not applied' };
     saveLayout(next, base);
+    showSpots();
     for (const x of [id, occ]) if (x && recFor(x)) afterMove(x);
     renderMods();
     const a = editMode?.active?.();
@@ -2588,6 +2592,7 @@ export function createArrangement({
       try { oldScene?.destroy(); } catch { /* already gone */ }
       try { if (oldHost && oldHost !== roomHost) oldHost.remove(); } catch { /* already gone */ }
     }
+    showSpots();
     renderMods();
     return true;
   }

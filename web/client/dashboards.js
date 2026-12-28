@@ -385,7 +385,7 @@ export const PREBUILT_DASHBOARDS = Object.freeze({
       scene: { kind: 'room', preset: 'concertPlace' },
       placed: [{ ref: 'photos', place: 'scene', slot: 'screen' }],
     },
-    kiosk: { clock: { corner: 'tr' } },
+    kiosk: { clock: { corner: 'bl' } },       // the editing card opens at the top right, and Done is at the top left
     settings: { theme: 'dusk', panelSurface: 'veil' },
   }),
   fireside: Object.freeze({

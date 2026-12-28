@@ -257,6 +257,9 @@ try {
     await until(() => front.querySelector('.cs-player')); sc.fit();
     const seen = [...front.querySelectorAll('.cs-player')].filter((el) => { const p = el.getBoundingClientRect(), f = front.getBoundingClientRect(), m = p.left + p.width / 2; return m > f.left && m < f.right; }).map((el) => el.dataset.player);
     check('*** upright, the concert stage starts with players in view, not on its empty middle ***', J(seen) === J(['guitar', 'drums']), J(seen));
+    sc.showSpot('screen');
+    const sp = front.querySelector('.rs-mount[data-spot]').getBoundingClientRect(), fr = front.getBoundingClientRect();
+    check('*** ...and with a panel on its screen, it starts there, with all of the panel in view ***', sp.left >= fr.left - 1 && sp.right <= fr.right + 1, `${sp.left}..${sp.right} in ${fr.left}..${fr.right}`);
     sc.destroy();
     // The first light of a page is lit before the page has its size (seen on a phone: the door was lit, and off the screen).
     const early = box('phone'); early.style.display = 'none';
