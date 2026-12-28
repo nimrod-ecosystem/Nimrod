@@ -25,7 +25,7 @@ import { createOutputBus } from '../output.js';
 import { createSpeechChannel } from '../output_channels.js';
 import { ownedAudio, ownedOutput } from '../module.js';
 import { watchPanelSound } from '../panel_sound.js';
-import { barGroups, createBarScan } from '../transport_bar.js';
+import { barGroups, barModel, createBarScan } from '../transport_bar.js';
 import { createBus } from '../bus.js';
 import { verbTopic } from '../actions.js';
 import '../modules/trivia.js';
@@ -158,6 +158,11 @@ function voice(audio) {
     // ---- letting go ----
     audio.solo('gone'); await sleep(10);
     check('a solo whose panel has gone does not leave the screen silent', audio.soloed() === null);
+    // Seen in a picture, 2026-12-27: a screen showing one panel at a time listed nothing.
+    const one = { layout: () => null, profile: () => ({}), slotRecs: [], placedRecs: [], stageDefs: () => [{ id: 'quiz' }], primary: () => 0,
+      focusedRec: () => recs[0], stageRec: () => recs[0] };
+    check('*** a screen that shows one panel at a time lists that one ***', J(soundRows(barModel(one, null), audio).map((r) => r.rec.id)) === '["quiz"]',
+      J(soundRows(barModel(one, null), audio).map((r) => r.rec.id)));
     model.slotRecs = []; sec.paint();
     check('nothing to list: it says so', /Nothing on this screen/.test(q('.snd-mix').textContent) && soundRows(model, audio).length === 0);
     sec.destroy(); for (const off of offs) off();

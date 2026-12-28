@@ -40,7 +40,7 @@ export function soundRows(model, audio) {
   let on = new Set();
   try { on = audio.sounding?.() || on; } catch { /* nothing is lit */ }
   const recs = new Map();
-  for (const r of [...(model.slotRecs || []), ...(model.placedRecs || []), model.primary]) if (r?.id && r.state && !recs.has(r.id)) recs.set(r.id, r);
+  for (const r of [...(model.slotRecs || []), ...(model.placedRecs || []), model.stageRec, model.clockRec]) if (r?.id && r.state && !recs.has(r.id)) recs.set(r.id, r);
   const out = [];
   for (const rec of recs.values()) {
     let can = false;
