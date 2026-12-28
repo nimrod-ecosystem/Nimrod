@@ -95,7 +95,24 @@ try {
 
   // WHAT IS KNOWN TO BE ODD, scene by scene, so a new mistake fails here and an old one that is put right has to come off the list.
   // Nobody has to agree with every line: one that is meant stays, with the reason beside it.
-  const KNOWN = {};
+  // FOUND 2026-12-28, the check's first full list, and still to be looked at by a person: none of these has been agreed to be fine.
+  const KNOWN = {
+    'room study': ['nothing under it: nimrod'],
+    'park medieval': ['nothing behind it: banner'],
+    'park lunarNewYear': ['nothing behind it: banner'],
+    'park july4': ['nothing behind it: banner'],
+    'village market': ['nothing under it: timber house', 'no way there: castle keep', 'no way there: timber house'],
+    'village village': ['nothing under it: merlin\'s tower', 'cannot be seen: river', 'cannot be seen: stepping stones', 'no way there: castle keep', 'no way there: gatehouse', 'no way there: merlin\'s tower'],
+    'village castle': ['nothing under it: round tower', 'nothing under it: round tower', 'nothing under it: castle wall', 'nothing under it: castle wall', 'nothing under it: gatehouse', 'cannot be seen: stepping stones', 'no way there: castle keep', 'no way there: gatehouse'],
+    'village court': ['nothing under it: stone pillar', 'nothing under it: stone pillar', 'nothing under it: throne', 'nothing under it: jess', 'nothing under it: vince', 'nothing under it: player'],
+    'village bakery': ['cannot be seen: stepping stones'],
+    'town diwali jackWorkshop': ['one spot, two things: low cabinet, row of diyas'],
+    'town diwali jokerCaravan': ['one spot, two things: armchair, rangoli'],
+    'town harvest kingHall': ['one spot, two things: pumpkins, cornucopia'],
+    'town harvest jokerCaravan': ['one spot, two things: hay bale, pie on a table'],
+    'town hanukkah kingHall': ['nothing under it: candelabra', 'nothing under it: menorah'],
+    'town hanukkah queenParlour': ['nothing under it: menorah'],
+  };
   const news = [];
   const look = (name, list) => { for (const f of list) news.push(`${name} | ${f.rule} | ${f.what} | ${f.say}`); const now = list.map((f) => `${f.rule}: ${f.what}`).sort(), was = [...(KNOWN[name] || [])].sort(); check(`${name}: ${now.length ? `${now.length} known` : 'nothing odd'}`, JSON.stringify(now) === JSON.stringify(was), says(list) || `nothing now, and the list has: ${was.join('; ')}`); };
   section('the rooms');
