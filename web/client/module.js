@@ -15,6 +15,7 @@
 //   dependsOn     none | local | server | network - how exposed it is, for picking a fallback.
 //                 Assumed `server` if absent, which is the pessimistic answer on purpose.
 //   importance    critical | normal | optional - how loudly the audit complains about it.
+//   fit           false: never shrunk to fit its box (fit_box.js). For one that carries things under a finger by the pixel.
 //   core          'legacy' | 'new' - which core this module runs on, added 2026-09-17 for the
 //                 rebuild's coexistence period (DECISIONS.md, "Rebuild the foundation, port the
 //                 modules, keep the substrate"). Absent means 'legacy' - the same pessimistic
@@ -54,6 +55,7 @@
 import { readWithLegacy } from './settings_fields.js';
 import { isOffered } from './modules_catalog.js';
 import { withGameVoice } from './game_voice.js';
+import { keepFitted } from './fit_box.js';
 
 const registry = new Map(); // type -> { manifest, factory }
 
@@ -367,8 +369,12 @@ export function mountModule(type, ctx) {
   // gets forgotten: it was forgotten on `modules.html`, which is where Mike found it.
   ctx.mount?.classList?.add('mod-host');
 
+  // A little too tall for its box: a little smaller, not a small scroll bar (fit_box.js). `fit: false` in a manifest is a module that
+  // measures by the pixel under a finger.
+  const fit = entry.manifest.fit === false ? null : keepFitted(ctx.mount);
   const box = observeBox(ctx.mount, () => {
     try { instance.onResize?.(); } catch (err) { console.error(`[${type}] onResize`, err); }
+    fit?.refit();
   });
 
   return {
@@ -400,6 +406,7 @@ export function mountModule(type, ctx) {
       // First, and outside the try: an observer left running holds the mount element and the
       // module's closure alive, which is the exact shape the soak meter caught three of.
       box.stop?.();
+      fit?.stop();
       // A remount under the same id (recovery's `remountPanel`) must not start out muted.
       tell('gone');
       try { instance.destroy?.(); }

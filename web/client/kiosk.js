@@ -242,6 +242,7 @@ import { createMediaSourcesClient } from './media_sources.js';                  
 import { GAMEPLAY_STREAM } from './telemetry.js';
 import { historyPage, HISTORY_ITEMS, HISTORY_PAGE } from './history_page.js';
 import { applyZoomFocus, ZOOM_FOCUS_FIELD } from './zoom_focus.js';
+import { FIT_FIELD, FIT_KEY, fitNow } from './fit_box.js';
 import { createPanelRing, PANEL_RING_FIELD } from './panel_ring.js';   // panel ring
 import { createAvatarCache, avatarHtml, avatarMotionContext, AVATAR_MOTION_FIELD, OTHERS_AVATAR_FIELDS } from './avatar_display.js';
 import { createPanelThemes, PANEL_THEME_KEY, panelThemeOf } from './panel_theme.js';   // (row 2.781) one panel's own theme
@@ -3889,6 +3890,12 @@ export async function mountKiosk(root, {
   offDeviceRow = deviceRow?.subscribe?.(() => { if (!torn) { syncShownTheme(); syncHoldButton(); } }) || null;
   // ZOOM ON FOCUS (row 2.37 item 6): the focused panel grows a little. Off unless the screen's row says.
   applyZoomFocus(kioskEl, settings.get()?.zoomFocus);
+  const applyFit = (s) => {
+    const v = s?.[FIT_KEY] === false ? 'off' : 'on', was = kioskEl.dataset.fitPanels;
+    kioskEl.dataset.fitPanels = v;
+    if (was && was !== v) for (const m of kioskEl.querySelectorAll('.mod-host')) { try { fitNow(m); } catch (err) { console.error('kiosk: fit', err); } }
+  };
+  applyFit(settings.get());
   // panel ring (2026-10-09; panel_ring.js argues the setting, its default and what brings the ring back): "Show
   // which panel is selected". Keys on the window for a real screen (a key with nothing focused lands on the body),
   // inside the box for an embed (a host page's keys are not ours). Guarded: never worth the screen not coming up.
@@ -3907,6 +3914,7 @@ export async function mountKiosk(root, {
     applyLayout(s);
     applyPanelSurface(s);
     try { applyZoomFocus(kioskEl, s?.zoomFocus); } catch (err) { console.error('kiosk: zoom on focus', err); }
+    applyFit(s);
     try { panelRing?.apply(s?.[PANEL_RING_FIELD.key]); } catch (err) { console.error('kiosk: panel ring', err); }   // panel ring
     try { applyPanelCorners(kioskEl, cornersOnFrom(s, panelCornersDefault)); } catch (err) { console.error('kiosk: corners', err); }   // row 2.191
     // (row 2.191) "Arrange buttons on the bar": both bars hear it now.
@@ -5405,7 +5413,7 @@ export async function mountKiosk(root, {
   ];
   // Which tab (and section) each of the screen's own rows is on.
   const SCREEN_FIELD_TABS = {
-    theme: ['theme', 0], burnIn: ['display', 0], panelSurface: ['display', 0], panelGap: ['display', 0], [PANEL_LINES_KEY]: ['display', 0],   // themes: theme on Theme
+    theme: ['theme', 0], burnIn: ['display', 0], panelSurface: ['display', 0], panelGap: ['display', 0], [PANEL_LINES_KEY]: ['display', 0], [FIT_KEY]: ['display', 0],   // themes: theme on Theme
     ...Object.fromEntries(QUIET_FIELDS.map((f) => [f.key, ['display', 0]])),   // quiet hours: beside burn-in's dim
     [SMALL_CLOCK_KEY]: ['display', 0], [CLOCK_GAMES_KEY]: ['display', 0],
     [PANEL_RING_FIELD.key]: ['display', 0],   // panel ring: "How it looks", with the panels' framing
@@ -6224,6 +6232,7 @@ export async function mountKiosk(root, {
     // Space between panels (2026-10-02 evening): none by default, so four up is four quarters.
     { ...PANEL_GAP_FIELD, options: PANEL_GAP_FIELD.options.map((o) => ({ ...o })) },
     { ...PANEL_LINES_FIELD },
+    { ...FIT_FIELD },   // (fit_box.js) a panel a little too tall is drawn a little smaller
     // panel ring (2026-10-09; panel_ring.js argues it): "Show which panel is selected" -- always, for a while after a
     // press (the default), or never. Beside "Space between panels": both are about how the panels are framed. The
     // SCREEN's, as "Grow the panel the cursor is on" is: what a room's screen shows is the place's to choose.
@@ -9772,7 +9781,7 @@ export async function mountKiosk(root, {
   function plainMenu() { return !viewNow && !menuAll && hostAsksPlain(); }
   const PLAIN_PART = 'This panel';
   const PLAIN_MENU_DROPS = new Set(['switch-module', 'edit-panel', 'promote', 'demote', 'play-pause', 'scan-lap', 'piece-edit',
-    'set:instancePanelSurface', 'set:panelSurface', `set:${PANEL_GAP_FIELD.key}`, `set:${PANEL_LINES_KEY}`, `set:${ZOOM_FOCUS_FIELD.key}`,
+    'set:instancePanelSurface', 'set:panelSurface', `set:${PANEL_GAP_FIELD.key}`, `set:${PANEL_LINES_KEY}`, `set:${FIT_KEY}`, `set:${ZOOM_FOCUS_FIELD.key}`,
     `set:${SMALL_CLOCK_KEY}`, `set:${CLOCK_GAMES_KEY}`, `set:${HIDE_ASK_TIMEOUT_FIELD.key}`, 'edit-view', 'dashboard-map', 'scene-editor',
     `set:${PANEL_RING_FIELD.key}`]);   // panel ring: acts only on the panels, like Grow the panel the cursor is on
   const PLAIN_MENU_WORDS = {
