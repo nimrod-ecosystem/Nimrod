@@ -347,6 +347,29 @@ try {
     locked.inst.destroy();
   }
 
+  section('it fits: a whole screen, a quarter of one, a small panel, a phone');
+  for (const [w, h] of [[1280, 720], [960, 540], [640, 400], [390, 760]]) {
+    const t = mount({ host: scratch(w, h), saved: { playMode: 'four' }, extra: { ...quick, rhythmLibrary: noFolder } });
+    await cssReady(t.host);
+    const panel = t.host.getBoundingClientRect(), at = `${w} by ${h}`;
+    const inside = (el) => { const r = el.getBoundingClientRect(); return r.left >= panel.left - 1 && r.right <= panel.right + 1 && r.top >= panel.top - 1 && r.bottom <= panel.bottom + 1; };
+    const box = btn(t, '[data-rh-songs]');
+    btn(t, '[data-rh-songs-open]').click(); btn(t, '[data-rh-folder]').click();
+    await until(() => t.probe().own.levels === 3 && !t.probe().own.busy);
+    const buttons = [...box.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
+    check(`${at}: the list stays in its panel, with room to read it`, inside(box) && box.clientHeight >= h * 0.4 && box.scrollWidth <= box.clientWidth + 1, `${box.clientHeight} high, ${box.scrollWidth}/${box.clientWidth} wide`);
+    check(`${at}: every button in it is big enough to touch, and inside`, buttons.every((r) => r.height >= 43 && r.left >= panel.left - 1 && r.right <= panel.right + 1), J(buttons.filter((r) => r.height < 43 || r.right > panel.right + 1).slice(0, 3)));
+    btn(t, `[data-rh-own="${TRACKS[0].id}:Easy"]`).click(); await until(() => t.probe().song?.playing);
+    const st = btn(t, '[data-rh-stage]');
+    last().currentTime = chartOf(TRACKS[0].id, 'Easy')[0].ms / 1000; t.pub('select'); t.clock.tick(16);
+    const lanes = stageLayout('four', st.getBoundingClientRect().width, st.getBoundingClientRect().height);
+    check(`${at}: the lanes have most of the panel, and their targets are on it`, inside(st) && st.clientHeight >= h * 0.5 && lanes.every((l) => l.x - l.r >= -1 && l.x + l.r <= st.clientWidth + 1 && l.y + l.r <= st.clientHeight + 1), `${st.clientWidth}x${st.clientHeight} ${J(lanes)}`);
+    last().fire('ended'); await sleep(0); t.clock.run(1000);
+    const res = btn(t, '[data-rh-result]');
+    check(`${at}: the results fit without scrolling`, !res.hidden && inside(res) && res.scrollHeight <= res.clientHeight + 1 && res.scrollWidth <= res.clientWidth + 1, `${res.scrollWidth}x${res.scrollHeight} in ${res.clientWidth}x${res.clientHeight}`);
+    t.inst.destroy();
+  }
+
   section('*** the tap-along test on the panel ***');
   {
     const run = async (opts) => {
