@@ -29,6 +29,11 @@
 //                         on the dual buttons, minutes apart, is the dear one. Over the sign's 5 s question, so its
 //                         connection stays warm; under any idle limit on the way, which nobody has measured. 60 s
 //                         first, made 20 at the devices session's argument: the price of too short is a handshake.
+//   DROP_LINE_MS 60 s     (2026-12-27) the USB line's "Wi-Fi dropped" line is printed when the reason changes, and
+//                         otherwise at most this often, with a count of the drops it stood for. FOR shorter: a join that
+//                         fails three ways in a minute shows each way, and a new reason always prints at once anyway.
+//                         AGAINST: with the network gone, the library retries every few seconds for hours and the line
+//                         would bury everything else on it.
 
 #include "NimrodDevice.h"
 #include <M5Unified.h>
@@ -56,6 +61,7 @@ static const uint32_t RETRY_MS = 60000;
 static const uint32_t FORGET_HOLD_MS = 5000;
 static const uint32_t ASIDE_FLOOR = 40000;
 static const uint32_t IDLE_MS = 20000;
+static const uint32_t DROP_LINE_MS = 60000;
 static const int MAX_PEOPLE = 8;
 
 static Preferences prefs;
@@ -340,6 +346,25 @@ static void setupPortal() {
   ESP.restart();
 }
 
+// (2026-12-27) Why the radio's join or connection ended, on the USB line: status 6 alone only says "disconnected". The
+// reason number and its name, the signal, and how long after the start, never the network's name or the router's
+// address. Printed when the reason changes, else at most every DROP_LINE_MS with a count of the drops it stands for.
+// Our own WiFi.disconnect() between tries shows as 8 ASSOC_LEAVE; that one is expected. Runs on the Wi-Fi event task,
+// the only place these statics are touched.
+static void dropLine(uint8_t reason, int8_t rssi) {
+  static int lastReason = -1;
+  static uint32_t lastLine = 0, since = 0;
+  const uint32_t now = millis();
+  since++;
+  if (reason == lastReason && now - lastLine < DROP_LINE_MS) return;
+  Serial.printf("nimrod: Wi-Fi dropped at %lu s, reason %u %s, signal %d dBm (%lu drop%s since the last line)\n",
+                (unsigned long)(now / 1000), (unsigned)reason, WiFi.disconnectReasonName((wifi_err_reason_t)reason),
+                (int)rssi, (unsigned long)since, since == 1 ? "" : "s");
+  lastReason = reason;
+  lastLine = now;
+  since = 0;
+}
+
 static bool joinWiFi(const char *how = "Joining") {
   WiFi.mode(WIFI_STA);
   if (WiFi.status() != WL_CONNECTED) WiFi.begin(ssid.c_str(), pass.c_str());
@@ -617,7 +642,10 @@ void begin(const Config &cfg) {
   if (!idLock) idLock = xSemaphoreCreateMutex();
   if (!mainLock) {
     mainLock = xSemaphoreCreateRecursiveMutex();
-    WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t) { dropped(); }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+    WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t info) {
+      dropped();
+      dropLine(info.wifi_sta_disconnected.reason, info.wifi_sta_disconnected.rssi);
+    }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   }
   setId(base, prefs.getString("base", cfg.defaultBase));
   setId(key, prefs.getString("key", ""));
