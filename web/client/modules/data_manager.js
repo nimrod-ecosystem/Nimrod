@@ -13,9 +13,10 @@
 // WHAT TO SHOW IS CATEGORIES (Mike, 2026-12-27: choosing was "a lot to parse"): Medications, Blood pressure, Blood work with its panels, each a drop-down with "Show all"
 // (data_groups.js sorts by name). It comes first; the folders and the tables are behind "Folders and tables". A table that
 // is not about health is a category with its own file's name, so this is still one module for every kind of data.
-// WHAT IS PICKED STAYS ON THIS DEVICE, in the browser's own store beside the folders. It used to be saved with the panel's
-// settings, which the site keeps, and a pick is a name: of a medicine, of a test. The cost, said: a phone and a computer no
-// longer share their picks. Picks saved the old way still count, and move here at the next change made on this device.
+// WHAT IS PICKED STAYS ON THIS DEVICE, in the browser's own store beside the folders: the things picked and the tables
+// ticked. They used to be saved with the panel's settings, which the site keeps, and each is a name: of a medicine, of a
+// test, of a file. The cost, said: a phone and a computer no longer share their picks. Ones saved the old way are moved here
+// and cleared from the settings as soon as the panel opens (takeOver), without waiting for anybody to pick something.
 //
 // NOTHING LEAVES THE COMPUTER: it reads folders this browser was given and writes nothing but its own ticks. On a
 // screen that cannot open folders (a phone, Firefox) it says so. Nothing waits on an answer: a folder that needs
@@ -36,8 +37,9 @@ import { GAMEPLAY_STREAM } from '../telemetry.js';
 import { remoteBase } from '../records_remote.js';
 
 export const DM_TYPE = 'datamanager';
-/** Where this device keeps what is picked (the folder store, user_folders.js handleStore). */
+/** Where this device keeps what is picked, one record a panel: { picks, series, tables } (user_folders.js handleStore). */
 export const DM_PICKS_KEY = 'data:picks';
+const strings = (x) => (Array.isArray(x) ? x.filter((v) => typeof v === 'string') : []);
 // A choice that matches nothing, for picks whose tables are not here: showing everything instead would be a surprise.
 const NOTHING = '(nothing)';
 // The quick date ranges, in days back from today ('all': no start). [Each a choice the person presses; none is forced.]
@@ -92,17 +94,36 @@ export const DM_CSS = `.dm{height:100%;overflow:auto;box-sizing:border-box;paddi
  * The panel apart from the runtime (the suites drive this). `state` is `{ get, set }`; `hub` the page's (data_hub.js);
  * `store`/`view` the folder store and window (the suites pass fakes); `results` the person's game results. -> { ready, reload(), destroy(), size() }.
  */
-export function mountDataManager(el, { state, hub = dataHub(), store, view = el.ownerDocument.defaultView, now = () => new Date(), fetchImpl, results = null } = {}) {
+export function mountDataManager(el, { state, hub = dataHub(), store, view = el.ownerDocument.defaultView, now = () => new Date(), fetchImpl, results = null, keep = '' } = {}) {
   let sources = [];
   let notes = [];
   let query = '';
   let line = '';
   let torn = false;
   const folders = store || handleStore();
-  let picks = [];                    // what is picked on this device: ids of categories, panels and things (data_groups.js)
+  const mineKey = keep ? `${DM_PICKS_KEY}:${keep}` : DM_PICKS_KEY;
+  // What this device keeps: `picks` ids of categories, panels and things (data_groups.js); `series` ticks from before there
+  // were groups, until the next pick turns them into picks; `tables` the tables ticked.
+  let mine = { picks: [], series: [], tables: [] };
+  let known = false;                 // has this device's record been read yet
+  let had = false;                   // and was there one
+  const cfg = () => dmConfig({ ...(state?.get?.() || {}), series: mine.series, tables: mine.tables });
+  async function keepMine(patch) {
+    mine = { ...mine, ...patch };
+    had = true;
+    try { await folders.put(mineKey, mine); } catch { /* kept until the page closes */ }
+  }
+  /** Names still in the settings the site keeps: used here if this device had none of its own, and cleared there. -> any? */
+  async function takeOver() {
+    const old = dmConfig(state?.get?.() || {});
+    if (!known || (!old.series.length && !old.tables.length)) return false;
+    state.set({ series: [], tables: [] });
+    try { Promise.resolve(state.flush?.()).catch(() => { /* it tries again by itself */ }); } catch { /* the same */ }
+    if (!had) await keepMine({ series: old.series, tables: old.tables });
+    return true;
+  }
   const open = new Set();            // the drop-downs open now; memory only
   let sorted = { tables: null, only: '', groups: [] };
-  const cfg = () => dmConfig(state?.get?.() || {});
   const canPick = () => typeof view?.showDirectoryPicker === 'function';
 
   /** The groups of the tables in use, sorted once per change of tables. */
@@ -116,26 +137,28 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
   /** What is picked, with the ticks an older version saved in the settings read as picks of the same things. */
   function picksNow(groups) {
     const old = new Set(cfg().series);
-    if (!old.size) return picks;
-    return [...new Set([...picks, ...groups.flatMap((c) => c.items.filter((it) => it.keys.some((k) => old.has(k))).map((it) => it.id))])];
+    if (!old.size) return mine.picks;
+    return [...new Set([...mine.picks, ...groups.flatMap((c) => c.items.filter((it) => it.keys.some((k) => old.has(k))).map((it) => it.id))])];
   }
   function choiceNow(tables) {
-    const keys = keysOf(groupsNow(tables), picks);
+    const keys = keysOf(groupsNow(tables), mine.picks);
     const series = [...new Set([...cfg().series, ...keys])];
-    return { ...choiceOf(cfg(), now()), series: series.length || !picks.length ? series : [NOTHING] };
+    return { ...choiceOf(cfg(), now()), series: series.length || !mine.picks.length ? series : [NOTHING] };
   }
   function publish() { hub.set({ choice: choiceNow() }); }
   function savePicks(next) {
-    picks = [...new Set(next)];
-    Promise.resolve(picks.length ? folders.put(DM_PICKS_KEY, picks) : folders.del(DM_PICKS_KEY)).catch(() => { /* kept until the page closes */ });
-    if (cfg().series.length) state?.set?.({ series: [] });
+    keepMine({ picks: [...new Set(next)], series: [] });
     publish(); paint();
   }
 
   async function load() {
     hub.set({ status: 'reading', words: 'Looking for tables in your folders…' });
     paint();
-    try { const kept = await folders.get(DM_PICKS_KEY); if (Array.isArray(kept)) picks = kept.filter((x) => typeof x === 'string'); } catch { /* none kept */ }
+    if (!known) {
+      try { const kept = await folders.get(mineKey); if (kept && typeof kept === 'object') { mine = { picks: strings(kept.picks), series: strings(kept.series), tables: strings(kept.tables) }; had = true; } } catch { /* none kept */ }
+      known = true;
+    }
+    await takeOver();
     sources = await rememberedSources({ ...(store ? { store } : {}), remote: cfg().remote, ...(fetchImpl ? { fetchImpl } : {}) });
     const got = await readSources(sources, { onProgress: (label, n, total) => {
       hub.set({ status: 'reading', words: `Reading ${label}: ${n} of ${total} tables…` });
@@ -281,6 +304,7 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
   }
 
   function save(patch) { state?.set?.(patch); publish(); paint(); }
+  function saveTables(tables) { keepMine({ tables }); publish(); paint(); }
 
   async function onClick(e) {
     // Which drop-downs somebody opened, kept over a redraw. By the press, not the "toggle" event: that one also fires for
@@ -316,7 +340,7 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
       if (act === 'tick-shown') {
         savePicks([...picksNow(groupsNow()), ...[...el.querySelectorAll('[data-dm-item]')].map((x) => x.dataset.dmItem)]); return;
       }
-      if (act === 'all-tables') { save({ tables: [] }); return; }
+      if (act === 'all-tables') { saveTables([]); return; }
       if (act === 'clear') savePicks([]);
     } catch (err) {
       line = err?.name === 'AbortError' ? 'No folder was chosen.' : String(err?.message || err);
@@ -327,7 +351,7 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
     const t = e.target;
     if (t.dataset?.dmTable != null) {
       const set = new Set(cfg().tables); t.checked ? set.add(t.dataset.dmTable) : set.delete(t.dataset.dmTable);
-      save({ tables: [...set] }); return;
+      saveTables([...set]); return;
     }
     const id = t.dataset?.dmPick ?? t.dataset?.dmItem;
     if (id != null) { const groups = groupsNow(); savePicks(togglePick(groups, picksNow(groups), id, t.checked)); return; }
@@ -344,6 +368,8 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
     if (q) { q.focus(); q.setSelectionRange(query.length, query.length); }
   }
   ensureSortFilterCss(el.ownerDocument);
+  // The settings can arrive after the panel opens (a screen draws its last copy first), or from a page still on the old version.
+  const offState = state?.subscribe?.(() => { takeOver().then((any) => { if (any && !torn && hub.get().status === 'ready') { publish(); paint(); } }).catch(() => { /* next time */ }); });
   el.addEventListener('click', onClick);
   el.addEventListener('change', onChange);
   el.addEventListener('input', onInput);
@@ -351,7 +377,7 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
   return {
     ready, reload: load,
     size: () => hub.get().tables.length,
-    destroy() { torn = true; el.removeEventListener('click', onClick); el.removeEventListener('change', onChange); el.removeEventListener('input', onInput); el.innerHTML = ''; },
+    destroy() { torn = true; try { offState?.(); } catch { /* gone */ } el.removeEventListener('click', onClick); el.removeEventListener('change', onChange); el.removeEventListener('input', onInput); el.innerHTML = ''; },
   };
 }
 
@@ -373,7 +399,7 @@ registerModule(
         box.style.height = '100%';
         mount.append(style, box);
         try { results = ctx.makeEvents?.(GAMEPLAY_STREAM, { limit: 1000 }) || null; } catch { results = null; }
-        panel = mountDataManager(box, { results, state: ctx.state, store: ctx.folderStore || undefined, view: ctx.folderView || undefined });
+        panel = mountDataManager(box, { results, keep: String(ctx.instanceId || ''), state: ctx.state, store: ctx.folderStore || undefined, view: ctx.folderView || undefined });
         await panel.ready;
       },
       onResize() {},

@@ -231,7 +231,7 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     // Tick one table: every showing panel follows.
     const cb = box.querySelector('[data-dm-table="health:results.csv"]');
     cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true }));
-    check('*** ticked one table: the choice is saved and the others show only it ***', J(dmState.get().tables) === J(['health:results.csv'])
+    check('*** ticked one table: the choice is kept in this browser, the file\'s name is not in the settings the site keeps, and the others show only it ***', J(store.m.get('data:picks').tables) === J(['health:results.csv']) && !/results/.test(J(dmState.get()))
       && hub.view().rows.length === 4 && infoBox.querySelectorAll('[data-di-tables] li').length === 1);
     box.querySelector('[data-dm-range="month"]').click();
     check('a quick date range: saved by name, turned into a start day', dmState.get().range === 'month' && /^\d{4}-\d{2}-\d{2}$/.test(choiceOf(dmConfig(dmState.get())).from));
@@ -247,7 +247,7 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     const names = () => hub.view().series.map((s) => s.what).join();
     tick(box, '[data-dm-item="blood#sodium"]');
     check('*** a thing ticked in the page: the panels show exactly it, and its name is not in the settings the site keeps ***',
-      names() === 'Sodium' && hub.view().rows.length === 2 && !/sodium/i.test(J(dmState.get())) && J(store.m.get('data:picks')) === J(['blood#sodium']), names() + J(dmState.get()));
+      names() === 'Sodium' && hub.view().rows.length === 2 && !/sodium/i.test(J(dmState.get())) && J(store.m.get('data:picks').picks) === J(['blood#sodium']), names() + J(dmState.get()));
     box.querySelector('[data-dm-act="clear"]').click();
     const find = (w) => { const q = box.querySelector('[data-dm-q]'); q.value = w; q.dispatchEvent(new Event('input', { bubbles: true })); };
     find('basic metabolic');
@@ -269,25 +269,31 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     tick(box, '[data-dm-pick="urine"]');
     check('...a drop-down somebody opened stays open when something is ticked; two categories are shown together', box.querySelector('[data-dm-open="blood"]').open
       && !box.querySelector('[data-dm-open="urine"]').open && names() === 'Potassium,Urine color', names());
-    dmState.set({ series: [T.seriesKey(r.rows[0])] }); store.m.delete('data:picks');
+    const oldState = fakeRow({ series: [T.seriesKey(r.rows[0])], tables: ['health:results.csv'], range: 'all' });
+    const kept = store.m.get('data:picks'); store.m.delete('data:picks');
     {
       // Ticks an older version saved with the settings: they count, and move to this device at the next change.
       const b2 = document.createElement('div'); document.body.append(b2);
       const hub2 = H.dataHub('suite-old');
-      const dm2 = mountDataManager(b2, { state: dmState, hub: hub2, store, view: {} }); await dm2.ready;
+      const dm2 = mountDataManager(b2, { state: oldState, hub: hub2, store, view: {} }); await dm2.ready;
       const before = hub2.view().series.map((s) => s.what).join();
+      check('*** ticks an older version saved with the settings: cleared from there as the panel opens, with nobody pressing anything, and still used here ***',
+        before === 'Sodium' && !oldState.get().series.length && !oldState.get().tables.length && J(store.m.get('data:picks').tables) === J(['health:results.csv']), before + J(oldState.get()));
+      oldState.push({ series: ['health:other.csv␟example'], tables: ['health:other.csv'] }); await sleep(20);
+      check('...and again when another page still on the old version saves some, without changing what is picked here', !/other/.test(J(oldState.get()) + J(store.m.get('data:picks')))
+        && hub2.view().series.map((s) => s.what).join() === 'Sodium', J(oldState.get()));
       tick(b2, '[data-dm-item="blood#potassium"]');
-      check('*** ticks saved the old way still count, and move to this device at the next change ***', before === 'Sodium' && hub2.view().series.map((s) => s.what).join() === 'Potassium,Sodium'
-        && !dmState.get().series.length && store.m.get('data:picks').length === 2, before + J(store.m.get('data:picks')));
-      const dm3 = mountDataManager(b2, { state: dmState, hub: hub2, store, view: {} }); await dm3.ready;
+      check('*** ...the next pick adds to them ***', hub2.view().series.map((s) => s.what).join() === 'Potassium,Sodium'
+        && store.m.get('data:picks').picks.length === 2 && !store.m.get('data:picks').series.length, J(store.m.get('data:picks')));
+      const dm3 = mountDataManager(b2, { state: oldState, hub: hub2, store, view: {} }); await dm3.ready;
       check('...and are there the next time the page opens', hub2.view().series.map((s) => s.what).join() === 'Potassium,Sodium', J(hub2.get().choice));
-      dm2.destroy(); dm3.destroy(); b2.remove();
+      dm2.destroy(); dm3.destroy(); b2.remove(); store.m.set('data:picks', kept);
     }
     check('...a tick saved before the fix (a NUL, or the U+FFFD a page made of it) still counts',
       T.chooseRows(all, { series: [T.seriesKey(r.rows[0]).replace(T.KEY_JOIN, '�')] }).length === 2
       && T.chooseRows(all, { series: [T.seriesKey(r.rows[0]).replace(T.KEY_JOIN, '\u0000')] }).length === 2);
     box.querySelector('[data-dm-act="clear"]').click();
-    check('...Untick all: everything again', hub.view().series.length === allSeries && hub.view().rows.length === allRows && !dmState.get().series.length && !store.m.has('data:picks'));
+    check('...Untick all: everything again', hub.view().series.length === allSeries && hub.view().rows.length === allRows && !store.m.get('data:picks').picks.length);
 
     // *** THE SEARCH IN DATA INFO (Mike: "click on the doc and it takes over the info tab ctrl F-ed to the term") ***
     for (let i = 0; i < 100 && hub.get().docsStatus !== 'ready'; i++) await sleep(20);
@@ -415,7 +421,17 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     check('...drawn: marks, and the chosen day\'s card lists its lines', tl.querySelectorAll('[data-tl-id]').length === items.length && !!tl.querySelector('[data-tl-data]'), tl.textContent.slice(0, 200));
     tp.say();
     check('...Read it says the day\'s lines', tsaid.length === 1 && /:/.test(tsaid[0]), tsaid[0]);
+    tp.next(); tp.prev(); tp.zoomIn();
+    check('*** which of the chosen data is open is not saved (its id is a name and a day); how far it is zoomed in is ***', !tlState.get().sel && tlState.get().center == null
+      && tlState.get().zoom === 1 && !/results|sodium|medicine/i.test(J(tlState.get())) && !!tp.current(), J(tlState.get()));
     tp.destroy();
+    {
+      const was = fakeRow({ source: 'data', sel: 'data:health:x.csv:Example medicine:2026-02-01', center: 2026.1, zoom: 2 });
+      const tb = document.createElement('div');
+      const tq = mountTimeline(tb, { getIndex: async () => ({ items: [] }), state: was, getData: () => hub.view() });
+      check('*** ...and one saved before is cleared as the panel opens ***', was.get().sel === null && was.get().center === null && was.get().zoom === 2, J(was.get()));
+      tq.destroy();
+    }
     const tl2 = document.createElement('div'); document.body.append(tl2);
     const tp2 = mountTimeline(tl2, { getIndex: async () => ({ items: [] }), state: fakeRow({}), getData: () => hub.view() });
     const tl3 = document.createElement('div'); document.body.append(tl3);
