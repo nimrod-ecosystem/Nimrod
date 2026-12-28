@@ -345,11 +345,11 @@ try {
     paintFrame(c, { frame: { draw: [{ kind: 'note', x: 50, y: 90, r: 10, side: 0, cut: 1 }] }, layout: at, mode: 'eight', skin: overScene(skinFor('fall'), 'fall'), w: 390, h: 640,
       labels: at.map((_, i) => String(i)), pops: [{ word: 'Perfect', x: at[1].x, y: 500, size: 18, age: 0.5 }, { word: 'Perfect', x: at[0].x, y: 500, size: 18, age: 0 }] });
     const word = wrote.filter((x) => x[0] === 'Perfect');
-    const lettersOf = (w, h) => { wrote.length = 0; const l = stageLayout('sixteen', w, h); paintFrame(c, { frame: { draw: [] }, layout: l, mode: 'sixteen', skin: withPieces(overScene(skinFor('fall'), 'fall'), 'fall'), w, h, labels: keysFor('sixteen') }); return wrote.length; };
     check('eight buttons on a phone: one word, all of it on the screen', word.length === 1 && word[0][1] >= 38.5, J(word));
-    check('sixteen have their letters on a wide screen, and none on a phone, where they would run together', lettersOf(1260, 581) === 16 && lettersOf(370, 632) === 0);
     check('each key is in its button', wrote.filter((x) => x[0] !== 'Perfect').length === 8 && wrote.filter((x) => x[0] !== 'Perfect').every((x) => x[1] === 0 && x[2] === 0), J(wrote));
     check('a note is drawn over the words, not under them', order.at(-1) === 'note', order.join());
+    const lettersOf = (w, h) => { wrote.length = 0; const l = stageLayout('sixteen', w, h); paintFrame(c, { frame: { draw: [] }, layout: l, mode: 'sixteen', skin: withPieces(overScene(skinFor('fall'), 'fall'), 'fall'), w, h, labels: keysFor('sixteen') }); return wrote.length; };
+    check('sixteen have their letters on a wide screen, and none on a phone, where they would run together', lettersOf(1260, 581) === 16 && lettersOf(370, 632) === 0);
   }
 
   section('*** what is behind a song ***');
