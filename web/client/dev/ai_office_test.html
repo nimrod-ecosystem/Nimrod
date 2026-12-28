@@ -20,7 +20,7 @@
 <div id="summary">running…</div>
 <script type="module">
 import { officeSvg, OFFICE_THEMES, PROGRESS, SHARED_DEFAULTS } from '../ai_office.js';
-import { aoConfig, batonStation, officeArgs, officeWords, teamWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS } from '../modules/ai_office.js';
+import { aoConfig, batonStation, officeArgs, officeWords, teamWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS, TEAM_BLOCKED } from '../modules/ai_office.js';
 import { teamFrom, readOffice, createTeamFeed, lookHere, TEAM_HERE, TEAM_KEY } from '../team_office.js';
 import { officeFloor, withFloor, floorPlan, floorWords, readThreads, plainLook, FLOOR_DESKS, WORK_LABELS } from '../office_floor.js';
 import { cuesFor, cueLabel, cueLayer, cueCardSvg, cueTask } from '../task_cues.js';
@@ -230,6 +230,8 @@ try {
     check('a press looks once, and says so', presses === 1 && /Looking/.test(stage.querySelector('[data-ao-looked]').textContent));
     p.look(false); run();
     check('no answer is said, and the button stays', /did not answer/.test(stage.querySelector('[data-ao-looked]').textContent) && !!stage.querySelector('[data-ao-look]'));
+    p.look(false, true); run();
+    check('*** a browser told to stop the site reaching this computer is said, and how to allow it ***', stage.querySelector('[data-ao-looked]').textContent === TEAM_BLOCKED && teamWords('blocked', false) === TEAM_BLOCKED);
     p.look(true); p.team({ stations: {}, baton: null, waiting: [], threads: [T('a1'), T('b2', 'resting')] }); run();
     const svg = stage.querySelector('.ao-scene svg'), box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
     check('*** then the AIs are upstairs, said in words, and "nobody has a job" is not ***', stage.querySelectorAll('[data-thread]').length === 2

@@ -31,6 +31,7 @@ import { readList, TODO_DEFAULT_LIST } from '../todo_folder.js';
 import { parseTodo, allTasks } from '../todo_md.js';
 import { ownerFrom } from '../site_defaults.js';
 import { sendToSite } from '../site_feed.js';
+import { localNetworkPermission } from '../media_sources.js';
 
 // TASKS YOU CAN SEE (note JZ 4 a; task_cues.js). Each number argued (Rule 1), each a setting:
 //   tasksEverySec 60: the list is read again each minute; a cue that grows by the day needs no faster, and a task ticked
@@ -165,8 +166,13 @@ export function officeWords(cfg, progress, baton, waiting = []) {
   return `${b}${words}${w}`.trim();
 }
 
+// Chrome asks once whether a website may reach this computer, and keeps the answer. After a no, every request fails at once and
+// nothing is shown, so the panel has to say it (asking what the answer was shows nobody anything).
+export const TEAM_BLOCKED = 'This browser is set to stop this website from reaching this computer. To allow it, open the site’s settings (the icon to the left of the address), then reload the page.';
+
 /** What the panel says about the device team, after its main sentence. PURE. */
 export function teamWords(team, anyLinked) {
+  if (team === 'blocked') return TEAM_BLOCKED;
   if (team === 'quiet') return 'The device team on this computer is not answering.';
   if (team === 'none' && !anyLinked) return 'Nothing is connected yet: connect numbers to it, or start the device team on this computer.';
   return '';
@@ -262,8 +268,8 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
   return {
     set(id, v) { if (!AO_STATIONS.includes(id) || typeof v !== 'number' || !Number.isFinite(v) || linked[id] === v) return; linked[id] = v; soon(); },
     pass(v) { const b = batonStation(v, cfg()); if (b !== linkedBaton) { linkedBaton = b; soon(); } },
-    team(view) {
-      const next = view ? 'ok' : 'quiet';
+    team(view, blocked = false) {
+      const next = view ? 'ok' : blocked ? 'blocked' : 'quiet';
       const v = view || { stations: {}, baton: null, waiting: [] };
       if (next === teamState && JSON.stringify(v) === JSON.stringify(fromTeam)) return;
       teamState = next; fromTeam = v; soon();
@@ -277,8 +283,8 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
     },
     room(href) { room = href || ''; owner = !!room; soon(); },
     /** What came of the press: the team is here (its feed takes over), or it did not answer. */
-    look(found) {
-      looked = found ? '' : 'The device team did not answer. It may not be running, or the browser was not allowed to ask.';
+    look(found, blocked = false) {
+      looked = found ? '' : blocked ? TEAM_BLOCKED : 'The device team did not answer. It may not be running, or the browser was not allowed to ask.';
       if (found) teamState = 'quiet';
       soon();
     },
@@ -321,14 +327,19 @@ registerModule(
         // (HD 2) The device team on this computer, only where the page was told where it is (team_office.js says why).
         const address = teamFrom();
         const every = Number(state.get?.()?.every) || TEAM_EVERY_MS;
+        const blocked = async () => (await localNetworkPermission('loopback')) === 'denied';
         const listen = (at) => {
-          feed = createTeamFeed({ address: at, stations: AO_STATIONS, every, onView: (v) => panel?.team(v) });
+          feed = createTeamFeed({ address: at, stations: AO_STATIONS, every, onView: async (v) => {
+            const no = !v && await blocked();
+            panel?.team(v, no);
+          } });
           feed.start();
         };
         panel = mountOffice(mount, { state, team: address ? 'quiet' : 'none',
-          onLook: () => lookHere({ stations: AO_STATIONS }).then((at) => {
+          onLook: () => lookHere({ stations: AO_STATIONS }).then(async (at) => {
+            const no = !at && await blocked();
             if (listTorn) return;
-            panel?.look(!!at);
+            panel?.look(!!at, no);
             if (at && !feed?.live) listen(at);
           }) });
         ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: AO_PORTS } });
