@@ -306,6 +306,8 @@ try {
     const box = btn(t, '[data-rh-songs]');
     check('Nimrod\'s songs, at each level', !box.hidden && box.querySelectorAll('[data-rh-own]').length === TRACKS.length * TRACK_LEVELS.length);
     check('Start is out of the way, and it fits its panel', btn(t, '[data-start-host]').hidden && box.getBoundingClientRect().bottom <= t.host.getBoundingClientRect().bottom + 1 && box.scrollWidth <= box.clientWidth + 1, `${box.scrollWidth}/${box.clientWidth}`);
+    t.clock.run(1000);
+    check('the words under it are about the list', t.say() === 'Pick a song.', t.say());
     btn(t, '[data-rh-way="four"]').click();
     check('how to play is chosen here', t.state.get().playMode === 'four' && btn(t, '[data-rh-way="four"]').getAttribute('aria-pressed') === 'true');
     btn(t, '[data-rh-folder]').click();

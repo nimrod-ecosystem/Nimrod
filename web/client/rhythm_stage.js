@@ -216,15 +216,16 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     c.restore();
   }
   if (hud) {
-    const size = Math.round(Math.max(18, Math.min(h * 0.075, w * 0.06)));
+    const size = Math.round(Math.max(16, Math.min(h * 0.06, w * 0.06)));
     c.save();
     c.fillStyle = skin.ring;
     c.globalAlpha = 0.25; c.fillRect(0, 0, w, Math.max(4, h * 0.012));
     c.globalAlpha = 0.9; c.fillRect(0, 0, w * Math.max(0, Math.min(1, hud.done || 0)), Math.max(4, h * 0.012));
-    c.textBaseline = 'top'; c.textAlign = 'right';
+    // Along the bottom, under the lanes' keys: at the top it lay over the last lane on a phone, where the notes come in.
+    const words = [hud.run >= 3 ? `${hud.run} in a row` : '', hud.times > 1 ? `x${hud.times}` : ''].filter(Boolean).join('   ');
+    c.textBaseline = 'bottom'; c.textAlign = 'center';
     // From three in a row: "1 in a row" says nothing, and it would come and go on every press of somebody finding the beat.
-    if (hud.run >= 3) { c.font = `800 ${size}px ${font}`; c.fillText(`${hud.run} in a row`, w - size * 0.5, size * 0.5); }
-    if (hud.times > 1) { c.font = `800 ${Math.round(size * 0.8)}px ${font}`; c.fillStyle = skin.good; c.fillText(`x${hud.times}`, w - size * 0.5, size * 1.65); }
+    if (words) { c.font = `800 ${size}px ${font}`; c.fillText(words, w / 2, h - size * 0.2); }
     c.restore();
   }
   for (const p of pops) {

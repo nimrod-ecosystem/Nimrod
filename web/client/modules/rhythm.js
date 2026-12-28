@@ -355,7 +355,7 @@ registerModule(
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
     const demoRun = () => !!run && run.demo === true;
     const songFirst = () => cfg.startWith !== 'beat';
-    const startLine = () => (demo && !demoRested ? START_LINES.demo : START_LINES.still);
+    const startLine = () => (songsOpen ? 'Pick a song.' : demo && !demoRested ? START_LINES.demo : START_LINES.still);
 
     const now = () => clock.now();
     const beatAt = (k) => run.origin + k * run.interval;
@@ -373,7 +373,7 @@ registerModule(
     // ---- the line under the tiles, never more than three changes a second ----------------------
     function wantStatus(text) {
       // Waiting for Start, the words say so and nothing else: the demo's verdicts are not the person's.
-      statusWant = started ? text : startLine();
+      statusWant = started && !songsOpen ? text : startLine();
       flushStatus();
     }
     function flushStatus() {
