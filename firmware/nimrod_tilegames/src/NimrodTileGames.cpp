@@ -25,6 +25,7 @@ float unit() { return (float)(next32() & 0xFFFF) / 65536.0f; }
 struct Spark { float a, t, va, vt, life; Rgb c; };
 struct Shared {
   uint8_t game, lives, level;
+  uint8_t lanesHeld;
   bool over, held, press;
   float overFor, clock, hurt;   // hurt: how long since a life went, for the soft blink of what you steer
   int score;
@@ -87,6 +88,7 @@ struct Foe { float a, t, from; uint8_t state; };   // state 0 gone, 1 in its pla
 struct Bolt { float a, t; bool on; };
 struct Patrol {
   float ship, reload, nextDive, slide;
+  bool steady;   // firing by itself: a press of a button turns it on, and the next one off (HeldButton.h says why)
   Foe foes[12];
   Bolt shots[2], theirs[2];
 };
@@ -102,14 +104,14 @@ void patrolWave(Patrol &g) {
   g.slide = 10; g.nextDive = 2.5f;
 }
 void patrolStart(Patrol &g) {
-  g.ship = (float)(W - 1) / 2; g.reload = 0;
+  g.ship = (float)(W - 1) / 2; g.reload = 0; g.steady = false;
   for (Bolt &b : g.shots) b.on = false;
   patrolWave(g);
 }
 void patrolStep(Patrol &g, float dt, const Input &in) {
   g.ship = clampf(g.ship + in.x * SHIP * wide * dt + in.knob, 0, W - 1);
   g.reload -= dt;
-  if ((S.press || in.down) && g.reload <= 0) for (Bolt &b : g.shots) if (!b.on) {
+  if ((S.press || in.down || g.steady) && g.reload <= 0) for (Bolt &b : g.shots) if (!b.on) {
     b = {(float)roundi(g.ship), shipT() - 1, true}; g.reload = FIRE_S; say(1500, 20); break;
   }
   if (g.slide > 0) g.slide = clampf(g.slide - 6 * dt, 0, 10);
@@ -586,7 +588,7 @@ const char *gameName(int g) {
   return "";
 }
 const char *gameHint(int g) {
-  switch (g) { case STAR_PATROL: return "Hold to fire"; case WALL_BREAKER: return "Press: let the ball go"; case SKY_SHIELD: return "Press: a burst"; case ROOF_RUN: return "Press: jump"; case BEAT_RAIN: return "Press on the line"; }
+  switch (g) { case STAR_PATROL: return "Hold to fire. Button: on, off"; case WALL_BREAKER: return "Press: let the ball go"; case SKY_SHIELD: return "Press: a burst"; case ROOF_RUN: return "Press: jump"; case BEAT_RAIN: return "Press on the line"; }
   return "";
 }
 
@@ -607,7 +609,7 @@ void start(int which, uint32_t seed) {
   for (Spark &s : S.sparks) s.life = 0;
   S.game = (uint8_t)(which >= 0 && which < GAME_COUNT ? which : 0);
   if (!square) { onSide = S.game == ROOF_RUN; W = onSide ? 32 : 8; H = onSide ? 8 : 32; }
-  S.lives = 3; S.level = 1; S.score = 0; S.over = false; S.press = false; S.held = true;   // a button still down is not a press
+  S.lives = 3; S.level = 1; S.score = 0; S.over = false; S.press = false; S.held = true; S.lanesHeld = 0xFF;   // a button still down is not a press
   S.overFor = 0; S.clock = 0; S.hurt = 9; S.sound = {0, 0};
   clear();
   switch (S.game) {
@@ -623,7 +625,9 @@ void step(float dt, const Input &from) {
   Input in = from;
   in.x = clampf(in.x, -1, 1); in.y = clampf(in.y, -1, 1);
   dt = dt > 0 ? (dt < MAX_DT ? dt : MAX_DT) : 0;
-  if (S.over || (S.game != BEAT_RAIN && S.game != SKY_SHIELD)) in.down |= in.lanes != 0;   // any button acts, and any plays again
+  const bool fresh = (in.lanes & ~S.lanesHeld) != 0;
+  if (!S.over && S.game == STAR_PATROL) { if (fresh) G.patrol.steady = !G.patrol.steady; }   // no long holds on the buttons
+  else if (S.over || (S.game != BEAT_RAIN && S.game != SKY_SHIELD)) in.down |= in.lanes != 0;   // any button acts, and any plays again
   else if (S.game == SKY_SHIELD) {        // the knob goes across, so the buttons go up and down
     if (in.lanes & UP) in.y = -1;
     if (in.lanes & DOWN) in.y = 1;
@@ -642,6 +646,7 @@ void step(float dt, const Input &from) {
     case BEAT_RAIN: rainStep(G.rain, dt, in); break;
     default: shieldStep(G.shield, dt, in); break;
   }
+  S.lanesHeld = in.lanes;
   sparks(dt);
   show(dt);
 }
@@ -654,7 +659,7 @@ void setChart(const Beat *beats, int count) {
 Rgb laneLight(int lane) {
   if (S.over || lane < 0 || lane > 7) return {0, 0, 0};
   if (S.game == BEAT_RAIN) return rainLight(G.rain, lane);
-  if (S.game != SKY_SHIELD) return dim(AMBER, 0.15f);
+  if (S.game != SKY_SHIELD) return dim(AMBER, S.game == STAR_PATROL && G.patrol.steady ? 0.4f : 0.15f);
   return dim(UP >> lane & 1 ? CYAN : DOWN >> lane & 1 ? GREEN : AMBER, 0.15f);
 }
 int game() { return S.game; }

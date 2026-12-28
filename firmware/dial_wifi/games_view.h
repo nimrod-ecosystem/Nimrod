@@ -11,6 +11,9 @@
 // THE CONTROLS, whichever are plugged in (Mike's own set has no stick):
 //   the knob       moves across. Its press acts. Held in GAME_EXIT_MS, it leaves (the face says when to let go).
 //   Byte Button    any button acts; Beat Rain's eight lanes; in Sky Shield 1-2 up, 3-4 down, 5-8 a burst. Lit to match.
+//                  ONE HELD ON ITS OWN FOR 4 SECONDS is not the game's: its usual word goes to the screen, as from the
+//                  sketch's byteButton(), and the game ends, so every button works as usual again. Somebody may use them
+//                  to ask for help and not know a game is open (HeldButton.h). In the list a press is sent at once.
 //   the stick      moves, and its button acts. SET AS A USB MOUSE it stays the computer's (only the mouse's task reads it,
 //                  units::stickElsewhere), and the face says so. FOR lending it to the game: a stick is nicer to play with.
 //                  AGAINST, and it decides it: the computer's pointer would move with the game, or two tasks would read it.
@@ -20,16 +23,20 @@
 // THE NUMBERS (Rule 1, argued):
 //   GAME_EXIT_MS 3000  the same hold as the one that opens the settings, so there is one to learn. Shorter would end a game
 //                      in the middle of a long note or a held jump.
+//   CALL_MS 4000       a button held that long is sent: argued in firmware/nimrod_tilegames/src/HeldButton.h, beside its test.
+//   FOOT_MS 4000       the face's last line takes turns, how to leave and how to send: long enough to read, not a flicker.
 //   GAME_IDLE_MS 120000 untouched for two minutes, the sign comes back. LIST_IDLE_MS 30000 as the settings menu's.
 //   FACE_MS 500        the round face is redrawn at most twice a second: a redraw takes the loop's time from the game.
 //   KEY_MS 150         long enough to be seen by a few pictures, shorter than two presses in a row.
 #pragma once
+#include <HeldButton.h>
 #include <NimrodTileGames.h>
+#include "sender.h"
 #include "sign_view.h"
 
 namespace gamesview {
 
-const uint32_t GAME_EXIT_MS = 3000, GAME_IDLE_MS = 120000, LIST_IDLE_MS = 30000, FACE_MS = 500, KEY_MS = 150;
+const uint32_t GAME_EXIT_MS = 3000, GAME_IDLE_MS = 120000, LIST_IDLE_MS = 30000, FACE_MS = 500, KEY_MS = 150, FOOT_MS = 4000;
 const uint8_t SOUND_LEVELS[] = {0, 70, 180};                    // the Puzzle board's own
 const char *const SOUND_NAMES[] = {"Off", "Quiet", "Loud"};
 
@@ -81,8 +88,16 @@ void memoryLine(const char *when) {
 void keepBest(int g, int &best) {
   if (tilegames::score() > best) { best = tilegames::score(); prefs.putInt(bestKey(g).c_str(), best); }
 }
-// One game, until the person leaves it.
-void run(int g, int32_t stepsPerClick, int &best) {
+// A Byte Button's own word, exactly as the sketch's byteButton() sends it. `say`: the face says how it went either way.
+void sendButton(int n, bool say) {
+  char w[4];
+  snprintf(w, sizeof w, "b%d", n + 1);
+  sender::post("bytebutton", w, String("Button ") + (n + 1), say, 3000);
+}
+const char *const SEND_HINT = "Hold a button 4 s: send it";   // CALL_MS
+
+// One game, until the person leaves it. True when a button was held and sent, which leaves the games altogether.
+bool run(int g, int32_t stepsPerClick, int &best) {
   tilegames::setShape(nsign::square() ? tilegames::SQUARE : tilegames::TALL);   // the sign's own setting; not changed in here
   tilegames::start(g, esp_random());
   best = prefs.getInt(bestKey(g).c_str(), 0);
@@ -93,16 +108,19 @@ void run(int g, int32_t stepsPerClick, int &best) {
   bool pressed = false, leaving = false, kept = false;
   uint8_t tapped = 0;
   String said;
+  tilegames::HeldButton hold;
   buttonLights(true);
   if (sound) M5Dial.Speaker.setVolume(SOUND_LEVELS[sound]);
   for (;;) {
     M5Dial.update();
     units::poll();
     uint32_t now = millis();
+    const int call = hold.look(units::now.bb ? units::now.bbDown : 0, now);   // before anything that can wait or leave
+    if (call >= 0) { sendButton(call, true); return true; }
     int keyKnob = 0;
     if (const char c = units::now.key) {
       touched = now;
-      if (c == 0x1B) return;
+      if (c == 0x1B) return false;
       if (c == 'a' || c == 'A') keyKnob = -1;
       else if (c == 'd' || c == 'D') keyKnob = 1;
       else if (c == 'w' || c == 'W') { keyY = -1; moveUntil = now + KEY_MS; }
@@ -119,8 +137,8 @@ void run(int g, int32_t stepsPerClick, int &best) {
       leaving = true;
       nimrod::face("Let go now", "to leave the game", "", "");
     }
-    if (leaving) { if (!M5Dial.BtnA.isPressed()) return; delay(5); continue; }
-    if (now - touched > GAME_IDLE_MS) return;
+    if (leaving) { if (!M5Dial.BtnA.isPressed()) return false; delay(5); continue; }
+    if (now - touched > GAME_IDLE_MS) return false;
     if (now - last < signview::FRAME_MS) { delay(2); continue; }
 
     tilegames::Input in;
@@ -146,7 +164,7 @@ void run(int g, int32_t stepsPerClick, int &best) {
     if (now - faceAt >= FACE_MS) {
       const bool dnd = signview::status && signview::notices;
       const String line = tilegames::over() ? String("Best ") + best + ". Press: again" : String(tilegames::gameHint(g));
-      const String foot = dnd ? String(signview::DND_WORDS) : usbmouse::here ? String("The stick is a mouse now") : String("Hold 3 s: leave");
+      const String foot = dnd ? String(signview::DND_WORDS) : units::now.bb && now / FOOT_MS % 2 ? String(SEND_HINT) : usbmouse::here ? String("The stick is a mouse now") : String("Hold 3 s: leave");
       const String all = String(tilegames::score()) + "/" + line + "/" + foot;
       if (all != said) { said = all; faceAt = now; nimrod::face(tilegames::gameName(g), String(tilegames::score()), line, foot); }
     }
@@ -170,6 +188,11 @@ void play(int32_t &knobAt, int32_t stepsPerClick) {
     const int32_t clicks = (M5Dial.Encoder.read() - start) / stepsPerClick;
     if (clicks) { start += clicks * stepsPerClick; touched = millis(); item = (int)(((item + clicks) % ITEMS + ITEMS) % ITEMS); }
     if (units::now.key == 0x1B) break;
+    for (int n = 0; n < 8; n++) {   // nothing in the list uses them, so they are the screen's, as in the sketch
+      if (units::bbPressed(n)) { units::bbColour(n, 120, 120, 120); sendButton(n, false); }
+      if (units::bbReleased(n)) units::bbColour(n, 0, 0, 40);
+    }
+    sender::showHeard();
     if (M5Dial.BtnA.wasClicked() || units::now.key == 0x0A || units::joyPressed()) {
       touched = millis();
       if (item == BACK) break;
@@ -184,18 +207,19 @@ void play(int32_t &knobAt, int32_t stepsPerClick) {
         }
         int best = 0;
         memoryLine("before");
-        run(item, stepsPerClick, best);
+        const bool called = run(item, stepsPerClick, best);
         keepBest(item, best);
         memoryLine("after");
         M5Dial.Speaker.stop();
         giveBack();
         for (int n = 0; n < 8 && units::now.bb; n++) units::bbColour(n, 0, 0, 40);   // as dial_wifi's byteButton()
+        if (called) break;   // not waiting for the knob: the sketch does not time a hold it did not see begin (dial_wifi.ino)
         waitForKnob();
         start = M5Dial.Encoder.read(); touched = millis(); last = "";
       }
     }
     const String name = item == BACK ? String("Back") : item == SOUND ? String("Sound: ") + SOUND_NAMES[sound] : String(tilegames::gameName(item));
-    if (name != last) { last = name; nimrod::face("Games", String("> ") + name, "Turn: next", "Press: choose"); }
+    if (name != last) { last = name; nimrod::face("Games", String("> ") + name, units::now.bb ? "Turn, then press" : "Turn: next", units::now.bb ? "In a game, hold 4 s: send" : "Press: choose"); }
     delay(10);
   }
   prefs.end();

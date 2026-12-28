@@ -254,7 +254,10 @@ void loop() {
   if (M5Dial.BtnA.wasReleased() && !held) {
     const uint32_t d = millis() - downAt;
     if (d >= signview::SIGN_HOLD_MS) {
-      if (signview::settings(lastCount, STEPS_PER_CLICK)) gamesview::play(lastCount, STEPS_PER_CLICK);
+      if (signview::settings(lastCount, STEPS_PER_CLICK)) {
+        gamesview::play(lastCount, STEPS_PER_CLICK);
+        held = true;   // a knob still down from the games is not timed here: that would pair again (wasPressed clears it)
+      }
       ready();
     }
     else send(d >= HOLD_MS ? "back" : "select");

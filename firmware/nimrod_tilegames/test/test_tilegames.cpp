@@ -1,6 +1,7 @@
 // test_tilegames.cpp - plays every tile game on a computer, with nobody there, with a simple player, and with wild input.
 //   c++ -std=c++17 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined src/NimrodTileGames.cpp test/test_tilegames.cpp -o t && ./t
 #include "../src/NimrodTileGames.h"
+#include "../src/HeldButton.h"
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -99,11 +100,43 @@ static Input knobPlayer(int g, int frame, float &owed) {
   owed += p.x * 0.4f;
   in.knob = (int)owed; owed -= (float)in.knob;
   if (g == SKY_SHIELD) { if (p.y < 0) in.lanes |= 1; if (p.y > 0) in.lanes |= 4; }
-  if (p.down) in.lanes |= 128;
+  if (g == STAR_PATROL) { if (frame >= 8 && frame < 12) in.lanes |= 128; }   // one press, and it fires by itself
+  else if (p.down) in.lanes |= 128;
   return in;
 }
 
+// One button held alone is a call; anything else is not.
+static int callsIn(HeldButton &b, uint8_t down, uint32_t from, uint32_t to, int *which = nullptr) {
+  int n = 0;
+  for (uint32_t t = from; t < to; t += 5) { const int c = b.look(down, t); if (c >= 0) { n++; if (which) *which = c; } }
+  return n;
+}
+static void heldButtons() {
+  int which = -1;
+  HeldButton a; check(callsIn(a, 4, 0, CALL_MS - 5) == 0, "a hold just under the time is no call");
+  HeldButton b; check(callsIn(b, 4, 0, CALL_MS * 3, &which) == 1 && which == 2, "one button held calls once, by its own number");
+  callsIn(b, 0, CALL_MS * 3, CALL_MS * 3 + 100);
+  check(callsIn(b, 128, CALL_MS * 3 + 100, CALL_MS * 5, &which) == 1 && which == 7, "let go and held again, it calls again");
+  HeldButton c; check(callsIn(c, 6, 0, CALL_MS * 3) == 0, "two held together are no call");
+  check(callsIn(c, 2, CALL_MS * 3, CALL_MS * 4 - 5) == 0, "and the time starts when one is left alone");
+  check(callsIn(c, 2, CALL_MS * 4 - 5, CALL_MS * 4 + 10) == 1, "which then is one");
+  HeldButton d; check(callsIn(d, 0, 0, CALL_MS * 3) == 0, "nothing held is no call");
+  HeldButton e; check(callsIn(e, 1, 0xFFFFFFFFu - 1000, 0xFFFFFFFFu - 10) == 0 && e.look(1, 2000) == -1 && e.look(1, 3100) == 0, "the clock starting over does not matter");
+}
+// Star Patrol's steady fire: a press turns it on, letting go does not turn it off, the next press does.
+static int shotsIn(uint8_t lanes, int frames) { int n = 0; for (int k = 0; k < frames; k++) { Input in; in.lanes = lanes; step(DT, in); n += takeSound().hz == 1500; } return n; }
+static void steadyFire() {
+  start(STAR_PATROL, 1);
+  check(shotsIn(1, 40) == 0, "a button down from the start does not fire");
+  shotsIn(0, 4);
+  check(shotsIn(1, 4) + shotsIn(0, 80) >= 2, "a press fires until the next");
+  shotsIn(2, 4);
+  check(shotsIn(0, 40) == 0, "and the next press stops it");
+}
+
 int main() {
+  heldButtons();
+  steadyFire();
   printf("the games' state: %u bytes\n", stateBytes());
   check(stateBytes() < 4096, "the state is under 4 KB");
   check(signX(0, 31) == 0 && signX(0, 0) == 31 && signY(7, 0) == 7 && !sideways(), "the bottom is the sign's left end");
@@ -192,8 +225,9 @@ int main() {
     int knobBest = 0, knobLevel = 0; long knobTotal = 0;
     for (int seed = 1; seed <= SEEDS; seed++) {
       start(g, seed);
-      float owed = 0;
-      for (int frame = 0; frame < 4800 && !over(); frame++) step(DT, knobPlayer(g, frame, owed));
+      float owed = 0; HeldButton hold; int calls = 0;
+      for (int frame = 0; frame < 4800 && !over(); frame++) { const Input in = knobPlayer(g, frame, owed); calls += hold.look(in.lanes, frame * 25) >= 0; step(DT, in); }
+      check(calls == 0, "playing it is never taken for a call", who);
       knobTotal += score(); if (score() > knobBest) knobBest = score(); if (level() > knobLevel) knobLevel = level();
     }
     printf("%-17s knob and buttons, two minutes: average %ld, best %d, furthest level %d\n", who, knobTotal / SEEDS, knobBest, knobLevel);

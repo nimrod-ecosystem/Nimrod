@@ -27,7 +27,8 @@
 //                 puzzle_board's Beat Line has four lanes, by pairs of buttons, and random notes; here they are tunes.
 //
 // WITHOUT A STICK (Mike's own set, 2026-12-27: a Dial and a Byte Button): the knob goes across, and its press or any of the
-// eight buttons acts. Sky Shield also goes up and down: buttons 1 and 2 up, 3 and 4 down, 5 to 8 a burst.
+// eight buttons acts. In Star Patrol a button is not held: one press fires until the next, so that a button held for
+// seconds is free to mean something else to the host (HeldButton.h). Sky Shield also goes up and down: buttons 1 and 2 up, 3 and 4 down, 5 to 8 a burst.
 //
 // SAFE LIGHT. A game never fills the picture, and show() also holds how fast the whole picture may get brighter (RISE).
 // The host's own limits (nimrod_sign's MAX_MILLIAMPS and its brightness setting) apply after that.
