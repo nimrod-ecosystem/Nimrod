@@ -210,7 +210,23 @@ if (!motionOn) {
     g.el.stageSign.cue({ words: 'HI', startAt: Date.now() + 60000 });
     await new Promise((r) => setTimeout(r, 250));
     check('the sign is dark until a cue starts', lit(g.el) === 0, String(lit(g.el)));
+    // (2026-12-27) What a person chose for the signs is said on anything around the stage.
+    const px = (el) => { const cv = el.querySelector('.cs-sign'); return [...cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data].join(); };
+    const until = async (fn) => { for (let i = 0; i < 40; i++) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };
+    box.dataset.signShows = 'clock';
+    check('*** the time, when chosen, stands on the sign ***', await until(() => lit(g.el) > 0));
+    const stood = px(g.el), minute = new Date().getMinutes();
+    await new Promise((r) => setTimeout(r, 400));
+    check('...and does not scroll', px(g.el) === stood || new Date().getMinutes() !== minute);
+    box.dataset.signShows = 'words'; box.dataset.signWords = 'HELLO';
+    check('*** typed words scroll ***', await until(() => px(g.el) !== stood && lit(g.el) > 0));
+    check('the weather’s degree sign has a drawing', S.wordColumns('72°').slice(12).some(Boolean));
     g.s.destroy();
+    box.dataset.signWords = '72° PARTLY CLOUDY'; box.dataset.signShort = '72°';
+    const sw = await show({ motion: 'still' });
+    check('*** still, weather that does not fit shows its temperature ***', await until(() => lit(sw.el) > 0));
+    sw.s.destroy();
+    for (const k of ['signShows', 'signWords', 'signShort']) delete box.dataset[k];
     const c = await show({ motion: 'calm' });
     check('calm is slower', secs(c.el) > usual, `${secs(c.el)}s against ${usual}s`);
     c.s.destroy();

@@ -920,6 +920,7 @@ export function createMotionClock(root, { fps = MOTION_FPS_DEFAULT, travelFps = 
 //                        by the screen's master volume. It answers the person's OWN press — unlike the
 //                        wake tone Mike turned off, which sounds unasked.
 //   weather null         what the window's weather pane shows until `weather/now` says otherwise.
+//   signs null           what the place's scrolling signs show (layout.js normalizeSigns); null is the scene's own words.
 //   motionFps 6          how many times a second the room's slow decoration moves on (createMotionClock).
 //                        FOR: at 6 every slow thing in Home's room steps by under a pixel at 1080p, so it
 //                        looks the same, and the bench Pi draws the room 6 times a second instead of 60
@@ -2368,6 +2369,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   function setWeather(p) {
     weatherNow = readWeather(p);
     paintPanes();
+    paintSigns();
     return weatherNow;
   }
   /**
@@ -2393,12 +2395,21 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     visitTimer = later(() => { visitTimer = null; visitNow = null; paintPanes(); }, ms);
     return true;
   }
-  // The weather module says what it is like out; the room keeps it for its window. Only when a window
+  /** What the place's scrolling signs show (`signs`, layout.js normalizeSigns), said on the room for the scene behind it to read
+   *  (concert_stage.js). Weather nobody has said yet leaves the stage's own words. */
+  function paintSigns() {
+    const s = o.signs || {}, d = root.dataset;
+    const text = s.shows === 'weather' ? [weatherNow?.temp, weatherNow?.words].filter(Boolean).join(' ') : s.shows === 'words' ? s.words || '' : '';
+    for (const k of ['signShows', 'signWords', 'signShort']) delete d[k];
+    if (s.shows === 'clock') d.signShows = 'clock';
+    else if (text) { d.signShows = 'words'; d.signWords = text; if (s.shows === 'weather' && weatherNow.temp) d.signShort = weatherNow.temp; }
+  }
+  // The weather module says what it is like out; the room keeps it for its window, or its signs. Only when a window
   // shows the weather, so a room without one opens no listener.
   function listen() {
     while (busOffs.length) { try { busOffs.pop()(); } catch { /* gone */ } }
     if (!o.bus?.subscribe) return;
-    const wants = recs.some((r) => r?.panes && (r.it.panes || []).some((k) => paneKind(k) === 'weather'));
+    const wants = o.signs?.shows === 'weather' || recs.some((r) => r?.panes && (r.it.panes || []).some((k) => paneKind(k) === 'weather'));
     if (!wants) return;
     const off = o.bus.subscribe(WEATHER_NOW_TOPIC, (p) => { if (!destroyed) setWeather(p); });
     if (typeof off === 'function') busOffs.push(off);
@@ -2551,6 +2562,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
       root.dataset.labels = o.labels === 'pointed' ? 'pointed' : 'always';
       if ('weather' in next) weatherNow = readWeather(next.weather);
       if (rebuild) { recipe = derive(); build(); listen(); }
+      if ('signs' in next) { if (!rebuild) listen(); paintSigns(); }
       if ('closeupReturnMs' in next) armCloseup();
       if ('motionFps' in next || 'travelFps' in next || 'softFps' in next) clock.setRate(rates());
       applyMotion();
@@ -2585,6 +2597,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   weatherNow = readWeather(o.weather);
   build();
   listen();
+  paintSigns();
   scheduleTick();
   syncClock();
   return api;

@@ -89,7 +89,7 @@ put("owner", D, "settings", {
     "kiosk": {"links": ["SECRET"], "layout": {
         "preset": "quad", "slots": [m["trivia"], m["brief"], m["clock"], None],
         "placed": [{"id": m["youtube"], "place": "screen", "x": 20, "opens": mine["id"], "why": "SECRET"}, {"id": m["timeline"], "x": 1}],
-        "scene": {"kind": "room", "preset": "cozy", "recipe": {"items": [
+        "scene": {"kind": "room", "preset": "cozy", "signs": {"shows": "words", "words": "SECRET"}, "recipe": {"items": [
             {"kind": "couch", "x": 4, "color": "#112233", "opens": mine["id"], "picture": "SECRET"}, {"kind": "sign", "words": "SECRET words here"}]}}}}})
 P = person_scope(jamie)
 put("owner", P, "input-bindings", {"theme": "winter", "holdMs": 700, "subtitlesOn": True, "kid": True, "wordLevel": "everyone", "speechRemote1Url": "http://192.168.0.9/SECRET",
@@ -140,7 +140,8 @@ s = get("guest", N, "settings")
 L = s["kiosk"]["layout"]
 check("the arrangement went, in its own ids, with a gap where the health panel was", L["slots"] == [t["trivia"], None, t["pond"], None]
       and L["placed"] == [{"id": t["youtube"], "place": "screen", "x": 20}] and s["locked"] == [t["trivia"]] and s["theme"] == "ocean" and s["masterVolume"] == 60, s)
-check("the room went, without its doors, pictures and signs' words", L["scene"]["recipe"]["items"][0] == {"kind": "couch", "x": 4, "color": "#112233"}, L["scene"])
+check("the room went, without its doors, pictures and signs' words", L["scene"]["recipe"]["items"][0] == {"kind": "couch", "x": 4, "color": "#112233"}
+      and L["scene"]["signs"] == {"shows": "words"}, L["scene"])
 row = get("guest", GP, "input-bindings")
 check("their look went, and never over a choice they had made", row == {"theme": "night", "holdMs": 700, "subtitlesOn": True, "kid": True, "wordLevel": "everyone"}, row)
 check("their colors went", get("guest", GP, "my-themes")["themes"] == [{"id": "my-blue", "label": "Blue", "from": "ocean", "colours": {"--bg": "#001122"}}], get("guest", GP, "my-themes"))

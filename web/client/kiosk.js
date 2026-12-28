@@ -5298,7 +5298,15 @@ export async function mountKiosk(root, {
       values: () => Object.fromEntries((arr.spots?.() || []).map((s) => [s.id, s.holds || ''])),
       level: complexity(), idPrefix: 'spot:',
       onStep: (k, v) => { arr.putInSpot(k, String(v)).then(() => { try { menu.refresh(); } catch { /* closed */ } }); },
-    }).map((it) => ({ ...it, ...MENU_TAB.display(0) }));
+    }).concat(signItems()).map((it) => ({ ...it, ...MENU_TAB.display(0) }));
+  }
+  // ...and what its scrolling signs show.
+  function signItems() {
+    const s = arr.signs?.();
+    return s ? fieldItems(s.fields.map((f) => normalizeField(f)).filter(Boolean), {
+      values: () => arr.signs?.()?.values || {}, level: complexity(), idPrefix: 'signs:',
+      onStep: (k, v) => { arr.setSigns({ [k]: String(v) }).then(() => { try { menu.refresh(); } catch { /* closed */ } }); },
+    }) : [];
   }
   function allSoundRows() {
     const a = systemAudioNow;

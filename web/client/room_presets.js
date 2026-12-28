@@ -230,6 +230,9 @@ export const roomPreset = (key) => (Object.hasOwn(ROOM_PRESETS, key) ? ROOM_PRES
 export const spotsOf = (recipe) => (Array.isArray(recipe?.items) ? recipe.items : [])
   .filter((it) => it && it.kind === 'module' && it.id && typeof it.spot === 'string' && it.spot).map((it) => ({ id: it.id, label: it.spot }));
 
+/** Does this place have scrolling signs that can be told what to show (concert_stage.js, `data-sign-shows`)? */
+export const hasSigns = (recipe) => recipe?.backdrop?.kind === 'scene' && recipe.backdrop.scene === 'concert';
+
 export const DEFAULT_PRESET = 'theRoom';
 
 /** [{value,label}] for a settings `choice`, in this file's order. */
