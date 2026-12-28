@@ -227,6 +227,12 @@ function paintNote(c, n, skin, scale = 1) {
   c.restore();
 }
 
+/** Which words to draw: all of them, or only the newest where the lanes are closer together than the widest word. PURE. */
+export function popsToShow(pops, widest, apart) {
+  if (widest <= apart || pops.length < 2) return pops.map((_, i) => i);
+  return [pops.reduce((best, p, i) => (p.age <= pops[best].age ? i : best), 0)];
+}
+
 /**
  * One frame on a 2D context. Where a target is lit, what words are up and what the targets say are the panel's:
  *   frame, layout, mode, skin, w, h, font, lit: [bool], pops: [{ word, x, y, age (0-1) }], labels: [string], reducedMotion
@@ -264,10 +270,12 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
       for (const k of [1.1, 1.2]) { c.globalAlpha = 0.5 / (k * 2); c.lineWidth = t.r * 0.16; c.beginPath(); c.arc(0, 0, t.r * k, 0, Math.PI * 2); c.stroke(); }
     }
     if (labels[i]) {
-      c.globalAlpha = 1; c.fillStyle = skin.ring;
-      c.font = `800 ${Math.round(Math.max(14, t.r * 0.28))}px ${font}`;
+      // In the middle of its button, 0.7 of its radius high: a letter that size has room round it, and nothing glows over it. FOR under the
+      // button, as it was: a note never covers it. AGAINST, and it wins: under there it was a quarter of the size and behind the glow.
+      c.globalAlpha = 0.85; c.fillStyle = skin.ring;
+      c.font = `800 ${Math.round(Math.max(14, t.r * 0.7))}px ${font}`;
       c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText(labels[i], 0, t.r * 1.35);
+      c.fillText(labels[i], 0, 0);
     }
     c.restore();
   });
@@ -278,6 +286,20 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     c.lineWidth = Math.max(4, d.r * 0.14);
     c.lineCap = 'round';
     c.beginPath(); c.arc(d.x, d.y, d.r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * d.fill); c.stroke();
+    c.restore();
+  }
+  // Under the notes, so a word about the last note does not hide the next one.
+  const wordFont = (p) => `800 ${Math.round(Math.max(18, p.size))}px ${font}`;
+  const wide = pops.map((p) => { c.font = wordFont(p); return c.measureText(p.word).width; });
+  const apart = layout.length > 1 ? Math.min(...layout.slice(1).map((t, i) => t.x - layout[i].x)) : w;
+  for (const i of popsToShow(pops, Math.max(0, ...wide), apart)) {
+    const p = pops[i];
+    c.save();
+    c.globalAlpha = 1 - p.age;
+    c.fillStyle = skin.good;
+    c.font = wordFont(p);
+    c.textAlign = 'center';
+    c.fillText(p.word, Math.max(wide[i] / 2, Math.min(w - wide[i] / 2, p.x)), p.y - (reducedMotion ? 0 : p.age * p.size));
     c.restore();
   }
   for (const d of frame.draw) if (d.kind === 'note') paintNote(c, d, skin, scale);
@@ -300,15 +322,6 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     c.textBaseline = 'bottom'; c.textAlign = 'center';
     // From three in a row: "1 in a row" says nothing, and it would come and go on every press of somebody finding the beat.
     if (words) { c.font = `800 ${size}px ${font}`; c.fillText(words, w / 2, h - size * 0.2); }
-    c.restore();
-  }
-  for (const p of pops) {
-    c.save();
-    c.globalAlpha = 1 - p.age;
-    c.fillStyle = skin.good;
-    c.font = `800 ${Math.round(Math.max(18, p.size))}px ${font}`;
-    c.textAlign = 'center';
-    c.fillText(p.word, p.x, p.y - (reducedMotion ? 0 : p.age * p.size));
     c.restore();
   }
 }
