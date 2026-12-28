@@ -105,6 +105,7 @@ const int JOY_LEVELS = 4;
 
 bool unitsHere = false;
 bool lastJoy = false, lastKb = false, lastBb = false;   // what the face last said was plugged in
+bool lastUsb = false;                                   // (2026-12-27) and whether a computer had the USB mouse
 
 // The stick is the loop's (units::now) or, as a USB mouse, the mouse task's.
 bool stickNow() { return units::now.joy || usbmouse::here; }
@@ -113,7 +114,7 @@ String pluggedIn() {
   String s;
   if (units::now.kb) s += "keys ";
   if (units::now.joy) s += "stick ";
-  else if (usbmouse::here) s += "mouse ";
+  else if (usbmouse::chosen) s += usbmouse::state() + " ";   // (2026-12-27) whether a computer has taken the mouse
   if (units::now.bb) s += "buttons";
   s.trim();
   return s.length() ? s : String("");
@@ -122,7 +123,7 @@ String pluggedIn() {
 void ready() {
   nimrod::face(nimrod::personName().length() ? nimrod::personName() : String("Ready"), "Turn or press", pluggedIn(),
                "Hold 3 s: settings. 8 s: pair");
-  lastJoy = stickNow(); lastKb = units::now.kb; lastBb = units::now.bb;
+  lastJoy = stickNow(); lastKb = units::now.kb; lastBb = units::now.bb; lastUsb = usbmouse::usbUp;
 }
 
 // The knob's own words: what the site answered is always said on the face.
@@ -229,7 +230,7 @@ void loop() {
   if (nimrod::serveUsb(chooseByKnob, nullptr)) { ready(); return; }
   if (!nimrod::online()) { nimrod::rejoin(); ready(); }
   units::poll();
-  if (stickNow() != lastJoy || units::now.kb != lastKb || units::now.bb != lastBb) ready();   // plugged in or out
+  if (stickNow() != lastJoy || units::now.kb != lastKb || units::now.bb != lastBb || usbmouse::usbUp != lastUsb) ready();   // plugged in or out
   keyboard();
   if (!usbmouse::chosen) joystick();   // one place at a time: a USB mouse never sends the site a move or a click
   byteButton();

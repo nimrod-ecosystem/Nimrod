@@ -151,6 +151,15 @@ void usbEvent(void *, esp_event_base_t, int32_t id, void *) {
   else if (id == ARDUINO_USB_STOPPED_EVENT || id == ARDUINO_USB_SUSPEND_EVENT) usbUp = false;
 }
 
+// (2026-12-27, the light-tiles session's ask) What the face says about the mouse, so a try that did not work is plain
+// without any tools: whether a computer has taken it (usbUp: the computer set it up, or woke it, and has not stopped or
+// put it to sleep since), then whether the stick answers. "" when it is not a mouse.
+String state() {
+  if (!chosen) return "";
+  if (!usbUp) return "mouse: no computer";
+  return here ? "mouse: connected" : "mouse: no stick";
+}
+
 // Reads the setting, first thing at start. The way out: true (and the setting put back) when the knob was held in at start
 // while it was a USB mouse.
 bool wayOut(bool heldAtStart) {
