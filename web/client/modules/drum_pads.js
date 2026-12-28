@@ -17,11 +17,12 @@
 // A pad sounds when it goes down and not when it comes up. Waiting for the click would make a drum late.
 
 import { registerModule } from '../module.js';
-import { PADS, HITS, READY_KITS, KIT_PREFIX, TUNE_MAX, LEVEL_STEP, readyKit, normalizeKit, isFull, keyOf, keyAllowed, sayKey, withPad, refill, noteName, createClips } from '../drum_kits.js';
+import { PADS, HITS, READY_KITS, KIT_PREFIX, TUNE_MAX, LEVEL_STEP, readyKit, normalizeKit, isFull, keyOf, padOfNote, keyAllowed, sayKey, withPad, refill, noteName, createClips } from '../drum_kits.js';
 import { SHARED_KEY, DEFAULT_KIT, savedKits, savedSounds, kitNamed, soundNamed, playKit } from '../sound_names.js';
 import { INSTRUMENTS, readyName } from '../instruments.js';
 import { createBoardSounds, createWordRecorder } from '../board_sounds.js';
 import { openSoundDialog } from '../sound_dialog.js';
+import { createMidiPlay } from '../midi_in.js';
 import { createSynthSpeaker } from '../synth_speaker.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { confirmInPlace, promptInPlace } from '../ask_in_place.js';
@@ -63,7 +64,7 @@ registerModule(
     description: 'sixteen pads that each play a sound: drums, junk, notes, a recording or a sound file, by touch, the number pad, other keys or a switch' },
   (ctx) => {
     const { mount, bus, state } = ctx;
-    let shared = null; let root = null; let walk = null; let speaker = null; let clips = null; let sounds = null; let dialog = null; let dead = false;
+    let shared = null; let root = null; let walk = null; let speaker = null; let midi = null; let clips = null; let sounds = null; let dialog = null; let dead = false;
     let name = DEFAULT_KIT; let kit = readyKit('drums');
     let changing = false; let chosen = 0; let learning = false; let last = 0;
     let said = ''; let drawn = ''; let allTimer = 0; let skipClick = false; let undo = [];
@@ -102,6 +103,7 @@ registerModule(
       const html = `<div class="dp-row" data-walk-section aria-label="This kit">${btn('hear', allTimer ? 'Stop' : 'Hear the kit')}${btn('change', changing ? 'Done changing' : 'Change the pads', ` aria-pressed="${changing}"`)}</div>`
         + (changing ? changeHtml() : '')
         + `<div class="dp-row" data-walk-section aria-label="Kits"><h4>Kits</h4>${Object.entries(READY_KITS).map(([k, v]) => pick(k, v.name)).join('')}${list.map((k) => pick(k.id, k.name)).join('')}</div>`
+        + `<div class="dp-row" data-walk-section aria-label="MIDI">${midi.html(btn)}</div>`
         + (isMine ? `<div class="dp-row" data-walk-section aria-label="${esc(kit.name)}">${btn('kitname', 'Rename this kit')}${btn('delete', 'Delete this kit')}</div>` : '');
       if (pads + html === drawn) return;
       drawn = pads + html;
@@ -126,14 +128,14 @@ registerModule(
       el?.classList.add('is-on'); clearTimeout(glows.get(i));
       glows.set(i, setTimeout(() => { if (!dead) $(`[data-pad="${i}"]`)?.classList.remove('is-on'); }, GLOW_MS));
     }
-    function hit(i) {
+    function hit(i, level = 1) {
       last = i;
       const p = kit.pads[i];
       if (changing && chosen !== i) { chosen = i; learning = false; draw(); }
       glow(i);
       if (!isFull(p)) { tell(changing ? `Pad ${i + 1} is empty. Put a sound on it.` : `Pad ${i + 1} is empty. "Change the pads" puts a sound on it.`); return false; }
       if (missing(p)) { tell(`The sound of ${p.name} is not on this device.`); return false; }
-      return !!speaker.play(null, null, { hit: `pad${i + 1}` });
+      return !!speaker.play(null, null, { hit: `pad${i + 1}`, level });
     }
     function stopAll() { clearTimeout(allTimer); allTimer = 0; draw(); }
     function hearAll(i = 0) {
@@ -218,6 +220,7 @@ registerModule(
       if (was) stopAll();
       if (verb === 'pad') return hit(Number(arg));
       if (act === 'note') return hit(last);
+      if (act === 'midi') { midi.press(); return true; }
       if (act === 'hear') { if (was) tell('Stopped.'); else hearAll(); return true; }
       if (act === 'change') { changing = !changing; learning = false; draw(); tell(changing ? 'Press a pad to choose it.' : 'Press a pad.'); return true; }
       if (verb === 'kit') { const k = kitNamed(act, row()); if (!k) return false; undo = []; show(k, arg); tell(`${k.name}.`); return true; }
@@ -225,7 +228,7 @@ registerModule(
       if (!changing) return false;
       if (act === 'padname') { ask(act, el || root).catch((err) => console.error('drum pads: asking', err)); return true; }
       if (act === 'undo') return takeBack();
-      if (act === 'key') { learning = !learning; draw(); tell(learning ? 'Press the key for this pad. Escape leaves it as it is.' : 'The key is as it was.'); return true; }
+      if (act === 'key') { learning = !learning; draw(); tell(learning ? 'Press the key for this pad, or a MIDI pad. Escape leaves it as it is.' : 'The key is as it was.'); return true; }
       if (act === 'record' || act === 'file') return fromPerson(act);
       if (act === 'clear') return setPad(null, 'It is empty.');
       if (act === 'higher' || act === 'lower') return turn('tune', act === 'higher' ? 1 : -1);
@@ -233,6 +236,14 @@ registerModule(
       if (verb === 'hit' && Object.hasOwn(HITS, arg)) return setPad(refill(kit.pads[chosen], { name: HITS[arg], hit: arg }), `${HITS[arg]}.`, { play: true });
       const s = verb === 'tone' ? soundNamed(arg, row()) : null;
       return !!s && setPad(refill(kit.pads[chosen], { name: s.name, tone: arg, midi: kit.pads[chosen]?.midi ?? 60 }), `${s.name}.`, { play: true });
+    }
+    /** A note from a MIDI device: the pad it is for, or, when a pad is waiting for a key, the one that will play it from now on. */
+    function onMidi(note, level) {
+      if (learning) { learning = false; setPad({ note }, `${noteName(note)} on the MIDI device plays this pad.`); return null; }
+      if (allTimer) stopAll();
+      const i = padOfNote(kit, note);
+      if (i >= 0) hit(i, level); else tell(`Nothing is on ${noteName(note)}. To use it, choose a pad in "Change the pads", press Key, and play it.`);
+      return null;                                    // a hit ends by itself
     }
     function onKey(e) {
       if (e.target.tagName === 'INPUT' || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -267,6 +278,7 @@ registerModule(
           + '<p class="dp-say" data-say role="status" aria-live="polite"></p><div data-page style="display:contents"></div></div>';
         root = mount.firstElementChild;
         speaker = createSynthSpeaker({ ctx, id: `${TYPE}:${ctx.instanceId || 'dp'}`, make: () => playKit(kit, row(), { clip: clips.get }), tell, busy: () => !!allTimer });
+        midi = createMidiPlay({ state, tell, draw, onNote: onMidi, ...(ctx.midi ? { midi: ctx.midi } : {}) });
         walk = createControlWalk(root, { selector: 'button, summary', sections: '[data-walk-section]', keep: true });
         const down = (e) => {
           skipClick = false;
@@ -283,6 +295,7 @@ registerModule(
         root.addEventListener('pointerdown', down); root.addEventListener('click', click); root.addEventListener('keydown', onKey);
         draw(); loadClips();
         tell('Press a pad, or use the number pad.');
+        midi.start();
         offs.push(bindWalk(bus, TYPE, walk));
         offs.push(bus.subscribe(`${TYPE}/note`, () => press('note')));
         offs.push(bus.subscribe(`${TYPE}/hear`, () => { if (!allTimer) press('hear'); }));
@@ -294,15 +307,15 @@ registerModule(
         });
         if (typeof off === 'function') offs.push(off);
       },
-      onShow() { draw(); },
-      onHide() { dialog?.close(); learning = false; hush(); for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } } },
+      onShow() { midi?.show(true); draw(); },
+      onHide() { midi?.show(false); dialog?.close(); learning = false; hush(); for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } } },
       destroy() {
         dialog?.close(); hush(); dead = true;
         for (const t of glows.values()) clearTimeout(t);
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } }
         try { shared?.destroy?.(); } catch { /* fine */ }
-        walk?.destroy(); speaker?.destroy(); speaker = null; root = null;
+        midi?.destroy(); walk?.destroy(); speaker?.destroy(); speaker = null; root = null;
         mount.innerHTML = '';
       },
       __press: press,

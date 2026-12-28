@@ -17,6 +17,7 @@ import { normalizePatch, readySound } from '../synth.js';
 import { KINDS, INSTRUMENTS, FEELS, FEEL_MAX, phraseOf, phraseSeconds, feelsOf, cleanFeel, withFeel, knobsMoved, sayFeel, readyName } from '../instruments.js';
 import { nextName } from './synth.js';
 import { SHARED_KEY, SOUND_PREFIX, savedSounds } from '../sound_names.js';
+import { createMidiPlay } from '../midi_in.js';
 import { createSynthSpeaker } from '../synth_speaker.js';
 import { pianoHtml, bindPiano, LETTERS_FIELD } from '../piano_keys.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
@@ -50,7 +51,7 @@ registerModule(
     description: 'pick an instrument, hear it, and play it from keys, touch, letters or a switch, with three simple controls for how it sounds' },
   (ctx) => {
     const { mount, bus, state } = ctx;
-    let shared = null; let root = null; let walk = null; let piano = null; let speaker = null; let dead = false;
+    let shared = null; let root = null; let walk = null; let piano = null; let speaker = null; let midi = null; let dead = false;
     let pick = `ready:${INSTRUMENTS[0]}`; let feel = cleanFeel(); let base = readySound(INSTRUMENTS[0]); let now = base;
     let said = ''; let drawn = ''; let allTimer = 0; let allAt = -1; let allFrom = '';
     const offs = [];
@@ -70,7 +71,8 @@ registerModule(
         + '<div class="in-kinds">' + KINDS.map((k) => `<div class="in-row" data-walk-section aria-label="${k.label}"><h4>${k.label}</h4>${k.keys.map((id) => one(`ready:${id}`, readyName(id))).join('')}</div>`).join('')
         + (list.length ? `<div class="in-row" data-walk-section aria-label="Yours"><h4>Yours</h4>${list.map((s) => one(`mine:${s.id}`, s.name)).join('')}</div>` : '') + '</div>'
         + `<div class="in-row" data-walk-section aria-label="How it sounds"><h4>How it sounds</h4>${feelsOf(base).map((k) => `<div class="in-feel">${btn(`less:${k}`, FEELS[k].less)}${btn(`more:${k}`, FEELS[k].more)}<span>${sayFeel(k, feel[k])}</span></div>`).join('')}`
-        + `${Object.values(feel).some(Boolean) ? btn('asmade', 'As it was made') + btn('keep', 'Keep it as mine') : ''}</div>`;
+        + `${Object.values(feel).some(Boolean) ? btn('asmade', 'As it was made') + btn('keep', 'Keep it as mine') : ''}</div>`
+        + `<div class="in-row" data-walk-section aria-label="MIDI">${midi.html(btn)}</div>`;
       if (html === drawn) return;
       drawn = html;
       const had = root.ownerDocument.activeElement?.closest?.('[data-act]')?.dataset.act;
@@ -130,13 +132,14 @@ registerModule(
       const played = piano.press(act);
       if (played !== undefined) return played;
       if (act === 'all') { allFrom = pick; nextOfAll(); return true; }
+      if (act === 'midi') { midi.press(); return true; }
       if (act === 'hear') return hear() > 0;
       if (verb === 'pick') { if (!choose(arg)) return false; tell(`${now.name}. Play the keys.`); hear(); return true; }
       if (verb === 'less' || verb === 'more') return Object.hasOwn(FEELS, arg) && turn(arg, verb === 'more' ? 1 : -1);
       if (act === 'asmade') { choose(pick); tell('As it was made.'); hear(); return true; }
       return act === 'keep' && keepMine();
     }
-    function hush() { if (allTimer) stopAll(); piano?.allUp(); speaker?.hush(); }
+    function hush() { if (allTimer) stopAll(); piano?.allUp(); midi?.allUp(); speaker?.hush(); }
 
     return {
       async init() {
@@ -152,6 +155,7 @@ registerModule(
         mount.innerHTML = `<div class="in" tabindex="0" role="group" aria-label="${TITLE}">${pianoHtml()}<p class="in-say" data-say role="status" aria-live="polite"></p><div data-page style="display:contents"></div></div>`;
         root = mount.firstElementChild;
         speaker = createSynthSpeaker({ ctx, id: `${TYPE}:${ctx.instanceId || 'in'}`, patch: () => now, tell, busy: () => !!allTimer });
+        midi = createMidiPlay({ state, tell, draw, ...(ctx.midi ? { midi: ctx.midi } : {}), onNote: (note, level) => { if (allTimer) stopAll(); return speaker.play(note, null, { level }); } });
         piano = bindPiano(root, { onNote: (midi, seconds) => { if (allTimer) stopAll(); return speaker.play(midi, seconds); }, letters: () => state?.get?.()?.letters !== false, tell });
         walk = createControlWalk(root, { selector: 'button', sections: '[data-walk-section]', keep: true });
         const click = (e) => { const b = e.target.closest?.('[data-act]'); if (!piano.swallow(e) && b) press(b.dataset.act); };
@@ -159,6 +163,7 @@ registerModule(
         root.addEventListener('click', click); root.addEventListener('pointerdown', down);
         draw();
         tell('Pick a sound to hear it. Then play the keys.');
+        midi.start();
         offs.push(bindWalk(bus, TYPE, walk));
         offs.push(bus.subscribe(`${TYPE}/note`, () => press('note')));
         offs.push(bus.subscribe(`${TYPE}/hear`, () => press('hear')));
@@ -172,14 +177,14 @@ registerModule(
         });
         if (typeof off === 'function') offs.push(off);
       },
-      onShow() { draw(); },
-      onHide() { hush(); try { state?.flush?.(); } catch { /* fine */ } },
+      onShow() { midi?.show(true); draw(); },
+      onHide() { midi?.show(false); hush(); try { state?.flush?.(); } catch { /* fine */ } },
       destroy() {
         hush(); dead = true;
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } }
         try { shared?.destroy?.(); } catch { /* fine */ }
-        piano?.destroy(); walk?.destroy(); speaker?.destroy(); speaker = null; root = null;
+        piano?.destroy(); midi?.destroy(); walk?.destroy(); speaker?.destroy(); speaker = null; root = null;
         mount.innerHTML = '';
       },
       __press: press,

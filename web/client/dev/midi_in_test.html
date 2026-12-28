@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>midi_in — a MIDI keyboard or pads</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{position:relative;width:900px;height:800px;margin:8px 0;overflow:hidden}
+</style>
+<link rel="stylesheet" href="../buttons.css">
+</head>
+<body>
+<h1>midi_in — A MIDI keyboard or pads (row 2.876)</h1>
+<p>No real device and no question from the browser: a made-up one sends the messages.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { parseMidi, holdNotes, createMidiIn } from '../midi_in.js';
+import * as K from '../drum_kits.js';
+import { savedKits } from '../sound_names.js';
+import '../modules/drum_pads.js';
+import '../modules/instruments.js';
+import '../modules/synth.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function memState(seed = {}) {
+  let data = { ...seed }; const subs = new Set();
+  return { load: async () => data, get: () => structuredClone(data), set(p) { data = { ...data, ...p }; for (const f of [...subs]) f(data); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }, flush: async () => {}, destroy() {} };
+}
+const box = () => { const b = document.createElement('div'); b.className = 'box'; document.getElementById('host').append(b); applyTheme(b, 'default'); b.style.background = 'var(--bg)'; return b; };
+
+/** A made-up MIDI: `inputs` devices, and `play(...bytes)` as if somebody pressed. */
+function fakeMidi({ names = ['Pads'], allowed = false, refuse = false } = {}) {
+  let asked = 0;
+  const access = { inputs: new Map(), onstatechange: null };
+  const add = (name) => { const i = { id: `id-${name}`, name, state: 'connected', onmidimessage: null, closed: 0, close() { i.closed++; return Promise.resolve(); } }; access.inputs.set(i.id, i); return i; };
+  const list = names.map(add);
+  const midi = createMidiIn({ request: async () => { asked++; if (refuse) throw new Error('no'); return access; }, allowed: async () => allowed });
+  return { midi, list, asked: () => asked, play: (...bytes) => list[0].onmidimessage?.({ data: Uint8Array.from(bytes) }),
+    plugIn(name) { const i = add(name); list.push(i); access.onstatechange?.({}); return i; }, unplug(i) { i.state = 'disconnected'; access.onstatechange?.({}); } };
+}
+
+try {
+  section('what a message means');
+  {
+    check('a key down, and how hard', J(parseMidi([0x90, 60, 127])) === J({ edge: 'press', note: 60, level: 1, channel: 0 }) && parseMidi([0x93, 60, 64]).channel === 3);
+    check('*** a key up, said either way ***', parseMidi([0x80, 60, 40]).edge === 'release' && parseMidi([0x90, 60, 0]).edge === 'release');
+    check('the pedal, a knob, and everything up', parseMidi([0xb0, 64, 127]).pedal === true && parseMidi([0xb0, 64, 0]).pedal === false && parseMidi([0xb0, 74, 127]).knob === 74 && parseMidi([0xb0, 123, 0]).allUp);
+    check('a clock, a system message, half a message and nothing: null', [[0xf8], [0xf0, 1, 2], [60, 60], [], null, undefined].every((d) => parseMidi(d) === null));
+  }
+  section('*** a note that starts always ends ***');
+  {
+    let on = 0; let started = 0;
+    const h = holdNotes(() => { on++; started++; return { stop() { on--; } }; });
+    const say = (from, ...b) => h.take(parseMidi(b), from);
+    say('a', 0x90, 60, 90); say('a', 0x90, 64, 90); say('a', 0x80, 60, 0); check('down two, up one', on === 1);
+    say('a', 0x90, 64, 90); check('the same key again with no up between: one, not two', on === 1 && started === 3);
+    say('a', 0xb0, 64, 127); say('a', 0x80, 64, 0); check('on the pedal it goes on', on === 1);
+    say('a', 0xb0, 64, 0); check('...and ends with the pedal', on === 0);
+    say('a', 0xb0, 64, 127); say('a', 0x90, 60, 90); say('a', 0xb0, 64, 0); check('a key still held stays when the pedal comes up', on === 1);
+    say('b', 0x90, 60, 90); h.gone('a'); check('*** a device pulled out: its notes end, another\'s do not ***', on === 1 && h.count() === 1);
+    h.allUp(); check('everything up', on === 0 && h.count() === 0);
+    say('a', 0x80, 99, 0); check('an up with no down is nothing', on === 0);
+  }
+  section('*** the browser is asked only when somebody turns it on ***');
+  {
+    const f = fakeMidi();
+    const got = []; const off = f.midi.listen({ message: (m) => got.push(m) });
+    check('listening asks nothing', f.asked() === 0 && f.midi.state() === 'off');
+    check('coming back without a yes: still nothing asked', await f.midi.resume() === 'off' && f.asked() === 0);
+    const both = await Promise.all([f.midi.turnOn(), f.midi.turnOn()]);
+    check('turned on twice at once: asked once', J(both) === J(['on', 'on']) && f.asked() === 1);
+    f.play(0x90, 60, 100); check('and a note comes', got.length === 1 && f.midi.names().join() === 'Pads');
+    const late = f.plugIn('Keys'); check('one plugged in later works too', !!late.onmidimessage);
+    off(); check('nobody listening: the devices are let go', f.list.every((i) => i.closed === 1 && !i.onmidimessage));
+    const yes = fakeMidi({ allowed: true }); check('*** after a yes, it comes back by itself ***', await yes.midi.resume() === 'on');
+    const no = fakeMidi({ refuse: true }); check('refused says so, and can be asked again', await no.midi.turnOn() === 'refused' && await no.midi.turnOn() === 'refused' && no.asked() === 2);
+    check('a browser without it says so', await createMidiIn({ request: null }).turnOn() === 'none');
+  }
+  section('*** in the modules ***');
+  {
+    const make = async (type, f, state = memState(), shared = memState()) => { const host = box(); const m = mountModule(type, { mount: host, bus: createBus(), state, personId: null, instanceId: type, profileId: 'p', makeState: () => shared, midi: f.midi }); await m.init(); return { m, host, state, shared, p: () => m.impl.__probe() }; };
+    for (const type of ['instruments', 'synth']) {
+      const f = fakeMidi(); const x = await make(type, f); const b = () => x.host.querySelector('[data-act="midi"]');
+      check(`${type}: it is off, with a button, and nothing was asked`, b()?.getAttribute('aria-pressed') === 'false' && f.asked() === 0);
+      b().click(); await sleep(20);
+      check(`${type}: on, and it names the device`, b().getAttribute('aria-pressed') === 'true' && /Pads/.test(x.host.textContent) && x.state.get().midi === true);
+      f.play(0x90, 60, 100); f.play(0x90, 64, 30); check(`*** ${type}: the keys play ***`, x.p().sounding === 2, x.p().sounding);
+      f.unplug(f.list[0]); await sleep(30); check(`${type}: pulled out, and it says to plug one in`, /Plug in/.test(x.host.textContent));
+      x.m.impl.onHide(); check(`${type}: off the screen it is silent`, x.p().sounding === 0);
+      x.m.destroy(); check(`${type}: closed, and the device is let go`, f.list.every((i) => !i.onmidimessage));
+    }
+    const f = fakeMidi(); const x = await make('drum_pads', f); const act = (a) => x.m.impl.__press(a);
+    act('midi'); await sleep(20);
+    f.play(0x99, 36, 100); check('*** the first pad of a controller is pad 1 ***', x.p().sounding === 1, x.p().said);
+    f.play(0x99, 90, 100); check('a note on no pad says what to do', /Nothing is on F♯6/.test(x.p().said), x.p().said);
+    act('change'); act('pad:6'); act('key'); f.play(0x99, 90, 100);
+    check('*** a pad waiting for a key takes a MIDI note ***', x.p().kit.pads[6].note === 90 && !x.p().learning && savedKits(x.shared.get())[0].pads[6].note === 90, J(x.p().kit.pads[6]));
+    check('...its old place on the controller is free, and its key is as it was', K.padOfNote(x.p().kit, 42) === -1 && K.padOfNote(x.p().kit, 90) === 6 && K.keyOf(x.p().kit, 6) === 'Numpad6');
+    const two = K.withPad(x.p().kit, 0, { note: 90 }); check('a note given to one pad is taken from the other', K.padOfNote(two, 90) === 0 && K.padOfNote(two, 42) === 6);
+    act('hit:kick'); check('another sound on the pad: the same note plays it', x.p().kit.pads[6].note === 90 && x.p().kit.pads[6].hit === 'kick');
+    x.m.destroy();
+    const again = fakeMidi({ allowed: true }); const y = await make('drum_pads', again, x.state, x.shared); await sleep(30);
+    again.play(0x99, 90, 100); check('*** opened again: MIDI is back on with no question from us, and the pad knows its note ***', y.p().sounding === 1, y.p().said);
+    y.m.impl.__press('midi'); again.play(0x99, 90, 100); check('turned off: it stays off', y.state.get().midi === false && !again.list[0].onmidimessage); y.m.destroy();
+  }
+} catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+</script>
+</body>
+</html>

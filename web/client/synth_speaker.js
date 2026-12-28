@@ -28,15 +28,16 @@ export function createSynthSpeaker({ ctx, id, patch, make = () => instrumentOf(p
   /** The sound has been changed by more than a knob: what is sounding ends, and the next note is the new one. */
   function rewire() { inst?.quiet(); inst = null; }
   return {
-    /** `seconds`: how long, or null until its `stop`. `wait`: how many seconds from now. `hit`: a kit's pad in place of a note; it ends by itself. */
-    play(midi, seconds = null, { wait = 0, hit = null } = {}) {
+    /** `seconds`: how long, or null until its `stop`. `wait`: how many seconds from now. `hit`: a kit's pad in place of a note; it ends by itself.
+     *  `level`: 0 to 1, how hard. */
+    play(midi, seconds = null, { wait = 0, hit = null, level = 1 } = {}) {
       const way = dead ? null : tones.node();
       if (!way) { tell('There is no sound to be had here.'); return null; }
       tones.resume();
       if (!inst || instAc !== way.ac) { inst = make(); instAc = way.ac; }
       tones.setActive(true); rest();
       if (tones.state().gain === 0) tell('The sound is off, or something else has the speaker.');
-      return inst.play(way.ac, way.out, { midi, hit, at: way.ac.currentTime + wait, long: seconds || (hit ? null : HOLD_MAX_S), level: 1 });
+      return inst.play(way.ac, way.out, { midi, hit, at: way.ac.currentTime + wait, long: seconds || (hit ? null : HOLD_MAX_S), level });
     },
     set: (name, value) => { inst?.set?.(name, value); },
     rewire, sounding: () => inst?.sounding() || 0, state: () => tones.state(),
