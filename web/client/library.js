@@ -118,6 +118,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   solitaire: ['games'], word_hands: ['games', 'learning'], brickbreaker: ['games'], rhythm: ['games'], sprint: ['tools'], quests: ['games', 'tracking'],
   brickdrop: ['games'],   // brick games (2026-10-09): Brick Drop, a wall of Nimrod bricks
   history: ['learning'], history_map: ['learning', 'visual'], history_choose: ['learning'], history_notes: ['learning'],   // row 2.714
+  readout: ['tools'],   // row 2.878: Readout
   how_big: ['learning'],   // row 2.772: How big is it?
   lighthouse: ['games'],   // row 2.304 (game jam): Little Lighthouse
   night_sky: ['learning', 'visual'],   // the jam, round two (2026-12-25)

@@ -246,6 +246,8 @@ export const SUITES = [
   'game_jam',
   // row 2.772 (2026-12-24): How big is it?, a ladder of sizes.
   'how_big',
+  // row 2.878 (2026-12-28): any signal to anything that can take one.
+  'wires',
   'history',      // row 2.714: the panels that follow one choice
   // 2026-10-06: Quiz mix - every kind of question round by round, each player at their own level, on the shared draw.
   'quiz_mix',

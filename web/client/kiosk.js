@@ -386,6 +386,7 @@ import './modules/party_board.js';     // registers 'party_board' (row 2.774: th
 import './modules/relay_run.js';       // registers 'relay_run' (row 2.754: Relay Run)
 import './modules/good_jar.js';   // row 2.771: Good things jar
 import './modules/history.js';      // registers 'history', 'history_map', and 'history_notes' (row 2.714)
+import './modules/readout.js';     // registers 'readout' (row 2.878: it shows what a wire brings)
 import './modules/how_big.js';      // registers 'how_big' (row 2.772: How big is it?)
 import './modules/lighthouse.js';      // registers 'lighthouse' (row 2.304, game jam: Little Lighthouse)
 import './modules/beanstalk.js';       // registers 'beanstalk' (game jam (2026-12-25): Beanstalk)
@@ -4813,6 +4814,17 @@ export async function mountKiosk(root, {
       hidePolicy: { personHid: (id) => { try { hideSound?.personHid?.(id); } catch { /* not load-bearing */ } } },
       onChange: () => { renderMods(); },
       automation,
+      // Row 2.878: this dashboard's wires (wires_panel.js). Links are kept in the doc this editor saves into; rules through the engine, as ever.
+      wiring: embedded || previewLayout ? null : {
+        bus, automation,
+        panels: () => (arr.profile()?.modules || []).filter((m) => m && m.id).map((m) => {
+          const rec = arr.recFor?.(m.id) || null, manifest = getManifest(m.type) || null;
+          return { id: m.id, type: m.type, name: rec?.title || manifest?.title || m.type, manifest, instance: rec?.instance || null };
+        }),
+        read: () => ({ links: (doc.get?.() || {}).kiosk?.links || [], automations: automation.list() }),
+        setLinks: (links) => { doc.set({ kiosk: { ...((doc.get?.() || {}).kiosk || {}), links } }); arr.screenLinks?.sync(); },
+        status: () => arr.screenLinks?.status() || [],
+      },
       // 2026-10-04: how a switch walks the Automation window follows the person's "How you choose things".
       chooseMode: () => { try { return chooseModeNow(); } catch { return chooseModeOf(null); } },
       // (row 2.145 step 5) The doc as it is now: the one editor reads its ready-made stamp (dashboards.js) from it.

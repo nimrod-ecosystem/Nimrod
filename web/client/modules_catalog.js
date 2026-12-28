@@ -1401,6 +1401,16 @@ export const CATALOG = [
       + 'and Drop light up in turn, and a press does the lit one. The easiest levels are slow and use small bricks, and '
       + 'a full wall just starts a fresh one. Harder levels are faster, with bigger pieces.',
   },
+  // row 2.878 (2026-12-28): the end of a wire.
+  {
+    type: 'readout',
+    stage: 'beta',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Shows whatever you wire to it, in big letters.',
+    needs: 'A wire, from another panel on the same dashboard. Make one with Edit panel, then Wires.',
+    why: 'Wire a button to it and it counts the presses. Wire the clock to it and it shows the hour. Wire Did you know to it and it shows the same fact, bigger.',
+  },
   // row 2.772 (2026-12-24): round two of the jam, anything but a game.
   {
     type: 'how_big',
