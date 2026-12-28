@@ -22,6 +22,25 @@ const DULL_AFTER = 3, DULL_STEP = 0.15, DULL_FLOOR = 0.4;
 // the next press. FOR more: a person resting between tries. AGAINST: a dull song is a poor thing to leave playing to somebody.
 const LISTEN_AFTER = 8;
 
+/**
+ * A live song with the few things of an <audio> that rhythm_song.js uses, so one judge, one wait, and one pause serve both kinds of song.
+ * `play` is refused when there is no sound to be had: the caller plays the mixed song.
+ */
+export function asAudio(song) {
+  let paused = true, level = 1;
+  return {
+    get currentTime() { return Math.max(0, song.ms()) / 1000; },
+    get paused() { return paused; },
+    get volume() { return level; },
+    set volume(v) { level = v; song.volume(v); },
+    play() { if (!song.play()) return Promise.reject(new Error('no sound')); paused = false; return Promise.resolve(); },
+    pause() { paused = true; song.pause(); },
+    addEventListener(what, fn) { if (what === 'ended') song.on('end', () => { paused = true; fn(); }); },
+    setSinkId(id) { song.setSink(id); },
+    removeAttribute(name) { if (name === 'src') song.destroy(); },       // rhythm_song.js `stop`: done with it
+  };
+}
+
 /** How open the music is after `misses` in a row. PURE. */
 export const openAfter = (misses) => (misses < DULL_AFTER ? 1 : Math.max(DULL_FLOOR, 1 - (misses - DULL_AFTER + 1) * DULL_STEP));
 

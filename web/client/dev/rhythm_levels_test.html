@@ -20,7 +20,8 @@ Songs are stood in for by a fake player whose clock this page moves; one song is
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { createPart, openAfter } from '../rhythm_part.js';
+import { createPart, openAfter, asAudio } from '../rhythm_part.js';
+import { partsOf } from '../rhythm_tracks.js';
 import '../modules/rhythm.js';
 import { mountModule } from '../module.js';
 import { createBus } from '../bus.js';
@@ -561,8 +562,64 @@ try {
     check('a long note stops when it is let go', g.log[0].stopped);
     g = make(); g.part.press({ verdict: 'hit', i: 0, hold: true }); g.part.held(0, 1);
     check('...and rings out when it was held to its end', !g.log[0].stopped);
-    const c = chartOf(TRACKS[0].id, 'Easy');
-    check('a level asks for its notes at whole or exact times this can match', c.length > 10 && c.every((n) => Number.isFinite(n.ms)));
+    const lost = [];
+    for (const { id } of TRACKS) {
+      const { events, stepMs } = partsOf(id);
+      const own = new Set(events.filter((e) => e.part === 'tune').map((e) => Math.round(e.step * stepMs)));
+      for (const level of TRACK_LEVELS) for (const n of chartOf(id, level)) if (!own.has(Math.round(n.ms))) lost.push(`${id} ${level} ${n.ms}`);
+    }
+    check('*** every note a level asks for is a note of the tune, in every song at every level ***', !lost.length, lost.slice(0, 3).join(', '));
+  }
+
+  section('*** a song of Nimrod\'s, played live, in the game ***');
+  {
+    // A live song that makes no sound: its clock is moved by hand.
+    const lives = [];
+    const liveSong = (can = true) => ({ id }) => {
+      const { events, stepMs } = partsOf(id);
+      const notes = events.filter((e) => e.part === 'tune').map((e) => ({ i: e.i, ms: Math.round(e.step * stepMs), long: Math.round(e.steps * stepMs), midi: e.midi }));
+      const s = { id, notes, at: 0, going: false, gone: false, pressed: [], opens: [], ends: [], level: null,
+        ms: () => s.at, play: () => { s.going = can; return can; }, pause: () => { s.going = false; }, volume() {}, setSink() {},
+        press: (n, how = {}) => { s.pressed.push({ ms: n.ms, missed: !!how.missed }); return { stop() {} }; },
+        open: (v) => s.opens.push(v), tuneLevel: (f) => { s.level = f; }, on: (what, fn) => { if (what === 'end') s.ends.push(fn); }, destroy: () => { s.gone = true; } };
+      lives.push(s); return s;
+    };
+    let mixed = 0;
+    const live = (can = true, o = {}) => ({ ...quick, renderTrack: async () => { mixed += 1; return new Float32Array(3200); }, makeLiveSong: liveSong(can), liveEnough: async () => ({ ok: true }), ...o });
+    let t = mount({ extra: live() });
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    let s = lives.at(-1);
+    check('*** Start plays it live, and nothing is mixed ***', !!s?.going && mixed === 0, `${lives.length} live, ${mixed} mixed`);
+    const first = chartOf(TRACKS[0].id, 'Easy')[0];
+    check('...its notes soft until they are pressed', s.level(s.notes.find((n) => n.ms === Math.round(first.ms))) < 0.5);
+    s.at = first.ms; t.pub('select');
+    check('*** a press on the beat plays that very note ***', J(s.pressed) === J([{ ms: Math.round(first.ms), missed: false }]), J(s.pressed));
+    s.at = 60000; t.clock.tick(16);
+    check('*** the rest of it gone by with no press: it dulled, then played itself, open ***', Math.min(...s.opens) < 0.5 && s.opens.at(-1) === 1, J(s.opens));
+    s.ends.forEach((f) => f()); await sleep(0);
+    check('its end is the song\'s end: the results, and the live song let go', s.gone && !btn(t, '[data-rh-result]').hidden && !t.probe().song);
+    t.inst.destroy();
+
+    t = mount({ extra: live(true, { liveEnough: async () => ({ ok: false }) }) }); let had = lives.length;
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    check('*** a device that cannot keep up gets the mixed song ***', lives.length === had && mixed === 1);
+    t.inst.destroy();
+
+    t = mount({ extra: live(false) }); had = lives.length;
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    check('*** a live song that gets no sound gives way to the mixed one, once ***', lives.length === had + 1 && lives.at(-1).gone && mixed === 2, `${lives.length - had} live, ${mixed} mixed`);
+    t.inst.destroy();
+
+    t = mount({ saved: { missedNote: 'whole' }, extra: live() }); had = lives.length;
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    check('*** "keep the song whole" plays it as it always was ***', lives.length === had && mixed === 3);
+    t.inst.destroy();
+
+    const el = asAudio(liveSong()({ id: TRACKS[0].id })); let ended = 0;
+    el.addEventListener('ended', () => { ended += 1; });
+    check('as an <audio>: stopped, playing, stopped', el.paused && (await el.play(), !el.paused) && (el.pause(), el.paused));
+    lives.at(-1).at = -80; check('...before its first bar it stands at 0', el.currentTime === 0);
+    lives.at(-1).ends.forEach((f) => f()); check('...and says when it ends', ended === 1);
   }
 
   section('one song, really made');
