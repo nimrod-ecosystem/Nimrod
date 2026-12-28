@@ -19,7 +19,7 @@ audio bus, output bus and speech channel; no server, and no sound is played.</p>
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { createSoundSection, soundRows, stepVolume, VOLUME_STEPS } from '../sound_section.js';
+import { createSoundSection, soundRows, stepVolume, VOLUME_STEPS, OWN_SOUND } from '../sound_section.js';
 import { createAudioBus } from '../audio_bus.js';
 import { createOutputBus } from '../output.js';
 import { createSpeechChannel } from '../output_channels.js';
@@ -154,6 +154,40 @@ function voice(audio) {
     go('select');
     check('*** and mutes one ***', recs[0].state.get().panelVolume === 0, J(recs[0].state.get()));
     scan.destroy();
+
+    // ---- a module that is turned on and off: the Background band's words, said by a stand-in ----
+    {
+      const words = OWN_SOUND.band, b2 = createBus(), sent = [];
+      const it = { playing: false, waiting: false, volume: 0.5 };
+      const tell = () => b2.publish(words.state, { ...it });
+      const hear = [b2.subscribe(words.ask, tell), b2.subscribe(words.on, () => { sent.push('on'); it.playing = true; tell(); }),
+        b2.subscribe(words.off, () => { sent.push('off'); it.playing = false; it.waiting = false; tell(); }),
+        b2.subscribe(words.volume, (m) => { sent.push(m.value); it.volume = m.value; tell(); })];
+      const bandRec = { id: 'bg', type: 'band', title: 'Background band', state: row() }, offB = watchPanelSound(audio, 'bg', bandRec.state);
+      const bar2 = document.createElement('div'); bar2.className = 'tb-bar'; bar2.style.cssText = 'position:static;width:330px';
+      bar2.innerHTML = '<div class="tb-actions"><button data-act="hush">Mute</button></div>'; document.getElementById('host').append(bar2);
+      const m2 = { slotRecs: [recs[1], bandRec], placedRecs: [] };
+      const s2 = createSoundSection({ root: bar2, actions: bar2.querySelector('.tb-actions'), audio, bus: b2, model: () => m2 });
+      s2.toggle(true);
+      const k2 = (op) => bar2.querySelector(`[data-sound-key="bg:${op}"]`), vol = () => bar2.querySelector('[data-sound-row="bg"] .snd-vol').textContent;
+      check('*** the band has a row before it has played, with a button to turn it on ***', k2('power')?.textContent === 'Turn on' && vol() === '50%', bar2.innerHTML.slice(0, 200));
+      check('...and nothing else gets that button', bar2.querySelectorAll('[data-sound-key$=":power"]').length === 1);
+      const pw = k2('power'); pw.focus(); pw.click();
+      check('*** pressed: it is on, and the button turns it off ***', J(sent) === '["on"]' && pw.textContent === 'Turn off' && document.activeElement === pw, J(sent));
+      k2('up').click();
+      check('*** louder is the band\'s own volume, not a share of it ***', J(sent) === '["on",0.75]' && vol() === '75%' && bandRec.state.get().panelVolume === undefined, J(sent));
+      k2('down').click(); check('quieter too', sent[2] === 0.5 && vol() === '50%', J(sent));
+      k2('mute').click(); check('Mute is the panel\'s, and leaves the band on', bandRec.state.get().panelVolume === 0 && vol() === 'Muted' && it.playing);
+      k2('up').click(); check('louder while muted: unmuted, at the volume it had', bandRec.state.get().panelVolume !== 0 && vol() === '50%' && sent.length === 3, J(sent));
+      pw.click(); check('and off', sent[3] === 'off' && pw.textContent === 'Turn on');
+      it.waiting = true; tell(); check('waiting for its turn is on, and a press turns it off', pw.textContent === 'Turn off' && /waits/.test(pw.title));
+      m2.slotRecs = [recs[1]]; s2.paint();
+      check('*** its panel gone: so is its row ***', !bar2.querySelector('[data-sound-row="bg"]') && !k2('power'));
+      s2.destroy(); offB(); for (const off of hear) off(); bar2.remove();
+      const real = await import('../modules/band.js').catch(() => null);        // where that panel is on the site, its own words
+      check('the same words the panel itself listens for', !real?.TOPICS || (real.TOPICS.play === words.on && real.TOPICS.stop === words.off
+        && ['volume', 'ask', 'state'].every((w) => real.TOPICS[w] === words[w])), J(real?.TOPICS));
+    }
 
     // ---- letting go ----
     audio.solo('gone'); await sleep(10);
