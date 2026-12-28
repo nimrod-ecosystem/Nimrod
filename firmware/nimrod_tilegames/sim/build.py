@@ -7,13 +7,15 @@
 
 THE NOTICES: this project's desktop has no compiler for WebAssembly, and a job's files can be fetched only by somebody signed
 in, while its notices can be read by anybody. So the job says the file in pieces, and --heard puts them together again and
-checks the SHA-256 the job gave. GitHub shows ten notices a step, and cuts a long one, so the pieces are 3,000 characters.
+checks the SHA-256 the job gave. GitHub shows ten notices a step, and cuts a long one, so the pieces are 3,000 characters
+of the file made smaller with zlib (five games no longer fit in ten as they are).
 """
 import base64
 import hashlib
 import json
 import re
 import sys
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -23,7 +25,7 @@ PIECE, MOST = 3000, 10
 def main(args):
     if args[:1] == ['--say'] and len(args) == 2:
         raw = Path(args[1]).read_bytes()
-        text = base64.b64encode(raw).decode()
+        text = base64.b64encode(zlib.compress(raw, 9)).decode()
         parts = [text[i:i + PIECE] for i in range(0, len(text), PIECE)]
         if len(parts) > MOST:
             sys.exit(f'{len(parts)} pieces, and only {MOST} notices are shown: make the file smaller')
@@ -37,7 +39,7 @@ def main(args):
                 found[int(m[1])], total, sha = note['message'].strip(), int(m[2]), m[3]
         if not total or sorted(found) != list(range(1, total + 1)):
             sys.exit(f'pieces found: {sorted(found)} of {total}')
-        raw = base64.b64decode(''.join(found[n] for n in sorted(found)), validate=True)
+        raw = zlib.decompress(base64.b64decode(''.join(found[n] for n in sorted(found)), validate=True))
         if hashlib.sha256(raw).hexdigest() != sha:
             sys.exit('the file does not match the SHA-256 the job gave')
         Path(args[2]).write_bytes(raw)
