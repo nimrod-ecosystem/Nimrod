@@ -1,0 +1,183 @@
+// games_view.h - THE LIGHT TILE GAMES ON THE DIAL ON WI-FI (row 2.859, 2026-12-27). Mike: "you would hold it vertical and
+// play ... So you can use the joystick and then even just push the button on the joystick." The games themselves are
+// firmware/nimrod_tilegames, the same code the web page plays; this file only gives them this Dial's controls and lights.
+//
+// WHERE IT RUNS: in the sketch's loop, which waits here as it does in the settings. No task and no picture buffer of its
+// own: it draws into the sign's (nsign::fb) while the sign's drawing task stands aside (borrow(), below). So it needs the
+// games' own state (about 2.5 KB, always there) and a few settings, and nothing is asked for while a game runs.
+//   While it runs nothing is sent to a screen: the knob, the keys and the buttons are the game's. The Wi-Fi is left as it
+//   is, and the task that asks the site for Do not disturb goes on, so that shows on the Dial's round face during a game.
+//
+// THE CONTROLS, whichever are plugged in (Mike's own set has no stick):
+//   the knob       moves across. Its press acts. Held in GAME_EXIT_MS, it leaves (the face says when to let go).
+//   Byte Button    any button acts; Beat Rain's eight lanes; in Sky Shield 1-2 up, 3-4 down, 5-8 a burst. Lit to match.
+//   the stick      moves, and its button acts. SET AS A USB MOUSE it stays the computer's (only the mouse's task reads it,
+//                  units::stickElsewhere), and the face says so. FOR lending it to the game: a stick is nicer to play with.
+//                  AGAINST, and it decides it: the computer's pointer would move with the game, or two tasks would read it.
+//   the keyboard   A and D across, W and S up and down, Space or Enter acts, 1 to 8 the lanes, Esc leaves. It says a key
+//                  once and not when it is let go, so a key counts as held for KEY_MS.
+//
+// THE NUMBERS (Rule 1, argued):
+//   GAME_EXIT_MS 3000  the same hold as the one that opens the settings, so there is one to learn. Shorter would end a game
+//                      in the middle of a long note or a held jump.
+//   GAME_IDLE_MS 120000 untouched for two minutes, the sign comes back. LIST_IDLE_MS 30000 as the settings menu's.
+//   FACE_MS 500        the round face is redrawn at most twice a second: a redraw takes the loop's time from the game.
+//   KEY_MS 150         long enough to be seen by a few pictures, shorter than two presses in a row.
+#pragma once
+#include <NimrodTileGames.h>
+#include "sign_view.h"
+
+namespace gamesview {
+
+const uint32_t GAME_EXIT_MS = 3000, GAME_IDLE_MS = 120000, LIST_IDLE_MS = 30000, FACE_MS = 500, KEY_MS = 150;
+const uint8_t SOUND_LEVELS[] = {0, 70, 180};                    // the Puzzle board's own
+const char *const SOUND_NAMES[] = {"Off", "Quiet", "Loud"};
+
+Preferences prefs;
+uint8_t sound = 1;
+
+// The sign's lights, lent: its task finishes the picture it is on, says so, and draws nothing until they are given back.
+void borrow() {
+  signview::lend = true;
+  const uint32_t since = millis();
+  while (!signview::lent && millis() - since < 1000) delay(5);
+}
+void giveBack() { nsign::clearFb(); nsign::showFb(); signview::lend = false; }
+
+String bestKey(int g) { return String("best") + g + (tilegames::width() == 16 ? "s" : ""); }
+
+void draw() {
+  const bool row = tilegames::width() != 16;
+  for (int a = 0; a < tilegames::width(); a++) for (int t = 0; t < tilegames::height(); t++) {
+    const tilegames::Rgb c = tilegames::at(a, t);
+    if (row) nsign::spx(tilegames::signX(a, t), tilegames::signY(a, t), CRGB(c.r, c.g, c.b));
+    else nsign::spx(a, t, CRGB(c.r, c.g, c.b));
+  }
+  nsign::showFb();
+}
+
+void buttonLights(bool again) {
+  static uint32_t lit[8], setups = 0;
+  if (again || setups != units::bbSetups) { setups = units::bbSetups; for (uint32_t &l : lit) l = 0xFFFFFFFF; }
+  if (!units::now.bb) return;
+  for (int n = 0; n < 8; n++) {
+    const tilegames::Rgb c = tilegames::laneLight(n);
+    const uint32_t v = (uint32_t)c.r << 16 | (uint32_t)c.g << 8 | c.b;
+    if (v != lit[n] && units::bbColour(n, c.r, c.g, c.b)) lit[n] = v;
+  }
+}
+
+void waitForKnob() { while (M5Dial.BtnA.isPressed()) { M5Dial.update(); delay(5); } M5Dial.update(); }
+
+// One game, until the person leaves it.
+void run(int g, int32_t stepsPerClick) {
+  tilegames::start(g, esp_random());
+  int best = prefs.getInt(bestKey(g).c_str(), 0);
+  int32_t knob = M5Dial.Encoder.read();
+  uint32_t last = millis(), touched = last, faceAt = 0, downAt = 0, moveUntil = 0, pressUntil = 0;
+  float keyY = 0;
+  uint32_t laneUntil[8] = {0};
+  bool pressed = false, leaving = false, kept = false;
+  uint8_t tapped = 0;
+  String said;
+  buttonLights(true);
+  if (sound) M5Dial.Speaker.setVolume(SOUND_LEVELS[sound]);
+  for (;;) {
+    M5Dial.update();
+    units::poll();
+    uint32_t now = millis();
+    int keyKnob = 0;
+    if (const char c = units::now.key) {
+      touched = now;
+      if (c == 0x1B) return;
+      if (c == 'a' || c == 'A') keyKnob = -1;
+      else if (c == 'd' || c == 'D') keyKnob = 1;
+      else if (c == 'w' || c == 'W') { keyY = -1; moveUntil = now + KEY_MS; }
+      else if (c == 's' || c == 'S') { keyY = 1; moveUntil = now + KEY_MS; }
+      else if (c == ' ' || c == 0x0A) pressUntil = now + KEY_MS;
+      else if (c >= '1' && c <= '8') { laneUntil[c - '1'] = now + KEY_MS; tapped |= (uint8_t)(1 << (c - '1')); }
+    }
+    static int keyKnobOwed = 0;
+    keyKnobOwed += keyKnob;
+    if (M5Dial.BtnA.wasPressed()) { pressed = true; downAt = now; }
+    tapped |= (uint8_t)(units::now.bbDown & ~units::before.bbDown);
+    if (M5Dial.BtnA.isPressed() || units::now.bbDown || units::now.joyDown || units::now.jx != 0 || units::now.jy != 0) touched = now;
+    if (downAt && M5Dial.BtnA.isPressed() && now - downAt >= GAME_EXIT_MS && !leaving) {
+      leaving = true;
+      nimrod::face("Let go now", "to leave the game", "", "");
+    }
+    if (leaving) { if (!M5Dial.BtnA.isPressed()) return; delay(5); continue; }
+    if (now - touched > GAME_IDLE_MS) return;
+    if (now - last < signview::FRAME_MS) { delay(2); continue; }
+
+    tilegames::Input in;
+    in.x = units::now.jx; in.y = units::now.jy;
+    if ((int32_t)(moveUntil - now) > 0 && moveUntil) in.y = keyY;
+    in.down = pressed || M5Dial.BtnA.isPressed() || units::now.joyDown || (pressUntil && (int32_t)(pressUntil - now) > 0);
+    in.lanes = units::now.bbDown | tapped;
+    for (int n = 0; n < 8; n++) if (laneUntil[n] && (int32_t)(laneUntil[n] - now) > 0) in.lanes |= (uint8_t)(1 << n);
+    const int32_t clicks = (M5Dial.Encoder.read() - knob) / stepsPerClick;
+    if (clicks) { knob += clicks * stepsPerClick; touched = now; }
+    in.knob = (int)clicks + keyKnobOwed;
+    keyKnobOwed = 0; pressed = false; tapped = 0;
+    tilegames::step((float)(now - last) / 1000.0f, in);
+    last = now;
+    draw();
+    buttonLights(false);
+    const tilegames::Sound s = tilegames::takeSound();
+    if (s.hz && sound) M5Dial.Speaker.tone(s.hz, s.ms);
+
+    if (tilegames::over()) {
+      if (!kept) { kept = true; if (tilegames::score() > best) { best = tilegames::score(); prefs.putInt(bestKey(g).c_str(), best); } }
+    } else kept = false;
+    if (now - faceAt >= FACE_MS) {
+      const bool dnd = signview::status && signview::notices;
+      const String line = tilegames::over() ? String("Best ") + best + ". Press: again" : String(tilegames::gameHint(g));
+      const String foot = dnd ? String(signview::DND_WORDS) : usbmouse::here ? String("The stick is a mouse now") : String("Hold 3 s: leave");
+      const String all = String(tilegames::score()) + "/" + line + "/" + foot;
+      if (all != said) { said = all; faceAt = now; nimrod::face(tilegames::gameName(g), String(tilegames::score()), line, foot); }
+    }
+  }
+}
+
+// The list, then a game, then the list again; "Back" or LIST_IDLE_MS untouched returns to the sketch. `knobAt` is the
+// sketch's own knob count, kept in step so the turns made in here are not sent to a screen.
+void play(int32_t &knobAt, int32_t stepsPerClick) {
+  prefs.begin("tilegames", false);
+  sound = prefs.getUChar("sound", 1) % 3;
+  const int SOUND = tilegames::GAME_COUNT, BACK = SOUND + 1, ITEMS = BACK + 1;
+  int item = prefs.getUChar("last", 0) % tilegames::GAME_COUNT;
+  int32_t start = M5Dial.Encoder.read();
+  uint32_t touched = millis();
+  String last;
+  waitForKnob();
+  while (millis() - touched < LIST_IDLE_MS) {
+    M5Dial.update();
+    units::poll();
+    const int32_t clicks = (M5Dial.Encoder.read() - start) / stepsPerClick;
+    if (clicks) { start += clicks * stepsPerClick; touched = millis(); item = (int)(((item + clicks) % ITEMS + ITEMS) % ITEMS); }
+    if (units::now.key == 0x1B) break;
+    if (M5Dial.BtnA.wasClicked() || units::now.key == 0x0A || units::joyPressed()) {
+      touched = millis();
+      if (item == BACK) break;
+      if (item == SOUND) { sound = (uint8_t)((sound + 1) % 3); prefs.putUChar("sound", sound); }
+      else {
+        if (prefs.getUChar("last", 0) != item) prefs.putUChar("last", (uint8_t)item);
+        borrow();
+        run(item, stepsPerClick);
+        M5Dial.Speaker.stop();
+        giveBack();
+        for (int n = 0; n < 8 && units::now.bb; n++) units::bbColour(n, 0, 0, 40);   // as dial_wifi's byteButton()
+        waitForKnob();
+        start = M5Dial.Encoder.read(); touched = millis(); last = "";
+      }
+    }
+    const String name = item == BACK ? String("Back") : item == SOUND ? String("Sound: ") + SOUND_NAMES[sound] : String(tilegames::gameName(item));
+    if (name != last) { last = name; nimrod::face("Games", String("> ") + name, "Turn: next", "Press: choose"); }
+    delay(10);
+  }
+  prefs.end();
+  knobAt = M5Dial.Encoder.read();
+}
+
+}  // namespace gamesview
