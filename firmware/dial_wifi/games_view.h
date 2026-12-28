@@ -94,7 +94,7 @@ void sendButton(int n, bool say) {
   snprintf(w, sizeof w, "b%d", n + 1);
   sender::post("bytebutton", w, String("Button ") + (n + 1), say, 3000);
 }
-const char *const SEND_HINT = "Hold a button 4 s: send it";   // CALL_MS
+const char *const SEND_HINT = "Hold button 4 s: send";   // CALL_MS
 
 // One game, until the person leaves it. True when a button was held and sent, which leaves the games altogether.
 bool run(int g, int32_t stepsPerClick, int &best) {
@@ -164,7 +164,7 @@ bool run(int g, int32_t stepsPerClick, int &best) {
     if (now - faceAt >= FACE_MS) {
       const bool dnd = signview::status && signview::notices;
       const String line = tilegames::over() ? String("Best ") + best + ". Press: again" : String(tilegames::gameHint(g));
-      const String foot = dnd ? String(signview::DND_WORDS) : units::now.bb && now / FOOT_MS % 2 ? String(SEND_HINT) : usbmouse::here ? String("The stick is a mouse now") : String("Hold 3 s: leave");
+      const String foot = dnd ? String(signview::DND_WORDS) : units::now.bb && now / FOOT_MS % 2 ? String(SEND_HINT) : usbmouse::here ? String("Stick: a mouse now") : String("Hold 3 s: leave");
       const String all = String(tilegames::score()) + "/" + line + "/" + foot;
       if (all != said) { said = all; faceAt = now; nimrod::face(tilegames::gameName(g), String(tilegames::score()), line, foot); }
     }
@@ -219,7 +219,7 @@ void play(int32_t &knobAt, int32_t stepsPerClick) {
       }
     }
     const String name = item == BACK ? String("Back") : item == SOUND ? String("Sound: ") + SOUND_NAMES[sound] : String(tilegames::gameName(item));
-    if (name != last) { last = name; nimrod::face("Games", String("> ") + name, units::now.bb ? "Turn, then press" : "Turn: next", units::now.bb ? "In a game, hold 4 s: send" : "Press: choose"); }
+    if (name != last) { last = name; nimrod::face("Games", String("> ") + name, units::now.bb ? "Turn, then press" : "Turn: next", units::now.bb ? "In a game, hold: send" : "Press: choose"); }
     delay(10);
   }
   prefs.end();

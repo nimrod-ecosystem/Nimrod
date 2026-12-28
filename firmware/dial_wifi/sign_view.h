@@ -417,7 +417,7 @@ bool settings(int32_t &knobAt, int32_t stepsPerClick) {
         }
         if (item == I_JOY && joyPick != usbmouse::chosen) {
           nimrod::face("Joystick", joyPick ? "USB mouse" : "Screen's cursor", "Restarting...",
-                       joyPick ? "Hold the knob as it starts: undo" : "No USB port? Unplug, plug in");
+                       joyPick ? "Undo: hold in at start" : "No port? Plug in again");
           usbmouse::choose(joyPick);   // kept, the button let go, and a restart
         }
         if (item == I_CLOCK || item == I_ZONE) { timeStarted = false; startClock(); }
@@ -429,10 +429,10 @@ bool settings(int32_t &knobAt, int32_t stepsPerClick) {
     String said = String(item) + (inItem ? "+" : "-") + valueOf(item, wirePick);
     if (said != last) {
       last = said;
-      if (!inItem) nimrod::face("Settings", String("> ") + ITEM_NAMES[item], valueOf(item, wirePick), "Turn: next. Press: choose");
+      if (!inItem) nimrod::face("Settings", String("> ") + ITEM_NAMES[item], valueOf(item, wirePick), "Turn, then press");
       else if (test) nimrod::face(ITEM_NAMES[item], valueOf(item, wirePick),
                                   nsign::square() ? "Sign: 1 2 over 3 4, upright" : "Sign: 1 2 3 4, standing up",
-                                  "Turn: change. Press: keep");
+                                  "Turn, press to keep");
       else nimrod::face(ITEM_NAMES[item], valueOf(item, wirePick), "Turn: change", "Press: keep");
     }
     delay(10);
