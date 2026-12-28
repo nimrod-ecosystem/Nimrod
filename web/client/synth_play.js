@@ -207,6 +207,9 @@ export function instrumentOf(start, { maxNotes = MAX_NOTES } = {}) {
           g.param.setValueAtTime(1, shut); g.param.linearRampToValueAtTime(0, shut + EDGE_S);
         }
         const end = t + longest + tailOf(patch) + 0.05;
+        // Silent from there in the sound itself. `done` takes the note apart when the page hears that it ended, which can be late,
+        // and the faint echoes went on until then.
+        last.gain.setValueAtTime(0, end);
         for (const n of [...starts, life]) n.stop(end);
       },
       /** Out of the way now, echo and all. */
