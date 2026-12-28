@@ -446,6 +446,16 @@ try {
     check('*** Pat ends it: hers to turn off again ***', J(await momAsks()) === J({ on: true, asked: false, kept: false }));
     q3('[data-pp-close]').click();
   }
+  {
+    // The site's own words for a refusal, on the card: a browser with a screen's key and nobody signed in is refused (claims.py REFUSAL_TEXT).
+    const real = window.fetch; const say = 'Do this on your own phone or computer, signed in - not from a screen in a room.';
+    window.fetch = (u, o) => (/\/messages$/.test(String(u)) && o?.method === 'PUT'
+      ? Promise.resolve(new Response(J({ error: 'screen-change', text: say }), { status: 403, headers: { 'Content-Type': 'application/json' } })) : real(u, o));
+    act3('Pat', 'claim-msg').click();
+    check('*** refused: the card says what to do instead, and the switch stays as it was ***', await until(() => card3('Pat').textContent.includes(say), 8000)
+      && act3('Pat', 'claim-msg').textContent.includes(CLAIM_WORDS.msgOn) && !q3('[data-pp-sheet]'), card3('Pat').textContent);
+    window.fetch = real;
+  }
   const stop = () => card3('Pat')?.querySelector('[data-pp-act="stop-share"]');
   stop().click();
   check('*** Stop sharing, first press: "Press again to stop sharing" - nothing stopped yet ***',

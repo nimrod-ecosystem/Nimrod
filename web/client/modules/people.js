@@ -1736,7 +1736,7 @@ registerModule(
       const cardKey = armKey.split('|')[0];
       try {
         const r = await claimsClient().stop(pid);
-        why = new Map([[cardKey, r.status === 200 ? (p.kind === 'joined' ? CLAIM_WORDS.stoppedJoined(name) : CLAIM_WORDS.stopped(name)) : CLAIM_WORDS.failed]]);
+        why = new Map([[cardKey, r.status === 200 ? (p.kind === 'joined' ? CLAIM_WORDS.stoppedJoined(name) : CLAIM_WORDS.stopped(name)) : claimsClient().whyNot(r)]]);
       } catch { why = new Map([[cardKey, CLAIM_WORDS.failed]]); }
       await afterClaimChange();
       // The card that said it may have gone (a card the connection made): say it on your own card instead.
@@ -1833,11 +1833,10 @@ registerModule(
     async function toggleClaimMessages(pid) {
       const p = people().find((x) => x.id === pid);
       if (!p || !p.linked) return;
-      let ok = false;
-      try {
-        ok = (await claimsClient().setMessages(pid, !p.messagesFromThem)).status === 200;
-      } catch { ok = false; }
-      if (!ok) why = new Map([[`p:${pid}`, CLAIM_WORDS.failed]]);
+      let r = null;
+      try { r = await claimsClient().setMessages(pid, !p.messagesFromThem); } catch { r = null; }
+      const ok = r?.status === 200;
+      if (!ok) why = new Map([[`p:${pid}`, claimsClient().whyNot(r)]]);
       await afterClaimChange();
       if (ok && p.messagesFromThem && p.gamesFromThem && !torn && !sheet) askAboutGames(pid, p.name);
     }
@@ -1850,9 +1849,9 @@ registerModule(
       await afterClaimChange();
     }
     async function setClaimGames(pid, on) {
-      let ok = false;
-      try { ok = (await claimsClient().setGames(pid, on)).status === 200; } catch { ok = false; }
-      if (!ok) why = new Map([[`p:${pid}`, CLAIM_WORDS.failed]]);
+      let r = null;
+      try { r = await claimsClient().setGames(pid, on); } catch { r = null; }
+      if (r?.status !== 200) why = new Map([[`p:${pid}`, claimsClient().whyNot(r)]]);
       await afterClaimChange();
     }
     // Messages from them were just turned off: may they still start games with you? The two are separate switches.

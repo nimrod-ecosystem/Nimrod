@@ -250,6 +250,8 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     return { status: r.status, body: j };
   }
   const pid = (id) => encodeURIComponent(id);
+  // What the card says when a switch did not work: the site's own words for a refusal, when it sent some.
+  const whyNot = (r) => (r?.status === 403 && typeof r.body?.text === 'string' && r.body.text) || CLAIM_WORDS.failed;
   const withDays = (o, days) => (days ? { ...o, days } : o);
   return {
     invites: (personId) => call('GET', `/api/people/${pid(personId)}/invites`),
@@ -261,6 +263,7 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
       withDays({ ...(shares ? { shares } : {}), ...(family ? { family: true } : {}) }, days)),
     connectInvites: () => call('GET', '/api/connect/invites'),
     cancelConnect: (inviteId) => call('DELETE', `/api/connect/invites/${pid(inviteId)}`),
+    whyNot,
     stop: (personId) => call('DELETE', `/api/people/${pid(personId)}/link`),
     setMessages: (personId, on) => call('PUT', `/api/people/${pid(personId)}/messages`, { on: !!on }),
     // "Come here" between two logins (come_ask_card.js)
