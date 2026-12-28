@@ -50,7 +50,7 @@ import { createArrangement, classifyLayoutChange as layoutChange, ROOM_PANEL_ID,
   CLOCK_GAMES_FIELD, CLOCK_GAMES_KEY, clockOverGames } from './arrangement.js';
 import {
   paintWho, whoWords, BAR_PERSON_FIELD, BAR_PERSON_KEY, WHO_ACT,
-  barModel, drawChips, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, paintBigger, paintSmaller, paintShuffle, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
+  barModel, drawChips, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, paintBigger, paintSmaller, paintPickedBar, paintShuffle, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
   paintMirror, paintEditPanel, drawArrangeToggle, paintBarGroups, arrangeOpenFrom, arrangeWaiting, ARRANGE_OPEN_FIELD,
   paintSave as paintSaveBtn, paintSwap as paintSwapBtn, paintNotifySpace as paintNotifySpaceBtn,
   sitOutWakePress,
@@ -2657,6 +2657,7 @@ export async function mountKiosk(root, {
         e.view.setSubject(id);
       } catch (err) { console.error('kiosk: settings panel, follow', err); }
     }
+    if (moved) { try { tellPicked(); } catch { /* the bar is not built yet */ } }
     if (moved) for (const fn of [...pickWatchers]) { try { fn(pickedPanels.get()); } catch (err) { console.error('kiosk: picked panel', err); } }
   }
 
@@ -3915,6 +3916,7 @@ export async function mountKiosk(root, {
     applyPanelSurface(s);
     try { applyZoomFocus(kioskEl, s?.zoomFocus); } catch (err) { console.error('kiosk: zoom on focus', err); }
     applyFit(s);
+    syncCarried();
     try { panelRing?.apply(s?.[PANEL_RING_FIELD.key]); } catch (err) { console.error('kiosk: panel ring', err); }   // panel ring
     try { applyPanelCorners(kioskEl, cornersOnFrom(s, panelCornersDefault)); } catch (err) { console.error('kiosk: corners', err); }   // row 2.191
     // (row 2.191) "Arrange buttons on the bar": both bars hear it now.
@@ -7776,6 +7778,7 @@ export async function mountKiosk(root, {
     try { over = voiceOpen.current(); } catch { over = null; }
     try { rec = voiceOpen.rec() || (over ? null : panelSubject()); } catch { rec = null; }
     if (!rec || !(over ? over.place === 'full' : panelFillsScreen(rec.id))) return null;
+    if (!over && rec.instance?.impl?.barWith === 'picked') return null;     // it joins the usual bar (pickedBarState, below)
     let items = null;
     try { items = rec.instance?.impl?.barButtons?.() || null; } catch { items = null; }
     if (!Array.isArray(items)) items = [];
@@ -7791,7 +7794,41 @@ export async function mountKiosk(root, {
       return (over?.id === id ? over : menuPanelRecs().find((r) => r.id === id))?.instance?.impl || null;
     } catch { return null; }
   };
+  // *** THE PICKED PANEL'S OWN FEW BUTTONS, ON EITHER BAR (panel_buttons.js has the hand-over, and the argument). ***
+  // PICKED as the Settings panel means it (`notePicked`): the panel last pressed, or the one a switch or its name on the bar moved to.
+  // Not `panelSubject()` alone: a press inside a panel does not move that one, so a finger on the weather would never have brought them up.
+  function pickedBarState() {
+    let rec = null, subject = null;
+    try { subject = panelSubject(); } catch { subject = null; }
+    try { rec = voiceOpen.rec() || menuPanelRecs().find((r) => r.id === pickedId) || subject; } catch { rec = subject; }
+    const impl = rec?.instance?.impl;
+    if (impl?.barWith !== 'picked') return null;
+    let items = null;
+    try { items = impl.barButtons?.() || null; } catch { items = null; }
+    if (!Array.isArray(items) || !items.length) return null;
+    // Back and Next are put away only when they would do the same thing to the same panel.
+    const nav = subject?.id === rec.id && ['prev', 'next'].every((d) => items.some((it) => it.does === d));
+    return { id: rec.id, name: panelName(rec), items, nav };
+  }
+  let pickedCarried = null;       // whether panels were last told that a bar can come up with their buttons on it
+  // A bar that is away for a moment can still come up at a touch. One put away by its key, or that waits to be asked, cannot: then
+  // the panels draw their own, so there is no screen where the buttons are nowhere.
+  const barCanCarry = () => barMayPopUp() || (embedded && barShowing());
+  function tellPicked() {
+    if (torn) return;
+    const s = pickedBarState();
+    paintPickedBar(controlsEl.querySelector('.k-actions'), s, (id, key) => bus.publish(SHELL_GAME_BAR_PRESS, { id, key, from: 'kiosk' }));
+    if (useDashboard) bus.publish(SHELL_STATE, { pickedBar: s });
+    const on = barCanCarry();
+    pickedCarried = on;
+    for (const r of new Set([...menuPanelRecs(), voiceOpen.rec()])) {
+      const impl = r?.instance?.impl;
+      if (impl?.barWith === 'picked') { try { impl.barCarries?.(on); } catch (err) { console.error('kiosk: picked panel', err); } }
+    }
+  }
+  function syncCarried() { try { if (barCanCarry() !== pickedCarried) tellPicked(); } catch { /* not built yet */ } }
   function tellGameBar() {
+    try { tellPicked(); } catch { /* not built yet: the next repaint says it */ }
     if (!useDashboard || torn) return;
     let gb = null;
     try { gb = gameBarState(); } catch { gb = null; }
@@ -7802,7 +7839,7 @@ export async function mountKiosk(root, {
     if (id === gameBarOn) return;
     const was = gameBarOn; gameBarOn = id || null;
     for (const [who, on] of [[was, false], [gameBarOn, true]]) {
-      if (who) { try { barPanelImpl(who)?.barCarries?.(on); } catch (err) { console.error('kiosk: game bar', err); } }
+      if (who && barPanelImpl(who)?.barWith !== 'picked') { try { barPanelImpl(who)?.barCarries?.(on); } catch (err) { console.error('kiosk: game bar', err); } }
     }
     try { voiceOpen.barCarries(!!gameBarOn && gameBarOn === voiceOpen.current()?.id); } catch { /* nothing is open */ }
   }
@@ -11004,6 +11041,7 @@ export async function mountKiosk(root, {
     // so the key's quiet period is over. (`barQuiet` is declared below; a poke during boot, before it is, has none.)
     controlsEl.classList.remove('k-bar-hidden');
     try { barQuiet.show(); } catch { /* not declared yet: nothing to end */ }
+    syncCarried();
     try { syncHelp(); } catch { /* declared above; never a reason for the bar not to come up */ }
     try { liftCorners(); } catch { /* a panel's corner above the bar; not load-bearing */ }
     armBarHide();
@@ -11046,6 +11084,7 @@ export async function mountKiosk(root, {
   offsScreen.push(bus.subscribe(PLAY_STATE_TOPIC, (p) => {
     if (!p || !p.id) return;
     if (p.playing && playKindOf(p) === 'game') barGames.set(p.id, true); else barGames.delete(p.id);
+    syncCarried();
   }));
   function gamePlaying() {
     if (callState || barGames.size === 0) return false;
@@ -11106,6 +11145,7 @@ export async function mountKiosk(root, {
     // This file's own bar, unless a placed bar carries the bar -- then the plain bar is left alone, so it still comes
     // up by itself if that bar fails (the plain bar's own rule, `syncPlainBar`). Read AFTER a summoned one is let go.
     if (!placedBarEl()) controlsEl.classList.add('hidden', 'k-bar-hidden');
+    syncCarried();
     try { liftCorners(); } catch { /* the corners come back down with it; not load-bearing */ }
   }
   function showBarByKey() {
@@ -12266,6 +12306,7 @@ export async function mountKiosk(root, {
           shuffle: () => shuffleState(),   // row 2.714: Shuffle and what it keeps, at mount (then SHELL_STATE `shuffle`)
           pages: () => pagesState(),   // row 2.190: Previous page / Next page at mount (then SHELL_STATE `pages`)
           media: () => mediaState(),   // 2026-11-08: Stop, Rewind and Fast forward at mount (then SHELL_STATE `media`)
+          pickedBar: () => pickedBarState(),   // the picked panel's own few buttons (then SHELL_STATE `pickedBar`)
           gameBar: () => gameBarState(),   // row 2.718: the buttons of a game that fills the screen (then SHELL_STATE `gameBar`)
           who: () => whoBarState(),    // ruling 34: the person button at mount (then SHELL_STATE `who`)
     mirror: () => mirrorState(), // row 2.191: Mirror dimmed with no camera, at mount (then SHELL_STATE `mirror`)

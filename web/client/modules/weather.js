@@ -56,6 +56,7 @@
 import { hourOptions, onClockHours } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { iconSvg } from '../weather_icons.js';
+import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { reachTrouble, cantReachWords, cantReachWhy } from '../outside_reach.js';
 // (row 2.814) The place lookup is shared: the site's one location (my_place.js) uses it too.
 import { OPEN_METEO_GEOCODE, OPEN_METEO_HOST, COORD_DECIMALS, MATCHES, FETCH_TIMEOUT_MS, roundCoord, typedPosition, geocodeUrl, placesFrom, getJson, placeShort, askMyPlace } from '../my_place.js';
@@ -91,6 +92,7 @@ const SETTINGS = [
     note: 'Previous and Next show the rest. A narrow panel shows fewer.' },
   { key: 'hours', label: 'Hours ahead, at most', kind: 'number', default: MAX_HOURS, min: 0, max: MAX_HOURS, step: 1, level: 'standard' },
   { key: 'days', label: 'Days ahead, at most', kind: 'number', default: MAX_DAYS, min: 1, max: MAX_DAYS, step: 1, level: 'standard' },
+  PANEL_BUTTONS_FIELD,
 ];
 // The least room one day or hour gets, in px: "Tomorrow" at the smallest size its words are drawn, and a little air.
 export const LEAST_WIDE = 72;
@@ -465,11 +467,13 @@ registerModule(
       const more = rowLength() > wide(), hours = showing() === 'hours';
       const what = hours ? 'hours' : 'days';
       return [
-        ...(more ? [{ key: 'prev', label: '◂ Previous', title: `the ${what} before these`, off: from === 0 }] : []),
+        ...(more ? [{ key: 'prev', label: '◂ Previous', title: `the ${what} before these`, off: from === 0, does: 'prev' }] : []),
         { key: 'view', label: hours ? 'Show days' : 'Show hours', title: hours ? 'the days ahead, in place of the hours' : 'the hours ahead, in place of the days' },
-        ...(more ? [{ key: 'next', label: 'Next ▸', title: `the ${what} after these`, off: from >= rowLength() - wide() }] : []),
+        ...(more ? [{ key: 'next', label: 'Next ▸', title: `the ${what} after these`, off: from >= rowLength() - wide(), does: 'next' }] : []),
       ];
     }
+    const own = createPanelButtons(ctx, { items: () => buttonsNow(), press: (key) => press(key),
+      redraw: () => { const el = rootEl?.querySelector('.wx-nav'); if (el) el.hidden = !own.here(); } });
     function press(key) {
       if (dead || asking) return;
       if (key === 'prev' || key === 'next') turn(key === 'next' ? 1 : -1);
@@ -540,7 +544,7 @@ registerModule(
 
     function ownButtonsHtml() {
       const list = buttonsNow();
-      return list.length ? `<div class="wx-nav">${list.map((b) => `<button type="button" class="wx-btn" data-act="bar" data-key="${b.key}" title="${esc(b.title)}"${b.off ? ' disabled' : ''}>${esc(b.label)}</button>`).join('')}</div>` : '';
+      return list.length ? `<div class="wx-nav"${own.here() ? '' : ' hidden'}>${list.map((b) => `<button type="button" class="wx-btn" data-act="bar" data-key="${b.key}" title="${esc(b.title)}"${b.off ? ' disabled' : ''}>${esc(b.label)}</button>`).join('')}</div>` : '';
     }
 
     function forecastHtml(g) {
@@ -563,7 +567,7 @@ registerModule(
           <p>Not updated since ${esc(sinceWords(g.at, now()))}. This is the last weather it had.</p>
           <button type="button" class="wx-btn wx-btn-small" data-act="retry">Try again now</button></div>` : '';
       return `${notice}
-        <button type="button" class="wx-now" data-act="now" data-weather-now aria-label="Read the weather now aloud">
+        <button type="button" class="wx-now" data-bar-wakes data-act="now" data-weather-now aria-label="Read the weather now aloud">
           ${iconSvg(c.icon, { label: c.words, cls: 'wx-icon wx-icon-now' })}
           <span class="wx-now-text">
             <span class="wx-place" data-weather-place>${stale ? 'Last known' : 'Now'}${place().name ? ` · ${esc(place().name)}` : ''}</span>
@@ -580,7 +584,7 @@ registerModule(
         }).join('')}</ol>` : ''}
         ${days.length ? `<ol class="wx-days" aria-label="${days.length} of the days ahead" style="--wx-n:${n1}" data-weather-days>${days.map(([d, i]) => {
           const dc = describeCode(d.code, true);
-          return `<li><button type="button" class="wx-day" data-walk data-act="day" data-i="${i}" aria-label="${esc(spokenDay(m, i, u))}">
+          return `<li><button type="button" class="wx-day" data-bar-wakes data-walk data-act="day" data-i="${i}" aria-label="${esc(spokenDay(m, i, u))}">
             <span class="wx-dlabel">${esc(dayLabel(d.date, i))}</span>${iconSvg(dc.icon, { label: dc.words })}
             <span class="wx-dwords">${esc(dc.short)}</span>
             <span class="wx-dtemps">${deg(d.maxC)} <span class="wx-dlow">/ ${deg(d.minC)}</span></span>
@@ -594,6 +598,7 @@ registerModule(
       if (dead || !rootEl || asking) return;
       const g = shown();
       rootEl.innerHTML = `<div class="wx" data-weather data-status="${isStale() ? 'stale' : status}" data-show="${showing()}">${g ? forecastHtml(g) : setupHtml()}</div>`;
+      own.changed();
       paintLit();
       // Row 2.37: the room's window shows the weather it is told (room_scene.js listens for `weather/now`
       // and asks with `weather/ask`); the room itself never goes to the network. A typed position is not
@@ -665,6 +670,7 @@ registerModule(
     }
 
     return {
+      ...own.impl,
       __probe: () => ({ status: isStale() ? 'stale' : status, lit, cfg: { ...cfg }, units: units(), place: place(), chosen,
         matches: matches.map((m) => ({ ...m })), lastGood, stale: isStale(), timerPending: tickTimer != null }),
       init() {
@@ -674,7 +680,8 @@ registerModule(
         rootEl = mount.querySelector('[data-weather-root]');
         mount.addEventListener('click', onClick);
         applyState(state?.get?.());
-        state?.subscribe?.((s) => { if (dead) return; applyState(s); carryOver(); onSettings(); });
+        own.set(state?.get?.());
+        state?.subscribe?.((s) => { if (dead) return; own.set(s); applyState(s); carryOver(); onSettings(); });
         offPlace = myPlace?.subscribe(() => { if (dead) return; carryOver(); onSettings(); }) || null;
         offHours = onClockHours(() => { if (!dead) render(); });   // the clock may load after this, or be changed
         bus.subscribe('weather/next', () => moveLit(1));

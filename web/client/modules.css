@@ -1893,6 +1893,7 @@ html[data-live-scene] body{background:transparent}
 .dyk-empty{margin:0;font-size:clamp(14px,5cqmin,40px);opacity:.8}
 .dyk blockquote{margin:0}
 .dyk-bar{display:flex;gap:10px;flex-wrap:wrap}
+.dyk-bar[hidden]{display:none}   /* they are on the bar under the screen (panel_buttons.js) */
 /* More about a verse (verse_more.js). In .dyk, so its buttons are the panel's own. */
 .vm-ref{margin:0;font-weight:700;font-size:clamp(13px,4cqmin,28px)}
 .vm-body{flex:1;min-height:0;overflow:auto;font-size:clamp(15px,4.2cqmin,34px);line-height:1.4}

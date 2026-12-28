@@ -539,6 +539,25 @@ try {
     p.inst.destroy();
   }
 
+  section('its buttons on the bar (panel_buttons.js)');
+  {
+    const t = mount({ saved: { place: '40.7, -74' } });
+    check('no weather yet: nothing to put on the bar', t.inst.impl.barButtons() === null || t.probe().status !== 'ok');
+    await flush();
+    const keys = () => (t.inst.impl.barButtons() || []).map((b) => b.key).join();
+    check('*** it lends previous, hours or days, and next ***', t.inst.impl.barWith === 'picked' && keys() === 'prev,view,next', keys());
+    t.inst.impl.barCarries(true);
+    check('*** while a bar can carry them, the panel shows none ***', !t.q('.wx-nav')?.getClientRects().length);
+    t.inst.impl.barPress('view');
+    check('a press on the bar works the panel, and they stay off it', t.qa('.wx-hour').length === 3 && !t.q('.wx-nav')?.getClientRects().length);
+    t.inst.impl.barCarries(false);
+    check('*** no bar for them: they are on the panel again ***', t.q('.wx-nav')?.getClientRects().length > 0);
+    t.inst.impl.barCarries(true); t.state.set({ buttonsAt: 'panel' });
+    check('"Always on the panel": there, and not on the bar', t.q('.wx-nav')?.getClientRects().length > 0 && t.inst.impl.barButtons() === null);
+    check('a touch on a day also brings the bar', t.qa('.wx-day,.wx-now').every((b) => b.hasAttribute('data-bar-wakes')) || t.qa('.wx-hour').length === 3);
+    t.inst.destroy();
+  }
+
   // *** THE HOURS ARE WRITTEN AS THE CLOCK IS SET (2026-12-27). *** A small screen said 00, 01, 02 beside a clock saying 11:09 PM.
   section('12 or 24 hours, as the clock');
   {
