@@ -14,8 +14,9 @@ import { followPanelSpeaker } from './speakers.js';
 export const HOLD_MAX_S = 30;
 const REST_LOOK_MS = 500;              // how often it looks whether everything has died away
 
-/** createSynthSpeaker({ ctx, id, patch(), tell(words), busy() }): `busy` is true while more notes are coming, so the speaker is kept. */
-export function createSynthSpeaker({ ctx, id, patch, tell = () => {}, busy = () => false }) {
+/** createSynthSpeaker({ ctx, id, patch() or make(), tell(words), busy() }): `patch` gives a sound's data, or `make` an instrument (a kit of
+ *  drum_kits.js). `busy` is true while more notes are coming, so the speaker is kept. */
+export function createSynthSpeaker({ ctx, id, patch, make = () => instrumentOf(patch()), tell = () => {}, busy = () => false }) {
   const tones = createGameTones({ audio: ctx.audio || null, audioId: id, volume: 1,
     ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) });
   const unfollow = followPanelSpeaker(ctx.state, () => [tones]);
@@ -27,17 +28,17 @@ export function createSynthSpeaker({ ctx, id, patch, tell = () => {}, busy = () 
   /** The sound has been changed by more than a knob: what is sounding ends, and the next note is the new one. */
   function rewire() { inst?.quiet(); inst = null; }
   return {
-    /** `seconds`: how long, or null until its `stop`. `wait`: how many seconds from now. */
-    play(midi, seconds = null, { wait = 0 } = {}) {
+    /** `seconds`: how long, or null until its `stop`. `wait`: how many seconds from now. `hit`: a kit's pad in place of a note; it ends by itself. */
+    play(midi, seconds = null, { wait = 0, hit = null } = {}) {
       const way = dead ? null : tones.node();
       if (!way) { tell('There is no sound to be had here.'); return null; }
       tones.resume();
-      if (!inst || instAc !== way.ac) { inst = instrumentOf(patch()); instAc = way.ac; }
+      if (!inst || instAc !== way.ac) { inst = make(); instAc = way.ac; }
       tones.setActive(true); rest();
       if (tones.state().gain === 0) tell('The sound is off, or something else has the speaker.');
-      return inst.play(way.ac, way.out, { midi, at: way.ac.currentTime + wait, long: seconds || HOLD_MAX_S, level: 1 });
+      return inst.play(way.ac, way.out, { midi, hit, at: way.ac.currentTime + wait, long: seconds || (hit ? null : HOLD_MAX_S), level: 1 });
     },
-    set: (name, value) => { inst?.set(name, value); },
+    set: (name, value) => { inst?.set?.(name, value); },
     rewire, sounding: () => inst?.sounding() || 0, state: () => tones.state(),
     hush() { rewire(); tones.setActive(false); },
     destroy() { dead = true; clearTimeout(restTimer); rewire(); try { unfollow?.(); } catch { /* gone */ } tones.destroy(); },

@@ -27,11 +27,10 @@ import { LETTERS_FIELD } from '../piano_keys.js';
 import { mountSynthView } from '../synth_view.js';
 import { bindWalk } from '../control_walk.js';
 import { confirmInPlace, promptInPlace } from '../ask_in_place.js';
+import { SHARED_KEY, SOUND_PREFIX, savedSounds } from '../sound_names.js';
 
 export const TYPE = 'synth';
 export const TITLE = 'Synth bench';
-export const SHARED_KEY = 'synth';
-export const SOUND_PREFIX = 'sound_';
 export const TUNE_REST_MS = 30000;
 // The tune to turn knobs by: up a chord and down again, each note three tenths of a second. `null` is a rest, so the end of a note is heard.
 export const TUNE = Object.freeze([60, 64, 67, 72, 67, 64, 62, null]);
@@ -40,11 +39,6 @@ export const VOICE = Object.freeze({ play: 'play', stop: 'pause', note: 'launch'
 
 export const SETTINGS = [LETTERS_FIELD];
 
-/** The sounds kept in a shared row, newest first. PURE. */
-export function savedSounds(row) {
-  return Object.entries(row || {}).filter(([k, v]) => k.startsWith(SOUND_PREFIX) && v && typeof v === 'object')
-    .map(([, v]) => normalizePatch(v)).filter(Boolean).sort((a, b) => b.updated - a.updated);
-}
 /** "My sound 3": the first free number. PURE. */
 export function nextName(list) {
   const taken = new Set(list.map((s) => s.name));

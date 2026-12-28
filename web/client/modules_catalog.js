@@ -1718,6 +1718,19 @@ export const CATALOG = [
       + 'list for the real one. It does not run your own code yet. Every move is a button, so keys or a '
       + 'switch can do it. This is Splice’s bench. Splice is one of the AIs that build this site.',
   },
+  // Row 2.876 (2026-12-27): sixteen pads.
+  {
+    type: 'drum_pads',
+    stage: 'beta',
+    title: 'Drum pads',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Sixteen pads to play, with any sound on any of them.',
+    needs: 'Nothing. A microphone only if you want to record your own sounds. Those stay on this device.',
+    why: 'Play drums, junk, or marimba notes by touch, with the number pad, or with one switch. Then change any pad: record a sound, use a '
+      + 'sound file, or pick a drum or an instrument. Make it higher, lower, louder, or quieter, and choose the key that plays it. '
+      + 'Your kits are kept for you.',
+  },
   // Row 2.876 (2026-12-27): pick a sound and hear it.
   {
     type: 'instruments',

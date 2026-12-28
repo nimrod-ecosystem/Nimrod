@@ -11,11 +11,11 @@
 import { READY, BLOCKS, cleanValue, heardBlocks, normalizePatch } from './synth.js';
 
 export const KINDS = Object.freeze([
-  { label: 'Keys', keys: ['keys', 'organ'] },
-  { label: 'Struck and plucked', keys: ['bell', 'musicbox', 'marimba', 'pluck'] },
-  { label: 'Bowed and blown', keys: ['strings', 'flute', 'brass'] },
-  { label: 'Low', keys: ['bass'] },
-  { label: 'Slow and strange', keys: ['pad', 'wind', 'space', 'robot'] },
+  { id: 'keys', label: 'Keys', keys: ['keys', 'organ'] },
+  { id: 'struck', label: 'Struck and plucked', keys: ['bell', 'musicbox', 'marimba', 'pluck'] },
+  { id: 'blown', label: 'Bowed and blown', keys: ['strings', 'flute', 'brass'] },
+  { id: 'low', label: 'Low', keys: ['bass'] },
+  { id: 'strange', label: 'Slow and strange', keys: ['pad', 'wind', 'space', 'robot'] },
 ]);
 /** Every ready-made one, in the order of the page. `start` (One tone) is for wiring from, not for playing, so it is only on the bench. */
 export const INSTRUMENTS = Object.freeze(KINDS.flatMap((k) => k.keys));
@@ -62,3 +62,21 @@ export function sayFeel(key, step) {
   return step ? `${FEELS[key][step > 0 ? 'more' : 'less']}, ${Math.abs(step)} of ${FEEL_MAX}` : `${FEELS[key].label}: as it was made`;
 }
 export const readyName = (key) => READY[key].name;
+
+// What fits with what (Mike, 2026-12-27: "so we can know what themes work with other"), in the names the phrases of the background music
+// use too: schema nimrod.music.v1, whose list of tags these come from. `role` is where it usually goes, and is no limit. `range` is
+// [lowest, highest] midi note it is good at, by its octaves; a guess, for ears.
+const FACTS = { keys: [36, 96, 'warm'], organ: [36, 84, 'calm', 'warm'], bell: [60, 96, 'calm', 'bright'], musicbox: [60, 96, 'playful', 'calm'], marimba: [48, 96, 'playful', 'warm'],
+  pluck: [40, 88, 'bright', 'playful'], strings: [36, 88, 'warm', 'calm'], flute: [60, 96, 'calm'], brass: [40, 82, 'bright', 'driving'], bass: [36, 60, 'driving'],
+  pad: [36, 84, 'calm', 'warm'], wind: [36, 84, 'calm', 'strange'], space: [48, 96, 'strange', 'calm'], robot: [36, 84, 'strange', 'playful'] };
+/** Does a long note keep sounding, or die away by itself? From how it is wired. PURE. */
+export function isHeld(patch) {
+  const heard = heardBlocks(patch); const envs = patch.blocks.filter((b) => b.type === 'envelope' && heard.has(b.id));
+  return !envs.length || envs.some((b) => b.set.sustain >= 0.3);
+}
+const ROLES = { keys: 'keys', organ: 'chords', bell: 'bells', musicbox: 'bells', marimba: 'bells', pluck: 'keys', strings: 'chords', bass: 'bass', pad: 'chords' };
+/** { family, range, held, tags, role? } of a sound: `key` is a ready-made one's, or null for one somebody made. PURE. */
+export function factsOf(patch, key = null) {
+  const [low, high, ...tags] = (key && Object.hasOwn(FACTS, key) && FACTS[key]) || [36, 96];
+  return { family: KINDS.find((k) => k.keys.includes(key))?.id || 'mine', range: [low, high], held: isHeld(patch), tags, ...(key && Object.hasOwn(ROLES, key) ? { role: ROLES[key] } : {}) };
+}

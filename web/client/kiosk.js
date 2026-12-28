@@ -414,6 +414,7 @@ import './modules/brickbuilder.js';    // registers 'brickbuilder' (brick builde
 import './modules/electronics.js';   // row 2.758: the Electronics bench, an ESP32 on a breadboard
 import './modules/synth.js';   // row 2.873: the Synth bench, a sound wired up from blocks and cables
 import './modules/instruments.js';   // row 2.876: pick a sound, hear it, play it
+import './modules/drum_pads.js';   // row 2.876: sixteen pads, any sound on any of them
 import './modules/the_pass.js';   // row 2.772: The Pass
 import './modules/greeting_card.js';   // row 2.772: Make a Card
 import './modules/spell_it_out.js';   // row 2.772: Spell It Out

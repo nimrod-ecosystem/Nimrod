@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>drum_pads — sixteen pads, kits, and a sound by its name</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{position:relative;width:900px;height:800px;margin:8px 0;overflow:hidden}
+</style>
+<link rel="stylesheet" href="../buttons.css">
+</head>
+<body>
+<h1>drum_pads — Drum pads (row 2.876)</h1>
+<p>Every sound here is really made, into memory and not a speaker, and measured.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import * as K from '../drum_kits.js';
+import * as N from '../sound_names.js';
+import { READY } from '../synth.js';
+import { INSTRUMENTS } from '../instruments.js';
+import { CEILING } from '../synth_play.js';
+import { TRACK_RATE, VOICES, hitSamples } from '../rhythm_tracks.js';
+import { createLiveSong } from '../live_song.js';
+import { createBoardSounds } from '../board_sounds.js';
+import { encodeWav } from '../recorder.js';
+import { TYPE, STEP_MS } from '../modules/drum_pads.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { CATALOG } from '../modules_catalog.js';
+import { MODULE_VERBS } from '../actions.js';
+import { applyTheme } from '../theme.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function memState(seed = {}) {
+  let data = { ...seed }; const subs = new Set();
+  return { load: async () => data, get: () => structuredClone(data), set(p) { data = { ...data, ...p }; for (const f of [...subs]) f(data); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }, flush: async () => {}, destroy() {} };
+}
+const box = () => { const b = document.createElement('div'); b.className = 'box'; document.getElementById('host').append(b); applyTheme(b, 'default'); b.style.background = 'var(--bg)'; return b; };
+const RATE = 32000;
+async function hear(inst, seconds, go) {
+  const ac = new OfflineAudioContext(1, Math.round(RATE * seconds), RATE);
+  go(inst, ac);
+  return (await ac.startRendering()).getChannelData(0);
+}
+const peak = (d, from = 0, to = Infinity) => d.subarray(Math.round(from * RATE), Math.min(d.length, Math.round(to * RATE))).reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+const crossings = (d) => { let n = 0; for (let i = 1; i < d.length; i++) if ((d[i - 1] < 0) !== (d[i] < 0)) n++; return n; };
+/** A recording: `quiet` seconds of nothing, then a 440 tone. */
+const recorded = (quiet, long, loud) => Float32Array.from({ length: Math.round((quiet + long) * TRACK_RATE) }, (_, i) => (i < quiet * TRACK_RATE ? 0 : loud * Math.sin(2 * Math.PI * 440 * (i / TRACK_RATE))));
+
+try {
+  section('a kit, as data');
+  {
+    for (const [k, v] of Object.entries(K.READY_KITS)) {
+      const kit = K.readyKit(k);
+      check(`"${v.name}": sixteen places, and every sound named is there`, kit.pads.length === K.PADS && v.pads.every((p, i) => K.isFull(kit.pads[i]) && (!p.tone || N.hasSound(p.tone))), J(kit.pads));
+    }
+    check('every made hit on the list can be made', Object.keys(K.HITS).every((h) => hitSamples(h, TRACK_RATE)?.length));
+    const bad = K.normalizeKit({ id: '../x', name: 7, pads: [{ hit: 'toString' }, { file: '../../a.wav' }, { file: 'a.wav', level: 9, tune: -99, key: 'Tab' }, { tone: 'ready:bell', midi: 999 }, 'x'] });
+    check('*** anything from anywhere is made safe ***', bad.pads[0] === null && bad.pads[1] === null && bad.pads[2].level === 1 && bad.pads[2].tune === -12 && !('key' in bad.pads[2]) && bad.pads[3].midi === 127 && bad.pads.length === 16 && bad.id !== '../x', J(bad.pads.slice(0, 5)));
+    check('what is not a kit is null', K.normalizeKit(null) === null && K.normalizeKit({}) === null && K.readyKit('toString') === null);
+    check('made safe twice is the same', J(K.normalizeKit(bad)) === J(bad));
+    check('*** two new kits are two kits ***', (() => { const [a, b] = [K.normalizeKit({ id: null, pads: [] }), K.normalizeKit({ pads: [] })]; return a.id !== b.id && ![a.id, b.id].some((x) => /null|undefined/.test(x)); })());
+    check('a kit cannot take the name of a ready-made one', K.normalizeKit({ id: 'drums', pads: [] }).id !== 'drums');
+    const d = K.readyKit('drums');
+    check('the number pad plays them, each key one pad', new Set(d.pads.map((_, i) => K.keyOf(d, i))).size === 16 && K.keyOf(d, 0) === 'Numpad1' && K.sayKey('Numpad1') === 'Num 1' && K.sayKey('KeyQ') === 'Q' && K.sayKey('NumpadAdd') === 'Num +');
+    const moved = K.withPad(d, 5, { key: 'Numpad1' });
+    check('*** a key given to one pad is taken from the other ***', K.keyOf(moved, 5) === 'Numpad1' && K.keyOf(moved, 0) === '' && K.keyOf(d, 0) === 'Numpad1');
+    const again = K.withPad(moved, 2, { key: 'Numpad1' });
+    check('...and again', K.keyOf(again, 2) === 'Numpad1' && again.pads.filter((_, i) => K.keyOf(again, i) === 'Numpad1').length === 1);
+    check('Tab, Enter, Space, Escape and the arrows keep their own jobs', ['Tab', 'Enter', 'Space', 'Escape', 'ArrowUp', 'F5', 'ShiftLeft', undefined].every((k) => !K.keyAllowed(k)) && K.keyAllowed('NumpadEnter') && K.keyAllowed('Digit4'));
+    check('an emptied pad keeps its key', (() => { const e = K.withPad(moved, 5, null); return !K.isFull(e.pads[5]) && K.keyOf(e, 5) === 'Numpad1'; })());
+    check('pads by name, by a song\'s drum, and by midi', K.padFor({ hit: 'pad16' }) === 15 && K.padFor({ hit: 'snare' }) === 1 && K.padFor({ midi: 36 }) === 0 && K.padFor({ midi: 52 }) === -1 && K.padFor({ hit: 'pad17' }) === -1 && K.padFor({ hit: 'lid0' }) === -1 && K.padFor() === -1);
+  }
+
+  section('a recording, made ready');
+  {
+    const y = K.readySamples(recorded(0.4, 0.3, 0.05));
+    check('*** the quiet before it is gone, so the pad answers at once ***', Math.abs(y.length / TRACK_RATE - 0.305) < 0.01, y.length / TRACK_RATE);
+    check('*** a quiet one is brought up ***', Math.abs(Math.max(...y) - 0.5) < 0.01, Math.max(...y));
+    check('a loud one is brought down', Math.abs(Math.max(...K.readySamples(recorded(0, 0.2, 1))) - 0.5) < 0.01);
+    check('almost nothing is not turned into hiss', Math.max(...K.readySamples(recorded(0, 0.2, 0.0005))) < 0.02);
+    check('silence is nothing', K.readySamples(new Float32Array(500)).length === 0 && K.readySamples(new Float32Array(0)).length === 0);
+    check('it stops at the longest a pad plays', K.readySamples(recorded(0, K.CLIP_S + 1, 0.5)).length === K.CLIP_S * TRACK_RATE);
+  }
+
+  section('a kit, played');
+  {
+    for (const k of ['drums', 'junk', 'marimba']) {
+      const quietOnes = [];
+      for (let i = 1; i <= 16; i++) {
+        const d = await hear(N.instrumentFor(`kit:${k}`), 0.4, (inst, ac) => inst.play(ac, ac.destination, { hit: `pad${i}`, at: 0 }));
+        if (!(peak(d) > 0.01 && peak(d) <= CEILING && d.every(Number.isFinite))) quietOnes.push([i, peak(d)]);
+      }
+      check(`*** ${k}: every pad is heard, and is under the ceiling ***`, !quietOnes.length, J(quietOnes));
+    }
+    const all = await hear(N.instrumentFor('kit:drums'), 0.5, (inst, ac) => { for (let n = 0; n < 3; n++) for (let i = 1; i <= 16; i++) inst.play(ac, ac.destination, { hit: `pad${i}`, at: 0 }); });
+    check('*** all sixteen three times over: still under the ceiling ***', peak(all) <= CEILING && peak(all) > 0.2, peak(all));
+    const plain = K.readyKit('junk');
+    const pitch = async (tune) => crossings(await hear(N.playKit(K.withPad(plain, 9, { tune })), 0.05, (inst, ac) => inst.play(ac, ac.destination, { hit: 'pad10', at: 0 })));
+    const [low, mid, high] = [await pitch(-12), await pitch(0), await pitch(12)];
+    check('higher is higher, lower is lower', low < mid && mid < high, J([low, mid, high]));
+    const loud = async (level) => peak(await hear(N.playKit(K.withPad(plain, 9, { level })), 0.2, (inst, ac) => inst.play(ac, ac.destination, { hit: 'pad10', at: 0 })));
+    check('louder is louder', await loud(1) > 1.5 * await loud(0.4));
+    const y = K.readySamples(recorded(0.1, 0.5, 0.2));
+    const kit = K.withPad(K.readyKit('empty'), 3, { file: 'a-1.wav', name: 'Tap' });
+    const play = (clip) => hear(N.playKit(kit, {}, { clip }), 0.6, (inst, ac) => { play.note = inst.play(ac, ac.destination, { hit: 'pad4', at: 0 }); });
+    check('*** a recording plays from its pad ***', peak(await play((f) => (f === 'a-1.wav' ? y : null)), 0, 0.02) > 0.1);
+    check('one that is not on this device: quiet, and it says so', peak(await play(() => null)) === 0 && play.note === null);
+    check('an empty pad: nothing', (await hear(N.playKit(kit), 0.1, (inst, ac) => { play.note = inst.play(ac, ac.destination, { hit: 'pad1', at: 0 }); })) && play.note === null);
+  }
+
+  section('a sound by its name');
+  {
+    const names = [...Object.keys(VOICES), ...Object.keys(READY).map((k) => `ready:${k}`)];
+    check('*** every name gives an instrument ***', names.every((n) => N.hasSound(n) && typeof N.instrumentFor(n).play === 'function'));
+    check('*** one nobody knows gives one too, so nothing goes silent ***', ['mine:gone', 'kit:gone', '', null, 'ready:toString', '__proto__'].every((n) => !N.hasSound(n) && typeof N.instrumentFor(n).play === 'function'));
+    const facts = INSTRUMENTS.map((k) => N.soundFacts(`ready:${k}`));
+    check('what fits each is said', facts.every((f) => f.schema && f.kind === 'instrument' && f.family !== 'mine' && f.range[0] < f.range[1] && f.tags.length), J(facts.filter((f) => !f.tags.length)));
+    check('a held sound and one that dies away are told apart', N.soundFacts('ready:strings').held && N.soundFacts('ready:organ').held && !N.soundFacts('ready:marimba').held && !N.soundFacts('ready:bell').held);
+    check('a kit has facts, and nothing has none', N.soundFacts('kit:junk').kind === 'kit' && N.soundFacts('kit:gone') === null && N.soundFacts('mine:gone') === null);
+    const ac = new OfflineAudioContext(1, 32000, 32000); let asked = null;
+    const song = createLiveSong({ id: 'night-train', fx: null, makeContext: () => ac, every: () => () => {}, hidden: () => false });
+    const kit = N.instrumentFor('kit:junk'); const real = kit.play; kit.play = (...a) => { asked ||= a[2]; return real(...a); };
+    song.instrument('drums', kit);
+    check('*** a kit is a song\'s drums ***', !!kit.play(ac, ac.destination, { hit: 'kick', at: 0, level: 1 }) && !!kit.play(ac, ac.destination, { hit: 'hat', at: 0, level: 1 }) && kit.sounding() === 2, kit.sounding());
+    song.destroy(); kit.quiet(); check('quiet: nothing left', kit.sounding() === 0);
+  }
+
+  section('*** the module ***');
+  {
+    const man = getManifest(TYPE);
+    check('it is on the list, as beta', CATALOG.find((c) => c.type === TYPE)?.stage === 'beta' && man.core === 'new');
+    check('its verbs are its own', Object.values(MODULE_VERBS[TYPE]).every((t) => t.startsWith(`${TYPE}/`)));
+    const dbName = `test-pads-${Date.now()}`;
+    const padSounds = createBoardSounds({ dbName, folder: false });
+    const shared = memState(); const state = memState(); const bus = createBus(); const host = box();
+    const ctx = { mount: host, bus, state, personId: null, instanceId: 'dp1', profileId: 'p', makeState: () => shared, padSounds };
+    const m = mountModule(TYPE, ctx); await m.init();
+    const p = () => m.impl.__probe(); const act = (a) => m.impl.__press(a);
+    const root = host.querySelector('.dp');
+    const key = (code, extra = {}) => { const e = new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true, ...extra }); root.dispatchEvent(e); return e.defaultPrevented; };
+    check('sixteen pads, and it has made no sound', host.querySelectorAll('[data-pad]').length === 16 && p().sounding === 0);
+    check('the first pad is at the bottom left', [...host.querySelectorAll('[data-pad]')].findIndex((e) => e.dataset.pad === '0') === 12);
+    check('every pad is big enough to press', [...host.querySelectorAll('[data-pad]')].every((e) => e.offsetHeight >= 44 && e.offsetWidth >= 44));
+    check('*** a press plays ***', act('pad:0') === true && p().sounding === 1, `${p().sounding} ${p().said}`);
+    check('*** the number pad plays, and its Enter does not press a button ***', key('Numpad2') && key('NumpadEnter') && p().sounding >= 3, p().sounding);
+    const n = p().sounding; key('Numpad2', { repeat: true }); check('held down, it plays once', p().sounding === n);
+    check('other keys go on to whoever has them', !key('KeyQ') && !key('Tab') && !key('Numpad2', { ctrlKey: true }));
+    act('kit:empty'); check('an empty pad says so', act('pad:3') === false && /empty/i.test(p().said));
+    act('kit:junk'); check('another kit, and it is kept with this panel', p().name === 'kit:junk' && state.get().kit === 'kit:junk');
+    check('nothing is changed unless the pads are being changed', act('clear') === false && act('hit:kick') === false && !N.savedKits(shared.get()).length);
+    act('change'); act('pad:4'); check('changing: a press chooses it and plays it', p().chosen === 4 && host.querySelector('[data-pad="4"]').getAttribute('aria-pressed') === 'true');
+    act('hit:kick');
+    check('*** changing a ready-made kit makes a copy, and keeps it ***', N.savedKits(shared.get()).length === 1 && p().kit.name === 'My kit 1' && p().kit.pads[4].hit === 'kick' && K.readyKit('junk').pads[4].hit === 'crunch0');
+    act('higher'); act('quieter'); check('higher and quieter, in the same kit', p().kit.pads[4].tune === 1 && p().kit.pads[4].level === 0.6 && N.savedKits(shared.get()).length === 1, J(p().kit.pads[4]));
+    for (let i = 0; i < 20; i++) act('higher'); check('it stops at the end, and says so', p().kit.pads[4].tune === 12 && /as far/.test(p().said));
+    act('key'); check('waiting for a key: Tab still moves on', p().learning && !key('Tab') && p().learning); key('KeyQ');
+    check('*** any key can be a pad\'s ***', !p().learning && K.keyOf(p().kit, 4) === 'KeyQ' && key('KeyQ'));
+    act('key'); key('Escape'); check('Escape leaves it as it was', !p().learning && K.keyOf(p().kit, 4) === 'KeyQ');
+    act('tone:ready:flute'); check('a note of an instrument, on the same key', p().kit.pads[4].tone === 'ready:flute' && K.keyOf(p().kit, 4) === 'KeyQ');
+    act('undo'); check('*** Undo ***', p().kit.pads[4].hit === 'kick' && N.savedKits(shared.get())[0].pads[4].hit === 'kick');
+    // A sound file, chosen in the dialog the boards use.
+    act('file'); const input = document.querySelector('[data-snd-input]');
+    check('the dialog is the boards\' one, and does not speak of cards', !!input);
+    const files = new DataTransfer(); files.items.add(new File([encodeWav(recorded(0.2, 0.3, 0.1), TRACK_RATE)], 'cup.wav', { type: 'audio/wav' }));
+    input.files = files.files; input.dispatchEvent(new Event('change', { bubbles: true }));
+    for (let i = 0; i < 60 && !p().kit.pads[4].file; i++) await sleep(50);
+    const f = p().kit.pads[4].file;
+    check('*** a sound file is on the pad, and plays ***', !!f && !!p().clips.get(f) && act('pad:4') === true, `${f} ${p().said}`);
+    check('*** only its name is in the row ***', !/data:|base64/.test(J(shared.get())) && J(shared.get()).length < 6000, J(shared.get()).length);
+    act('record'); check('recording says it stays here, and starts only when asked', /stays on this device/.test(document.querySelector('[data-snd-whose]')?.textContent || '') && !!document.querySelector('[data-snd-start]'));
+    document.querySelector('[data-snd-cancel]').click();
+    act('hear'); check('Hear the kit goes through them', p().all); await sleep(STEP_MS + 100); act('hear'); check('...and stops when asked', !p().all);
+    const walk = m.impl.__walk(); bus.publish(`${TYPE}/next`, {}); check('a switch can walk it', !!walk.current());
+    m.onHide?.(); m.impl.onHide(); check('off the screen: silent', p().sounding === 0);
+    const mineName = p().name; m.destroy();
+    const again = mountModule(TYPE, { ...ctx, mount: box() }); await again.init();
+    for (let i = 0; i < 40 && !again.impl.__probe().clips.get(f); i++) await sleep(50);
+    check('*** opened again: the same kit, and its recording ***', again.impl.__probe().name === mineName && !!again.impl.__probe().clips.get(f)); again.destroy();
+    const other = mountModule(TYPE, { ...ctx, mount: box(), padSounds: createBoardSounds({ dbName: `${dbName}-other`, folder: false }) }); await other.init(); await sleep(100);
+    check('*** on another device: the kit is there, and the pad says its sound is not ***', /Not on this device/.test(other.impl.root?.textContent || document.querySelector('#host .box:last-child').textContent) && other.impl.__press('pad:4') === false);
+    other.impl.__press('delete'); await sleep(50); document.querySelector('[data-aip-yes]')?.click(); await sleep(50);
+    check('Delete asks, then the kit is gone', !N.savedKits(shared.get()).length && other.impl.__probe().name === 'kit:drums'); other.destroy();
+    for (const d of [dbName, `${dbName}-other`]) indexedDB.deleteDatabase(d);
+  }
+} catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+</script>
+</body>
+</html>

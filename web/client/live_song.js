@@ -91,7 +91,7 @@ const hits = new WeakMap();             // AudioContext -> Map(hit -> AudioBuffe
 /** A kit from a function that gives a hit's samples: (hit, rate) -> Float32Array, or null for one it does not have. */
 export function kitOf(samples) {
   return {
-    play(ac, to, { hit, at, level = 1, long = null }) {
+    play(ac, to, { hit, at, level = 1, long = null, tune = 0 }) {
       let mine = hits.get(ac);
       if (!mine) hits.set(ac, mine = new Map());
       let kit = mine.get(samples);
@@ -106,6 +106,7 @@ export function kitOf(samples) {
       if (!buffer) return { stop() {} };
       const s = ac.createBufferSource(), g = ac.createGain();
       s.buffer = buffer; g.gain.value = level;
+      if (tune) s.playbackRate.value = 2 ** (tune / 12);       // in half steps, for a kit somebody tuned (drum_kits.js)
       s.connect(g); g.connect(to);
       s.onended = () => { try { g.disconnect(); } catch { /* gone */ } };
       s.start(at);
