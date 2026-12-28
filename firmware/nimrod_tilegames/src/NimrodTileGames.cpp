@@ -163,19 +163,26 @@ void patrolStep(Patrol &g, float dt, const Input &in) {
 }
 
 // ---------- WALL BREAKER ----------
-//   BAT 15, three lights wide. BALL 11 a second, faster by 0.12 a brick up to 19: up and down in about five seconds at first.
+//   BAT 15, three lights wide. BALL 11 a second, faster by 0.12 a brick up to 19 (a wall is 26 to 48 bricks): up and down in about five seconds at first.
 //   SERVE_S 4      the ball goes by itself after this, so nothing waits for a press for good.
 const float BAT = 15, BALL = 11, BALL_MAX = 19, SERVE_S = 4, BAT_T = 30;
-const int BRICK_ROWS = 6, BRICKS_ACROSS = 4, WALL_T = 3;
+//   BRICK_ROWS 13  the walls reach down through the top two tiles (Mike, 2026-12-27: "2 of the grids could have walls on them"),
+//                  t 3 to 15: three rows free above, so the ball can get over a wall, and fourteen below to see it coming.
+const int BRICK_ROWS = 13, BRICKS_ACROSS = 4, WALL_T = 3;
 struct Breaker {
   float bat, a, t, va, vt, speed, wait;
   bool held;
   uint8_t bricks[BRICK_ROWS];   // bit n: brick n of the row, two lights wide
 };
+Rgb colourOf(int row) { return ROWS[row / 2 % 6]; }   // two rows of each colour
 void wall(Breaker &g) {
-  // Five walls in turn, each row a pattern of its four bricks.
+  // Five walls in turn, each row a pattern of its four bricks. All of them reach the second tile, and the fullest is last.
   static const uint8_t WALLS[5][BRICK_ROWS] = {
-    {0, 15, 15, 15, 0, 0}, {15, 9, 15, 9, 15, 0}, {5, 10, 5, 10, 5, 10}, {6, 15, 15, 15, 6, 0}, {15, 15, 15, 15, 15, 15}};
+    {0, 15, 15, 0, 15, 15, 0, 15, 15, 0, 15, 15, 0},        // four bands
+    {15, 9, 15, 9, 15, 0, 0, 15, 9, 15, 9, 15, 0},          // two hollow boxes, one on each tile
+    {5, 10, 5, 10, 5, 10, 5, 10, 5, 10, 5, 10, 5},          // a checkerboard
+    {6, 15, 15, 6, 0, 9, 15, 9, 0, 6, 15, 15, 6},           // rounds, and a gap between
+    {15, 15, 15, 15, 15, 15, 0, 15, 15, 15, 15, 15, 15}};   // two solid blocks
   for (int r = 0; r < BRICK_ROWS; r++) g.bricks[r] = WALLS[(S.level - 1) % 5][r];
 }
 void serve(Breaker &g) { g.held = true; g.wait = 0; }
@@ -195,7 +202,7 @@ void hitBrick(Breaker &g, float a, float t) {
   g.bricks[r] &= (uint8_t)~(1 << c);
   S.score++;
   g.speed = clampf(g.speed + 0.12f, BALL, BALL_MAX);
-  burst((float)c * 2 + 0.5f, (float)(r + WALL_T), ROWS[r], 5); say(700 + 60 * (BRICK_ROWS - r), 35);
+  burst((float)c * 2 + 0.5f, (float)(r + WALL_T), colourOf(r), 5); say(700 + 30 * (BRICK_ROWS - r), 35);
 }
 void breakerStep(Breaker &g, float dt, const Input &in) {
   g.bat = clampf(g.bat + in.x * BAT * dt + in.knob, 1, W - 2);
@@ -226,7 +233,7 @@ void breakerStep(Breaker &g, float dt, const Input &in) {
     if (!any) { S.level++; say(1050, 120); wall(g); g.speed = clampf(BALL + 0.8f * (float)(S.level - 1), BALL, BALL_MAX); serve(g); }
   }
   for (int r = 0; r < BRICK_ROWS; r++) for (int c = 0; c < BRICKS_ACROSS; c++) if (g.bricks[r] >> c & 1) {
-    put(c * 2, r + WALL_T, dim(ROWS[r], 0.6f)); put(c * 2 + 1, r + WALL_T, dim(ROWS[r], 0.35f));   // two tones: each brick shows
+    put(c * 2, r + WALL_T, dim(colourOf(r), 0.6f)); put(c * 2 + 1, r + WALL_T, dim(colourOf(r), 0.35f));   // two tones: each brick shows
   }
   const int b = roundi(g.bat);
   for (int k = -1; k <= 1; k++) put(b + k, (int)BAT_T, CYAN);
