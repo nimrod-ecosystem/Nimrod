@@ -49,7 +49,9 @@ const room = {
     inbox: { label: 'Inside the box', eye: [1.8, 1.68, -0.2], look: [2.19, 0.9, -0.2], wide: 0.62, back: 'bench' },
     lock: { label: 'The locked box', eye: [1.45, 1.14, -0.2], look: [2.06, 0.96, -0.2], wide: 0.6, back: 'bench' },
     shelf: { label: 'The shelf of boats', eye: [1.3, 1.25, 1.35], look: [2.55, 1.06, 1.35], wide: 1.25, back: 'east' },
-    clocks: { label: 'Four little clocks', eye: [1.55, 1.66, 0.9], look: [1.55, 1.66, 2.6], wide: 1.45, back: 'south' },
+    // From low enough and far enough back that the pictures under the lower two end about three quarters of the way down: the words and the
+    // buttons are over the last quarter, and they covered the pictures (Mike, 2026-12-28).
+    clocks: { label: 'Four little clocks', eye: [1.55, 1.47, 0.78], look: [1.55, 1.47, 2.6], wide: 1.45, back: 'south' },
     board: { label: 'The table of mirrors', eye: [-0.55, 1.78, 0.98], look: [-0.55, 0.86, 2.1], wide: 1.75, back: 'south' },
     boats: { label: 'The painting', eye: [-1.2, 1.9, 0], look: [-2.6, 1.95, 0], wide: 1.4, back: 'west' },
     photo: { label: 'The photograph', eye: [-1.8, 1.52, -0.52], look: [-2.33, 1.44, -0.52], wide: 0.4, back: 'west' },
