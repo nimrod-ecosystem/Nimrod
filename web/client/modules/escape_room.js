@@ -49,6 +49,8 @@ export const DEFAULTS = Object.freeze({
   room: FULL_ROOMS[0].id,   // a whole room is what "escape room" means to most people; the statues are one puzzle
   easyUse: false,     // off: working out what goes where is part of it. On is fewer presses
   names: 'pointed',   // finding what can be pressed is part of it too; 'always' is for somebody who cannot point
+  words: 'own',       // on their own: a box hides the picture under it (Mike, 2026-12-28); 'box' reads more easily for some
+  tell: false,        // off: seeing it and working it out is the puzzle. The notebook tells it when asked
   light: 'auto',      // only with step through on: one switch can play it; 'hand' is for somebody with two buttons
   lightMs: 3000,      // 3 s on each: time to look along its light and decide. Four statues are 12 s round
   stay: false,        // off: a real statue on a knob does not lock. On is kinder to somebody who presses once too often
@@ -63,6 +65,10 @@ const SETTINGS = [
     options: [{ value: 'pointed', label: 'A dot on each, and its name when you point at it' }, { value: 'always', label: 'All the time' }, { value: 'hidden', label: 'Only when you point at one, with no dots (harder)' }] },
   { key: 'easyUse', label: 'Using what you carry', default: DEFAULTS.easyUse, level: 'standard',
     onLabel: 'Pressing the right place uses it', offLabel: 'Pick it first, then press the place' },
+  { key: 'words', label: 'Words over the room', kind: 'choice', default: DEFAULTS.words, level: 'standard',
+    options: [{ value: 'own', label: 'On their own' }, { value: 'box', label: 'In a box, which is easier to read' }] },
+  { key: 'tell', label: 'What a picture shows', default: DEFAULTS.tell, level: 'standard',
+    onLabel: 'Also told in words', offLabel: 'Look and work it out. The notebook tells you if you ask' },
   ...autostartFields({ on: false }),
   { key: 'light', label: 'How the ring moves, when you step through things', kind: 'choice', default: DEFAULTS.light, level: 'standard',
     options: [{ value: 'auto', label: 'By itself. A press turns the ringed one' },
@@ -177,6 +183,7 @@ registerModule(
     let carried = false, told = '';                // the bar is showing the buttons, so the room does not; what it was last told
     let gate = null, counting = null;            // the one unlock store, told what was solved; one write at a time
     const counted = new Set();
+    let said = '';                               // what the line says now, with what only a screen reader hears
     let own = null, note = '';                     // the row of rooms the person made; why another room was opened
     let three = null, opening = 0, happened = [];  // the full room being played, if that is what this is
     let root = null, cell = null, floor = null, say = null, startEl = null, walk = null, tones = null;
@@ -284,7 +291,7 @@ registerModule(
         cell.append(host);
         three = createPlay3d({ mount: host, pack, rand, saved: state?.get?.()?.kept?.[slotOf(id)] || null, heard: (e) => happened.push(e),
           tone: (hz, ms, type) => { if (cfg.sounds && phase === 'on' && !hidden) { tones.setActive(true); tones.tone(hz, ms, { type, level: 0.6 }); } },
-          options: () => ({ easy: cfg.easyUse, names: cfg.names, still: still() }), settled: () => relight(),
+          options: () => ({ easy: cfg.easyUse, names: cfg.names, still: still(), boxed: cfg.words === 'box', words: cfg.tell }), settled: () => relight(),
           keep: (g) => { state?.set?.({ kept: { ...state.get?.()?.kept, [slotOf(id)]: g } }); if (g && fullRoom(id)) count(id, g.solved); } });
         for (const r of FULL_ROOMS) count(r.id, state?.get?.()?.kept?.[r.id]?.solved);
         count('', [], true);
@@ -420,7 +427,11 @@ registerModule(
       if (full()) {
         root.dataset.dim = phase === 'paused' ? '1' : '0'; root.dataset.open = over() ? '1' : '0';
         const words = { waiting: START_LINES.still, paused: 'Paused. Press to go on.' }[phase] || (three ? note + three.line() : line || 'Opening the room.');
-        if (say.textContent !== words) say.textContent = words;
+        const more = three && phase === 'on' ? three.words() : '', is = `${words}|${more}`;
+        if (said !== is) {
+          said = is; say.textContent = words;
+          if (more) say.append(Object.assign(mount.ownerDocument.createElement('span'), { className: 'ep-heard', textContent: ` ${more}` }));
+        }
         return;
       }
       const p = puzzle();
@@ -439,6 +450,7 @@ registerModule(
         b.setAttribute('aria-disabled', String(!!cfg.stay && !go.solved && isRight(i, go)));
         b.setAttribute('aria-label', `${i.label}, facing ${wayOf(facing(i, go))}${lights[k].hits === 'ball' ? ', its light on the ball' : ''}`);
       });
+      said = '';
       const words = { waiting: START_LINES.still, paused: 'Paused. Press to go on.', resting: 'Resting. Press to wake.' }[phase] || line;
       if (say.textContent !== words) say.textContent = words;
     }
