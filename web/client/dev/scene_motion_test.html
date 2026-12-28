@@ -217,6 +217,16 @@ if (!motionOn) {
     const st = await show({ motion: 'still' });
     check('*** still: the stage is there and nothing in it runs ***', !!st.el && st.anims.every((a) => a.playState !== 'running'));
     st.s.destroy();
+    // (2026-12-27) Mike looked for it among the themes: it is one, and its page takes the stage's colors.
+    const { THEMES, listThemes } = await import('../theme.js');
+    check('*** the concert stage is a theme somebody can pick, with this scene behind it ***', listThemes().some((t) => t.id === 'concert') && THEMES.concert.scene === 'concert' && THEMES.concert.dark === true);
+    const was = box.style.cssText;
+    box.style.width = '360px'; box.style.height = '640px';
+    const up = await show({ motion: 'still' }), f = box.getBoundingClientRect();
+    const inView = [...up.el.querySelectorAll('.cs-player')].filter((el) => { const r = el.getBoundingClientRect(), m = r.left + r.width / 2; return m > f.left && m < f.right; }).map((el) => el.dataset.player);
+    check('upright, players are in view and not the empty middle', JSON.stringify(inView) === '["guitar","drums"]', JSON.stringify(inView));
+    check('a sign asked to be still is dark when its words do not fit, and shows no time nobody asked for', lit(up.el) === 0, String(lit(up.el)));
+    up.s.destroy(); box.style.cssText = was;
     const own = SCENES.concert.lights, secsOf = S.LIGHTS.map((l) => l.s * 1000);
     check('*** real lights that follow the stage get its own light colors, about as slowly as its beams swing ***', JSON.stringify(own.colors) === JSON.stringify([...new Set(S.LIGHTS.map((l) => l.c))])
       && own.everyMs >= Math.min(...secsOf) && own.everyMs <= Math.max(...secsOf), JSON.stringify(own));

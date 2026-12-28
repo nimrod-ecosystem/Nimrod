@@ -106,6 +106,8 @@ const CSS = `
 .tn-open:is(:hover,:focus-visible){opacity:1}.tn-open:focus-visible{outline:3px solid var(--focus,currentColor);outline-offset:2px}
 .tn-open svg{width:26px;height:26px;pointer-events:none}
 .talk-note[data-side="left"] .tn-open{left:${SIDE}}.talk-note[data-side="right"] .tn-open{right:${SIDE}}
+/* beside a page's sidebar (212px, site_nav.css), not over its links; the same place as .bring-fixed has there */
+@media (min-width:721px){body:has(.s-side):not(.land-noside):not(:has(:fullscreen)) .talk-note[data-side="left"] .tn-open{left:220px}}
 body:has(.hold-talk[data-side="left"]:not([hidden])) .talk-note[data-side="left"] .tn-open,
 body:has(.hold-talk[data-side="right"]:not([hidden])) .talk-note[data-side="right"] .tn-open{bottom:calc(max(96px,16%) + 76px)}      /* 64px: clear of the line of help along the bottom of a page */
 .tn-box{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:min(520px,calc(100% - 24px));

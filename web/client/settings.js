@@ -1140,7 +1140,7 @@ export function mountSettings(root, {
   // menu closing all close it; nothing else in the menu waits on it.
   // ---------------------------------------------------------------------------------
   const same = (a, b) => a === b || (a != null && b != null && String(a) === String(b));
-  const choiceOpts = (it) => (it && (it.choice?.options || it.field?.options)) || [];
+  const choiceOpts = (it) => ((it && (it.choice?.options || it.field?.options)) || []).filter((o) => !o.offList);
   function pointerHTML(it, n) {
     if (!it || it.disabled || !it.field || typeof it.commit !== 'function') return '';
     if (it.edit || it.color || it.picture || it.players) return '';

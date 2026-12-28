@@ -230,6 +230,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       check('*** (2026-12-14) the accounts page: linked for the site\'s owners only ***', !box.querySelector('[data-acct="accounts"]')
         && (() => { const o = document.createElement('div'); o.innerHTML = siteSideHTML({ here: 'modules', signedIn: true, search: '', owner: true });
           return o.querySelector('[data-acct="accounts"]')?.getAttribute('href') === '/site_accounts.html'; })());
+      const teamLink = (o) => { const d = document.createElement('div'); d.innerHTML = siteSideHTML({ here: 'home', search: '', ...o }); return d.querySelector('[data-acct="team"], a[href*="team="]')?.getAttribute('href') ?? null; };
+      check('*** (row 2.856) the team room: linked for the site\'s owner, signed in, and nobody else ***', teamLink({ signedIn: true, owner: true }) === '/library.html?team=1'
+        && teamLink({ signedIn: true }) === null && teamLink({ signedIn: true, owner: false }) === null && teamLink({ signedIn: false, owner: true }) === null && teamLink({}) === null);
       const onTab = document.createElement('div');
       onTab.innerHTML = siteSideHTML({ here: 'home', signedIn: true, search: '', onModule: 'page_devices' });
       check('...Home showing the Devices module: Devices is marked, Home is not (it is a link back to the landing)',

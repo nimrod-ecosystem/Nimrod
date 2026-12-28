@@ -456,7 +456,7 @@ registerModule(
       drawHost();
       wordShell();
       // (row 2.191) The groups, seen, and "Arrange ▸" folded or open. Last, so it reads what every rule above hid.
-      paintBarGroups(shell, { open: arrangeOpen || arrangeAlways, waiting: arrangeWaiting(saveS, bigger) });
+      paintBarGroups(shell, { open: arrangeOpen || arrangeAlways, byHand: arrangeOpen, waiting: arrangeWaiting(saveS, bigger) });
       drawGame();
     }
 

@@ -1,4 +1,4 @@
-// theme_default.js — "BEST FOR THIS DEVICE": WHICH THEME A SCREEN WEARS UNTIL SOMEBODY PICKS ONE.
+// theme_default.js — "PICK THE THEME FOR THIS DEVICE AUTOMATICALLY" (called "Best for this device" until 2026-12-27): WHICH THEME A SCREEN WEARS UNTIL SOMEBODY PICKS ONE.
 //
 // Mike, 2026-10-07: *"I kind of want a live theme to be a default. Would people not like that? If that's no good
 // or for less powerful devices it should be the Nimrod theme."*
@@ -16,6 +16,10 @@
 // never reach the first page anybody sees; and a record made on a fast laptop and shown on a slow screen has to
 // decide on the screen, not where it was made. A stored rule does both. It also gives the screen's own Theme row,
 // which has no "Follow", a way back to the default.
+//
+// *** NOT A TILE AMONG THE THEMES (Mike, 2026-12-27: it is "about kind of the mechanics", and the rest are "what you're seeing
+// visually"). *** It is a Yes / No row beside "Moving theme scene" (kiosk.js THEME_AUTO_KEY), Yes until somebody picks a theme.
+// What is saved is unchanged: the one theme value, `device` or a theme, so the row and the list cannot disagree.
 //
 // THE RULE (`pickStartingTheme`, pure), first match wins, the reasons that protect somebody first:
 //   1. the device asks for less motion (prefers-reduced-motion)               -> Nimrod
@@ -70,7 +74,7 @@
 import { deviceCapability } from './room_lod.js';
 
 export const DEVICE_THEME = 'device';
-export const DEVICE_THEME_LABEL = 'Best for this device — moving only where it runs smoothly';
+export const DEVICE_THEME_LABEL = 'Automatic — picked for this device';
 export const LIVE_PICK = 'seasons';
 export const STILL_PICK = 'default';
 
@@ -81,7 +85,7 @@ export const THEME_DEFAULT_RULE = Object.freeze({
 
 export const isDeviceTheme = (id) => id === DEVICE_THEME;
 
-// The reasons, in plain words: what the Theme tab says under "Best for this device".
+// The reasons, in plain words: what the Theme tab says beside the automatic choice.
 export const BECAUSE_WORDS = Object.freeze({
   'reduced-motion': 'this device asks for less motion',
   'motion-setting': 'movement is set to a minimum here',
