@@ -196,7 +196,7 @@ registerModule(
     description: 'Live animal cams from explore.org: elephants, birds, puppies, kittens, an aquarium. One at a time, '
       + 'with a plain name; a cam that is off is skipped.',
     // Everything comes from YouTube: without the network there is nothing to show, so it is never a fallback.
-    dependsOn: 'network', importance: 'optional', settings: SETTINGS },
+    dependsOn: 'network', importance: 'optional', showsVideo: true, settings: SETTINGS },
   (ctx) => {
     const { mount, bus, state } = ctx;
     const instanceId = ctx.instanceId || TYPE;

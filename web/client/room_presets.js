@@ -210,15 +210,25 @@ export const ROOM_PLACES = {
       ],
     },
   },
-  // (row 2.841) Nothing stands in it: its middle is left open for a panel, or for something real in front of the screen. An upright
+  // (row 2.841) Nothing stands in it but a SPOT (2026-12-27): the big screen at the back, where one of the dashboard's own panels
+  // goes. `spot` is its name in words; `keepsPanels`: choosing this place leaves the dashboard's panels in front of it, where they
+  // are (home_profile.js applyScene). x, y, w and h are the drawn screen (concert_stage.js STAGE_SCREEN: 31% by 32% of the picture,
+  // so 298 by 173 of the room's 960 by 540). The box is half as big again and drawn at two thirds, so a panel lays itself out in
+  // 446 by 259 rather than 298 by 173: more of a small panel fits. On a full HD screen that draws its words 1.33 times their size.
+  // The rest of the middle is left open for a panel, or for something real in front of the screen. An upright
   // screen starts between the guitar and the drums (concert_stage.js BAND: 196 and 424 of 1600), so both are in view.
   concertPlace: {
-    label: 'Concert stage (beta)',
-    recipe: { shell: 'room', light: 'day', behind: 'dark', backdrop: { kind: 'scene', scene: 'concert' }, startAt: 0.19, items: [] },
+    label: 'Concert stage (beta)', keepsPanels: true,
+    recipe: { shell: 'room', light: 'day', behind: 'dark', backdrop: { kind: 'scene', scene: 'concert' }, startAt: 0.19,
+      items: [{ id: 'screen', kind: 'module', spot: 'The big screen', x: 50, y: 29, w: 446, h: 259, scale: 2 / 3 }] },
   },
 };
 /** A room or a place by its name, or null. */
 export const roomPreset = (key) => (Object.hasOwn(ROOM_PRESETS, key) ? ROOM_PRESETS[key] : Object.hasOwn(ROOM_PLACES, key) ? ROOM_PLACES[key] : null);
+
+/** The spots in a recipe: the places in the picture made to hold one of the dashboard's own panels. [{ id, label }] */
+export const spotsOf = (recipe) => (Array.isArray(recipe?.items) ? recipe.items : [])
+  .filter((it) => it && it.kind === 'module' && it.id && typeof it.spot === 'string' && it.spot).map((it) => ({ id: it.id, label: it.spot }));
 
 export const DEFAULT_PRESET = 'theRoom';
 

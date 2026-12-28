@@ -54,6 +54,7 @@ ONE_HOME = {
 # from it, and how to use it. test_register.py checks that every file and name exists. Lifted a new part out? Add its row.
 PARTS = [
     # a room
+    ('A module on a stage screen or in a spot', 'spot dock background screen stage swap place panel tv', 'arrangement.js', 'createArrangement', '`putInSpot(spot, id)` puts one of a dashboard\'s panels in a place the picture has for it (room_presets.js `spotsOf`: a module item with a `spot` name).'),
     ('A module as a thing in a room', 'object furniture click open inside hold jar fridge window', 'room_things.js', 'THINGS createRoomThings heldBy', 'A piece with `holds: "<module type>"` (room_parts.js) opens that module there in the room.'),
     ('Nature sounds', 'rain waves birds crickets fire white noise background ambience', 'nature_player.js', 'createNaturePlayer', 'One of the ready mixes (nature_sounds.js MIXES) behind a game or a scene, with no panel.'),
     # what a game needs

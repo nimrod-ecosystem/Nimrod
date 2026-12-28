@@ -147,6 +147,11 @@
 .rs-mount > .rs-slot{ inset: 0; pointer-events: auto; }
 .rs-mount > .rs-slot-card{ background: var(--rs-card-bg); border: 6px solid var(--rs-card-edge); box-sizing: border-box;
   box-shadow: var(--rs-card-shade); border-radius: 10px; text-transform: none; letter-spacing: 0; }
+/* A SPOT (room_presets.js): the picture already draws it, so it is square at the corners and, empty, says nothing until it is edited. */
+.rs-mount[data-spot]{ border-radius: 0; }
+.rs-mount[data-spot] > .rs-slot-card{ border-radius: 0; }
+.rs-mount[data-spot] > .rs-slot:empty{ pointer-events: none; }
+:not([data-editing]) > .rs .rs-mount[data-spot] > .rs-slot-card{ display: none; }
 .rs-mount > .rs-slot-card b{ display: block; font-size: 18px; color: var(--rs-card-ink); }
 .rs-mount > .rs-slot-card small{ display: block; font-size: 11px; font-weight: 400; color: var(--rs-card-sub); }
 
