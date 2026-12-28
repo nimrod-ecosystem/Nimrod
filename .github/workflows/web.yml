@@ -41,6 +41,15 @@ on:
     paths: ['web/**', '.github/workflows/web.yml']
   workflow_dispatch:
 
+# A NEW PUSH TO A SIDE BRANCH STOPS THAT BRANCH'S OLDER RUN (2026-12-28). A run is nine jobs and the free plan does twenty at once
+# for the whole account, so with many branches the queue grew to about 25 runs, some of them testing commits already replaced.
+# Only the newest commit of a side branch is ever joined, so an older run's answer is no use to anybody.
+# MAIN IS LEFT OUT: each commit there was live, and its run is the record of whether it was good. It gets a group of its own per
+# run, because in a shared group GitHub drops a WAITING run for a newer one even when cancel-in-progress is false.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
