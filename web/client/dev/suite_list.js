@@ -282,6 +282,8 @@ export const SUITES = [
   'synth',
   // Row 2.876 (2026-12-27): Instruments - pick a sound and hear it, and the three plain knobs.
   'instruments',
+  // Row 2.876 (2026-12-27): Drum pads - kits, a sound by its name, recordings on pads, and the keys that play them.
+  'drum_pads',
   'the_pass', 'jam_scan',
   'greeting_card',
   // Row 2.809 (2026-12-25): the site's own drawings by name, and a card or a picture in a conversation.

@@ -30,11 +30,13 @@ export const SOUND_DIALOG_WORDS = Object.freeze({
 /**
  * Open the dialog. `word`: what to say. `mode`: 'record' or 'file'. `sounds`: board_sounds.js's store (`keep`).
  * `recorder`: () => a recorder (board_sounds.js createWordRecorder). `onKept({ file, from, folder })` when a sound is kept.
+ * `words`: any of SOUND_DIALOG_WORDS said another way, for something that is not a board's card.
  * Returns { close(), el }.
  */
-export function openSoundDialog({ word = '', mode = 'record', sounds = null, recorder = null, onKept = null,
+export function openSoundDialog({ word = '', mode = 'record', sounds = null, recorder = null, onKept = null, words = {},
   doc = (typeof document !== 'undefined' ? document : null), makeAudio = (url) => new Audio(url) } = {}) {
   if (!doc) return { close() {}, el: null };
+  const say = { ...SOUND_DIALOG_WORDS, ...words };
   const el = doc.createElement('div');
   el.className = 'snd-dialog';
   el.dataset.soundDialog = '';
@@ -54,7 +56,7 @@ export function openSoundDialog({ word = '', mode = 'record', sounds = null, rec
         <input type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.oga,.opus,.webm,.flac" data-snd-input>
         <div class="snd-row">${btn('data-snd-cancel', 'Cancel')}</div>`;
     }
-    if (phase === 'keeping') return `<p class="snd-hint" role="status">${SOUND_DIALOG_WORDS.keeping}</p>`;
+    if (phase === 'keeping') return `<p class="snd-hint" role="status">${say.keeping}</p>`;
     let row;
     if (phase === 'ready') row = btn('data-snd-start', 'Start recording', true) + btn('data-snd-cancel', 'Cancel');
     else if (phase === 'starting') row = '<span class="snd-hint" role="status">Opening the microphone…</span>' + btn('data-snd-cancel', 'Cancel');
@@ -63,7 +65,7 @@ export function openSoundDialog({ word = '', mode = 'record', sounds = null, rec
     else row = `<span class="snd-hint" role="status">${blob ? 'Recorded. Play it back, then keep it or record again.' : 'Nothing was recorded. Try again.'}</span>`
       + (blob ? btn('data-snd-play', 'Play it back') + btn('data-snd-keep', 'Keep', true) : '')
       + btn('data-snd-redo', 'Record again') + btn('data-snd-cancel', 'Cancel');
-    return `<p class="snd-hint" data-snd-whose>${esc(SOUND_DIALOG_WORDS.whose(word))}</p><div class="snd-row">${row}</div>`;
+    return `<p class="snd-hint" data-snd-whose>${esc(say.whose(word))}</p><div class="snd-row">${row}</div>`;
   }
   function render() {
     if (closed) return;
@@ -87,7 +89,7 @@ export function openSoundDialog({ word = '', mode = 'record', sounds = null, rec
   async function start() {
     let r = null;
     try { r = typeof recorder === 'function' ? recorder() : null; } catch { r = null; }
-    if (!r) { error = SOUND_DIALOG_WORDS.cannot; render(); return; }
+    if (!r) { error = say.cannot; render(); return; }
     api = r; phase = 'starting'; error = ''; render();
     try {
       const ok = await r.start({ onStop: (b) => { if (closed || api !== r) return; blob = b || null; phase = 'heard'; render(); } });
@@ -126,8 +128,8 @@ export function openSoundDialog({ word = '', mode = 'record', sounds = null, rec
     const input = e.target instanceof Element ? e.target.closest('[data-snd-input]') : null;
     const f = input?.files?.[0];
     if (!f) return;
-    if (!isSoundFile(f)) { error = SOUND_DIALOG_WORDS.notSound; render(); return; }
-    if (Number(f.size) > MAX_FILE_BYTES) { error = SOUND_DIALOG_WORDS.tooBig; render(); return; }
+    if (!isSoundFile(f)) { error = say.notSound; render(); return; }
+    if (Number(f.size) > MAX_FILE_BYTES) { error = say.tooBig; render(); return; }
     keep(f, 'file', f.name || '');
   });
   doc.addEventListener('keydown', onKey, true);

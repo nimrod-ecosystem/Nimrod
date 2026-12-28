@@ -48,6 +48,16 @@ function hissOf(ac) {
   return hisses.get(ac);
 }
 
+/** The last curve, in front of `to`: { input, drop() }. Whatever goes into `input` comes out under CEILING. */
+export function ceilingInto(ac, to) {
+  const input = ac.createGain(); const curve = ac.createWaveShaper();
+  input.gain.value = 1 / DRIVE;       // the curve's own input stops at 1
+  if (!curves.has(ac)) curves.set(ac, ceilingCurve());
+  curve.curve = curves.get(ac);
+  input.connect(curve); curve.connect(to);
+  return { input, drop() { try { input.disconnect(); curve.disconnect(); } catch { /* gone */ } } };
+}
+
 /** How long a source goes on after its key is let go: the longest Envelope its sound goes through. PURE. */
 export function ringOf(patch, id) {
   const on = soundPath(patch, id);
@@ -72,12 +82,8 @@ export function instrumentOf(start, { maxNotes = MAX_NOTES } = {}) {
   function busFor(ac, to) {
     let bus = buses.get(to);
     if (!bus) {
-      const input = ac.createGain(); const curve = ac.createWaveShaper();
-      input.gain.value = 1 / DRIVE;     // the curve's own input stops at 1
-      if (!curves.has(ac)) curves.set(ac, ceilingCurve());
-      curve.curve = curves.get(ac);
-      input.connect(curve); curve.connect(to);
-      bus = { input, notes: 0, drop() { buses.delete(to); try { input.disconnect(); curve.disconnect(); } catch { /* gone */ } } };
+      const last = ceilingInto(ac, to);
+      bus = { input: last.input, notes: 0, drop() { buses.delete(to); last.drop(); } };
       buses.set(to, bus);
     }
     return bus;

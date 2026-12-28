@@ -185,6 +185,7 @@ async function run(mode, fn, opts) {
  *                                     { file, from, device: true, folder: 'saved' | 'no-folder' | 'not-allowed' | 'failed' }.
  *                                     Throws (with a sentence) only when this device could not keep it.
  *   url(file)                         { url, release, where: 'device' | 'folder' } or null. NEVER PROMPTS.
+ *   blob(file)                        the sound itself, or null, from the same places. For something that plays it by itself (drum_kits.js).
  *   has(file)                         on this device?
  *   remove(file)                      off this device. The Nimrod folder's copy is left alone (see `remove`).
  *
@@ -222,6 +223,22 @@ export function createBoardSounds({
     try { const k = await kindFolder(SOUND_KIND, { store: h, names }); return k.dir || null; } catch { return null; }
   }
 
+  async function find(file) {
+    const f = cleanSoundRef({ file })?.file;
+    if (!f) return null;
+    const row = await deviceRow(f);
+    if (row && row.blob) return { blob: row.blob, where: 'device' };
+    const dir = await readDir();
+    if (!dir) return null;
+    let blob = null;
+    try { blob = await (await dir.getFileHandle(f)).getFile(); } catch { blob = null; }
+    if (!blob) return null;
+    // Kept on this device too, so it still plays after a restart when the folder's permission has lapsed.
+    try { await putDevice({ file: f, word: '', from: 'file', name: f, type: blob.type || '', size: Number(blob.size) || 0, blob, added_at: Number(now()) }); }
+    catch { /* storage full: it still plays now */ }
+    return { blob, where: 'folder' };
+  }
+
   async function writeFolder(file, blob) {
     if (!folder) return 'no-folder';
     try {
@@ -255,24 +272,12 @@ export function createBoardSounds({
       return { file, from: how, device: true, folder: where };
     },
 
+    async blob(file) { return (await find(file))?.blob || null; },
     async url(file) {
-      const f = cleanSoundRef({ file })?.file;
-      if (!f) return null;
-      const row = await deviceRow(f);
-      if (row && row.blob) {
-        const url = makeUrl(row.blob);
-        return { url, where: 'device', release: () => dropUrl(url) };
-      }
-      const dir = await readDir();
-      if (!dir) return null;
-      let blob = null;
-      try { blob = await (await dir.getFileHandle(f)).getFile(); } catch { blob = null; }
-      if (!blob) return null;
-      // Kept on this device too, so it still plays after a restart when the folder's permission has lapsed.
-      try { await putDevice({ file: f, word: '', from: 'file', name: f, type: blob.type || '', size: Number(blob.size) || 0, blob, added_at: Number(now()) }); }
-      catch { /* storage full: it still plays now */ }
-      const url = makeUrl(blob);
-      return { url, where: 'folder', release: () => dropUrl(url) };
+      const got = await find(file);
+      if (!got) return null;
+      const url = makeUrl(got.blob);
+      return { url, where: got.where, release: () => dropUrl(url) };
     },
 
     async has(file) { return !!(await deviceRow(file)); },

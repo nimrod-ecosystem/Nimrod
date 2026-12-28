@@ -15,7 +15,8 @@
 import { registerModule } from '../module.js';
 import { normalizePatch, readySound } from '../synth.js';
 import { KINDS, INSTRUMENTS, FEELS, FEEL_MAX, phraseOf, phraseSeconds, feelsOf, cleanFeel, withFeel, knobsMoved, sayFeel, readyName } from '../instruments.js';
-import { SHARED_KEY, SOUND_PREFIX, savedSounds, nextName } from './synth.js';
+import { nextName } from './synth.js';
+import { SHARED_KEY, SOUND_PREFIX, savedSounds } from '../sound_names.js';
 import { createSynthSpeaker } from '../synth_speaker.js';
 import { pianoHtml, bindPiano, LETTERS_FIELD } from '../piano_keys.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
