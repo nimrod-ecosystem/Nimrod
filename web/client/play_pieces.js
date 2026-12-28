@@ -85,7 +85,8 @@ export const PLAY_PIECES = Object.freeze({
 });
 
 // WOULD IT MAKE SENSE IF YOU WERE STANDING THERE? (Mike, 2026-12-27.) Things slide down a chute, roll along a road, or fall through the air or
-// the water (`air`), each into something that could catch it. A road goes to a door.
+// the water (`air`), each into something that could catch it. A road goes to a door, and the door is open (`gate`: its size, for the game to
+// draw it with its bars up, since the kit's gatehouse has them down).
 export const SETS = Object.freeze({
   nimrod: { button: 'catBed', left: 'yarnBall', right: 'toyFish', lane: 'air', tint: '#7fb5a5', turns: ['yarnBall'], top: null },
   fall: { button: 'basketTop', left: 'roundApple', right: 'fallLeaf', lane: 'air', tint: '#e8b05a', turns: [], top: null },
@@ -98,7 +99,7 @@ export const SETS = Object.freeze({
   christmas: { button: 'wreath', left: 'bauble', right: 'giftTag', lane: 'air', tint: '#f2dc9a', turns: [], top: null },
   steampunk: { button: 'gear', left: 'cog', right: 'plate', lane: 'chute', turns: ['gear', 'cog'], top: null },
   concert: { button: 'spotlight', left: 'record', right: 'gem', lane: 'beam', turns: ['record'], top: { y: 100, spread: 1, small: 0.55 } },
-  medieval: { button: 'plaza', left: 'cartWheel', right: 'shield', lane: 'road', turns: ['cartWheel'], top: { y: 306, spread: 0, small: 0.24, fork: { y: 418, small: 0.42, share: 0.25 }, bridge: 384 }, backdrop: 'castleRoads' },
+  medieval: { button: 'plaza', left: 'cartWheel', right: 'shield', lane: 'road', turns: ['cartWheel'], top: { y: 306, spread: 0, small: 0.24, fork: { y: 418, small: 0.42, share: 0.25 }, bridge: 384, gate: { w: 42, h: 71 } }, backdrop: 'castleRoads' },
 });
 
 /** A piece as a whole SVG file's text; '' for one there is none of. PURE. */
@@ -118,7 +119,9 @@ const p = (piece, x, y, scale = 1, o = {}) => ({ piece, x, y, scale, ...o });
 export const BACKDROP_RECIPES = Object.freeze({
   castleRoads: { look: 'crafted', frame: false, label: 'A castle with roads coming out of its gate', pieces: [
     p('sun', 1330, 235, 0.6), p('cloud', 330, 190, 0.8), p('cloud', 1090, 170, 0.6), p('birds', 540, 200, 0.8),
-    p('farHills', 800, 390, 1.1), p('meadow', 800, 905, 2.7), p('pond', 800, 397, 2.05),
+    p('farHills', 800, 390, 1.1), p('meadow', 800, 960, 2.9),
+    // `ground`: the moat is drawn after the meadow, which reaches further down and would cover it.
+    p('pond', 800, 397, 2.05, { ground: 961 }),
     p('tower', 690, 300, 0.42), p('tower', 910, 300, 0.42, { flip: true }), p('castleKeep', 800, 288, 0.45), p('wall', 800, 304, 0.6), p('gatehouse', 800, 308, 0.42),
     p('pine', 440, 330, 0.36), p('pine', 1180, 326, 0.36), p('windmill', 290, 400, 0.45), p('cottage', 1340, 400, 0.45, { flip: true }),
     p('timberHouse', 130, 560, 0.7), p('cottage', 1490, 600, 0.75), p('tree', 60, 860), p('tree', 1545, 880, 1, { flip: true }),

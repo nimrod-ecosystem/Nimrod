@@ -70,7 +70,7 @@ export function laneTop(t, set, w, h) {
   const top = { x: w / 2 + (t.x - w / 2) * set.top.spread, y, small: set.top.small };
   const f = set.top.fork;
   // On a panel of an odd shape the fork keeps to the far half, so the roads have room to part.
-  return f ? { ...top, fork: { x: top.x, y: Math.max(y + 1, Math.min(y + (t.y - y) * 0.5, down(f.y))), small: f.small, share: f.share }, bridge: down(set.top.bridge ?? set.top.y) } : top;
+  return f ? { ...top, fork: { x: top.x, y: Math.max(y + 1, Math.min(y + (t.y - y) * 0.5, down(f.y))), small: f.small, share: f.share }, bridge: down(set.top.bridge ?? set.top.y), gate: set.top.gate ? { w: set.top.gate.w * s, h: set.top.gate.h * s } : null } : top;
 }
 /** A place on the straight lane, moved onto the lane its set draws: the same share of the way, so a note still arrives on its moment. PURE. */
 export function alongLane(t, top, y) {
@@ -349,9 +349,9 @@ function drawLane(c, t, top, skin, h, right) {
     return;
   }
   if (kind === 'air') {
-    // Nothing solid: a soft dark column, so a note reads on a bright window or on snow, with a line of the scene's light down each side.
+    // Nothing solid: a soft dark column, light enough that eight of them are not bars across a bright room, and enough for a note to read on snow, with a line of the scene's light down each side.
     const g = c.createLinearGradient(t.x - t.r, 0, t.x + t.r, 0);
-    g.addColorStop(0, 'rgba(10,14,16,0)'); g.addColorStop(0.2, 'rgba(10,14,16,.6)'); g.addColorStop(0.8, 'rgba(10,14,16,.6)'); g.addColorStop(1, 'rgba(10,14,16,0)');
+    g.addColorStop(0, 'rgba(10,14,16,0)'); g.addColorStop(0.35, 'rgba(10,14,16,.32)'); g.addColorStop(0.65, 'rgba(10,14,16,.32)'); g.addColorStop(1, 'rgba(10,14,16,0)');
     c.fillStyle = g; c.fillRect(t.x - t.r, 0, t.r * 2, h);
     const l = c.createLinearGradient(0, 0, 0, t.y);
     l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(1, skin.set.tint);
@@ -409,6 +409,16 @@ function drawRoads(c, layout, tops, h) {
   roads.forEach((q) => stones(q, 0.86, 4));
   if (!trunk) return;
   stones(trunk, 1.5, 5);
+  if (top.gate) {
+    // The way out, open: dark inside, and the ends of the raised bars at the top of the arch.
+    const { w, h: tall } = top.gate, r = w / 2, spring = top.y - tall + r;
+    c.save();
+    c.beginPath(); c.moveTo(top.x - r, top.y); c.lineTo(top.x - r, spring); c.arc(top.x, spring, r, Math.PI, 0); c.lineTo(top.x + r, top.y); c.closePath();
+    c.fillStyle = '#17110c'; c.fill(); c.clip();
+    c.strokeStyle = '#6b4a30'; c.lineWidth = Math.max(1, w * 0.06);
+    for (let i = 1; i < 5; i += 1) { const x = top.x - r + (w * i) / 5; c.beginPath(); c.moveTo(x, spring - r); c.lineTo(x, spring + r * 0.15); c.stroke(); }
+    c.restore();
+  }
   // The drawbridge, from the gate to the far bank, with its two chains.
   const end = Math.min(f.y, top.bridge), k = (end - top.y) / Math.max(1, f.y - top.y);
   if (end <= top.y + 2) return;

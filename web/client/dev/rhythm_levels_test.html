@@ -387,6 +387,9 @@ try {
     check('a set is for a scene there is, and its pieces exist', sets.every(([id, s]) => listScenes().some((x) => x.value === id) && [s.button, s.left, s.right, ...s.turns].every((x) => PLAY_PIECES[x])));
     check('a scene with none keeps the plain ones', withPieces(skinFor('diwali'), 'diwali').set === undefined && !!withPieces(skinFor('steampunk'), 'steampunk').set);
     check('the picture with roads is made of the village\'s own pieces', BACKDROP_RECIPES.castleRoads.pieces.every((x) => PIECES[x.piece]));
+    const scene = BACKDROP_RECIPES.castleRoads.pieces, one = (id) => scene.find((x) => x.piece === id), foot = (x) => x.ground ?? x.y;
+    check('*** the moat is drawn over the grass, reaches out past the castle, and the bridge crosses to its far bank ***', foot(one('pond')) > foot(one('meadow')) && 300 * one('pond').scale > 420 * one('wall').scale * 1.5 && SETS.medieval.top.bridge < one('pond').y && SETS.medieval.top.bridge > one('gatehouse').y + 40);
+    check('...the grass reaches the bottom of the picture, and the gate stands open at the end of the road', one('meadow').y >= 940 && laneTop(stageLayout('four', 1280, 580)[0], SETS.medieval, 1280, 580).gate.w > 20 && Math.abs(SETS.medieval.top.y - one('gatehouse').y) < 5);
     for (const [w, h] of [[1280, 580], [390, 640], [640, 260]]) {
       const lay = stageLayout('eight', w, h), tops = lay.map((t) => laneTop(t, SETS.medieval, w, h));
       check(`${w} by ${h}: a note starts at the far end, small, and is on its button on its moment, full size`, lay.every((t, i) => { const a = alongLane(t, tops[i], -t.r), b = alongLane(t, tops[i], t.y); return Math.abs(a.x - tops[i].x) < 0.01 && Math.abs(a.y - tops[i].y) < 0.01 && a.k < 0.5 && Math.abs(b.x - t.x) < 0.01 && Math.abs(b.y - t.y) < 0.01 && b.k === 1; }));
