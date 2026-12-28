@@ -5012,6 +5012,9 @@ const toTab = (m, id) => {
         await pollAsync(async () => { const L = (await readOf(S.id)).kiosk?.layout, p = await photo(); return !!p && L?.slots?.[0] === a.id && L.placed?.[0]?.id === p.id && L.placed[0].slot === 'behind'; }, 8000),
         JSON.stringify((await readOf(S.id)).kiosk?.layout));
       check('...it is drawn as big as the screen', await settled(() => !!root.querySelector('.rs-fill [data-placed]') && !!root.querySelector('.k-cell[data-slot="0"] .k-mod'), 8000));
+      const depth = (el) => Number(getComputedStyle(el).zIndex) || 0, sceneL = () => root.querySelector('.k-placed-scene');
+      check('*** while it is edited it is in front of the panels, card and all; Done puts it back ***', await settled(() => A()?.editing?.()?.id === 'scene:room' && depth(sceneL()) > 200, 4000)
+        && (() => { A().editPanel('scene:room', false); return depth(sceneL()) < 200; })(), String(depth(sceneL())));
       const ps = createState({ url: profiles.stateURL(S.id, (await photo())?.id), user: USER }); await ps.load();
       check('...and its pictures fill it', ps.get()?.fit === 'cover', JSON.stringify(ps.get())); ps.destroy();
       try { k.closeEditView(); } catch { /* not open */ }

@@ -2720,8 +2720,10 @@ export function createArrangement({
     }
     // The walls and the floor: the room itself, last (it holds everything above).
     const root = roomScene.root || roomHost;
+    // Your pictures or a video behind the panels (room_presets.js behindPanels): no walls, floor, or furniture to set.
+    const bare = !three && recipeNow()?.backdrop?.kind === 'clear';
     const rows = () => { try { return roomRowsLib ? roomRowsLib.roomRows(roomBase()) : []; } catch { return []; } };
-    const fieldRows = lib ? (three ? lib.ROOM3D_ROWS : lib.ROOM_ROWS) : [];
+    const fieldRows = bare ? [] : lib ? (three ? lib.ROOM3D_ROWS : lib.ROOM_ROWS) : [];
     // (B3, 2026-11-26) THE ROOM IS WHAT IS IN THE BACKGROUND SLOT: its card starts with the slot's own row (the host's,
     // as the background's card does), so a room can be swapped for a theme's scene, or another room, from here.
     const slot = (() => {
@@ -2729,17 +2731,17 @@ export function createArrangement({
       try { const d = background(); const f = (d?.fields || []).find((x) => x && x.key === BACKGROUND_KEY); return f ? { d, f } : null; } catch { return null; }
     })();
     out.push({
-      id: 'room', label: 'The room', el: root, whole: true,
-      help: three ? 'The room itself: whether the camera drifts, and how deep the room is.'
+      id: 'room', label: bare ? 'The background' : 'The room', el: root, whole: true,
+      help: bare ? 'What is behind the panels. It is in front while you edit it. Press it to choose which panel shows there.' : three ? 'The room itself: whether the camera drifts, and how deep the room is.'
         : `The room itself: its shape, its walls and floor, its light, and what is out of the window${ed ? '; and a piece of furniture to add' : ''}.`,
       fields: [...(slot ? [slot.f] : []), ...fieldRows.map((row) => ({ key: row.key, label: row.label, kind: 'choice', level: 'essential',
         default: row.options()[0]?.[0], options: row.options().map(([value, label]) => ({ value, label })) })),
       // "Add a piece" (row 2.110): choosing one puts it in the middle of its wall or floor, and chooses it.
-      ...(ed ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', level: 'essential', default: '', options: ed.addOptions({ lockOf: lockOfPiece }),
+      ...(ed && !bare ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', level: 'essential', default: '', options: ed.addOptions({ lockOf: lockOfPiece }),
         note: 'it goes in the middle of the wall or the floor, chosen, to move from there' }] : [])],
-      values: () => ({ ...Object.fromEntries(rows().map((x) => [x.key, x.value])), ...(ed ? { addPiece: '' } : {}),
+      values: () => ({ ...Object.fromEntries(rows().map((x) => [x.key, x.value])), ...(ed && !bare ? { addPiece: '' } : {}),
         ...(slot ? { [BACKGROUND_KEY]: (() => { try { return slot.d.values?.()?.[BACKGROUND_KEY]; } catch { return undefined; } })() } : {}) }),
-      ...(ed ? { actions: [{ id: 'undo', label: 'Undo', run: () => { undoRoom(); } },
+      ...(ed && !bare ? { actions: [{ id: 'undo', label: 'Undo', run: () => { undoRoom(); } },
         // Step 2 (room_edits.js presetText): the room as a starting room, copied, to go into the site's own rooms.
         { id: 'default', label: 'Copy as the default', note: 'this room, ready to become a starting room', run: () => { copyRoomDefault(); } }],
         // (row 2.145 step 5c) The room as a site default, for an owner's "Save as the site default" in the one editor.

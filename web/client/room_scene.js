@@ -1079,6 +1079,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   const drives = new Map();
   // What each thing says it is showing now (setThing): piece id -> { note, picture }. Kept through a rebuild.
   const shown = new Map();
+  let outsideMotion = null;  // how it was last told to move
   let outside = null;        // the moving scene drawn in place of the walls (a `scene` backdrop)
 
   // ------------------------------------------------------------------ fitting the stage
@@ -1147,7 +1148,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
       el.className = 'rs-view rs-outside';          // `rs-view`: on the room's own motion clock, as the window's view is
       el.dataset.bg = '1';
       roomL.append(el);
-      try { outside = mountScene(el, { scene: recipe.backdrop.scene, motion: motion(), flashLimit: o.flashLimit }); return; }
+      try { outsideMotion = motion(); outside = mountScene(el, { scene: recipe.backdrop.scene, motion: outsideMotion, flashLimit: o.flashLimit }); return; }
       catch (err) { console.error('room: the scene outside', err); el.remove(); }
     }
     // A backdrop (a flattened 3D room) IS the walls and the floor: drawn instead of the shell.
@@ -1842,7 +1843,8 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
 
   function applyMotion() {
     root.dataset.motion = motion();
-    if (outside) { try { outside.set({ motion: motion() }); } catch { /* keep */ } }
+    // Only a change: the scene is drawn again for it, and a stage would go and come back.
+    if (outside && outsideMotion !== motion()) { outsideMotion = motion(); try { outside.set({ motion: outsideMotion }); } catch { /* keep */ } }
     for (const r of recs) {
       if (r.scene) { try { r.scene.set({ motion: motion() }); } catch { /* keep */ } }
       r.cat?.refresh();

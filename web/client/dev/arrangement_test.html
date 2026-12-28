@@ -862,7 +862,8 @@ try {
 
     // Its scrolling signs: the choice is saved beside the place, and nothing is drawn again.
     const rsEl = () => t.kioskEl.querySelector('.k-room .rs');
-    const roomWas = rsEl();
+    await until(() => t.kioskEl.querySelectorAll('.cs-sign').length === 2);
+    const roomWas = rsEl(), stageWas = t.kioskEl.querySelector('.k-room .cs');
     check('the signs start as the stage’s own', t.arr.signs().values.shows === '' && !rsEl().dataset.signShows && !saved.scene.signs);
     await t.arr.setSigns({ shows: 'clock' });
     check('*** the signs show the time, saved, on the same stage ***', rsEl() === roomWas && rsEl().dataset.signShows === 'clock' && J(saved.scene) === J({ kind: 'room', preset: 'concertPlace', signs: { shows: 'clock' } }), J(saved.scene));
@@ -870,7 +871,7 @@ try {
     check('*** they show typed words ***', rsEl().dataset.signWords === 'Good morning' && saved.scene.signs.words === 'Good morning', J(saved.scene.signs));
     await t.arr.setSigns({ shows: '' });
     check('back to the stage’s own, the typed words kept for next time', !rsEl().dataset.signShows && J(saved.scene.signs) === J({ words: 'Good morning' }), J(saved.scene.signs));
-    await until(() => t.kioskEl.querySelectorAll('.cs-sign').length === 2);
+    check('*** none of that drew the stage again ***', !!stageWas && t.kioskEl.querySelector('.k-room .cs') === stageWas);
 
     // By a press, while the room is edited.
     await t.arr.putInSpot('screen', 'w1');
