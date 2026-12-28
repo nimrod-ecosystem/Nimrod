@@ -285,7 +285,7 @@ function pictureOf(id, color) {
   return null;
 }
 /** Are this skin's pieces drawn yet? True for a skin with none. */
-export const piecesReady = (skin) => !skin?.set || [[skin.set.button], [skin.set.left, skin.left], [skin.set.right, skin.right]].every(([id, col]) => !!pictureOf(id, col));
+export const piecesReady = (skin) => !skin?.set || [[skin.set.button], [skin.set.left, skin.left], [skin.set.right, skin.right], ...(skin.set.behind || []).filter(Boolean).map((id) => [id])].every(([id, col]) => !!pictureOf(id, col));
 function drawPicture(c, pic, x, y, r, turn) {
   c.save(); c.translate(x, y); if (turn) c.rotate(turn);
   c.drawImage(pic, -r, -r, r * 2, r * 2);
@@ -303,7 +303,10 @@ function paintPieceNote(c, n, skin, turn) {
     c.beginPath(); c.ellipse(n.x, n.y + n.r * 1.12, n.r * 0.95, n.r * 0.26, 0, 0, Math.PI * 2); c.fill(); c.restore();
   }
   // Rolling, or walking: a sway from foot to foot.
-  drawPicture(c, pic, n.x, n.y, n.r * 1.2, skin.set.turns.includes(id) ? turn * 2 : skin.set.walks ? Math.sin(turn * 12) * 0.12 : 0);
+  const sway = skin.set.walks ? Math.sin(turn * 12) * 0.12 : 0, who = skin.set.behind?.[n.side ? 1 : 0], body = who && pictureOf(who);
+  // Its head well clear of the note's top, and its feet just below it.
+  if (body) drawPicture(c, body, n.x, n.y - n.r * 0.55, n.r * 1.85, sway);
+  drawPicture(c, pic, n.x, n.y, n.r * 1.2, skin.set.turns.includes(id) ? turn * 2 : sway);
   if (n.cut != null && CUT_TURN[n.cut] !== undefined) {
     c.translate(n.x, n.y); c.rotate(CUT_TURN[n.cut]);
     c.fillStyle = skin.ink; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = n.r * 0.12; c.lineJoin = 'round';

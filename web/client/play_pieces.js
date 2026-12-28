@@ -27,8 +27,6 @@ const INK = '#17110c';
 const ring = (n, r, dot, fill) => Array.from({ length: n }, (_, i) => {
   const a = (i / n) * Math.PI * 2; return `<circle cx="${n1(50 + r * Math.cos(a))}" cy="${n1(50 + r * Math.sin(a))}" r="${dot}" fill="${fill}"/>`;
 }).join('');
-// A helmet at the top of a shield, somebody looking over it.
-const helm = (y) => `<path d="M35 ${y + 28}V${y + 14}Q35 ${y + 2} 50 ${y + 2}Q65 ${y + 2} 65 ${y + 14}V${y + 28}Z" fill="#c4cad2" stroke="${INK}" stroke-width="2.5"/><path d="M39 ${y + 16}H61" stroke="${INK}" stroke-width="4"/><path d="M50 ${y + 18}V${y + 27}" stroke="${INK}" stroke-width="2"/>`;
 const round = (n, make) => Array.from({ length: n }, (_, i) => make(i, (i * 360) / n)).join('');
 const well = (rim, dark = '#14181c') => `<circle cx="50" cy="50" r="28" fill="${dark}" stroke="${rim}" stroke-width="2.5"/>`;
 const shine = '<path d="M24 34A32 32 0 0 1 42 20" stroke="#fff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round" fill="none"/>';
@@ -50,9 +48,13 @@ export const PLAY_PIECES = Object.freeze({
   shield: { name: 'Four-pointed shield', theme: 'medieval', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="#f4ecd8" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="${diamond(39)}" fill="${c}"/><path d="M50 11V89M11 50H89" stroke="#f4ecd8" stroke-width="5" stroke-opacity=".75"/><path d="${diamond(24)}" fill="${c}"/>` },
   // ---- the castle's own people: a knight on foot behind each shield (Mike, 2026-12-27: *"knights on horses and the notes be the shields or
   // something, or even on foot"*). On foot, FOR: a horse this small, two seconds long, is a smudge.
-  knightRound: { name: 'Knight with a round shield', theme: 'medieval', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="52" r="46" fill="#f4ecd8" stroke="${INK}" stroke-width="2.5"/><circle cx="50" cy="52" r="37" fill="${c}"/>${ring(8, 41.5, 2.2, '#5a3d26')}${helm(0)}` },
-  knightKite: { name: 'Knight with a four-pointed shield', theme: 'medieval', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="#f4ecd8" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="${diamond(39)}" fill="${c}"/>${helm(0)}` },
-  kiteGhost: { name: 'Little ghost', theme: 'halloween', color: '#7aa8ff', svg: (c) => `<path d="${diamond(48)}" fill="${c}" stroke="#f4f0ff" stroke-width="4" stroke-linejoin="round"/><g fill="#120a16"><ellipse cx="43" cy="21" rx="3.4" ry="4.6"/><ellipse cx="57" cy="21" rx="3.4" ry="4.6"/></g><path d="M30 74Q36 66 42 78Q46 86 50 78Q54 70 58 78Q64 86 70 74" stroke="#f4f0ff" stroke-width="3.5" fill="none" stroke-linecap="round"/>` },
+  knightRound: { name: 'Round painted shield', theme: 'medieval', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="52" r="46" fill="#f4ecd8" stroke="${INK}" stroke-width="2.5"/><circle cx="50" cy="52" r="37" fill="${c}"/>${ring(8, 41.5, 2.2, '#5a3d26')}` },
+  knightKite: { name: 'Four-pointed painted shield', theme: 'medieval', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="#f4ecd8" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="${diamond(39)}" fill="${c}"/>` },
+  kiteGhost: { name: 'Ghost light', theme: 'halloween', color: '#7aa8ff', svg: (c) => `<path d="${diamond(48)}" fill="${c}" stroke="#f4f0ff" stroke-width="4" stroke-linejoin="round"/>` },
+  // WHO CARRIES A NOTE (a set's `behind`): drawn bigger, and behind it. Seen on a screen first with only a helmet, and only two eyes, on the
+  // note itself: at the size a note has on the path, neither one could be made out.
+  knight: { name: 'Knight on foot', theme: 'medieval', color: '#b03a3a', svg: (c) => `<g stroke="${INK}" stroke-width="2" stroke-linejoin="round"><path d="M34 70H48V98H30Q30 92 35 90Z" fill="#8f98a4"/><path d="M52 70H66L65 90Q70 92 70 98H52Z" fill="#8f98a4"/><path d="M26 40Q50 28 74 40L78 74H22Z" fill="#aab2bd"/><path d="M35 28V16Q35 5 50 5Q65 5 65 16V28Q58 33 50 33Q42 33 35 28Z" fill="#c4cad2"/><path d="M50 6Q46 -1 58 0Q70 1 71 12Q62 5 50 6Z" fill="${c}"/></g><path d="M39 17H61" stroke="${INK}" stroke-width="4"/><path d="M50 19V30" stroke="${INK}" stroke-width="2"/>` },
+  friendlyGhost: { name: 'Friendly ghost', theme: 'halloween', color: '#f4f0ff', svg: (c) => `<path d="M14 94V42Q14 4 50 4Q86 4 86 42V94Q79 86 72 94Q65 101 58 94Q50 86 42 94Q35 101 28 94Q21 86 14 94Z" fill="${c}" stroke="#8d86ac" stroke-width="2"/><g fill="#1c1430"><ellipse cx="41" cy="19" rx="4.5" ry="6"/><ellipse cx="59" cy="19" rx="4.5" ry="6"/></g>` },
   // ---- nimrod: toys dropping into a cat's bed
   catBed: { name: 'Cat bed', theme: 'nimrod', color: '#5f8f82', svg: (c) => `<circle cx="50" cy="50" r="48" fill="${c}" stroke="${INK}" stroke-width="2"/>${round(12, (i, a) => `<path d="M50 3V18" stroke="#000" stroke-opacity=".22" stroke-width="3" transform="rotate(${a} 50 50)"/>`)}<circle cx="50" cy="50" r="33" fill="#f1e6cf"/>${well('#f1e6cf')}` },
   yarnBall: { name: 'Ball of yarn', theme: 'nimrod', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="50" r="47" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M8 38Q40 10 78 16M5 54Q20 30 40 22M92 62Q60 92 22 84M95 46Q82 72 62 80M16 74Q14 60 20 48M84 26Q88 40 82 54" stroke="#fff" stroke-opacity=".5" stroke-width="4" fill="none" stroke-linecap="round"/>` },
@@ -105,11 +107,11 @@ export const SETS = Object.freeze({
   night: { button: 'lens', left: 'moonStone', right: 'brightStar', lane: 'air', tint: '#8fb0ea', turns: [], top: null },
   cyberpunk: { button: 'neonPort', left: 'neonDisc', right: 'dataChip', lane: 'chute', rail: ['#7a1450', '#ff9ac8', '#ff2e88', '#2de2e6', '#07060f'], turns: [], top: null },
   cozy: { button: 'cushion', left: 'sewingButton', right: 'quiltPatch', lane: 'air', tint: '#f3d8a8', turns: ['sewingButton'], top: null },
-  halloween: { button: 'cauldronTop', left: 'roundPumpkin', right: 'kiteGhost', lane: 'road', road: ['#4e475c', '#2a2436', '#6c6480'], turns: ['roundPumpkin'], top: PATH, backdrop: 'graveyard' },
+  halloween: { button: 'cauldronTop', left: 'roundPumpkin', right: 'kiteGhost', behind: [null, 'friendlyGhost'], lane: 'road', road: ['#4e475c', '#2a2436', '#6c6480'], turns: ['roundPumpkin'], top: PATH, backdrop: 'graveyard' },
   christmas: { button: 'wreath', left: 'bauble', right: 'giftTag', lane: 'road', road: SHOVELED, turns: [], top: PATH, backdrop: 'lightsStreet' },
   steampunk: { button: 'gear', left: 'cog', right: 'plate', lane: 'chute', turns: ['gear', 'cog'], top: null },
   concert: { button: 'spotlight', left: 'record', right: 'gem', lane: 'beam', turns: ['record'], top: { y: 100, spread: 1, small: 0.55 } },
-  medieval: { button: 'plaza', left: 'knightRound', right: 'knightKite', lane: 'road', turns: [], walks: true, top: { y: 306, spread: 0, small: 0.24, fork: { y: 418, small: 0.42, share: 0.25 }, bridge: 384, gate: { w: 42, h: 71 } }, backdrop: 'castleRoads' },
+  medieval: { button: 'plaza', left: 'knightRound', right: 'knightKite', behind: ['knight', 'knight'], lane: 'road', turns: [], walks: true, top: { y: 306, spread: 0, small: 0.24, fork: { y: 418, small: 0.42, share: 0.25 }, bridge: 384, gate: { w: 42, h: 71 } }, backdrop: 'castleRoads' },
 });
 
 /** A piece as a whole SVG file's text; '' for one there is none of. PURE. */
