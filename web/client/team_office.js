@@ -12,7 +12,7 @@
 // answer the box. The address is kept only once the team has answered.
 
 import { isLoopbackUrl } from './screen_lock.js';
-import { readThreads } from './office_floor.js';
+import { readThreads } from './office_room.js';
 
 export const TEAM_PARAM = 'team';
 export const TEAM_KEY = 'nimrod:team-office';
@@ -39,7 +39,7 @@ export function teamFrom({ search = (typeof location !== 'undefined' ? location.
 /**
  * An answer from GET /office, checked: `{ stations: { id: progress }, baton, waiting: [id] }`, or null when it is not one.
  * `waiting`: the stations whose every running job is in line for a baton (web/team/office.py); an older team without it,
- * none. `threads` (office_floor.js) only where the team tells of the AI sessions open there. PURE.
+ * none. `threads` (office_room.js) only where the team tells of the AI sessions open there. PURE.
  */
 export function readOffice(v, stations) {
   if (!v || typeof v !== 'object' || !v.stations || typeof v.stations !== 'object') return null;

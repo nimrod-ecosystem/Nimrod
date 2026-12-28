@@ -89,7 +89,7 @@ class ThreadsTest(unittest.TestCase):
             self.assertEqual(threads_view([SE(1, 'busy', 5, title)], self.NOW, 's', ['zebulon']), plain)
 
     def test_the_page_knows_every_kind(self):
-        page = (Path(__file__).resolve().parents[1] / 'client' / 'office_floor.js').read_text(encoding='utf-8')
+        page = (Path(__file__).resolve().parents[1] / 'client' / 'office_room.js').read_text(encoding='utf-8')
         labels = page.split('WORK_LABELS = Object.freeze({')[1].split('})')[0]
         self.assertEqual(re.findall(r'(\w+): \'', labels), [k for k, _ in KINDS] + [OTHER])
 

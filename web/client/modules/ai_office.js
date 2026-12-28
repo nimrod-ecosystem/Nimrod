@@ -10,12 +10,12 @@
 // THE DEVICE TEAM fills the stations a link has not: the coordinator's GET /office (web/team/office.py), asked only where
 // the page was told the team's address (team_office.js: the same rule as Home controls' bridge). A link wins.
 //
-// THE AI SESSIONS OPEN ON THIS COMPUTER (2026-12-27) are a floor above the room, a plain worker each (office_floor.js), when the
+// THE AI SESSIONS OPEN ON THIS COMPUTER (2026-12-27) each have a cubicle in the same room, a plain worker each (office_room.js), when the
 // device team here tells of them. They go from the team to this page on the same computer, and nowhere else: never to the site.
 //
-// It draws only when a number changes, at most four times a second (a link can send many numbers a second, and a 1600 by
-// 900 drawing redrawn each time would be work for nothing; a quarter of a second is quicker than anyone reads a percentage).
-// The workers stand still for now: the site's character kit has not got Design's newer motions yet.
+// It draws only when a number changes, at most four times a second (a link can send many numbers a second, and the whole
+// room redrawn each time would be work for nothing; a quarter of a second is quicker than anyone reads a percentage).
+// The room is laid out for the panel's own size and shape, and again when that changes, so it fills any panel.
 //
 // TASKS YOU CAN SEE (note JZ 4 a; Design note 94; task_cues.js): the To-do list the `tasks` setting names is read each
 // minute, and its overdue, important and long-waiting tasks show as things in the picture (a coffee pot running over, a
@@ -23,9 +23,9 @@
 
 import { registerModule } from '../module.js';
 import { createPorts } from '../ports.js';
-import { officeSvg, OFFICE_THEMES, PROGRESS, PROGRESS_LABELS, SHARED, SHARED_LABELS } from '../ai_office.js';
+import { OFFICE_THEMES, PROGRESS, PROGRESS_LABELS, SHARED, SHARED_LABELS } from '../ai_office.js';
 import { teamFrom, createTeamFeed, lookHere, TEAM_EVERY_MS } from '../team_office.js';
-import { officeFloor, withFloor, floorWords, FLOOR_MOVING } from '../office_floor.js';
+import { officeRoom, roomWords, ROOM_MOVING } from '../office_room.js';
 import { cueLayer, cueCardSvg, cueTask, cuesFor, TASK_CUE_DEFAULTS } from '../task_cues.js';
 import { readList, TODO_DEFAULT_LIST } from '../todo_folder.js';
 import { parseTodo, allTasks } from '../todo_md.js';
@@ -64,7 +64,7 @@ export const AO_SETTINGS = [
     options: [{ value: 'break', label: 'Go to the break table' }, { value: 'desk', label: 'Stay at their desk' }] },
   { key: 'potsAt', label: 'The coffee pots', kind: 'choice', default: 'break', level: 'advanced',
     options: [{ value: 'break', label: 'On the break table' }, { value: 'station', label: 'At each station' }] },
-  { key: 'moving', label: 'How many of the AIs upstairs move at once', kind: 'choice', default: FLOOR_MOVING, level: 'advanced',
+  { key: 'moving', label: 'How many of the workers move at once', kind: 'choice', default: ROOM_MOVING, level: 'advanced',
     options: [0, 2, 4, 8, 16].map((v) => ({ value: v, label: v ? String(v) : 'None' })),
     note: 'Fewer is easier on a slow screen. A screen that asks for less motion shows them all still.' },
   { key: 'every', label: 'Ask the device team every', kind: 'choice', default: TEAM_EVERY_MS, level: 'advanced',
@@ -102,7 +102,7 @@ export function aoConfig(s = {}) {
   c.thing = SHARED[r.thing] ? r.thing : OFFICE_THEMES[c.theme].shared;
   c.sharedLabel = typeof r.shared === 'string' && r.shared.trim() ? r.shared.trim().slice(0, 32) : '';
   c.shared = c.sharedLabel || SHARED_LABELS[c.thing] || c.thing;      // the name in force, for the sentence
-  c.moving = [0, 2, 4, 8, 16].includes(Number(r.moving ?? FLOOR_MOVING)) ? Number(r.moving ?? FLOOR_MOVING) : FLOOR_MOVING;
+  c.moving = [0, 2, 4, 8, 16].includes(Number(r.moving ?? ROOM_MOVING)) ? Number(r.moving ?? ROOM_MOVING) : ROOM_MOVING;
   c.restAt = r.restAt === 'desk' ? 'desk' : 'break';
   c.potsAt = r.potsAt === 'station' ? 'station' : 'break';
   for (const id of AO_STATIONS) {
@@ -193,15 +193,18 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
   let room = '';            // the team room's address, for the site's owner only (row 2.731: two things, each opens the other)
   let teamState = team;     // 'none' (not set up here), 'ok', 'quiet' (not answering)
   let owner = false, looked = '';     // the button that looks for the team here; what came of the last press
-  let places = {};          // where each worker upstairs stood at the last draw (office_floor.js)
+  let places = {};          // where each worker stood at the last draw (office_room.js)
   let timer = null;
   let torn = false;
   let draws = 0;
+  let drawn = { w: 0, h: 0 };          // the panel's size at the last draw
+  const sizeNow = () => ({ w: mount?.clientWidth || 0, h: mount?.clientHeight || 0 });
   const cfg = () => aoConfig(state?.get?.() || {});
   const progress = () => ({ ...fromTeam.stations, ...linked });
   const batonNow = () => (linkedBaton !== undefined ? linkedBaton : fromTeam.baton);
   const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   function draw() {
+    if (timer != null) clearTimer(timer);     // drawn now: a second draw right after would cut short whoever is walking
     timer = null;
     if (torn || !mount) return;
     const c = cfg();
@@ -210,23 +213,26 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
     const w = (fromTeam.waiting || []).filter((id) => !(id in linked));
     draws++;
     const extra = teamWords(teamState, Object.keys(linked).length > 0 || linkedBaton !== undefined);
-    const cues = cueLayer({ theme: c.theme, tasks, today: now(), settings: c.cueSettings, stationOf: (o) => ownerStation(o, c) });
     const threads = fromTeam.threads || null;
-    const floor = officeFloor({ threads, theme: c.theme, moving: c.moving, before: places, labels: c.labels });
-    places = floor.places;
-    const scene = withFloor(officeSvg(officeArgs(c, p, b, w)).replace(/<\/svg>\s*$/, `${cues.svg}</svg>`), floor);
-    // With the AIs upstairs to tell of, "nobody has a job" about the team's own jobs would be the wrong thing to say.
+    // Beside the AI sessions, a team station is there while it has a job; without them, the four stations are the office.
+    const crew = threads ? AO_STATIONS.filter((id) => (typeof p[id] === 'number' && p[id] < 100) || id === b) : null;
+    drawn = sizeNow();
+    const scene = officeRoom({ ...officeArgs(c, p, b, w), size: drawn, threads, crew, moving: c.moving, before: places });
+    places = scene.places;
+    const cues = cueLayer({ spots: scene.spots, theme: c.theme, tasks, today: now(), settings: c.cueSettings, stationOf: (o) => ownerStation(o, c) });
+    // With the AIs here to tell of, "nobody has a job" about the team's own jobs would be the wrong thing to say.
     const jobs = officeWords(c, p, b, w);
-    const says = [floorWords(threads), threads && jobs === NO_JOBS ? '' : jobs].filter(Boolean).join(' ');
+    const says = [roomWords(threads), threads && jobs === NO_JOBS ? '' : jobs].filter(Boolean).join(' ');
     const look = owner && onLook && teamState === 'none' && !Object.keys(linked).length;
     const shown = card ? tasks.find((t) => t.id === card.id) : null;
     if (card && !shown) closeCard(false);
     mount.innerHTML = `<div class="ao" data-ao data-ao-team="${teamState}" data-ao-cues="${cues.count}">`
-      // Above the picture: the screen's bar comes up over the bottom of a panel, and hid these words (Mike, 2026-12-27).
+      // The picture fills the panel, and the words are a sign on its wall: at the top, because the screen's bar comes up over the bottom.
+      + `<div class="ao-scene" data-ao-scene>${scene.svg.replace(/<\/svg>$/, `${cues.svg}</svg>`)}</div>`
       + `<div class="ao-top"><p class="ao-says" data-ao-says aria-live="polite">${esc(says)}${extra ? ` <span data-ao-team-words>${esc(extra)}</span>` : ''}</p>`
       + (look ? `<button type="button" class="ao-look" data-ao-look>Show the AIs on this computer</button>${looked ? `<span data-ao-looked role="status">${esc(looked)}</span>` : ''}` : '')
       + (room ? `<a class="ao-room" data-ao-room href="${esc(room)}">Open the team room</a>` : '')
-      + `</div><div class="ao-scene" data-ao-scene>${scene}</div>`
+      + '</div>'
       + (card && shown ? `<div class="ao-card" data-ao-card="${esc(shown.id)}" role="status">${cueCardSvg({ task: shown, cue: card.cue, today: now(), settings: c.cueSettings })}</div>` : '')
       + '</div>';
   }
@@ -265,6 +271,9 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
   mount.addEventListener?.('keydown', onKey);
   const soon = () => { if (!torn && timer == null) timer = setTimer(draw, AO_REDRAW_MS); };
   draw();
+  // Another size or shape: laid out again for it (the picture is cropped to the panel until then, not stretched).
+  const watch = typeof ResizeObserver === 'function' && mount ? new ResizeObserver(() => { const n = sizeNow(); if (n.w && n.h && (n.w !== drawn.w || n.h !== drawn.h)) soon(); }) : null;
+  watch?.observe(mount);
   return {
     set(id, v) { if (!AO_STATIONS.includes(id) || typeof v !== 'number' || !Number.isFinite(v) || linked[id] === v) return; linked[id] = v; soon(); },
     pass(v) { const b = batonStation(v, cfg()); if (b !== linkedBaton) { linkedBaton = b; soon(); } },
@@ -292,7 +301,7 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
     get draws() { return draws; }, get baton() { return batonNow(); }, get teamState() { return teamState; },
     get card() { return card ? card.id : null; },
     destroy() {
-      torn = true; if (timer != null) clearTimer(timer); timer = null;
+      torn = true; watch?.disconnect(); if (timer != null) clearTimer(timer); timer = null;
       if (cardTimer != null) clearTimer(cardTimer); cardTimer = null;
       mount.removeEventListener?.('click', onPress); mount.removeEventListener?.('keydown', onKey);
     },
