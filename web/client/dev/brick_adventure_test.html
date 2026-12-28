@@ -22,6 +22,7 @@
 
 <script type="module">
 import { mountModule, getManifest } from '../module.js';
+import { takeAsk } from '../maker_ask.js';
 import { auditFields } from '../settings_audit.js';
 import { fieldsFor } from '../settings_fields.js';
 import { createBus } from '../bus.js';
@@ -254,6 +255,8 @@ try {
   }
   if (!QUEST) {
   {
+    const o = rig(), asked = []; o.bus.subscribe('speech/open', (m) => { asked.push(m.module); m.claim(); }); o.press('[data-act="own"]');
+    check('*** Build your own opens the Module Maker with an adventure, and starts no game here ***', asked[0] === 'module_maker' && takeAsk() === 'adventure' && !o.p().g);
     const r = rig();
     check('it opens on who plays and how, No fights to begin with', r.q('[data-act="start"]') && r.q('[data-act="mode"][aria-pressed="true"]').dataset.arg === 'calm' && !r.said.length);
     r.press('[data-act="look"]');
