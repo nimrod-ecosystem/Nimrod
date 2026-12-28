@@ -30,6 +30,7 @@ import { createFakeAudioContext } from '../game_tones.js';
 import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
 import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODES } from '../rhythm_song.js';
 import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, leanOf, leanFit, liftOf, lanesKey, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
+import { createJam, scaleFor } from '../rhythm_jam.js';
 import { listScenes } from '../livescene.js';
 import { PLAY_PIECES, SETS, BACKDROP_RECIPES, pieceFile } from '../play_pieces.js';
 import { PLACES, SCENERY, placeSvg, sceneryFile, varied, hoursOf, hourAt } from '../play_places.js';
@@ -635,7 +636,8 @@ try {
       const notes = events.filter((e) => e.part === 'tune').map((e) => ({ i: e.i, ms: Math.round(e.step * stepMs), long: Math.round(e.steps * stepMs), midi: e.midi }));
       const s = { id, notes, at: 0, going: false, gone: false, pressed: [], opens: [], ends: [], level: null,
         ms: () => s.at, play: () => { s.going = can; return can; }, pause: () => { s.going = false; }, volume() {}, setSink() {},
-        press: (n, how = {}) => { s.pressed.push({ ms: n.ms, missed: !!how.missed }); return { stop() {} }; },
+        parts: {}, played: [], part: (name, v) => { s.parts[name] = v; }, noteAt: (ms) => notes.reduce((b, n) => (Math.abs(n.ms - ms) < Math.abs(b.ms - ms) ? n : b)),
+        press: (n, how = {}) => { s.pressed.push({ ms: n.ms, missed: !!how.missed }); s.played.push(n.midi); return { stop() {} }; },
         open: (v) => s.opens.push(v), tuneLevel: (f) => { s.level = f; }, on: (what, fn) => { if (what === 'end') s.ends.push(fn); }, destroy: () => { s.gone = true; } };
       lives.push(s); return s;
     };
@@ -669,6 +671,47 @@ try {
     t.pub('select'); await until(() => t.probe().song?.playing);
     check('*** "keep the song whole" plays it as it always was ***', lives.length === had && mixed === 3);
     t.inst.destroy();
+
+    // PLAYING ALONG (rhythm_jam.js)
+    {
+      const id = TRACKS[0].id, parts = partsOf(id), made = (buttons) => { const song = liveSong()({ id }); return { song, jam: createJam({ song, parts, buttons }) }; };
+      check('*** every song gives 16 buttons 16 notes, low on the left, with most of its tune among them ***', TRACKS.every((x) => { const p = partsOf(x.id), n = scaleFor(p, 16), tune = p.events.filter((e) => e.part === 'tune');
+        return n.length === 16 && n.every((m, i) => !i || m > n[i - 1]) && tune.filter((e) => n.some((m) => (m - e.midi) % 12 === 0)).length > tune.length * 0.6; }));
+      const four = made(4);
+      four.jam.press(0); four.jam.press(3); four.song.at = 9000; four.jam.press(0);
+      check('*** a button is the same note all song long, and the tune is left out ***', four.song.played[0] === four.song.played[2] && four.song.played[1] > four.song.played[0] && four.song.parts.tune === 0, J(four.song.played));
+      const one = made(1), tune = one.song.notes;
+      one.song.at = tune[4].ms + 5; one.jam.press(0); one.song.at += 40; one.jam.press(null); one.jam.press(0);
+      check('*** one button plays the tune, a note a press ***', J(one.song.played) === J(tune.slice(4, 7).map((n) => n.midi)), J(one.song.played));
+      one.song.at = tune[30].ms; one.jam.press(0);
+      check('...and is back with the song after a rest', one.song.played.at(-1) === tune[30].midi);
+      const two = made(2); two.jam.press(0); two.jam.press(1);
+      check('two buttons: low on the left, the tune on the right', two.song.played[0] < two.song.played[1] && two.song.played[1] === tune[0].midi, J(two.song.played));
+      const any = four.jam.press(null);
+      check('a switch that is no button of its own plays the tune, on the button nearest it', any.midi === four.song.noteAt(9000).midi && any.tile >= 0 && any.tile < 4);
+      const near = (t) => four.jam.away(t)[0].ms - t;
+      check('a pressed note goes away up the path, and is gone', near(9100) < near(9900) && four.jam.away(12000).length === 0);
+
+      const saves = { stats: { songs: 3 } };
+      t = mount({ saved: { jam: true, playMode: 'four', missedNote: 'whole', roundPoints: 5, ...saves }, extra: live() }); had = lives.length;
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      s = lives.at(-1);
+      check('*** in the game: the song plays live, with no notes coming ***', lives.length === had + 1 && s.parts.tune === 0 && t.probe().song.total === 0 && t.probe().jam?.scale.length === 4, J(t.probe().jam));
+      s.at = 1000; t.pub('select'); t.clock.tick(16);
+      check('a press is heard, and seen leaving', s.played.length === 1 && t.probe().stage.frame.draw.some((d) => d.kind === 'note'));
+      check('*** and nothing anywhere counts ***', !/on the beat|in a row/.test(t.host.textContent), t.host.textContent.slice(0, 120));
+      s.ends.forEach((f) => f()); await until(() => lives.length === had + 2 && t.probe().song?.playing);
+      check('*** it goes round again, with no result, and nothing kept ***', lives.length === had + 2 && s.gone && btn(t, '[data-rh-result]').hidden && t.state.get().stats.songs === 3 && !!t.probe().jam);
+      lives.at(-1).ends.forEach((f) => f()); await sleep(0);
+      check('...until a time through with no press', !t.probe().song && !t.probe().started);
+      btn(t, '[data-rh-songs-open]').click(); btn(t, '[data-rh-jam]').click();
+      check('the list of songs turns it off and on', t.state.get().jam === false && btn(t, '[data-rh-jam]').getAttribute('aria-pressed') === 'false');
+      t.inst.destroy();
+      t = mount({ saved: { jam: true }, extra: live(true, { liveEnough: async () => ({ ok: false }) }) });
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      check('a device that cannot play a song live gets the usual game', !t.probe().jam && t.probe().song.total > 0);
+      t.inst.destroy();
+    }
 
     const el = asAudio(liveSong()({ id: TRACKS[0].id })); let ended = 0;
     el.addEventListener('ended', () => { ended += 1; });
