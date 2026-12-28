@@ -704,7 +704,10 @@ try {
       check('*** it goes round again, with no result, and nothing kept ***', lives.length === had + 2 && s.gone && btn(t, '[data-rh-result]').hidden && t.state.get().stats.songs === 3 && !!t.probe().jam);
       lives.at(-1).ends.forEach((f) => f()); await sleep(0);
       check('...until a time through with no press', !t.probe().song && !t.probe().started);
-      btn(t, '[data-rh-songs-open]').click(); btn(t, '[data-rh-jam]').click();
+      btn(t, '[data-rh-songs-open]').click();
+      check('playing along, a song is easy or hard as you make it: one button each', t.host.querySelectorAll('[data-rh-own]').length === TRACKS.length);
+      btn(t, '[data-rh-jam]').click();
+      check('...and three again with a score', t.host.querySelectorAll('[data-rh-own]').length === TRACKS.length * TRACK_LEVELS.length);
       check('the list of songs turns it off and on', t.state.get().jam === false && btn(t, '[data-rh-jam]').getAttribute('aria-pressed') === 'false');
       t.inst.destroy();
       t = mount({ saved: { jam: true }, extra: live(true, { liveEnough: async () => ({ ok: false }) }) });
