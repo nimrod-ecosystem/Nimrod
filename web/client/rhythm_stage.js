@@ -351,8 +351,10 @@ function paintPieceNote(c, n, skin, turn) {
 }
 // THE LANES, drawn once for a size and kept: a road's stones are a few hundred shapes, and nothing about them moves.
 let laneSheet = null;
+/** What the kept picture of the lanes is kept under. Two scenes may share a button (fall and harvest), so the place is in it too. PURE. */
+export const lanesKey = (skin, mode, w, h, scale) => [skin.set.backdrop, skin.set.button, skin.set.lane, mode, Math.round(w), Math.round(h), scale, skin.left, skin.right].join('|');
 function paintLanes(c, layout, mode, skin, w, h, scale) {
-  const key = [skin.set.button, skin.set.lane, mode, Math.round(w), Math.round(h), scale, skin.left, skin.right].join('|');
+  const key = lanesKey(skin, mode, w, h, scale);
   if (laneSheet?.key !== key && typeof document !== 'undefined') {
     const s = document.createElement('canvas'); s.width = Math.max(1, Math.round(w * scale)); s.height = Math.max(1, Math.round(h * scale));
     const x = s.getContext('2d');
