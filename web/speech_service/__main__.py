@@ -56,7 +56,8 @@ import sys
 from .backends import (MY_VOICE_DIR, MY_VOICE_PORT, NIMROD_FOLDER_FILE, VOICE_MODEL_SUBFOLDER, WAKE_REFRACTORY_S,
                        WAKE_THRESHOLD, WHISPER_FOLDER_FILES, ModelFolderError, check_whisper_folder, default_threads,
                        is_model_folder, make_backend, make_wake)
-from .service import DEFAULT_SITES, MAX_UTTERANCE_S, PROTOCOL, host_names, listen_socket, site_list
+from .service import (DEFAULT_SITES, MAX_UTTERANCE_S, MAX_WAIT_S, PROTOCOL, QUEUE_MAX, host_names, listen_socket,
+                      site_list)
 from .speakers import (SPEAKER_MARGIN, SPEAKER_MATCH, SPEAKER_MAYBE, SPEAKER_MIN_S, VOICEPRINTS_DIR, find_wespeaker,
                        make_speakers)
 
@@ -153,6 +154,12 @@ def parse(argv=None):
     p.add_argument('--secret', default=os.environ.get('NIMROD_SPEECH_SECRET') or None)
     p.add_argument('--no-secret-i-understand', action='store_true')
     p.add_argument('--max-utterance-s', type=float, default=MAX_UTTERANCE_S)
+    p.add_argument('--max-wait-s', type=float, default=MAX_WAIT_S,
+                   help=f'an utterance that has waited this long is not worked out (default {MAX_WAIT_S:g}, when the '
+                        'page stops waiting for it)')
+    p.add_argument('--queue-max', type=int, default=QUEUE_MAX,
+                   help=f'how many of one screen\'s utterances may wait their turn (default {QUEUE_MAX}); past it the '
+                        'oldest is let go')
     p.add_argument('--feed-inline', action='store_true',
                    help='vosk: decode on the event loop, as before 2026-10-10, instead of one worker thread per screen '
                         'connection (service.py "FEEDING OFF THE EVENT LOOP"). Only if the threads misbehave somewhere.')
@@ -364,7 +371,8 @@ def _serve(a, kw, sock, remote) -> int:
         # uvicorn.Server on our own socket, not uvicorn.run(host, port): uvicorn's own bind sets SO_REUSEADDR.
         userver = uvicorn.Server(uvicorn.Config(create_app(backend, secret=a.secret, max_utterance_s=a.max_utterance_s,
                                                            wake=wake, sites=sites, loopback=loopback,
-                                                           speakers=speakers, hosts=hosts),
+                                                           speakers=speakers, hosts=hosts,
+                                                           max_wait_s=a.max_wait_s, queue_max=a.queue_max),
                                                 host=a.host, port=a.port, log_level='warning', ws_max_size=2 ** 20))
         try:
             userver.run(sockets=[sock])
@@ -375,7 +383,8 @@ def _serve(a, kw, sock, remote) -> int:
     try:
         asyncio.run(serve_websockets(backend, a.host, a.port, secret=a.secret,
                                      max_utterance_s=a.max_utterance_s, wake=wake,
-                                     sites=sites, loopback=loopback, sock=sock, speakers=speakers, hosts=hosts))
+                                     sites=sites, loopback=loopback, sock=sock, speakers=speakers, hosts=hosts,
+                                     max_wait_s=a.max_wait_s, queue_max=a.queue_max))
     except KeyboardInterrupt:
         pass
     return 0

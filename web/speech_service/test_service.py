@@ -25,6 +25,7 @@ from speech_service.backends import FakeBackend, FakeWakeDetector, _Edge  # noqa
 from speech_service.service import (  # noqa: E402
     CLOSE_UNAUTHORISED, DEFAULT_SITES, Session, create_app, origin_allowed, refusal, secret_for, secrets_match,
     serve_websockets, site_list)
+from speech_service.speakers import make_speakers  # noqa: E402
 
 passed = 0
 failed = 0
@@ -144,6 +145,118 @@ async def session_tests():
     got = [(m['utteranceId'], m['text']) for m in sent if m['kind'] == 'final']
     check('two utterances back to back: both answered, each under its own id, IN THE ORDER SAID',
           got == [('a', 'one'), ('b', 'two')], got)
+
+
+# ------------------------------------------------------------------ the queue has a limit ----
+async def queue_tests():
+    import re as _re
+    from speech_service.service import MAX_WAIT_S, QUEUE_MAX
+
+    class Gate(FakeBackend):
+        """Each utterance is worked on only when the test lets it, and which ones were is kept."""
+
+        def __init__(self):
+            super().__init__(script=lambda p, g: 'words', partials=False)
+            self.go = threading.Semaphore(0)
+            self.started = threading.Semaphore(0)
+            self.done = []
+
+        def open(self, grammar=None, hints=None):
+            u = super().open(grammar, hints)
+            real = u.finish
+
+            def finish():
+                self.done.append(u.index)
+                self.started.release()
+                self.go.acquire()
+                return real()
+            u.finish = finish
+            return u
+
+    async def screen(**kw):
+        sent = []
+
+        async def send(m):
+            sent.append(m)
+
+        async def close(code):
+            pass
+
+        b = Gate()
+        s = Session(b, send, close, **kw)
+        await s.on_text(json.dumps({'type': 'hello'}))
+        return b, s, sent
+
+    async def say(s, uid):
+        await s.on_text(json.dumps({'type': 'begin', 'utteranceId': uid}))
+        await s.on_bytes(pcm(40))
+        await s.on_text(json.dumps({'type': 'end', 'utteranceId': uid}))
+
+    async def first(b, s):
+        await say(s, 'u0')
+        await asyncio.to_thread(b.started.acquire)
+
+    def finals(sent):
+        return [(m['utteranceId'], m['text'], m.get('skipped')) for m in sent if m['kind'] == 'final']
+
+    # 1. The limit: one being worked on, two may wait; five are said.
+    b, s, sent = await screen(queue_max=2)
+    await first(b, s)
+    for i in range(1, 5):
+        await say(s, f'u{i}')
+    held = [w for w in s.waiting if w['utt'] is not None]
+    check('*** the queue has a limit: past it the OLDEST waiting is let go, its sound with it ***',
+          [w['id'] for w in held] == ['u3', 'u4'], [w['id'] for w in held])
+    b.go.release(10)
+    await s.drain()
+    check('*** ...the newest are worked out; each let go is still answered, in order, with no words and why ***',
+          finals(sent) == [('u0', 'words', None), ('u1', '', 'queue'), ('u2', '', 'queue'),
+                           ('u3', 'words', None), ('u4', 'words', None)] and b.done == [0, 3, 4], (finals(sent), b.done))
+    await say(s, 'u5')
+    await s.drain()
+    check('caught up: the next one is worked out as before', finals(sent)[-1] == ('u5', 'words', None), finals(sent)[-1])
+
+    # 2. Too old to matter.
+    b, s, sent = await screen(max_wait_s=5)
+    await first(b, s)
+    await say(s, 'old')
+    await say(s, 'new')
+    s.waiting[0]['ended_at'] -= 6
+    b.go.release(10)
+    await s.drain()
+    check('*** one that waited too long is not worked out; the next one is ***',
+          finals(sent)[1:] == [('old', '', 'late'), ('new', 'words', None)] and b.done == [0, 2], (finals(sent), b.done))
+
+    # 3. The screen hung up.
+    b, s, sent = await screen()
+    await first(b, s)
+    await say(s, 'u1')
+    await say(s, 'u2')
+    n = len(sent)
+    b.go.release(10)
+    await s.hang_up()
+    check('*** the screen hung up: what was queued is never worked out, and nothing is sent ***',
+          b.done == [0] and len(sent) == n and not s.waiting and not s.tasks, (b.done, sent[n:], s.waiting))
+
+    # 4. Setting up a voice: every sentence counts.
+    b, s, sent = await screen(queue_max=1, max_wait_s=0, speakers=make_speakers('fake', folder='unused'))
+    await s.on_text(json.dumps({'type': 'enrol', 'person': 'p1', 'name': 'Alex'}))
+    b.go.release(10)
+    for i in range(4):
+        await say(s, f'e{i}')
+    await s.drain()
+    check('*** setting up a voice: no sentence is let go, however far behind ***', b.done == [0, 1, 2, 3], b.done)
+
+    # 5. The numbers.
+    page = (Path(__file__).resolve().parent.parent / 'client' / 'speech_engines.js').read_text(encoding='utf-8')
+    m = _re.search(r'export const GIVE_UP_MS = (\d+);', page)
+    check('*** too old is when the page itself gives up (speech_engines.js GIVE_UP_MS) ***',
+          m and int(m.group(1)) == MAX_WAIT_S * 1000, m and m.group(0))
+    from speech_service import __main__ as cli
+    a = cli.parse(['--max-wait-s', '9', '--queue-max', '2'])
+    d = cli.parse([])
+    check('command line: both limits, and their defaults', (a.max_wait_s, a.queue_max, d.max_wait_s, d.queue_max)
+          == (9.0, 2, MAX_WAIT_S, QUEUE_MAX), (a, d))
 
 
 # ------------------------------------------------------------------ feeding off the event loop ----
@@ -1118,6 +1231,7 @@ if __name__ == '__main__':
         live(sys.argv[i + 1], sys.argv[i + 2], grammar=g, secret=sec)
         sys.exit(0)
     asyncio.run(session_tests())
+    asyncio.run(queue_tests())
     asyncio.run(threaded_feed_tests())
     asyncio.run(hints_tests())
     asyncio.run(wake_tests())

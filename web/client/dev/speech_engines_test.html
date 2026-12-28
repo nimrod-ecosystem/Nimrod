@@ -390,6 +390,18 @@ try {
     r.result('room', { slot: 'local', utteranceId: 'u5', kind: 'final', text: 'go back', confidence: 0.6 });
     r.lost('remote1');
     check('*** the better engine dropped: nobody left to ask, so it acts now ***', cmds.length === 1 && cmds[0].t === 'go back');
+    // 5b. The better pass is behind and let this one go (service.py MAX_WAIT_S): no answer, not an empty one.
+    ({ c, r, cmds, caps, revs } = mk());
+    r.begin('room', 'u5b', 0); r.end('room', 'u5b', 900);
+    r.result('room', { slot: 'local', utteranceId: 'u5b', kind: 'final', text: 'go back', confidence: 0.6 });
+    r.result('room', { slot: 'remote1', utteranceId: 'u5b', kind: 'final', text: '', confidence: null, skipped: 'queue' });
+    check('*** the better engine was too far behind to check it: the first guess acts, it is not thrown away ***',
+      cmds.length === 1 && cmds[0].t === 'go back', JSON.stringify(cmds));
+    ({ c, r, cmds, caps, revs } = mk());
+    r.begin('room', 'u5c', 0, ['local']); r.end('room', 'u5c', 900);
+    r.result('room', { slot: 'local', utteranceId: 'u5c', kind: 'final', text: '', confidence: null, skipped: 'late' });
+    check('...and when the only engine let it go: no command, no line, and nothing left open',
+      cmds.length === 0 && !caps.some((x) => x.text) && r.groups().every((g) => g.done));
     // 6. Only one pass asked (the other was down at the start): unsure still acts - it is the last word.
     ({ c, r, cmds, caps, revs } = mk());
     r.begin('room', 'u6', 0, ['local']); r.end('room', 'u6', 900);
