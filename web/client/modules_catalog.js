@@ -551,6 +551,19 @@ export const CATALOG = [
     why: 'Something quiet to leave on, that runs down by itself. One press adds a note to a drum of your own, and every note goes '
       + 'with the others, so there is no wrong one. It keeps your pegs. In a room, it goes on playing while you look around.',
   },
+  {
+    // Row 2.880 (2026-12-28).
+    type: 'band',
+    stage: 'beta',
+    title: 'Background band',
+    group: 'comfort',
+    use: 'touch',
+    lead: 'Quiet background music that changes with the time of day, the weather, and what is due.',
+    needs: 'Nothing to play. A Weather panel and a To-do list on the same dashboard, for it to answer to them.',
+    why: 'Press Play and it goes on until you stop it, or by itself after an hour. A piano part plays by day and bells by night, rain makes it '
+      + 'softer, and one more part joins in when something is due. It tells you that something is waiting, not what, and it is not an '
+      + 'alarm. Bring each part in or out with a press, change what it plays and what it is played on, or have a rule or a button do it.',
+  },
   // row 2.714 (2026-12-26): history in panels that follow one choice; the Timeline below is the fourth.
   {
     type: 'history',
