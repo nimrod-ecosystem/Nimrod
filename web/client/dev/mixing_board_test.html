@@ -89,7 +89,9 @@ try {
     // A module that is turned on and off, and keeps its own volume: a stand-in that answers as the Background band does.
     const band = { id: 'band1', type: 'band', title: 'Background band', state: row() }; const answer = { playing: false, waiting: false, volume: 0.5 }; const screenBus = createBus();
     const told = () => screenBus.publish('band/state', { ...answer });
-    screenBus.subscribe('band/ask', told); screenBus.subscribe('band/play', () => { answer.playing = true; told(); }); screenBus.subscribe('band/stop', () => { answer.playing = false; told(); });
+    screenBus.subscribe('band/ask', told);
+    screenBus.subscribe('band/play', () => { answer.playing = true; told(); });    // bare-topic-ok: the board speaks to the band itself (sound_section.js), no router
+    screenBus.subscribe('band/stop', () => { answer.playing = false; told(); });   // bare-topic-ok: the same
     screenBus.subscribe('band/volume', (m) => { answer.volume = m.value; told(); }); recs.push(band);
     let loud = 0.5; const listening = new Set();
     const listen = (id) => { listening.add(id); return { level: () => (id === 'tune' ? loud : null), stop: () => listening.delete(id) }; };
