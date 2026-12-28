@@ -45,13 +45,13 @@ const CSS = `
 .dp .is-scan{outline:4px solid var(--scan-ring, var(--focus, currentColor));outline-offset:2px}
 .dp .n-btn[aria-pressed="true"]{border-width:4px;border-color:var(--text-strong, currentColor)}
 .dp-pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;flex:1 0 auto;min-height:16rem;max-width:44rem;width:100%}
-.dp-pad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;min-height:3.6rem;padding:.2rem;border:2px solid var(--border, currentColor);border-radius:.6rem;
-  background:var(--surface);color:var(--text);font:inherit;cursor:pointer;touch-action:none;overflow-wrap:anywhere;user-select:none}
+.dp-pad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;min-height:3.6rem;padding:.2rem;border:2px solid var(--see-line,var(--border, currentColor));border-radius:.6rem;
+  background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;cursor:pointer;touch-action:none;overflow-wrap:anywhere;user-select:none}
 .dp-pad b{font-weight:700;line-height:1.15}
 .dp-pad small{font-size:.8rem}
 .dp-pad.is-empty{border-style:dashed}
 .dp-pad.is-chosen{border-width:5px;border-color:var(--text-strong, currentColor)}
-.dp-pad.is-on{background:var(--text-strong, currentColor);color:var(--surface)}
+.dp-pad.is-on{background:var(--text-strong, currentColor);color:var(--surface);text-shadow:none}
 .dp-say{min-height:1.4em}
 .dp-row{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
 .dp-row h4{flex-basis:100%;font-size:1rem;color:var(--text-strong, var(--text))}
