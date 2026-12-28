@@ -41,7 +41,6 @@ import {
   shouldAutostart, startOrWait, panelAlone, createPlayWatch, demoLimitMs, ensureStartStyle, startOverlayHtml,
 } from './game_start.js';
 import { gameAgentFor, askAgent } from './game_agent.js';
-import { createGameMusic } from './game_music.js';
 import { createGameMusicHost } from './game_music_host.js';
 import { followPanelSpeaker } from './speakers.js';
 
@@ -721,8 +720,7 @@ export function quizModule(spec) {
         // under speech; the music group, so a video outranks it. `ctx.makeAudioContext`: the suites' seam.
         try {
           musicHost = createGameMusicHost(ctx, { audio: ctx.audio || null, audioId: `${type}-music:${ctx.instanceId || type}`,
-            cfg: () => cfg, defaultMode: QUIZ_MUSIC_DEFAULT,
-            make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+            cfg: () => cfg, defaultMode: QUIZ_MUSIC_DEFAULT });
         } catch (err) { musicHost = null; console.error(`${type}: no music`, err); }
         unSpeaker = followPanelSpeaker(state, () => [musicHost?.music]);
         const onSkip = () => { if (viewMove('skip')) return; if (gateInput()) return; engine.skip(); };

@@ -91,7 +91,6 @@ import { ensureQuizStyle, afterAnswerHtml, verdictLine } from '../quiz_view.js';
 import {
   createPlayWatch, autostartFields, START_VOICE, startOrWait, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { askButton, listenForAsk, ASK_FIELD } from '../ask_more.js';   // "Ask for more" (row 2.710)
@@ -1145,8 +1144,7 @@ registerModule(
     let unSpeaker = null;
     try {
       musicHost = createGameMusicHost(ctx, { audio: ctx.audio || null, audioId: `${GAME}-music:${ctx.instanceId || 'wg'}`,
-        cfg: () => cfg, defaultMode: 'off',
-        make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+        cfg: () => cfg, defaultMode: 'off' });
       unSpeaker = followPanelSpeaker(state, () => [musicHost?.music]);
     } catch (err) { musicHost = null; console.error('word games: music', err); }
     const plays = createPlayWatch(bus, ctx, { onChange: (s) => { musicHost?.follow(s === 'play' && !dead); } });

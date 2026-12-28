@@ -39,6 +39,7 @@ import {
   knownSpotifySpeakers, SPEAKER_KINDS, speakerKey, PLAY_ON_HERE, panelSpeakerField, routeToSpeaker, PANEL_SPEAKER_KEY,
 } from '../speakers.js';
 import { parseSource, normalizeSource, describeSource, songUris, musicSpeechRoutes, watchFavourites, MUSIC_PLAY_ON_TOPIC, PLAY_ON_HERE_ROUTE_ID } from '../music_favourites.js';
+import { fakeSongs } from './game_music_checks.js';
 import { createMusicRouter, messageFor } from '../music_player.js';
 import { createSpotify, createSpotifyPlayer, SPOTIFY_MESSAGES, SPOTIFY_SCOPE_SETS } from '../music_spotify.js';
 import { createLocalMusic } from '../music_local.js';
@@ -621,15 +622,12 @@ try {
     tones.destroy();
     check('the shared context is never closed by a game', shared.made.closed === false);
 
-    const mShared = routed(createFakeAudioContext());
-    const mMade = [];
-    const music = createGameMusic({ fx: { context: () => mShared, input: () => mShared.createGain() },
-      makeContext: () => { const c = routed(createFakeAudioContext()); mMade.push(c); return c; }, makeAudio: () => null });
+    const own = fakeSongs();
+    const music = createGameMusic(own);
     music.play();
-    check('(setup) the music plays on the shared context first', mMade.length === 0);
+    check('(setup) a song plays on the screen\'s own speaker first', own.made.length === 1 && own.made[0].sinks.length === 0);
     music.setSink('d-hdmi');
-    check('*** the synthesised music, playing, is built again on its own context, sent to the speaker ***',
-      mMade.length === 1 && J(mMade[0].sinks) === J(['d-hdmi']) && mShared.sinks.length === 0, J({ made: mMade.length }));
+    check('*** the song playing moves to the speaker chosen, and is not started again ***', own.made.length === 1 && J(own.made[0].sinks) === J(['d-hdmi']), J(own.made[0].sinks));
     music.destroy?.();
 
     // followPanelSpeaker: the panel's row, as it changes

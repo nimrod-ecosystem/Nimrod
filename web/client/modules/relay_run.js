@@ -18,7 +18,6 @@ import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { SYSTEM_TOPICS } from '../actions.js';
 import { SHELL_STATE } from '../shell_verbs.js';
@@ -51,7 +50,7 @@ export const VOICE = Object.freeze({ jump: 'select', go: 'select', pause: 'pause
 export const DEFAULTS = Object.freeze({
   autostart: false, autostartAlone: 'same', ...ATTRACT_DEFAULTS, pauseOpensMenu: true,
   level: 1, control: 'jump', guests: true, sounds: true,
-  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
+  music: 'same', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
   legPoints: 1,   // a leg is ten hurdles somebody cleared; the same as a row in Brick Drop
 });
 const SETTINGS = [
@@ -392,7 +391,7 @@ registerModule(
         const id = ctx.instanceId || 'rr';
         const fake = ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {};
         tones = createGameTones({ audio, audioId: `${GAME}:${id}`, volume: 0.5, ...fake });
-        musicHost = createGameMusicHost(ctx, { audio, audioId: `${GAME}-music:${id}`, cfg: () => cfg, make: (o) => createGameMusic({ ...o, ...fake }) });
+        musicHost = createGameMusicHost(ctx, { audio, audioId: `${GAME}-music:${id}`, cfg: () => cfg });
         music = musicHost.music;
 
         const applyCfg = (s = {}) => {
