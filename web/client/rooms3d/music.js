@@ -61,11 +61,11 @@ const room = {
     record: { label: 'A record', say: 'A black record. The label says: "Listen to the needle."' },
   },
   notes: {
-    sheet: { title: 'The sheet on the stand', text: '"{tune}", the first eight notes, as dots, higher and lower. They are {sheet}.' },
+    sheet: { title: 'The sheet on the stand', text: '"{tune}", the first eight notes, as dots, higher and lower. ⟦They are {sheet}.⟧' },
     box: { title: 'The music box', text: 'Eight pegs on a board. A peg further up is a higher note. Turning the handle plays them from left to right.', used: ['solved:box'] },
-    ringers: { title: 'The painting of the ringers', text: 'Four people in a row, each with a bell and a colored coat. From left to right: {bells.1}, {bells.2}, {bells.3}, {bells.4}.' },
-    bird: { title: "The bird's song", text: 'Four notes. A lamp is lit over a letter for each one: {piano.1}, {piano.2}, {piano.3}, {piano.4}.' },
-    record: { title: 'The record', text: 'Behind the music the needle knocks: {door.1}, then {door.2}, then {door.3}.' },
+    ringers: { title: 'The painting of the ringers', text: 'Four people in a row, each with a bell and a colored coat. ⟦From left to right: {bells.1}, {bells.2}, {bells.3}, {bells.4}.⟧' },
+    bird: { title: "The bird's song", text: 'Four notes. A lamp is lit over a letter for each one. ⟦They are {piano.1}, {piano.2}, {piano.3}, {piano.4}.⟧' },
+    record: { title: 'The record', text: 'Behind the music the needle knocks, three times over. ⟦It knocks {door.1}, then {door.2}, then {door.3}.⟧' },
   },
   puzzles: {
     box: { kind: 'dials', among: TUNES.map((t) => t.teeth), off: 1, clue: 'sheet', inputs: Array.from({ length: NOTES }, (_, i) => ({ id: `n${i + 1}`, label: `Peg ${i + 1}`, faces: LETTERS })),
@@ -82,9 +82,9 @@ const room = {
   things: [
     // east
     { id: 'to_box', label: 'A music box', in: ['east'], node: 'mbox', taps: [{ if: ['drawer_open'], go: 'box', say: 'The music box. Its drawer is open.' }, { go: 'box', note: 'box', play: 'tune', say: 'You turn the handle. It is a tune you know, and one note in it is wrong.' }] },
-    { id: 'to_stand', label: 'A sheet of music', in: ['east'], node: 'stand', taps: [{ go: 'stand', note: 'sheet', say: '"{tune}". The first eight notes are drawn as dots, higher and lower: {sheet}.' }] },
+    { id: 'to_stand', label: 'A sheet of music', in: ['east'], node: 'stand', taps: [{ go: 'stand', note: 'sheet', say: '"{tune}". The first eight notes are drawn as dots, higher and lower. ⟦They are {sheet}.⟧' }] },
     { id: 'books', label: 'Books of songs', in: ['east'], node: 'bookcase', taps: [{ say: 'Hundreds of songbooks. None of them is hiding anything.' }] },
-    { id: 'sheet', label: 'The sheet', in: ['stand'], node: 'stand.page', taps: [{ note: 'sheet', play: 'sheet', say: '"{tune}". You hum it: {sheet}.' }] },
+    { id: 'sheet', label: 'The sheet', in: ['stand'], node: 'stand.page', taps: [{ note: 'sheet', play: 'sheet', say: '"{tune}". You hum it. ⟦It goes {sheet}.⟧' }] },
     ...Array.from({ length: NOTES }, (_, i) => ({ id: `peg${i + 1}`, label: `Peg ${i + 1}`, short: `${i + 1}`, tag: 'below', in: ['box'], when: ['!drawer_open'], node: `mbox.p${i}`, taps: [{ turn: `box.n${i + 1}`, play: `peg${i}` }] })),
     { id: 'crank', label: 'The handle', in: ['box'], node: 'mbox.crank', taps: [{ if: ['drawer_open'], play: 'tune', say: '"{tune}", every note in its place.' }, { play: 'tune', note: 'box', say: 'The bar goes along the pegs, and each one plays. One of them is wrong.' }] },
     { id: 'to_drawer', label: 'The drawer', tag: 'below', in: ['box'], node: 'mbox.drawer', taps: [{ if: ['!drawer_open'], say: 'The front of a small drawer, with no handle. It does not move.' }, { go: 'drawer', say: 'The drawer is lined with red cloth.' }] },
@@ -98,8 +98,8 @@ const room = {
     { id: 'shelf', label: 'The shelf', in: ['nook'], node: 'nook', taps: [{ if: ['had:winder'], say: 'There is nothing else in it.' }, { say: 'A shelf, and something small and bright on it.' }] },
     { id: 'to_cage', label: 'A bird in a cage', in: ['south'], node: 'cage', taps: [{ go: 'cage', say: 'A yellow bird made of metal. In front of it is a row of letters, each with a little lamp.' }] },
     { id: 'bird', label: 'The bird', in: ['cage'], node: 'cage', taps: [
-      { if: ['wound'], play: 'bird', note: 'bird', say: 'It sings its four notes again: {piano.1}, {piano.2}, {piano.3}, {piano.4}.' },
-      { with: 'winder', take: ['winder'], set: ['wound'], note: 'bird', play: 'bird', say: 'You wind it. The bird turns its head and sings four notes, and lamps light over {piano.1}, {piano.2}, {piano.3} and {piano.4}.' },
+      { if: ['wound'], play: 'bird', note: 'bird', say: 'It sings its four notes again, and the lamps light. ⟦{piano.1}, {piano.2}, {piano.3}, {piano.4}.⟧' },
+      { with: 'winder', take: ['winder'], set: ['wound'], note: 'bird', play: 'bird', say: 'You wind it. The bird turns its head and sings four notes, and a lamp lights over a letter for each. ⟦{piano.1}, {piano.2}, {piano.3}, {piano.4}.⟧' },
       { ask: true, say: 'It does not move. In the front of its stand is a small square hole.' }] },
     { id: 'lamps', label: 'A row of letters', in: ['cage'], node: 'letters', taps: [{ say: 'C, D, E, F, G, A, B and high C, like the keys of a piano.' }] },
     { id: 'window', label: 'The window', in: ['south'], taps: [{ say: 'Rain, and the lamps of the street. Somebody goes by with a cello on their back.' }] },
@@ -118,12 +118,12 @@ const room = {
     { id: 'tick', label: 'A metronome', in: ['north'], node: 'metro', taps: [{ play: 'tick', say: 'Tick, tock, tick, tock. Then it stops.' }] },
     { id: 'master', label: 'A portrait', in: ['north'], taps: [{ say: 'A man with a great deal of hair. "Again," it says under him, "from the beginning."' }] },
     // west
-    { id: 'to_ringers', label: 'A painting of people with bells', in: ['west'], node: 'ringers', taps: [{ go: 'ringers', note: 'ringers', say: 'Four people in a row, each with a bell, and each in a coat of another color: {bells.1}, {bells.2}, {bells.3}, {bells.4}.' }] },
+    { id: 'to_ringers', label: 'A painting of people with bells', in: ['west'], node: 'ringers', taps: [{ go: 'ringers', note: 'ringers', say: 'Four people in a row, each with a bell, and each in a coat of another color. ⟦From left to right: {bells.1}, {bells.2}, {bells.3}, {bells.4}.⟧' }] },
     { id: 'ringers_close', label: 'The painting', in: ['ringers'], node: 'ringers', taps: [{ play: 'ringers', say: 'On the brass plate: "One after another, please."' }] },
     { id: 'to_horn', label: 'A gramophone', in: ['west'], node: 'gram', taps: [{ go: 'horn', say: 'A gramophone with a great brass horn.' }] },
     { id: 'gram', label: 'The gramophone', in: ['horn'], taps: [
-      { if: ['playing'], play: 'record', note: 'record', say: 'It plays again, and the needle knocks: {door.1}, then {door.2}, then {door.3}.' },
-      { with: 'record', take: ['record'], set: ['playing'], note: 'record', play: 'record', say: 'The record turns. Behind the music the needle knocks: {door.1}, then {door.2}, then {door.3}.' },
+      { if: ['playing'], play: 'record', note: 'record', say: 'It plays again, and the needle knocks. ⟦It knocks {door.1}, then {door.2}, then {door.3}.⟧' },
+      { with: 'record', take: ['record'], set: ['playing'], note: 'record', play: 'record', say: 'The record turns. Behind the music the needle knocks, stops, and knocks again, three times over. ⟦It knocks {door.1}, then {door.2}, then {door.3}.⟧' },
       { ask: true, say: 'It winds, and it turns, and there is nothing on it to play.' }] },
     { id: 'violin', label: 'A violin', in: ['west'], taps: [{ play: 'violin', say: 'You pluck each string. It has been kept in tune.' }] },
     { id: 'chair', label: 'An armchair', in: ['west'], taps: [{ say: 'A good place to listen from.' }] },
