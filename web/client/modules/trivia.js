@@ -95,7 +95,6 @@ import { linksOpenHere } from '../page_links.js';
 import { spellPaceField, spellPace, spellsAloud, spellAloud, spelledOptions, SPELL_PACE_DEFAULT } from '../spell_aloud.js';
 import { createAfterWait, ADVANCE_DEFAULTS } from '../advance.js';   // after a right answer (row 2.207)
 import { createPlayWatch } from '../game_start.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { createAskedMemory, ASKED_CAP_DEFAULT } from '../asked_memory.js';
@@ -2115,8 +2114,7 @@ registerModule(
         // Row 2.107: the music, on the speaker arbiter (media tier, music group), as every game's.
         try {
           musicHost = createGameMusicHost(ctx, { audio: ctx.audio || null, audioId: `trivia-music:${ctx.instanceId || 'tv'}`,
-            cfg: () => cfg, defaultMode: 'off',
-            make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+            cfg: () => cfg, defaultMode: 'off' });
           unSpeaker = followPanelSpeaker(state, () => [musicHost?.music]);
         } catch (err) { musicHost = null; console.error('trivia: music', err); }
         plays = createPlayWatch(bus, ctx, { onChange: (s) => { musicHost?.follow(s === 'play' && !dead); } });

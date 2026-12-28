@@ -44,6 +44,9 @@ export function createGameTones({
   audio = null,
   audioId = 'game-tones',
   channel = 'sfx',
+  // A song played live (live_song.js) is music, not a game sound: it takes music's place with the speaker arbiter.
+  tier = 'sfx', group = null, groupPriority = null,
+  onLevel = null,               // (level) after the arbiter's word changes; 0 is "somebody else has the speaker"
   volume = 0.5,
   makeContext = defaultMakeContext,
   // The screen's effects chain (mixer_fx.js), as game_music.js uses it: its context, its channel
@@ -68,7 +71,7 @@ export function createGameTones({
 
   if (audio && typeof audio.register === 'function') {
     try {
-      audio.register(audioId, { tier: 'sfx', channel, onGain: (level) => { gain = clamp01(level); enact(); } });
+      audio.register(audioId, { tier, channel, group, groupPriority, onGain: (level) => { gain = clamp01(level); enact(); onLevel?.(gain); } });
     } catch (err) { console.error('game_tones: register', err); }
   }
 
@@ -222,6 +225,10 @@ export function createGameTones({
       } catch { return null; }
     },
 
+    /** Where to send sound of your own making: { ac, out }, or null with no audio. Gone after setSink: ask again. */
+    node() { return !dead && ensure() ? { ac, out } : null; },
+    level: () => gain,
+
     /** Browsers start a context suspended until a gesture; call this from one. */
     resume() { try { ac?.resume?.(); } catch { /* fine */ } },
 
@@ -263,14 +270,14 @@ export function createGameTones({
  */
 export function createFakeAudioContext() {
   const made = { oscillators: [], sources: [], gains: [], closed: false, resumed: 0 };
-  const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} });
+  const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime(v) { this.target = v; }, cancelScheduledValues() {} });
   const ctx = {
     currentTime: 0,
     destination: { connect() {} },
     state: 'running',
     createGain() { const g = { gain: param(), connect() {}, disconnect() { g.disconnected = true; } }; made.gains.push(g); return g; },
     createOscillator() {
-      const o = { type: 'sine', frequency: param(), started: null, stopped: null, onended: null,
+      const o = { type: 'sine', frequency: param(), setPeriodicWave(w) { o.wave = w; }, started: null, stopped: null, onended: null,
         connect() {}, disconnect() {},
         start(t) { o.started = t ?? ctx.currentTime; },
         stop(t) { o.stopped = t ?? ctx.currentTime; } };
@@ -284,6 +291,9 @@ export function createFakeAudioContext() {
       made.sources.push(o);
       return o;
     },
+    createPeriodicWave: (real, imag) => ({ real, imag }),
+    createDelay() { return { delayTime: param(), connect() {}, disconnect() {} }; },
+    createWaveShaper() { return { curve: null, connect() {}, disconnect() {} }; },
     createBiquadFilter() { return { type: 'lowpass', frequency: param(), Q: param(), connect() {}, disconnect() {} }; },
     resume() { made.resumed++; return Promise.resolve(); },
     close() { made.closed = true; ctx.state = 'closed'; return Promise.resolve(); },

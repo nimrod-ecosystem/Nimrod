@@ -52,6 +52,32 @@ const TUNES = [
       rest: { drums: 0, chords: ['Bb', 'C'], tune: ['D5 - - - F5 . . .', 'E5 - - - G5 . . .'] },
       out: { drums: 2, chords: ['Dm', 'Dm'], tune: ['D5 . A4 . F5 . A4 .', 'D5 - - - - - . .'] },
     }, order: ['in', 'a', 'a', 'b', 'c', 'a', 'rest', 'b', 'c', 'c', 'out'] },
+  { id: 'cloud-harbor', title: 'Cloud Harbor', bpm: 72, feel: 'Very calm', lead: 'bell',
+    parts: {
+      in: { drums: 0, chords: ['G', 'C'], tune: ['D5 - - - B4 . . .', 'C5 - - - G4 . . .'] },
+      a: { drums: 0, chords: ['G', 'Em', 'C', 'D'], tune: ['B4 . D5 . G5 - - .', 'E5 - - . B4 . . .', 'C5 . E5 . G5 - - .', 'F#5 - - . D5 . . .'] },
+      b: { drums: 1, chords: ['Em', 'Bm', 'C', 'G'], tune: ['G5 - - . E5 . B4 .', 'F#5 - - . D5 . B4 .', 'E5 . D5 . C5 - - .', 'D5 - - - B4 . . .'] },
+      c: { drums: 1, chords: ['C', 'D', 'Bm', 'Em'], tune: ['E5 . G5 . C5 . E5 .', 'D5 . F#5 . A5 - - .', 'F#5 . D5 . B4 . D5 .', 'E5 - - - G4 . B4 .'] },
+      out: { drums: 0, chords: ['C', 'G'], tune: ['E5 . C5 . G4 . . .', 'G4 - - - - - . .'] },
+    }, order: ['in', 'a', 'a', 'b', 'c', 'a', 'c', 'out'] },
+  { id: 'pocket-robots', title: 'Pocket Robots', bpm: 108, feel: 'Playful', lead: 'square',
+    parts: {
+      in: { drums: 1, chords: ['D', 'A'], tune: ['D5 . D5 . A4 . . .', 'C#5 . C#5 . A4 . . .'] },
+      a: { drums: 2, chords: ['D', 'G', 'D', 'A'], tune: ['D5 . F#5 D5 A4 . A4 .', 'B4 . D5 B4 G4 . G4 .', 'A4 . D5 . F#5 . A5 .', 'E5 C#5 A4 . E5 - - .'] },
+      b: { drums: 1, chords: ['Bm', 'G', 'Em', 'A'], tune: ['F#5 - - . D5 . B4 .', 'G5 - - . D5 . B4 .', 'E5 . G5 . B4 . G5 .', 'C#5 . E5 . A5 - - .'] },
+      c: { drums: 2, chords: ['G', 'A', 'F#m', 'Bm'], tune: ['G5 . G5 B4 D5 . G5 .', 'A5 . A5 C#5 E5 . A5 .', 'F#5 . C#5 . A4 . C#5 .', 'D5 . B4 . F#5 - - .'] },
+      rest: { drums: 0, chords: ['G', 'A'], tune: ['B4 - - - D5 . . .', 'C#5 - - - E5 . . .'] },
+      out: { drums: 1, chords: ['A', 'D'], tune: ['E5 . C#5 . A4 . . .', 'D5 - - - - - . .'] },
+    }, order: ['in', 'a', 'b', 'a', 'c', 'rest', 'a', 'b', 'c', 'c', 'out'] },
+  { id: 'copper-canyon', title: 'Copper Canyon', bpm: 116, feel: 'An adventure', lead: 'saw',
+    parts: {
+      in: { drums: 0, chords: ['Em', 'Em'], tune: ['E5 - - - B4 . . .', 'G5 - - - E5 . . .'] },
+      a: { drums: 1, chords: ['Em', 'D', 'C', 'D'], tune: ['E5 . G5 . B4 . E5 .', 'F#5 . D5 . A4 - - .', 'G4 . C5 . E5 . G5 .', 'A5 - - . F#5 . D5 .'] },
+      b: { drums: 2, chords: ['G', 'D', 'Am', 'Em'], tune: ['B4 . D5 G5 . D5 B4 .', 'A4 . D5 F#5 . D5 A4 .', 'C5 . E5 A5 . E5 C5 .', 'B4 - - - G5 . E5 .'] },
+      c: { drums: 2, chords: ['C', 'D', 'G', 'B'], tune: ['G5 E5 C5 E5 G5 . E5 .', 'A5 F#5 D5 F#5 A5 . F#5 .', 'B5 . G5 . D5 . G5 .', 'F#5 . D#5 . B4 - - .'] },
+      rest: { drums: 0, chords: ['C', 'D'], tune: ['E5 - - - G5 . . .', 'F#5 - - - A5 . . .'] },
+      out: { drums: 1, chords: ['Em', 'Em'], tune: ['E5 . B4 . G5 . B4 .', 'E5 - - - - - . .'] },
+    }, order: ['in', 'a', 'a', 'b', 'c', 'a', 'rest', 'b', 'c', 'c', 'out'] },
 ];
 
 const CHORD_STEPS = { '': [0, 4, 7], m: [0, 3, 7] };
@@ -123,13 +149,66 @@ const wave = (parts) => {
   return out.map((v) => v / top);
 };
 const upTo = (n, f) => Array.from({ length: n }, (_, i) => [i + 1, f(i + 1)]).filter((p) => p[1]);
-const VOICES = {
-  bell: { wave: () => wave([[1, 1], [2, 0.35], [3, 0.12], [5, 0.08]]), fall: 1.1, level: 0.34 },
-  square: { wave: () => wave(upTo(9, (n) => (n % 2 ? 1 / n : 0))), fall: 0.8, level: 0.2 },
-  saw: { wave: () => wave(upTo(10, (n) => 1 / n)), fall: 0.9, level: 0.2 },
-  pad: { wave: () => wave([[1, 1], [2, 0.3], [3, 0.1]]), fall: 6, level: 0.055 },
-  bass: { wave: () => wave([[1, 1], [2, 0.5], [3, 0.2]]), fall: 0.7, level: 0.3 },
+/** The instruments, as data: overtones [how many times the note, how loud], the seconds one takes to fall away, how loud. */
+export const VOICES = Object.freeze({
+  bell: { overtones: [[1, 1], [2, 0.35], [3, 0.12], [5, 0.08]], fall: 1.1, level: 0.34 },
+  square: { overtones: upTo(9, (n) => (n % 2 ? 1 / n : 0)), fall: 0.8, level: 0.2 },
+  saw: { overtones: upTo(10, (n) => 1 / n), fall: 0.9, level: 0.2 },
+  pad: { overtones: [[1, 1], [2, 0.3], [3, 0.1]], fall: 6, level: 0.055 },
+  bass: { overtones: [[1, 1], [2, 0.5], [3, 0.2]], fall: 0.7, level: 0.3 },
+});
+
+// Noise that is the same every time, so a song is.
+function sameNoise() { let seed = 7; return () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x3fffffff - 1; }; }
+const HITS = {
+  kick(rate) {
+    const y = new Float32Array(Math.round(0.2 * rate)); let ph = 0;
+    for (let i = 0; i < y.length; i += 1) { const s = i / rate; ph += (45 + 110 * Math.exp(-s * 38)) / rate; y[i] = Math.sin(2 * Math.PI * ph) * 0.62 * Math.exp(-s * 16); }
+    return y;
+  },
+  snare(rate, noise) {
+    const y = new Float32Array(Math.round(0.16 * rate));
+    for (let i = 0; i < y.length; i += 1) { const s = i / rate; y[i] = (noise() * 0.24 + Math.sin(2 * Math.PI * 190 * s) * 0.16) * Math.exp(-s * 24); }
+    return y;
+  },
+  hat(rate, noise) {
+    const y = new Float32Array(Math.round(0.045 * rate)); let last = 0;
+    for (let i = 0; i < y.length; i += 1) { const x = noise(); y[i] = (x - last) * 0.06 * Math.exp((-i / rate) * 80); last = x; }
+    return y;
+  },
 };
+/** One hit of the drums, as samples. */
+export const hitSamples = (hit, rate, noise = sameNoise()) => (HITS[hit] ? HITS[hit](rate, noise) : null);
+
+/**
+ * A SONG AS ITS PARTS, for what plays one live (live_song.js); renderTrack mixes these same notes. { bpm, bars, stepMs, lead,
+ * events: [{ part, step, steps, voice, midi, loud, up } or { part: 'drums', step, hit, loud }] }, bar by bar, then the tune, whose
+ * events carry `i`, their place in it. PURE.
+ */
+export function partsOf(id) {
+  const t = tuneOf(id);
+  const { bars, notes, chords, drums } = layOut(t);
+  const events = [];
+  for (let b = 0; b < bars; b += 1) {
+    const at = b * STEPS;
+    const chord = chords[b] ? chordOf(chords[b]) : [];
+    for (const midi of chord) events.push({ part: 'chords', voice: 'pad', step: at, steps: STEPS * 0.98, midi, loud: 1, up: 0.12 });
+    for (let s = 0; s < STEPS && chord.length; s += drums[b] === 2 ? 1 : 2) {
+      if (drums[b] || s === 0) events.push({ part: 'bass', voice: 'bass', step: at + s, steps: drums[b] === 2 ? 0.8 : 1.6, midi: chord[0] - 12 + (drums[b] === 2 && s % 4 === 3 ? 12 : 0), loud: s % 4 ? 0.75 : 1 });
+    }
+    for (let s = 0; s < STEPS && drums[b]; s += 1) {
+      const hit = (name, loud) => events.push({ part: 'drums', hit: name, step: at + s, loud });
+      if (s === 0 || s === 4) hit('kick', 1);
+      if (drums[b] === 2 && s === 5) hit('kick', 1);
+      if ((s === 2 || s === 6) && b >= LEAD_IN_BARS) hit('snare', drums[b] === 2 ? 1 : 0.5);
+      if (drums[b] === 2 || s % 2 === 0) hit('hat', s % 2 ? 0.7 : 1);
+    }
+  }
+  notes.forEach((n, i) => events.push({ part: 'tune', voice: t.lead, step: n.step, steps: n.steps * 0.9, midi: n.midi, loud: 1, i }));
+  return { bpm: t.bpm, bars, stepMs: stepMs(t), lead: t.lead, events };
+}
+/** What renderTrack does to the whole: the tune's echo (steps behind, how loud), and how hard its loudest parts are rounded off. */
+export const FINISH = Object.freeze({ echoSteps: 3, echo: 0.28, drive: 1.15 });
 
 /**
  * A song's sound, as samples from -1 to 1 at `rate` a second. It gives the page a turn every few milliseconds (`breathe`), so making one
@@ -137,7 +216,7 @@ const VOICES = {
  */
 export async function renderTrack(id, { rate = TRACK_RATE, breathe = () => new Promise((r) => setTimeout(r, 0)), stopped = () => false } = {}) {
   const t = tuneOf(id);
-  const { bars, notes, chords, drums } = layOut(t);
+  const { bars, events } = partsOf(id);
   const step = (stepMs(t) / 1000) * rate;
   const out = new Float32Array(Math.ceil(bars * STEPS * step + rate * 1.5));   // and a second and a half to ring out
   const lead = new Float32Array(out.length);
@@ -149,7 +228,7 @@ export async function renderTrack(id, { rate = TRACK_RATE, breathe = () => new P
   // One note: a wave, quick up, falling away, and let go at its end. `gate`: how long it is held, in samples.
   function note(into, voice, midi, at, gate, loud = 1, up = 0.004) {
     const v = VOICES[voice];
-    const table = tables[voice] || (tables[voice] = v.wave());
+    const table = tables[voice] || (tables[voice] = wave(v.overtones));
     const inc = (hz(midi) * TABLE) / rate;
     const rise = up * rate, letGo = 0.06 * rate;
     const n = Math.min(into.length - Math.round(at), Math.round(gate + letGo));
@@ -162,47 +241,20 @@ export async function renderTrack(id, { rate = TRACK_RATE, breathe = () => new P
       phase += inc; if (phase >= TABLE) phase -= TABLE;
     }
   }
-  // Noise that is the same every time, so a song is.
-  let seed = 7;
-  const noise = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x3fffffff - 1; };
-  function kick(at) {
-    const n = Math.round(0.2 * rate); let ph = 0;
-    for (let i = 0, k = Math.round(at); i < n && k < out.length; i += 1, k += 1) { const s = i / rate; ph += (45 + 110 * Math.exp(-s * 38)) / rate; out[k] += Math.sin(2 * Math.PI * ph) * 0.62 * Math.exp(-s * 16); }
-  }
-  function snare(at, loud) {
-    const n = Math.round(0.16 * rate);
-    for (let i = 0, k = Math.round(at); i < n && k < out.length; i += 1, k += 1) { const s = i / rate; out[k] += (noise() * 0.24 + Math.sin(2 * Math.PI * 190 * s) * 0.16) * Math.exp(-s * 24) * loud; }
-  }
-  function hat(at, loud) {
-    const n = Math.round(0.045 * rate); let last = 0;
-    for (let i = 0, k = Math.round(at); i < n && k < out.length; i += 1, k += 1) { const x = noise(); out[k] += (x - last) * 0.06 * loud * Math.exp((-i / rate) * 80); last = x; }
-  }
-
-  for (let b = 0; b < bars; b += 1) {
-    const at = b * STEPS * step;
-    const chord = chords[b] ? chordOf(chords[b]) : [];
-    for (const m of chord) note(out, 'pad', m, at, STEPS * step * 0.98, 1, 0.12);
-    for (let s = 0; s < STEPS && chord.length; s += drums[b] === 2 ? 1 : 2) {
-      const low = chord[0] - 12 + (drums[b] === 2 && s % 4 === 3 ? 12 : 0);
-      if (drums[b] || s === 0) note(out, 'bass', low, at + s * step, step * (drums[b] === 2 ? 0.8 : 1.6), s % 4 ? 0.75 : 1);
-    }
-    for (let s = 0; s < STEPS && drums[b]; s += 1) {
-      if (s === 0 || s === 4) kick(at + s * step);
-      if (drums[b] === 2 && s === 5) kick(at + s * step);
-      if ((s === 2 || s === 6) && b >= LEAD_IN_BARS) snare(at + s * step, drums[b] === 2 ? 1 : 0.5);
-      if (drums[b] === 2 || s % 2 === 0) hat(at + s * step, s % 2 ? 0.7 : 1);
-    }
-    if (await turn()) return null;
-  }
-  for (const n of notes) {
-    note(lead, t.lead, n.midi, n.step * step, n.steps * step * 0.9);
+  const noise = sameNoise();
+  const kick = hitSamples('kick', rate);
+  for (const e of events) {
+    if (e.hit) {
+      const y = e.hit === 'kick' ? kick : hitSamples(e.hit, rate, noise);
+      for (let i = 0, k = Math.round(e.step * step); i < y.length && k < out.length; i += 1, k += 1) out[k] += y[i] * e.loud;
+    } else note(e.part === 'tune' ? lead : out, e.voice, e.midi, e.step * step, e.steps * step, e.loud, e.up);
     if (await turn()) return null;
   }
   // The tune's echo, a beat and a half behind and getting quieter; then everything together, its loudest parts rounded off.
-  const behind = Math.round(step * 3);
+  const behind = Math.round(step * FINISH.echoSteps);
   for (let i = 0; i < out.length; i += 1) {
-    if (i >= behind) lead[i] += lead[i - behind] * 0.28;
-    out[i] = Math.tanh((out[i] + lead[i]) * 1.15);
+    if (i >= behind) lead[i] += lead[i - behind] * FINISH.echo;
+    out[i] = Math.tanh((out[i] + lead[i]) * FINISH.drive);
     if (i % 65536 === 0 && await turn()) return null;
   }
   return out;

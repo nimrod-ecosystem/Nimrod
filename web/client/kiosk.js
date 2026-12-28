@@ -151,6 +151,8 @@ import { attachMixer, MIXER_FIELDS } from './mixer.js';
 // the hear half of mirroring (2026-10-12): during a call, other sound pauses - or plays quietly under the voices while
 // somebody watches along (call_sound.js argues the default).
 import { attachCallSound, CALL_SOUND_FIELDS } from './call_sound.js';
+// The screen's one "Music in games" row (game_music_setting.js): every game set to "The same as other games" follows it.
+import { GAME_MUSIC_SITE_FIELD, GAME_MUSIC_CHANGED, siteMusicOf } from './game_music_setting.js';
 import { attachListening, LISTENING_FIELDS } from './listening_cue.js';
 import { mountWantsToSay, WANTS_FIELDS } from './wants_to_say.js';   // (row 2.290) "I have something to say"
 import {
@@ -1260,6 +1262,7 @@ export async function mountKiosk(root, {
   // effects through the audio bus handle below and a module can mount before the settings load.
   let master = null;             // master_volume.js: "louder"/"quieter" and the Volume row
   let mixer = null;              // mixer.js: faders and minimums on the bus, compressor/reverb on the effects
+  let gameMusicWas = null;       // the screen's "Music in games", as the games were last told
   let callSound = null;          // call_sound.js: during a call, pause other sound or keep it under the voices
   let soundScene = null;         // the theme's live scene id, which "sounds like: match the scene" follows
   let lastShownTheme;            // the theme id last applied (Stage 4: a swap re-applies only on a change)
@@ -2725,6 +2728,8 @@ export async function mountKiosk(root, {
     // when it needs it follows a changed setting. No limit unless somebody (or the starting-defaults
     // layer) chose one (8a89e31).
     get flashLimitPerSecond() { return flashLimitNow(); },
+    // THE SCREEN'S "MUSIC IN GAMES" (game_music_setting.js), read when a game asks.
+    gameMusic: () => siteMusicOf(readScreen()),
     // THE AVATARS' CONTEXT (avatarContextNow above): a module that draws people's faces (the call tile)
     // hands this to its avatar cache, so faces moving, the flash limit and "other people's avatars" reach it.
     avatarContext: () => avatarContextNow(),
@@ -3875,6 +3880,7 @@ export async function mountKiosk(root, {
     // A volume or a mix changed from the menu, or from another device, is heard now.
     try { master?.sync(); } catch (err) { console.error('kiosk: master volume', err); }
     try { mixer?.sync(); } catch (err) { console.error('kiosk: mixer', err); }
+    if (siteMusicOf(s) !== gameMusicWas) { gameMusicWas = siteMusicOf(s); try { bus.publish(GAME_MUSIC_CHANGED, {}); } catch (err) { console.error('kiosk: music in games', err); } }
     // ...and the call's effect on other sound (the setting, or "Let people follow" switched off mid-call).
     try { callSound?.sync(); } catch (err) { console.error('kiosk: call sound', err); }
     // A change made through the menu (turning burn-in protection on, off, or switching mode)
@@ -6262,6 +6268,7 @@ export async function mountKiosk(root, {
   //     line here once somebody has used them. On Mike's list.
   const SOUND_FIELDS = () => [
     ...MASTER_FIELDS,
+    { ...GAME_MUSIC_SITE_FIELD, options: GAME_MUSIC_SITE_FIELD.options.map((o) => ({ ...o })) },
     ...MIXER_FIELDS.map((f) => ({ ...f, level: 'advanced' })),
     // the hear half of mirroring (2026-10-12; call_sound.js argues both): during a call, other sound pauses, or
     // plays quietly under the voices while somebody watches along (the default), or always; and how quiet. Not on
