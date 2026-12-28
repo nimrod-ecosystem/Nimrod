@@ -29,7 +29,7 @@ import { createAudioBus } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
 import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODES } from '../rhythm_song.js';
-import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
+import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, leanOf, leanFit, liftOf, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
 import { listScenes } from '../livescene.js';
 import { PLAY_PIECES, SETS, BACKDROP_RECIPES, pieceFile } from '../play_pieces.js';
 import { PLACES, SCENERY, placeSvg, sceneryFile } from '../play_places.js';
@@ -320,8 +320,11 @@ try {
     await run.start();
     el.currentTime = 1; const a = run.press({ tile: 2 }); el.currentTime = 3; const b = run.press({ tile: 1 });
     check('...and is judged so; the wrong way is still wrong', a.verdict === 'hit' && b.verdict === 'wrong', J([a, b]));
+    check('*** sixteen: each hand has all eight ways to cut, left round to right, and only the right one counts ***', [2, 4, 6, 0, 1, 7, 5, 3].map((c) => tileOfNote(n(c), 'sixteen')).join() === '0,1,2,3,4,5,6,7' && tileOfNote(n(2, 1), 'sixteen') === 8
+      && !alsoTakes(n(5), 'sixteen', 7) && alsoTakes(n(8), 'sixteen', 7) && !alsoTakes(n(8), 'sixteen', 8));
+    check('*** ...and a song of ours lays its tune across them, low to high, in the same hand as with eight ***', TRACKS.every((x) => { const c = chartOf(x.id, 'Hard'); return new Set(c.map((k) => tileOfNote(k, 'sixteen'))).size > 4 && c.every((k) => (tileOfNote(k, 'sixteen') > 7 ? 1 : 0) === k.colour); }));
     check('a key for each button, all different', PLAY_MODES.every((m) => new Set(keysFor(m)).size >= targetsFor(m)));
-    for (const [w, h] of [[1280, 720], [390, 760]]) check(`${w} by ${h}: side by side, none touching, all on the stage`, ['three', 'six', 'eight'].every((m) => stageLayout(m, w, h).every((t, i, all) => t.x - t.r >= 0 && t.x + t.r <= w && (!i || t.x - all[i - 1].x > t.r * 2))));
+    for (const [w, h] of [[1280, 720], [390, 760]]) check(`${w} by ${h}: side by side, none touching, all on the stage`, ['three', 'six', 'eight', 'sixteen'].every((m) => stageLayout(m, w, h).every((t, i, all) => t.x - t.r >= 0 && t.x + t.r <= w && (!i || t.x - all[i - 1].x > t.r * 2))));
     const t = mount({ saved: { playMode: 'eight' }, extra: quick });
     t.pub('select'); await until(() => t.probe().song?.playing);
     const first = chartOf(TRACKS[0].id, 'Easy')[0]; last().currentTime = first.ms / 1000;
@@ -345,6 +348,8 @@ try {
     check('eight buttons on a phone: one word, all of it on the screen', word.length === 1 && word[0][1] >= 38.5, J(word));
     check('each key is in its button', wrote.filter((x) => x[0] !== 'Perfect').length === 8 && wrote.filter((x) => x[0] !== 'Perfect').every((x) => x[1] === 0 && x[2] === 0), J(wrote));
     check('a note is drawn over the words, not under them', order.at(-1) === 'note', order.join());
+    const lettersOf = (w, h) => { wrote.length = 0; const l = stageLayout('sixteen', w, h); paintFrame(c, { frame: { draw: [] }, layout: l, mode: 'sixteen', skin: withPieces(overScene(skinFor('fall'), 'fall'), 'fall'), w, h, labels: keysFor('sixteen') }); return wrote.length; };
+    check('sixteen have their letters on a wide screen, and none on a phone, where they would run together', lettersOf(1260, 581) === 16 && lettersOf(370, 632) === 0);
   }
 
   section('*** what is behind a song ***');
@@ -397,17 +402,29 @@ try {
     for (const [id, set] of sets.filter(([, x]) => PLACES[x.backdrop])) {
       const place = PLACES[set.backdrop], svg = read(placeSvg(place));
       check(`*** ${id}: its place is drawn, from pieces there are ***`, !svg.querySelector('parsererror') && place.pieces.every((x) => SCENERY[x.piece] || KIT[x.piece]));
-      // The path, as wide as it is where a thing stands: straight down to the fork, then out to a button at each side.
-      const wide = (y) => (y <= set.top.fork.y ? 62 : 62 + ((y - set.top.fork.y) / (700 - set.top.fork.y)) * 420), door = place.pieces.find((x) => x.x === 800);
-      const inWay = place.pieces.filter((x) => x !== door && x.y < 560 && Math.abs(x.x - 800) - 0.2 * (SCENERY[x.piece] || KIT[x.piece]).box[0] * x.scale < wide(x.y));
+      // What the game draws over the picture, with eight lanes and with sixteen: the path, the street across, and the lanes. How far out it reaches at each height.
+      const sides = [['eight', 0], ['eight', 7], ['sixteen', 0], ['sixteen', 15]].map(([m, i]) => { const t = stageLayout(m, 1600, 900)[i], top = laneTop(t, set, 1600, 900); return { t, top, f: top.cross, deep: t.r * top.cross.small * 0.7 }; });
+      const wide = (y, { t, top, f, deep }) => { if (y < f.y - deep) return y < top.y ? 0 : t.r * f.small * 1.72; const q = onLane(t, top, ((t.y - Math.max(y, f.y)) / (t.y - f.y)) * (1 - f.walk - f.turn)); return Math.abs(q.x - 800) + t.r * q.k * 1.12; };
+      const door = place.pieces.find((x) => x.x === 800), size = (x) => (SCENERY[x.piece] || KIT[x.piece]).box.map((v) => v * x.scale);
+      const inWay = place.pieces.filter((x) => { if (x === door || x.y > 690) return false; const [bw, bh] = size(x); return [0, 0.25, 0.5, 0.75, 1].some((u) => Math.abs(x.x - 800) - bw * 0.42 < Math.max(...sides.filter((q) => (q.t.x < 800) === (x.x < 800)).map((q) => wide(x.y - bh * u, q)))); });
       check('...nothing stands on the path, and what is at the end of it has its foot there', !inWay.length && (!door || Math.abs(door.y - set.top.y) < 5), inWay.map((x) => `${x.piece} ${x.x},${x.y}`).join('; '));
     }
     for (const [w, h] of [[1280, 580], [390, 640], [640, 260]]) {
       const lay = stageLayout('eight', w, h), tops = lay.map((t) => laneTop(t, SETS.medieval, w, h));
       check(`${w} by ${h}: a note starts at the far end, small, and is on its button on its moment, full size`, lay.every((t, i) => { const a = alongLane(t, tops[i], -t.r), b = alongLane(t, tops[i], t.y); return Math.abs(a.x - tops[i].x) < 0.01 && Math.abs(a.y - tops[i].y) < 0.01 && a.k < 0.5 && Math.abs(b.x - t.x) < 0.01 && Math.abs(b.y - t.y) < 0.01 && b.k === 1; }));
       check('*** every road comes from the one gate, and has parted from the next with 70% of the time still to go ***', tops.every((p) => p.x === w / 2 && p.y >= 0) && lay.every((t, i) => { if (!i) return true; const y = t.y - 0.7 * (t.y + t.r); return alongLane(t, tops[i], y).x > alongLane(lay[i - 1], tops[i - 1], y).x; }));
-      check('...the bridge ends before the fork, and the fork leaves the roads half the way', tops.every((p, i) => p.fork.y > p.y && p.fork.y <= p.y + (lay[i].y - p.y) * 0.5 + 1.01));
+      check('*** out, along the street, then down its own lane: one turn at a time ***', lay.every((t, i) => { const [near, corner, mid, far] = laneCorners(t, tops[i]); return mid.x === far.x && mid.y === corner.y && near.at === 0 && far.at === 1 && [0.75, 0.8, 0.85].every((v) => Math.abs(onLane(t, tops[i], v).y - corner.y) < 0.01); }));
+      check('...and leaning, every button stays on the stage and off its neighbor, with four, eight, and sixteen', ['four', 'eight', 'sixteen'].every((m) => { const l = stageLayout(m, w, h), lean = l.map((t) => leanOf(t, laneTop(t, SETS.medieval, w, h))), fit = leanFit(l, lean, w), wide = l.map((t, i) => t.r * 1.2 * fit * Math.hypot(1, lean[i] * 0.62)); return fit > (m === 'sixteen' ? 0.5 : 0.7) && l.every((t, i) => t.x - wide[i] > -0.01 && t.x + wide[i] < w + 0.01 && (!i || t.x - l[i - 1].x > wide[i] + wide[i - 1] - 0.01)); }));
+      check('...and the lanes do not touch where they leave the street', tops.every((p, i) => !i || p.cross.x - tops[i - 1].cross.x > lay[0].r * p.cross.small * 2.04));
+      check('...the bridge ends before the street, and the street leaves the lanes more than half the way', tops.every((p, i) => p.cross.y > p.y && p.bridge < p.cross.y && p.cross.y <= p.y + (lay[i].y - p.y) * 0.4 + 1.01));
     }
+    const roads = (id, m = 'eight') => stageLayout(m, 1260, 581).map((t) => ({ t, top: laneTop(t, SETS[id], 1260, 581) }));
+    check('*** the places do not all have the same roads: straight, winding, from two streets, and with a long way out ***', roads('medieval').every((x) => laneCorners(x.t, x.top).length === 4) && roads('fall').every((x) => laneCorners(x.t, x.top).length > 8)
+      && new Set(roads('halloween').map((x) => x.top.cross.y)).size === 2 && new Set(roads('halloween').slice(0, 4).map((x) => x.top.cross.y)).size === 1 && roads('winter')[0].top.cross.y > roads('christmas')[0].top.cross.y);
+    check('...on a phone held upright a place has one street', new Set(stageLayout('eight', 370, 632).map((t) => laneTop(t, SETS.halloween, 370, 632).cross.y)).size === 1);
+    check('...and every lane, bent or not, ends on its button and is never out of order', Object.keys(SETS).filter((id) => SETS[id].top?.cross).every((id) => { const all = roads(id); return all.every(({ t, top }) => Math.abs(onLane(t, top, 0).x - t.x) < 0.01) && [0.1, 0.25, 0.4, 0.55].every((v) => all.every(({ t, top }, i) => !i || onLane(t, top, v).x > onLane(all[i - 1].t, all[i - 1].top, v).x)); }));
+    check('*** high, middle, and low: a high note flies higher, and all three leave from the ground and land on their button ***', [0.3, 0.6, 0.85].every((v) => liftOf(2, v) > liftOf(1, v) && liftOf(1, v) > liftOf(0, v)) && [0, 1, 2].every((k) => liftOf(k, 0) === 0 && liftOf(k, 1) === 0) && liftOf(undefined, 0.5) === 0);
+    check('...a song of ours has all three, from its tune, and its buttons are where they were', TRACKS.every((x) => { const c = chartOf(x.id, 'Hard'); return new Set(c.map((n) => n.high)).size === 3 && c.every((n) => n.row === 0); }));
     check('two that land together cross the bridge side by side, left hand on the left; one alone keeps to the middle', J([...abreast([{ kind: 'note', i: 4, lane: 3, y: 50 }, { kind: 'note', i: 5, lane: 0, y: 50 }, { kind: 'note', i: 6, lane: 1, y: 80 }])]) === J([[5, -0.5], [4, 0.5]]));
     for (const id of Object.keys(SETS)) {
       const t = mount({ saved: { backdrop: id, playMode: 'four' }, extra: { ...quick, rhythmLibrary: noFolder } });

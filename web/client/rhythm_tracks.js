@@ -146,7 +146,8 @@ const stepMs = (t) => 30000 / t.bpm;
 
 /**
  * The notes to press, in beatmap.js's shape: { ms, lane, row, colour, cut, end? }. Easy takes the tune's notes on the first and third
- * beats of a bar, Normal those on any beat, Hard all of them. PURE.
+ * beats of a bar, Normal those on any beat, Hard all of them. `high`: 0 to 2, the tune's low, middle, and high notes, for how high a note
+ * flies; it is not `row`, because `row` helps choose the button (rhythm_song.js) and these songs' buttons stay as they were. PURE.
  */
 export function chartOf(id, level = 'Easy') {
   const t = tuneOf(id);
@@ -163,7 +164,10 @@ export function chartOf(id, level = 'Easy') {
     const cut = by === 0 ? 2 + (across++ % 2) : Math.abs(by) >= 4 ? (by > 0 ? 3 : 2) : by > 0 ? 0 : 1;
     last = n.midi;
     // Let go half a step before the tune's note ends, so the next one is not still being let go of.
-    return { ms, lane, row: 0, colour: lane > 1 ? 1 : 0, cut, ...(n.steps >= HOLD_STEPS ? { end: Math.round(ms + (n.steps - 0.5) * stepMs(t)) } : {}) };
+    const high = Math.min(2, Math.floor((pitches.indexOf(n.midi) * 3) / pitches.length));
+    // Of sixteen buttons, the same way across as the four lanes, so the first eight are the left hand's.
+    const pad = Math.min(15, Math.floor((pitches.indexOf(n.midi) * 16) / pitches.length));
+    return { ms, lane, row: 0, high, pad, colour: lane > 1 ? 1 : 0, cut, ...(n.steps >= HOLD_STEPS ? { end: Math.round(ms + (n.steps - 0.5) * stepMs(t)) } : {}) };
   });
 }
 

@@ -14,9 +14,11 @@
 // A SET (`SETS`) is what one scene uses: which pieces, which of them turn, and `lane`: 'chute' | 'beam' | 'road' | 'air', drawn by rhythm_stage.js,
 // because a lane is as long as its panel. `top` is where the far end of the lanes is in the 1600 by 900 picture behind, so a road comes out
 // of the gate and a beam out of its lamp: y, how far apart the lanes still are there (1: as at the bottom), and how big a note is there.
-// `fork`: every lane is ONE path from `top` to here, and splits after it (Mike, 2026-12-27: *"have them merge into a V and then go to like the
-// drawbridge as like one path"*). `share`: how much of a note's time goes on that path. A quarter, argued: FOR more: the walk over the bridge
-// is the pretty part. AGAINST: until the fork nobody can see which button a note is for, and three quarters of the time is left for that.
+// `cross`: every lane is ONE path from `top` to here, then a street across, then its own lane down to its button (Mike, 2026-12-27: *"the split
+// could be further up ... like a cross street ... make a turn one way and then go down whichever path"*). `spread`: how far apart the lanes
+// leave the street, as a share of how far apart the buttons are. `walk` and `turn`: how much of a note's time goes on the path and on the
+// street. Three tenths between them, argued: FOR more: the walk out and the turn
+// are the pretty part. AGAINST: until it turns down a lane nobody can see which button a note is for, and seven tenths of the time is left for that.
 
 const n1 = (v) => Math.round(v * 10) / 10;
 const teeth = (n, r, out, half) => Array.from({ length: n }, (_, i) => {
@@ -91,27 +93,51 @@ export const PLAY_PIECES = Object.freeze({
   wreath: { name: 'Wreath', theme: 'christmas', color: '#3f7a4a', svg: (c) => `<circle cx="50" cy="50" r="42" fill="#28543a"/>${round(16, (i, a) => `<path d="M50 1Q59 11 50 23Q41 11 50 1Z" fill="${c}" stroke="#1d3f2a" stroke-width="1" transform="rotate(${a} 50 50)"/>`)}${ring(6, 35, 3.6, '#d8453a')}${well('#e6eef4', '#141a2c')}` },
   bauble: { name: 'Tree ornament', theme: 'christmas', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="53" r="44" fill="${c}" stroke="#141a2c" stroke-width="3"/><rect x="42" y="2" width="16" height="10" rx="2" fill="#f2c94c" stroke="#141a2c" stroke-width="1.5"/><path d="M10 38H90M10 70H90" stroke="#fff" stroke-opacity=".5" stroke-width="4"/>${shine}` },
   giftTag: { name: 'Ribboned parcel', theme: 'christmas', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="${c}" stroke="#141a2c" stroke-width="3" stroke-linejoin="round"/><path d="M26 26L74 74M74 26L26 74" stroke="#f2c94c" stroke-width="7"/><path d="${diamond(24)}" fill="${c}"/>` },
+  // ---- spring: along a garden path, to a ring of flowers
+  flowerRing: { name: 'Ring of flowers', theme: 'spring', color: '#f2a7c3', svg: (c) => `<circle cx="50" cy="50" r="42" fill="#3f7a4a"/>${round(10, (i, a) => `<g transform="rotate(${a} 50 50)"><circle cx="45" cy="8" r="6" fill="${i % 2 ? c : '#f7e08a'}"/><circle cx="55" cy="8" r="6" fill="${i % 2 ? c : '#f7e08a'}"/><circle cx="50" cy="16" r="6" fill="${i % 2 ? c : '#f7e08a'}"/><circle cx="50" cy="11" r="3.4" fill="#b0603a"/></g>`)}${well('#f4f8e8', '#16241a')}` },
+  roundBlossom: { name: 'Round blossom', theme: 'spring', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="50" r="47" fill="#fff6ea" stroke="${INK}" stroke-width="3"/>${round(8, (i, a) => `<ellipse cx="50" cy="19" rx="10" ry="14" fill="${c}" transform="rotate(${a} 50 50)"/>`)}<circle cx="50" cy="50" r="27" fill="${c}" stroke="#fff6ea" stroke-width="3"/>` },
+  butterflyKite: { name: 'Butterfly', theme: 'spring', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="${c}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M50 14V86" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><g fill="#fff" fill-opacity=".5"><circle cx="24" cy="44" r="6"/><circle cx="76" cy="44" r="6"/><circle cx="34" cy="62" r="4"/><circle cx="66" cy="62" r="4"/></g>` },
+  // ---- summer: down the boards, to a ring dug in the sand
+  sandRing: { name: 'Ring of sand and shells', theme: 'summer', color: '#ecd59a', svg: (c) => `<circle cx="50" cy="50" r="48" fill="${c}" stroke="#a98848" stroke-width="2"/>${ring(16, 43, 2, '#c9a866')}${round(6, (i, a) => `<path d="M42 17Q42 6 50 6Q58 6 58 17Z" fill="${i % 2 ? '#fff4e4' : '#f0a08a'}" stroke="#a98848" stroke-width="1.5" transform="rotate(${a} 50 50)"/>`)}${well('#fff4d8', '#1a2630')}` },
+  beachBall: { name: 'Beach ball', theme: 'summer', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="50" r="47" fill="#fff8ec" stroke="${INK}" stroke-width="3"/>${round(3, (i, a) => `<path d="M50 50L28.5 12.8A43 43 0 0 1 71.5 12.8Z" fill="${c}" transform="rotate(${a} 50 50)"/>`)}<circle cx="50" cy="50" r="24" fill="${c}" stroke="#fff8ec" stroke-width="3"/>${shine}` },
+  paperKite: { name: 'Paper kite', theme: 'summer', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="${c}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M50 2L98 50H50ZM50 98L2 50H50Z" fill="#fff" fill-opacity=".24"/><path d="M50 4V96M4 50H96" stroke="#fff" stroke-opacity=".6" stroke-width="3"/>` },
+  // ---- easter: across a meadow, to a nest
+  grassNest: { name: 'Nest of grass', theme: 'easter', color: '#a9c46a', svg: (c) => `<circle cx="50" cy="50" r="45" fill="#6f7f3c"/>${round(22, (i, a) => `<path d="M46 24L${i % 2 ? 42 : 53} 2L56 22Z" fill="${i % 3 ? c : '#d8c878'}" transform="rotate(${a} 50 50)"/>`)}${well('#f7f0c8', '#1c2414')}` },
+  roundEgg: { name: 'Painted egg', theme: 'easter', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="50" r="47" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M6 36L17 26L28 36L39 26L50 36L61 26L72 36L83 26L94 36M6 70L17 80L28 70L39 80L50 70L61 80L72 70L83 80L94 70" stroke="#fff" stroke-opacity=".7" stroke-width="5" fill="none"/>${shine}` },
 });
 
 // WOULD IT MAKE SENSE IF YOU WERE STANDING THERE? (Mike, 2026-12-27.) Things slide down a chute, roll along a road, or fall through the air or
 // the water (`air`), each into something that could catch it. A road goes to a door, and the door is open (`gate`: its size, for the game to
 // draw it with its bars up, since the kit's gatehouse has them down).
-// A PATH in one of play_places.js's places: out of a door (or a gap in the trees) far away, then parting. Its colors: the ground, its edge, its stones.
-const PATH = Object.freeze({ y: 304, spread: 0, small: 0.24, fork: Object.freeze({ y: 418, small: 0.42, share: 0.25 }) });
+// A PATH in one of play_places.js's places: out of a door (or a gap in the trees) far away, then parting. Its colors: the ground, its edge, its stones; then 'boards' where it is
+// planks, and the third color is the gaps between them.
+const crossAt = (y, small, spread) => Object.freeze({ y, small, spread, walk: 0.12, turn: 0.18 });
+const PATH = Object.freeze({ y: 304, spread: 0, small: 0.24, cross: crossAt(374, 0.34, 0.42) });
+// NOT EVERY PLACE HAS THE SAME ROADS (Mike, 2026-12-28: *"you could make them different for each one to some extent too"*):
+//   WINDING    the lanes bend one way and then the other, together, as a trail through trees does. `bend`: how far, in button sizes.
+//   TWO STREETS  the left hand's lanes leave from the far street, and the right hand's from a nearer one (`right`), as in a graveyard's rows.
+//   LONG       one long path out, and the street wide and near. The walk is longer because the path is, so nothing hurries.
+const WINDING = Object.freeze({ ...PATH, cross: Object.freeze({ ...PATH.cross, bend: 0.65 }) });
+const TWO_STREETS = Object.freeze({ ...PATH, cross: Object.freeze({ ...PATH.cross, right: Object.freeze({ ...crossAt(440, 0.44, 0.54), walk: 0.22, turn: 0.15 }) }) });
+const LONG = Object.freeze({ ...PATH, cross: Object.freeze({ ...crossAt(424, 0.42, 0.52), walk: 0.2, turn: 0.16 }) });
 const SHOVELED = ['#5f6b78', '#e6eef4', '#7d8a97'];
 export const SETS = Object.freeze({
   nimrod: { button: 'catBed', left: 'yarnBall', right: 'toyFish', lane: 'air', tint: '#7fb5a5', turns: ['yarnBall'], top: null },
-  fall: { button: 'basketTop', left: 'roundApple', right: 'fallLeaf', lane: 'road', road: ['#6f4f30', '#4a3420', '#8a6540'], turns: ['roundApple'], top: PATH, backdrop: 'woodsPath' },
-  winter: { button: 'snowRing', left: 'snowball', right: 'iceCrystal', lane: 'road', road: SHOVELED, turns: ['snowball'], top: PATH, backdrop: 'cabinPath' },
+  fall: { button: 'basketTop', left: 'roundApple', right: 'fallLeaf', lane: 'road', road: ['#6f4f30', '#4a3420', '#8a6540'], turns: ['roundApple'], top: WINDING, backdrop: 'woodsPath' },
+  winter: { button: 'snowRing', left: 'snowball', right: 'iceCrystal', lane: 'road', road: SHOVELED, turns: ['snowball'], top: LONG, backdrop: 'cabinPath' },
   ocean: { button: 'coralRing', left: 'pearl', right: 'angelfish', lane: 'air', tint: '#7fd6e8', turns: [], top: null },
   night: { button: 'lens', left: 'moonStone', right: 'brightStar', lane: 'air', tint: '#8fb0ea', turns: [], top: null },
   cyberpunk: { button: 'neonPort', left: 'neonDisc', right: 'dataChip', lane: 'chute', rail: ['#7a1450', '#ff9ac8', '#ff2e88', '#2de2e6', '#07060f'], turns: [], top: null },
   cozy: { button: 'cushion', left: 'sewingButton', right: 'quiltPatch', lane: 'air', tint: '#f3d8a8', turns: ['sewingButton'], top: null },
-  halloween: { button: 'cauldronTop', left: 'roundPumpkin', right: 'kiteGhost', behind: [null, 'friendlyGhost'], lane: 'road', road: ['#4e475c', '#2a2436', '#6c6480'], turns: ['roundPumpkin'], top: PATH, backdrop: 'graveyard' },
+  halloween: { button: 'cauldronTop', left: 'roundPumpkin', right: 'kiteGhost', behind: [null, 'friendlyGhost'], lane: 'road', road: ['#4e475c', '#2a2436', '#6c6480'], turns: ['roundPumpkin'], top: TWO_STREETS, backdrop: 'graveyard' },
   christmas: { button: 'wreath', left: 'bauble', right: 'giftTag', lane: 'road', road: SHOVELED, turns: [], top: PATH, backdrop: 'lightsStreet' },
   steampunk: { button: 'gear', left: 'cog', right: 'plate', lane: 'chute', turns: ['gear', 'cog'], top: null },
+  spring: { button: 'flowerRing', left: 'roundBlossom', right: 'butterflyKite', lane: 'road', road: ['#9a8464', '#6e5a3e', '#bda684'], turns: ['roundBlossom'], top: WINDING, backdrop: 'cottageGarden' },
+  summer: { button: 'sandRing', left: 'beachBall', right: 'paperKite', lane: 'road', road: ['#b48a5c', '#6e4f30', '#8a6540', 'boards'], turns: ['beachBall'], top: PATH, backdrop: 'beachPath' },
+  harvest: { button: 'basketTop', left: 'roundPumpkin', right: 'fallLeaf', lane: 'road', road: ['#7a5c3a', '#54391f', '#96744c'], turns: ['roundPumpkin'], top: LONG, backdrop: 'farmLane' },
+  easter: { button: 'grassNest', left: 'roundEgg', right: 'butterflyKite', lane: 'road', road: ['#9a8464', '#6e5a3e', '#bda684'], turns: ['roundEgg'], top: TWO_STREETS, backdrop: 'eggMeadow' },
   concert: { button: 'spotlight', left: 'record', right: 'gem', lane: 'beam', turns: ['record'], top: { y: 100, spread: 1, small: 0.55 } },
-  medieval: { button: 'plaza', left: 'knightRound', right: 'knightKite', behind: ['knight', 'knight'], lane: 'road', turns: [], walks: true, top: { y: 306, spread: 0, small: 0.24, fork: { y: 418, small: 0.42, share: 0.25 }, bridge: 384, gate: { w: 42, h: 71 } }, backdrop: 'castleRoads' },
+  medieval: { button: 'plaza', left: 'knightRound', right: 'knightKite', behind: ['knight', 'knight'], lane: 'road', turns: [], walks: true, top: { y: 306, spread: 0, small: 0.24, cross: crossAt(414, 0.4, 0.46), bridge: 384, gate: { w: 42, h: 71 } }, backdrop: 'castleRoads' },
 });
 
 /** A piece as a whole SVG file's text; '' for one there is none of. PURE. */
@@ -136,6 +162,6 @@ export const BACKDROP_RECIPES = Object.freeze({
     p('pond', 800, 397, 2.05, { ground: 961 }),
     p('tower', 690, 300, 0.42), p('tower', 910, 300, 0.42, { flip: true }), p('castleKeep', 800, 288, 0.45), p('wall', 800, 304, 0.6), p('gatehouse', 800, 308, 0.42),
     p('pine', 440, 330, 0.36), p('pine', 1180, 326, 0.36), p('windmill', 290, 400, 0.45), p('cottage', 1340, 400, 0.45, { flip: true }),
-    p('timberHouse', 130, 560, 0.7), p('cottage', 1490, 600, 0.75), p('tree', 60, 860), p('tree', 1545, 880, 1, { flip: true }),
+    p('timberHouse', 85, 560, 0.7), p('cottage', 1530, 600, 0.75), p('tree', 60, 860), p('tree', 1545, 880, 1, { flip: true }),
   ] },
 });
