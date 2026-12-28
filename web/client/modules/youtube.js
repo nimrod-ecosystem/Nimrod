@@ -802,7 +802,7 @@ registerModule(
   // FALLBACK EXPOSURE: the whole point of this module is off-device, so it is never offered
   // as a fallback for anything. A fallback chain that ends in something network-dependent has
   // not terminated.
-  { dependsOn: 'network',
+  { dependsOn: 'network', showsVideo: true,   // on a stage's screen, it holds the stage still (arrangement.js placeMotion)
     type: 'youtube', title: 'YouTube', description: 'Your own YouTube playlist, shuffled so it does not repeat itself',
     settings: SETTINGS },
   (ctx) => {

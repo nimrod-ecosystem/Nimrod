@@ -1083,6 +1083,7 @@ export async function mountKiosk(root, {
     // adds to it while it falls back, e.g. Halloween's cat on Night. See theme.js.)
     syncScene(kioskEl, paintedTheme(id), { flashLimit: flashLimitNow, fade, motion, sceneSettings });
     panelThemes.repaint();
+    try { arr.syncPlaceMotion?.(); } catch { /* before the arrangement exists */ }
     // The mixer's "sounds like: match the scene" follows the scene the screen is actually showing.
     soundScene = THEMES[resolved]?.scene || null;
     try { mixer?.setScene(soundScene); } catch (err) { console.error('kiosk: mixer scene', err); }
@@ -2734,6 +2735,8 @@ export async function mountKiosk(root, {
     // when it needs it follows a changed setting. No limit unless somebody (or the starting-defaults
     // layer) chose one (8a89e31).
     get flashLimitPerSecond() { return flashLimitNow(); },
+    // How moving scenes move here now (a dashboard's place with one of its own, modules/view.js).
+    sceneMotion: () => sceneMotion(),
     // THE AVATARS' CONTEXT (avatarContextNow above): a module that draws people's faces (the call tile)
     // hands this to its avatar cache, so faces moving, the flash limit and "other people's avatars" reach it.
     avatarContext: () => avatarContextNow(),
@@ -3321,6 +3324,7 @@ export async function mountKiosk(root, {
     // Row 2.110: the room editor's short notices ("This room is full", "Nothing to undo").
     notify: (text) => { try { output?.notify?.(text, { source: 'room' }); } catch { /* said nothing */ } },
     pieceLock: (id) => pieceLockWords(id),
+    sceneMotion: () => sceneMotion(),
     // (B1/B3, 2026-11-26; Mike: "The backgrounds should really be just another type of module") The rows of the
     // dashboard's background for edit mode's card: WHAT IS IN IT, from Home's one list of backdrops (home_profile.js
     // sceneChoices: a still theme, a moving one, a room, a 3D room), chosen the way Home chooses (applyScene); then the
@@ -3358,7 +3362,7 @@ export async function mountKiosk(root, {
         slotField = { key: BACKGROUND_KEY, label: 'Background', kind: 'choice', level: 'essential', picker: true,
           default: homeSceneLib.currentScene(L, shownTheme()),
           options: homeSceneLib.sceneChoices().map((c) => ({ value: c.id, label: `${kinds[c.kind] || c.kind}: ${String(c.label).split(' — ')[0]}` })),
-          note: 'a theme brings its colours with it; a room takes the panels onto its walls' };
+          note: 'a theme brings its colours with it; a room takes the panels onto its walls, a stage leaves them in front' };
       } catch (err) { console.error('kiosk: the backdrop list', err); slotField = null; }
     }
     const fields = [
@@ -5282,6 +5286,18 @@ export async function mountKiosk(root, {
     if (torn) return;
     if (got || !p) systemAudioNow = got;
     try { menu.refresh(); } catch { /* not up yet */ }
+  }
+  // WHAT IS ON THE STAGE'S SCREEN (arrangement.js SPOTS), a row for each spot of the place behind this dashboard: the way to choose
+  // it with a switch or a keyboard, which edit mode (presses) is not. No spots, no rows.
+  function spotItems() {
+    if (embedded || !canChangeLayout()) return [];
+    let list = [];
+    try { list = arr.spots?.() || []; } catch { list = []; }
+    return fieldItems(list.map((s) => normalizeField(s.field)).filter(Boolean), {
+      values: () => Object.fromEntries((arr.spots?.() || []).map((s) => [s.id, s.holds || ''])),
+      level: complexity(), idPrefix: 'spot:',
+      onStep: (k, v) => { arr.putInSpot(k, String(v)).then(() => { try { menu.refresh(); } catch { /* closed */ } }); },
+    }).map((it) => ({ ...it, ...MENU_TAB.display(0) }));
   }
   function allSoundRows() {
     const a = systemAudioNow;
@@ -8874,6 +8890,7 @@ export async function mountKiosk(root, {
           try { menu.close(); } catch { /* already closed */ }
           bus.publish('shell/edit-panel', { id: ROOM_PANEL_ID, on: true, from: 'menu' });
         } }] : []),
+      ...spotItems(),
       // (B1, 2026-11-26) THE BACKGROUND, EDITED LIKE A MODULE: the way in that is not "press on nothing while editing".
       // At Everything only: edit mode takes pointer presses, so on a switch walk this row would be a stop that opens
       // something the switch cannot use (kiosk_test counts the walk).

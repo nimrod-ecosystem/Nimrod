@@ -33,7 +33,7 @@
 // row in the ⚙ menu) waits for Save, as everything on Home's draft does. Undo reverses either kind.
 
 import { PLACED_DEFAULTS } from './layout.js';
-import { ROOM_PRESETS, ROOM_PLACES, presetRecipe } from './room_presets.js';
+import { ROOM_PRESETS, ROOM_PLACES, presetRecipe, roomPreset, spotsOf } from './room_presets.js';
 import { ROOM_SHELLS, WALL_FINISHES, FLOOR_FINISHES } from './room_parts.js';
 import { THEMES, DEFAULT_THEME, paintedTheme } from './theme.js';
 import { profileSetup } from './game/game.js';
@@ -241,6 +241,10 @@ function unslot3d(layout, entry) {
  * free grid cell; else placed, on the room's back wall (a room), on a 3D room's wall (room3dSpot), or flat
  * on the screen, at the next spot not already taken.
  */
+/** The first spot of the place behind `L` (room_presets.js: the stage's screen) with nothing in it, or null. */
+function freeSpot(L, placed = L.placed || []) {
+  return spotsOf(roomRecipe(L)).find((s) => !placed.some((p) => p && p.place === 'scene' && p.slot === s.id)) || null;
+}
 export function addToLayout(layout, id) {
   if (!layout || !id) return layout;
   const L = clone(layout);
@@ -249,7 +253,11 @@ export function addToLayout(layout, id) {
   const free = Array.isArray(L.slots) ? L.slots.indexOf(null) : -1;
   // A free cell, but NOT on a room: a room's single 'full' cell is the backdrop's, and a module in it would
   // cover the whole room.
-  if (free >= 0 && !room) { L.slots[free] = id; return L; }
+  // (A place that keeps the dashboard's panels in front, the concert stage, may have a real grid: more than the one cell.)
+  if (free >= 0 && (!room || L.slots.length > 1)) { L.slots[free] = id; return L; }
+  // A place made to hold a panel, with nothing in it: there.
+  const spot = freeSpot(L);
+  if (spot) { L.placed = [...(L.placed || []), { id, place: 'scene', slot: spot.id }]; return L; }
   if (isRoom3d(L)) {
     const s = room3dSpot(L);
     L.placed = [...(L.placed || []), { id, place: 'scene', surface: s.surface, x: s.x, y: s.y, w: s.w, h: s.h }];
@@ -351,6 +359,8 @@ export function currentScene(layout, theme) {
  *     cover the room), each at the next ADD_SPOTS_ROOM spot; modules placed flat stay flat, over it. A live
  *     theme underneath is put back to the still default: a second moving world behind a room is something
  *     nobody sees and the Pi pays for (Design's Pi budget: "one live scene").
+ *   A PLACE THAT KEEPS PANELS (room_presets.js `keepsPanels`: the concert stage): the grid stays in front of it, as it is. Only a
+ *     single panel that fills the screen goes to the place's own spot instead: in front, it would hide the whole of it.
  *   A THEME: the room goes. Things placed IN the room come off its walls and stay where they were, flat.
  */
 // `ids`: every module on the dashboard. Used only when there is no arrangement yet (the one-at-a-time
@@ -363,7 +373,8 @@ export function applyScene(layout, choiceId, { theme = null, ids = [] } = {}) {
   if (ROOM_KINDS.has(c.kind)) {
     const L = { ...base };
     const moved = layout ? [] : [...ids];
-    for (const id of (L.slots || []).filter(Boolean)) moved.push(id);
+    const keeps = !!layout && c.kind === 'room' && !!roomPreset(c.key)?.keepsPanels && (L.slots || []).length > 1;
+    if (!keeps) for (const id of (L.slots || []).filter(Boolean)) moved.push(id);
     const was = isAnyRoom(base) ? base.scene : null;
     // The SAME room picked again keeps what sits in its slots (they still mean the same places). Any other
     // room: a slot of the old one means nothing in the new one -- such a thing hangs on a wall instead, at
@@ -375,8 +386,7 @@ export function applyScene(layout, choiceId, { theme = null, ids = [] } = {}) {
       const { slot, ...rest } = p;     // eslint-disable-line no-unused-vars
       return { ...rest, surface: 'back', x: rest.x ?? ADD_SPOTS_ROOM[0][0], y: rest.y ?? ADD_SPOTS_ROOM[0][1], w: rest.w ?? ADD_SIZE_ROOM.w, h: rest.h ?? ADD_SIZE_ROOM.h };
     });
-    L.preset = 'full';
-    L.slots = [null];
+    if (!keeps) { L.preset = 'full'; L.slots = [null]; }
     // The room already showing, pressed again, is kept AS IT IS -- its own recipe (walls, doors, depth) and a
     // 3D room's drift are choices made for this dashboard, and the pressed button is the one marked current.
     L.scene = same ? clone(was) : { kind: c.kind, preset: c.key };
@@ -389,6 +399,8 @@ export function applyScene(layout, choiceId, { theme = null, ids = [] } = {}) {
     }
     for (const id of moved) {
       if (placed.some((p) => p && p.id === id)) continue;
+      const spot = freeSpot(L, placed);
+      if (spot) { placed.push({ id, place: 'scene', slot: spot.id }); continue; }
       if (c.kind === 'room3d') {
         const s = room3dSpot({ ...L, placed });
         placed.push({ id, place: 'scene', surface: s.surface, x: s.x, y: s.y, w: s.w, h: s.h });

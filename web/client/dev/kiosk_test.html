@@ -4582,6 +4582,25 @@ const toTab = (m, id) => {
     await sleep(60);
     check('focus back on the panel: its chip is lit and the piece\'s chip is gone',
       !proot.querySelector('[data-mods] [data-piece]') && !!proot.querySelector(`[data-mods] .k-dot.on[data-id="${bPhotos.id}"]`));
+    // 2026-12-27: the concert stage's screen (arrangement.js SPOTS) has a row on the menu, which a switch and a keyboard reach.
+    pk.menu.open();
+    check('a room with no spot has no such row', !pk.menu.items().some((r) => String(r.id).startsWith('spot:')));
+    pk.menu.close();
+    const S = await profiles.create('TEST-stage');
+    const sPhotos = await profiles.addModule(S.id, 'photos'), sTrivia = await profiles.addModule(S.id, 'trivia');
+    await writeSettings(S, { kiosk: { layout: { preset: 'side', slots: [sTrivia.id, null], scene: { kind: 'room', preset: 'concertPlace' },
+      placed: [{ id: sPhotos.id, place: 'scene', slot: 'screen' }] } } });
+    await pk.showScreen(S.id);
+    const onScreen = (id) => !!proot.querySelector(`.rs-mount[data-spot="screen"] [data-placed="${id}"]`);
+    check('(setup) the stage is up, with the photos on its screen', await settled(() => onScreen(sPhotos.id), 6000));
+    pk.menu.open();
+    const spotRow = () => pk.menu.items().find((r) => r.id === 'spot:screen');
+    check('*** the menu has a row for what is on the big screen ***', !!spotRow() && /big screen/.test(spotRow().label) && /Photos/.test(spotRow().hint || ''), JSON.stringify(spotRow()));
+    pk.menu.close();
+    pk.menu.open(); spotRow()?.run?.();
+    check('*** pressing it puts the next panel there, and the two change places ***', await settled(() => onScreen(sTrivia.id) && !!proot.querySelector(`.k-cell[data-slot="0"] .k-mod`), 4000));
+    check('...and it is saved', await pollAsync(async () => (await readSettings(S)).kiosk?.layout?.placed?.[0]?.id === sTrivia.id));
+    try { pk.menu.close(); } catch { /* closed */ }
     pk.destroy();
     proot.remove();
   } catch (e) {

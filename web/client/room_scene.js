@@ -1409,13 +1409,15 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
         const m = doc.createElement('span');
         m.className = 'rs-mount';
         if (quadOf(it) && quadMatrix(w, h, quadOf(it))) m.dataset.quad = '';
+        // A SPOT (room_presets.js `spotsOf`): part of the picture already, so while it is empty it shows no card (room_scene.css).
+        if (it.spot) m.dataset.spot = it.id;
         applyStyle(m, { width: w, height: h });
         const slot = doc.createElement('div');
         slot.className = 'rs-slot';
         slot.dataset.slot = it.id;
         const card = doc.createElement('span');
         card.className = 'rs-slot-card';
-        const t = doc.createElement('b'); t.textContent = MODULE_LABELS[it.module] || it.module || 'Module';
+        const t = doc.createElement('b'); t.textContent = it.spot || MODULE_LABELS[it.module] || it.module || 'Module';
         const s = doc.createElement('small'); s.textContent = 'place for a module';
         card.append(t, s);
         m.append(slot, card);
