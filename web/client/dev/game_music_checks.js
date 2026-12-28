@@ -15,7 +15,7 @@ export function fakeSongs({ url = (id) => `song:${id}` } = {}) {
     songs: { ids: ['one', 'two', 'three'], url },
     makeAudio(src) {
       const on = {};
-      const a = { src, volume: 1, currentTime: 0, on: false, sinks: [], addEventListener: (k, fn) => { on[k] = fn; }, fire: (k) => on[k]?.(),
+      const a = { src, volume: 1, currentTime: 0, on: false, sinks: [], addEventListener: (k, fn) => { on[k] = fn; }, fire: (k) => { if (k === 'ended') a.on = false; on[k]?.(); },
         play() { a.on = true; return Promise.resolve(); }, pause() { a.on = false; }, setSinkId(id) { a.sinks.push(id); return Promise.resolve(); } };
       made.push(a);
       return a;
