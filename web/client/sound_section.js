@@ -60,7 +60,7 @@ function ensureCss(doc) {
   st.id = CSS_ID;
   // `order:-1` and a full line of its own: above the buttons, whatever the bar wraps to. The small speaker is laid over the corner of a
   // panel's button, so it comes and goes without moving anything.
-  st.textContent = '.snd-mix{order:-1;flex:1 1 100%;min-width:0;max-height:32vh;overflow:auto;display:flex;flex-direction:column;gap:6px;color:#cfe0d6;font-size:.82rem}'
+  st.textContent = '.snd-mix{order:-1;flex:1 1 100%;min-width:0;max-height:32vh;overflow:auto;display:flex;flex-direction:column;gap:6px;color:#cfe0d6;font:.82rem system-ui,sans-serif}'
     + '.snd-mix[hidden]{display:none}'
     + '.snd-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}'
     + '.snd-name{flex:1 1 9em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:capitalize}'
@@ -71,6 +71,10 @@ function ensureCss(doc) {
     + '.snd-mix button:disabled{opacity:.6;border-style:dashed;cursor:default}'
     + '.snd-mix button[data-on="1"]{background:var(--highlight);border-color:var(--highlight);color:#1a1408;font-weight:700}'
     + '.snd-note{margin:0;opacity:.85}'
+    // Seen at 390 pixels wide: each row broke onto two lines, and Mute was pushed out of sight below them. So on a phone a row is one line,
+    // and the bar may be taller while this is open (its 40% is for a bar nobody has just opened something on; this leaves a third to see).
+    + '@media (max-width:480px){.snd-row{flex-wrap:nowrap;gap:4px}.snd-name{flex-basis:4em}.snd-ear{width:1.2em}.snd-vol{width:3.4em}.snd-mix button{padding:6px 4px;min-width:38px}'
+    + '.kiosk>.k-controls:has(.snd-mix:not([hidden])){max-height:calc(66vh / var(--bar-zoom,1))}}'
     + '.k-dot[data-sounding]{position:relative}'
     + '.k-dot[data-sounding]::after{content:"\\1F50A";position:absolute;top:-.55em;right:-.4em;font-size:.8em;line-height:1;pointer-events:none}';
   (doc.head || doc.documentElement).append(st);
