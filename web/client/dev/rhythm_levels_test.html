@@ -25,8 +25,8 @@ import { mountModule } from '../module.js';
 import { createBus } from '../bus.js';
 import { createAudioBus } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
-import { GAME, DEFAULTS, laneKeysOf } from '../modules/rhythm.js';
-import { createSongRun } from '../rhythm_song.js';
+import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
+import { createSongRun, tileOfNote, targetsFor, alsoTakes, PLAY_MODES } from '../rhythm_song.js';
 import { stageLayout } from '../rhythm_stage.js';
 import { TRACKS, TRACK_LEVELS, TRACK_RATE, chartOf, renderTrack } from '../rhythm_tracks.js';
 import { createSongScore, tierOf } from '../rhythm_score.js';
@@ -296,6 +296,30 @@ try {
     last().currentTime = 2; down(0); last().currentTime = 3; down(2);
     check('*** two mouse buttons are two buttons: the right one is right, wherever it points ***', m.probe().round.hits === 2, J(m.probe().song));
     m.inst.destroy();
+  }
+
+  section('*** as many buttons as somebody wants: any level folds down to them ***');
+  {
+    const every = []; for (let lane = 0; lane < 4; lane += 1) for (let row = 0; row < 3; row += 1) for (const colour of [0, 1]) for (let cut = 0; cut < 9; cut += 1) every.push({ ms: 0, lane, row, colour, cut });
+    check('*** every kind of note a map can hold has a button, however many there are, and every button has notes ***', PLAY_MODES.every((m) => {
+      const used = new Set(every.map((n) => tileOfNote(n, m))); return used.size === targetsFor(m) && [...used].every((t) => t >= 0 && t < targetsFor(m)); }));
+    const n = (cut, colour = 0) => ({ ms: 0, lane: 1, row: 0, colour, cut });
+    check('eight: left, down, up, right, for each hand', [2, 1, 0, 3].map((c) => tileOfNote(n(c), 'eight')).join() === '0,1,2,3' && [2, 1, 0, 3].map((c) => tileOfNote(n(c, 1), 'eight')).join() === '4,5,6,7');
+    check('*** a slanted cut takes either of its keys; one with no way to cut takes any key of its hand ***', tileOfNote(n(5), 'eight') === 3 && alsoTakes(n(5), 'eight', 2) && !alsoTakes(n(5), 'eight', 1) && !alsoTakes(n(5), 'eight', 6)
+      && [0, 1, 2, 3].every((t) => alsoTakes(n(8), 'eight', t)) && !alsoTakes(n(8), 'eight', 4));
+    const el = fakeSong(), run = createSongRun({ url: 'x', mode: 'eight', notes: [{ ...n(5), ms: 1000 }, { ...n(0), ms: 3000 }], makeAudio: () => el });
+    await run.start();
+    el.currentTime = 1; const a = run.press({ tile: 2 }); el.currentTime = 3; const b = run.press({ tile: 1 });
+    check('...and is judged so; the wrong way is still wrong', a.verdict === 'hit' && b.verdict === 'wrong', J([a, b]));
+    check('a key for each button, all different', PLAY_MODES.every((m) => new Set(keysFor(m)).size >= targetsFor(m)));
+    for (const [w, h] of [[1280, 720], [390, 760]]) check(`${w} by ${h}: side by side, none touching, all on the stage`, ['three', 'six', 'eight'].every((m) => stageLayout(m, w, h).every((t, i, all) => t.x - t.r >= 0 && t.x + t.r <= w && (!i || t.x - all[i - 1].x > t.r * 2))));
+    const t = mount({ saved: { playMode: 'eight' }, extra: quick });
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    const first = chartOf(TRACKS[0].id, 'Easy')[0]; last().currentTime = first.ms / 1000;
+    const k = keysFor('eight')[tileOfNote(first, 'eight')];
+    const e = new KeyboardEvent('keydown', { key: { arrowleft: 'ArrowLeft', arrowdown: 'ArrowDown', arrowup: 'ArrowUp', arrowright: 'ArrowRight' }[k] || k, bubbles: true, cancelable: true }); document.body.dispatchEvent(e);
+    check('*** eight on the panel: its key hits its note, and the page does not scroll ***', t.probe().round.hits === 1 && e.defaultPrevented, J(t.probe().song));
+    t.inst.destroy();
   }
 
   section('*** the list of songs ***');

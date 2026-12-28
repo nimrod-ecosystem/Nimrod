@@ -133,6 +133,17 @@ export function laneKeysOf(raw) {
   const k = [...new Set(String(raw || '').toLowerCase().replace(/[^a-z0-9;,./'[\]\\-]/g, ''))];
   return k.length === 4 ? k : [...LANE_KEYS.toLowerCase()];
 }
+/**
+ * Each target's key, left to right. Three, six and eight have keys of their own: three beside each other; the home row with one more on
+ * each side; and for eight the two sets everybody knows, W A S D and the arrows, in the order they are drawn (left, down, up, right). PURE.
+ */
+export function keysFor(mode, raw) {
+  if (mode === 'three') return ['f', 'g', 'h'];
+  if (mode === 'six') return ['s', 'd', 'f', 'j', 'k', 'l'];
+  if (mode === 'eight') return ['a', 's', 'w', 'd', 'arrowleft', 'arrowdown', 'arrowup', 'arrowright'];
+  return laneKeysOf(raw);
+}
+const KEY_WORDS = { arrowleft: '←', arrowdown: '↓', arrowup: '↑', arrowright: '→' };
 // The list draws this many of somebody's levels at a time: a Pi lays out a few hundred buttons in good time, a few thousand it does not.
 const LIST_PAGE = 60;
 
@@ -241,9 +252,12 @@ const SETTINGS = [
     options: [
       { value: 'one', label: 'One button: any press, for every note' },
       { value: 'two', label: 'Two buttons: the map\'s two colours, left and right' },
-      { value: 'four', label: 'Four lanes: touch the target' },
+      { value: 'three', label: 'Three lanes' },
+      { value: 'four', label: 'Four lanes, as a map has them' },
+      { value: 'six', label: 'Six: three for each hand' },
+      { value: 'eight', label: 'Eight: each hand, and every way to cut' },
     ],
-    note: 'For two buttons, Back is left and Next is right, and so are the two mouse buttons. A single switch always counts.' },
+    note: 'For two buttons, Back is left and Next is right, and so are the two mouse buttons. A single switch always counts. A map with more is folded down to fit.' },
   { key: 'laneKeys', label: 'The four lanes\' keys, left to right', kind: 'text', default: LANE_KEYS, level: 'standard', maxLength: 8,
     note: 'Four different keys. With two buttons, the first two are left and the last two are right.' },
   { key: 'noteArrive', label: 'How a song\'s notes arrive', kind: 'choice', default: 'auto', level: 'standard',
@@ -588,7 +602,7 @@ registerModule(
       return { w: Math.max(1, r?.width || 960), h: Math.max(1, r?.height || 540) };
     };
     const labelsFor = (mode) => {
-      const k = laneKeysOf(cfg.laneKeys).map((x) => x.toUpperCase());
+      const k = keysFor(mode, cfg.laneKeys).map((x) => KEY_WORDS[x] || x.toUpperCase());
       return mode === 'one' ? ['Press'] : mode === 'two' ? [`${k[0]} or ${k[1]}`, `${k[2]} or ${k[3]}`] : k;
     };
     function paintStage() {
@@ -766,7 +780,7 @@ registerModule(
     function paintSongs() {
       if (!songsOpen || !songsEl) return;
       const pressed = (on) => ` aria-pressed="${on ? 'true' : 'false'}"`;
-      const ways = { one: 'One button', two: 'Two buttons', four: 'Four lanes' };
+      const ways = { one: 'One button', two: 'Two buttons', three: 'Three', four: 'Four', six: 'Six', eight: 'Eight, every way to cut' };
       const best = (id, level) => Number(stats[bestKey(id, level, cfg.playMode)]) || 0;
       const keeps = lib.canKeepFolder();
       const top = songsEl.scrollTop;
@@ -845,13 +859,13 @@ registerModule(
     function onLaneKey(e) {
       if (dead || hidden || !song || e.ctrlKey || e.altKey || e.metaKey || !song.state().playing) return;
       const key = String(e.key || '').toLowerCase();
-      const at = laneKeysOf(cfg.laneKeys).indexOf(key);
+      const at = keysFor(cfg.playMode, cfg.laneKeys).indexOf(key);
       if (at < 0 || isTyping(e.target) || boundByPerson(e)) return;
       e.preventDefault(); e.stopPropagation();       // the screen's own shortcut on that letter waits until the song is over
       if (e.repeat) return;
       const by = `key:${key}`;
       fingers.add(by);
-      press(cfg.playMode === 'four' ? at : null, cfg.playMode === 'two' ? (at > 1 ? 1 : 0) : null, by);
+      press(cfg.playMode === 'one' || cfg.playMode === 'two' ? null : at, cfg.playMode === 'two' ? (at > 1 ? 1 : 0) : null, by);
     }
     const noMenu = (e) => { if (song) e.preventDefault(); };
     const onLaneKeyUp = (e) => letGo(`key:${String(e.key || '').toLowerCase()}`);

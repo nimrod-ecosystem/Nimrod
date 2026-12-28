@@ -53,6 +53,13 @@ export const arriveFor = (setting, reducedMotion) => (setting === 'slide' || set
 export function stageLayout(mode, w, h) {
   if (mode === 'two') { const r = Math.min(h * 0.133, w * 0.16); return [0.3, 0.7].map((x) => ({ x: w * x, y: h * 0.6, r })); }
   if (mode === 'four') { const r = Math.min(h * 0.093, w * 0.085); return [0.2, 0.4, 0.6, 0.8].map((x) => ({ x: w * x, y: h * 0.78, r })); }
+  if (mode === 'three') { const r = Math.min(h * 0.1, w * 0.1); return [0.25, 0.5, 0.75].map((x) => ({ x: w * x, y: h * 0.77, r })); }
+  if (mode === 'six' || mode === 'eight') {
+    // Two hands, with a gap between them. On a narrow panel the gap is what gives way first.
+    const each = mode === 'six' ? 3 : 4, gap = w > h ? 1 : 0.4, step = 1 / (2 * each + gap);
+    const r = Math.min(h * 0.085, w * step * 0.42);
+    return Array.from({ length: 2 * each }, (_, i) => ({ x: w * step * (i + 0.5 + (i >= each ? gap : 0)), y: h * 0.79, r }));
+  }
   return [{ x: w / 2, y: h * 0.52, r: Math.min(h / 6, w / 5) }];
 }
 /** Which side a note is: the map's colour. 0 left, 1 right. PURE. */
