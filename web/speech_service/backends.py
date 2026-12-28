@@ -46,15 +46,29 @@ def _mean(xs: Iterable[float]):
 # ---------------------------------------------------------------------------------------------
 # faster-whisper (the desktop now; another family computer's GPU when it is free)
 # ---------------------------------------------------------------------------------------------
+THREADS_MAX = 3
+
+
 def default_threads() -> int:
-    """Physical cores, guessed as half the logical ones.
+    """Physical cores, guessed as half the logical ones, and at most THREADS_MAX.
 
     Measured 2026-09-30 on the i5-10400 (whisper_desktop_measure_20260930.md): 6 threads (= its
     physical cores) 2.03 s median; the library default 3.01 s; 12 (hyperthreads) 2.42 s. So the
     default is the physical count, and `--threads` overrides it on a machine where halving is
     wrong (no hyperthreading: pass the core count).
+
+    AT MOST 3 (2026-12-27): a room with a TV on keeps this program working, and with every core it slowed everything
+    else on the computer. Measured that day on the same desktop, otherwise idle, 24 clips, the same words every time:
+        threads   a command   work (core-seconds)
+        6         2.27-2.44 s   13.6-14.5
+        4         2.34-2.38 s    9.4-9.5
+        3         2.47 s         7.5
+        2         3.02 s         6.0
+    So 3 costs a person about 0.1 s and does about half the work; at 2 the wait starts to grow. A lower priority was the
+    other way, and is not used: it would make a person's command slowest when the computer is
+    busiest. `--threads 6` puts it back.
     """
-    return max(1, (os.cpu_count() or 2) // 2)
+    return max(1, min(THREADS_MAX, (os.cpu_count() or 2) // 2))
 
 
 # ---------------------------------------------------------------------------------------------

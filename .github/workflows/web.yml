@@ -143,12 +143,14 @@ jobs:
       - name: Install server dependencies
         run: pip install -r web/server/requirements.txt
 
-      - name: Run every web/server/test_*.py
+      # The speech program's own tests too (2026-12-27): fake engines, so no Whisper, no torch and no microphone, and what they
+      # need (fastapi, httpx, websockets) is in the server's list already. Its few checks of real models skip where there are none.
+      - name: Run every web/server/test_*.py, and the speech program's
         working-directory: web/server
         run: |
           bad=''
-          for f in test_*.py; do
-            t=${f%.py}
+          for f in test_*.py ../speech_service/test_*.py; do
+            t=$(basename "$f" .py)
             # Ten minutes for one file: the slowest is well under that on a home computer, and a stuck one should not hold the rest.
             r=0; timeout 600 python "$f" > "$t.log" 2>&1 || r=$?
             echo "$t: exit $r, $(tail -1 "$t.log")"
