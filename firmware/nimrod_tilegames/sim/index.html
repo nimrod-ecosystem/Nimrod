@@ -51,7 +51,7 @@ label{display:flex;align-items:center;gap:10px}input{accent-color:var(--pop);hei
 const $ = (id) => document.getElementById(id);
 const HOW = ['Move left and right, and hold the button to keep firing. The ones that swoop at you are worth two.',
   'Keep the ball up with the bat. Where it lands on the bat decides which way it goes. Press to let it go.',
-  'Move the mark, then press to open a burst there. Catch the rocks before they reach the three houses.'];
+  'Move the mark, and press when it turns white to catch a rock. A caught rock bursts too, and a rock caught by that one is worth two.'];
 const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('tilegames.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('tilegames.' + k, JSON.stringify(v)); } catch {} } };
 let COLS = 8, ROWS = 32;
 let wasm, game = 0, paused = false, sound = false, audio = null, last = 0, owed = 0, best = 0;

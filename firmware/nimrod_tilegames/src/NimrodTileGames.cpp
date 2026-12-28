@@ -258,17 +258,21 @@ void breakerStep(Breaker &g, float dt, const Input &in) {
 }
 
 // ---------- SKY SHIELD ----------
-//   MARK 11 across, 24 along: a full push takes the mark from end to end in about a second.
-//   ROCK 3.2, up by 0.5 a level to 9: about nine seconds to think at first. Three bursts at once, so they are worth placing.
-//   REACH 2.4      a burst at its widest covers about five lights across; it opens, stays and closes in BURST_S.
-const float MARK = 11, MARK_T = 24, ROCK = 3.2f, ROCK_MAX = 9, REACH = 2.4f, BURST_S = 1.3f;
+//   MARK 13 across, 28 along: a full push takes the mark from end to end in about a second.
+//   ROCK 4.2, up by 0.5 a level to 10: about seven seconds to think at first. Three bursts of your own at once.
+//   REACH 2.8      a burst at its widest covers about five lights across. It opens in under a sixth of BURST_S.
+//   CHAIN 2        a rock that is caught bursts too, this wide, and a rock caught by that one is worth two.
+// Quicker, wider, and with the chains since Mike played it (2026-12-27: "the shield game wasn't as much fun as the others");
+// it was ROCK 3.2, REACH 2.4 and BURST_S 1.3. The mark is brighter too, and goes white when a burst there would catch a rock.
+const float MARK = 13, MARK_T = 28, ROCK = 4.2f, ROCK_MAX = 10, REACH = 2.8f, CHAIN = 2, BURST_S = 1;
+const int MINE = 3;
 struct Rock { float a, t, va, vt; bool on; };
-struct Bloom { float a, t, age; bool on; };
+struct Bloom { float a, t, age, size; bool on, mine; };
 struct Shield {
   float ma, mt, nextRock;
   uint8_t toCome, houses;       // houses: bit n standing
   Rock rocks[6];
-  Bloom blooms[3];
+  Bloom blooms[8];               // yours, and the ones that caught rocks open
 };
 float houseA(int n) { return (float)n * (float)(W - 2) / 2 + 0.5f; }     // two lights wide: 0-1, 3-4, 6-7, or 0-1, 7-8, 14-15
 void shieldWave(Shield &g) { const int n = 5 + S.level * 2; g.toCome = (uint8_t)(n > 24 ? 24 : n); g.nextRock = 1.5f; }
@@ -278,30 +282,40 @@ void shieldStart(Shield &g) {
   for (Bloom &b : g.blooms) b.on = false;
   shieldWave(g);
 }
-float reachOf(const Bloom &b) {   // opens over a quarter of its time, closes over the last half
+float reachOf(const Bloom &b) {   // opens at once, stays, and closes over the last half
   const float p = b.age / BURST_S;
-  return REACH * (p < 0.25f ? p * 4 : p < 0.5f ? 1 : (1 - p) * 2);
+  return b.size * (p < 0.15f ? p / 0.15f : p < 0.5f ? 1 : (1 - p) * 2);
+}
+void open(Shield &g, float a, float t, float size, bool mine) {
+  for (Bloom &b : g.blooms) if (!b.on) { b = {a, t, 0, size, true, mine}; return; }
 }
 void shieldStep(Shield &g, float dt, const Input &in) {
   g.ma = clampf(g.ma + in.x * MARK * wide * dt + in.knob, 0, W - 1);
   g.mt = clampf(g.mt + in.y * MARK_T * drop * dt, 0, H - 4);
-  if (S.press) for (Bloom &b : g.blooms) if (!b.on) { b = {g.ma, g.mt, 0, true}; say(520, 60); break; }
+  int mine = 0;
+  for (const Bloom &b : g.blooms) mine += b.on && b.mine;
+  if (S.press && mine < MINE) { open(g, g.ma, g.mt, REACH, true); say(520, 60); }
   g.nextRock -= dt;
   if (g.toCome && g.nextRock <= 0) for (Rock &r : g.rocks) if (!r.on) {
     const float v = drop * clampf(ROCK + 0.5f * (float)(S.level - 1), ROCK, ROCK_MAX), from = unit() * (W - 1), to = houseA(pick(3));
     r = {from, 0, (to - from) * v / (float)(H - 2), v, true};
-    g.toCome--; g.nextRock = 9 * drop / v * (0.6f + 0.6f * unit());
+    g.toCome--; g.nextRock = pick(3) ? 9 * drop / v * (0.6f + 0.6f * unit()) : 0.3f;   // now and then two together, for a chain
     break;
   }
-  bool falling = false;
+  bool falling = false, ready = false;
   for (Bloom &b : g.blooms) if (b.on) { b.age += dt; if (b.age >= BURST_S) b.on = false; }
   for (Rock &r : g.rocks) {
     if (!r.on) continue;
     r.a += r.va * dt; r.t += r.vt * dt;
     for (const Bloom &b : g.blooms) if (b.on && r.on) {
       const float da = b.a - r.a, d = b.t - r.t, reach = reachOf(b) + 0.4f;
-      if (da * da + d * d <= reach * reach) { r.on = false; S.score++; burst(r.a, r.t, AMBER, 5); say(760, 45); }
+      if (da * da + d * d <= reach * reach) {
+        r.on = false; S.score += b.mine ? 1 : 2; say(b.mine ? 760 : 980, 45); burst(r.a, r.t, AMBER, 4);
+        open(g, r.a, r.t, CHAIN, false);
+        break;
+      }
     }
+    if (r.on) { const float da = g.ma - r.a, d = g.mt - r.t; ready |= da * da + d * d <= REACH * REACH; }
     if (r.on && r.t >= (float)(H - 2)) {
       r.on = false; burst(r.a, (float)(H - 2), ROSE, 8); say(170, 200);
       for (int n = 0; n < 3; n++) if (absf(houseA(n) - r.a) < 1 && (g.houses >> n & 1)) {
@@ -334,7 +348,8 @@ void shieldStep(Shield &g, float dt, const Input &in) {
     for (int k = 1; k <= 3; k++) put(roundi(r.a - r.va / r.vt * (float)k), t - k, dim(ROSE, 0.3f - 0.08f * (float)k));
   }
   const int a = roundi(g.ma), t = roundi(g.mt);   // the mark: a small cross with an open middle
-  add(a - 1, t, {0, 110, 140}); add(a + 1, t, {0, 110, 140}); add(a, t - 1, {0, 110, 140}); add(a, t + 1, {0, 110, 140});
+  const Rgb m = ready ? WHITE : CYAN;
+  add(a - 1, t, m); add(a + 1, t, m); add(a, t - 1, m); add(a, t + 1, m);
 }
 
 union State {
