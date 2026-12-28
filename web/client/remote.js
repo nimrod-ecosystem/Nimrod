@@ -112,6 +112,10 @@ export const DAY_CHOICES = [
   { days: 0, label: 'as long as I allow it' },
 ];
 
+/** Why giving or ending access did not work. 403: a browser with a screen's key and nobody signed in (claims.py "screen-change"). */
+export const grantWhy = (err) => (err?.status === 403 ? 'Do this on your own phone or computer, signed in - not from a screen in a room.'
+  : String(err?.message || err));
+
 export function mountRemote(root, {
   personId = '',
   personName = '',
@@ -388,7 +392,7 @@ export function mountRemote(root, {
     const rev = e.target.closest('[data-revoke]');
     if (rev) {
       try { await profiles.revokeDrive(personId, rev.dataset.revoke); await loadGrants(); }
-      catch (err) { const m = el('[data-grant-msg]'); if (m) m.textContent = String(err.message || err); }
+      catch (err) { const m = el('[data-grant-msg]'); if (m) m.textContent = grantWhy(err); }
       return;
     }
     const b = e.target.closest('[data-verb]');
@@ -416,7 +420,7 @@ export function mountRemote(root, {
       // Named, not swallowed. "You already own these screens" is the common one and it is
       // a real answer, not a failure.
       const msg = el('[data-grant-msg]');
-      if (msg) msg.textContent = String(err.message || err);
+      if (msg) msg.textContent = grantWhy(err);
     }
   }, { signal: listeners.signal });
 

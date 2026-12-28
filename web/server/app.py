@@ -1989,8 +1989,11 @@ def list_drive_grants(person_id: str, user: str = Depends(current_user)):
 
 
 @app.post("/api/people/{person_id}/drive-grants")
-def create_drive_grant(person_id: str, body: GrantCreate, user: str = Depends(current_user)):
-    """Only the OWNER may hand out access to a person's screens."""
+def create_drive_grant(person_id: str, body: GrantCreate, request: Request, user: str = Depends(current_user)):
+    """Only the OWNER may hand out access to a person's screens, and only signed in: a screen in a room asks on a call instead
+    (screen_access.py), where the person there says yes."""
+    if not _screen_may_change(request, user):
+        raise HTTPException(status_code=403, detail=claims.REFUSAL_TEXT["screen-change"])
     _check(person_id, ID_RE, "person id")
     owned_person(user, person_id)
     subject = (body.subject_id or "").strip()
@@ -2018,8 +2021,10 @@ def create_drive_grant(person_id: str, body: GrantCreate, user: str = Depends(cu
 
 
 @app.delete("/api/people/{person_id}/drive-grants/{grant_id}")
-def revoke_drive_grant(person_id: str, grant_id: str, user: str = Depends(current_user)):
-    """EITHER side may end it - the owner takes it back, the grantee hands it back."""
+def revoke_drive_grant(person_id: str, grant_id: str, request: Request, user: str = Depends(current_user)):
+    """EITHER side may end it - the owner takes it back, the grantee hands it back. Signed in, as for giving it."""
+    if not _screen_may_change(request, user):
+        raise HTTPException(status_code=403, detail=claims.REFUSAL_TEXT["screen-change"])
     _check(person_id, ID_RE, "person id")
     _check(grant_id, ID_RE, "grant id")
     gone = store.delete_grant(grant_id, owner_id=user)

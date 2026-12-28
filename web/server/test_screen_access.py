@@ -7,6 +7,7 @@ without "may see", the screen ASKS first by default and nobody answering means i
 changes the defaults and each permission is still changeable, a temporary permission ends with its call and after its
 time, and an existing database keeps its grants - which do NOT turn into drop-in.
 """
+import base64
 import json
 import os
 import sys
@@ -278,6 +279,7 @@ os.environ["NIMROD_DB"] = DB
 os.environ.pop("DATABASE_URL", None)
 os.environ.pop("NIMROD_ENV", None)
 from fastapi.testclient import TestClient  # noqa: E402
+from itsdangerous import TimestampSigner  # noqa: E402
 import app as appmod  # noqa: E402
 from starlette.websockets import WebSocketDisconnect  # noqa: E402
 
@@ -638,6 +640,30 @@ with ws_for("pat", "screen") as P:
     c.delete(f"/api/people/{robin}/drive-grants/{gid}", headers=H_("pat"))
     check("*** on the list as a guardian but with no drive grant: no socket at all ***",
           c.post(f"/api/drive/ticket/{robin}", headers=H_("mike")).status_code == 403)
+
+section("who may use a person's screens is changed by somebody signed in, not from a screen in a room")
+cookie_of = lambda u: TimestampSigner(os.environ.get("SESSION_SECRET", "dev-only-insecure-change-me")).sign(  # noqa: E731
+    base64.b64encode(json.dumps({"user": u}).encode())).decode()
+appmod.store._conn.execute("INSERT INTO device_keys(key, user_id, label, created_at) VALUES('nk_test_pat_room', 'pat', 'Room', '2026-01-01T00:00:00+00:00')")
+appmod.store._conn.commit()
+ROOM = {"X-Device-Key": "nk_test_pat_room"}
+grants_url = f"/api/people/{robin}/drive-grants"
+held = lambda: sorted((g["id"], g["subject_id"]) for g in c.get(grants_url, headers=H_("pat")).json()["grants"])  # noqa: E731
+kept = c.post(grants_url, json={"subject_id": "zed"}, headers=H_("pat")).json()["id"]
+before = held()
+r = c.post(grants_url, json={"subject_id": "sam", "days": 0}, headers=ROOM)
+check("*** a screen's own key cannot give anybody access, and is told why ***", r.status_code == 403 and "phone or computer" in r.json()["detail"], r.text)
+r = c.delete(f"{grants_url}/{kept}", headers=ROOM)
+check("*** ...nor take it away; the list is as it was ***", r.status_code == 403 and held() == before and len(before) > 0, f"{r.text} {before} {held()}")
+own = TestClient(appmod.app)          # the owner's computer: signed in, and still holding a screen's key from showing a screen page
+own.cookies.set("session", cookie_of("pat"))
+r = own.post(grants_url, json={"subject_id": "sam"}, headers=ROOM)
+check("*** signed in on a computer that holds a screen's key: giving works ***", r.status_code == 200, r.text)
+check("*** ...and so does taking it away ***", own.delete(f"{grants_url}/{r.json()['id']}", headers=ROOM).status_code == 200 and held() == before)
+theirs = TestClient(appmod.app)
+theirs.cookies.set("session", cookie_of("sam"))
+check("somebody else's sign-in on that screen does not count", theirs.post(grants_url, json={"subject_id": "sam"}, headers=ROOM).status_code == 403)
+check("the one who was given it hands it back from their own login", c.delete(f"{grants_url}/{kept}", headers=H_("zed")).status_code == 200)
 
 check("every socket closed: nothing held about any of them", len(appmod._see) == 0 and len(appmod._plays) == 0,
       f"{len(appmod._see)} {len(appmod._plays)}")
