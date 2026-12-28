@@ -49,12 +49,12 @@ export function campParts(g, { asking = null } = {}) {
   for (const b of g.built) DRAW[b.id](pile(`plot${b.plot}`, corner(b.plot), out), wall, roof);
   if (g.making) { const p = pile(`plot${g.making.plot}`, corner(g.making.plot), out); p.flat(0, 0, 6, 6, wall); p.put(0, 0.25, 0, 1, 2, 1, WOOD); p.put(5, 0.25, 0, 1, 2, 1, WOOD); p.put(2, 0.25, 3, 2, 1, 2, wall); }
   if (asking) for (const plot of freePlots(g)) pile(`plot${plot}`, corner(plot), out).flat(0, 0, 6, 6, goodSpot(asking, plot) ? LIGHT : ground);
-  // The people, each where the work is.
-  const stand = (job, at, n, dx, dz, up = 0) => { const p = pile(`who-${job}`, at, out); for (let i = 0; i < n; i++) p.put(dx(i), up, dz(i), 1, 2, 1, `theme${(i % 5) + 1}`); };
+  // The people, each where the work is: a body in one of the theme's colors and a bright head, so they can be found on a small map.
+  const stand = (job, at, n, dx, dz, up = 0) => { const p = pile(`who-${job}`, at, out); for (let i = 0; i < n; i++) { p.put(dx(i), up, dz(i), 1, 1, 1, `theme${(i % 5) + 1}`); p.put(dx(i), up + 1, dz(i), 1, 1, 1, LIGHT); } };
   const [fx, fz] = corner(FIELD), [mx, mz] = corner(MACHINE), roadZ = BACK + DEEP * PLOT;
   stand('farm', [fx, fz], g.jobs.farm, (i) => (i * 2) % 6, (i) => (i < 3 ? 0 : 6));
   stand('machine', [mx, mz], g.jobs.machine, (i) => (i * 2) % 6, (i) => (i < 3 ? 6 : 0));
-  stand('gather', [EDGE + 6, 0], g.jobs.gather, (i) => (i % 3) * PLOT + (i > 2 ? 1 : 0), (i) => (i > 5 ? 2 : 1));
+  stand('gather', [EDGE + 6, 0], g.jobs.gather, (i) => (i % 3) * PLOT + (i > 2 ? 1 : 0), (i) => (i > 5 ? 2 : 4));     // between the trees, at the front
   stand('craft', [EDGE + 1, roadZ], g.jobs.craft, (i) => i * 2, () => 1, 0.25);      // on the road, which is a 10 mm plate
   if (g.making) { const [bx, bz] = corner(g.making.plot); stand('build', [bx, bz], g.jobs.build, (i) => (i * 2) % 6, (i) => (i < 3 ? 6 : 1)); }
   return out;

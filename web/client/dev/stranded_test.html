@@ -138,7 +138,7 @@ try {
   {
     const it = (id, a, kind = 'fact') => ({ item: { id, kind }, e: { a, b: a } });
     const all = [it('far', 1500), it('near', 1105), it('nearer', 1100), it('q', 1100, 'quote')];
-    check('facts near the year, nearest first, and then no more', S.newsFor(all, 1100, 0).id === 'nearer' && S.newsFor(all, 1100, 1).id === 'near' && S.newsFor(all, 1100, 2) === null);
+    check('facts near the year, nearest first, then round again, and none when there are none', S.newsFor(all, 1100, 0).id === 'nearer' && S.newsFor(all, 1100, 1).id === 'near' && S.newsFor(all, 1100, 2).id === 'nearer' && S.newsFor(all, -3000, 0) === null);
   }
 
   section('the camp in bricks');
@@ -149,7 +149,7 @@ try {
     const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.z < b.z + b.l && b.z < a.z + a.l && a.y < b.y + b.h && b.y < a.y + a.h;
     const clash = parts.flatMap((a, i) => parts.slice(i + 1).filter((b) => hit(a, b)).map((b) => `${a.id} ${b.id}`));
     check('and no two are in the same place', clash.length === 0, clash.slice(0, 6).join('; '));
-    check('there is one person drawn for each at work', new Set(parts.filter((p) => p.id.startsWith('who-')).map((p) => p.id)).size === 15);
+    check('there is one person drawn for each at work', new Set(parts.filter((p) => p.id.startsWith('who-')).map((p) => p.id)).size === 2 * 15);
     check('the picture says what it is', /aria-label="[^"]*field and the machine/.test(campSvg(full)));
     check('and carries a number for each free plot while one is chosen', (campSvg(at(), { asking: 'store' }).match(/st-no/g) || []).length === S.PLOTS.length);
   }

@@ -251,9 +251,9 @@ export const ENDINGS = Object.freeze({
   flat: { title: 'The battery is flat', words: 'Three years was as long as it would last. The machine will not start now, but you have a home here, and people who know your names.' },
 });
 
-/** What was happening in the world: up to one line a season from the research, nearest first, never one already read. `all`: history_hub.js `historyItems`. Facts only. Pure. */
+/** What was happening in the world: a line a season from the research, nearest first, and round again when there are no more. `all`: history_hub.js `historyItems`. Facts only. Pure. */
 export function newsFor(all, year, n, { nowYear = new Date().getFullYear() } = {}) {
   const reach = Math.max(50, (nowYear - year) * 0.1);       // the same "about then" as history_hub.js alsoThen
   const near = all.filter((x) => x.e && x.item.kind === 'fact').map((x) => ({ item: x.item, off: Math.max(0, x.e.a - year, year - x.e.b) })).filter((x) => x.off <= reach).sort((p, q) => p.off - q.off);
-  return near[n]?.item || null;
+  return near.length ? near[n % near.length].item : null;
 }
