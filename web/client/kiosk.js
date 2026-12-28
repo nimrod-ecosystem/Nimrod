@@ -34,7 +34,7 @@ import { createPush } from './push.js';
 import { createProfilesClient } from './profile.js';
 import { mountModule, extendCtx, getManifest } from './module.js';
 import { createAutomation } from './automation.js';
-import { createOutputBus } from './output.js';
+import { createOutputBus, applyOutputRecord, OUTPUT_KEY } from './output.js';
 import { createAudioBus } from './audio_bus.js';
 import { createScreenSpeech } from './screen_speech.js';
 import { createCameraOwner } from './camera_owner.js';
@@ -1375,6 +1375,7 @@ export async function mountKiosk(root, {
   let subsSig = null;
   let phoneRx = null;            // phone_mic.js: the screen's half, once the drive socket exists
   let micPill = null;            // "Microphone on: <phone>" -- NO SETTING HIDES IT (see where it is mounted)
+  let outputRow = null;          // what the person chose on the Notifications page
   let personRow = null;          // the person's row as last seen; null = no person row on this screen
   // *** WHERE THE PERSON IS, ONCE FOR THE WHOLE SITE (row 2.814; my_place.js). *** On `choiceRow`, like the other choices that are a
   // person's own. Written only once this screen knows whose it is, so a place does not land on the wrong row. Made this early because
@@ -1965,6 +1966,19 @@ export async function mountKiosk(root, {
   // (row 2.431, 2026-12-04) The person's own themes (custom_themes.js): registered beside the site's, so a screen set to
   // one paints it. A change made on another device repaints here when the theme showing (or the after-dark one) is one
   // of them; a theme that stops passing the contrast floors is taken out and the screen paints the default.
+  // WHAT THE PERSON CHOSE ON THE NOTIFICATIONS PAGE ("Read aloud: Spoken", "Spoken: Muted"). It says "shared by every screen", and until
+  // 2026-12-27 no screen read it: the page changed only itself.
+  function watchOutputChoices(personId) {
+    if (outputRow || torn || !personId) return;
+    try {
+      const row = childCtx({ id: 'output' }).makePersonState?.(personId, OUTPUT_KEY);
+      if (!row) return;
+      outputRow = row;
+      const apply = () => { if (torn) return; try { applyOutputRecord(output, (row.get() || {})[OUTPUT_KEY]); } catch (err) { console.error('kiosk: how this person is told things', err); } };
+      row.subscribe?.(apply);
+      Promise.resolve(row.load?.()).catch(() => {}).then(() => { if (!torn) { apply(); row.startPolling?.(); } });
+    } catch (err) { console.error('kiosk: how this person is told things', err); }
+  }
   function watchOwnThemes(personId) {
     if (myThemes || torn || !personId) return;
     try {
@@ -2476,6 +2490,7 @@ export async function mountKiosk(root, {
     const sig = JSON.stringify(embedPerson?.get?.() || null);
     if (torn || sig === embedSig) return;
     embedSig = sig;
+    try { gameVoice.sync(); } catch { /* the row answered before this screen was put together: it reads the row when it is */ }
     try { myPlace.changed(); } catch (err) { console.error('kiosk: location', err); }
     try { menu.refresh(); } catch { /* no menu yet */ }
   }
@@ -2655,7 +2670,7 @@ export async function mountKiosk(root, {
     return { motion, sceneSettings, contrast, surface, flashLimit: flashLimitNow };
   } });
   // DO GAMES READ ALOUD: the person's own setting, off until they turn it on (game_voice.js). An embed reads the main look's row.
-  const gameVoice = createGameVoice({ read: () => (embedded ? personLook?.get?.() : personRow) });
+  const gameVoice = createGameVoice({ read: () => (embedded ? embedPerson?.get?.() || personLook?.get?.() : personRow) });
   const childCtx = (mod) => ({
     bus, user, profileId, gameVoice,
     // Where this person's history is kept (above): plays.js `panelPlays` copies through it.
@@ -10449,10 +10464,10 @@ export async function mountKiosk(root, {
         try {
           const voiceRow = createState({ url: profiles.personStateURL(p.person_id, INPUTS_KEY), user,
             cacheKey: `person:${user}:${p.person_id}:${INPUTS_KEY}`, push });
-          const offSub = voiceRow.subscribe?.((s) => { if (!torn) { syncSpeech(s || {}); embedRowSeen(); } }) || null;
+          const offSub = voiceRow.subscribe?.((s) => { if (!torn) { syncSpeech(s || {}); gameVoice.sync(); embedRowSeen(); } }) || null;
           offEmbedVoice = () => { try { offSub?.(); } catch { /* gone */ } try { voiceRow.destroy?.(); } catch { /* gone */ } };
           await voiceRow.load?.().catch?.(() => {});
-          if (!torn) { voiceRow.startPolling?.(); if (!offSub) syncSpeech(voiceRow.get?.() || {}); embedPerson = voiceRow; embedPid = p.person_id; embedRowSeen(); openSpeechChecker(); }
+          if (!torn) { voiceRow.startPolling?.(); if (!offSub) syncSpeech(voiceRow.get?.() || {}); embedPerson = voiceRow; embedPid = p.person_id; gameVoice.sync(); embedRowSeen(); openSpeechChecker(); }
         } catch (err) { console.error('kiosk: voice on an embedded screen', err); }
       }
       if (makeState || embedded || !profiles.personStateURL || torn) { themeLayerIn('person'); return; }   // (row 2.164)
@@ -10488,6 +10503,7 @@ export async function mountKiosk(root, {
       watchMusic(p.person_id);
       // The person's own themes (row 2.431): a screen set to one paints it.
       watchOwnThemes(p.person_id);
+      watchOutputChoices(p.person_id);
       await startMarkerTracking(p.person_id);
       await startDevicePreference(p.person_id);
     } catch {
@@ -12833,6 +12849,7 @@ export async function mountKiosk(root, {
       try { subtitles?.destroy(); } catch { /* already gone */ } subtitles = null;
       // The music favourites' watch (its poll) and the actions it registered.
       try { offMusicActions?.(); } catch { /* already gone */ } offMusicActions = null;
+      try { outputRow?.destroy?.(); } catch { /* already gone */ } outputRow = null;
       try { myThemes?.destroy(); } catch { /* already gone */ } myThemes = null;   // the person's own themes' poll
       // ...and the dashboards' spoken actions, and the picker's own listener (row 2.34).
       try { offDashActions?.(); } catch { /* already gone */ } offDashActions = null;

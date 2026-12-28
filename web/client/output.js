@@ -75,6 +75,33 @@ export const DEFAULT_ROUTING = {
   alert: ['screen', 'speech', 'sound'],
 };
 
+// WHAT SOMEBODY CHOSE ON THE NOTIFICATIONS PAGE, as it is saved (one record on their own row). The page and every screen of theirs
+// read it through here, so the two cannot disagree about what a record means.
+export const OUTPUT_KEY = 'output-routing';
+export const RECORD_VERSION = 1;
+/** A saved record, checked: an unknown verb or channel is dropped, and a record from a future version is ignored whole (a half
+ *  understood one could silence somebody's alerts). PURE. */
+export function readOutputRecord(saved) {
+  const mine = saved?.v === RECORD_VERSION ? saved : null;
+  const known = (list) => (Array.isArray(list) ? list : []).filter((c) => CHANNELS.includes(c));
+  return { v: RECORD_VERSION,
+    routing: Object.fromEntries(VERBS.map((v) => [v, known(Array.isArray(mine?.routing?.[v]) ? mine.routing[v] : DEFAULT_ROUTING[v])])),
+    muted: known(mine?.muted) };
+}
+// What a screen takes from it: whether each kind of message is SPOKEN or makes a SOUND, and what is muted. Not the rest: a screen has
+// no banner of its own yet, and "another device" for everything read aloud would post every sentence to the person's other devices.
+export const ROOM_CHANNELS = Object.freeze(['speech', 'sound']);
+/** Apply a saved record to a screen's output bus. */
+export function applyOutputRecord(output, saved) {
+  if (!output) return;
+  const rec = readOutputRecord(saved);
+  output.setRouting(Object.fromEntries(VERBS.map((v) => [v, CHANNELS.filter((c) => (ROOM_CHANNELS.includes(c) ? rec.routing[v] : DEFAULT_ROUTING[v]).includes(c))])));
+  for (const c of ROOM_CHANNELS) output.setMuted(c, rec.muted.includes(c));
+}
+// *** A PERSON SPEAKING IS NOT THE SCREEN READING ALOUD. *** The talk board's words are somebody's own voice, and "Asked Sam to come" is
+// the answer to somebody asking for help: neither goes quiet because "Read aloud" was turned off. They take the usual way out.
+export const OWN_VOICE_SOURCES = Object.freeze(['board', 'come-ask']);
+
 export const priorityOf = (verb) => Math.max(0, VERBS.indexOf(verb));
 
 export function createOutputBus({
@@ -88,7 +115,9 @@ export function createOutputBus({
   defaultTtlMs = 20000,
   queueLimit = 12,               // per channel
   maxPreemptions = 2,
+  ownVoice = OWN_VOICE_SOURCES,  // the sources a person's "not spoken" and mutes do not reach
 } = {}) {
+  const isOwnVoice = (item) => !!item.source && ownVoice.includes(item.source);
   const queues = new Map();      // channel -> [item]
   const running = new Map();     // channel -> [{item, cancel}]
   const muted = new Set();
@@ -218,7 +247,7 @@ export function createOutputBus({
 
   function enqueue(name, item) {
     if (!adapterFor(name)) return report(item, name, { reason: 'no-adapter' });
-    if (muted.has(name)) return report(item, name, { reason: 'muted' });
+    if (muted.has(name) && !isOwnVoice(item)) return report(item, name, { reason: 'muted' });
 
     if (runningOf(name).length < concurrencyOf(name)) { start(name, item); return null; }
     // QUEUED BEFORE THE VICTIM IS EVICTED (2026-10-09, found by the two-step "Say it again?" work): evicting pumps
@@ -269,7 +298,7 @@ export function createOutputBus({
     // includes `remote` would post it straight back out and the two devices would talk
     // to each other forever. Excluding a channel here still lets the person's own
     // screen/speech/sound choices apply — it only forbids the bounce.
-    const names = (route[v] || []).filter((c) => !exclude.includes(c));
+    const names = ((isOwnVoice(item) ? DEFAULT_ROUTING[v] : route[v]) || []).filter((c) => !exclude.includes(c));
     if (!names.length) { report(item, null, { reason: 'no-channel' }); return item.id; }
     // One item, several channels: each gets its own copy, because they succeed and fail
     // independently. Speech being busy must not stop the banner appearing.
