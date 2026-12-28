@@ -277,7 +277,7 @@ const SETTINGS = [
     note: 'It is still by itself on a device that asks for less motion.' },
   { key: 'pieces', label: 'The buttons and blocks', kind: 'choice', default: 'theme', level: 'standard',
     options: [{ value: 'theme', label: 'Things from the scene, where it has them' }, { value: 'simple', label: 'Plain circles and diamonds' }],
-    note: 'Steampunk has gears, the concert stage has spotlights, and the castle has roads.' },
+    note: 'Steampunk has gears, the castle has roads, and winter has snowballs. Left is round and right has four points in all of them.' },
   { key: 'noteLeft', label: 'The color of left notes (circles)', kind: 'color', default: NOTE_LEFT_DEFAULT, level: 'advanced',
     note: 'Left as it is, a theme may use its own.' },
   { key: 'noteRight', label: 'The color of right notes (diamonds)', kind: 'color', default: NOTE_RIGHT_DEFAULT, level: 'advanced',

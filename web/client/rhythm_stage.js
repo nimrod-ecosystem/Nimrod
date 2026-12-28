@@ -308,7 +308,7 @@ function paintPieceNote(c, n, skin, turn) {
 // THE LANES, drawn once for a size and kept: a road's stones are a few hundred shapes, and nothing about them moves.
 let laneSheet = null;
 function paintLanes(c, layout, mode, skin, w, h, scale) {
-  const key = [skin.set.lane, mode, Math.round(w), Math.round(h), scale, skin.left, skin.right].join('|');
+  const key = [skin.set.button, skin.set.lane, mode, Math.round(w), Math.round(h), scale, skin.left, skin.right].join('|');
   if (laneSheet?.key !== key && typeof document !== 'undefined') {
     const s = document.createElement('canvas'); s.width = Math.max(1, Math.round(w * scale)); s.height = Math.max(1, Math.round(h * scale));
     const x = s.getContext('2d');
@@ -321,7 +321,7 @@ function paintLanes(c, layout, mode, skin, w, h, scale) {
   }
   if (laneSheet) c.drawImage(laneSheet.s, 0, 0, w, h);
 }
-const LANE_LOOK = { chute: ['#17110c', '#c9a44a'], beam: ['#0b0e18', '#8d7be0'], road: ['#5d5446', '#3f382d'] };
+const LANE_LOOK = { chute: ['#17110c', '#c9a44a'], beam: ['#0b0e18', '#8d7be0'], road: ['#5d5446', '#3f382d'], air: ['#0a0e10', '#8a98a0'] };
 function drawFlatLane(c, t, skin, w) {
   const [bed, edge] = LANE_LOOK[skin.set.lane];
   c.globalAlpha = 0.85; c.fillStyle = bed; c.fillRect(0, t.y - t.r * 0.6, w, t.r * 1.2);
@@ -348,13 +348,26 @@ function drawLane(c, t, top, skin, h, right) {
     c.fillStyle = '#ffe9b8'; c.beginPath(); c.ellipse(top.x, top.y, t.r * 0.26, t.r * 0.09, 0, 0, Math.PI * 2); c.fill();
     return;
   }
+  if (kind === 'air') {
+    // Nothing solid: a soft dark column, so a note reads on a bright window or on snow, with a line of the scene's light down each side.
+    const g = c.createLinearGradient(t.x - t.r, 0, t.x + t.r, 0);
+    g.addColorStop(0, 'rgba(10,14,16,0)'); g.addColorStop(0.2, 'rgba(10,14,16,.6)'); g.addColorStop(0.8, 'rgba(10,14,16,.6)'); g.addColorStop(1, 'rgba(10,14,16,0)');
+    c.fillStyle = g; c.fillRect(t.x - t.r, 0, t.r * 2, h);
+    const l = c.createLinearGradient(0, 0, 0, t.y);
+    l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(1, skin.set.tint);
+    c.globalAlpha = 0.55; c.fillStyle = l;
+    for (const s of [-0.8, 0.74]) c.fillRect(t.x + s * t.r, 0, t.r * 0.06, t.y);
+    c.globalAlpha = 1;
+    return;
+  }
   if (kind === 'chute') {
-    shape(past, 1, 0.68); c.globalAlpha = 0.85; c.fillStyle = bed; c.fill(); c.globalAlpha = 1;
+    shape(past, 1, 0.68); c.globalAlpha = 0.85; c.fillStyle = skin.set.rail?.[4] || bed; c.fill(); c.globalAlpha = 1;
     for (const s of [-1, 1]) {
       const x = t.x + s * t.r * 0.72, g = c.createLinearGradient(x - t.r * 0.09, 0, x + t.r * 0.09, 0);
-      g.addColorStop(0, '#6b4a1e'); g.addColorStop(0.45, '#f2dfae'); g.addColorStop(1, '#7a5522');
+      const [dark, light, mid] = skin.set.rail || ['#6b4a1e', '#f2dfae', '#7a5522'];
+      g.addColorStop(0, dark); g.addColorStop(0.45, light); g.addColorStop(1, mid);
       c.fillStyle = g; c.fillRect(x - t.r * 0.09, 0, t.r * 0.18, h);
-      c.fillStyle = edge; for (let y = t.r * 0.6; y < h; y += t.r * 1.5) { c.fillRect(x - t.r * 0.15, y, t.r * 0.3, t.r * 0.16); }
+      c.fillStyle = skin.set.rail?.[3] || edge; for (let y = t.r * 0.6; y < h; y += t.r * 1.5) { c.fillRect(x - t.r * 0.15, y, t.r * 0.3, t.r * 0.16); }
     }
     return;
   }

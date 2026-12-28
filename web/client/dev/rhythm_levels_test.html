@@ -383,7 +383,7 @@ try {
     check('a piece takes a person\'s color, and nothing that is not one', pieceFile('cog', '#123456').includes('#123456') && !pieceFile('cog', '"><script>').includes('script') && pieceFile('nope') === '');
     check('*** in every set, left is round and right comes to four points ***', sets.every(([, s]) => /<circle/.test(PLAY_PIECES[s.left].svg('#fff')) && !/<circle cx="50" cy="50" r="4/.test(PLAY_PIECES[s.right].svg('#fff')) && PLAY_PIECES[s.right].svg('#fff').includes('M50 2L98 50L50 98L2 50Z')));
     check('a set is for a scene there is, and its pieces exist', sets.every(([id, s]) => listScenes().some((x) => x.value === id) && [s.button, s.left, s.right, ...s.turns].every((x) => PLAY_PIECES[x])));
-    check('a scene with none keeps the plain ones', withPieces(skinFor('fall'), 'fall').set === undefined && !!withPieces(skinFor('steampunk'), 'steampunk').set);
+    check('a scene with none keeps the plain ones', withPieces(skinFor('diwali'), 'diwali').set === undefined && !!withPieces(skinFor('steampunk'), 'steampunk').set);
     check('the picture with roads is made of the village\'s own pieces', BACKDROP_RECIPES.castleRoads.pieces.every((x) => PIECES[x.piece]));
     for (const [w, h] of [[1280, 580], [390, 640], [640, 260]]) {
       const lay = stageLayout('eight', w, h), tops = lay.map((t) => laneTop(t, SETS.medieval, w, h));

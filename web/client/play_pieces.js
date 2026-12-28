@@ -11,7 +11,7 @@
 // hand. TWO KINDS OF NOTE, ALWAYS: `left` is round and `right` comes to four points, so the hands differ by shape in every theme, as they do
 // in the plain game. A BUTTON HAS A DARK MIDDLE, where its key is written in white.
 //
-// A SET (`SETS`) is what one scene uses: which pieces, which of them turn, and `lane`: 'chute' | 'beam' | 'road', drawn by rhythm_stage.js,
+// A SET (`SETS`) is what one scene uses: which pieces, which of them turn, and `lane`: 'chute' | 'beam' | 'road' | 'air', drawn by rhythm_stage.js,
 // because a lane is as long as its panel. `top` is where the far end of the lanes is in the 1600 by 900 picture behind, so a road comes out
 // of the gate and a beam out of its lamp: y, how far apart the lanes still are there (1: as at the bottom), and how big a note is there.
 // `fork`: every lane is ONE path from `top` to here, and splits after it (Mike, 2026-12-27: *"have them merge into a V and then go to like the
@@ -27,6 +27,9 @@ const INK = '#17110c';
 const ring = (n, r, dot, fill) => Array.from({ length: n }, (_, i) => {
   const a = (i / n) * Math.PI * 2; return `<circle cx="${n1(50 + r * Math.cos(a))}" cy="${n1(50 + r * Math.sin(a))}" r="${dot}" fill="${fill}"/>`;
 }).join('');
+const round = (n, make) => Array.from({ length: n }, (_, i) => make(i, (i * 360) / n)).join('');
+const well = (rim, dark = '#14181c') => `<circle cx="50" cy="50" r="28" fill="${dark}" stroke="${rim}" stroke-width="2.5"/>`;
+const shine = '<path d="M24 34A32 32 0 0 1 42 20" stroke="#fff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round" fill="none"/>';
 const diamond = (r) => `M50 ${50 - r}L${50 + r} 50L50 ${50 + r}L${50 - r} 50Z`;
 
 export const PLAY_PIECES = Object.freeze({
@@ -43,9 +46,56 @@ export const PLAY_PIECES = Object.freeze({
   plaza: { name: 'Stone circle', theme: 'medieval', color: '#c9bfae', svg: (c) => `<circle cx="50" cy="50" r="48" fill="#6e6658"/>${Array.from({ length: 12 }, (_, i) => `<rect x="42" y="4" width="16" height="17" rx="5" fill="${c}" stroke="#6e6658" stroke-width="1.5" transform="rotate(${i * 30} 50 50) skewX(${i % 2 ? 3 : -3})"/>`).join('')}<circle cx="50" cy="50" r="28" fill="#2a2219" stroke="#f4ecd8" stroke-width="2.5"/>` },
   cartWheel: { name: 'Cart wheel', theme: 'medieval', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="50" r="47" fill="#5a3d26" stroke="${INK}" stroke-width="2"/><circle cx="50" cy="50" r="38" fill="${c}"/><path d="M50 12V88M12 50H88M23 23L77 77M77 23L23 77" stroke="#5a3d26" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2.5"/><circle cx="50" cy="50" r="24" fill="${c}"/>` },
   shield: { name: 'Four-pointed shield', theme: 'medieval', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="#f4ecd8" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="${diamond(39)}" fill="${c}"/><path d="M50 11V89M11 50H89" stroke="#f4ecd8" stroke-width="5" stroke-opacity=".75"/><path d="${diamond(24)}" fill="${c}"/>` },
+  // ---- nimrod: toys dropping into a cat's bed
+  catBed: { name: 'Cat bed', theme: 'nimrod', color: '#5f8f82', svg: (c) => `<circle cx="50" cy="50" r="48" fill="${c}" stroke="${INK}" stroke-width="2"/>${round(12, (i, a) => `<path d="M50 3V18" stroke="#000" stroke-opacity=".22" stroke-width="3" transform="rotate(${a} 50 50)"/>`)}<circle cx="50" cy="50" r="33" fill="#f1e6cf"/>${well('#f1e6cf')}` },
+  yarnBall: { name: 'Ball of yarn', theme: 'nimrod', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="50" r="47" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M8 38Q40 10 78 16M5 54Q20 30 40 22M92 62Q60 92 22 84M95 46Q82 72 62 80M16 74Q14 60 20 48M84 26Q88 40 82 54" stroke="#fff" stroke-opacity=".5" stroke-width="4" fill="none" stroke-linecap="round"/>` },
+  toyFish: { name: 'Felt fish toy', theme: 'nimrod', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="${c}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="${diamond(39)}" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="2.5" stroke-dasharray="6 4"/><circle cx="50" cy="19" r="4" fill="#fff"/><circle cx="50" cy="19" r="2" fill="${INK}"/>` },
+  // ---- fall: what comes down from the trees, into a basket
+  basketTop: { name: 'Basket, from above', theme: 'fall', color: '#b07d46', svg: (c) => `<circle cx="50" cy="50" r="48" fill="#6f4a26"/>${round(18, (i, a) => `<ellipse cx="50" cy="12" rx="8" ry="${i % 2 ? 9 : 7}" fill="${c}" stroke="#6f4a26" stroke-width="1.5" transform="rotate(${a} 50 50)"/>`)}${well('#e8cfa0', '#22170d')}` },
+  roundApple: { name: 'Round apple', theme: 'fall', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="53" r="44" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M50 14Q50 5 56 2" stroke="#5a3d26" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M57 11Q72 0 82 10Q70 20 57 11Z" fill="#7fa35a" stroke="${INK}" stroke-width="1.5"/>${shine}` },
+  fallLeaf: { name: 'Four-pointed leaf', theme: 'fall', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="${c}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M50 8V92M50 28L30 40M50 28L70 40M50 66L28 56M50 66L72 56" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none"/>` },
+  // ---- winter: into a ring of packed snow
+  snowRing: { name: 'Ring of snow', theme: 'winter', color: '#e6eef4', svg: (c) => `<circle cx="50" cy="50" r="44" fill="#8fa9bd"/>${round(11, (i, a) => `<circle cx="50" cy="13" r="${i % 2 ? 11.5 : 10}" fill="${c}" stroke="#8fa9bd" stroke-width="1.5" transform="rotate(${a} 50 50)"/>`)}${well('#ffffff', '#1b2a3c')}` },
+  snowball: { name: 'Snowball', theme: 'winter', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="50" r="47" fill="#f4f8fb" stroke="#3b4a68" stroke-width="3"/><circle cx="50" cy="50" r="35" fill="${c}"/><path d="M10 62Q16 80 32 90M84 24Q92 36 92 48" stroke="#b9cad8" stroke-width="5" stroke-linecap="round" fill="none"/>` },
+  iceCrystal: { name: 'Ice crystal', theme: 'winter', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="${c}" stroke="#f4f8fb" stroke-width="3.5" stroke-linejoin="round"/><path d="M50 4V28M50 72V96M4 50H28M72 50H96M42 12L50 20L58 12M42 88L50 80L58 88M12 42L20 50L12 58M88 42L80 50L88 58" stroke="#fff" stroke-opacity=".8" stroke-width="3" fill="none"/>` },
+  // ---- the aquarium: sinking to a ring of coral
+  coralRing: { name: 'Ring of coral', theme: 'ocean', color: '#e0846a', svg: (c) => `<circle cx="50" cy="50" r="40" fill="#8f4a3c"/>${round(14, (i, a) => `<path d="M46 20V8Q46 2 50 2Q54 2 54 8V20Z" fill="${c}" stroke="#8f4a3c" stroke-width="1.5" transform="rotate(${a} 50 50)"/>`)}<circle cx="50" cy="50" r="35" fill="${c}"/>${well('#f7d9c8', '#08222f')}` },
+  pearl: { name: 'Pearl', theme: 'ocean', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="50" r="47" fill="#f4f1ea" stroke="#0b3346" stroke-width="3"/><circle cx="50" cy="50" r="38" fill="${c}"/>${shine}` },
+  angelfish: { name: 'Flat fish', theme: 'ocean', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="${c}" stroke="#062330" stroke-width="3" stroke-linejoin="round"/><path d="M27 27L73 73M73 27L27 73" stroke="#fff" stroke-opacity=".3" stroke-width="5"/><circle cx="50" cy="18" r="4.5" fill="#fff"/><circle cx="50" cy="18" r="2.2" fill="#062330"/>` },
+  // ---- night: seen in the glass of a telescope
+  lens: { name: 'Telescope glass', theme: 'night', color: '#b98a3e', svg: (c) => `<circle cx="50" cy="50" r="48" fill="${c}" stroke="#0d1424" stroke-width="2"/><circle cx="50" cy="50" r="42" fill="none" stroke="#f2dfae" stroke-width="2"/>${ring(8, 38, 2.2, '#0d1424')}<circle cx="50" cy="50" r="33" fill="#24406e"/>${well('#bcd0ec', '#0d1424')}` },
+  moonStone: { name: 'Little full moon', theme: 'night', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="50" r="47" fill="${c}" stroke="#f4ecc8" stroke-width="4"/><g fill="#000" fill-opacity=".16"><circle cx="24" cy="36" r="8"/><circle cx="76" cy="66" r="9"/><circle cx="68" cy="20" r="5"/><circle cx="30" cy="78" r="6"/></g>` },
+  brightStar: { name: 'Four-pointed star', theme: 'night', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="${c}" stroke="#f4f8ff" stroke-width="3" stroke-linejoin="round"/><path d="M50 2L56 44L98 50L56 56L50 98L44 56L2 50L44 44Z" fill="#fff" fill-opacity=".45"/><path d="${diamond(24)}" fill="${c}"/>` },
+  // ---- cyberpunk
+  neonPort: { name: 'Neon port', theme: 'cyberpunk', color: '#2de2e6', svg: (c) => `<circle cx="50" cy="50" r="48" fill="#0d0b1a" stroke="${c}" stroke-width="3"/>${round(8, (i, a) => `<path d="M42 7A44 44 0 0 1 58 7L56 16A35 35 0 0 0 44 16Z" fill="${i % 2 ? '#ff2e88' : c}" transform="rotate(${a} 50 50)"/>`)}${well(c, '#07060f')}` },
+  neonDisc: { name: 'Glowing disc', theme: 'cyberpunk', color: '#ff8a3d', svg: (c) => `<circle cx="50" cy="50" r="46" fill="#07060f" stroke="${c}" stroke-width="6"/><circle cx="50" cy="50" r="33" fill="${c}"/>` },
+  dataChip: { name: 'Glowing chip', theme: 'cyberpunk', color: '#2d9cff', svg: (c) => `<path d="${diamond(48)}" fill="#07060f" stroke="${c}" stroke-width="5" stroke-linejoin="round"/><path d="${diamond(35)}" fill="${c}"/><path d="M50 4V16M50 84V96M4 50H16M84 50H96" stroke="#fff" stroke-width="3"/>` },
+  // ---- cozy: sewing things, onto a cushion
+  cushion: { name: 'Round cushion', theme: 'cozy', color: '#a8604f', svg: (c) => `<circle cx="50" cy="50" r="48" fill="${c}" stroke="#4a2a22" stroke-width="2"/>${round(16, (i, a) => `<path d="M50 5Q53 13 50 21" stroke="#4a2a22" stroke-opacity=".55" stroke-width="2.5" fill="none" transform="rotate(${a} 50 50)"/>`)}<circle cx="50" cy="50" r="44" fill="none" stroke="#f3e0c8" stroke-width="2" stroke-dasharray="5 4"/>${well('#f3e0c8', '#2a1a14')}` },
+  sewingButton: { name: 'Sewing button', theme: 'cozy', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="50" r="47" fill="${c}" stroke="#4a2a22" stroke-width="3"/><circle cx="50" cy="50" r="37" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="4"/><g fill="#4a2a22"><circle cx="27" cy="27" r="5"/><circle cx="73" cy="27" r="5"/><circle cx="27" cy="73" r="5"/><circle cx="73" cy="73" r="5"/></g>` },
+  quiltPatch: { name: 'Quilt patch', theme: 'cozy', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="${c}" stroke="#4a2a22" stroke-width="3" stroke-linejoin="round"/><path d="${diamond(41)}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 5"/><g fill="#fff" fill-opacity=".55"><circle cx="50" cy="20" r="3.5"/><circle cx="50" cy="80" r="3.5"/><circle cx="20" cy="50" r="3.5"/><circle cx="80" cy="50" r="3.5"/></g>` },
+  // ---- halloween: into the cauldron
+  cauldronTop: { name: 'Cauldron, from above', theme: 'halloween', color: '#7bbf5a', svg: (c) => `<circle cx="50" cy="50" r="48" fill="#2a2a32" stroke="#0c0810" stroke-width="2"/><circle cx="50" cy="50" r="42" fill="none" stroke="#6a6a78" stroke-width="3"/><circle cx="50" cy="50" r="37" fill="${c}"/>${ring(7, 32, 2.6, '#d8f0b8')}${well('#d8f0b8', '#13200f')}` },
+  roundPumpkin: { name: 'Round pumpkin', theme: 'halloween', color: '#f2843c', svg: (c) => `<circle cx="50" cy="52" r="45" fill="${c}" stroke="#120a16" stroke-width="3"/><path d="M50 8Q20 20 20 52Q20 84 50 96M50 8Q80 20 80 52Q80 84 50 96" stroke="#000" stroke-opacity=".3" stroke-width="4" fill="none"/><path d="M46 14Q44 4 52 1L58 4Q54 8 55 14Z" fill="#5d7d44" stroke="#120a16" stroke-width="1.5"/>` },
+  wrappedTreat: { name: 'Wrapped treat', theme: 'halloween', color: '#7aa8ff', svg: (c) => `<path d="${diamond(48)}" fill="${c}" stroke="#120a16" stroke-width="3" stroke-linejoin="round"/><path d="M14 38L38 14M22 78L78 22M62 86L86 62" stroke="#fff" stroke-opacity=".45" stroke-width="6"/><path d="${diamond(26)}" fill="${c}"/>` },
+  // ---- christmas: onto the wreath
+  wreath: { name: 'Wreath', theme: 'christmas', color: '#3f7a4a', svg: (c) => `<circle cx="50" cy="50" r="42" fill="#28543a"/>${round(16, (i, a) => `<path d="M50 1Q59 11 50 23Q41 11 50 1Z" fill="${c}" stroke="#1d3f2a" stroke-width="1" transform="rotate(${a} 50 50)"/>`)}${ring(6, 35, 3.6, '#d8453a')}${well('#e6eef4', '#141a2c')}` },
+  bauble: { name: 'Tree ornament', theme: 'christmas', color: '#f08a3c', svg: (c) => `<circle cx="50" cy="53" r="44" fill="${c}" stroke="#141a2c" stroke-width="3"/><rect x="42" y="2" width="16" height="10" rx="2" fill="#f2c94c" stroke="#141a2c" stroke-width="1.5"/><path d="M10 38H90M10 70H90" stroke="#fff" stroke-opacity=".5" stroke-width="4"/>${shine}` },
+  giftTag: { name: 'Ribboned parcel', theme: 'christmas', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="${c}" stroke="#141a2c" stroke-width="3" stroke-linejoin="round"/><path d="M26 26L74 74M74 26L26 74" stroke="#f2c94c" stroke-width="7"/><path d="${diamond(24)}" fill="${c}"/>` },
 });
 
+// WOULD IT MAKE SENSE IF YOU WERE STANDING THERE? (Mike, 2026-12-27.) Things slide down a chute, roll along a road, or fall through the air or
+// the water (`air`), each into something that could catch it. A road goes to a door.
 export const SETS = Object.freeze({
+  nimrod: { button: 'catBed', left: 'yarnBall', right: 'toyFish', lane: 'air', tint: '#7fb5a5', turns: ['yarnBall'], top: null },
+  fall: { button: 'basketTop', left: 'roundApple', right: 'fallLeaf', lane: 'air', tint: '#e8b05a', turns: [], top: null },
+  winter: { button: 'snowRing', left: 'snowball', right: 'iceCrystal', lane: 'air', tint: '#dbe8f2', turns: [], top: null },
+  ocean: { button: 'coralRing', left: 'pearl', right: 'angelfish', lane: 'air', tint: '#7fd6e8', turns: [], top: null },
+  night: { button: 'lens', left: 'moonStone', right: 'brightStar', lane: 'air', tint: '#8fb0ea', turns: [], top: null },
+  cyberpunk: { button: 'neonPort', left: 'neonDisc', right: 'dataChip', lane: 'chute', rail: ['#7a1450', '#ff9ac8', '#ff2e88', '#2de2e6', '#07060f'], turns: [], top: null },
+  cozy: { button: 'cushion', left: 'sewingButton', right: 'quiltPatch', lane: 'air', tint: '#f3d8a8', turns: ['sewingButton'], top: null },
+  halloween: { button: 'cauldronTop', left: 'roundPumpkin', right: 'wrappedTreat', lane: 'air', tint: '#b8a0e0', turns: [], top: null },
+  christmas: { button: 'wreath', left: 'bauble', right: 'giftTag', lane: 'air', tint: '#f2dc9a', turns: [], top: null },
   steampunk: { button: 'gear', left: 'cog', right: 'plate', lane: 'chute', turns: ['gear', 'cog'], top: null },
   concert: { button: 'spotlight', left: 'record', right: 'gem', lane: 'beam', turns: ['record'], top: { y: 100, spread: 1, small: 0.55 } },
   medieval: { button: 'plaza', left: 'cartWheel', right: 'shield', lane: 'road', turns: ['cartWheel'], top: { y: 306, spread: 0, small: 0.24, fork: { y: 418, small: 0.42, share: 0.25 }, bridge: 384 }, backdrop: 'castleRoads' },
