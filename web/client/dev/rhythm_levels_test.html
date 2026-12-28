@@ -21,6 +21,7 @@ Songs are stood in for by a fake player whose clock this page moves; one song is
 <div id="summary">running…</div>
 <script type="module">
 import { createPart, openAfter, asAudio } from '../rhythm_part.js';
+import { createFollow, levelAfter, SLOWEST, FASTEST, LOOK_AT } from '../rhythm_follow.js';
 import { partsOf } from '../rhythm_tracks.js';
 import '../modules/rhythm.js';
 import { mountModule } from '../module.js';
@@ -627,6 +628,36 @@ try {
     check('*** every note a level asks for is a note of the tune, in every song at every level ***', !lost.length, lost.slice(0, 3).join(', '));
   }
 
+  section('*** a song that follows how somebody is doing ***');
+  {
+    const run = (o = {}) => { const said = []; const f = createFollow({ total: 200, set: (x) => said.push(x), ...o }); let i = 0;
+      return { f, said, hit(n) { for (let k = 0; k < n; k += 1) f.press({ i: i++, verdict: 'hit' }); }, off(n) { for (let k = 0; k < n; k += 1) f.press({ i: i++, verdict: 'late' }); },
+        gone(n) { const to = i + n; f.step((k) => k < to); i = to; } }; };
+    let a = run(); a.hit(LOOK_AT - 1);
+    check('nothing changes until there is enough to go on', !a.said.length);
+    a.hit(1); check('*** all of them hit: a little faster ***', J(a.said) === J([1.05]), J(a.said));
+    a.hit(200 - LOOK_AT); check('*** never past a quarter faster ***', a.said.at(-1) === FASTEST / 100 && a.f.state().top === 1.25, J(a.said));
+    a = run(); a.off(150); check('*** missing: slower, and never past a quarter slower ***', a.said[0] === 0.95 && a.said.at(-1) === SLOWEST / 100, J(a.said));
+    a = run(); for (let k = 0; k < 15; k += 1) { a.hit(4); a.off(1); } check('about four in five: the speed is right, so it stays', a.said.every((x) => Math.abs(x - 1) < 0.06), J(a.said));
+    a = run({ from: 0.8 }); check('the next song starts where the last one was', J(a.said) === J([0.8]));
+    a.hit(2); a.gone(40); check('*** nobody pressing is somebody listening: back to its own speed, and not held against them ***', a.f.state().speed === 1 && a.f.state().share === 1, J(a.f.state()));
+    a = run({ set: null }); a.hit(30); check('a song that cannot change speed is still counted', a.f.state().speed === 1 && a.f.state().share === 1);
+    const next = (level, share, speed = 1) => levelAfter({ level, share, speed });
+    check('*** the next song: harder for hitting nearly all, easier for missing most ***', next(0, 0.92) === 1 && next(0, 0.8) === 0 && next(2, 0.45) === 1 && next(1, 0.6) === 1);
+    check('...or for keeping up at the fastest, or ending at the slowest', next(0, 0.8, 1.25) === 1 && next(1, 0.7, 0.75) === 0);
+    check('...inside the levels there are, and never from nothing', next(2, 1) === 2 && next(0, 0) === 0 && next(1, null) === 1);
+
+    // The song's clock at another speed: a hand's time is real time.
+    const ends = (speed, o = {}) => { const el = { currentTime: 0, paused: true, play() { el.paused = false; return Promise.resolve(); }, pause() { el.paused = true; } };
+      const r = createSongRun({ notes: [{ ms: 1000, colour: 0, lane: 0, row: 0 }, { ms: 9000, colour: 0, lane: 0, row: 0 }], window: 200, makeAudio: () => el, speed: () => speed, fastest: 1.25, ...o }); r.start(); return { r, el }; };
+    const at = (speed, real, o) => { const { r, el } = ends(speed, o); el.currentTime = (1000 + real * speed) / 1000; return r.press()?.verdict; };
+    check('*** a press is allowed the same real time at any speed ***', [0.75, 1, 1.25].every((s) => at(s, 195) === 'hit' && at(s, 210) === 'late' && at(s, -195) === 'hit' && at(s, -210) === 'early'));
+    check('...and somebody\'s own lateness is the same real time too', [0.75, 1.25].every((s) => at(s, 495, { offsetMs: 300 }) === 'hit' && at(s, 95, { offsetMs: 300 }) === 'early'));
+    const close = Array.from({ length: 60 }, (_, k) => ({ ms: 1000 + k * 250, colour: k % 2, lane: k % 4, row: 0 }));
+    const lit = createSongRun({ notes: close, mode: 'four', flashLimit: 3, fastest: 1.25, makeAudio: () => null }).view().lights;
+    check('*** at its fastest it still keeps to a flash limit of three a second ***', lit.length > 10 && worstInAnySecond(lit.map((l) => l.on / 1.25)) <= 3, `${lit.length} lit`);
+  }
+
   section('*** a song of Nimrod\'s, played live, in the game ***');
   {
     // A live song that makes no sound: its clock is moved by hand.
@@ -638,7 +669,7 @@ try {
         ms: () => s.at, play: () => { s.going = can; return can; }, pause: () => { s.going = false; }, volume() {}, setSink() {},
         parts: {}, played: [], part: (name, v) => { s.parts[name] = v; }, noteAt: (ms) => notes.reduce((b, n) => (Math.abs(n.ms - ms) < Math.abs(b.ms - ms) ? n : b)),
         press: (n, how = {}) => { s.pressed.push({ ms: n.ms, missed: !!how.missed }); s.played.push(n.midi); return { stop() {} }; },
-        open: (v) => s.opens.push(v), tuneLevel: (f) => { s.level = f; }, on: (what, fn) => { if (what === 'end') s.ends.push(fn); }, destroy: () => { s.gone = true; } };
+        open: (v) => s.opens.push(v), tuneLevel: (f) => { s.level = f; }, speeds: [], speed: (x) => { s.speeds.push(x); return x; }, on: (what, fn) => { if (what === 'end') s.ends.push(fn); }, destroy: () => { s.gone = true; } };
       lives.push(s); return s;
     };
     let mixed = 0;
@@ -714,6 +745,34 @@ try {
       t.pub('select'); await until(() => t.probe().song?.playing);
       check('a device that cannot play a song live gets the usual game', !t.probe().jam && t.probe().song.total > 0);
       t.inst.destroy();
+    }
+
+    {
+      // Somebody who hits every note of a song, in the game.
+      const play = (tt) => { const song = lives.at(-1);
+        for (const n of chartOf(song.id, 'Easy')) { song.at = n.ms; tt.pub('select'); tt.clock.tick(16); }
+        return song; };
+      t = mount({ extra: live() }); had = lives.length;
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      s = play(t);
+      check('*** in the game: hitting every note speeds the song up ***', s.speeds.at(-1) === 1.25 && s.speeds.every((x, k, all) => !k || x > all[k - 1]), J(s.speeds));
+      s.ends.forEach((f) => f()); await sleep(0);
+      check('the results say how fast it got', /125%/.test(btn(t, '[data-rh-result]').textContent), btn(t, '[data-rh-result]').textContent);
+      t.pub('select'); await until(() => lives.length === had + 2 && t.probe().song?.playing);
+      check('the next song starts as fast, on the same level', lives.at(-1).speeds[0] === 1.25 && !t.probe().nextLevel);
+      t.inst.destroy();
+      t = mount({ saved: { follow: 'both' }, extra: live() }); had = lives.length;
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      play(t).ends.forEach((f) => f()); await sleep(0);
+      check('*** the next song is harder, where that is chosen, and it says so ***', t.probe().nextLevel === 'Normal' && /on Normal/.test(t.host.textContent), t.probe().status);
+      check('...without changing what somebody chose', (t.state.get().ownLevel || 'Easy') === 'Easy');
+      t.pub('select'); await until(() => lives.length === had + 2 && t.probe().song?.playing);
+      check('...from the song\'s own speed', !lives.at(-1).speeds.length && t.probe().map.picked === 1, J(t.probe().map));
+      t.inst.destroy();
+      for (const [saved, why] of [[{ follow: 'same' }, 'turned off'], [{ songWaits: true }, 'the song waits for each press']]) {
+        t = mount({ saved, extra: live() }); t.pub('select'); await until(() => t.probe().song?.playing);
+        check(`${why}: it keeps one speed`, !t.probe().follow && !lives.at(-1).speeds.length); t.inst.destroy();
+      }
     }
 
     const el = asAudio(liveSong()({ id: TRACKS[0].id })); let ended = 0;
