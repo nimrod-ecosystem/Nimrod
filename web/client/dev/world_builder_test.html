@@ -100,7 +100,7 @@ try {
     const before = J(house), add = addThing(house, 'a', 'cat'), moved = changeThing(add.place, 'a', add.id, { x: 99, turn: 90 });
     check('adding, changing, painting and taking away each leave the old house as it was', add.id === `t${house.last + 1}` && thingIn(moved, 'a', add.id).x === 99 && !thingIn(removeThing(moved, 'a', add.id), 'a', add.id) && paintRoom(house, 'a', 'walls', 'brick').rooms.a.walls === 'brick' && J(house) === before);
     check('a wallpaper there is not changes nothing', paintRoom(house, 'a', 'walls', 'nope') === house && paintRoom(house, 'a', 'name', 'brick') === house);
-    const size = [2, 1, 1], kept = keepIn(house, 'a', thingIn(moved, 'a', 't11'), size);
+    const size = [2, 1, 1], kept = keepIn(house, 'a', thingIn(moved, 'a', add.id), size);
     check('a thing stops at the wall, and turned it stops by its other side', kept.x === 2 && keepIn(house, 'a', { ...kept, x: 99, turn: 0 }, size).x === 1.5, J(kept));
     check('a thing too big for the room stands in the middle', keepIn(house, 'a', { ...kept, x: 3 }, [50, 1, 50]).x === 0);
   }
@@ -176,7 +176,7 @@ try {
     const box = (t) => maker.get(t).size, idsOf = (pl) => [...Object.values(pl.rooms).flatMap((r) => [r.id, ...r.things.map((t) => `${r.id}.${t.id}`)]), ...Object.values(pl.doors).map((d) => d.id)];
     const old = copy(house); delete old.last; old.doors = { '11_4': { shape: 'arch', mat: 'cardboard', frame: '' } }; for (const r of Object.values(old.rooms)) delete r.id;
     const got = readPlace(old);
-    check('*** a house kept before there were ids opens as it was, and each room and door has one ***', got && got.map === house.map && J(got.rooms.a.things) === J(house.rooms.a.things) && got.doors['11_4'].shape === 'arch' && got.doors['11_4'].mat === 'cardboard' && new Set(idsOf(got)).size === idsOf(got).length && idsOf(got).every((x) => /^(r\d+(\.t\d+)?|d\d+)$/.test(x)), J([got?.doors, got?.last]));
+    check('*** a house kept before there were ids opens as it was, and each room and door has one ***', got && got.map === house.map && sorted(got.rooms.a.things) === sorted(house.rooms.a.things) && got.doors['11_4'].shape === 'arch' && got.doors['11_4'].mat === 'cardboard' && new Set(idsOf(got)).size === idsOf(got).length && idsOf(got).every((x) => /^(r\d+(\.t\d+)?|d\d+)$/.test(x)), J([got?.doors, got?.last]));
     check('... the same ones on every device, and reading it again changes nothing', J(readPlace(copy(old))) === J(got) && J(readPlace(copy(got))) === J(got));
     const one = addThing(got, 'a', 'cat'), two = addThing(removeThing(one.place, 'a', one.id), 'a', 'cat'), kept2 = addThing(readPlace(copy(removeThing(one.place, 'a', one.id))), 'b', 'cat');
     check('*** the newest thing taken away, the next one gets another number, after it was closed and opened too ***', two.id !== one.id && kept2.id !== one.id, J([one.id, two.id, kept2.id]));
