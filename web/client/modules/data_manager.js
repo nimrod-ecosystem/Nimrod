@@ -82,11 +82,12 @@ export const DM_CSS = `.dm{height:100%;overflow:auto;box-sizing:border-box;paddi
 .dm-list label{display:flex;gap:8px;align-items:baseline;cursor:pointer}
 .dm-tag{font-size:.8rem;padding:0 6px;border-radius:6px;border:1px solid var(--border,currentColor)}
 .dm-out{font-weight:700}
-.dm-group{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--border,currentColor);padding:2px 0}
-.dm-group details{flex:1 1 auto;min-width:0}
+.dm-group{position:relative;border-top:1px solid var(--border,currentColor);padding:2px 0}
 .dm-group summary,.dm-more summary{cursor:pointer;padding:8px 2px;font-weight:600}
+.dm-group summary{padding-right:7em}
 .dm-group .dm-group summary{font-weight:400}
-.dm-all{flex:none;display:flex;gap:6px;align-items:center;padding:8px 2px;cursor:pointer;white-space:nowrap}
+.dm-group .dm-list label{display:block;padding:2px 0 2px 26px}.dm-group .dm-list input{margin:0 8px 0 -24px}
+.dm-all{position:absolute;top:2px;right:0;display:flex;gap:6px;align-items:center;padding:8px 2px;cursor:pointer;white-space:nowrap}
 .dm-in{padding:0 0 8px 14px}
 .dm input[type=date]{font:inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--border,currentColor);background:transparent;color:inherit}`;
 

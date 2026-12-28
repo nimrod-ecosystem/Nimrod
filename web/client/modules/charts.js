@@ -120,12 +120,15 @@ export function sharedDays(choice, numeric, lanes) {
   return { from, to };
 }
 const inDays = (l, d) => l.spans.some((s) => s.when <= d.to && (s.open || (s.until || s.when) >= d.from));
+/** How wide to draw in a panel `px` wide, so that the writing in it is the size it was made: drawn at one width and shrunk,
+ *  its dates could not be read on a phone. 40: the panel's own edges. Between the narrowest phone and a wide panel. PURE. */
+export const drawWidth = (px) => Math.round(Math.max(260, Math.min(900, (Number(px) || 640) - 40)));
 /** The lanes as one drawing, lined up with resultSVG at the same width. PURE. */
 export function lanesSvg(lanes, { from, to }, w = 640) {
   const row = 34, h = lanes.length * row + CHART_PAD.b + 6, right = w - CHART_PAD.r;
   const x = (d) => Math.min(right, Math.max(CHART_PAD.l, CHART_PAD.l + ((dayMs(d) - dayMs(from)) / (dayMs(to) - dayMs(from))) * (right - CHART_PAD.l)));
   const n = (v) => v.toFixed(1);
-  const axis = dateTicks(from, to).map((t) => `<line x1="${n(x(t.day))}" x2="${n(x(t.day))}" y1="0" y2="${h - CHART_PAD.b}" stroke="var(--border)" stroke-width="1"/>`
+  const axis = dateTicks(from, to, w).map((t) => `<line x1="${n(x(t.day))}" x2="${n(x(t.day))}" y1="0" y2="${h - CHART_PAD.b}" stroke="var(--border)" stroke-width="1"/>`
     + `<text x="${n(x(t.day))}" y="${h - 6}" text-anchor="middle" fill="var(--text-muted)" font-size="11">${t.label}</text>`).join('')
     || `<text x="${CHART_PAD.l}" y="${h - 6}" fill="var(--text-muted)" font-size="11">${from}</text><text x="${right}" y="${h - 6}" text-anchor="end" fill="var(--text-muted)" font-size="11">${to}</text>`;
   const body = lanes.map((l, i) => {
@@ -342,7 +345,7 @@ registerModule(
     let folderNote = '';               // why the folder could not be read, in words
     let folderAsk = 0;                 // which read is the newest
     const hub = ctx.dataHub || dataHub();
-    let dataShow = 'together', dataMany = 6, dataPage = 0, lanePage = 0;
+    let dataShow = 'together', dataMany = 6, dataPage = 0, lanePage = 0, drawnAt = 0;
     let offHub = null;
 
     const ownEvents = () => (plays ? plays.get().events || [] : examplePlays(now()));
@@ -489,13 +492,14 @@ registerModule(
         paintLit();
         return;
       }
+      const wide = drawWidth(drawnAt = rootEl.clientWidth);
       const row = (s) => { const st = seriesStats(s); return { s, st, label: seriesLabel(s, d.v.series), latest: `${numWords(st.latest?.value)}${s.unit ? ` ${s.unit}` : ''}` }; };
       const list = (dataShow === 'latest' || asList ? d.numeric : d.shown).map(row);
       const table = `<table class="pc-table${dataShow === 'latest' || asList ? '' : ' pc-sr'}" data-reading><caption>The latest of each chosen</caption>`
         + '<thead><tr><th scope="col">What</th><th scope="col">Latest</th><th scope="col">Range</th><th scope="col">On</th></tr></thead><tbody>'
         + list.map((x) => `<tr data-series="${esc(x.s.key)}"><th scope="row">${esc(x.label)}</th><td>${esc(x.latest)}</td><td>${esc(x.st.latestWord)}</td><td>${esc(x.st.last)}</td></tr>`).join('')
         + '</tbody></table>';
-      const lanesFig = asList || !d.lanesShown.length ? '' : `<figure class="pc-fig" data-lanes><figcaption><strong>Medicines, visits and other dates</strong></figcaption>${lanesSvg(d.lanesShown, d.days)}
+      const lanesFig = asList || !d.lanesShown.length ? '' : `<figure class="pc-fig" data-lanes><figcaption><strong>Medicines, visits and other dates</strong></figcaption>${lanesSvg(d.lanesShown, d.days, wide)}
         <p class="pc-note">A bar runs from a start date to an end date in your tables; a break in between may not show. Dashes mean the table has no end date.</p></figure>`;
       const laneRows = asList ? d.lanes : d.lanesShown;
       const laneTable = laneRows.length ? `<table class="pc-table${asList ? '' : ' pc-sr'}" data-lanes-reading><caption>Medicines, visits and other dates</caption><thead><tr><th scope="col">What</th><th scope="col">When</th></tr></thead><tbody>${
@@ -505,7 +509,7 @@ registerModule(
       const charts = dataShow === 'latest' || asList || !d.shown.length ? '' : `<div class="pc-multi${d.days ? ' pc-stack' : ''}" data-body>${d.shown.map((s) => {
         const x = row(s);
         const svg = resultSVG({ test: x.label, rows: s.rows.filter((r) => r.value != null).map((r) => ({ ...r, date: r.when, test: x.label })) },
-          d.days ? { ...d.days, w: 640, h: 130 } : {});
+          d.days ? { ...d.days, w: wide, h: 130 } : {});
         const out = x.st.latestWord === 'high' || x.st.latestWord === 'low';
         return `<figure class="pc-fig" data-series="${esc(s.key)}"><figcaption><strong>${esc(x.label)}</strong> ${esc(x.latest)}${out ? ` <span class="pc-flag">${esc(x.st.latestWord)}</span>` : ''} <span class="pc-note">${esc(x.st.last)}${s.from > 1 ? `, from ${s.from} tables` : ''}</span></figcaption>${svg}</figure>`;
       }).join('')}</div>`;
@@ -635,7 +639,7 @@ registerModule(
         reload();
         timer = setInterval(reload, REFRESH_MS);
       },
-      onResize() {},
+      onResize() { if (!dead && rootEl && dataShow === 'together' && showsData() && rootEl.clientWidth && rootEl.clientWidth !== drawnAt) render(); },
       onShow() { reload(); },
       onHide() { try { state?.flush?.(); } catch { /* nothing to do */ } },
       destroy() {

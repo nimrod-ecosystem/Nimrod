@@ -111,14 +111,16 @@ const day = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10))
 
 // The drawing's margins, so another drawing (the medicines' bars in modules/charts.js) lines up with it. [Plumbing.]
 export const CHART_PAD = Object.freeze({ l: 44, r: 12, t: 10, b: 24 });
-// The steps between date lines, in months, and the most lines drawn: more than six names of months run into each other at
-// the width of a panel. [Plumbing.]
+// The steps between date lines, in months, the most lines drawn, and the room one date needs (a "2026-03" is about 40 px at
+// the size it is written): a narrow drawing gets fewer. [Plumbing.]
 const TICK_MONTHS = [1, 2, 3, 6, 12, 24, 60, 120];
 const TICK_MOST = 6;
-/** Date lines between two days, on the first of a month: [{ day, label }]. None when the days are too close for two. PURE. */
-export function dateTicks(from, to) {
+const TICK_ROOM = 52;
+/** Date lines between two days, on the first of a month: [{ day, label }], for a drawing `w` px wide. None when the days are too close for two. PURE. */
+export function dateTicks(from, to, w = 640) {
+  const most = Math.max(2, Math.min(TICK_MOST, Math.floor((w - CHART_PAD.l - CHART_PAD.r) / TICK_ROOM) - 1));
   const m0 = +from.slice(0, 4) * 12 + +from.slice(5, 7) - 1, m1 = +to.slice(0, 4) * 12 + +to.slice(5, 7) - 1;
-  const step = TICK_MONTHS.find((n) => (m1 - m0) / n <= TICK_MOST) || Math.ceil((m1 - m0) / TICK_MOST / 12) * 12;
+  const step = TICK_MONTHS.find((n) => (m1 - m0) / n <= most) || Math.ceil((m1 - m0) / most / 12) * 12;
   const out = [];
   for (let m = Math.ceil(m0 / step) * step; m <= m1; m += step) {
     const d = `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}-01`;
@@ -165,7 +167,7 @@ export function resultSVG(group, { w = 320, h = 140, from = '', to = '' } = {}) 
   const rawLo = Math.min(...rows.map((r) => r.value)), rawHi = Math.max(...rows.map((r) => r.value));
   const marks = [...new Set([band.low ?? rawLo, band.high ?? rawHi])];
   const valueLabels = marks.map((v) => `<text x="${pad.l - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" ${axis}>${esc(fmt(v))}</text>`).join('');
-  const ticks = shared ? dateTicks(from, to) : [];
+  const ticks = shared ? dateTicks(from, to, w) : [];
   const dates = ticks.length ? ticks.map((t) => `<line x1="${x(t.day).toFixed(1)}" x2="${x(t.day).toFixed(1)}" y1="${pad.t}" y2="${h - pad.b}" stroke="var(--border, #ccc)" stroke-width="1"/>`
     + `<text x="${x(t.day).toFixed(1)}" y="${h - 6}" text-anchor="middle" ${axis}>${t.label}</text>`).join('')
     : `<text x="${pad.l}" y="${h - 6}" ${axis}>${esc(from || rows[0].date)}</text>`

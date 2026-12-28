@@ -392,6 +392,8 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       ci.destroy(); cs.remove();
       check('...date lines: a year of months, ten years of years, none for a week', HR.dateTicks('2026-01-10', '2026-12-20').every((x) => /^2026-\d\d$/.test(x.label))
         && HR.dateTicks('2016-01-10', '2026-12-20').every((x) => /^\d{4}$/.test(x.label)) && !HR.dateTicks('2026-05-02', '2026-05-09').length);
+      check('...a narrow drawing has fewer date lines, and a panel is drawn at its own width', HR.dateTicks('2026-01-10', '2026-12-20', 300).length < HR.dateTicks('2026-01-10', '2026-12-20').length
+        && C.drawWidth(390) === 350 && C.drawWidth(100) === 260 && C.drawWidth(0) === 600);
       check('...one day only still has a time line', C.sharedDays({}, [{ rows: [{ when: '2026-05-10' }] }], []).from === '2026-04-26');
     }
 
