@@ -3362,7 +3362,7 @@ export async function mountKiosk(root, {
         slotField = { key: BACKGROUND_KEY, label: 'Background', kind: 'choice', level: 'essential', picker: true,
           default: homeSceneLib.currentScene(L, shownTheme()),
           options: homeSceneLib.sceneChoices().map((c) => ({ value: c.id, label: `${kinds[c.kind] || c.kind}: ${String(c.label).split(' — ')[0]}` })),
-          note: 'a theme brings its colours with it; a room takes the panels onto its walls, a stage leaves them in front' };
+          note: 'a theme brings its colours with it; a room takes the panels onto its walls; a stage, your pictures, or a video leaves them in front' };
       } catch (err) { console.error('kiosk: the backdrop list', err); slotField = null; }
     }
     const fields = [
@@ -3398,23 +3398,46 @@ export async function mountKiosk(root, {
       },
     };
   }
+  /** A new panel to go behind the others. Photos fill the screen there: whole, they would have bars at the sides. */
+  async function addBehind(type) {
+    const mod = await profiles.addModule(profileId, type);
+    if (type === 'photos') {
+      const st = createState({ url: profiles.stateURL(profileId, mod.id), user });
+      try { await st.load(); st.set({ fit: 'cover' }); await st.flush(); } catch (err) { console.error('kiosk: how the pictures fit', err); } finally { st.destroy(); }
+    }
+    return mod;
+  }
   /** (B1/B3) Put Home's backdrop `id` behind this dashboard's panels: what Home's scene tray does (applyScene), here. A
    *  theme is written as the menu's Colours row writes it (lookWrite); a room changes the layout, which is rebuilt as
    *  the menu's Layout list rebuilds it (`applyLayoutPreset`). */
   async function chooseBackground(id) {
     if (!homeSceneLib || !canChangeLayout() || typeof id !== 'string') return false;
     const doc = layoutDoc();
-    const cur = (doc.get?.() || {}).kiosk || {};
     const mods = arr.profile()?.modules || [];
-    const r = homeSceneLib.applyScene(cur.layout ?? null, id, { theme: shownTheme(), ids: mods.map((m) => m.id) });
+    // Your pictures or a video (`sceneWants`): a panel of that kind already here, one that is not showing first; else a new one.
+    const wants = homeSceneLib.sceneWants(id);
+    let behind = null, added = false;
+    if (wants) {
+      const used = new Set(homeSceneLib.layoutIds((doc.get?.() || {}).kiosk?.layout));
+      const have = mods.filter((m) => m.type === wants);
+      behind = (have.find((m) => !used.has(m.id)) || have[0])?.id || null;
+      if (!behind && canAddHere()) {
+        try { behind = (await addBehind(wants)).id; added = true; } catch (err) { console.error('kiosk: a panel for the background', err); return false; }
+      }
+    }
+    const cur = (doc.get?.() || {}).kiosk || {};      // (as it is after the wait)
+    const r = homeSceneLib.applyScene(cur.layout ?? null, id, { theme: shownTheme(), ids: mods.map((m) => m.id), behind });
     if (!r) return false;
     if (r.theme !== undefined && r.theme !== shownTheme()) lookWrite('theme', r.theme);
     if (JSON.stringify(r.layout ?? null) === JSON.stringify(cur.layout ?? null)) return true;
-    // Told FIRST, as applyLayoutPreset says: the 09-12 watch hears this write synchronously.
-    expectLayoutSig = JSON.stringify(r.layout);
-    doc.set({ kiosk: { ...cur, layout: r.layout } });
     const was = arr.editing?.()?.id || null;
-    if (useDashboard && dash) {
+    // Told FIRST, as applyLayoutPreset says: the 09-12 watch hears this write synchronously. (`rebuildHere` tells it itself.)
+    if (!added) {
+      expectLayoutSig = JSON.stringify(r.layout);
+      doc.set({ kiosk: { ...cur, layout: r.layout } });
+    }
+    if (added) await rebuildHere(doc, { ...cur, layout: r.layout }, cur);
+    else if (useDashboard && dash) {
       await doc.flush?.().catch?.(() => {});
       await swapDashboard(profileId, { remember: false });
     } else {

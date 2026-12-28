@@ -672,8 +672,8 @@ export function normalizeRecipe(recipe = {}) {
     view: typeof r.view === 'string' && r.view ? r.view : 'auto',
     notify: Array.isArray(r.notify) ? r.notify : undefined,
     items,
-    // What is behind a panel here, light or dark, when the place says (room_presets.js ROOM_PLACES; kiosk.css reads it).
-    ...(r.behind === 'light' || r.behind === 'dark' ? { behind: r.behind } : {}),
+    // What is behind a panel here, light, dark, or either ('any'), when the place says (room_presets.js ROOM_PLACES; kiosk.css reads it).
+    ...(['light', 'dark', 'any'].includes(r.behind) ? { behind: r.behind } : {}),
     // Where an upright screen starts, 0 to 1 across, when the place says (fit()).
     ...(Number.isFinite(r.startAt) ? { startAt: Math.min(1, Math.max(0, r.startAt)) } : {}),
     // A flattened 3D room's picture and its record of where it came from (room_flat.js); absent otherwise.
@@ -1008,7 +1008,10 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   const pan = doc.createElement('div');
   pan.className = 'rs-pan';
   pan.append(stage);
-  root.append(pan, liftL);
+  // A spot as big as the screen (`fill`): outside the stage, so it has the screen's own shape and size, not the drawing's.
+  const fillL = doc.createElement('div');
+  fillL.className = 'rs-fill';
+  root.append(fillL, pan, liftL);
   host.append(root);
 
   // ------------------------------------------------------------------ the motion clock
@@ -1138,6 +1141,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     try { outside?.destroy(); } catch { /* gone */ }
     outside = null;
     roomL.replaceChildren();
+    if (recipe.backdrop?.kind === 'clear') return;
     if (recipe.backdrop?.kind === 'scene') {
       const el = doc.createElement('div');
       el.className = 'rs-view rs-outside';          // `rs-view`: on the room's own motion clock, as the window's view is
@@ -1754,7 +1758,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     petTimers.clear();
     recs = [];
     pickedId = null;
-    contentL.replaceChildren(); overL.replaceChildren(); glowL.replaceChildren();
+    contentL.replaceChildren(); fillL.replaceChildren(); overL.replaceChildren(); glowL.replaceChildren();
     light = currentLight();
     drawShell();
     // Grow-to-fit happens BEFORE the geometry is final: an object whose bound module needs more
@@ -1775,6 +1779,13 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     for (const i of order.floor) roomL.append(make(i).el);
     for (const i of order.content) contentL.append(make(i).el);
     recs = items.map((_, i) => recByIndex.get(i));
+    for (const r of recs) {
+      if (r.it.kind !== 'module' || !r.it.fill) continue;
+      const m = r.slotEl.parentElement;
+      applyStyle(m, { width: '100%', height: '100%' });
+      fillL.append(m); r.el.style.display = 'none';
+    }
+    root.toggleAttribute('data-fill', !!fillL.firstChild);
     applyLight(true, false);
     // The overlay needs the art's measured size (a sign's), so it is built after the art is in.
     for (const r of recs) buildOverlay(r);

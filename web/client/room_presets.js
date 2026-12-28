@@ -222,7 +222,17 @@ export const ROOM_PLACES = {
     recipe: { shell: 'room', light: 'day', behind: 'dark', backdrop: { kind: 'scene', scene: 'concert' }, startAt: 0.19,
       items: [{ id: 'screen', kind: 'module', spot: 'The big screen', x: 50, y: 29, w: 446, h: 259, scale: 2 / 3 }] },
   },
+  // YOUR OWN PICTURES, OR A VIDEO, BEHIND THE PANELS (2026-12-27, row 2.864; Mike: "a slideshow with clock, weather, Did you know in
+  // front"). No room is drawn: one spot as big as the screen (`fill`), behind the grid, holding an ordinary Photos or YouTube panel
+  // (`wants`), so its albums, playlists, buttons, and settings are the ones that module already has. Any other panel can be put there.
+  ownPictures: { label: 'Your pictures behind the panels (beta)', keepsPanels: true, wants: 'photos', recipe: behindPanels() },
+  ownVideo: { label: 'A video behind the panels (beta)', keepsPanels: true, wants: 'youtube', recipe: behindPanels() },
 };
+function behindPanels() {
+  // Nobody knows how light a picture is, so clear panels turn see-through over it (`behind: 'any'`, kiosk.css) and their words can be read.
+  return { shell: 'room', light: 'day', behind: 'any', backdrop: { kind: 'clear' },
+    items: [{ id: 'behind', kind: 'module', spot: 'Behind the panels', fill: true, x: 50, y: 50, w: 960, h: 540 }] };
+}
 /** A room or a place by its name, or null. */
 export const roomPreset = (key) => (Object.hasOwn(ROOM_PRESETS, key) ? ROOM_PRESETS[key] : Object.hasOwn(ROOM_PLACES, key) ? ROOM_PLACES[key] : null);
 

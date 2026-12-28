@@ -153,6 +153,9 @@
     background:light-dark(color-mix(in srgb,var(--surface) 72%,transparent),transparent)}
   .kiosk:where([data-place-behind="light"])[data-panel-surface="clear"] .k-stage .k-mod{
     background:light-dark(transparent,color-mix(in srgb,var(--surface) 72%,transparent))}
+  /* Somebody's own picture or a video: light in one place and dark in another, so it is see-through in every theme. */
+  .kiosk:where([data-place-behind="any"])[data-panel-surface="clear"] .k-stage .k-mod{
+    background:color-mix(in srgb,var(--surface) 72%,transparent)}
   /* (2026-10-07) `--panel-halo` is derived by theme.js `panelHalo`: a moving theme's own `--board-halo`, exactly;
      on a still theme a halo the opposite of its words (the old dark halo smudged Nimrod light's dark words, and
      clear is the default now).

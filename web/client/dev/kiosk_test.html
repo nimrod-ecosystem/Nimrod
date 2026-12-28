@@ -4994,6 +4994,31 @@ const toTab = (m, id) => {
       root.remove();
     }
 
+    // ---- 2026-12-27: YOUR PICTURES BEHIND THE PANELS, chosen from the same list ----
+    {
+      const S = await profiles.create('TEST-behind');
+      const a = await profiles.addModule(S.id, 'trivia');
+      await remote(S.id, () => ({ kiosk: { layout: { preset: 'full', slots: [a.id] } } }));
+      const root = box();
+      const kbus = createBus();
+      const k = await mountKiosk(root, { user: USER, profileId: S.id, profiles, bus: kbus });
+      const A = () => k.arrangement?.();
+      await settled(() => k.slotLayout()?.slots?.[0] === a.id, 8000);
+      kbus.publish('shell/edit-panel', { id: 'scene:background', on: true, from: 'menu' });
+      await settled(() => !!A()?.editSelection?.()?.fields?.find((f) => f.key === 'background'), 6000);
+      A().editSelection().set('background', 'room:ownPictures');
+      const photo = async () => (await profiles.get(S.id)).modules.find((m) => m.type === 'photos') || null;
+      check('*** your pictures, with no Photos panel here: one is added, behind, and Trivia stays in front ***',
+        await pollAsync(async () => { const L = (await readOf(S.id)).kiosk?.layout, p = await photo(); return !!p && L?.slots?.[0] === a.id && L.placed?.[0]?.id === p.id && L.placed[0].slot === 'behind'; }, 8000),
+        JSON.stringify((await readOf(S.id)).kiosk?.layout));
+      check('...it is drawn as big as the screen', await settled(() => !!root.querySelector('.rs-fill [data-placed]') && !!root.querySelector('.k-cell[data-slot="0"] .k-mod'), 8000));
+      const ps = createState({ url: profiles.stateURL(S.id, (await photo())?.id), user: USER }); await ps.load();
+      check('...and its pictures fill it', ps.get()?.fit === 'cover', JSON.stringify(ps.get())); ps.destroy();
+      try { k.closeEditView(); } catch { /* not open */ }
+      k.destroy();
+      root.remove();
+    }
+
     // ---- 1c. ROW 2.145 STEP 1 (2026-10-31): THE ONE EDITOR in the edit view's slot -- held, saved, put away ----
     {
       const S = await profiles.create('TEST-scene-editor');
