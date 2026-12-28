@@ -7784,10 +7784,19 @@ export async function mountKiosk(root, {
     if (!Array.isArray(items)) items = [];
     if (over?.backTo) items = [{ key: BAR_BACK_KEY, label: `\u25C2 ${over.backTo}` }, ...items];
     // The menu, one press away in every game, not behind "More" (Mike: "there is no settings menu", with it there).
-    if (items.length) items = [...items, { key: BAR_SETTINGS_KEY, label: '\u2699 Settings' }];
+    if (items.length) items = [...items, ...fullScreenItem(), { key: BAR_SETTINGS_KEY, label: '\u2699 Settings' }];
     return items.length ? { id: rec.id, name: over?.name || panelName(rec), items, over: rec.instance?.impl?.barOver === true } : null;
   }
-  const BAR_BACK_KEY = 'shell-back', BAR_SETTINGS_KEY = 'shell-settings';     // the shell's own among a game's: never handed to the game
+  const BAR_BACK_KEY = 'shell-back', BAR_SETTINGS_KEY = 'shell-settings', BAR_FULL_KEY = 'shell-full';     // the shell's own among a game's: never handed to the game
+  // FULL SCREEN BESIDE IT (Mike, 2026-12-27: with the word games "the full screen button isn't on the transport bar. There's like a
+  // separate full screen button for some reason"). It was on the bar, behind More, so the Modules page's own was the only one to be seen.
+  // Not where the browser itself was started full screen (a Pi's launcher): it is full already, and a press would close the window under
+  // the game. There it stays behind More. Nor in a browser that has none to give (an iPhone's).
+  function fullScreenItem() {
+    const kind = fullscreenKind(fsOpts());
+    if (kind === 'browser' || (kind === 'none' && !(root.requestFullscreen || root.webkitRequestFullscreen))) return [];
+    return [{ key: BAR_FULL_KEY, label: kind === 'page' ? '\u26F6 Leave full screen' : '\u26F6 Full screen' }];
+  }
   const barPanelImpl = (id) => {
     try {
       const over = voiceOpen.rec();
@@ -8063,6 +8072,7 @@ export async function mountKiosk(root, {
   const onFsChange = () => {
     if (!fullscreenElement() && promotedScreen && fsByPromote) { fsByPromote = false; promotedScreen = null; syncPromote(); }
     embedSceneInFull();
+    tellGameBar();                            // a game's bar says which way its full screen button goes
   };
   // *** THE THEME BEHIND A MODULE IN FULL SCREEN (Mike, 2026-12-23: "I don't know why it always has a solid background
   // ... I was hoping to see the theme behind it"). *** An embed that wears no theme of its own shows the PAGE's scene
@@ -11836,6 +11846,7 @@ export async function mountKiosk(root, {
     claimed(p);
     if (p?.key === BAR_BACK_KEY) { if (voiceOpen.current()?.id === p.id) voiceOpen.close('page'); return; }
     if (p?.key === BAR_SETTINGS_KEY) { menu.toggle(); return; }
+    if (p?.key === BAR_FULL_KEY) { toggleFs(); return; }
     if (p?.id && p.key) { try { barPanelImpl(p.id)?.barPress?.(p.key); } catch (err) { console.error('kiosk: game bar press', err); } }
   }));
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_SHOWN, (p) => gameBarShown(p?.id || null)));
@@ -12063,7 +12074,7 @@ export async function mountKiosk(root, {
       if (fsUrl) {
         fsHelper = createFullscreenHelper({ url: fsUrl });
         // An older helper says 404: `way` is null, and the browser's own full screen is left by F11, as before.
-        fsHelper.way().then((w) => { if (torn) return; fsBrowserFull = !!w; try { menu.refresh(); } catch { /* not up yet */ } });
+        fsHelper.way().then((w) => { if (torn) return; fsBrowserFull = !!w; tellGameBar(); try { menu.refresh(); } catch { /* not up yet */ } });
       }
     }
     // A password box somebody is in when it locks is put down (the guards refuse it from then on).
