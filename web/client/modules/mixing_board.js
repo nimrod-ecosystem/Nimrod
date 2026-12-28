@@ -49,6 +49,7 @@ const CSS = `
 .mb-strips{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.5rem}
 .mb-strip{border:1px solid var(--border);border-radius:10px;padding:.5rem;display:flex;flex-direction:column;gap:.4rem;min-width:0}
 .mb-strip h4{font-size:1rem;color:var(--text-strong, var(--text));overflow-wrap:anywhere}
+.mb-strip p{margin-bottom:auto}
 .mb-meter{height:10px;border:1px solid var(--border);border-radius:5px;overflow:hidden}
 .mb-meter[hidden]{display:none}
 .mb-meter i{display:block;height:100%;width:100%;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .15s linear}

@@ -31,6 +31,9 @@ import { createBus } from '../bus.js';
 import { CATALOG } from '../modules_catalog.js';
 import { MODULE_VERBS } from '../actions.js';
 import { applyTheme } from '../theme.js';
+import { createProfilesClient } from '../profile.js';
+import { createState } from '../state.js';
+import { mountKiosk } from '../kiosk.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -119,7 +122,7 @@ try {
     ownedAudio(audio, 'pic').register('pic-1', { tier: 'media' }); await sleep(30);
     check('*** a panel that makes its first sound gets a strip, and nothing else moves ***', !!strip('panel-pic') && host.querySelector('[data-kinds]').open && document.activeElement?.dataset.act === 'mute:panel-tune', document.activeElement?.dataset.act);
     bus.publish(`${TYPE}/next`, {}); check('a switch can walk it', !!m.impl.__walk().current());
-    bus.publish(`${TYPE}/select`, {}); bus.publish(`${TYPE}/next`, {}); check('...and into a strip', !!m.impl.__walk().current()?.closest('[data-strip]'));
+    bus.publish(`${TYPE}/select`, {}); bus.publish(`${TYPE}/next`, {}); check('...and into a strip', !!m.impl.__walk().current()?.closest('[data-strip]')); audio.mute(false);   // (the walk went on from the last button pressed, and pressed Mute)
 
     await sleep(150); check('it listens while it is on the screen', listening.size === 3 && m.impl.__probe().metering, listening.size);
     m.onHide?.(); m.impl.onHide(); check('*** hidden: it stops listening ***', listening.size === 0 && !m.impl.__probe().metering); m.impl.onShow(); await sleep(20);
@@ -130,7 +133,30 @@ try {
     const alone = mountModule(TYPE, { bus: createBus(), state: row(), personId: 'p', instanceId: 'mb2', mount: box() }); await alone.init();
     check('*** somewhere that is not a dashboard: it says so ***', /works on a dashboard/.test(document.getElementById('host').textContent)); alone.destroy();
     // Left open, for the picture.
-    const shown = box(); const again = mountModule(TYPE, { ...ctx, mount: shown }); audio.setActive('tune-1', true); await again.init();
+    const shown = box(); shown.dataset.shown = ''; const again = mountModule(TYPE, { ...ctx, mount: shown }); audio.setActive('tune-1', true); await again.init();
+  }
+
+  section('on a real dashboard');
+  {
+    const USER = `mixing-board-${Math.floor(Math.random() * 1e6)}`; const profiles = createProfilesClient({ user: USER });
+    const until = async (fn, ms = 15000) => { const t = Date.now() + ms; while (Date.now() < t) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(50); } return false; };
+    const store = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
+    const p = await profiles.create('TEST-mixing'); const ids = [];
+    for (const t of [TYPE, 'instruments', 'photos', 'youtube']) ids.push((await profiles.addModule(p.id, t)).id);
+    const s = createState({ url: profiles.stateURL(p.id, 'settings'), user: USER }); await s.load().catch(() => {}); s.set({ kiosk: { layout: { preset: 'quad', slots: ids } } }); await s.flush(); s.destroy();
+    const b = box(); b.style.width = '1200px'; b.dataset.dashboard = '';
+    const kiosk = await mountKiosk(b, { user: USER, profileId: p.id, profiles, bus: createBus(), storage: store(), session: store(), navigate: () => {}, reloadPage: () => {} });
+    const q = (sel) => b.querySelector(sel); const mine = `[data-strip="panel-${ids[1]}"]`;
+    check('the board opens beside the panels, with everything and the kinds of sound', await until(() => q('.mb [data-strip="all"]') && q('.mb [data-kinds]') && q('.in [data-act="hear"]')), q('.mb')?.textContent.slice(0, 200));
+    q('.in [data-act="hear"]').click();
+    check('*** a panel that is played gets its strip ***', await until(() => q(`.mb ${mine}`)), [...b.querySelectorAll('.mb [data-strip]')].map((x) => x.dataset.strip).join());
+    check('*** and its meter: its sound is measured on the real way to the speaker ***', await until(() => q(`.mb ${mine} .mb-meter`).hidden === false));
+    q(`.mb ${mine} [data-act^="mute:"]`).click();
+    check('*** Mute here is that panel\'s mute, and the bar shows it ***', await until(() => { const o = q('.k-controls [data-act="sound"]'); if (o.getAttribute('aria-expanded') === 'false') o.click(); return q(`[data-sound-row="${ids[1]}"] .snd-vol`).textContent === 'Muted'; }), q('.snd-mix')?.textContent);
+    q(`[data-sound-key="${ids[1]}:mute"]`).click();
+    check('*** ...and unmuted on the bar, it is heard here ***', await until(() => q(`.mb ${mine} [data-act^="mute:"]`).getAttribute('aria-pressed') === 'false'));
+    q('.k-controls [data-act="hush"]').click(); check('the bar\'s Mute shows here too', await until(() => q('.mb [data-act="mute:all"]').getAttribute('aria-pressed') === 'true'));
+    kiosk.destroy(); check('closing the dashboard closes it all', !b.querySelector('.mb')); b.remove();
   }
 } catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
 document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
