@@ -7,7 +7,8 @@
 //   { name, hit: 'kick' }                      a hit made here (rhythm_tracks.js hitSamples: the drums and the junk)
 //   { name, tone: 'ready:marimba', midi: 60 }  one note of a sound (sound_names.js)
 //   { name, file: 'x.webm', from }             a recording or a sound file, by NAME: the sound itself stays on this device
-// or null for an empty one, and any of them with { tune: half steps, level: 0..1, key: which key of a keyboard plays it }.
+// or null for an empty one, and any of them with { tune: half steps, level: 0..1, key: which key of a keyboard plays it,
+// note: which note of a MIDI device does }.
 //
 // AS AN INSTRUMENT it is live_song.js's kit: play(ac, to, { hit, at, level, long }) -> { stop(at) }. `hit` is 'pad1' to 'pad16'. A song
 // asks for 'kick', 'snare' and 'hat': those are pads 1, 2 and 3, so somebody's own kit plays a song's drums. `midi` works too: 36 is pad 1
@@ -82,7 +83,8 @@ function cleanPad(raw) {
   const src = Object.hasOwn(HITS, String(raw.hit)) ? { hit: raw.hit }
     : /^(ready|mine):[\w-]{1,40}$/.test(raw.tone) ? { tone: raw.tone, midi: Math.round(number(raw.midi, 0, 127, 60)) } : ref;
   const key = raw.key === '' || keyAllowed(raw.key) ? { key: raw.key } : {};
-  if (!src) return 'key' in key ? key : null;            // an empty pad may still have a key of its own
+  if (Number.isInteger(raw.note) && raw.note >= 0 && raw.note <= 127) key.note = raw.note;
+  if (!src) return Object.keys(key).length ? key : null;            // an empty pad may still have a key of its own
   return { name: String(raw.name || '').trim().slice(0, NAME_MAX) || 'Pad', ...src, tune: Math.round(number(raw.tune, -TUNE_MAX, TUNE_MAX, 0)), level: number(raw.level, 0, 1, 0.8), ...key };
 }
 /** A kit from anywhere, made safe, or null when it is not one. PURE. */
@@ -99,14 +101,20 @@ export function keyOf(kit, i) {
   const own = kit.pads[i]?.key;
   return own ?? (kit.pads.some((p) => p?.key === PAD_KEYS[i]) ? '' : PAD_KEYS[i]);
 }
-/** The kit with one pad changed. A key given to it is taken from any other. PURE. */
+/** Which pad a note of a MIDI device plays, or -1: the one it was given to, or its place from FIRST_MIDI up when that pad has no other. PURE. */
+export function padOfNote(kit, note) {
+  const own = kit.pads.findIndex((p) => p?.note === note);
+  const i = own >= 0 ? own : padFor({ midi: note });
+  return i >= 0 && (own >= 0 || kit.pads[i]?.note == null) ? i : -1;
+}
+/** The kit with one pad changed. A key or a note given to it is taken from any other. PURE. */
 export function withPad(kit, i, change) {
-  const pads = kit.pads.map((p, k) => (k !== i && change?.key && p?.key === change.key ? { ...p, key: undefined } : p));
-  pads[i] = change === null ? (pads[i]?.key != null ? { key: pads[i].key } : null) : { ...pads[i], ...change };
+  const pads = kit.pads.map((p, k) => (k === i || !p ? p : { ...p, key: change?.key && p.key === change.key ? undefined : p.key, note: change?.note != null && p.note === change.note ? undefined : p.note }));
+  pads[i] = change === null ? { key: pads[i]?.key, note: pads[i]?.note } : { ...pads[i], ...change };
   return normalizeKit({ ...kit, pads });
 }
 /** The pad with another sound in it: its key and its level stay. PURE. */
-export const refill = (pad, src) => ({ hit: undefined, tone: undefined, midi: undefined, file: undefined, from: undefined, level: pad?.level, key: pad?.key, tune: 0, ...src });
+export const refill = (pad, src) => ({ hit: undefined, tone: undefined, midi: undefined, file: undefined, from: undefined, level: pad?.level, key: pad?.key, note: pad?.note, tune: 0, ...src });
 /** Which pad a note is for, 0 to 15, or -1. PURE. */
 export function padFor({ hit, midi } = {}) {
   if (hit != null) return Object.hasOwn(SONG, hit) ? SONG[hit] : (/^pad([1-9]|1[0-6])$/.exec(hit)?.[1] || 0) - 1;

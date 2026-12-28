@@ -1727,7 +1727,7 @@ export const CATALOG = [
     use: 'touch',
     lead: 'Sixteen pads to play, with any sound on any of them.',
     needs: 'Nothing. A microphone only if you want to record your own sounds. Those stay on this device.',
-    why: 'Play drums, junk, or marimba notes by touch, with the number pad, or with one switch. Then change any pad: record a sound, use a '
+    why: 'Play drums, junk, or marimba notes by touch, with the number pad, with MIDI pads, or with one switch. Then change any pad: record a sound, use a '
       + 'sound file, or pick a drum or an instrument. Make it higher, lower, louder, or quieter, and choose the key that plays it. '
       + 'Your kits are kept for you.',
   },
@@ -1740,7 +1740,7 @@ export const CATALOG = [
     use: 'touch',
     lead: 'Pick an instrument, hear it, and play it.',
     needs: 'Nothing. The sounds are made on your device. The ones you keep are kept for you.',
-    why: 'Press a sound and it plays a few notes. Then play it by touch, with letter keys, or with one switch. Three plain controls make '
+    why: 'Press a sound and it plays a few notes. Then play it by touch, with letter keys, with a MIDI keyboard, or with one switch. Three plain controls make '
       + 'it brighter or darker, quicker or slower to start, and longer or shorter. "Hear them all" goes through every sound once. '
       + 'Sounds you make on the Synth bench are here too, and one you keep here can be taken apart there.',
   },

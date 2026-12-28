@@ -22,6 +22,7 @@
 
 import { registerModule } from '../module.js';
 import { normalizePatch, readySound, READY, NAME_MAX } from '../synth.js';
+import { createMidiPlay } from '../midi_in.js';
 import { createSynthSpeaker } from '../synth_speaker.js';
 import { LETTERS_FIELD } from '../piano_keys.js';
 import { mountSynthView } from '../synth_view.js';
@@ -54,7 +55,7 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     let shared = null; let view = null; let dead = false;
-    let speaker = null;
+    let speaker = null; let midi = null;
     let tuneTimer = 0; let tuneAt = 0; let tuneNote = null; let touched = 0; let keepTimer = 0;
     const offs = [];
     const row = () => { try { return (shared || state)?.get?.() || {}; } catch { return {}; } };
@@ -65,7 +66,7 @@ registerModule(
 
     // ---- the sound ----------------------------------------------------------------------------------------------------------
     const rewire = () => speaker?.rewire();
-    const play = (midi, seconds) => speaker?.play(midi, seconds) || null;
+    const play = (note, seconds, how) => speaker?.play(note, seconds, how) || null;
     function tune(on) {
       clearInterval(tuneTimer); tuneTimer = 0;
       tuneNote?.stop(); tuneNote = null;
@@ -80,7 +81,7 @@ registerModule(
       tuneTimer = setInterval(step, TUNE_STEP_MS);
       step();
     }
-    function hush() { if (tuneTimer) tune(false); view?.allUp(); speaker?.hush(); }
+    function hush() { if (tuneTimer) tune(false); view?.allUp(); midi?.allUp(); speaker?.hush(); }
 
     // ---- keeping it ---------------------------------------------------------------------------------------------------------
     /** What is on the bench, with this panel. A moment after the last turn of a knob, not at each one. */
@@ -95,7 +96,8 @@ registerModule(
       return `<div class="sy-row"><p class="sy-lab">Sound: ${esc(now?.name || '')}${say}</p>${btn('save', 'Save')}${kept ? btn('copy', 'Save as a new one') : ''}`
         + `${kept ? btn('rename', 'Rename') + btn('delete', 'Delete') : ''}</div>`
         + `<details data-walk-section><summary>Ready-made sounds</summary><div class="sy-row">${Object.entries(READY).map(([k, s]) => btn(`ready:${k}`, s.name)).join('')}</div></details>`
-        + (list.length ? `<div class="sy-row"><p class="sy-lab">Yours</p>${list.map((s) => btn(`mine:${s.id}`, esc(s.name), ` aria-pressed="${s.id === now?.id}"`)).join('')}</div>` : '');
+        + (list.length ? `<div class="sy-row"><p class="sy-lab">Yours</p>${list.map((s) => btn(`mine:${s.id}`, esc(s.name), ` aria-pressed="${s.id === now?.id}"`)).join('')}</div>` : '')
+        + `<div class="sy-row">${midi.html(btn)}</div>`;
     }
     function show(patch, words) { rewire(); view.load(patch); view.tell(words); keepBench(); }
     function save(asNew) {
@@ -124,6 +126,7 @@ registerModule(
     function onAct(act, el) {
       const [verb, arg] = act.split(/:(.*)/);
       if (act === 'tune') tune(!tuneTimer);
+      else if (act === 'midi') midi.press();
       else if (act === 'save' || act === 'copy') save(act === 'copy');
       else if (act === 'rename' || act === 'delete') onAsk(act, el).catch((err) => console.error('synth: asking', err));
       else if (verb === 'ready') { const s = readySound(arg); if (!s) return false; show(s, `${s.name}. Play it, then turn something.`); }
@@ -139,6 +142,8 @@ registerModule(
         try { await shared?.load?.(); } catch { /* offline, or nothing kept yet */ }
         if (dead) return;
         speaker = createSynthSpeaker({ ctx, id: `${TYPE}:${ctx.instanceId || 'sy'}`, patch: current, tell: (t) => view?.tell(t), busy: () => !!tuneTimer });
+        midi = createMidiPlay({ state, tell: (t) => view?.tell(t), draw: () => view?.sounds(), ...(ctx.midi ? { midi: ctx.midi } : {}),
+          onNote: (note, level) => { touched = Date.now(); return play(note, null, { level }); } });
         view = mountSynthView(mount, { patch: normalizePatch(state?.get?.()?.bench) || readySound('keys'), soundsHtml, onAct,
           letters: () => state?.get?.()?.letters !== false,
           onNote: play,
@@ -146,6 +151,7 @@ registerModule(
           onChange: (_, { wiring }) => { if (wiring) rewire(); keepBench(); view?.sounds(); } });
         view.sounds();
         view.tell('Play the keys. Then turn something, or move a cable.');
+        midi.start();
         const used = () => { touched = Date.now(); };
         for (const ev of ['pointerdown', 'keydown', 'input']) { mount.addEventListener(ev, used, true); offs.push(() => mount.removeEventListener(ev, used, true)); }
         for (const v of ['next', 'prev', 'select']) offs.push(bus.subscribe(`${TYPE}/${v}`, used));
@@ -156,8 +162,8 @@ registerModule(
         const off = shared?.subscribe?.(() => { if (!dead) view?.sounds(); });
         if (typeof off === 'function') offs.push(off);
       },
-      onShow() { view?.render(); },
-      onHide() { hush(); if (keepTimer) keepNow(); for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } } },
+      onShow() { midi?.show(true); view?.render(); },
+      onHide() { midi?.show(false); hush(); if (keepTimer) keepNow(); for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } } },
       destroy() {
         if (keepTimer) keepNow();
         hush();
@@ -165,6 +171,7 @@ registerModule(
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } }
         try { shared?.destroy?.(); } catch { /* fine */ }
+        midi?.destroy();
         view?.destroy(); view = null;
         speaker?.destroy(); speaker = null;
         mount.innerHTML = '';
