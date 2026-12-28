@@ -20,6 +20,7 @@ Songs are stood in for by a fake player whose clock this page moves; one song is
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
+import { createPart, openAfter } from '../rhythm_part.js';
 import '../modules/rhythm.js';
 import { mountModule } from '../module.js';
 import { createBus } from '../bus.js';
@@ -515,6 +516,60 @@ try {
     for (let i = 0; i < 1500; i += 1) { last().currentTime = i * 0.016; t.clock.tick(16); t.inst.impl.__tick(); t.bus.publish(`${GAME}/select`); const l = t.probe().stage?.lit || []; l.forEach((x) => { if (x != null) at.add(x); }); }
     check('*** the hardest song, mashed: never more than three lights in any second ***', at.size > 5 && worstInAnySecond([...at]) <= 3, `${at.size}, worst ${worstInAnySecond([...at])}`);
     t.inst.destroy();
+  }
+
+  section('*** the player is part of the music ***');
+  {
+    // Six notes a second apart; the level asks for all but the third.
+    const tune = [1, 2, 3, 4, 5, 6].map((k) => ({ ms: k * 1000, len: 400, midi: 60 + k }));
+    const asked = tune.filter((n, i) => i !== 2);
+    const make = (o = {}) => {
+      const log = [], opens = [];
+      const player = { tune: o.tune || tune, open: (v) => opens.push(Math.round(v * 100)), note: (n, how) => { const e = { m: n.midi, ...how, stopped: false }; log.push(e); return { stop() { e.stopped = true; } }; } };
+      return { log, opens, part: createPart({ player, asked, ...o }) };
+    };
+    let g = make(); g.part.step(700);
+    check('nothing is handed over early', !g.log.length);
+    g.part.step(900);
+    check('*** a note sounds softly at its own moment, whether or not a press comes ***', g.log.length === 1 && g.log[0].level > 0 && g.log[0].level < 0.5 && Math.abs(g.log[0].inSec - 0.1) < 1e-9, J(g.log));
+    g.part.press({ verdict: 'hit', i: 0 });
+    check('*** a press brings it out in full, now, and the soft one gives way ***', g.log[0].stopped && g.log[1].level === 1 && g.log[1].inSec === 0 && g.log[1].m === 61);
+    g = make(); g.part.press({ verdict: 'hit', i: 0 }); g.part.step(950); g.part.step(1000);
+    check('pressed early, it does not sound twice', g.log.length === 1);
+    g = make(); g.part.step(2950);
+    check('*** a note nobody is asked for plays itself in full ***', g.log.length === 1 && g.log[0].m === 63 && g.log[0].level === 1, J(g.log));
+    g = make({ missedNote: 'silent' }); for (let t = 0; t < 7000; t += 16) g.part.step(t);
+    check('left out until pressed, for somebody who chose that; the one not asked for still plays', J(g.log.map((e) => e.m)) === '[63]');
+    g = make(); g.part.press({ verdict: 'wrong', i: 1 });
+    check('a wrong or late press is answered too: the right note, short and dull', g.log[0].dull && g.log[0].m === 62 && g.log[0].ms <= 150);
+    g.part.step(0, (i) => i === 1);
+    check('...and counts once, though its window closes later as well', g.part.state().misses === 1);
+
+    check('*** the music dulls a step at a time after three misses in a row, down to a floor ***', J([0, 2, 3, 4, 5, 6, 40].map((n) => Math.round(openAfter(n) * 100))) === '[100,100,85,70,55,40,40]', J([0, 2, 3, 4, 5, 6, 40].map(openAfter)));
+    g = make(); for (const i of [0, 1, 2, 3]) g.part.press({ verdict: 'late', i });
+    check('...the player is told as it changes', J(g.opens) === '[85,70]', J(g.opens));
+    g.part.press({ verdict: 'hit', i: 4 }); g.part.press({ verdict: 'hit', i: 4 });
+    check('*** one hit brings back half of it, and a second the rest ***', J(g.opens) === '[85,70,85,100]', J(g.opens));
+    g = make({ dulls: false }); for (const i of [0, 1, 2, 3]) g.part.press({ verdict: 'late', i });
+    check('...or never, when that is turned off', !g.opens.length);
+
+    const long = Array.from({ length: 12 }, (_, k) => ({ ms: (k + 1) * 1000, len: 400, midi: 60 + k }));
+    g = make({ tune: long, asked: long });
+    for (let t = 0; t < 12500; t += 16) g.part.step(t, (i) => t > long[i].ms + 300);
+    check('*** somebody who has stopped pressing gets the song whole and open again ***', g.part.state().listening && g.opens.at(-1) === 100 && g.log.at(-1).level === 1 && g.log[2].level < 0.5, J(g.opens));
+    g.part.press({ verdict: 'late', i: 11 });
+    check('...and comes back to it open, not dull', g.opens.at(-1) === 100 && !g.part.state().listening);
+
+    g = make(); g.part.press({ verdict: 'hit', i: 0, hold: true }); g.part.held(0, 0.4);
+    check('a long note stops when it is let go', g.log[0].stopped);
+    g = make(); g.part.press({ verdict: 'hit', i: 0, hold: true }); g.part.held(0, 1);
+    check('...and rings out when it was held to its end', !g.log[0].stopped);
+    g = make(); g.part.step(900); g.part.pause(); g.part.step(900);
+    check('*** paused just before a note: it is taken back, and comes when the song goes on ***', g.log.length === 2 && g.log[0].stopped && !g.log[1].stopped);
+    g = make({ waits: true, asked: tune }); g.part.step(1950);
+    check('a song that waits hands over nothing past the note it waits on', !g.log.length);
+    const c = chartOf(TRACKS[0].id, 'Easy');
+    check('a level asks for its notes at whole or exact times this can match', c.length > 10 && c.every((n) => Number.isFinite(n.ms)));
   }
 
   section('one song, really made');
