@@ -278,6 +278,8 @@ export const SUITES = [
   'brick_models', 'brick_board', 'brick_sets', 'brick_dungeon', 'brick_tiles', 'brick_snap', 'brick_select', 'orbit3d',
   // Row 2.758 (2026-12-24): the Electronics bench - the solver against sums done by hand, the reasons, and the page.
   'electronics',
+  // Row 2.873 (2026-12-27): the Synth bench - which cables may go where, how loud it can get, and the page.
+  'synth',
   'the_pass', 'jam_scan',
   'greeting_card',
   // Row 2.809 (2026-12-25): the site's own drawings by name, and a card or a picture in a conversation.

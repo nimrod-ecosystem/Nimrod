@@ -75,6 +75,7 @@ PARTS = [
     ('Bricks for games', 'block tile colours', 'brick_face.js', 'BRICK_FACE_CSS ensureBrickFaceStyle', 'The Nimrod brick, drawn flat.'),
     # sound and speech
     ('Short game sounds', 'beep tone click effect noise', 'game_tones.js', 'createGameTones', 'Synthesised sounds that respect the volume.'),
+    ('A wired-up synth sound', 'synth synthesizer instrument note play cable cables patch filter envelope oscillator wobble lfo echo keyboard piano keys massive reaktor modular', 'synth_play.js', 'instrumentOf', 'A sound as plain data (synth.js) played as an instrument: play(ac, to, note). savedSounds in modules/synth.js reads a person\'s own.'),
     ('Music under a game', 'background song soundtrack', 'game_music_host.js', 'gameMusicFields createGameMusicHost', 'The settings rows and the player.'),
     ('Which speaker sound comes out of', 'audio output volume', 'speakers.js', 'canChooseSpeaker', 'Play on: this device or another.'),
     ('Who may make sound now', 'duck mute audio volume overlap', 'audio_bus.js', 'createAudioBus', 'The arbiter: speech lowers music.'),
@@ -147,7 +148,7 @@ OWN_COPY = {
     'a shuffle of its own': (r'\b(?:const|function)\s+shuffled?\b', ('rng.js',), ''),
     'an esc() of its own': (r'\b(?:const|function)\s+(?:esc|escapeHtml|escHtml|escapeHTML)\b', ('esc.js', 'quiz_flow.js'), ''),
     'speaking without the output bus': (r'\bspeechSynthesis\b|\bSpeechSynthesisUtterance\b', ('voice.js',), ''),
-    'a sound maker of its own': (r'\bcreateOscillator\(', ('game_tones.js',), ''),
+    'a sound maker of its own': (r'\bcreateOscillator\(', ('game_tones.js', 'synth_play.js'), ''),
     'opening the microphone or camera itself': (r'\bgetUserMedia\(', ('mic_owner.js', 'camera_owner.js', 'mic_choice.js'), ''),
     'a settings store in memory of its own': (r'\bfunction\s+mem(?:ory)?(?:State|Row)\b', ('memory_state.js',), ''),
     'a motion loop of its own': (r'\bfunction\s+(?:ensureLoop|startLoop)\b', ('game_kit.js',), ''),

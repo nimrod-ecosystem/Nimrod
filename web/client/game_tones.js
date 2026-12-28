@@ -222,6 +222,12 @@ export function createGameTones({
       } catch { return null; }
     },
 
+    /**
+     * WHERE TO PLUG IN SOMETHING THAT MAKES ITS OWN NODES (2026-12-27: a wired-up synth, synth_play.js): { ac, to }, or null with no
+     * audio. `to` already carries the fader, the arbiter's word and the panel's own speaker. Ask each time: a new speaker is a new one.
+     */
+    port() { return ensure() ? { ac, to: out } : null; },
+
     /** Browsers start a context suspended until a gesture; call this from one. */
     resume() { try { ac?.resume?.(); } catch { /* fine */ } },
 

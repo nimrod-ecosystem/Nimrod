@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>synth — a sound wired up from blocks: the cables, how loud it can get, and the page</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{position:relative;width:1100px;height:900px;margin:8px 0;overflow:hidden}
+</style>
+<link rel="stylesheet" href="../buttons.css">
+</head>
+<body>
+<h1>synth — the Synth bench (row 2.873)</h1>
+<p>Every sound here is really made, into memory and not a speaker (an OfflineAudioContext), and measured.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import * as S from '../synth.js';
+import { instrumentOf, ceilingCurve, ringOf, tailOf, CEILING, MAX_NOTES } from '../synth_play.js';
+import { mountSynthView, PRESS_MS, LETTERS } from '../synth_view.js';
+import { TYPE, SHARED_KEY, SOUND_PREFIX, savedSounds, nextName } from '../modules/synth.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { CATALOG } from '../modules_catalog.js';
+import { HEALTH_EXPECT } from '../health.js';
+import { MODULE_VERBS } from '../actions.js';
+import { applyTheme } from '../theme.js';
+import { createGameTones } from '../game_tones.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function memState(seed = {}) {
+  let data = { ...seed }; const subs = new Set();
+  return { load: async () => data, get: () => structuredClone(data), set(p) { data = { ...data, ...p }; for (const f of [...subs]) f(data); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }, flush: async () => {}, destroy() {} };
+}
+const box = () => { const b = document.createElement('div'); b.className = 'box'; document.getElementById('host').append(b); applyTheme(b, 'default'); b.style.background = 'var(--bg)'; return b; };
+const P = (blocks, cables = []) => S.normalizePatch({ blocks: blocks.map(([type, set], i) => ({ id: `b${i + 1}`, type, set })), cables: cables.map((c) => c.split('>')) });
+
+const RATE = 22050;
+/** Plays into memory: `go(inst, ac)` presses the keys. Returns the samples. */
+async function hear(patch, seconds, go, opts) {
+  const ac = new OfflineAudioContext(1, Math.round(RATE * seconds), RATE);
+  const inst = instrumentOf(patch, opts);
+  go(inst, ac);
+  return (await ac.startRendering()).getChannelData(0);
+}
+const peak = (d, from = 0, to = Infinity) => { let m = 0; for (let i = Math.round(from * RATE); i < Math.min(d.length, to * RATE); i++) m = Math.max(m, Math.abs(d[i])); return m; };
+const crossings = (d, from, to) => { let n = 0; for (let i = Math.round(from * RATE) + 1; i < to * RATE; i++) if (d[i - 1] < 0 && d[i] >= 0) n++; return n / (to - from); };
+const sane = (d) => d.every(Number.isFinite);
+
+try {
+  section('the cables');
+  {
+    const p = P([['tone'], ['filter'], ['wobble'], ['envelope'], ['echo'], ['output']], ['b1.sound>b2.sound', 'b2.sound>b4.sound', 'b4.sound>b5.sound', 'b5.sound>b6.sound']);
+    check('a sound goes in a sound jack, and in one that moves a knob', !S.whyNotCable(p, 'b1.sound', 'b6.sound') && !S.whyNotCable(p, 'b1.sound', 'b2.move'));
+    check('*** a wobble does not go in a sound jack, and it says why ***', /not a sound/.test(S.whyNotCable(p, 'b3.move', 'b2.sound')));
+    check('the same cable twice', /already/.test(S.whyNotCable(p, 'b1.sound', 'b2.sound')));
+    check('*** round in a circle is refused, near and far ***', [['b2.sound', 'b2.sound'], ['b4.sound', 'b2.sound'], ['b5.sound', 'b2.move'], ['b5.sound', 'b1.bend']].every(([a, b]) => /circle/.test(S.whyNotCable(p, a, b))));
+    check('an envelope’s shape may move the filter in front of it: that is no circle', !S.whyNotCable(p, 'b4.shape', 'b2.move') && !S.whyNotCable(p, 'b4.shape', 'b1.bend'));
+    check('two outs, or a jack that is not there', !!S.whyNotCable(p, 'b1.sound', 'b1.sound') && !!S.whyNotCable(p, 'b9.sound', 'b2.sound') && !!S.whyNotCable(p, 'b1.toString', 'b2.sound'));
+  }
+
+  section('a sound from anywhere is made safe');
+  {
+    check('not a sound at all', [null, 7, 'x', {}, { blocks: 'x' }].every((x) => S.normalizePatch(x) === null));
+    const p = S.normalizePatch({ id: '../../x', name: 'n'.repeat(400), blocks: [{ id: 'b1', type: 'tone', set: { octave: 99, level: 'loud', shape: 'toString' } }, { id: 'b1', type: 'echo' }, { id: 'b2', type: 'constructor' },
+      { id: 'b3', type: 'echo', set: { again: 5, time: -2, mix: Infinity } }, { id: 'b4', type: 'output' }, { id: 'b5', type: 'output' }],
+    cables: [['b3.sound', 'b3.sound'], ['b1.sound', 'b3.sound'], ['b3.sound', 'b4.sound'], 'x', ['b1.sound'], ['b1.sound', 'b3.sound']] });
+    check('*** an echo that would not end is turned down; everything is in range ***', p.blocks[1].set.again === S.AGAIN_MAX && p.blocks[1].set.time === 0.05 && p.blocks[1].set.mix === 0.4 && J(p.blocks[0].set) === J({ shape: 'sawtooth', octave: 2, level: 0.8, tune: 0, bendBy: 1 }), J(p.blocks));
+    check('one Output, no strangers, no circle, no cable twice', J(p.blocks.map((b) => b.type)) === J(['tone', 'echo', 'output']) && J(p.cables) === J([['b1.sound', 'b3.sound'], ['b3.sound', 'b4.sound']]) && p.name.length === S.NAME_MAX && !p.id.includes('/'), J(p.cables));
+    const many = S.normalizePatch({ blocks: Array.from({ length: 40 }, (_, i) => ({ id: `b${i + 1}`, type: 'tone' })) });
+    check('too many blocks: as many as fit, and an Output', many.blocks.length === S.MAX_BLOCKS && many.blocks.at(-1).type === 'output');
+    check('*** kept as plain data and read back, it is the same sound ***', Object.keys(S.READY).every((k) => { const a = S.readySound(k); return J(S.normalizePatch(JSON.parse(J(a)))) === J(a); }));
+    check('every ready-made one keeps every cable it was written with, and says it is connected', Object.keys(S.READY).every((k) => { const a = S.readySound(k); return a.cables.length === S.READY[k].cables.length && S.explain(a).every((m) => m.level === 'ok'); }));
+    check('a knob and its turn agree, on every knob', Object.entries(S.BLOCKS).every(([, b]) => Object.values(b.knobs).every((k) => k.options || [0, 0.3, 1].every((t) => k.step || Math.abs(S.turnOf(k, S.valueAt(k, t)) - t) < 1e-9))));
+  }
+
+  section('what it says');
+  {
+    const say = (p) => S.explain(p).map((m) => m.text).join(' | ');
+    check('nothing in it', /Nothing makes a sound yet/.test(say(P([['output']]))));
+    check('nothing in the Output', /Nothing is plugged into the Output/.test(say(P([['tone'], ['output']]))));
+    check('*** something in the Output, but no Tone reaches it ***', /No Tone or Noise reaches/.test(say(P([['tone'], ['filter'], ['output']], ['b2.sound>b3.sound']))));
+    check('one left out is named', /Not connected: Wobble 2/.test(say(P([['tone'], ['wobble'], ['wobble'], ['output']], ['b1.sound>b4.sound', 'b2.move>b1.bend']))));
+    check('the sound goes left to right, and the wobble stands before what it moves', J(S.columnsOf(S.readySound('pad'))) === J([['b1', 'b2', 'b3'], ['b4'], ['b5'], ['b6']]), J(S.columnsOf(S.readySound('pad'))));
+  }
+
+  section('changing one');
+  {
+    const ed = S.createPatchEditor(P([['tone'], ['output']]));
+    check('two presses are a cable, from either end', ed.jack('in:b2.sound').ok && ed.hand() === 'in:b2.sound' && ed.jack('out:b1.sound').ok && J(ed.get().cables) === J([['b1.sound', 'b2.sound']]) && !ed.hand());
+    check('*** a press on a jack with a cable pulls it out, the other end still in the hand ***', ed.jack('in:b2.sound').ok && ed.get().cables.length === 0 && ed.hand() === 'out:b1.sound');
+    ed.jack('in:b2.sound'); check('...and the next press puts it back', ed.get().cables.length === 1);
+    ed.jack('out:b1.sound'); check('the same jack again lets go', ed.jack('out:b1.sound').ok && !ed.hand());
+    const f = ed.add('filter'); check('a new block has an id of its own', f.ok && f.id === 'b3' && !ed.add('output').ok);
+    ed.jack('out:b3.sound'); check('a refused cable stays in the hand', !ed.jack('in:b3.sound').ok && ed.hand() === 'out:b3.sound' && ed.letGo());
+    check('the Output cannot be taken away', !ed.remove('b2').ok);
+    check('a block goes with its cables, and Undo brings them back', ed.remove('b1').ok && ed.get().cables.length === 0 && ed.undo() && ed.get().cables.length === 1 && ed.get().blocks.length === 3);
+    for (let i = 1; i <= 9; i++) ed.set('b3', 'cutoff', 100 * i);
+    check('*** turning one knob is one step to undo ***', ed.get().blocks[2].set.cutoff === 900 && ed.undo() && ed.get().blocks[2].set.cutoff === 1500 && ed.redo() && ed.get().blocks[2].set.cutoff === 900);
+    check('a turn to where it is changes nothing', !ed.set('b3', 'cutoff', 900) && !ed.set('b3', 'nothing', 1) && !ed.set('b8', 'cutoff', 1));
+  }
+
+  section('*** what comes out ***');
+  {
+    const curve = ceilingCurve();
+    check('the last curve: 0 is exactly 0, and nothing is over the ceiling', curve[2048] === 0 && curve.every((v) => Math.abs(v) <= CEILING));
+    // One tone at A4 is 440 turns a second; an octave up, 880. By hand, not from the code.
+    const plain = P([['tone', { shape: 'sine', level: 1 }], ['output', { level: 1 }]], ['b1.sound>b2.sound']);
+    const a4 = await hear(plain, 1, (i, ac) => i.play(ac, ac.destination, { midi: 69, at: 0, long: 0.6, level: 1 }));
+    check('*** the A above middle C turns 440 times a second ***', Math.abs(crossings(a4, 0.1, 0.5) - 440) < 6, crossings(a4, 0.1, 0.5));
+    check('it is as loud as it should be, and stops when let go', peak(a4, 0.1, 0.5) > 0.17 && peak(a4, 0.1, 0.5) < 0.23 && peak(a4, 0.65) === 0, `${peak(a4, 0.1, 0.5)} ${peak(a4, 0.65)}`);
+    const up = await hear(P([['tone', { shape: 'sine', octave: 1 }], ['output']], ['b1.sound>b2.sound']), 1, (i, ac) => i.play(ac, ac.destination, { midi: 69, long: 0.6 }));
+    check('an octave up is twice as fast', Math.abs(crossings(up, 0.1, 0.5) - 880) < 8, crossings(up, 0.1, 0.5));
+    const soft = await hear(plain, 1, (i, ac) => i.play(ac, ac.destination, { midi: 69, long: 0.6, level: 0.25 }));
+    check('a softer note is softer', Math.abs(peak(soft, 0.1, 0.5) / peak(a4, 0.1, 0.5) - 0.25) < 0.04, peak(soft, 0.1, 0.5) / peak(a4, 0.1, 0.5));
+    const later = await hear(plain, 1, (i, ac) => i.play(ac, ac.destination, { midi: 69, at: 0.5, long: 0.2 }));
+    check('a note for later waits', peak(later, 0, 0.49) === 0 && peak(later, 0.52, 0.65) > 0.1);
+    const held = await hear(plain, 1, (i, ac) => { const n = i.play(ac, ac.destination, { midi: 69, long: null }); n.stop(0.3); n.stop(0.8); });
+    check('held until stop, and a later stop does not bring it back', peak(held, 0.1, 0.29) > 0.1 && peak(held, 0.36) === 0);
+    const sooner = await hear(plain, 1, (i, ac) => { const n = i.play(ac, ac.destination, { midi: 69, long: 0.8 }); n.stop(0.3); });
+    check('*** stop lets go sooner than it was going to ***', peak(sooner, 0.1, 0.29) > 0.1 && peak(sooner, 0.36) === 0, peak(sooner, 0.36));
+
+    const env = (set) => P([['tone', { shape: 'sine', level: 1 }], ['envelope', set], ['output', { level: 1 }]], ['b1.sound>b2.sound', 'b2.sound>b3.sound']);
+    const slow = await hear(env({ attack: 1, release: 0.4, sustain: 1 }), 2, (i, ac) => i.play(ac, ac.destination, { midi: 69, long: 0.5 }));
+    check('*** let go halfway through a slow start: it had got halfway, and dies away from there ***', Math.abs(peak(slow, 0.48, 0.5) - 0.107) < 0.02 && peak(slow, 0.5, 0.52) < 0.115 && peak(slow, 0.7, 0.72) < 0.02 && peak(slow, 0.95) === 0, [peak(slow, 0.48, 0.5), peak(slow, 0.5, 0.52), peak(slow, 0.7, 0.72), peak(slow, 0.95)].join());
+    const settle = await hear(env({ attack: 0.01, decay: 0.2, sustain: 0.5, release: 0.1 }), 1.5, (i, ac) => i.play(ac, ac.destination, { midi: 69, long: 1 }));
+    check('it settles to the held level', Math.abs(peak(settle, 0.8, 0.95) / peak(settle, 0, 0.05) - 0.5) < 0.08, peak(settle, 0.8, 0.95) / peak(settle, 0, 0.05));
+
+    const saw = (cutoff) => P([['tone', { shape: 'sawtooth', level: 1 }], ['filter', { cutoff, edge: 0 }], ['output', { level: 1 }]], ['b1.sound>b2.sound', 'b2.sound>b3.sound']);
+    const jump = (d) => { let m = 0; for (let i = 0.2 * RATE + 1; i < 0.5 * RATE; i++) m = Math.max(m, Math.abs(d[i | 0] - d[(i | 0) - 1])); return m; };
+    const dark = await hear(saw(300), 1, (i, ac) => i.play(ac, ac.destination, { midi: 57, long: 0.6 })); const bright = await hear(saw(9000), 1, (i, ac) => i.play(ac, ac.destination, { midi: 57, long: 0.6 }));
+    check('a filter turned down takes the edges off', jump(dark) < jump(bright) / 4, `${jump(dark)} ${jump(bright)}`);
+    const moved = await hear(saw(9000), 1, (i, ac) => { i.play(ac, ac.destination, { midi: 57, long: 0.6 }); check('a control is moved by its name', i.set('b2.cutoff', 300, 0.05) && !i.set('b2.nope', 1) && !i.set('zz', 1) && i.controls().find((c) => c.name === 'b2.cutoff').value === 300); });
+    check('*** a knob turned while a note sounds is heard in that note ***', jump(moved) < jump(bright) / 3, `${jump(moved)} ${jump(bright)}`);
+
+    const echo = P([['tone', { shape: 'sine', level: 1 }], ['echo', { time: 0.3, again: 0.5, mix: 1 }], ['output', { level: 1 }]], ['b1.sound>b2.sound', 'b2.sound>b3.sound']);
+    const said = await hear(echo, 3.6, (i, ac) => i.play(ac, ac.destination, { midi: 69, long: 0.1 }));
+    const e = [0, 1, 2, 3].map((n) => peak(said, n * 0.3 + 0.02, n * 0.3 + 0.09));
+    check('*** an echo comes after the key is up, half as loud each time, and ends ***', e[1] > 0.15 && Math.abs(e[2] / e[1] - 0.5) < 0.05 && Math.abs(e[3] / e[2] - 0.5) < 0.05 && peak(said, 3.3) === 0, `${e.join()} ${peak(said, 3.3)}`);
+    const wob = await hear(P([['tone', { shape: 'sine' }], ['wobble', { rate: 5 }], ['volume', { level: 0.5, moveBy: 0.5 }], ['output']], ['b1.sound>b3.sound', 'b2.move>b3.move', 'b3.sound>b4.sound']), 1, (i, ac) => i.play(ac, ac.destination, { midi: 81, long: 0.9 }));
+    check('a wobble turns the volume up and down five times a second', peak(wob, 0.045, 0.055) > 5 * peak(wob, 0.148, 0.152) && peak(wob, 0.245, 0.255) > 5 * peak(wob, 0.348, 0.352), [0.05, 0.15, 0.25, 0.35].map((t) => peak(wob, t - 0.002, t + 0.002)).join());
+    check('nothing connected: silence, and no fault', peak(await hear(P([['tone'], ['output']]), 0.3, (i, ac) => i.play(ac, ac.destination, { midi: 69, long: 0.2 }))) === 0);
+    const dull = await hear(saw(9000), 1, (i, ac) => i.play(ac, ac.destination, { midi: 57, long: 0.6, dull: true }));
+    check('a missed note is softer and duller', peak(dull, 0.1, 0.5) < peak(bright, 0.1, 0.5) * 0.7 && jump(dull) < jump(bright) / 4);
+  }
+
+  section('*** how loud it can get ***');
+  {
+    for (const k of Object.keys(S.READY)) {
+      const d = await hear(S.readySound(k), 2.5, (i, ac) => { for (const m of [48, 60, 64, 67]) i.play(ac, ac.destination, { midi: m, long: 1.4 }); });
+      check(`"${S.READY[k].name}": a four-note chord is heard, and under the ceiling`, sane(d) && peak(d) > 0.05 && peak(d) <= CEILING, peak(d));
+    }
+    // The worst somebody can wire: everything at the top, filters ringing on the note, echoes into echoes, eight keys.
+    const worst = P([['tone', { level: 1 }], ['tone', { level: 1, shape: 'square', bendBy: 24 }], ['noise', { level: 1 }], ['wobble', { rate: 20, shape: 'square' }], ['filter', { edge: 15, cutoff: 440, moveBy: 5 }], ['filter', { edge: 15, cutoff: 440, moveBy: 5 }],
+      ['volume', { level: 1, moveBy: 1 }], ['volume', { level: 1, moveBy: 1 }], ['echo', { again: 0.7, mix: 1, time: 0.05 }], ['echo', { again: 0.7, mix: 1, time: 0.05 }], ['output', { level: 1 }]],
+    ['b1.sound>b2.bend', 'b1.sound>b5.sound', 'b2.sound>b5.sound', 'b3.sound>b5.sound', 'b4.move>b5.move', 'b5.sound>b6.sound', 'b4.move>b6.move', 'b6.sound>b7.sound', 'b1.sound>b7.move', 'b7.sound>b8.sound', 'b2.sound>b8.move', 'b8.sound>b9.sound', 'b9.sound>b10.sound', 'b10.sound>b11.sound']);
+    check('(the worst one has all fourteen of its cables)', worst.cables.length === 14, worst.cables.length);
+    const d = await hear(worst, 3, (i, ac) => { for (let m = 0; m < 8; m++) i.play(ac, ac.destination, { midi: 57 + m, long: 1.5 }); for (const c of i.controls()) i.set(c.name, c.max, 0.7); });
+    check('*** everything at the top, eight keys, every knob thrown to its end: never over the ceiling ***', sane(d) && peak(d) <= CEILING && peak(d) > 0.3, peak(d));
+  }
+
+  section('notes end, and let go');
+  {
+    check('how long it rings on: the longest envelope on the way, or not at all', ringOf(S.readySound('pad'), 'b1') === 1.8 && ringOf(S.readySound('start'), 'b1') < 0.02);
+    check('echoes: one that does not repeat is over after its gap', Math.abs(tailOf(P([['tone'], ['echo', { again: 0, time: 0.5 }], ['output']], ['b1.sound>b2.sound', 'b2.sound>b3.sound'])) - 0.5) < 1e-9 && tailOf(S.readySound('keys')) === 0);
+    const ac = new OfflineAudioContext(1, RATE * 2, RATE); const inst = instrumentOf(S.readySound('start'));
+    const ends = [];
+    for (let i = 0; i < MAX_NOTES + 5; i++) ends.push(inst.play(ac, ac.destination, { midi: 60 + i, long: null }));
+    check('*** no more than eight at once: the oldest gives way ***', inst.sounding() === MAX_NOTES);
+    for (const n of ends) n.stop(0.3);
+    await ac.startRendering(); await sleep(50);
+    check('*** when they have ended, nothing is left ***', inst.sounding() === 0, inst.sounding());
+    inst.play(ac, ac.destination, { midi: 60 }); inst.quiet(); check('quiet ends one nobody let go of', inst.sounding() === 0);
+    check('nothing to play it on: nothing, and no fault', inst.play(null, null, { midi: 60 }) === null && inst.play(ac, ac.destination, { midi: 'x' }) === null);
+  }
+
+  section('*** the module: kept per person, by mouse, letters and a switch ***');
+  {
+    const m = getManifest(TYPE); const card = CATALOG.find((c) => c.type === TYPE);
+    check('registered, in the catalog as beta, quiet when idle, reachable by a switch', m?.core === 'new' && card?.stage === 'beta' && card.title === m.title && HEALTH_EXPECT[TYPE]?.idle && MODULE_VERBS[TYPE]?.launch === `${TYPE}/note`);
+    const host = box(); const bus = createBus(); const shared = memState(); const state = memState(); const made = []; const acs = [];
+    const audio = { on: null, gain: null, register(_, o) { this.gain = o.onGain; }, setActive(_, on) { this.on = on; }, unregister() {} };
+    const ctx = { mount: host, bus, state, personId: null, instanceId: 's1', profileId: 'p', audio, makeState: (k) => { made.push(k); return shared; },
+      makeAudioContext: () => { const a = new OfflineAudioContext(1, RATE, RATE); a.resume = async () => {}; acs.push(a); return a; } };
+    const inst = mountModule(TYPE, ctx); await inst.init();
+    const p = () => inst.impl.__probe(); const view = inst.impl.__view();
+    const act = (a) => host.querySelector(`[data-act="${a}"]`).click();
+    check('*** opens on one that works, silent, with nothing made or kept ***', p().patch.name === 'Warm keys' && acs.length === 0 && Object.keys(shared.get()).length === 0 && J(made) === J([SHARED_KEY]));
+    check('every cable is drawn', host.querySelectorAll('[data-cable]').length === p().patch.cables.length);
+    check('thirteen keys, C to C', [...host.querySelectorAll('.sy-key:not(.is-black)')].map((k) => k.textContent).join('') === 'CDEFGABC' && host.querySelectorAll('.is-black').length === 5);
+
+    const ptr = (el, type, o = {}) => { const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, ...o })); };
+    const c = host.querySelector('[data-key="0"]');
+    ptr(c, 'pointerdown'); check('*** a key down sounds, and shows it ***', p().sounding === 1 && c.classList.contains('is-on') && audio.on === true);
+    ptr(c, 'pointerup'); check('up: it is let go', !c.classList.contains('is-on'));
+    const key = (type, code, o = {}) => view.el.dispatchEvent(new KeyboardEvent(type, { code, key: code.slice(-1).toLowerCase(), bubbles: true, cancelable: true, ...o }));
+    key('keydown', 'KeyG'); key('keydown', 'KeyG', { repeat: true });
+    check('*** a letter plays its key, once however long it is held ***', LETTERS.KeyG === 7 && host.querySelector('[data-key="7"]').classList.contains('is-on') && p().sounding === 2);
+    window.dispatchEvent(new Event('blur')); check('the window left: no key stays down', !host.querySelector('.is-on'));
+    state.set({ letters: false }); key('keydown', 'KeyG'); check('the setting off: a letter is somebody’s switch again', !host.querySelector('.is-on')); state.set({ letters: true });
+    audio.gain(0); act('key:4'); check('*** muted: the speaker’s word reaches it, and it says why nothing is heard ***', p().tones.gain === 0 && /sound is off/.test(p().say)); audio.gain(1);
+    act('oct+'); check('higher keys', view.octave() === 5); act('oct-');
+
+    // a cable by presses
+    const jack = (k) => host.querySelector(`[data-jack="${k}"]`);
+    act('ready:start'); check('a ready-made one: a tone and an Output', p().patch.blocks.length === 2 && p().sounding === 0);
+    act('add:filter');
+    jack('in:b2.sound').click(); check('pulled out: the other end is in the hand, and what could take it is ringed', view.editor.hand() === 'out:b1.sound' && jack('in:b3.sound').classList.contains('is-can') && /Nothing is plugged into the Output/.test(host.querySelector('[data-why]').textContent));
+    jack('in:b3.sound').click(); jack('out:b3.sound').click(); jack('in:b2.sound').click();
+    check('*** the filter is in the middle, by five presses, and it says it is all connected ***', J(p().patch.cables) === J([['b1.sound', 'b3.sound'], ['b3.sound', 'b2.sound']]) && /all connected/.test(host.querySelector('[data-why]').textContent) && host.querySelectorAll('[data-cable]').length === 2, J(p().patch.cables));
+    jack('out:b3.sound').click(); key('keydown', 'Escape', { key: 'Escape' }); check('Escape lets go', !view.editor.hand());
+
+    // a cable by dragging
+    act('add:wobble');
+    const to = jack('in:b3.move'); const from = jack('out:b4.move'); to.scrollIntoView({ block: 'center', inline: 'center' });
+    const at = (el) => { const r = el.getBoundingClientRect(); return { clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }; };
+    ptr(from, 'pointerdown'); window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, ...at(to) }));
+    check('dragging: the cable follows', view.editor.hand() === 'out:b4.move' && host.querySelectorAll('.sy-wires path').length === 6);
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, ...at(to) }));
+    check('*** ...and dropped on a jack, it is in, and dashed ***', p().patch.cables.some(([a, b]) => a === 'b4.move' && b === 'b3.move') && !view.editor.hand() && !!host.querySelector('[data-cable="b4.move>b3.move"] [stroke-dasharray]'), J(p().patch.cables));
+
+    // a knob
+    const cut = () => p().patch.blocks.find((b) => b.id === 'b3').set.cutoff; const was = cut();
+    act('more:b3.cutoff'); check('+ turns it up, and it says so', cut() > was && /Brightness: 2\.\d kHz|Brightness: 1\.9 kHz/.test(host.querySelector('[data-value="b3.cutoff"]').textContent), host.querySelector('[data-value="b3.cutoff"]').textContent);
+    const range = host.querySelector('[data-knob="b3.cutoff"]'); range.value = 0; range.dispatchEvent(new Event('input', { bubbles: true }));
+    check('the slider at its bottom', cut() === 60);
+    act('pick:b1.shape'); check('a choice goes to the next', p().patch.blocks[0].set.shape === 'sawtooth');
+
+    // keeping it
+    check('not saved, and it says so', /not saved/.test(host.querySelector('[data-sounds]').textContent) && savedSounds(shared.get()).length === 0);
+    act('save'); check('*** Save keeps it, by a name of its own ***', savedSounds(shared.get()).length === 1 && p().patch.name === 'My sound 1' && Object.keys(shared.get()).every((k) => k.startsWith(SOUND_PREFIX)) && nextName(savedSounds(shared.get())) === 'My sound 2');
+    act('more:b3.cutoff'); check('changed since: it says so, and the saved one has not moved', /changed since/.test(host.querySelector('[data-sounds]').textContent) && savedSounds(shared.get())[0].blocks.find((b) => b.id === 'b3').set.cutoff === 60);
+    act('copy'); check('Save as a new one: two', savedSounds(shared.get()).length === 2 && p().patch.name === 'My sound 2');
+    act('rename'); { const i = host.querySelector('.aip input'); i.value = '<b>Rain & tin</b>'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); } await sleep(30);
+    check('a name is words, whatever is in it', p().patch.name === '<b>Rain & tin</b>' && !host.querySelector('[data-sounds] b') && savedSounds(shared.get()).some((s) => s.name === '<b>Rain & tin</b>'));
+    act('delete'); check('Delete asks first', savedSounds(shared.get()).length === 2); host.querySelector('[data-aip-yes]').click(); await sleep(30);
+    check('...then deletes that one', savedSounds(shared.get()).length === 1 && savedSounds(shared.get())[0].name === 'My sound 1');
+
+    // a switch
+    const seen = new Set(); const pub = (v) => bus.publish(`${TYPE}/${v}`, {});
+    const lit = () => view.walk.current();
+    for (let i = 0; i < 12; i++) { pub('next'); seen.add(lit()?.dataset.block || lit()?.getAttribute('aria-label') || lit()?.dataset.act || lit()?.className); }
+    check('*** a switch goes section by section: the keys, and each block ***', seen.has('Keys') && p().patch.blocks.every((b) => seen.has(b.id)), [...seen].join(' / '));
+    for (let i = 0; i < 20 && lit()?.getAttribute('aria-label') !== 'Keys'; i++) pub('next');
+    pub('select'); for (let i = 0; i < 20 && lit()?.dataset.act !== 'key:2'; i++) pub('next');
+    const n = p().sounding; pub('select'); check('...in, and a press plays the lit key', p().sounding === n + 1 && host.querySelector('[data-key="2"]').classList.contains('is-on'), `${n} ${p().sounding} ${p().lit}`);
+    await sleep(PRESS_MS + 60); check('for a moment, by itself', !host.querySelector('.is-on'));
+    const n2 = p().sounding; pub('note'); check('*** one switch alone is an instrument: the last note again ***', p().sounding === n2 + 1);
+    pub('tune'); check('Play a tune', p().tune && host.querySelector('[data-act="tune"]').textContent === 'Stop the tune'); pub('stop'); check('stop: silent', !p().tune && p().sounding === 0 && audio.on === false);
+
+    // where it is small
+    host.style.width = '360px'; host.style.height = '640px'; await sleep(60);
+    check('nothing is wider than a phone but the rack, which scrolls', view.el.scrollWidth <= 361 && host.querySelector('[data-rack]').scrollWidth > 360);
+    host.style.width = ''; host.style.height = '';
+
+    act('key:0'); inst.impl.onHide(); check('off the screen it is silent', p().sounding === 0 && audio.on === false); inst.impl.onShow();
+    const bench = J(p().patch.blocks); inst.destroy(); check('destroy empties the place', host.innerHTML === '');
+    const again = mountModule(TYPE, { ...ctx, mount: box() }); await again.init();
+    check('*** opened again: what was on the bench ***', J(again.impl.__probe().patch.blocks) === bench); again.destroy();
+  }
+  {
+    const t = createGameTones({ makeContext: () => new OfflineAudioContext(1, RATE, RATE), fx: null, volume: 0.5 });
+    const a = t.port(); check('game_tones’ port is where its own tones go, at its own level', a.ac && a.to.gain.value === 0.5 && t.port().to === a.to); t.destroy(); check('...and there is none after destroy', t.port() === null);
+  }
+} catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
+for (const k of ['keys', 'robot']) mountSynthView(box(), { patch: S.readySound(k) });   // to look at, not checked
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+</script>
+</body>
+</html>
