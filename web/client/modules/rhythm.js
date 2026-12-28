@@ -660,7 +660,7 @@ registerModule(
         pops.push({ word: j.tier.word, target: j.tile, at: now() });
         if (lightOn) bursts.push({ target: j.tile, side: song.view().notes[j.i]?.colour === 1 ? 1 : 0, at: now() });
       } else streak = 0;
-      wantStatus(VERDICT_WORDS[j.verdict]);
+      wantStatus(j.verdict === 'wrong' ? '✗ That was a different button' : VERDICT_WORDS[j.verdict]);      // a song has buttons, not lit tiles
       render();
       ensureLoop();
     }
