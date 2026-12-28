@@ -2,7 +2,11 @@
 // vertical and play ... It's just kind of like the bottom being the left now ... So you can use the joystick and then even
 // just push the button on the joystick."
 //
-// THE PICTURE is W x H lights, `a` across (0 left) and `t` down (0 top, 31 the end near you). The sign (firmware/nimrod_sign)
+// THE SHAPE (Mike, 2026-12-27: "a 2x2 mode ... so the grid is wider instead of just so long"): TALL, four tiles in a row held
+// upright, 8 across and 32 down; or SQUARE, two by two, 16 by 16. A setting of the whole set, not of a game: setShape()
+// before start(). SQUARE is only drawn on a page so far: the sign's own layout (nimrod_sign) does not know it yet.
+//
+// THE PICTURE is width() x height() lights, `a` across (0 left) and `t` down (0 top). TALL ON THE SIGN: the sign (firmware/nimrod_sign)
 // is 32 across by 8 down, X from the left: its left end is this picture's bottom, so light (a, t) is the sign's
 // (X, Y) = (31 - t, a). signX() and signY() below are that one line, kept here so no host writes it again.
 //
@@ -23,7 +27,7 @@
 // The host's own limits (nimrod_sign's MAX_MILLIAMPS and its brightness setting) apply after that.
 //
 // THE NUMBERS (Rule 1, argued). Speeds are in lights a second, and are FIRST GUESSES until somebody has played them on the
-// tiles; each is named at its game. W and H are the hardware.
+// tiles; each is named at its game. The shapes are the hardware.
 //   RISE 60      how much the whole picture's average light (0 to 255) may grow in a second. A flash worth avoiding is a
 //                change of a tenth of full light (25), there and back, more than three times a second: at 60 a second one
 //                rise of 25 takes over 0.4 s.
@@ -34,7 +38,8 @@
 
 namespace tilegames {
 
-const int W = 8, H = 32;
+enum Shape : uint8_t { TALL, SQUARE, SHAPE_COUNT };
+const int LIGHTS = 256;
 const float MAX_DT = 0.05f, OVER_S = 1.0f, RISE = 60.0f;
 
 struct Rgb { uint8_t r, g, b; };
@@ -49,11 +54,14 @@ enum Game : uint8_t { STAR_PATROL, WALL_BREAKER, SKY_SHIELD, GAME_COUNT };
 const char *gameName(int game);
 const char *gameHint(int game);      // one short line for the host's own screen
 
+void setShape(int shape);             // then start(): a game under way does not fit the other shape
+int width();
+int height();
 void start(int game, uint32_t seed);
 void step(float dt, const Input &in);
 
 Rgb at(int a, int t);                // the picture as it may be shown
-inline int signX(int, int t) { return H - 1 - t; }
+inline int signX(int, int t) { return 31 - t; }   // TALL only
 inline int signY(int a, int) { return a; }
 
 int game();

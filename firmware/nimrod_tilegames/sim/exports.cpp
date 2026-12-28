@@ -7,11 +7,14 @@ extern "C" void *memset(void *d, int v, size_t n) { volatile char *p = (volatile
 extern "C" void *memcpy(void *d, const void *s, size_t n) {
   volatile char *p = (volatile char *)d; const char *q = (const char *)s; while (n--) *p++ = *q++; return d;
 }
-static uint8_t pixels[tilegames::W * tilegames::H * 3];   // row by row, top first
+static uint8_t pixels[tilegames::LIGHTS * 3];   // row by row, top first
 static tilegames::Sound heard;
 OUT(games) int games() { return tilegames::GAME_COUNT; }
 OUT(name) const char *name(int g) { return tilegames::gameName(g); }
 OUT(hint) const char *hint(int g) { return tilegames::gameHint(g); }
+OUT(shape) void shape(int s) { tilegames::setShape(s); }
+OUT(width) int width() { return tilegames::width(); }
+OUT(height) int height() { return tilegames::height(); }
 OUT(begin) void begin(int g, uint32_t seed) { tilegames::start(g, seed); }
 OUT(tick) void tick(float dt, float x, float y, int down, int knob) {
   tilegames::Input in;
@@ -21,7 +24,7 @@ OUT(tick) void tick(float dt, float x, float y, int down, int knob) {
 }
 OUT(picture) const uint8_t *picture() {
   uint8_t *p = pixels;
-  for (int t = 0; t < tilegames::H; t++) for (int a = 0; a < tilegames::W; a++) {
+  for (int t = 0; t < tilegames::height(); t++) for (int a = 0; a < tilegames::width(); a++) {
     const tilegames::Rgb c = tilegames::at(a, t);
     *p++ = c.r; *p++ = c.g; *p++ = c.b;
   }

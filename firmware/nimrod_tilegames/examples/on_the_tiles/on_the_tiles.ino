@@ -52,7 +52,7 @@ void loop() {
   in.x = units::now.jx; in.y = units::now.jy; in.down = units::now.joyDown;
   tilegames::step((now - last) / 1000.0f, in);
   last = now;
-  for (int a = 0; a < tilegames::W; a++) for (int t = 0; t < tilegames::H; t++) {
+  for (int a = 0; a < tilegames::width(); a++) for (int t = 0; t < tilegames::height(); t++) {
     const tilegames::Rgb c = tilegames::at(a, t);
     nsign::spx(tilegames::signX(a, t), tilegames::signY(a, t), CRGB(c.r, c.g, c.b));
   }

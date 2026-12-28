@@ -7,6 +7,8 @@
 #include <vector>
 using namespace tilegames;
 
+static int W = 8, H = 32;   // the shape being played
+static const int N = LIGHTS;
 static int failed = 0;
 static void check(bool ok, const char *what, const char *where = "") { if (!ok) { failed++; printf("FAIL %s %s\n", where, what); } }
 static bool lit(Rgb c) { return c.r || c.g || c.b; }
@@ -18,12 +20,12 @@ static const float DT = 0.025f;   // the Dial draws every 25 ms
 static const float TOGETHER = 0.2f;
 typedef Rgb (*Picture)(int, int);
 struct Flashes {
-  float low[W * H], high[W * H], turned[W * H]; int way[W * H]; std::vector<float> turns; int most = 0; float now = 0;
+  float low[N], high[N], turned[N]; int way[N]; std::vector<float> turns; int most = 0; float now = 0;
   bool begun = false; int lastWay = 0;
   void look(Picture shown = at) {
     now += DT;
     int up = 0, down = 0;
-    for (int i = 0; i < W * H; i++) {
+    for (int i = 0; i < N; i++) {
       const Rgb c = shown(i % W, i / W);
       const float v = std::fmax(c.r, std::fmax(c.g, c.b)) / 255.0f;
       if (!begun) { low[i] = high[i] = v; way[i] = 0; turned[i] = -9; continue; }
@@ -36,7 +38,7 @@ struct Flashes {
       if (now - turned[i] < TOGETHER) { up += way[i] == 1; down += way[i] == -1; }
     }
     begun = true;
-    const int w = up >= W * H / 4 ? 1 : down >= W * H / 4 ? -1 : 0;
+    const int w = up >= N / 4 ? 1 : down >= N / 4 ? -1 : 0;
     if (w && w != lastWay) { lastWay = w; turns.push_back(now); }
     int n = 0;
     for (float t : turns) if (t > now - 1) n++;
@@ -46,8 +48,8 @@ struct Flashes {
 // Pictures that DO flash, so a zero from the games means something: all of it, and a third of it, on and off.
 static int tickNow = 0;
 static Rgb blinks(int, int) { const uint8_t v = tickNow / 4 % 2 ? 200 : 0; return {v, v, v}; }
-static Rgb ramps(int, int t) { const int p = tickNow % 8, u = p < 4 ? p : 8 - p; const uint8_t v = (uint8_t)(t < 11 ? u * 40 : 0); return {v, v, v}; }
-static Rgb fewer(int, int t) { const uint8_t v = t < 6 && tickNow / 4 % 2 ? 200 : 0; return {v, v, v}; }
+static Rgb ramps(int, int t) { const int p = tickNow % 8, u = p < 4 ? p : 8 - p; const uint8_t v = (uint8_t)(t < H / 3 + 1 ? u * 40 : 0); return {v, v, v}; }
+static Rgb fewer(int, int t) { const uint8_t v = t < H / 6 && tickNow / 4 % 2 ? 200 : 0; return {v, v, v}; }
 static int flashesOf(Picture p) { Flashes f; for (tickNow = 0; tickNow < 200; tickNow++) f.look(p); return f.most; }
 
 // A simple player, which sees only the picture, as a person does.
@@ -57,9 +59,9 @@ static Input player(int g, int frame) {
   if (g == WALL_BREAKER) {
     float ball = -1; float bat = 0; int n = 0;
     for (int a = 0; a < W; a++) {
-      const Rgb b = at(a, 30);
+      const Rgb b = at(a, H - 2);
       if (!b.r && b.g > 100 && b.b > 100) { bat += a; n++; }
-      for (int t = 9; t < 30; t++) { const Rgb c = at(a, t); if (c.r == c.g && c.g == c.b && c.r > 100) ball = (float)a; }
+      for (int t = 0; t < H - 2; t++) { const Rgb c = at(a, t); if (c.r == c.g && c.g == c.b && c.r > 100) ball = (float)a; }
     }
     if (n && ball >= 0) { const float d = ball - bat / n; in.x = d > 0.5f ? 1 : d < -0.5f ? -1 : 0; }
     in.down = frame % 40 == 0;
@@ -67,7 +69,7 @@ static Input player(int g, int frame) {
   if (g == SKY_SHIELD) {
     // The lowest rock, and the middle of the mark (the only thing with green under blue and no red on black).
     float ra = -1, rt = -1, ma = 0, mt = 0; int n = 0;
-    for (int t = 0; t < 30; t++) for (int a = 0; a < W; a++) {
+    for (int t = 0; t < H - 2; t++) for (int a = 0; a < W; a++) {
       const Rgb c = at(a, t);
       if (c.r == 255 && c.g == 0) { ra = (float)a; rt = (float)t; }
       if (c.g >= 105 && c.b >= 135) { ma += a; mt += t; n++; }
@@ -85,13 +87,16 @@ static Input player(int g, int frame) {
 int main() {
   printf("the games' state: %u bytes\n", stateBytes());
   check(stateBytes() < 4096, "the state is under 4 KB");
-  check(signX(0, H - 1) == 0 && signX(0, 0) == H - 1 && signY(7, 0) == 7, "the bottom is the sign's left end");
+  check(signX(0, 31) == 0 && signX(0, 0) == 31 && signY(7, 0) == 7, "the bottom is the sign's left end");
   check(flashesOf(blinks) >= 9, "the flash count sees the whole picture blink");
   check(flashesOf(ramps) >= 9, "the flash count sees a third of it blink softly");
   check(flashesOf(fewer) == 0, "the flash count leaves a small part alone");
   printf("flash changes in a second, on pictures that flash: %d and %d\n", flashesOf(blinks), flashesOf(ramps));
-  for (int g = 0; g < GAME_COUNT; g++) {
-    const char *who = gameName(g);
+  for (int turn = 0; turn < SHAPE_COUNT * GAME_COUNT; turn++) {
+    const int g = turn % GAME_COUNT, shape = turn / GAME_COUNT;
+    setShape(shape); W = width(); H = height();
+    check(W * H == LIGHTS, "the shape has every light");
+    char who[40]; snprintf(who, sizeof who, "%s%s", gameName(g), shape == SQUARE ? " 2x2" : "");
     check(strlen(who) > 0 && strlen(gameHint(g)) > 0, "has a name and a hint", who);
     int best = 0, topLevel = 0, flashes = 0; long total = 0; float shortest = 1e9f;
     const int SEEDS = 30;
@@ -101,7 +106,7 @@ int main() {
       Flashes f; int frame = 0; bool any = false;
       for (; frame < 9600 && !over(); frame++) {
         step(DT, player(g, frame)); f.look();
-        for (int a = 0; a < W; a++) any |= lit(at(a, 30)) || lit(at(a, 31));
+        for (int a = 0; a < W; a++) any |= lit(at(a, H - 2)) || lit(at(a, H - 1));
       }
       check(any, "something is drawn at the near end", who);
       if (frame * DT < shortest) shortest = frame * DT;
@@ -142,7 +147,7 @@ int main() {
       }
       check(sums[0] == sums[1], "a game can be played again exactly", who);
     }
-    printf("%-13s player: average %ld, best %d, furthest level %d, shortest game %.0f s, most flash changes in a second %d\n",
+    printf("%-17s player: average %ld, best %d, furthest level %d, shortest game %.0f s, most flash changes in a second %d\n",
            who, total / SEEDS, best, topLevel, shortest, flashes);
     check(best > 0, "the player scores", who);
     check(topLevel >= 2, "the player gets past the first level", who);
