@@ -92,7 +92,8 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
   const room = () => project.room(), place = () => project.get().place, now = () => (project.playing() ? project.nowIn(room()) : {});
   const boxOf = (t) => maker.get(t).size, keyOf = (id) => (id[0] === 'd' ? `${place().id}.${id}` : `${place().id}.${place().rooms[room()].id}.${id}`);
   /** Something happens when it is pressed: it is a button, it says something, or it is locked. */
-  const presses = (id, of = '') => isButton(of) || !!project.does?.(keyOf(id));
+  const presses = (id, of = '') => { if (!of) return true;       // a door: pressed, it is gone through, so nobody has to steer to change rooms
+    const d = project.does?.(keyOf(id)); return isButton(of) || !!(d && (d.say || d.later || locks(d))); };
   const orbit = createOrbit({
     bounds: () => ({ lo: [-size[0] / 2, 0, -size[2] / 2], hi: [size[0] / 2, size[1], size[2] / 2] }),
     framing: () => ({ at: [0, size[1] * 0.3, 0], span: Math.hypot(size[0], size[2]) * 0.95 }),
@@ -131,8 +132,9 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
   function lay() {
     if (dead || drag) return;
     const playing = project.playing(), base = `${place().id}.${place().rooms[room()].id}`, list = [];
-    for (const t of place().rooms[room()].things) if (!playing || presses(t.id, t.of)) list.push({ id: `${base}.${t.id}`, name: t.id, label: labelOf(t.of, row()) });
-    for (const d of doorsOf(place(), room())) if (!playing || presses(d.id)) list.push({ id: `${place().id}.${d.id}`, name: d.id, label: 'Door' });
+    const is = now();
+    for (const t of place().rooms[room()].things) if (!playing || (presses(t.id, t.of) && is[t.id]?.shown !== false)) list.push({ id: `${base}.${t.id}`, name: t.id, label: labelOf(t.of, row()) });
+    for (const d of doorsOf(place(), room())) if (!playing || presses(d.id)) list.push({ id: `${place().id}.${d.id}`, name: d.id, label: d.to ? `Door to ${place().rooms[d.to].name}` : 'Door to outside' });
     const key = list.map((x) => `${x.id}|${x.label}`).join();
     if (spots.dataset.key !== key) { spots.dataset.key = key; spots.innerHTML = list.map((x) => `<button type="button" class="mk-spot" data-spot="${x.id}" data-name="${x.name}"><span></span></button>`).join(''); list.forEach((x, i) => { spots.children[i].firstChild.textContent = x.label; }); }
     for (const b of spots.children) {
@@ -186,11 +188,13 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
     if (resting || project.won?.() || (!t && !d)) return;
     if (project.locked?.(key)) { if (does.code) { held.clear(); nudges.length = 0; onAsk(key, id, t ? labelOf(t.of, row()) : 'Door'); } else onSay(does.say && t ? does.say : 'It is locked. Something else opens it.'); return; }
     if (d) { walkThrough(d); return; }
-    project.send(key, 'pressed');
-    if (!isButton(t.of)) { onSay(does?.say || 'It is open, and there is nothing in it.'); return; }
+    // Which words is settled before the press is sent: a wire from it may be what changes them.
+    const later = !!does?.later && !!now()[id]?.later, words = later ? does.later : does?.say;
+    project.send(key, 'pressed'); if (later) project.send(key, 'saidlater');
+    if (!isButton(t.of)) { onSay(words || (locks(does) ? 'It is open, and there is nothing in it.' : 'Nothing yet.')); return; }
     const cap = scene?.node(`${id}.it.cap`);
     if (cap && !opened.has(id)) { const z = cap.at[2]; cap.at[2] = z - 0.02; opened.set(id, setTimeout(() => { opened.delete(id); const c = scene?.node(`${id}.it.cap`); if (c) c.at[2] = z; wake(); }, 180)); }
-    onSay(does?.say || 'Pressed.'); wake();
+    onSay(words || 'Pressed.'); wake();
   }
   /** The nearest thing that does something, within reach of its edge. */
   function press() {

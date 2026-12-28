@@ -20,7 +20,7 @@
 <script type="module">
 import { createBus } from '../bus.js';
 import { createWalker, WALK } from '../walker.js';
-import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT, FORMAT_2 } from '../maker_project.js';
+import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT, FORMAT_2, FORMAT_3 } from '../maker_project.js';
 import { cleanDoes, cleanCode, wants, wheelOf } from '../maker_puzzles.js';
 import { askFor, takeAsk, buildYourOwn } from '../maker_ask.js';
 import { nearWalls, doorAt, inside, solidsOf, stageOf } from '../maker_view.js';
@@ -155,6 +155,19 @@ try {
     check('a note on something that is not an address is dropped', J(cleanDoes({ 'x y': { say: 'a' }, 'h1.r1.t2': { say: ' hi ', code: '' }, 'h1.r1.t3': {} })) === J({ 'h1.r1.t2': { say: 'hi' } }));
   }
   {
+    const { p, state } = made(); p.start('adventure'); const pl = p.get().place, at = (room, of) => `${pl.id}.${pl.rooms[room].id}.${pl.rooms[room].things.find((t) => t.of === of).id}`, door = (room, to) => `${pl.id}.${doorsOf(pl, room).find((d) => d.to === to).id}`;
+    check('*** an adventure: three rooms in a row, and every wire works ***', Object.keys(pl.rooms).length === 3 && p.get().wires.length === 4 && p.broken().size === 0 && doorsOf(pl, 'b').length === 2, J([...p.broken()]));
+    check('... kept so an older page leaves it alone, and the same when read again', state.get().project.format === FORMAT_3 && sorted(readProject(JSON.parse(J(state.get().project)))) === sorted(p.get()));
+    const out = ['a', 'b', 'c'].flatMap((r) => pl.rooms[r].things.filter((t) => { const k = keepIn(pl, r, t, createMaker({ row: () => ({}) }).get(t).size); return !t.wall && !(near(k.x, t.x) && near(k.z, t.z)); }).map((t) => [r, t.of, t.x, t.z]));
+    check('nothing stands outside its walls', out.length === 0, J(out));
+    p.play(); check('*** what is hidden is not there yet ***', Object.values(p.nowIn('a')).some((n) => n.shown === false) && p.locked(door('b', 'c')));
+    p.send(at('b', 'plant'), 'pressed'); check('the key opens the loft', !p.locked(door('b', 'c')) && p.locked(door('a', null)));
+    p.send(at('c', 'chest'), 'pressed'); const cat = pl.rooms.a.things.find((t) => t.of === 'cat').id, lantern = pl.rooms.a.things.find((t) => t.of === 'lantern').id;
+    check('*** the chest puts the lantern in the inn, and the cat has something else to say ***', p.nowIn('a')[lantern].shown === true && p.nowIn('a')[cat].later === true && p.locked(door('a', null)));
+    p.send(at('a', 'cat'), 'saidlater'); check('... and that opens the way out', !p.locked(door('a', null)));
+    p.stop(); p.play(); check('Stop hides it again', p.nowIn('a')[lantern].shown === false && !p.nowIn('a')[cat]?.later); p.stop(); p.destroy();
+  }
+  {
     askFor('escape', 1000); check('what a game asked for is taken once', takeAsk(2000) === 'escape' && takeAsk(2000) === null);
     askFor('escape', 1000); check('... and not a long time after', takeAsk(1000 + 10 * 60000) === null);
     const bus = createBus(), went = [], opened = []; buildYourOwn('escape', { bus, source: 'escape_room', backTo: 'x', goTo: (u) => went.push(u) });
@@ -216,11 +229,11 @@ try {
     check('*** W walks away from you, and letting go stops ***', z1 < z0 - 0.3 && near(who()[2], z2), J([z0, z1, z2, who()]));
     const space = key('keydown', 'Space'); go(0.25); check('*** Space jumps, and is not Play or Pause here ***', who()[1] > 0.3 && space.defaultPrevented, J(who())); go(1); check('... and comes down', who()[1] < 0.8);
     const x0 = who()[0]; v.press('go:right'); go(1); check('a press of → walks a step or so, and stops', who()[0] > x0 + 0.2, J([x0, who()[0]]));
-    check('no spot for the sofa while playing, one for the button', v.all('.mk-spot').length === 1);
+    check('no spot for the sofa while playing, one for the button and one for each door', v.all('.mk-spot').map((b) => b.textContent).sort().join() === 'Button,Door to Bedroom,Door to outside', v.all('.mk-spot').map((b) => b.textContent).join());
     v.all('.mk-spot')[0].click(); go(0.1); check('*** the button in the room is pressed: its lamp is off ***', /Pressed/.test(v.el.querySelector('[data-said]').textContent), v.el.querySelector('[data-said]').textContent);
     key('keydown', 'Escape'); check('Escape stops', v.all('[data-act="play"]').length === 1 && w.all('.se-wires li').length === 2);
     const quiet = key('keydown', 'Space'); check('*** building, Space is left alone ***', !quiet.defaultPrevented);
-    v.press('side:projects'); check('Projects names this one, and offers what to start', !!v.el.querySelector('[data-pname]') && v.all('[data-act^="new:"]').length === 2);
+    v.press('side:projects'); check('Projects names this one, and offers what to start', !!v.el.querySelector('[data-pname]') && v.all('[data-act^="new:"]').length === 3);
     v.press('new:escape'); await new Promise((r) => setTimeout(r, 20)); check('*** an escape room from its button ***', project().name === 'My escape room' && v.all('[data-act^="open:"]').length === 1, project().name); v.press('side:projects');
     { const pl = project().place, idOf = (of) => pl.rooms.a.things.find((t) => t.of === of).id, spotOf = (id) => v.all('.mk-spot').find((b) => b.dataset.name === id), said = () => v.el.querySelector('[data-said]').textContent;
       t.press(`pick:${pl.id}.${pl.rooms.a.id}.${idOf('plant')}`); const w1 = n.el.querySelector('[data-word="say"]'); w1.value = 'Just a plant'; w1.dispatchEvent(new Event('change', { bubbles: true })); check('*** type what a thing says ***', project().does[`${pl.id}.${pl.rooms.a.id}.${idOf('plant')}`].say === 'Just a plant');
@@ -234,6 +247,15 @@ try {
       spotOf(doorOf('b')).click(); check('*** played again, it is locked ***', /locked/.test(said()) && /Study/.test(v.el.querySelector('.mk-top').textContent), said());
       spotOf(doorOf(null)).click(); for (const c of '312') stageEl.dispatchEvent(new KeyboardEvent('keydown', { code: `Digit${c}`, key: c, bubbles: true, cancelable: true })); stageEl.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true, cancelable: true }));
       check('*** a typed code, and out ***', /You got out/.test(said()) && v.all('[data-act="again"]').length === 1, said()); v.press('again'); check('Play again starts it over', v.all('[data-act="again"]').length === 0 && v.all('[data-act="stop"]').length === 1); v.press('stop'); }
+    v.press('side:projects'); v.press('new:adventure'); await new Promise((r) => setTimeout(r, 20)); v.press('side:projects');
+    { const pl = project().place, said = () => v.el.querySelector('[data-said]').textContent, roomNow = () => v.el.querySelector('.mk-top').textContent;
+      const tap = (room, of) => { const b = v.all('.mk-spot').find((x) => x.dataset.name === pl.rooms[room].things.find((t) => t.of === of).id); b?.click(); go(0.1); return !!b; }, through = (room, to) => { v.all('.mk-spot').find((x) => x.dataset.name === doorsOf(pl, room).find((d) => d.to === to).id)?.click(); go(0.1); };
+      v.press('play'); go(0.1); check('*** the hidden lantern cannot be pressed ***', !tap('a', 'lantern')); tap('a', 'cat'); check('the cat asks', /lantern is gone/.test(said()), said());
+      through('a', null); check('the way out is locked', /locked/.test(said()), said());
+      through('a', 'b'); check('... and the hall is not', /Hall/.test(roomNow()), roomNow()); through('b', 'c'); check('the loft is locked', /Hall/.test(roomNow())); tap('b', 'plant'); check('a key is found', /key/.test(said())); through('b', 'c'); check('*** and the loft opens ***', /Loft/.test(roomNow()), roomNow());
+      tap('c', 'chest'); through('c', 'b'); through('b', 'a'); check('*** back at the inn, the lantern is there ***', tap('a', 'lantern') && /warm again/.test(said()), said());
+      tap('a', 'cat'); check('*** the cat says something else now ***', /Much better/.test(said()), said()); through('a', null); check('*** and out, to the end ***', /The end/.test(said()) && v.all('[data-act="again"]').length === 1, said()); v.press('stop');
+      t.press(`pick:${pl.id}.${pl.rooms.a.id}.${pl.rooms.a.things.find((x) => x.of === 'cat').id}`); const w2 = n.el.querySelector('[data-word="later"]'); w2.value = 'Purr'; w2.dispatchEvent(new Event('change', { bubbles: true })); check('what it says later is typed too', Object.values(project().does).some((d) => d.later === 'Purr')); }
     v.press('board'); check('Open it big, where there is no screen to change, says so', /works on a screen/.test(v.el.querySelector('[data-said]').textContent));
     const offBig = bus.subscribe('dashboard/go', (p) => p.claim()); v.press('undo'); v.press('redo'); v.press('board'); check('... and where there is one, says nothing', !/works on a screen/.test(v.el.querySelector('[data-said]').textContent)); offBig();
     v.press('side:things'); check('one panel alone opens the others beside it', v.all('.mk-side [data-act="add"]').length === 1); v.press('side:things');

@@ -155,6 +155,8 @@ function mountNumbers(el, project) {
       + (canHue(t) ? hue('hue', 'Color, 0 to 359', t.hue) : '') : e.kind === 'room' ? hue('wallhue', 'Wall color, 0 to 359', r.wallhue) + hue('floorhue', 'Floor color, 0 to 359', r.floorhue) : '<p>A door’s look is changed in the World Builder, for now.</p>';
     const d = project.does(e.id) || {}, word = (key, label, v, most) => `<label class="mk-word"><span>${label}</span><input type="text" data-word="${key}" maxlength="${most}" value="${esc(v || '')}" autocomplete="off"></label>`;
     const does = e.kind === 'room' ? '' : `<h3>When somebody plays</h3>${word('say', e.kind === 'door' ? 'What it says when they go through' : d.code ? 'What it says once it is open' : 'What it says when it is pressed', d.say, SAY_MOST)}${word('code', 'A code that opens it (letters and numbers)', d.code, CODE_MOST)}`
+      + (e.kind !== 'door' && (d.say || d.later) ? word('later', 'What it says later, when a wire tells it to', d.later, SAY_MOST) : '')
+      + (e.kind !== 'door' ? `<div class="mk-row" style="margin-bottom:.5em">${btn('hidden', d.hidden ? 'Have it there from the start' : 'Hide it, for a wire to show')}</div>` : '')
       + (e.kind === 'door' && !d.code ? `<div class="mk-row">${btn('lock', d.locked ? 'Take the lock off' : 'Lock it, for a wire to open')}</div>` : '');
     const html = `<h2>${esc(e.name)}</h2>${rows}${does}<div class="mk-row">${t && hasLight(t.of) ? btn('light', t.off ? 'Turn it on' : 'Turn it off') : ''}${t ? btn('take', 'Take it away') : ''}${e.kind === 'room' ? '' : btn('whole', 'The room itself')}</div>`;
     if (html === was) return;                // a box being typed in is not swept away by something else changing
@@ -178,7 +180,8 @@ function mountNumbers(el, project) {
     if (a === 'step') {
       const r = place.rooms[e.room], had = t ? t[arg] : r[arg];
       if (arg === 'size') set(arg, SIZES[Math.max(0, Math.min(SIZES.length - 1, SIZES.indexOf(t.size) + Math.sign(by)))]); else set(arg, Math.round(((Number(had) || 0) + Number(by)) * 1000) / 1000);
-    } else if (a === 'lock') project.setDoes(e.id, { locked: !project.does(e.id)?.locked });
+    } else if (a === 'hidden') project.setDoes(e.id, { hidden: !project.does(e.id)?.hidden });
+    else if (a === 'lock') project.setDoes(e.id, { locked: !project.does(e.id)?.locked });
     else if (a === 'light' && t) project.change({ place: changeThing(place, e.room, t.id, { off: t.off ? undefined : true }) });
     else if (a === 'take' && t) project.change({ place: removeThing(place, e.room, t.id) }, 'Taken away. Undo brings it back.');
     else if (a === 'whole') project.pick(`${place.id}.${place.rooms[e.room].id}`);
