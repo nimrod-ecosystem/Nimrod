@@ -53,7 +53,7 @@ const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('tilegam
 const COLS = 8, ROWS = 32;
 let wasm, game = 0, paused = false, sound = false, audio = null, last = 0, owed = 0, best = 0;
 const keys = new Set(), stick = { x: 0, y: 0 };
-let fire = false;
+let fire = false, tapped = false;   // tapped: a press and its release can both land between two steps, and it still counts
 
 const canvas = $('lights'), g = canvas.getContext('2d');
 function draw() {
@@ -75,11 +75,12 @@ function beep(hz, ms) {
   o.connect(v).connect(audio.destination); o.start(now); o.stop(end);
 }
 function input() {
-  let x = stick.x, y = stick.y, down = fire || keys.has(' ') || keys.has('enter');
+  let x = stick.x, y = stick.y, down = fire || tapped || keys.has(' ') || keys.has('enter');
   if (keys.has('arrowleft') || keys.has('a')) x = -1;
   if (keys.has('arrowright') || keys.has('d')) x = 1;
   if (keys.has('arrowup') || keys.has('w')) y = -1;
   if (keys.has('arrowdown') || keys.has('s')) y = 1;
+  tapped = false;
   let pads = []; try { pads = navigator.getGamepads(); } catch {}
   for (const p of pads) if (p) {
     if (Math.abs(p.axes[0]) > .15) x = p.axes[0];
@@ -132,7 +133,7 @@ const push = (e) => {
 };
 hold($('stick'), push, () => { stick.x = stick.y = 0; $('knob').style.transform = ''; });
 $('stick').addEventListener('pointermove', push);
-hold($('fire'), () => { fire = true; $('fire').classList.add('down'); }, () => { fire = false; $('fire').classList.remove('down'); });
+hold($('fire'), () => { fire = tapped = true; $('fire').classList.add('down'); }, () => { fire = false; $('fire').classList.remove('down'); });
 const MOVES = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', 'w', 's', ' ', 'enter'];
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
@@ -140,6 +141,7 @@ addEventListener('keydown', (e) => {
   const on = document.activeElement;
   if (on?.id === 'speed' && k.startsWith('arrow')) return;                                        // the slider keeps its arrows
   if ((k === ' ' || k === 'enter') && on?.tagName === 'BUTTON' && on.id !== 'fire') return;    // a chosen button keeps its press
+  if ((k === ' ' || k === 'enter') && !e.repeat) tapped = true;
   keys.add(k); e.preventDefault();
 });
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
