@@ -5,10 +5,24 @@
 //   PAIR_WAIT_MS 15 min   how long one code is shown before a new one is asked for (the site's codes expire sooner, and
 //                         an expired code gets a new one at once; this only bounds a poll that never hears back).
 //   JOIN_MS 20 s          how long joining the Wi-Fi may take before the setup page comes up instead.
-//   JOIN_TRIES 2          (2026-12-27) how many fresh tries of the saved network, JOIN_MS each, before the setup page.
-//                         FOR more: a router slow after a power cut. AGAINST: each try is 20 s more before somebody
-//                         whose network really changed sees the setup page (and the page goes on retrying anyway, at
-//                         RETRY_MS). Two: a first join that fails by itself after a restart, seen once, gets its retry.
+//   SAVED_JOIN_MS 40 s    (2026-12-27) how long the saved network is tried at the start before the setup page comes up:
+//                         the time the two 20 s tries took before it (JOIN_TRIES 2, gone), kept so a network that really
+//                         is gone shows its setup page no later than it did. FOR longer: after a USB reset the router let
+//                         a Dial back in only after 23 to 101 s in the light-tiles session's tests. AGAINST: a changed
+//                         network or password waits that much longer for its setup page, and that page goes on trying
+//                         the saved network anyway (RETRY_MS), so the long case is still caught there.
+//   REJOIN_QUIET_MS 10 s  (2026-12-27) within SAVED_JOIN_MS, once the radio has given up and been silent this long, the
+//                         saved network is asked again, and the silence wanted doubles each time (10 s, then 20 s: asks
+//                         at about 0, 11 and 32 s). After a USB reset the router turns the Dial away for a while; whether
+//                         that while runs from the reset or starts again at each ask is not known (the tests: an ask
+//                         about 20 s after the last got in once in three; 30 s and more of silence always did). FOR
+//                         shorter: if it runs from the reset, sooner asks get in sooner. AGAINST: if each ask starts it
+//                         again, close asks keep the Dial out for good, and every ask is noise on somebody's network.
+//                         Doubling gives the first case its early chance and the second its silence. While the radio
+//                         retries by itself (a network not found), it is never silent, so nothing is added.
+//   GOODBYE_MS 100 ms     (2026-12-27) how long a restart of our own waits after telling the router goodbye, so the
+//                         frame is sent before the chip resets. One frame takes far less, retries included. FOR longer: a
+//                         busy channel. AGAINST: every restart waits it, though a tenth of a second is not seen.
 //   SETUP_MS 10 min       how long the setup page waits for somebody before trying the saved Wi-Fi again.
 //   RETRY_MS 60 s         (2026-12-27) with a network saved, how often the setup page tries it again by itself, while
 //                         nobody is on the setup network or the USB page; joined, it goes on without a restart. A Dial
@@ -44,6 +58,8 @@
 #include <HTTPClient.h>
 #include <Preferences.h>
 #include <esp_heap_caps.h>
+#include <esp_system.h>   // esp_register_shutdown_handler (the goodbye before a restart)
+#include <esp_wifi.h>     // esp_wifi_disconnect
 #include "NimrodVoice.h"
 
 // The core is built with the full default certificate bundle (CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL).
@@ -55,7 +71,9 @@ namespace nimrod {
 static const uint32_t POLL_MS = 3000;
 static const uint32_t PAIR_WAIT_MS = 15UL * 60UL * 1000UL;
 static const uint32_t JOIN_MS = 20000;
-static const int JOIN_TRIES = 2;
+static const uint32_t SAVED_JOIN_MS = 40000;
+static const uint32_t REJOIN_QUIET_MS = 10000;
+static const uint32_t GOODBYE_MS = 100;
 static const uint32_t SETUP_MS = 600000;
 static const uint32_t RETRY_MS = 60000;
 static const uint32_t FORGET_HOLD_MS = 5000;
@@ -167,6 +185,9 @@ static String htmlEsc(const String &s) {
 // each task closes only its own.
 static uint32_t wifiDrops = 0;   // Wi-Fi disconnects since start (the event task and pauseWiFi add to it)
 static void dropped() { __atomic_add_fetch(&wifiDrops, 1, __ATOMIC_RELAXED); }
+// (2026-12-27) For joinSaved's asks: the radio's attempts that ended (every drop but our own leave, reason 8), and when
+// the radio last dropped at all. Written on the Wi-Fi event task only.
+static uint32_t attemptsEnded = 0, lastDropAt = 0;
 struct Conn {
   NetworkClientSecure &client;
   HTTPClient http;
@@ -349,8 +370,8 @@ static void setupPortal() {
 // (2026-12-27) Why the radio's join or connection ended, on the USB line: status 6 alone only says "disconnected". The
 // reason number and its name, the signal, and how long after the start, never the network's name or the router's
 // address. Printed when the reason changes, else at most every DROP_LINE_MS with a count of the drops it stands for.
-// Our own WiFi.disconnect() between tries shows as 8 ASSOC_LEAVE; that one is expected. Runs on the Wi-Fi event task,
-// the only place these statics are touched.
+// Our own leaving (the setup page ending a try, the goodbye before a restart) shows as 8 ASSOC_LEAVE; that one is
+// expected. Runs on the Wi-Fi event task, the only place these statics are touched.
 static void dropLine(uint8_t reason, int8_t rssi) {
   static int lastReason = -1;
   static uint32_t lastLine = 0, since = 0;
@@ -374,18 +395,53 @@ static bool joinWiFi(const char *how = "Joining") {
   return WiFi.status() == WL_CONNECTED;
 }
 
-// (2026-12-27) The saved network, tried JOIN_TRIES times from scratch before the setup page comes up. Once, a Dial's first
-// join after a restart failed and it took about 80 s to get online: the 20 s try, then RETRY_MS on the setup page before
-// that page tried again. A second fresh try (the radio's attempt dropped and begun again) costs 20 s more only when the
-// network really is gone, and the setup page still comes up after it.
+// (2026-12-27) The saved network at the start, for SAVED_JOIN_MS before the setup page comes up. After a USB reset (which
+// says no goodbye) the router most likely still holds the Dial's old link and turns the new one away (the restart tests
+// point there; the drop line will name the reason). The Wi-Fi library asks once more and then goes silent for any reason
+// not on its retry list, and "come back later" is not on it. Two fresh 20 s tries (JOIN_TRIES, the first fix) were two
+// asks at 0 and 20 s, and got in once in three. So: ask again whenever the radio has given up and
+// been silent REJOIN_QUIET_MS, doubling the silence each time (see the numbers). The radio's own retries, as for a
+// network not found, keep it from being silent, so no ask is added on top of them, and with the network gone the setup
+// page comes up at SAVED_JOIN_MS, as at 2 x JOIN_MS before.
 static bool joinSaved() {
-  for (int i = 0; i < JOIN_TRIES; i++) {
-    if (i) { WiFi.disconnect(false); delay(200); }
-    if (joinWiFi(i ? "Joining again" : "Joining")) return true;   // (the face is joinWiFi's, so it says which try)
+  WiFi.mode(WIFI_STA);
+  if (WiFi.status() == WL_CONNECTED) return true;
+  uint32_t ended = __atomic_load_n(&attemptsEnded, __ATOMIC_RELAXED);
+  WiFi.begin(ssid.c_str(), pass.c_str());
+  face("Wi-Fi", "Joining", ssid);
+  const uint32_t t0 = millis();
+  uint32_t quiet = REJOIN_QUIET_MS;
+  int asks = 1;
+  while (WiFi.status() != WL_CONNECTED && millis() - t0 < SAVED_JOIN_MS) {
     if (wantsOut()) return false;
-    Serial.printf("nimrod: Wi-Fi join %d of %d did not connect (status %d)\n", i + 1, JOIN_TRIES, (int)WiFi.status());
+    delay(200);
+    const bool over = __atomic_load_n(&attemptsEnded, __ATOMIC_RELAXED) != ended;   // the last ask has ended
+    const uint32_t at = __atomic_load_n(&lastDropAt, __ATOMIC_RELAXED);             // (read before millis(): no wrap)
+    if (over && millis() - at >= quiet) {
+      asks++;
+      Serial.printf("nimrod: Wi-Fi asked again at %lu s, after %lu s of quiet (ask %d)\n",
+                    (unsigned long)(millis() / 1000), (unsigned long)(quiet / 1000), asks);
+      ended = __atomic_load_n(&attemptsEnded, __ATOMIC_RELAXED);
+      WiFi.begin(ssid.c_str(), pass.c_str());   // the radio is idle: no leave first (begin leaves only a live link)
+      face("Wi-Fi", "Joining again", ssid);
+      quiet *= 2;
+    }
   }
+  if (WiFi.status() == WL_CONNECTED) return true;
+  if (!wantsOut())
+    Serial.printf("nimrod: Wi-Fi did not join in %lu s, %d ask%s (status %d)\n", (unsigned long)(SAVED_JOIN_MS / 1000),
+                  asks, asks == 1 ? "" : "s", (int)WiFi.status());
   return false;
+}
+
+// (2026-12-27) Our own restarts say goodbye to the router first. ESP.restart() is esp_restart(), and in this build nothing
+// stops the Wi-Fi on the way: ESP-IDF registers esp_wifi_stop as a restart handler only in wifi_default.c
+// (esp_wifi_set_default_wifi_sta_handlers), which the Arduino core never calls (read with nm in the 3.3.10 libraries and
+// by searching the core's source, 2026-12-27). So a restart of our own left the router holding the old link, as a USB
+// reset does. Restart handlers run before the scheduler stops, so the wait works, and one handler covers every
+// ESP.restart() in every sketch on this library. A USB reset gives no warning: nothing can say goodbye for it.
+static void goodbye() {
+  if (WiFi.status() == WL_CONNECTED) { esp_wifi_disconnect(); vTaskDelay(pdMS_TO_TICKS(GOODBYE_MS)); }
 }
 
 // ---- 2. pairing ---------------------------------------------------------------------------------------------------------
@@ -644,8 +700,11 @@ void begin(const Config &cfg) {
     mainLock = xSemaphoreCreateRecursiveMutex();
     WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t info) {
       dropped();
+      __atomic_store_n(&lastDropAt, millis(), __ATOMIC_RELAXED);
+      if (info.wifi_sta_disconnected.reason != WIFI_REASON_ASSOC_LEAVE) __atomic_add_fetch(&attemptsEnded, 1, __ATOMIC_RELAXED);
       dropLine(info.wifi_sta_disconnected.reason, info.wifi_sta_disconnected.rssi);
     }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+    if (esp_register_shutdown_handler(goodbye) != ESP_OK) Serial.println("nimrod: no goodbye before restarts (no room)");
   }
   setId(base, prefs.getString("base", cfg.defaultBase));
   setId(key, prefs.getString("key", ""));
