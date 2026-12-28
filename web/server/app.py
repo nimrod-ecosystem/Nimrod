@@ -909,6 +909,12 @@ def _screen_may_change(request: Request, user: str) -> bool:
     return not via_device_key(request) or signed_in_here(request, user)
 
 
+def _signed_in_only(request: Request, user: str) -> None:
+    """What needs a person and not a screen (_screen_may_change), for the routes that say so in `detail`."""
+    if not _screen_may_change(request, user):
+        raise HTTPException(status_code=403, detail=claims.REFUSAL_TEXT["screen-change"])
+
+
 @app.get("/api/screens")
 def list_screens(request: Request, user: str = Depends(current_user)):
     """The screens this account has adopted. NEVER returns the secrets.
@@ -1338,9 +1344,10 @@ def create_person(body: PersonCreate, user: str = Depends(current_user)):
 
 
 @app.patch("/api/people/{person_id}")
-def rename_person(person_id: str, body: PersonCreate, user: str = Depends(current_user)):
+def rename_person(person_id: str, body: PersonCreate, request: Request, user: str = Depends(current_user)):
     """A profile's name is changed by the account that looks after it. Somebody whose profile lives on their
     own login keeps the name they chose; you set what YOU call them instead (PUT .../call-name)."""
+    _signed_in_only(request, user)
     _check(person_id, ID_RE, "person id")
     _check(body.name, NAME_RE, "person name")
     owned_person(user, person_id)
@@ -1360,7 +1367,7 @@ class CallNamePut(BaseModel):
 
 
 @app.put("/api/people/{person_id}/call-name")
-def put_call_name(person_id: str, body: CallNamePut, user: str = Depends(current_user)):
+def put_call_name(person_id: str, body: CallNamePut, request: Request, user: str = Depends(current_user)):
     """"I call them": your own name for one of the people on your page - any of them, at any time (Mike,
     2026-10-05), including somebody you made yourself, where it is your private label beside the name on their
     card. Empty: the name on their card shows again. It never changes that name, and only your login sees it
@@ -1369,6 +1376,7 @@ def put_call_name(person_id: str, body: CallNamePut, user: str = Depends(current
     With `viewer` (Mike, 2026-10-05: "an option to set I call them at account vs user levels"): the label is that
     person's own - both must be people on this login (else 404, as for no such person), and not the same person
     (400: nobody labels their own card). The login's label is left as it is, and the other way round."""
+    _signed_in_only(request, user)
     _check(person_id, ID_RE, "person id")
     row = store.person_row(person_id)
     if not row or row["account_id"] != user:
@@ -1398,7 +1406,7 @@ def put_call_name(person_id: str, body: CallNamePut, user: str = Depends(current
 
 
 @app.delete("/api/people/{person_id}")
-def delete_person(person_id: str, user: str = Depends(current_user)):
+def delete_person(person_id: str, request: Request, user: str = Depends(current_user)):
     """Refuses while they still have screens, and refuses the last person.
 
     Both refusals are deliberate. Cascading the screens would make deleting a name a way
@@ -1406,6 +1414,7 @@ def delete_person(person_id: str, user: str = Depends(current_user)):
     state at all - every other endpoint would have to invent one back.
 
     A profile other logins hold too: their rows stay, as their own (db.delete_person says why)."""
+    _signed_in_only(request, user)
     _check(person_id, ID_RE, "person id")
     owned_person(user, person_id)
     if len(store.list_people(user)) <= 1:
@@ -1992,8 +2001,7 @@ def list_drive_grants(person_id: str, user: str = Depends(current_user)):
 def create_drive_grant(person_id: str, body: GrantCreate, request: Request, user: str = Depends(current_user)):
     """Only the OWNER may hand out access to a person's screens, and only signed in: a screen in a room asks on a call instead
     (screen_access.py), where the person there says yes."""
-    if not _screen_may_change(request, user):
-        raise HTTPException(status_code=403, detail=claims.REFUSAL_TEXT["screen-change"])
+    _signed_in_only(request, user)
     _check(person_id, ID_RE, "person id")
     owned_person(user, person_id)
     subject = (body.subject_id or "").strip()
@@ -2023,8 +2031,7 @@ def create_drive_grant(person_id: str, body: GrantCreate, request: Request, user
 @app.delete("/api/people/{person_id}/drive-grants/{grant_id}")
 def revoke_drive_grant(person_id: str, grant_id: str, request: Request, user: str = Depends(current_user)):
     """EITHER side may end it - the owner takes it back, the grantee hands it back. Signed in, as for giving it."""
-    if not _screen_may_change(request, user):
-        raise HTTPException(status_code=403, detail=claims.REFUSAL_TEXT["screen-change"])
+    _signed_in_only(request, user)
     _check(person_id, ID_RE, "person id")
     _check(grant_id, ID_RE, "grant id")
     gone = store.delete_grant(grant_id, owner_id=user)
@@ -4503,7 +4510,8 @@ def list_invites(person_id: str, user: str = Depends(current_user)):
 
 
 @app.delete("/api/people/{person_id}/invites/{invite_id}")
-def cancel_invite(person_id: str, invite_id: str, user: str = Depends(current_user)):
+def cancel_invite(person_id: str, invite_id: str, request: Request, user: str = Depends(current_user)):
+    _signed_in_only(request, user)
     _check(person_id, ID_RE, "person id")
     _check(invite_id, ID_RE, "invite id")
     owned_person(user, person_id)
@@ -4530,7 +4538,8 @@ def list_connect_invites(user: str = Depends(current_user)):
 
 
 @app.delete("/api/connect/invites/{invite_id}")
-def cancel_connect_invite(invite_id: str, user: str = Depends(current_user)):
+def cancel_connect_invite(invite_id: str, request: Request, user: str = Depends(current_user)):
+    _signed_in_only(request, user)
     _check(invite_id, ID_RE, "invite id")
     if not store.cancel_invite(user, invite_id):
         raise HTTPException(status_code=404, detail="no such invitation waiting")

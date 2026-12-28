@@ -251,7 +251,7 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
   }
   const pid = (id) => encodeURIComponent(id);
   // What the card says when a switch did not work: the site's own words for a refusal, when it sent some.
-  const whyNot = (r) => (r?.status === 403 && typeof r.body?.text === 'string' && r.body.text) || CLAIM_WORDS.failed;
+  const whyNot = (r) => (r?.status === 403 && [r.body?.text, r.body?.detail].find((x) => typeof x === 'string' && x)) || CLAIM_WORDS.failed;
   const withDays = (o, days) => (days ? { ...o, days } : o);
   return {
     invites: (personId) => call('GET', `/api/people/${pid(personId)}/invites`),
@@ -468,7 +468,7 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
     try {
       const r = isClaim ? await client.cancel(person.id, id) : await client.cancelConnect(id);
       if (torn) return;
-      said = r.status === 200 ? (wasFamily ? CLAIM_WORDS.familyStopped : CLAIM_WORDS.takenBack) : CLAIM_WORDS.failed;
+      said = r.status === 200 ? (wasFamily ? CLAIM_WORDS.familyStopped : CLAIM_WORDS.takenBack) : client.whyNot(r);
       if (r.status === 200) { made = null; waiting = null; phase = 'choose'; onChange?.(); }
     } catch { said = CLAIM_WORDS.failed; }
     render();

@@ -587,6 +587,29 @@ check("*** accepted: 'see your other people' meant everybody Pat looks after; me
       and not store.may_capability("messages", actor=DAD, person_id=robin), f"{r.text} {list(by_name(DAD))}")
 check("the person is his now", people(OWN)[dad]["kind"] == "joined")
 
+section("people and invitations are changed by somebody signed in, not from a screen in a room")
+import base64  # noqa: E402
+from itsdangerous import TimestampSigner  # noqa: E402
+cookie = TimestampSigner(os.environ.get("SESSION_SECRET", "dev-only-insecure-change-me")).sign(base64.b64encode(json.dumps({"user": PAR}).encode())).decode()
+own = TestClient(appmod.app)          # the owner's computer: signed in, and still holding a screen's key from showing a screen page
+own.cookies.set("session", cookie)
+dot = c.post("/api/people", json={"name": "Dot"}, headers=H(PAR)).json()["id"]
+inv1 = c.post(f"/api/people/{dot}/invites", json={}, headers=H(PAR)).json()["invite"]["id"]
+inv2 = c.post("/api/connect/invites", json={}, headers=H(PAR)).json()["invite"]["id"]
+CHANGES = (("PATCH", f"/api/people/{dot}", {"name": "Dottie"}), ("PUT", f"/api/people/{dot}/call-name", {"name": "Auntie"}),
+           ("DELETE", f"/api/people/{dot}/invites/{inv1}", None), ("DELETE", f"/api/connect/invites/{inv2}", None), ("DELETE", f"/api/people/{dot}", None))
+look = lambda: ([(p["id"], p["name"]) for p in c.get("/api/people", headers=H(PAR)).json()["people"]],  # noqa: E731
+                len(c.get(f"/api/people/{dot}/invites", headers=H(PAR)).json()["invites"]), len(c.get("/api/connect/invites", headers=H(PAR)).json()["invites"]))
+before = look()
+for how, url, body in CHANGES:
+    r = c.request(how, url, json=body, headers=PAR_SCREEN)
+    check(f"*** a screen's own key is refused, in words: {how} {url.replace(dot, '..').replace(inv1, '..').replace(inv2, '..')} ***",
+          r.status_code == 403 and "phone or computer" in str(r.json().get("detail")), r.text)
+check("*** ...and nothing changed ***", look() == before and before[1] == 1 and before[2] >= 1, str((before, look())))
+for how, url, body in CHANGES:
+    r = own.request(how, url, json=body, headers=PAR_SCREEN)
+    check(f"signed in on a computer that holds a screen's key: {how} {url.replace(dot, '..').replace(inv1, '..').replace(inv2, '..')} works", r.status_code == 200, r.text)
+
 section("cancel and expire")
 t3 = c.post(f"/api/people/{robin}/invites", json={}, headers=H(OWN)).json()
 check("*** the inviter cancels a waiting link ***",
