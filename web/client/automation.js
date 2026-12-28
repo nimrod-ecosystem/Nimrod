@@ -20,6 +20,9 @@
 //                     is read as its `value`, so another module's data-link output just works.
 //              link   { kind:'link', instance, port, range? }  another module's declared port;
 //                     the topic is `links.js`'s own `linkTopic`, not a second addressing scheme.
+//                     `how` (row 2.878) says what an arrival means: 'value' (the default) reads its number; 'step' moves
+//                     the setting on by `step` each time, as a verb does; 'pulse' goes to the top and comes back after
+//                     `holdMs` (with `smoothMs` it glides both ways: lights that fade when a fact changes).
 //              verb   { kind:'verb', up, down?, step?, start?, wrap? }  a switch steps a value.
 //              clock  { kind:'clock', points?, tickMs? }  a time-of-day curve.
 //              lfo    { kind:'lfo', shape?, periodMs?, tickMs? }  a sine or triangle wave.
@@ -64,6 +67,7 @@
 
 import { fieldsFor, normalizeField, stepValue } from './settings_fields.js';
 import { mapRange, linkTopic } from './links.js';
+import { lastValue } from './ports.js';
 import { createContinuousConditioner } from './conditioning.js';
 import { verbTopic } from './actions.js';
 import { MASTER_DEFAULTS } from './master_volume.js';
@@ -77,6 +81,7 @@ const ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
 export const SOURCE_KINDS = ['bus', 'link', 'verb', 'clock', 'lfo', 'data'];
 export const CURVES = ['linear', 'ease-in', 'ease-out', 'steps', 'peak'];
+export const LINK_HOWS = ['value', 'step', 'pulse'];
 export const LFO_SHAPES = ['sine', 'triangle'];
 export const QUIET = ['hold', 'release'];
 
@@ -105,6 +110,9 @@ export const AUTOMATION_DEFAULTS = Object.freeze({
   verbStep: 0.1,
   verbStart: 0,
   verbWrap: true,
+  // A pulse stays at its top for two seconds: long enough to be seen by somebody looking up, and for a half-second glide to
+  // arrive, and gone well before the next picture of a slideshow. A guess; any wire brings its own.
+  pulseHoldMs: 2000,
   // Smoothing off: a value lands when it arrives. A glide is a choice (`smoothMs`), not a default,
   // because a puzzle wants the words to appear the moment the dial is right.
   smoothMs: 0,
@@ -251,6 +259,17 @@ function normalizeRange(raw, fallback) {
 // normalizeSource / normalizeMap / normalizeBinding — one declaration in, one usable one out, or
 // null. Same convention as every other `normalize*` here: a bad row is dropped, never thrown.
 // ---------------------------------------------------------------------------------------
+// The dial a press turns: how far each time, where it starts, and whether it comes round again.
+function dialOf(raw, range) {
+  const D = AUTOMATION_DEFAULTS;
+  const span = Math.abs(range[1] - range[0]);
+  let step = Math.abs(num(raw.step, D.verbStep));
+  if (!(step > 0) || step > span) step = Math.min(D.verbStep, span);
+  const lo = Math.min(...range), hi = Math.max(...range);
+  const start = Math.max(lo, Math.min(hi, num(raw.start, D.verbStart)));
+  return { step, start, wrap: raw.wrap === undefined ? D.verbWrap : !!raw.wrap };
+}
+
 export function normalizeSource(raw) {
   const kind = SOURCE_KINDS.includes(raw?.kind) ? raw.kind : null;
   if (!kind) return null;
@@ -265,19 +284,18 @@ export function normalizeSource(raw) {
     const instance = String(raw.instance || '').trim();
     const port = String(raw.port || '').trim();
     if (!instance || !port) return null;
-    return { kind, instance, port, range: normalizeRange(raw.range, D.inputRange) };
+    const range = normalizeRange(raw.range, D.inputRange);
+    // Written down only when it is not the plain reading, so a rule stored before 2026-12-28 is the same rule still.
+    if (raw.how === 'step') return { kind, instance, port, range, how: 'step', ...dialOf(raw, range) };
+    if (raw.how === 'pulse') return { kind, instance, port, range, how: 'pulse', holdMs: Math.max(0, num(raw.holdMs, D.pulseHoldMs)) };
+    return { kind, instance, port, range };
   }
   if (kind === 'verb') {
     const up = String(raw.up || '').trim();
     if (!ID_RE.test(up)) return null;
     const down = raw.down && ID_RE.test(String(raw.down).trim()) ? String(raw.down).trim() : null;
     const range = normalizeRange(raw.range, D.inputRange);
-    const span = Math.abs(range[1] - range[0]);
-    let step = Math.abs(num(raw.step, D.verbStep));
-    if (!(step > 0) || step > span) step = Math.min(D.verbStep, span);
-    const lo = Math.min(...range), hi = Math.max(...range);
-    const start = Math.max(lo, Math.min(hi, num(raw.start, D.verbStart)));
-    return { kind, up, down, step, start, wrap: raw.wrap === undefined ? D.verbWrap : !!raw.wrap, range };
+    return { kind, up, down, ...dialOf(raw, range), range };
   }
   if (kind === 'clock') {
     const pts = (Array.isArray(raw.points) ? raw.points : D.clockPoints)
@@ -676,23 +694,42 @@ export function createAutomation({
       }
     }
 
-    // ---- the sources ----
-    if (src.kind === 'bus' || src.kind === 'link') {
-      if (!bus) { setStatus(b.id, 'no bus to listen on'); return; }
-      const topic = src.kind === 'bus' ? src.topic : linkTopic(bus, { instance: src.instance, port: src.port });
-      r.offs.push(bus.subscribe(topic, (p) => input(readNumber(p, src.path))));
-    } else if (src.kind === 'verb') {
-      if (!bus) { setStatus(b.id, 'no bus to listen on'); return; }
-      // THE SETTINGS MENU'S OWN STEP (settings_fields.stepValue): lands on a bound before
-      // wrapping, so both ends are reachable from one switch.
+    // THE SETTINGS MENU'S OWN STEP (settings_fields.stepValue): lands on a bound before
+    // wrapping, so both ends are reachable from one switch.
+    function stepper() {
       const vlo = Math.min(...src.range), vhi = Math.max(...src.range);
       const dial = normalizeField({ key: 'dial', kind: 'number', min: vlo, max: vhi, step: src.step, default: src.start });
-      const step = (dir) => {
+      return (dir) => {
         let next = stepValue(dial, r.verbValue, dir);
         if (!src.wrap) next = Math.max(vlo, Math.min(vhi, r.verbValue + src.step * dir));
         r.verbValue = next;                      // the press counts at once; only a reversal is gated
         input(next);
       };
+    }
+
+    // ---- the sources ----
+    if (src.kind === 'link' && src.how) {
+      if (!bus) { setStatus(b.id, 'no bus to listen on'); return; }
+      const step = src.how === 'step' ? stepper() : null;
+      const [rest, top] = src.range;
+      r.offs.push(bus.subscribe(linkTopic(bus, { instance: src.instance, port: src.port }), (p) => {
+        if (p?.edge === 'release') return;       // letting go is not a second time it happened
+        if (step) { step(1); return; }
+        input(top);
+        cancel(r.pulse);
+        r.pulse = after(() => { r.pulse = null; input(rest); }, src.holdMs);
+      }));
+      input(step ? r.verbValue : rest);          // it has a place to start from, so the first one glides too
+    } else if (src.kind === 'bus' || src.kind === 'link') {
+      if (!bus) { setStatus(b.id, 'no bus to listen on'); return; }
+      const topic = src.kind === 'bus' ? src.topic : linkTopic(bus, { instance: src.instance, port: src.port });
+      r.offs.push(bus.subscribe(topic, (p) => input(readNumber(p, src.path))));
+      // A steady value that was sent before this rule was made counts from now (ports.js `lastValue`), not from its next change.
+      const had = src.kind === 'link' ? lastValue(bus, topic) : null;
+      if (had) input(readNumber(had));
+    } else if (src.kind === 'verb') {
+      if (!bus) { setStatus(b.id, 'no bus to listen on'); return; }
+      const step = stepper();
       r.offs.push(bus.subscribe(verbTopic(src.up), () => step(1)));
       if (src.down) r.offs.push(bus.subscribe(verbTopic(src.down), () => step(-1)));
       input(r.verbValue);                        // the dial has a position from the start
@@ -756,7 +793,7 @@ export function createAutomation({
       r.stopped = true;
       r.offs.forEach((off) => { try { off(); } catch { /* gone */ } });
       r.offs.length = 0;
-      for (const k of ['tick', 'smooth', 'trail', 'quiet', 'gateTrail']) { cancel(r[k]); r[k] = null; }
+      for (const k of ['tick', 'smooth', 'trail', 'quiet', 'gateTrail', 'pulse']) { cancel(r[k]); r[k] = null; }
     };
     runners.set(b.id, r);
     setStatus(b.id, 'running');

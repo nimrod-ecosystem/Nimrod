@@ -48,6 +48,15 @@ function sequencerFor(bus) {
   return s;
 }
 
+// THE LAST OF EACH STEADY VALUE (2026-12-28, row 2.878), by topic, per bus: what the hour is, not that it changed. A wire put in place later, or a
+// part shown later, starts from it. Events are never kept: a press is over when it is over.
+const LAST = new WeakMap();         // rootBus -> Map(topic -> envelope)
+export const lastValue = (bus, topic) => LAST.get(bus)?.get(topic) || null;
+export function keepValue(bus, topic, env) {
+  if (!LAST.has(bus)) LAST.set(bus, new Map());
+  LAST.get(bus).set(topic, env);
+}
+
 const NOOP = () => {};
 
 export function createPorts({ rootBus, instanceId, manifest, now = Date.now } = {}) {
@@ -72,6 +81,12 @@ export function createPorts({ rootBus, instanceId, manifest, now = Date.now } = 
     } else if (port.type === 'text') {
       if (value === undefined || value === null) return false;
       v = String(value);
+    } else if (port.type === 'signal') {
+      v = true;
+    } else if (port.type === 'note') {
+      const note = Number(value?.note), level = Number(value?.level ?? 1);
+      if (!Number.isInteger(note) || note < 0 || note > 127 || !(level >= 0 && level <= 1)) return false;
+      v = { note, level };
     }
     const source = `${instanceId}/${portId}`;
     const envelope = wrapValue({
@@ -83,6 +98,7 @@ export function createPorts({ rootBus, instanceId, manifest, now = Date.now } = 
       seq: port.class === 'event' ? sequencerFor(rootBus).next(source) : undefined,
       timestamp: now(),
     });
+    if (port.class === 'continuous') keepValue(rootBus, topicOf(portId), envelope);
     rootBus.publish(topicOf(portId), envelope);
     return true;
   }
@@ -97,6 +113,7 @@ export function createPorts({ rootBus, instanceId, manifest, now = Date.now } = 
       try { fn(env.value, env); } catch (err) { console.error(`ports: "${portId}" listener`, err); }
     };
     const off = rootBus.subscribe(topicOf(portId), handler);
+    if (port.class === 'continuous') { const had = lastValue(rootBus, topicOf(portId)); if (had) handler(had); }
     let live = true;
     const release = () => { if (!live) return; live = false; offs.delete(release); off(); };
     offs.add(release);

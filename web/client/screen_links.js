@@ -29,7 +29,8 @@
 // (disabled -> carrying, or back) without any subscription being rebuilt for links that did not
 // change, and a link's delivered count survives a sync that leaves it alone.
 
-import { createLinkStore, normalizeLink, portsFor } from './links.js';
+import { createLinkStore, normalizeLink, portsFor, linkTopic } from './links.js';
+import { allPortsOf, pressIn, DO } from './wires.js';
 import { createLinkRunner } from './link_runner.js';
 
 // The well-formed links in `settings.kiosk`. Pure: never mutates what it is given.
@@ -60,14 +61,26 @@ export function createScreenLinks({ rootBus, settings, modules, manifestOf, scen
   // keep the runner (and its per-link counters and live subscriptions) for links that did not change.
   const view = { all: () => current.all() };
 
+  // (2026-12-28, row 2.878) A PRESS AT THE END OF A WIRE. "Next" in a panel is not a port it declares; it is what the switch router
+  // already sends it (actions.js MODULE_VERBS). Listened for only while some wire ends at it, like the scene.
+  const presses = new Map();         // "instance/do:verb" -> off
+  const typeOf = (instance) => { try { return (modules() || []).find((m) => m && m.id === instance)?.type || null; } catch { return null; } };
+  function pressListen(links) {
+    const want = new Map(links.filter((l) => l.to.port.startsWith(DO)).map((l) => [`${l.to.instance}/${l.to.port}`, l.to]));
+    for (const [k, off] of [...presses]) if (!want.has(k)) { off(); presses.delete(k); }
+    for (const [k, to] of want) {
+      if (presses.has(k)) continue;
+      presses.set(k, rootBus.subscribe(linkTopic(rootBus, to), () => pressIn(rootBus, to.instance, typeOf(to.instance), to.port.slice(DO.length))));
+    }
+  }
+
   function portsOf(instance) {
     if (scene && instance === scene.instance) return Array.isArray(scene.ports) ? portsFor({ ports: scene.ports }) : [];
-    let type = null;
-    try { type = (modules() || []).find((m) => m && m.id === instance)?.type; } catch { type = null; }
+    const type = typeOf(instance);
     if (!type) return [];
     let manifest = null;
     try { manifest = manifestOf(type); } catch { manifest = null; }
-    return manifest ? portsFor(manifest) : [];
+    return allPortsOf(type, manifest);
   }
 
   function sceneListen(on) {
@@ -77,6 +90,7 @@ export function createScreenLinks({ rootBus, settings, modules, manifestOf, scen
 
   function teardown() {
     sceneListen(false);
+    pressListen([]);
     runner?.destroy();
     runner = null;
     current = createLinkStore();
@@ -100,6 +114,7 @@ export function createScreenLinks({ rootBus, settings, modules, manifestOf, scen
     current = next;
     rejected = refused;
     written = links;
+    pressListen(links);
     sceneListen(!!scene && links.some((l) => l.to.instance === scene.instance));
     if (!runner) {
       runner = createLinkRunner({ rootBus, store: view, portsOf });
@@ -123,7 +138,7 @@ export function createScreenLinks({ rootBus, settings, modules, manifestOf, scen
         // the store refused, gets a disabled row carrying the store's own reason.
         if (live.has(key) && !taken.has(key)) { taken.add(key); return live.get(key); }
         const why = rejected.find((r) => JSON.stringify(r.link) === key);
-        return { link: { from: { ...link.from }, to: { ...link.to } }, ok: false, running: false,
+        return { link: { from: { ...link.from }, to: { ...link.to }, ...(link.map ? { map: { ...link.map } } : {}) }, ok: false, running: false,
                  delivered: 0, hopLimited: 0, reason: why ? why.reason : 'refused' };
       });
     },

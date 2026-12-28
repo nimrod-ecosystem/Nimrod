@@ -51,6 +51,7 @@
 // in the room and summons nobody — see board.js's header).
 
 import { registerModule } from '../module.js';
+import { createPorts } from '../ports.js';
 import { cardFaceHTML, createCardImages } from '../card_face.js';
 import { createMediaSourcesClient } from '../media_sources.js';
 import { personSources } from '../person_known.js';
@@ -448,6 +449,9 @@ export function configFrom(row = {}) {
 export const fontStack = (id) => (userFamilyOf(id) ? familyStack(userFamilyOf(id), USER_FALLBACK)
   : (FONTS.find((f) => f.value === id) || FONTS[0]).stack);
 
+// What it can be wired to (row 2.878): that it was pressed, by a finger or a switch alike.
+export const BUTTON_PORTS = [{ id: 'pressed', direction: 'out', class: 'event', type: 'signal', label: 'Pressed' }];
+
 registerModule(
   { type: 'button', title: 'Button', core: 'new',
     // `local`, MEASURED (dev/button_test.html mounts it with every platform handle rejecting):
@@ -458,6 +462,7 @@ registerModule(
     dependsOn: 'local',
     description: 'Words, a picture, or both, on a button. It can be a sign, a framed picture, or anything '
       + 'you want to press. Its look, and what pressing it does, are in its settings.',
+    ports: BUTTON_PORTS,
     settings: SETTINGS },
   (ctx) => {
     const { mount, state } = ctx;
@@ -470,6 +475,7 @@ registerModule(
     let faceEl = null;
     let faceKey = null;           // what the face markup was last built from (words + picture)
     let pressTimer = null;
+    let ports = null;
     let resizeObs = null;
 
     // The person's Media, listed once per mount. `ctx.sources` is the kiosk's injected registry
@@ -716,6 +722,7 @@ registerModule(
           else speak(oneLine(cfg.label));
         } catch (err) { console.error('button: say', err); }
       }
+      ports?.emit('pressed', true);
       return true;
     }
 
@@ -726,6 +733,7 @@ registerModule(
           </div>`;
         faceEl = mount.querySelector('[data-face]');
         faceEl.addEventListener('click', () => press());
+        if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: BUTTON_PORTS } });
         // The verb. Through `ctx.bus` it answers on the bare topic AND this instance's own scoped
         // alias (bus.js `scope`), which is the one the router publishes to.
         ctx.bus?.subscribe?.('button/select', () => press());
@@ -747,6 +755,7 @@ registerModule(
       onHide() {},
       destroy() {
         torn = true;
+        ports?.dispose(); ports = null;
         document.removeEventListener(USER_FONTS_EVENT, onUserFonts);
         scoped?.dispose();
         resizeObs?.disconnect(); resizeObs = null;

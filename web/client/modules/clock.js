@@ -47,6 +47,7 @@
 import { dateLocale } from '../date_words.js';
 import { clockSays, hourOptions } from '../clock_hours.js';
 import { registerModule } from '../module.js';
+import { createPorts } from '../ports.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 
 // *** THE ALERT PULSE AND THE FLASH LIMIT (photosensitivity audit, 2026-09-30). *** The finished
@@ -406,6 +407,24 @@ export function fmtDuration(ms) {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
+// What it can be wired to (row 2.878). The hour is a number with the minutes in it (13.5 is half past one), in the place the clock shows,
+// and is sent once a minute: nothing that follows a day can be seen to move faster than that.
+export const CLOCK_PORTS = [
+  { id: 'hour', direction: 'out', class: 'continuous', type: 'number', range: [0, 24], label: 'The time of day' },
+  { id: 'minute', direction: 'out', class: 'event', type: 'signal', label: 'A new minute' },
+  { id: 'done', direction: 'out', class: 'event', type: 'signal', label: 'The timer is done' },
+  { id: 'alarm', direction: 'out', class: 'event', type: 'signal', label: 'The alarm rings' },
+];
+/** The hour in `tz` (none: this device's), minutes and all. PURE. */
+export function hourOf(date, tz) {
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', hourCycle: 'h23', ...(tz ? { timeZone: tz } : {}) })
+      .formatToParts(date).map((x) => [x.type, Number(x.value)]));
+    if (Number.isFinite(p.hour) && Number.isFinite(p.minute)) return (p.hour % 24) + p.minute / 60;
+  } catch { /* a zone this browser does not know */ }
+  return date.getHours() + date.getMinutes() / 60;
+}
+
 registerModule(
   // FALLBACK EXPOSURE. A clock needs nothing but the browser - but Mike's point stands:
   // *"even clock can have a fail state if the time/date isn't right."* There is no safe
@@ -413,11 +432,23 @@ registerModule(
   // `cannotFail`. This makes it a good LAST RESORT, not a guarantee.
   { dependsOn: 'none',
     type: 'clock', title: 'Clock', description: 'The time, the day and the date. Useful for somebody who has lost track of all three.',
+    ports: CLOCK_PORTS,
     settings: SETTINGS },
   (ctx) => {
     const { mount, state } = ctx;
     let cfg = { ...DEFAULTS };
     let timer = null;
+    let ports = null;
+    let toldHour = null;
+    function tellTime(nowMs) {
+      if (!ports) return;
+      const h = hourOf(new Date(nowMs), cfg.tz);
+      if (h === toldHour) return;
+      const first = toldHour === null;
+      toldHour = h;
+      ports.emit('hour', h);
+      if (!first) ports.emit('minute', true);   // appearing is not a minute going by
+    }
 
     // *** THE TESTABILITY SEAM, SAME CONVENTION AS `call.js`'s `ctx.callIO`. ***
     // Nothing here reaches for `Date.now()`/`setInterval` directly — every mode's math runs
@@ -567,6 +598,7 @@ registerModule(
     function fireAlert(kind) {
       alertKind = kind;
       alertUntil = now() + 4000;
+      if (kind === 'timer') ports?.emit('done', true);
       beep(kind === 'pomodoro-break' ? 660 : 880, soundGain);
     }
     // One short beep. `level` is the audio bus's say for this panel (1 with no bus): 0 is silent - a call, Hush, a
@@ -625,6 +657,7 @@ registerModule(
       ringUntil = nowMs + (Number(cfg.alarmRingMs) || DEFAULTS.alarmRingMs);
       lastBeep = nowMs;
       rings = 0;
+      ports?.emit('alarm', true);
       try { audio?.setActive?.(AUDIO_ID, true); } catch { /* advice only */ }
       beep(880, soundGain, rings++);
     }
@@ -693,6 +726,7 @@ registerModule(
       root.dataset.size = cfg.size;
       root.dataset.mode = cfg.mode;
       alarmTick(nowMs);
+      tellTime(nowMs);
 
       // The time shows in Clock and in the world clock (this panel's own, above the other places).
       const clockOn = cfg.mode === 'clock';
@@ -943,6 +977,7 @@ registerModule(
         mount.querySelector('[data-cd-reset]').addEventListener('click', resetCd);
         mount.querySelector('[data-alarm-toggle]').addEventListener('click', press);
         // The keys (2026-11-29): the router turns next / prev / select / play / pause into these for the focused panel.
+        if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: CLOCK_PORTS } });
         ctx.bus?.subscribe?.('clock/next', () => turn(1));
         ctx.bus?.subscribe?.('clock/prev', () => turn(-1));
         ctx.bus?.subscribe?.('clock/select', () => press());
@@ -967,6 +1002,7 @@ registerModule(
       destroy() {
         clearTick(timer); timer = null;
         stopRing();
+        ports?.dispose(); ports = null;
         try { audio?.unregister?.(AUDIO_ID); } catch { /* gone */ }
       },
       // EDIT MODE (edit_mode.js, 2026-10-02): the parts of the clock, each with the rows ABOUT it (its own
