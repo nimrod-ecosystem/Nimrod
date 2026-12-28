@@ -90,6 +90,7 @@ import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
+import { createFollow, levelAfter, FOLLOWS, FASTEST } from '../rhythm_follow.js';
 import { createLiveSong, liveEnough } from '../live_song.js';
 import { createPart, asAudio } from '../rhythm_part.js';
 import { createJam } from '../rhythm_jam.js';
@@ -196,6 +197,12 @@ export const DEFAULTS = Object.freeze({
   missedNote: 'soft',
   missesDull: true,
   jam: false,
+  // *** THE SONG'S SPEED FOLLOWS THE PLAYER, on Nimrod's own songs (rhythm_follow.js), and that is the default. ***
+  //   FOR 'same': a song always sounds as it was written, and a best score was always made at one speed.
+  //   FOR 'both': a level that is too hard is not fixed by a slower song alone. AGAINST it: somebody chose Easy for a reason.
+  //   FOR 'speed', and it wins: Mike asked for it, a song that eases off helps most the person least likely to find a setting, and it goes
+  //   no further than a quarter. The score is not changed for the speed: a slower song that also scored less would be told off twice.
+  follow: 'speed',
   laneKeys: LANE_KEYS,
   showLate: 0,
   backdrop: 'theme',
@@ -256,6 +263,9 @@ const SETTINGS = [
     note: 'It opens up again as soon as you hit two. Not used when the song is kept whole.' },
   { key: 'jam', label: 'Just play along, with no score', default: false, level: 'essential', onLabel: 'On', offLabel: 'Off',
     note: 'In Nimrod\'s own songs, the tune is left out and the buttons are yours to play, low notes on the left. With one button, each press plays the next note of the tune. The song goes round until a whole time through with no press. A device too slow to play songs live gets the usual game.' },
+  { key: 'follow', label: 'As you do well, a song gets', kind: 'choice', default: 'speed', level: 'standard',
+    options: [{ value: 'speed', label: 'A little faster, and slower when you miss' }, { value: 'both', label: 'The same, and the next song can be harder or easier' }, { value: 'same', label: 'No different' }],
+    note: 'For Nimrod\'s own songs. The speed goes up or down by a quarter at most, and the notes stay in tune. How close to the beat counts stays the same. On a device too slow to play songs live, only the next song changes. Not used when the song waits for you.' },
   { key: 'beatFrom', label: 'Where the beat comes from', kind: 'choice', default: 'own', level: 'advanced',
     options: [{ value: 'own', label: 'Its own metronome' }, { value: 'screen', label: 'A tempo on this screen, when there is one' }],
     note: 'A tempo faster than the limit lights a tile on every 2nd (or 4th) beat.' },
@@ -399,6 +409,7 @@ registerModule(
     const makeSongAudio = ctx.makeSongAudio || null;
     // A song of Nimrod's is played LIVE (live_song.js) where the device can keep up, so a press can be its note; if not, mixed whole.
     const makeLiveSong = ctx.makeLiveSong || (makeSongAudio ? null : createLiveSong);
+    let follow = null, followFrom = 1, nextLevel = null;     // how somebody is doing (rhythm_follow.js); where the next song starts from; its level, if not the one chosen
     let jam = null;                          // playing along (rhythm_jam.js), while one is on
     let liveOk = null, part = null;          // null: not asked yet; false once it could not, for as long as this panel is here
     // Not before a press: a browser keeps a live song silent and its clock still until then, and the mixed one says so (`start` below).
@@ -463,7 +474,7 @@ registerModule(
     function start({ demo: isDemo = false } = {}) {
       if (dead) return;
       if (!isDemo && mapReady() && !map.own) { startSong(); return; }
-      if (!isDemo && songFirst()) { playOwn(nextOwn || cfg.ownSong, cfg.ownLevel); return; }
+      if (!isDemo && songFirst()) { playOwn(nextOwn || cfg.ownSong, nextLevel || cfg.ownLevel); return; }
       const tp = tempoNow();
       const interval = 60000 / tp.bpm;
       const t = now();
@@ -506,10 +517,12 @@ registerModule(
       if (playsLive()) { try { live = makeLiveSong({ id: map.own, volume: 1, ...(audio?.effects ? { fx: audio.effects() } : {}) }); } catch (err) { console.error('rhythm: live song', err); } }
       if (!live && !map.url) { liveOk = false; playOwn(map.own, TRACK_LEVELS[map.picked]); return; }
       const jamming = cfg.jam === true && !!live;
+      const follows = !!map.own && !jamming && cfg.follow !== 'same' && cfg.songWaits !== true;      // a song that waits is always on time
       const made = createSongRun({ url: map.url, notes: jamming ? [] : map.notes, mode: cfg.playMode, window: cfg.window,
         offsetMs: Number(cfg.pressOffset) || 0, gapMs: Number(cfg.minGapMs) || 0, leadMs: Number(cfg.leadMs) || 0, flashLimit: songLimit,
         audio, audioId: `${GAME}:song:${ctx.instanceId || 'rh'}`, onEnded: songEnded, onFailed: songFailed,
         waits: cfg.songWaits === true && !jamming, waitMs: Number(cfg.songWaitMs) || WAIT_DEFAULT, giveUpAfter: Number(cfg.songGiveUp) || GIVE_UP_DEFAULT,
+        ...(live && follows ? { speed: () => follow?.state().speed ?? 1, fastest: FASTEST / 100 } : {}),
         wallNow: now, smooth: !live, onHeld: (i, share) => part?.held(i, share),
         onWait: () => { if (song === made) { wantStatus('Waiting for a press'); ensureLoop(); } },
         onWaitOver: (i, why) => { if (song === made && why === 'timeout') { wantStatus(`Playing ${map?.name || ''}`); ensureLoop(); } },
@@ -518,6 +531,7 @@ registerModule(
       song = made;
       jam = jamming ? createJam({ song: live, parts: partsOf(map.own), buttons: targetsFor(cfg.playMode), lookBack: Number(cfg.leadMs) || LEAD_DEFAULT }) : null;
       part = live && !jam && cfg.missedNote !== 'whole' ? createPart({ song: live, asked: made.view().notes, missedNote: cfg.missedNote, dulls: cfg.missesDull !== false }) : null;
+      follow = follows ? createFollow({ total: made.view().notes.length, from: followFrom, set: live ? (x) => live.speed(x) : null }) : null;
       if (sinkId != null) song.setSink(sinkId);
       // The first song has the place as it was made, which is also what was up before Start; each one after has it arranged another way.
       if (backUsed && cfg.backdropShift !== 'same') newPlace();
@@ -543,18 +557,24 @@ registerModule(
     }
     function stopSong() {
       const s = song;
-      song = null; part = null; jam = null; lit = null; round = null; fingers.clear();
+      if (follow) followFrom = follow.state().speed;
+      song = null; part = null; jam = null; follow = null; lit = null; round = null; fingers.clear();
       try { s?.stop(); } catch (err) { console.error('rhythm: song stop', err); }
       tones?.setActive(false);
       if (s) report(false);
     }
     function songEnded(r) {
-      const pressed = (round?.presses || 0) > 0, played = !!jam;
+      const pressed = (round?.presses || 0) > 0, played = !!jam, did = follow?.state() || null;
       const of = map;
       stopSong();
       // PLAYING ALONG HAS NO END AND NO RESULT: round again, for as long as somebody is playing. Nothing is counted or kept.
       if (played) { if (pressed && !dead && !hidden) startSong(); else if (!dead) toStartScreen(); return; }
       nextOwn = of?.own ? TRACKS[(TRACKS.findIndex((t) => t.id === of.own) + 1) % TRACKS.length].id : null;
+      if (did && cfg.follow === 'both') {
+        const to = levelAfter({ level: of.picked, levels: TRACK_LEVELS.length, share: did.share, speed: did.speed });
+        if (to !== of.picked) followFrom = 1;                  // another level starts at the song's own speed
+        nextLevel = TRACK_LEVELS[to];
+      }
       lastResult = pressed ? { hits: r.hits, beats: r.total } : null;
       if (!pressed) { if (!dead) toStartScreen(); return; }     // a song nobody played along to: back to Start, the map still open
       // A best is kept for Nimrod's own songs only: a level of the person's own leaves nothing behind, not even its name.
@@ -568,7 +588,7 @@ registerModule(
           note: `Rhythm: ${r.hits} of ${r.total} on the beat in a song` })).catch((err) => console.error('rhythm: points', err));
       }
       scheduleDemo();
-      showResult({ ...r, longest: r.best, name: of?.name || '', best: key && r.score > before && before > 0 ? 'new' : before, next: nextOwn });
+      showResult({ ...r, top: did?.top || 1, longest: r.best, name: of?.name || '', best: key && r.score > before && before > 0 ? 'new' : before, next: nextOwn });
       render('ended');
       ensureLoop();
     }
@@ -586,7 +606,7 @@ registerModule(
       const bit = (n, words) => (n ? `<li><b>${n}</b> ${words}</li>` : '');
       resultEl.innerHTML = `<h3>${esc(r.name)}</h3><p class="rh-stars" role="img" aria-label="${r.stars} of 5 stars">${'★'.repeat(r.stars)}<span>${'★'.repeat(5 - r.stars)}</span></p>`
         + `<p class="rh-points"><b>${r.score.toLocaleString()}</b> points${r.best === 'new' ? ', your best yet' : r.best ? `. Your best is ${Math.max(r.best, r.score).toLocaleString()}` : ''}</p>`
-        + `<ul>${bit(r.perfect, 'perfect')}${bit(r.great, 'great')}${bit(r.good, 'good')}${bit(r.total - r.hits, 'not hit')}${bit(r.longest, 'in a row at most')}${r.holds ? bit(r.held, `of ${r.holds} held to the end`) : ''}</ul>`;
+        + `<ul>${bit(r.perfect, 'perfect')}${bit(r.great, 'great')}${bit(r.good, 'good')}${bit(r.total - r.hits, 'not hit')}${bit(r.longest, 'in a row at most')}${r.top > 1 ? bit(`${Math.round(r.top * 100)}%`, 'speed at the fastest') : ''}${r.holds ? bit(r.held, `of ${r.holds} held to the end`) : ''}</ul>`;
     }
     /** One of Nimrod's own songs: made here, then played like any other. */
     function ownReader(id) {
@@ -629,6 +649,7 @@ registerModule(
       }
       const j = song.press({ tile, side, by });
       part?.press(j);
+      follow?.press(j);
       const lightOn = lightTarget(j ? (tile ?? side ?? j.tile) : (tile ?? side ?? 0));
       if (!j) { render(); return; }                 // nowhere near a note: not an answer
       if (j.verdict === 'hit') {
@@ -639,7 +660,7 @@ registerModule(
         pops.push({ word: j.tier.word, target: j.tile, at: now() });
         if (lightOn) bursts.push({ target: j.tile, side: song.view().notes[j.i]?.colour === 1 ? 1 : 0, at: now() });
       } else streak = 0;
-      wantStatus(VERDICT_WORDS[j.verdict]);
+      wantStatus(j.verdict === 'wrong' ? '✗ That was a different button' : VERDICT_WORDS[j.verdict]);      // a song has buttons, not lit tiles
       render();
       ensureLoop();
     }
@@ -732,7 +753,7 @@ registerModule(
         return;
       }
       const last = v.notes[v.notes.length - 1];
-      drawStage({ t: v.t - (Number(cfg.showLate) || 0), notes: v.notes, lights: v.lights, answered: v.answered, missed: v.missed, holding: v.holding, windowOf: v.windowOf,
+      drawStage({ t: v.t - (Number(cfg.showLate) || 0) * (follow?.state().speed ?? 1), notes: v.notes, lights: v.lights, answered: v.answered, missed: v.missed, holding: v.holding, windowOf: v.windowOf,
         mode: cfg.playMode, hud: { run: r.run, times: r.times, done: last ? v.t / (last.end ?? last.ms) : 0 } });
       stagePainted = true;
     }
@@ -744,7 +765,7 @@ registerModule(
       const layout = stageLayout(mode, w, h);
       stageFrame = songFrame({ t, mode, ...what, ...(windowOf ? { windowOf } : {}),
         arrive: arriveFor(cfg.noteArrive, reducedMotion()), leadMs: Number(cfg.leadMs) || LEAD_DEFAULT, windowSetting: cfg.window,
-        offsetMs: Number(cfg.pressOffset) || 0, targetOf: what.targetOf || ((n) => tileOfNote(n, mode)), layout, w, from: stageFrom });
+        offsetMs: (Number(cfg.pressOffset) || 0) * (follow?.state().speed ?? 1), targetOf: what.targetOf || ((n) => tileOfNote(n, mode)), layout, w, from: stageFrom });
       stageFrom = jam ? 0 : stageFrame.from;
       stageFrameTick += 1;
       let c = null;
@@ -923,7 +944,7 @@ registerModule(
     async function playLevel(level, i) {
       if (!level?.read || loading) return;
       const mine = loading = {};
-      forgetMap(); nextOwn = null;
+      forgetMap(); nextOwn = null; nextLevel = null;
       const m = map = { name: level.title, read: level.read, info: level.read.info, picked: null, notes: null, url: null };
       let ready = false;
       try { await pickDifficulty(i); ready = mapReady(); } finally { if (loading === mine) loading = null; }
@@ -951,7 +972,7 @@ registerModule(
         const [id, level] = d.rhOwn.split(':');
         closeSongs(); started = true; demo = false;
         state?.set?.({ startWith: 'song', ownSong: id, ownLevel: level });
-        nextOwn = null;
+        nextOwn = null; nextLevel = null; followFrom = 1;
         playOwn(id, level);
         return;
       }
@@ -1026,7 +1047,7 @@ registerModule(
       if (read.problem) { sayMap(read.problem); return; }
       if (!read.info?.difficulties?.length) { sayMap('That map has no levels in it.'); return; }
       forgetMap();
-      nextOwn = null;
+      nextOwn = null; nextLevel = null;
       map = { name: read.info.title || mapName(file), read, info: read.info, picked: null, notes: null, url: null };
       paintMap();
       await pickDifficulty(read.info.difficulties.length === 1 ? 0 : easiest(read.info.difficulties));
@@ -1108,7 +1129,7 @@ registerModule(
       if (run) stop();
       if (song) stopSong();
       closeSongs(); showResult(null);
-      check = null; nextOwn = null; demoStage = null;
+      check = null; nextOwn = null; nextLevel = null; followFrom = 1; demoStage = null;      // whoever comes next starts from the song's own speed
       started = false;
       demo = demoWanted();
       demoAt = now(); demoRested = false; demoMemory = {};
@@ -1179,6 +1200,7 @@ registerModule(
       if (song) {
         song.step();
         part?.step(song?.view().missed);
+        if (song) follow?.step(song.view().missed);
         streak = song.result().run;
         paintStage();
         render();
@@ -1348,7 +1370,7 @@ registerModule(
         if (reason || !status) {
           const what = mapReady() || songFirst() ? 'the song' : 'the beat';
           const after = nextOwn && TRACKS.find((x) => x.id === nextOwn);
-          wantStatus(lastResult ? `${lastResult.hits} of ${lastResult.beats} on the beat. ${after ? `Press for the next song, ${after.title}.` : 'Press to play again.'}`
+          wantStatus(lastResult ? `${lastResult.hits} of ${lastResult.beats} on the beat. ${after ? `Press for the next song, ${after.title}${nextLevel && nextLevel !== TRACK_LEVELS[map?.picked] ? `, on ${nextLevel}` : ''}.` : 'Press to play again.'}`
             : (reason === 'back' ? `Stopped. Press to start ${what} again.`
               : reason === 'paused' ? 'Paused. Press to go on.' : `Press to start ${what}.`));
         }
@@ -1396,6 +1418,7 @@ registerModule(
         songsOpen, backdrop: backdrop ? backEl.querySelector('.ls')?.dataset.scene || null : null, own: { state: own.state, levels: own.levels.length, busy: own.busy, said: own.said }, loading: !!loading, nextOwn,
         check: check ? { part: check.part, from: check.from, taps: check.taps.length } : null, demoStage: demoStage ? { notes: demoStage.notes.length, next: demoStage.next } : null,
         place: backdrop?.made ? { id: backdrop.made, seed: backSeed, look: backdrop.look() } : null,
+        follow: follow ? follow.state() : null, nextLevel,
         jam: jam ? { presses: jam.presses, scale: jam.scale } : null,
         stage: song || demoStage || check ? { frame: stageFrame, ticks: stageFrameTick, skin: stageSkin, lit: targetLitAt.slice(), pops: pops.slice() } : null }),
       __tick: () => { if (!dead) tick(now()); },
@@ -1459,6 +1482,8 @@ registerModule(
           next.tempo = clampBpm(next.tempo);
           if (!TRACKS.some((t) => t.id === next.ownSong)) next.ownSong = DEFAULTS.ownSong;
           next.ownLevel = oneOf(next.ownLevel, TRACK_LEVELS, DEFAULTS.ownLevel);
+          next.follow = oneOf(next.follow, FOLLOWS, DEFAULTS.follow);
+          if (next.ownLevel !== was.ownLevel || next.follow !== was.follow) { nextLevel = null; followFrom = 1; }
           next.playMode = oneOf(next.playMode, PLAY_MODES, DEFAULTS.playMode);
           next.pattern = oneOf(next.pattern, PATTERNS, DEFAULTS.pattern);
           if (!Object.prototype.hasOwnProperty.call(WINDOWS, next.window)) next.window = DEFAULTS.window;
@@ -1469,7 +1494,7 @@ registerModule(
           if (s.stats && typeof s.stats === 'object') stats = keepStats(stats, s.stats);
           if (tileEls.length && Number(next.tiles) !== tileEls.length) { tileEls = []; }
           // A song restarts on the rows it is worked out from; the beat, on its own.
-          const rows = song ? ['playMode', 'minGapMs', 'leadMs', 'window', 'pressOffset', 'songWaits', 'songWaitMs', 'songGiveUp', 'missedNote', 'missesDull', 'jam']
+          const rows = song ? ['playMode', 'minGapMs', 'leadMs', 'window', 'pressOffset', 'songWaits', 'songWaitMs', 'songGiveUp', 'missedNote', 'missesDull', 'jam', 'follow']
             : ['tempo', 'tiles', 'pattern', 'beatFrom', 'countIn', 'roundBeats', 'restBeats'];
           if ((song || demoStage) && ['noteLeft', 'noteRight', 'backdrop', 'backdropMotion', 'backdropShift', 'pieces'].some((k) => next[k] !== was[k])) {
             if (next.backdropShift !== was.backdropShift) newPlace();
