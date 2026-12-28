@@ -240,7 +240,7 @@ try {
       // background…" asks). Driven in the background section below.
       'canEditBackground',
       // 2026-12-27: a panel on the concert stage's screen (deliberately; driven in the concert stage section below and by kiosk_test).
-      'spots', 'putInSpot', 'syncPlaceMotion'];
+      'spots', 'putInSpot', 'signs', 'setSigns', 'syncPlaceMotion'];
     const got = arr ? Object.keys(arr) : [];
     check('the surface is exactly the one kiosk.js calls (Stage 2 builds on it)',
       want.length === got.length && want.every((k) => got.includes(k)),
@@ -860,12 +860,30 @@ try {
     check('*** a screen that asks for less movement stills the stage too ***', t.kioskEl.querySelector('.k-room .rs').dataset.motion === 'still');
     check('something that is not here is refused', (await t.arr.putInSpot('screen', 'nope')).ok === false && (await t.arr.putInSpot('nowhere', 'p1')).ok === false);
 
+    // Its scrolling signs: the choice is saved beside the place, and nothing is drawn again.
+    const rsEl = () => t.kioskEl.querySelector('.k-room .rs');
+    await until(() => t.kioskEl.querySelectorAll('.cs-sign').length === 2);
+    const roomWas = rsEl(), stageWas = t.kioskEl.querySelector('.k-room .cs');
+    check('the signs start as the stage’s own', t.arr.signs().values.shows === '' && !rsEl().dataset.signShows && !saved.scene.signs);
+    await t.arr.setSigns({ shows: 'clock' });
+    check('*** the signs show the time, saved, on the same stage ***', rsEl() === roomWas && rsEl().dataset.signShows === 'clock' && J(saved.scene) === J({ kind: 'room', preset: 'concertPlace', signs: { shows: 'clock' } }), J(saved.scene));
+    await t.arr.setSigns({ shows: 'words' }); await t.arr.setSigns({ words: '  Good   morning ' });
+    check('*** they show typed words ***', rsEl().dataset.signWords === 'Good morning' && saved.scene.signs.words === 'Good morning', J(saved.scene.signs));
+    await t.arr.setSigns({ shows: '' });
+    check('back to the stage’s own, the typed words kept for next time', !rsEl().dataset.signShows && J(saved.scene.signs) === J({ words: 'Good morning' }), J(saved.scene.signs));
+    check('*** none of that drew the stage again ***', !!stageWas && t.kioskEl.querySelector('.k-room .cs') === stageWas);
+
     // By a press, while the room is edited.
     await t.arr.putInSpot('screen', 'w1');
     t.arr.editPanel(ROOM_PANEL_ID, true);
     await until(() => t.arr.editSelection()?.target?.id === 'room');
     t.arr.recFor('w1').el.click();
     check('*** editing the room, a press on the screen chooses it, with what is there now ***', t.arr.editSelection()?.target?.id === 'screen' && t.arr.editSelection().values().spot === 'w1', J(t.arr.editSelection()?.target));
+    const sign = t.kioskEl.querySelectorAll('.cs-sign')[1], sr = sign.getBoundingClientRect();
+    check('*** a press on a sign chooses the signs, though the band and the dark front are drawn over them ***', getComputedStyle(sign).pointerEvents === 'auto' && (() => { sign.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: sr.left + 2, clientY: sr.top + 2 })); return t.arr.editSelection()?.target?.id === 'signs'; })(), J(t.arr.editSelection()?.target?.id));
+    t.arr.editSelection()?.set('shows', 'clock');
+    check('...and what is chosen there is on them, and on the card', await until(() => rsEl().dataset.signShows === 'clock' && t.arr.editSelection()?.values().shows === 'clock'), J([{ ...rsEl().dataset }, t.arr.editSelection()?.target, t.arr.editSelection()?.values(), saved.scene, t.arr.signs()?.values]));
+    t.arr.recFor('w1').el.click();
     t.arr.editSelection()?.set('spot', 'p1');
     check('...and another panel picked there swaps the two', await until(() => inScreen('p1') && cellOf('w1') === '0'));
     check('...the card says so', await until(() => t.arr.editSelection()?.target?.id === 'screen' && t.arr.editSelection().values().spot === 'p1'));

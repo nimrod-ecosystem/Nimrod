@@ -74,6 +74,7 @@ export function normalizeBackdrop(b) {
     return /^(\/(?!\/)|\.\.?\/|data:image\/(png|jpeg|webp);)/i.test(src) ? { kind: 'image', src } : null;
   }
   if (b.kind === 'scene') return typeof b.scene === 'string' && /^[a-z][a-z0-9_-]{0,39}$/i.test(b.scene) ? { kind: 'scene', scene: b.scene } : null;
+  if (b.kind === 'clear') return { kind: 'clear' };       // nothing drawn: what is behind the room shows (room_presets.js behindPanels)
   if (b.kind !== 'plan' || !Array.isArray(b.shapes)) return null;
   const shapes = [];
   for (const s of b.shapes.slice(0, MAX_SHAPES)) {

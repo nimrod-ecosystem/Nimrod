@@ -114,6 +114,16 @@ try {
     check('*** ?m= on a phone: the module is on the screen, not the list a screen above it ***',
       await until(() => { const r = rect($('.mp-try')); return r.top > -60 && r.top < 200; }, 4000), rect($('.mp-try')).top);
     const tb = $('#stage .tb-bar'), st = $('#stage');
+    const pageFull = $('#fs-btn'), drawn = (e) => !!e && e.getClientRects().length > 0;
+    check('*** one full screen button: the bar’s, not a second one on the page ***',
+      drawn($('#stage .tb-bar [data-act="fs"]')) && !!pageFull && !drawn(pageFull));
+    if (tb) {
+      const was = tb.dataset.tucked;
+      tb.dataset.tucked = '1';
+      check('...with the bar put away, the page has one', drawn(pageFull));
+      if (was === undefined) delete tb.dataset.tucked; else tb.dataset.tucked = was;
+      check('...and it goes again when the bar is back', !drawn(pageFull));
+    }
     check('...its bar is inside its box', !!tb && rect(tb).right <= rect(st).right + 1 && rect(tb).left >= rect(st).left - 1);
     await open(`/modules?user=${USER}`, { w: 390, h: 844 });
     await until(() => doc.body.dataset.ready === 'true', 30000);

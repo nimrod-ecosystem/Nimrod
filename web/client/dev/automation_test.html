@@ -963,10 +963,11 @@ try {
     const { SCORE_TOPIC, createScoreSource } = await import('../score_source.js');
     const { POINTS_TOPIC, createPointsLedger } = await import('../points.js');
     const { LISTENING_TOPIC, ANSWERING_TOPIC } = await import('../input_speech.js');
+    const { TODO_DUE_TOPIC, publishDue } = await import('../todo_due.js');
     const { createDefaultRegistry } = await import('../actions.js');
     const J = (v) => JSON.stringify(v);
     const keyOf = (e) => `${e.topic}|${e.path || ''}`;
-    const owners = [AIM_TOPIC, EDGE_TOPIC, SCORE_TOPIC, POINTS_TOPIC, LISTENING_TOPIC, ANSWERING_TOPIC];
+    const owners = [AIM_TOPIC, EDGE_TOPIC, SCORE_TOPIC, POINTS_TOPIC, LISTENING_TOPIC, ANSWERING_TOPIC, TODO_DUE_TOPIC];
     check('there is a list', Array.isArray(AUTOMATION_TOPICS) && AUTOMATION_TOPICS.length >= owners.length, String(AUTOMATION_TOPICS?.length));
     check('*** every name is a REAL topic, taken from the file that publishes it (none hand-typed) ***',
       AUTOMATION_TOPICS.every((e) => owners.includes(e.topic)), J(AUTOMATION_TOPICS.map((e) => e.topic)));
@@ -1018,6 +1019,9 @@ try {
     // `announce({ on, reason })` and the answering `{ on, source, instanceId, phase }`).
     await prove(find(LISTENING_TOPIC, 'on'), 'listening after the wake phrase', (bus) => { bus.publish(LISTENING_TOPIC, { on: true, reason: 'wake', ms: 8000 }); }, 100);
     await prove(find(ANSWERING_TOPIC, 'on'), 'a game waiting for a spoken answer', (bus) => { bus.publish(ANSWERING_TOPIC, { on: true, source: 'trivia', instanceId: 't1', phase: 'answer' }); }, 100);
+    await prove(find(TODO_DUE_TOPIC), 'the To-do list\'s own count (five due, two not)', (bus) => {
+      publishDue(bus, [...Array(5).fill({ due: '2026-12-01' }), { due: '2026-12-01', done: true }, { due: '2027-01-01' }], '2026-12-10');
+    }, 100);
     check('*** EVERY listed message is proven by a producer (a new one cannot be added unproven) ***',
       AUTOMATION_TOPICS.every((e) => proven.has(keyOf(e))), J(AUTOMATION_TOPICS.filter((e) => !proven.has(keyOf(e))).map(keyOf)));
 

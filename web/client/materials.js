@@ -210,6 +210,15 @@ export function material(name, { color, two } = {}) {
   if (!m) return null;
   return { ...m, name, label: m.label || name, color: color || m.color, two: two || (color ? darker(color) : m.two || m.color) };
 }
+/**
+ * A color turned to a hue, 0 to 360, as light or dark as it was: #rrggbb. White, black, and gray have none to turn, so the least there is of
+ * it is 0.4, and it is kept between 0.25 and 0.72 light: outside those the hues look alike (judged by the numbers, not yet by eye). Pure.
+ */
+export function hued(color, hue) {
+  const c = rgb(color).map((v) => v / 255), hi = Math.max(...c), lo = Math.min(...c), l = (hi + lo) / 2, s = hi === lo ? 0 : (hi - lo) / (1 - Math.abs(2 * l - 1));
+  const light = Math.min(0.72, Math.max(0.25, l)), most = Math.max(0.4, Math.min(1, s)) * Math.min(light, 1 - light);
+  return `#${[0, 8, 4].map((n) => { const k = (n + (((hue % 360) + 360) % 360) / 30) % 12; return Math.round((light - most * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255).toString(16).padStart(2, '0'); }).join('')}`;
+}
 export const materialNames = () => [...new Set([...Object.keys(BUILDING), ...Object.keys(SIMPLE), ...Object.keys(MATERIALS), ...MINE.keys()])];
 
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));

@@ -86,6 +86,16 @@ try {
   check('*** the game’s buttons are on the bar, and not twice ***', await until(() => t.game().length > 1 && !t.own().length),
     `${t.game().map((b) => b.textContent).join('|')} / own ${t.own().length}`);
   check('...the rest of the bar is folded behind More', !seen(t.bar().querySelector('[data-act="settings"]')) && t.game().at(-1)?.dataset.game === 'more');
+  const fullBtn = () => t.game().find((b) => b.dataset.game === 'shell-full');
+  check('*** full screen is on the game’s bar, once, not behind More ***', !!fullBtn() && /Full screen/.test(fullBtn().textContent)
+    && !seen(t.bar().querySelector('[data-act="fs"]')), t.game().map((b) => b.textContent).join('|'));
+  {
+    const asked = [];                        // a real one needs a person's press, so the asking is what is checked
+    const was = Element.prototype.requestFullscreen;
+    Element.prototype.requestFullscreen = function () { asked.push(this); return Promise.resolve(); };
+    try { fullBtn()?.click(); await sleep(60); } finally { Element.prototype.requestFullscreen = was; }
+    check('...and a press on it asks for the screen, once, with the bar inside it', asked.length === 1 && asked[0].contains(t.bar()), String(asked.length));
+  }
   check('...and a switch walking the bar finds them, in a group of their own', barGroups(t.bar())[0]?.key === 'game' && barGroups(t.bar()).length === 1,
     barGroups(t.bar()).map((g) => g.key).join());
   const folded = t.bar().offsetHeight;
@@ -100,6 +110,7 @@ try {
   full = true;
   document.dispatchEvent(new Event('fullscreenchange'));
   await sleep(450);
+  check('*** in full screen the same button says it leaves ***', await until(() => /Leave full screen/.test(fullBtn()?.textContent || '')), fullBtn()?.textContent);
   check('*** full screen: it stays, still under the game, past the time a bar tucks itself away ***',
     t.bar().dataset.tucked !== '1' && apart(t) && t.game().length > 1);
   t.press('more');

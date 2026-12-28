@@ -672,8 +672,8 @@ export function normalizeRecipe(recipe = {}) {
     view: typeof r.view === 'string' && r.view ? r.view : 'auto',
     notify: Array.isArray(r.notify) ? r.notify : undefined,
     items,
-    // What is behind a panel here, light or dark, when the place says (room_presets.js ROOM_PLACES; kiosk.css reads it).
-    ...(r.behind === 'light' || r.behind === 'dark' ? { behind: r.behind } : {}),
+    // What is behind a panel here, light, dark, or either ('any'), when the place says (room_presets.js ROOM_PLACES; kiosk.css reads it).
+    ...(['light', 'dark', 'any'].includes(r.behind) ? { behind: r.behind } : {}),
     // Where an upright screen starts, 0 to 1 across, when the place says (fit()).
     ...(Number.isFinite(r.startAt) ? { startAt: Math.min(1, Math.max(0, r.startAt)) } : {}),
     // A flattened 3D room's picture and its record of where it came from (room_flat.js); absent otherwise.
@@ -920,6 +920,7 @@ export function createMotionClock(root, { fps = MOTION_FPS_DEFAULT, travelFps = 
 //                        by the screen's master volume. It answers the person's OWN press — unlike the
 //                        wake tone Mike turned off, which sounds unasked.
 //   weather null         what the window's weather pane shows until `weather/now` says otherwise.
+//   signs null           what the place's scrolling signs show (layout.js normalizeSigns); null is the scene's own words.
 //   motionFps 6          how many times a second the room's slow decoration moves on (createMotionClock).
 //                        FOR: at 6 every slow thing in Home's room steps by under a pixel at 1080p, so it
 //                        looks the same, and the bench Pi draws the room 6 times a second instead of 60
@@ -1007,7 +1008,10 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   const pan = doc.createElement('div');
   pan.className = 'rs-pan';
   pan.append(stage);
-  root.append(pan, liftL);
+  // A spot as big as the screen (`fill`): outside the stage, so it has the screen's own shape and size, not the drawing's.
+  const fillL = doc.createElement('div');
+  fillL.className = 'rs-fill';
+  root.append(fillL, pan, liftL);
   host.append(root);
 
   // ------------------------------------------------------------------ the motion clock
@@ -1075,6 +1079,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   const drives = new Map();
   // What each thing says it is showing now (setThing): piece id -> { note, picture }. Kept through a rebuild.
   const shown = new Map();
+  let outsideMotion = null;  // how it was last told to move
   let outside = null;        // the moving scene drawn in place of the walls (a `scene` backdrop)
 
   // ------------------------------------------------------------------ fitting the stage
@@ -1137,12 +1142,13 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     try { outside?.destroy(); } catch { /* gone */ }
     outside = null;
     roomL.replaceChildren();
+    if (recipe.backdrop?.kind === 'clear') return;
     if (recipe.backdrop?.kind === 'scene') {
       const el = doc.createElement('div');
       el.className = 'rs-view rs-outside';          // `rs-view`: on the room's own motion clock, as the window's view is
       el.dataset.bg = '1';
       roomL.append(el);
-      try { outside = mountScene(el, { scene: recipe.backdrop.scene, motion: motion(), flashLimit: o.flashLimit }); return; }
+      try { outsideMotion = motion(); outside = mountScene(el, { scene: recipe.backdrop.scene, motion: outsideMotion, flashLimit: o.flashLimit }); return; }
       catch (err) { console.error('room: the scene outside', err); el.remove(); }
     }
     // A backdrop (a flattened 3D room) IS the walls and the floor: drawn instead of the shell.
@@ -1753,7 +1759,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     petTimers.clear();
     recs = [];
     pickedId = null;
-    contentL.replaceChildren(); overL.replaceChildren(); glowL.replaceChildren();
+    contentL.replaceChildren(); fillL.replaceChildren(); overL.replaceChildren(); glowL.replaceChildren();
     light = currentLight();
     drawShell();
     // Grow-to-fit happens BEFORE the geometry is final: an object whose bound module needs more
@@ -1774,6 +1780,13 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     for (const i of order.floor) roomL.append(make(i).el);
     for (const i of order.content) contentL.append(make(i).el);
     recs = items.map((_, i) => recByIndex.get(i));
+    for (const r of recs) {
+      if (r.it.kind !== 'module' || !r.it.fill) continue;
+      const m = r.slotEl.parentElement;
+      applyStyle(m, { width: '100%', height: '100%' });
+      fillL.append(m); r.el.style.display = 'none';
+    }
+    root.toggleAttribute('data-fill', !!fillL.firstChild);
     applyLight(true, false);
     // The overlay needs the art's measured size (a sign's), so it is built after the art is in.
     for (const r of recs) buildOverlay(r);
@@ -1830,7 +1843,8 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
 
   function applyMotion() {
     root.dataset.motion = motion();
-    if (outside) { try { outside.set({ motion: motion() }); } catch { /* keep */ } }
+    // Only a change: the scene is drawn again for it, and a stage would go and come back.
+    if (outside && outsideMotion !== motion()) { outsideMotion = motion(); try { outside.set({ motion: outsideMotion }); } catch { /* keep */ } }
     for (const r of recs) {
       if (r.scene) { try { r.scene.set({ motion: motion() }); } catch { /* keep */ } }
       r.cat?.refresh();
@@ -2368,6 +2382,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   function setWeather(p) {
     weatherNow = readWeather(p);
     paintPanes();
+    paintSigns();
     return weatherNow;
   }
   /**
@@ -2393,12 +2408,21 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     visitTimer = later(() => { visitTimer = null; visitNow = null; paintPanes(); }, ms);
     return true;
   }
-  // The weather module says what it is like out; the room keeps it for its window. Only when a window
+  /** What the place's scrolling signs show (`signs`, layout.js normalizeSigns), said on the room for the scene behind it to read
+   *  (concert_stage.js). Weather nobody has said yet leaves the stage's own words. */
+  function paintSigns() {
+    const s = o.signs || {}, d = root.dataset;
+    const text = s.shows === 'weather' ? [weatherNow?.temp, weatherNow?.words].filter(Boolean).join(' ') : s.shows === 'words' ? s.words || '' : '';
+    for (const k of ['signShows', 'signWords', 'signShort']) delete d[k];
+    if (s.shows === 'clock') d.signShows = 'clock';
+    else if (text) { d.signShows = 'words'; d.signWords = text; if (s.shows === 'weather' && weatherNow.temp) d.signShort = weatherNow.temp; }
+  }
+  // The weather module says what it is like out; the room keeps it for its window, or its signs. Only when a window
   // shows the weather, so a room without one opens no listener.
   function listen() {
     while (busOffs.length) { try { busOffs.pop()(); } catch { /* gone */ } }
     if (!o.bus?.subscribe) return;
-    const wants = recs.some((r) => r?.panes && (r.it.panes || []).some((k) => paneKind(k) === 'weather'));
+    const wants = o.signs?.shows === 'weather' || recs.some((r) => r?.panes && (r.it.panes || []).some((k) => paneKind(k) === 'weather'));
     if (!wants) return;
     const off = o.bus.subscribe(WEATHER_NOW_TOPIC, (p) => { if (!destroyed) setWeather(p); });
     if (typeof off === 'function') busOffs.push(off);
@@ -2551,6 +2575,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
       root.dataset.labels = o.labels === 'pointed' ? 'pointed' : 'always';
       if ('weather' in next) weatherNow = readWeather(next.weather);
       if (rebuild) { recipe = derive(); build(); listen(); }
+      if ('signs' in next) { if (!rebuild) listen(); paintSigns(); }
       if ('closeupReturnMs' in next) armCloseup();
       if ('motionFps' in next || 'travelFps' in next || 'softFps' in next) clock.setRate(rates());
       applyMotion();
@@ -2585,6 +2610,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   weatherNow = readWeather(o.weather);
   build();
   listen();
+  paintSigns();
   scheduleTick();
   syncClock();
   return api;

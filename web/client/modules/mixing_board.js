@@ -15,7 +15,7 @@
 // YouTube, and the browser's own voice, say "Playing" and have no meter. It slides, and does not blink.
 
 import { registerModule } from '../module.js';
-import { soundRows, pressSound, VOLUME_STEPS, SOUND_NOTE } from '../sound_section.js';
+import { soundRows, pressSound, ownSounds, VOLUME_STEPS, SOUND_NOTE } from '../sound_section.js';
 import { CHANNELS } from '../audio_bus.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { esc } from '../esc.js';
@@ -64,12 +64,12 @@ registerModule(
     description: 'a strip for each panel that makes a sound: how loud it is, louder, quieter, mute, and hear only that one' },
   (ctx) => {
     const { mount, bus, state } = ctx;
-    let root = null; let walk = null; let dead = false; let shown = true; let sig = ''; let timer = 0;
+    let root = null; let walk = null; let dead = false; let shown = true; let sig = ''; let timer = 0; let own = null;
     const offs = [];
     const taps = new Map();            // panel id -> mixer_fx.js's listen()
     // Read each time: on a screen the bus is there from the start, and the effects only once something has played.
     const board = () => { try { return ctx.soundBoard || null; } catch { return null; } };
-    const rowsNow = () => { const b = board(); try { return b ? soundRows(b.model(), b.audio) : []; } catch (err) { console.error('mixing board', err); return []; } };
+    const rowsNow = () => { const b = board(); try { return b ? soundRows(b.model(), b.audio, own?.heard) : []; } catch (err) { console.error('mixing board', err); return []; } };
     const $ = (q) => root.querySelector(q);
     const strips = () => [...root.querySelectorAll('[data-strip]')];
     const metersOn = () => state?.get?.()?.meters !== false;
@@ -85,7 +85,7 @@ registerModule(
       const had = root.ownerDocument.activeElement?.closest?.('[data-act]')?.dataset.act;
       $('[data-page]').innerHTML = '<div class="mb-strips">'
         + strip('all', 'Everything', false, `<div class="mb-row">${btn('mute:all', 'Mute', 'Everything: mute')}</div>`)
-        + rows.map((r) => strip(`panel-${r.rec.id}`, r.name, true, `<div class="mb-row">${btn(`mute:panel-${r.rec.id}`, 'Mute', `${r.name}: mute`)}${btn(`solo:panel-${r.rec.id}`, 'Solo', `${r.name}: hear only this one`)}</div>`)).join('')
+        + rows.map((r) => strip(`panel-${r.rec.id}`, r.name, true, `${r.own ? `<div class="mb-row">${btn(`power:panel-${r.rec.id}`, 'Turn on', `${r.name}: turn it on`)}</div>` : ''}<div class="mb-row">${btn(`mute:panel-${r.rec.id}`, 'Mute', `${r.name}: mute`)}${btn(`solo:panel-${r.rec.id}`, 'Solo', `${r.name}: hear only this one`)}</div>`)).join('')
         + `</div>${rows.length ? '' : '<p>Nothing on this screen has made a sound yet. Each panel that does gets a strip here.</p>'}`
         + (kinds.length ? `<details data-kinds${open ? ' open' : ''}><summary>Kinds of sound</summary><div class="mb-strips">${kinds.map((k) => strip(`kind-${k.id}`, k.label, false, '')).join('')}</div></details>` : '')
         + `<p class="mb-note">${esc(SOUND_NOTE)}</p>`;
@@ -109,7 +109,7 @@ registerModule(
       const b = board();
       if (!b) { $('[data-page]').innerHTML = '<p>The mixing board works on a dashboard, beside the panels it controls.</p>'; sig = ''; return; }
       const rows = rowsNow(); const kinds = kindsNow();
-      const next = JSON.stringify([rows.map((r) => [r.rec.id, r.name]), kinds.length]);
+      const next = JSON.stringify([rows.map((r) => [r.rec.id, r.name, !!r.own]), kinds.length]);
       if (next !== sig) { sig = next; build(rows, kinds); }
       const alone = b.audio.soloed?.() || null;
       const muted = b.audio.isMuted?.() === true;
@@ -121,6 +121,8 @@ registerModule(
         const s = by.get(`panel-${r.rec.id}`);
         put(s, r.muted ? '0%' : `${Math.round(r.volume * 100)}%`, muted ? 'Muted with everything' : stripWord(r, alone), r.volume <= VOLUME_STEPS[0], r.volume >= 1);
         press1(s, 'mute', r.muted); press1(s, 'solo', r.solo);
+        const pw = r.own && s.querySelector('[data-act^="power:"]');     // what a press does, as on the bar
+        if (pw) { pw.textContent = r.own.on ? 'Turn off' : 'Turn on'; pw.setAttribute('aria-label', `${r.name}: ${r.own.on ? 'turn it off' : 'turn it on'}`); }
       }
       for (const k of kinds) put(by.get(`kind-${k.id}`), `${k.fader}%`, k.floor ? `Kept at ${k.floor}% or more` : ' ', k.fader <= 0, k.fader >= 100);
     }
@@ -151,7 +153,7 @@ registerModule(
     function press(act) {
       const b = board();
       if (dead || !b) return false;
-      const [, op, id] = /^(down|up|mute|solo):(.+)$/.exec(act) || [];
+      const [, op, id] = /^(down|up|mute|solo|power):(.+)$/.exec(act) || [];
       if (!op) return false;
       const el = [...root.querySelectorAll('[data-act]')].find((x) => x.dataset.act === act);
       if (el?.dataset.end) { tell(op === 'up' ? 'That is as loud as it goes.' : 'That is as quiet as it goes. Mute is silent.'); return false; }
@@ -164,11 +166,11 @@ registerModule(
       } else {
         const r = rowsNow().find((x) => `panel-${x.rec.id}` === id);
         if (!r) return false;
-        pressSound(b.audio, r.rec, op);
+        pressSound(b.audio, r, op, own?.send);
       }
       paint();
       const s = strips().find((x) => x.dataset.strip === id);
-      if (s) tell(`${s.getAttribute('aria-label')}: ${op === 'solo' ? (b.audio.soloed() ? 'only this one is heard' : 'everybody is heard again') : op === 'mute' ? (el?.getAttribute('aria-pressed') === 'true' ? 'muted' : 'heard again') : s.querySelector('[data-vol]').textContent}.`);
+      if (s) tell(`${s.getAttribute('aria-label')}: ${op === 'solo' ? (b.audio.soloed() ? 'only this one is heard' : 'everybody is heard again') : op === 'power' ? (rowsNow().find((x) => `panel-${x.rec.id}` === id)?.own?.on ? 'on' : 'off') : op === 'mute' ? (el?.getAttribute('aria-pressed') === 'true' ? 'muted' : 'heard again') : s.querySelector('[data-vol]').textContent}.`);
       return true;
     }
 
@@ -183,14 +185,15 @@ registerModule(
         walk = createControlWalk(root, { selector: 'button, summary', sections: '[data-walk-section], details', keep: true });
         root.addEventListener('click', (e) => { const b = e.target.closest?.('[data-act]'); if (b) press(b.dataset.act); });
         offs.push(bindWalk(bus, TYPE, walk));
+        own = ownSounds(board()?.bus, paint);
         const off = board()?.audio.watch?.(paint); if (off) offs.push(off);
         const off2 = state?.subscribe?.(() => { if (!dead) meters(); }); if (typeof off2 === 'function') offs.push(off2);
-        paint(); meters();
+        paint(); own.ask(); meters();
       },
       onShow() { shown = true; paint(); meters(); },
       onHide() { shown = false; meters(); },
       destroy() {
-        dead = true; clearTimeout(timer); dropTaps();
+        dead = true; clearTimeout(timer); dropTaps(); own?.destroy();
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         walk?.destroy(); root = null; mount.innerHTML = '';
       },

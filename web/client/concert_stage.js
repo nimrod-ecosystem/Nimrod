@@ -123,6 +123,8 @@ const frontArt = () => `<defs><linearGradient id="csFront" x1="0" y1="0" x2="0" 
      box.stageSign.cue({ words, speed, startAt, color, clockSeconds })   run from `startAt` (ms, on the clock given as `now`), dark until
                                                            then; clockSeconds: how long the time shows between passes
      box.stageSign.words(text)                             the same from this moment; null gives back its own words
+     data-sign-shows, on anything around the stage         what a person chose for it (room_scene.js `paintSigns`): 'clock' stands there;
+                                                           'words' runs data-sign-words, and data-sign-short is what a still sign shows
      box.stageSign.frame(rows)                             exactly this: 8 rows of 32 colours, null for a dark dot; null ends it */
 export const SIGN = Object.freeze({ cols: 32, rows: 8, words: 'NIMROD', speed: 10, clockSeconds: 0 });
 const SIGNS = [[300, 664], [1052, 664]], SIGN_W = 248, SIGN_H = 62, DOT = 8;
@@ -135,6 +137,7 @@ const FONT = {};
   + '03E5149453E 100427F4000 27249494946 32141494D33 41814127F10 52745454539 63C4A494931 74121110907 83649494936 9464949291E '
   + '!00005F0000 ?0201590906 .0000606000 -0808080808 :0000140000 &3649562050 \'0008070300').split(' ')
   .forEach((g) => { FONT[g[0]] = g.slice(1).match(/../g).map((x) => parseInt(x, 16)); });
+FONT['\u00b0'] = [0, 6, 9, 9, 6];      // the degree sign, for the weather: drawn here, not from that font
 /** The words as columns of dots, six to a letter. A letter it has no drawing for is a gap. */
 export const wordColumns = (words) => [...String(words).toUpperCase().slice(0, 200)].flatMap((ch) => [...(FONT[ch] || [0, 0, 0, 0, 0]), 0]);
 /** What the words look like with their first column at `left`: 8 rows of 32, a colour or null. `color`: one, or (x) => one. */
@@ -161,7 +164,7 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
   const clean = (c = {}) => ({ columns: wordColumns(c.words || words || SIGN.words), speed: Math.min(20, Math.max(1, +c.speed || SIGN.speed)),
     startAt: Number.isFinite(c.startAt) ? c.startAt : now(), color: HEX.test(c.color || '') ? c.color : null,
     clockSeconds: Number.isFinite(c.clockSeconds) ? Math.min(60, Math.max(0, c.clockSeconds)) : SIGN.clockSeconds, own: !Number.isFinite(c.startAt) });
-  let run = clean(), held = null, timer = 0, seen = false, last = '';
+  let run = clean(), held = null, timer = 0, seen = false, last = '', asked = '', chose = null;
   const draw = (rows) => {
     const key = JSON.stringify(rows);
     if (key === last) return;
@@ -179,7 +182,10 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
   const rainbow = (ms) => (x) => { const h = ((((ms / 1000) * HUE_A_SECOND + x * 6) % 256) / 256) * 6, f = (n) => { const k = (n + h) % 6; return Math.round(255 * (1 - 0.86 * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); }; return `#${f(5)}${f(3)}${f(1)}`; };
   const picture = () => {
     const t = wordColumns(time()), clockFrame = () => wordFrame(t, centred(t));
+    if (chose?.signShows === 'clock') return clockFrame();
     // Still: words that fit stand there. Longer ones would be cut, so the sign shows the time if it was asked for, and else is dark.
+    const short = quiet() && run.columns.length - 1 > SIGN.cols && chose?.signShort ? wordColumns(chose.signShort) : null;
+    if (short && short.length - 1 <= SIGN.cols) return wordFrame(short, centred(short), rainbow(0));
     if (quiet()) return run.columns.length - 1 <= SIGN.cols ? wordFrame(run.columns, centred(run.columns), run.color || rainbow(0)) : run.clockSeconds > 0 ? clockFrame() : cleanFrame(null);
     const ms = now() - run.startAt, speed = safe() ? Math.min(SAFE_SPEED, run.speed) : run.speed / stretch();
     const at = signAt(ms, run.columns.length, speed, run.clockSeconds);
@@ -190,6 +196,12 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
     if (box.isConnected) seen = true; else if (seen) return;       // taken down: stop
     // Ten pictures a second is one for each column at the usual speed; a faster cue gets one for each of its columns.
     timer = view.setTimeout(tick, quiet() ? 1000 : 1000 / Math.max(10, run.speed));
+    if (box.isConnected) {
+      // Read here, so a choice made while the stage is up shows at the next picture. Only a change starts the words again.
+      chose = box.closest('[data-sign-shows]')?.dataset || null;
+      const want = chose ? `${chose.signShows}|${chose.signWords || ''}` : '';
+      if (want !== asked) { asked = want; held = null; run = clean({ words: chose?.signWords }); }
+    }
     if (box.isConnected && !held) draw(picture());
   };
   timer = view.setTimeout(tick, 0);
@@ -215,6 +227,9 @@ const CSS = `
 .cs-in svg{inset:0;width:100%;height:100%;overflow:visible}
 .cs-all{inset:0}
 .cs-sign{image-rendering:auto}
+/* While the place is being edited, a press on a sign chooses the signs, through what is drawn in front of them. */
+[data-editing] .cs-in>*{pointer-events:none}
+[data-editing] .cs-in>.cs-sign{pointer-events:auto}
 .cs-player svg,.cs-gear svg{filter:brightness(.82)}
 .cs-beam{width:${(BEAM_W / STAGE_W) * 100}%;height:${(BEAM_H / STAGE_H) * 100}%;margin-left:${-(BEAM_W / STAGE_W) * 50}%;transform-origin:50% 0;transform:rotate(var(--lean))}
 .cs-player{transform-origin:50% 95%}

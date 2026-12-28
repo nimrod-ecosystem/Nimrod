@@ -74,6 +74,9 @@
   .mp-btn{min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid var(--link);background:var(--link);
     color:var(--on-link);font:650 .92rem var(--font);cursor:pointer}
   .mp-btn[disabled]{opacity:.6;cursor:default}
+  /* ONE FULL SCREEN BUTTON, THE BAR'S (Mike, 2026-12-27: "There's like a separate full screen button for some reason"). The page's
+     own is here only while no bar shows one: put away with Hide, or not drawn. */
+  .mp-try:has(.tb-bar:not([data-tucked="1"])) #fs-btn{display:none}
 /* Show on <device> (show_on_device.js): its buttons sit in the same row; a device showing this one is marked. */
 .mp-showon{display:contents}
 .mp-showon[hidden]{display:none}
@@ -249,7 +252,8 @@
       <div class="mp-note">
         <span id="stagenote" role="status" aria-live="polite"></span>
         <!-- 2026-10-14 (Mike: "you can't go fullscreen on it"): the module full screen, as a dashboard - the bar tucks
-             away and comes back on a press or a move near it (kiosk.css :fullscreen, transport_bar.js). Esc leaves. -->
+             away and comes back on a press or a move near it (kiosk.css :fullscreen, transport_bar.js). Esc leaves.
+             2026-12-27: only while no bar shows one (`#fs-btn` in the style above). -->
         <button type="button" class="mp-btn" id="fs-btn">⛶ Full screen</button>
         <button type="button" class="mp-btn" id="team-btn" hidden>Talk to the team (beta)</button>
         <button type="button" class="mp-btn" id="add-btn" hidden>Add it to my screen</button>
@@ -356,6 +360,7 @@ import './modules/beanstalk.js';   // game jam (2026-12-25): Beanstalk
 import './modules/whodunit.js';    // Who Took the Pie?
 import './modules/lamplighter.js';   // the game jam, 2026-12-24: The Lamplighter
 import './modules/music_box.js';   // round two of the jam, 2026-12-25: Peg Music Box
+import './modules/band.js';   // row 2.880: the Background band, music any signal can change
 import './modules/switchboard.js';   // game jam: Switchboard
 import './modules/escape_room.js';   // row 2.786: Escape room
 import './modules/brick_adventure.js';   // row 2.803: Brick Adventure
@@ -644,7 +649,6 @@ $('fs-btn').addEventListener('click', () => {
   enterFullscreen(st);   // fullscreen.js (2026-12-11); the browser saying no leaves the page as it is
   try { $('fs-btn').blur(); } catch { /* gone */ }
 });
-document.addEventListener('fullscreenchange', () => { $('fs-btn').hidden = !!document.fullscreenElement; });
 // "Add it to my screen": the one press on this page that changes a screen. The person's first screen, made for
 // them if they have none (as Home does on a first visit), then the module, then the scene's choice on it.
 $('add-btn').addEventListener('click', async () => {

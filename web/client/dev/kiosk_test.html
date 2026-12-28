@@ -4621,6 +4621,13 @@ const toTab = (m, id) => {
     pk.menu.open(); spotRow()?.run?.();
     check('*** pressing it puts the next panel there, and the two change places ***', await settled(() => onScreen(sTrivia.id) && !!proot.querySelector(`.k-cell[data-slot="0"] .k-mod`), 4000));
     check('...and it is saved', await pollAsync(async () => (await readSettings(S)).kiosk?.layout?.placed?.[0]?.id === sTrivia.id));
+    const signRow = () => pk.menu.items().find((r) => r.id === 'signs:shows');
+    const rsNow = () => proot.querySelector('.rs-mount[data-spot="screen"]')?.closest('.rs');
+    const stageWas = rsNow();
+    try { pk.menu.open(); } catch { /* open */ }
+    signRow()?.run?.();
+    check('*** a row says what the scrolling signs show, and pressing it steps to the time, on the same stage ***', await settled(() => rsNow()?.dataset.signShows === 'clock', 4000) && rsNow() === stageWas, JSON.stringify(signRow()));
+    check('...and that is saved', await pollAsync(async () => (await readSettings(S)).kiosk?.layout?.scene?.signs?.shows === 'clock'));
     try { pk.menu.close(); } catch { /* closed */ }
     pk.destroy();
     proot.remove();
@@ -5003,6 +5010,34 @@ const toTab = (m, id) => {
       check(`*** a still theme chosen from the room's card (${stillId}): the room goes, the clock stays on the screen ***`,
         await pollAsync(async () => { const L = (await readOf(S.id)).kiosk?.layout; return !!L && !L.scene && ((L.placed || []).some((e) => e.id === a.id) || (L.slots || []).includes(a.id)); }, 8000),
         JSON.stringify((await readOf(S.id)).kiosk?.layout));
+      try { k.closeEditView(); } catch { /* not open */ }
+      k.destroy();
+      root.remove();
+    }
+
+    // ---- 2026-12-27: YOUR PICTURES BEHIND THE PANELS, chosen from the same list ----
+    {
+      const S = await profiles.create('TEST-behind');
+      const a = await profiles.addModule(S.id, 'trivia');
+      await remote(S.id, () => ({ kiosk: { layout: { preset: 'full', slots: [a.id] } } }));
+      const root = box();
+      const kbus = createBus();
+      const k = await mountKiosk(root, { user: USER, profileId: S.id, profiles, bus: kbus });
+      const A = () => k.arrangement?.();
+      await settled(() => k.slotLayout()?.slots?.[0] === a.id, 8000);
+      kbus.publish('shell/edit-panel', { id: 'scene:background', on: true, from: 'menu' });
+      await settled(() => !!A()?.editSelection?.()?.fields?.find((f) => f.key === 'background'), 6000);
+      A().editSelection().set('background', 'room:ownPictures');
+      const photo = async () => (await profiles.get(S.id)).modules.find((m) => m.type === 'photos') || null;
+      check('*** your pictures, with no Photos panel here: one is added, behind, and Trivia stays in front ***',
+        await pollAsync(async () => { const L = (await readOf(S.id)).kiosk?.layout, p = await photo(); return !!p && L?.slots?.[0] === a.id && L.placed?.[0]?.id === p.id && L.placed[0].slot === 'behind'; }, 8000),
+        JSON.stringify((await readOf(S.id)).kiosk?.layout));
+      check('...it is drawn as big as the screen', await settled(() => !!root.querySelector('.rs-fill [data-placed]') && !!root.querySelector('.k-cell[data-slot="0"] .k-mod'), 8000));
+      const depth = (el) => Number(getComputedStyle(el).zIndex) || 0, sceneL = () => root.querySelector('.k-placed-scene');
+      check('*** while it is edited it is in front of the panels, card and all; Done puts it back ***', await settled(() => A()?.editing?.()?.id === 'scene:room' && depth(sceneL()) > 200, 4000)
+        && (() => { A().editPanel('scene:room', false); return depth(sceneL()) < 200; })(), String(depth(sceneL())));
+      const ps = createState({ url: profiles.stateURL(S.id, (await photo())?.id), user: USER }); await ps.load();
+      check('...and its pictures fill it', ps.get()?.fit === 'cover', JSON.stringify(ps.get())); ps.destroy();
       try { k.closeEditView(); } catch { /* not open */ }
       k.destroy();
       root.remove();

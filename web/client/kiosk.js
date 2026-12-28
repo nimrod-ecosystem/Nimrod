@@ -107,7 +107,7 @@ import {
   RELOCK_CHOICES, lockHelperFrom, createLockReporter, ensureLockCss, desktopHelperUrl, createDesktopExit,
 } from './screen_lock.js';
 // (Mike, 2026-12-11) The one way into and out of full screen: the bar's button, the menu's row, Bigger and Smaller.
-import { fullscreenKind, enterFullscreen, leaveFullscreen, fullscreenHelperUrl, createFullscreenHelper, LEAVE_KEY_LINE,
+import { fullscreenKind, canEnterFullscreen, enterFullscreen, leaveFullscreen, fullscreenHelperUrl, createFullscreenHelper, LEAVE_KEY_LINE,
   isTouchFirst } from './fullscreen.js';
 import { isStandalone } from './push_notices.js';   // the installed app, or a browser tab
 // (2026-12-13) the account's dashboards kept together, or per person.
@@ -395,6 +395,7 @@ import './modules/beanstalk.js';       // registers 'beanstalk' (game jam (2026-
 import './modules/whodunit.js';        // registers 'whodunit' (Who Took the Pie?)
 import './modules/lamplighter.js';     // registers 'lamplighter' (the game jam, 2026-12-24: The Lamplighter)
 import './modules/music_box.js';       // registers 'music_box' (round two of the jam, 2026-12-25: Peg Music Box)
+import './modules/band.js';            // registers 'band' (row 2.880: the Background band, music any signal can change)
 import './modules/switchboard.js';     // registers 'switchboard' (game jam: Switchboard)
 import './modules/escape_room.js';     // registers 'escape_room' (row 2.786: Escape room)
 import './modules/brick_adventure.js'; // registers 'brick_adventure' (row 2.803: Brick Adventure)
@@ -2879,7 +2880,7 @@ export async function mountKiosk(root, {
     screenBackup: () => { try { return String((settings.get() || {})[BACKUP_KEY] || ''); } catch { return ''; } },
     // Row 2.876, the Mixing board: the panels of this screen, the whole screen's sound, the volumes the bar's Sound section and Settings
     // use, and a meter for one panel. The meter never makes the effects chain; until something has played there is nothing to measure.
-    soundBoard: { model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } }, audio,
+    soundBoard: { model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } }, audio, bus,
       master: () => master, mixer: () => mixer, listen: (id) => fxReal?.listen(id) || null },
     // How long after the last press a game stops counting as being played (game_start.js gameIdleMsOf; a suite's seam).
     ...(Number.isFinite(gameIdleMs) && gameIdleMs > 0 ? { gameIdleMs } : {}),
@@ -3117,6 +3118,14 @@ export async function mountKiosk(root, {
     });
   }
 
+  /** (row 2.189) `st` (a panel's handle) with the person's settings for its module under it. For `mountInstance` and for a dashboard
+   *  module's own panels (`buildDashboard`), which had none until 2026-12-27: a setting made on one screen never reached them. */
+  function withMyShared(st, type) {
+    const keys = shareableKeys(getManifest(type));
+    return withSharedLayer(st, keys.size ? sharedModuleRow(type) : null,
+      { keys, dashboard: () => typeDefaults(type), openSetup: (id) => sharedModuleRow(type, id) });
+  }
+
   async function mountInstance(mod, host) {
     if (host?.dataset) host.dataset.noteModule = mod.type;      // which module this is, for a comment left about it (talk_note.js)
     // `stateKey` (2026-10-02, "Switch module"): a panel switched to another type keeps the SAME instance
@@ -3128,10 +3137,8 @@ export async function mountKiosk(root, {
     // Under the panel's own row and the dashboard's "every <module> panel", the PERSON'S settings for this module, one row
     // per type, shared by every panel of it on their screens (shared_settings.js argues what is never shared). A screen with
     // nobody's name on it has none, and is as before.
-    const sharedKeys = shareableKeys(getManifest(mod.type));
-    const sharedRow = sharedKeys.size ? sharedModuleRow(mod.type) : null;
-    const state = withGameVoice(automation.wrapState(mod.id, withMyTheme(withFixedLayer(withSharedLayer(withTypeLayer(stateFor(rowKey), mod.type), sharedRow,
-      { keys: sharedKeys, dashboard: () => typeDefaults(mod.type), openSetup: (id) => sharedModuleRow(mod.type, id) }), mod.fixed), mod.type),
+    const state = withGameVoice(automation.wrapState(mod.id, withMyTheme(withFixedLayer(withMyShared(withTypeLayer(stateFor(rowKey), mod.type), mod.type),
+      mod.fixed), mod.type),
       { manifest: getManifest(mod.type) }), getManifest(mod.type), gameVoice);
     // The talk board's words go through the history host too (history_place.js `route`, kind `select` only): the
     // site's log as always unless the person chose another place for them.
@@ -3396,7 +3403,7 @@ export async function mountKiosk(root, {
         slotField = { key: BACKGROUND_KEY, label: 'Background', kind: 'choice', level: 'essential', picker: true,
           default: homeSceneLib.currentScene(L, shownTheme()),
           options: homeSceneLib.sceneChoices().map((c) => ({ value: c.id, label: `${kinds[c.kind] || c.kind}: ${String(c.label).split(' — ')[0]}` })),
-          note: 'a theme brings its colours with it; a room takes the panels onto its walls, a stage leaves them in front' };
+          note: 'a theme brings its colours with it; a room takes the panels onto its walls; a stage, your pictures, or a video leaves them in front' };
       } catch (err) { console.error('kiosk: the backdrop list', err); slotField = null; }
     }
     const fields = [
@@ -3432,23 +3439,46 @@ export async function mountKiosk(root, {
       },
     };
   }
+  /** A new panel to go behind the others. Photos fill the screen there: whole, they would have bars at the sides. */
+  async function addBehind(type) {
+    const mod = await profiles.addModule(profileId, type);
+    if (type === 'photos') {
+      const st = createState({ url: profiles.stateURL(profileId, mod.id), user });
+      try { await st.load(); st.set({ fit: 'cover' }); await st.flush(); } catch (err) { console.error('kiosk: how the pictures fit', err); } finally { st.destroy(); }
+    }
+    return mod;
+  }
   /** (B1/B3) Put Home's backdrop `id` behind this dashboard's panels: what Home's scene tray does (applyScene), here. A
    *  theme is written as the menu's Colours row writes it (lookWrite); a room changes the layout, which is rebuilt as
    *  the menu's Layout list rebuilds it (`applyLayoutPreset`). */
   async function chooseBackground(id) {
     if (!homeSceneLib || !canChangeLayout() || typeof id !== 'string') return false;
     const doc = layoutDoc();
-    const cur = (doc.get?.() || {}).kiosk || {};
     const mods = arr.profile()?.modules || [];
-    const r = homeSceneLib.applyScene(cur.layout ?? null, id, { theme: shownTheme(), ids: mods.map((m) => m.id) });
+    // Your pictures or a video (`sceneWants`): a panel of that kind already here, one that is not showing first; else a new one.
+    const wants = homeSceneLib.sceneWants(id);
+    let behind = null, added = false;
+    if (wants) {
+      const used = new Set(homeSceneLib.layoutIds((doc.get?.() || {}).kiosk?.layout));
+      const have = mods.filter((m) => m.type === wants);
+      behind = (have.find((m) => !used.has(m.id)) || have[0])?.id || null;
+      if (!behind && canAddHere()) {
+        try { behind = (await addBehind(wants)).id; added = true; } catch (err) { console.error('kiosk: a panel for the background', err); return false; }
+      }
+    }
+    const cur = (doc.get?.() || {}).kiosk || {};      // (as it is after the wait)
+    const r = homeSceneLib.applyScene(cur.layout ?? null, id, { theme: shownTheme(), ids: mods.map((m) => m.id), behind });
     if (!r) return false;
     if (r.theme !== undefined && r.theme !== shownTheme()) lookWrite('theme', r.theme);
     if (JSON.stringify(r.layout ?? null) === JSON.stringify(cur.layout ?? null)) return true;
-    // Told FIRST, as applyLayoutPreset says: the 09-12 watch hears this write synchronously.
-    expectLayoutSig = JSON.stringify(r.layout);
-    doc.set({ kiosk: { ...cur, layout: r.layout } });
     const was = arr.editing?.()?.id || null;
-    if (useDashboard && dash) {
+    // Told FIRST, as applyLayoutPreset says: the 09-12 watch hears this write synchronously. (`rebuildHere` tells it itself.)
+    if (!added) {
+      expectLayoutSig = JSON.stringify(r.layout);
+      doc.set({ kiosk: { ...cur, layout: r.layout } });
+    }
+    if (added) await rebuildHere(doc, { ...cur, layout: r.layout }, cur);
+    else if (useDashboard && dash) {
       await doc.flush?.().catch?.(() => {});
       await swapDashboard(profileId, { remember: false });
     } else {
@@ -5148,7 +5178,7 @@ export async function mountKiosk(root, {
   renderHush();
   // "Sound ▸": a row for each panel (sound_section.js). `arr` is read at the press; the first paint can come before it.
   let soundSection = null;
-  soundSection = createSoundSection({ root: controlsEl, actions: controlsEl.querySelector('.k-actions'), mods: modsEl, audio,
+  soundSection = createSoundSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), mods: modsEl, audio,
     model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } } });
   // Pause / Play (2026-10-02; `playPauseSelected` argues it): the selected panel's.
   controlsEl.querySelector('[data-act="playpause"]')?.addEventListener('click', () => { playPauseSelected(); });
@@ -5357,7 +5387,15 @@ export async function mountKiosk(root, {
       values: () => Object.fromEntries((arr.spots?.() || []).map((s) => [s.id, s.holds || ''])),
       level: complexity(), idPrefix: 'spot:',
       onStep: (k, v) => { arr.putInSpot(k, String(v)).then(() => { try { menu.refresh(); } catch { /* closed */ } }); },
-    }).map((it) => ({ ...it, ...MENU_TAB.display(0) }));
+    }).concat(signItems()).map((it) => ({ ...it, ...MENU_TAB.display(0) }));
+  }
+  // ...and what its scrolling signs show.
+  function signItems() {
+    const s = arr.signs?.();
+    return s ? fieldItems(s.fields.map((f) => normalizeField(f)).filter(Boolean), {
+      values: () => arr.signs?.()?.values || {}, level: complexity(), idPrefix: 'signs:',
+      onStep: (k, v) => { arr.setSigns({ [k]: String(v) }).then(() => { try { menu.refresh(); } catch { /* closed */ } }); },
+    }) : [];
   }
   function allSoundRows() {
     const a = systemAudioNow;
@@ -7816,10 +7854,19 @@ export async function mountKiosk(root, {
     if (!Array.isArray(items)) items = [];
     if (over?.backTo) items = [{ key: BAR_BACK_KEY, label: `\u25C2 ${over.backTo}` }, ...items];
     // The menu, one press away in every game, not behind "More" (Mike: "there is no settings menu", with it there).
-    if (items.length) items = [...items, { key: BAR_SETTINGS_KEY, label: '\u2699 Settings' }];
+    if (items.length) items = [...items, ...fullScreenItem(), { key: BAR_SETTINGS_KEY, label: '\u2699 Settings' }];
     return items.length ? { id: rec.id, name: over?.name || panelName(rec), items, over: rec.instance?.impl?.barOver === true } : null;
   }
-  const BAR_BACK_KEY = 'shell-back', BAR_SETTINGS_KEY = 'shell-settings';     // the shell's own among a game's: never handed to the game
+  const BAR_BACK_KEY = 'shell-back', BAR_SETTINGS_KEY = 'shell-settings', BAR_FULL_KEY = 'shell-full';     // the shell's own among a game's: never handed to the game
+  // FULL SCREEN BESIDE IT (Mike, 2026-12-27: with the word games "the full screen button isn't on the transport bar. There's like a
+  // separate full screen button for some reason"). It was on the bar, behind More, so the Modules page's own was the only one to be seen.
+  // Not where the browser itself was started full screen (a Pi's launcher): it is full already, and a press would close the window under
+  // the game. There it stays behind More. Nor in a browser that has none to give (an iPhone's).
+  function fullScreenItem() {
+    const kind = fullscreenKind(fsOpts());
+    if (kind === 'browser' || (kind === 'none' && !canEnterFullscreen(root))) return [];
+    return [{ key: BAR_FULL_KEY, label: kind === 'page' ? '\u26F6 Leave full screen' : '\u26F6 Full screen' }];
+  }
   const barPanelImpl = (id) => {
     try {
       const over = voiceOpen.rec();
@@ -8095,6 +8142,7 @@ export async function mountKiosk(root, {
   const onFsChange = () => {
     if (!fullscreenElement() && promotedScreen && fsByPromote) { fsByPromote = false; promotedScreen = null; syncPromote(); }
     embedSceneInFull();
+    tellGameBar();                            // a game's bar says which way its full screen button goes
   };
   // *** THE THEME BEHIND A MODULE IN FULL SCREEN (Mike, 2026-12-23: "I don't know why it always has a solid background
   // ... I was hoping to see the theme behind it"). *** An embed that wears no theme of its own shows the PAGE's scene
@@ -11873,6 +11921,7 @@ export async function mountKiosk(root, {
     claimed(p);
     if (p?.key === BAR_BACK_KEY) { if (voiceOpen.current()?.id === p.id) voiceOpen.close('page'); return; }
     if (p?.key === BAR_SETTINGS_KEY) { menu.toggle(); return; }
+    if (p?.key === BAR_FULL_KEY) { toggleFs(); return; }
     if (p?.id && p.key) { try { barPanelImpl(p.id)?.barPress?.(p.key); } catch (err) { console.error('kiosk: game bar press', err); } }
   }));
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_SHOWN, (p) => gameBarShown(p?.id || null)));
@@ -12101,7 +12150,7 @@ export async function mountKiosk(root, {
       if (fsUrl) {
         fsHelper = createFullscreenHelper({ url: fsUrl });
         // An older helper says 404: `way` is null, and the browser's own full screen is left by F11, as before.
-        fsHelper.way().then((w) => { if (torn) return; fsBrowserFull = !!w; try { menu.refresh(); } catch { /* not up yet */ } });
+        fsHelper.way().then((w) => { if (torn) return; fsBrowserFull = !!w; tellGameBar(); try { menu.refresh(); } catch { /* not up yet */ } });
       }
     }
     // A password box somebody is in when it locks is put down (the guards refuse it from then on).
@@ -12318,8 +12367,8 @@ export async function mountKiosk(root, {
           // and a change that gave way is said on this screen's quiet line.
           conflictPrefer: CONFLICT_PREFER,
           note: (text) => sayNote(text),
-          // (2026-10-02: layered by "every <module> panel" on this screen first -- `withTypeLayer`.)
-          wrapState: (mid, st, type) => automation.wrapState(mid, withMyTheme(withTypeLayer(st, type), type), { manifest: getManifest(type) }),
+          // (2026-10-02: layered by "every <module> panel" on this screen first -- `withTypeLayer`; then the person's own.)
+          wrapState: (mid, st, type) => automation.wrapState(mid, withMyTheme(withMyShared(withTypeLayer(st, type), type), type), { manifest: getManifest(type) }),
           // Row 2.62 step 4: the dashboard's room objects, registered with the same engine (room_drive.js).
           wrapTarget: (id, st, fields) => automation.wrapState(id, st, { fields }),
           ...(id === bootProfileId ? {

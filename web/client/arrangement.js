@@ -52,7 +52,7 @@
 
 import {
   normalizeLayout, isArranged, resolveLayout, gridStyle, slotStyle, placedGeometry, layoutChange, normalizePlacedEntry,
-  isPagePreset, pageCellStyle, FULL_OVERLAY_TYPES,
+  isPagePreset, pageCellStyle, FULL_OVERLAY_TYPES, normalizeSigns, SIGN_WORDS_MAX,
 } from './layout.js';
 
 // Re-exported so the shell (kiosk.js already imports this file) can classify a change without a new
@@ -69,6 +69,7 @@ import { SCENE_INSTANCE, SCENE_PARTS, listenSceneParts, setSceneParts } from './
 import { DASHBOARD_GO_TOPIC, OPENS_TYPE, OPENS_PRESS_TOPIC } from './dashboard_nest.js';
 // Row 2.38, the map editor: a change that only moves a room object's door is applied in place too
 // (room_doors.js argues where a door is saved and why that is not a rebuild).
+import { hasSigns } from './room_presets.js';
 import { classifyLayoutChange, sceneDoorChanges, sceneDoors, withDoor, withLook, sceneLooks, tidyScene, sceneRecipe } from './room_doors.js';
 import { LOOK_FIELD, LOOK_DEFAULT, builtActions } from './brick_builds.js';
 export { classifyLayoutChange };
@@ -1035,7 +1036,7 @@ export function createArrangement({
       const recipe = scene.recipe || presetRecipe(scene.preset);
       placeMotionNow = recipe.backdrop?.kind === 'scene' ? placeMotion() : null;
       roomScene = mountRoomScene(host, recipe,
-        { bus, ...(placeMotionNow ? { motion: placeMotionNow } : {}), ...rs.OBJECT_DEFAULTS, onBuilt: (api) => roomThings.sync(api), onLift: (e) => { if (roomThings.scene() === roomScene) roomThings.lift(e); }, ...(scene.options || {}), ...(flashLimit !== undefined ? { flashLimit } : {}) });
+        { bus, ...(placeMotionNow ? { motion: placeMotionNow } : {}), ...rs.OBJECT_DEFAULTS, onBuilt: (api) => roomThings.sync(api), onLift: (e) => { if (roomThings.scene() === roomScene) roomThings.lift(e); }, signs: scene.signs || null, ...(scene.options || {}), ...(flashLimit !== undefined ? { flashLimit } : {}) });
       // What is behind the panels here, light or dark, when the place says so: kiosk.css keeps their words readable by it.
       const behind = roomScene.recipe?.().behind;
       if (behind) kioskEl.dataset.placeBehind = behind;
@@ -1181,6 +1182,35 @@ export function createArrangement({
     const a = editMode?.active?.();
     if (a && a.id === ROOM_PANEL_ID && a.target === spotId) editMode.select(spotId);      // its card says what is there now
     return { ok: true, place: 'scene' };
+  }
+  // THE PLACE'S SCROLLING SIGNS (2026-12-27, row 2.864): the time, the weather, or typed words, saved on the scene beside its recipe
+  // (layout.js normalizeSigns). Changed in place: the room is not drawn again. The weather is the dashboard's own Weather panel's.
+  const SIGN_FIELDS = [
+    { key: 'shows', label: 'On the scrolling signs', kind: 'choice', level: 'essential', default: '', note: 'the weather comes from a Weather panel on this dashboard',
+      options: [{ value: '', label: 'NIMROD' }, { value: 'clock', label: 'The time' }, { value: 'weather', label: 'The weather' }, { value: 'words', label: 'Your own words' }] },
+    { key: 'words', label: 'The signs’ words', kind: 'text', level: 'essential', default: '', maxLength: SIGN_WORDS_MAX, placeholder: 'NIMROD', appliesWhen: (v) => v.shows === 'words',
+      note: 'when the stage is still, only five letters or fewer fit' },
+  ];
+  /** What the signs here show, and its rows; null where the place has none. */
+  function signs() {
+    if (!roomScene || is3dScene(layout?.scene) || !hasSigns(sceneRecipe(layout?.scene))) return null;
+    return { fields: SIGN_FIELDS, values: { shows: '', words: '', ...(normalizeSigns(layout.scene.signs) || {}) } };
+  }
+  function setSigns(patch) {
+    const run = placeTurn.then(() => {
+      const base = savedBase();
+      if (!signs() || !isRoomScene(base?.scene)) return { ok: false, reason: 'no signs here' };
+      const next = normalizeSigns({ ...(base.scene.signs || {}), ...patch });
+      const withSigns = (scene) => { const { signs: _was, ...rest } = scene; return next ? { ...rest, signs: next } : rest; };      // eslint-disable-line no-unused-vars
+      layout = { ...layout, scene: withSigns(layout.scene) };
+      roomScene.setOptions({ signs: next });
+      saveLayout({ ...base, scene: withSigns(base.scene) }, base);
+      const a = editMode?.active?.();
+      if (a && a.id === ROOM_PANEL_ID && a.target === 'signs') editMode.select('signs');      // its card says what they show now
+      return { ok: true };
+    }).catch((err) => { console.error('arrangement: the signs', err); return { ok: false, reason: 'not applied' }; });
+    placeTurn = run;
+    return run;
   }
   // HOW A PLACE'S OWN MOVING SCENE MOVES: the host's answer, and still while a video plays in one of its spots. A video is a new
   // picture many times a second, inside a scene the browser is also moving; scene_behind.js measured what a game that redraws
@@ -2683,10 +2713,17 @@ export function createArrangement({
         fields: [spotField(s)], values: () => ({ spot: spots().find((x) => x.id === s.id)?.holds || '' }),
         set: (patch) => { if (patch && 'spot' in patch) putInSpot(s.id, patch.spot); } });
     }
+    const lit = signs() ? [...(roomHost?.querySelectorAll('.cs-sign') || [])] : [];      // (none until the stage has loaded)
+    if (lit.length) {
+      out.push({ id: 'signs', label: 'The scrolling signs', el: lit[0], also: lit.slice(1), help: 'The scrolling signs: the time, the weather, or your own words.',
+        fields: SIGN_FIELDS, values: () => signs()?.values || {}, set: (patch) => { if (patch) setSigns(patch); } });
+    }
     // The walls and the floor: the room itself, last (it holds everything above).
     const root = roomScene.root || roomHost;
+    // Your pictures or a video behind the panels (room_presets.js behindPanels): no walls, floor, or furniture to set.
+    const bare = !three && recipeNow()?.backdrop?.kind === 'clear';
     const rows = () => { try { return roomRowsLib ? roomRowsLib.roomRows(roomBase()) : []; } catch { return []; } };
-    const fieldRows = lib ? (three ? lib.ROOM3D_ROWS : lib.ROOM_ROWS) : [];
+    const fieldRows = bare ? [] : lib ? (three ? lib.ROOM3D_ROWS : lib.ROOM_ROWS) : [];
     // (B3, 2026-11-26) THE ROOM IS WHAT IS IN THE BACKGROUND SLOT: its card starts with the slot's own row (the host's,
     // as the background's card does), so a room can be swapped for a theme's scene, or another room, from here.
     const slot = (() => {
@@ -2694,17 +2731,17 @@ export function createArrangement({
       try { const d = background(); const f = (d?.fields || []).find((x) => x && x.key === BACKGROUND_KEY); return f ? { d, f } : null; } catch { return null; }
     })();
     out.push({
-      id: 'room', label: 'The room', el: root, whole: true,
-      help: three ? 'The room itself: whether the camera drifts, and how deep the room is.'
+      id: 'room', label: bare ? 'The background' : 'The room', el: root, whole: true,
+      help: bare ? 'What is behind the panels. It is in front while you edit it. Press it to choose which panel shows there.' : three ? 'The room itself: whether the camera drifts, and how deep the room is.'
         : `The room itself: its shape, its walls and floor, its light, and what is out of the window${ed ? '; and a piece of furniture to add' : ''}.`,
       fields: [...(slot ? [slot.f] : []), ...fieldRows.map((row) => ({ key: row.key, label: row.label, kind: 'choice', level: 'essential',
         default: row.options()[0]?.[0], options: row.options().map(([value, label]) => ({ value, label })) })),
       // "Add a piece" (row 2.110): choosing one puts it in the middle of its wall or floor, and chooses it.
-      ...(ed ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', level: 'essential', default: '', options: ed.addOptions({ lockOf: lockOfPiece }),
+      ...(ed && !bare ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', level: 'essential', default: '', options: ed.addOptions({ lockOf: lockOfPiece }),
         note: 'it goes in the middle of the wall or the floor, chosen, to move from there' }] : [])],
-      values: () => ({ ...Object.fromEntries(rows().map((x) => [x.key, x.value])), ...(ed ? { addPiece: '' } : {}),
+      values: () => ({ ...Object.fromEntries(rows().map((x) => [x.key, x.value])), ...(ed && !bare ? { addPiece: '' } : {}),
         ...(slot ? { [BACKGROUND_KEY]: (() => { try { return slot.d.values?.()?.[BACKGROUND_KEY]; } catch { return undefined; } })() } : {}) }),
-      ...(ed ? { actions: [{ id: 'undo', label: 'Undo', run: () => { undoRoom(); } },
+      ...(ed && !bare ? { actions: [{ id: 'undo', label: 'Undo', run: () => { undoRoom(); } },
         // Step 2 (room_edits.js presetText): the room as a starting room, copied, to go into the site's own rooms.
         { id: 'default', label: 'Copy as the default', note: 'this room, ready to become a starting room', run: () => { copyRoomDefault(); } }],
         // (row 2.145 step 5c) The room as a site default, for an owner's "Save as the site default" in the one editor.
@@ -3304,6 +3341,8 @@ export function createArrangement({
     // The spots of the place behind this dashboard, each with its row, and putting a panel in one (SPOTS).
     spots: () => spots().map((s) => ({ id: s.id, label: s.label, holds: s.holds, field: spotField(s, s.id) })),
     putInSpot,
+    /** The place's scrolling signs: { fields, values }, or null; and choosing what they show. */
+    signs, setSigns,
     syncPlaceMotion,
     // ---- the mirror/clock corners ----
     applyLayout,

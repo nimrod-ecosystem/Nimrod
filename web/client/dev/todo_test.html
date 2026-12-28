@@ -110,6 +110,11 @@ try {
   check('(setup) it read the list', await until(() => probe().state === 'ok'), J(probe().state));
   check('*** overdue first, then by date; done last ***', J(probe().tasks.filter((t) => !/Find/.test(t.words)).map((t) => t.words))
     === J(['Call the pharmacy', 'Later one', 'Done already']), J(probe().tasks));
+  {
+    const heard = []; const off = bus.subscribe('todo/due', (m) => heard.push(m));
+    bus.publish('todo/ask-due', {}); off();
+    check('*** asked, it says how many are due, in numbers and no words (row 2.880) ***', J(heard) === J([{ value: 1, overdue: 1, today: 0 }]), J(heard));
+  }
   const fold = host.querySelector('[data-td-fold]');
   // (row 2.594, Mike 2026-12-13: he did not find the steps behind "1 more, a step") Shown by default, the fold saying
   // plainly what it holds; the task's own line says it has a step.

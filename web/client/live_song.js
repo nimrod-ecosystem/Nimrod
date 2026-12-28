@@ -122,17 +122,19 @@ const instrumentOf = (x) => (typeof x === 'string' ? plain.get(x) : typeof x?.pl
 // ---- the way through -----------------------------------------------------------------------------------------------------------
 // parts -> how open -> rounded off -> out; the tune and the pressed notes also into the echo. A pressed note is not muffled.
 let curve = null;
-const WIDE = 3;                          // how far past full the mix may go before it is rounded off
-function wire(ac, out) {
+export const WIDE = 3;                          // how far past full the mix may go before it is rounded off
+/** `names`: the parts. `echoed`: the ones that are heard again, quieter. Exported for band.js. */
+export function wire(ac, out, names = PARTS, echoed = ['tune']) {
   const gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
   if (!curve) { curve = new Float32Array(2049); for (let i = 0; i < 2049; i += 1) curve[i] = Math.tanh(((i - 1024) / 1024) * WIDE * FINISH.drive); }
   const round = ac.createWaveShaper(); round.curve = curve; round.connect(out);
   const all = gain(1 / WIDE, round);
   const door = ac.createBiquadFilter(); door.type = 'lowpass'; door.frequency.value = OPEN_HZ; door.Q.value = -3; door.connect(all);
-  const parts = Object.fromEntries(PARTS.map((p) => [p, gain(1, door)]));
+  const parts = Object.fromEntries(names.map((p) => [p, gain(1, door)]));
   const pressed = gain(1, all);
   const echo = ac.createDelay(4), back = gain(FINISH.echo, echo);      // 4 s: three steps of the slowest song at half speed is 2.5
-  parts.tune.connect(echo); pressed.connect(echo); echo.connect(back); back.connect(door);
+  for (const p of echoed) parts[p].connect(echo);
+  pressed.connect(echo); echo.connect(back); back.connect(door);
   return { all, door, parts, pressed, echo, off() { for (const n of [round, all, door, echo, back, pressed, ...Object.values(parts)]) { try { n.disconnect(); } catch { /* gone */ } } } };
 }
 

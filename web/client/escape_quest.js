@@ -9,6 +9,7 @@
 //     format: 'nimrod-quest-1', id, title, story, start: '<view>', ending: { say },
 //     views:   { id: { label, eye, look, wide, left?, right?, back?, say? } }       left and right: a wall. back: a close look
 //     things:  [{ id, label, short?, tag?, in: ['<view>'], node?, when?: [cond], taps: [rule] }]  pressable where it can be seen
+//                `same`: another thing inside this one that a press here takes too; that one has the name and the outline
 //                `short` and `tag` ('below', 'left', 'right') are for names shown all the time: fewer letters, and where they stand
 //     items:   { id: { label, say } }                                               carried
 //     puzzles: { id: { kind, inputs: [{ id, label, faces }], ..., clue?, then: effects } }
@@ -19,6 +20,8 @@
 //   }
 //   rule     { if?: [cond], with?: '<item>', turn?: '<puzzle>.<input>', ask?: true, ...effects }     the FIRST that fits is used
 //   effects  { say, give: [item], take: [item], set: [flag], note, go: '<view>', play: '<name>' }
+//            ⟦...⟧ in a `say` or a note's `text` is what the PICTURE already shows, put into words: the answer to working it out by eye. It is
+//            not shown at first (Mike, 2026-12-28: "kind of spoon feeding it"); a screen reader hears it, and the notebook tells it when asked.
 //            `play`: a tune or a sound the room's pack knows (`pack.play(go, name)`), heard and seen by the player
 //   cond     'flag', '!flag', 'has:item', 'had:item', 'solved:puzzle', 'note:id'
 //   text     may hold {puzzle.1}: the first right face (or the first in the order), in words. `words(go)` on a room adds more.
@@ -245,6 +248,11 @@ export function inWords(room, go, text) {
     return more[n === undefined ? k : `${k}.${n}`] ?? all;
   });
 }
+const HELD = /\s*⟦([^⟧]*)⟧/g;
+/** A line taken apart: { say: what is shown, words: what the picture shows, in words, or '' }. PURE. */
+export const apart = (text) => ({ say: text.replace(HELD, '').trim(), words: [...text.matchAll(HELD)].map((m) => m[1]).join(' ') });
+/** All of it in one line, for where there is no picture. PURE. */
+export const whole = (text) => text.replace(HELD, ' $1').trim();
 /** What can be pressed from where the player is looking. */
 export const thingsHere = (room, go) => room.things.filter((t) => list(t.in).includes(go.view) && allTrue(go, t.when));
 /** The ways to go from here: [{ way, to, label }]. */
@@ -259,7 +267,7 @@ function doEffects(room, go, e, events) {
   if (e.play) events.push(`play:${e.play}`);
 }
 /**
- * Press a thing. MUTATES `go`. { say, events, ask }: events are 'go', 'take', 'use', 'open', 'note', 'move', 'right', 'solved',
+ * Press a thing. MUTATES `go`. { say, words, all, events, ask }: `words` and `all` as in `apart` and `whole`; events are 'go', 'take', 'use', 'open', 'note', 'move', 'right', 'solved',
  * 'again' (an order started over), 'no', 'look', 'out'. `ask`: something carried might belong here, so offer them.
  * `easy`: the right thing carried is used without being picked first. `d` -1 turns a dial back.
  */
@@ -290,7 +298,8 @@ export function press(room, go, id, { d = 1, easy = false } = {}) {
   }
   doEffects(room, go, rule, events);
   if (!events.length) events.push('look');
-  return { say: inWords(room, go, say), events, ask: !!rule.ask && go.items.length > 0 };
+  const text = inWords(room, go, say);
+  return { ...apart(text), all: whole(text), events, ask: !!rule.ask && go.items.length > 0 };
 }
 /** Pick a carried thing up to use it, or put it back. */
 export function hold(room, go, item) {
@@ -324,7 +333,9 @@ function usedUp(room, go, id) {
   const of = Object.entries(room.puzzles || {}).filter(([, p]) => list(p.clue).includes(id));
   return of.length > 0 && of.every(([k]) => go.solved.includes(k));
 }
-export const notesOf = (room, go) => go.notes.map((id) => ({ id, used: usedUp(room, go, id), title: inWords(room, go, room.notes[id].title), text: inWords(room, go, room.notes[id].text) }));
+const noteText = (t) => { const { say, words } = apart(t); return { text: say, words, all: whole(t) }; };
+/** What has been noticed: [{ id, used, title, text, words, all }]. `words`: what the picture shows, told only when asked. */
+export const notesOf = (room, go) => go.notes.map((id) => ({ id, used: usedUp(room, go, id), title: inWords(room, go, room.notes[id].title), ...noteText(inWords(room, go, room.notes[id].text)) }));
 
 /**
  * Play a room through by itself: is it possible, and is every clue there BEFORE the puzzle that needs it? A puzzle is only

@@ -892,6 +892,8 @@ export const MODULE_VERBS = {
   lamplighter:   { select: 'lamplighter/press', next: 'lamplighter/press', prev: 'lamplighter/press', down: 'lamplighter/press',
                    launch: 'lamplighter/press', back: 'lamplighter/back', pause: 'lamplighter/pause', play: 'lamplighter/resume' },
   // round two of the jam, 2026-12-25: Peg Music Box. next and select walk its buttons (control_walk.js); launch and down add a note.
+  // Row 2.880, the Background band: play and pause start and stop it; launch plays its phrase once, over the rest.
+  band:          { next: 'band/next', prev: 'band/prev', select: 'band/select', launch: 'band/cue', play: 'band/play', pause: 'band/stop' },
   music_box:     { select: 'music_box/select', next: 'music_box/next', prev: 'music_box/prev',
                    launch: 'music_box/peg', down: 'music_box/peg', pause: 'music_box/stop', play: 'music_box/play' },
   // Switchboard (game jam): select is the one press (flips the lit switch); next / prev move the highlight, for two switches.

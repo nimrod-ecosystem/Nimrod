@@ -1,0 +1,227 @@
+// band.js - A BAND THAT GOES ON PLAYING, WHOSE PARTS COME, GO, AND CHANGE WHILE IT DOES (row 2.880). Mike, 2026-12-28: *"we just need a way
+// to wire any signal into audio manipulation"*, *"it plays this stem, this MIDI idea with that synthesizer, and then these parameters on it
+// are adjusted because of these factors in the world"*.
+//
+// IT DOES NOT KNOW WHAT IT IS ANSWERING TO. It has calls (a part's level, phrase, or instrument; how open and how fast it is; a phrase
+// once, now), and whoever holds it decides when. modules/band.js makes those calls out of settings and messages, which the site's own
+// rules (automation.js) and buttons already know how to work: there is no second kind of wiring.
+//
+//   const band = createBand({ audio, audioId });
+//   band.part('bells', { phrase: 'box', sound: 'spoon', level: 0.5 });
+//   band.play(); band.open(0.4); band.tempo(90); band.cue({ phrase: 'question', sound: 'bell', at: 'bar' });
+//
+// WHY NOT live_song.js: a song has a beginning, an end, and notes to press; this goes round, each phrase at its own length, until it is
+// stopped. The sounds, the kit, the way through to the speaker, and the pretend sound card for a suite are live_song.js's and game_tones.js's.
+//
+// NUMBERS, ARGUED:
+//   AHEAD_S 0.25, looked at every 100 ms: a page can be busy for two looks and nothing is late. 1.5 s while the page is hidden, where a
+//     browser looks once a second. FOR more: safer. AGAINST: a change of phrase is heard that much later.
+//   FADE_MS 1500: a part comes in over a second and a half, so nothing jumps out at anybody. A game can ask for less.
+//   WHAT DOES NOT FIT IS LEFT OUT (music_schema.js `fits`: another count to the bar, or other chords): `anyway: true` plays it all the same.
+//     The key is no reason: every phrase is moved into the one the band is in. FOR: a message from anywhere cannot make it sound wrong.
+//     AGAINST: somebody may want the clash, hence `anyway`.
+//   A new phrase waits for the next bar, so it does not cut the old one in half.
+
+import { createGameTones } from './game_tones.js';
+import { MUSIC_GROUP, GAME_MUSIC_PRIORITY } from './audio_bus.js';
+import { kitOf, voiceOf, openHz, wire, WIDE } from './live_song.js';
+import { VOICES, hitSamples } from './rhythm_tracks.js';
+import { PHRASES, PLACES, COMMON, phraseBy } from './phrases.js';
+import { fits, moveTo } from './music_schema.js';
+
+export const AHEAD_S = 0.25;
+export const AHEAD_HIDDEN_S = 1.5;
+export const LOOK_MS = 100;
+export const FADE_MS = 1500;
+export const BAR = 4;                    // beats
+export const TEMPO = Object.freeze({ min: 40, max: 160, usual: 76 });
+const LATE_S = 0.05;                     // a note later than this is left out: a late one is worse than none
+const CUES_MAX = 8;                      // phrases played once, at the same time. More is a noise, and a stuck button should not pile them up
+
+const clamp = (v, lo, hi, d = lo) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+const ready = new Map(Object.entries(VOICES).map(([k, v]) => [k, voiceOf(v)]));
+const kit = kitOf((hit, rate) => hitSamples(hit, rate));
+/** The built-in instruments by name. `instrumentFor`, where somebody's own can be looked up, is given to createBand in its place. */
+export const builtIn = (name) => ready.get(name) || null;
+
+export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = undefined, makeContext = undefined, instrumentFor = builtIn,
+  every = (fn, ms) => { const t = setInterval(fn, ms); return () => clearInterval(t); },
+  hidden = () => typeof document !== 'undefined' && document.hidden } = {}) {
+  const parts = Object.fromEntries(PLACES.map((p) => [p, { phrase: PHRASES[p][0], next: null, sound: null, level: 0, quietFrom: 0 }]));
+  const cues = new Set();                // { phrase, sound, level, from }: played once
+  const live = new Set();                // { h, until }
+  const insts = new Map();               // name -> the instrument, looked up once: one looked up for each note would forget what it is sounding
+  const told = { state: new Set(), bar: new Set() };
+  let w = null, ac = null, stopLook = null;
+  let wants = false, running = false, dead = false;
+  let bpm = TEMPO.usual, door = 1, key = 0;
+  let at = 0;                            // the beat it stands at while it is not running
+  let anchors = [], sent = 0, bar = -1, late = 0;
+
+  const tell = (what, x) => { for (const fn of [...told[what]]) { try { fn(x); } catch (err) { console.error('band', err); } } };
+  const speaker = createGameTones({ audio, audioId, channel: 'media', tier: 'media', group: MUSIC_GROUP, groupPriority: GAME_MUSIC_PRIORITY,
+    volume, ...(fx === undefined ? {} : { fx }), ...(makeContext ? { makeContext } : {}),
+    onLevel: (level) => { if (level === 0) halt(); else if (wants && !running) go(); } });
+
+  const beatAt = (t) => { let a = anchors[0]; for (const b of anchors) if (b.t <= t) a = b; return a.beat + (t - a.t) / a.per; };
+  const timeOf = (beat) => { let a = anchors[0]; for (const b of anchors) if (b.beat <= beat) a = b; return a.t + (beat - a.beat) * a.per; };
+  const per = () => anchors[anchors.length - 1].per;
+  const nextBar = () => Math.ceil(beatAt(sent) / BAR - 1e-6) * BAR;
+
+  function graph() {
+    const n = speaker.node();
+    if (!n) return null;
+    if (w && ac === n.ac) return w;
+    ac = n.ac;
+    w = wire(ac, n.out, [...PLACES, 'cue'], ['bells', 'call', 'cue']);
+    for (const p of PLACES) w.parts[p].gain.value = parts[p].level;
+    w.door.frequency.value = openHz(door);
+    return w;
+  }
+  function sounder(name) {
+    if (!name) return null;
+    if (typeof name === 'object') return typeof name.play === 'function' ? name : null;
+    if (!insts.has(name)) {
+      let made = null;
+      try { made = instrumentFor(name); } catch (err) { console.error('band: an instrument', err); }
+      insts.set(name, made || builtIn(name));
+    }
+    return insts.get(name);
+  }
+  function hand(n, phrase, sound, to, level, beat) {
+    const when = timeOf(beat);
+    if (when < ac.currentTime - LATE_S) { late += 1; return; }
+    const t = Math.max(when, ac.currentTime), long = n.long == null ? null : n.long * per();
+    try {
+      const h = n.hit ? kit.play(ac, to, { hit: n.hit, at: t, level: n.level * level, long })
+        : (sounder(sound) || sounder(phrase.sound) || builtIn('bell')).play(ac, to, { midi: n.midi + moveTo(phrase, { key, mode: COMMON.mode }), at: t, long, level: n.level * level, up: long > 2 ? 0.3 : 0.004 });
+      live.add({ h, until: t + (long || 1) + 1 });
+    } catch (err) { console.error('band: a note', err); }
+  }
+  // Every note of `phrase` between two beats, its first beat at `from`, round and round or once.
+  function between(phrase, from, a, b, once, fn) {
+    const first = Math.max(0, Math.floor((a - from) / phrase.beats));
+    for (let k = first; from + k * phrase.beats < b && !(once && k > 0); k += 1) {
+      for (const n of phrase.notes) { const beat = from + k * phrase.beats + n.at; if (beat >= a && beat < b) fn(n, beat); }
+    }
+  }
+  function look() {
+    if (!running) return;
+    const t = ac.currentTime, was = sent;
+    sent = Math.max(sent, t + (hidden() ? AHEAD_HIDDEN_S : AHEAD_S));
+    if (sent > was) {
+      const a = beatAt(was), b = beatAt(sent);
+      for (const name of PLACES) {
+        const p = parts[name];
+        const swap = p.next && p.next.from < b ? Math.max(a, p.next.from) : null;
+        // A part nobody can hear is not made, once it has faded: it costs nothing to have six and use two.
+        const heard = p.level > 0 || t < p.quietFrom;
+        const play = (from, to) => { if (heard && to > from) between(p.phrase, 0, from, to, false, (n, beat) => hand(n, p.phrase, p.sound, w.parts[name], 1, beat)); };
+        play(a, swap ?? b);
+        if (swap !== null) { p.phrase = p.next.phrase; p.next = null; play(swap, b); }
+      }
+      for (const c of cues) {
+        between(c.phrase, c.from, a, b, true, (n, beat) => hand(n, c.phrase, c.sound, w.parts.cue, c.level, beat));
+        if (c.from + c.phrase.beats <= b) cues.delete(c);
+      }
+    }
+    for (const n of live) if (n.until < t) live.delete(n);
+    while (anchors.length > 1 && anchors[1].t < t - 1) anchors.shift();
+    const now = Math.floor(beatAt(t) / BAR);
+    if (now > bar) { bar = now; tell('bar', bar); }
+  }
+  function go() {
+    if (dead || running || !graph()) return false;
+    try { Promise.resolve(ac.resume?.()).catch(() => {}); } catch { /* it was never asleep */ }
+    const t = ac.currentTime + 0.1;                         // a tenth of a second to get the first notes ready
+    at = Math.floor(at / BAR) * BAR;                        // it takes up again from the start of a bar
+    anchors = [{ beat: at, t, per: 60 / bpm }]; sent = t; bar = at / BAR - 1; running = true;
+    w.echo.delayTime.value = Math.min(4, (60 / bpm) * 1.5);
+    w.all.gain.cancelScheduledValues(ac.currentTime); w.all.gain.setTargetAtTime(1 / WIDE, ac.currentTime, 0.02);
+    stopLook = every(look, LOOK_MS);
+    look(); tell('state', api.state());
+    return true;
+  }
+  function halt() {
+    if (!running) return;
+    const t = ac.currentTime;
+    at = Math.max(0, beatAt(t)); running = false;
+    stopLook?.(); stopLook = null; cues.clear();
+    w.all.gain.cancelScheduledValues(t); w.all.gain.setTargetAtTime(0, t, 0.1);       // a third of a second to be gone in
+    for (const n of live) { try { n.h?.stop?.(t + 0.4); } catch { /* already over */ } }
+    live.clear(); tell('state', api.state());
+  }
+
+  const api = {
+    /** Starts it, or waits its turn at the speaker. False: there is no sound to be had here. */
+    play() {
+      if (dead) return false;
+      wants = true; speaker.setActive(true);
+      if (running) return true;
+      if (speaker.level() === 0) { tell('state', api.state()); return true; }
+      if (go()) return true;
+      wants = false; speaker.setActive(false);
+      return false;
+    },
+    stop() { const was = wants; wants = false; halt(); at = 0; speaker.setActive(false); if (was) tell('state', api.state()); },
+    /** Change a part, any of: its phrase (from the next bar), its instrument (from the next note), its level 0 to 1 (over `ms`). */
+    part(name, { phrase, sound, level, ms = FADE_MS, anyway = false } = {}) {
+      const p = parts[name];
+      if (!p) return false;
+      const ph = phrase == null ? null : phraseBy(phrase);
+      if (ph && !anyway && !fits(ph, COMMON).ok) return false;
+      if (ph && ph !== (p.next?.phrase || p.phrase)) { if (running) p.next = { phrase: ph, from: nextBar() }; else { p.phrase = ph; p.next = null; } }
+      if (sound !== undefined && sound !== p.sound) {
+        const old = p.sound; p.sound = sound;
+        if (old && !PLACES.some((x) => parts[x].sound === old)) { try { sounder(old)?.quiet?.(); } catch { /* it had nothing sounding */ } insts.delete(old); }
+      }
+      if (level !== undefined) {
+        const l = clamp(level, 0, 1, p.level);
+        if (l !== p.level) {
+          p.level = l;
+          if (w) { w.parts[name].gain.setTargetAtTime(l, ac.currentTime, Math.max(1, ms) / 3000); p.quietFrom = ac.currentTime + ms / 1000; }
+        }
+      }
+      return true;
+    },
+    /** A phrase once, over the rest: `at` the next 'bar' (usual), the next 'beat', or 'now'. False while it is not playing. */
+    cue({ phrase, sound = null, level = 1, at: when = 'bar', anyway = false } = {}) {
+      const ph = phraseBy(phrase);
+      if (!running || !ph || cues.size >= CUES_MAX || (!anyway && !fits(ph, COMMON).ok)) return false;
+      const b = beatAt(sent);
+      cues.add({ phrase: ph, sound, level: clamp(level, 0, 1, 1), from: when === 'now' ? b : when === 'beat' ? Math.ceil(b - 1e-6) : nextBar() });
+      return true;
+    },
+    tempo(x) {
+      const n = clamp(x, TEMPO.min, TEMPO.max, bpm);
+      if (n === bpm) return bpm;
+      bpm = n;
+      if (running) {
+        const beat = beatAt(sent);
+        anchors = anchors.filter((a) => a.t < sent); anchors.push({ beat, t: sent, per: 60 / bpm });
+        w.echo.delayTime.setTargetAtTime(Math.min(4, (60 / bpm) * 1.5), sent, 0.3);
+      }
+      return bpm;
+    },
+    /** 0 muffled to 1 everything. */
+    open(x, ms = FADE_MS) { const n = clamp(x, 0, 1, door); if (n === door) return; door = n; if (w) w.door.frequency.setTargetAtTime(openHz(door), ac.currentTime, Math.max(1, ms) / 3000); },
+    /** Its home note, 0 C to 11 B. */
+    key(k) { key = Math.round(clamp(k, 0, 11, key)); },
+    volume: (v) => speaker.setVolume(v),
+    setSink(id) { const again = running; halt(); speaker.setSink(id); w?.off(); w = null; ac = null; if (again) go(); },
+    on(what, fn) { told[what]?.add(fn); return () => told[what]?.delete(fn); },
+    /** Would this go with what it is playing? As music_schema.js says it. */
+    fits: (phrase) => { const ph = phraseBy(phrase); return ph ? fits(ph, { ...COMMON, key, tempo: bpm }) : { ok: false, sure: true, move: 0, why: ['no such phrase'] }; },
+    beat: () => (running ? Math.max(at, beatAt(ac.currentTime)) : at),
+    state: () => ({ playing: running, waiting: wants && !running, tempo: bpm, open: door, key, late, cues: cues.size,
+      parts: Object.fromEntries(PLACES.map((p) => [p, { phrase: (parts[p].next?.phrase || parts[p].phrase).id, sound: parts[p].sound, level: parts[p].level }])) }),
+    destroy() {
+      if (dead) return;
+      api.stop(); dead = true;
+      for (const s of insts.values()) { try { s?.quiet?.(); } catch { /* fine */ } }
+      insts.clear();
+      w?.off(); w = null; speaker.destroy(); told.state.clear(); told.bar.clear();
+    },
+  };
+  return api;
+}

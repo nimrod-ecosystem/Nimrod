@@ -24,7 +24,7 @@ editor, the edit bar and its trays as data, and undo as a plan. No server. The p
 <script type="module">
 import {
   ADD_PIECES, pieceState, layoutIds, whereIs, swapInLayout, remapLayoutIds, removeFromLayout, addToLayout,
-  nudgeInLayout, resizeInLayout, withPlaced, sceneChoices, currentScene, applyScene, ROOM_ROWS, roomRows,
+  nudgeInLayout, resizeInLayout, withPlaced, sceneChoices, currentScene, applyScene, sceneWants, ROOM_ROWS, roomRows,
   cycleRoomRow, roomRecipe, editBarModel, changeTrayModel, stepThing, restorePlan, createUndo, swapStep, remapStep,
   MOVE_STEP, SIZE_RANGE, UNDO_LIMIT, ADD_SPOTS_ROOM, SCENE_KINDS, editScanStep, scanAt, trayOwner,
   ADD_SPOTS_ROOM3D, ADD_SIZE_ROOM3D, room3dSpot, ROOM3D_ROWS, ROOM3D_DEPTHS, SCENE_ROWS,
@@ -235,6 +235,18 @@ try {
     check('...with a grid in front, the grid stays and the one on the stage’s screen comes in front of it', J(both.slots) === J(grid.slots) && both.placed[0].place === 'screen' && !both.placed[0].slot, J(both));
     const stages = applyScene(null, 'room:concertPlace', { ids: ['m1', 'm2'] }).layout.placed;
     check('with no arrangement yet, the first is on the screen and none is lost', stages[0].slot === 'screen' && J(stages.map((p) => p.id)) === J(['m1', 'm2']) && !stages[1].slot, J(stages));
+    // 2026-12-27: your own pictures, or a video, behind the panels.
+    check('your pictures and a video say which panel they are for, and a stage does not', sceneWants('room:ownPictures') === 'photos' && sceneWants('room:ownVideo') === 'youtube' && !sceneWants('room:concertPlace') && !sceneWants('theme:dusk'));
+    const pics = applyScene(grid, 'room:ownPictures', { behind: 'P', theme: 'fall' });
+    check('*** your pictures behind: every panel in front stays, and Photos fills the spot ***', J(pics.layout.slots) === J(grid.slots) && J(pics.layout.placed) === J([{ id: 'P', place: 'scene', slot: 'behind' }]) && pics.theme === DEFAULT_THEME, J(pics));
+    check('*** one panel that fills the screen stays in front of them ***', J(applyScene({ preset: 'full', slots: ['a'] }, 'room:ownPictures', { behind: 'P' }).layout.slots) === J(['a']));
+    check('back on a theme, the pictures do not come in front', J(applyScene(pics.layout, 'theme:dusk').layout) === J(grid), J(applyScene(pics.layout, 'theme:dusk').layout));
+    check('...nor hang on a wall in a room', !applyScene(pics.layout, 'room:living').layout.placed.some((p) => p.id === 'P'));
+    const vid = applyScene(pics.layout, 'room:ownVideo', { behind: 'Y' }).layout;
+    check('from pictures to a video: only the one behind changes', J(vid.slots) === J(grid.slots) && J(vid.placed) === J([{ id: 'Y', place: 'scene', slot: 'behind' }]), J(vid));
+    check('a Photos panel that is in the grid goes behind, and leaves its place open', J(applyScene({ preset: 'side', slots: ['P', 'b'] }, 'room:ownPictures', { behind: 'P' }).layout.slots) === J([null, 'b']));
+    const turns = applyScene(null, 'room:ownPictures', { ids: ['m1', 'm2', 'P'], behind: 'P' }).layout;
+    check('one at a time, the others are laid out in front', turns.preset === 'side' && J(turns.slots) === J(['m1', 'm2']) && turns.placed[0].id === 'P', J(turns));
     const empty = { preset: 'full', slots: [null], scene: { kind: 'room', preset: 'concertPlace' } };
     const a1 = addToLayout(empty, 'x'), a2 = addToLayout(a1, 'y');
     check('adding to it: the empty screen first, then beside it', a1.placed[0].slot === 'screen' && a2.placed.length === 2 && !a2.placed[1].slot, J(a2));

@@ -214,12 +214,25 @@ export function normalizePlaced(list, validIds = null, taken = new Set()) {
 }
 
 /** The dashboard's scene, or null for "none" (today's screen: the theme's own backdrop). */
+// WHAT A PLACE'S SCROLLING SIGNS SHOW (2026-12-27, row 2.864; the concert stage's two): `scene.signs` { shows?, words? }, beside the
+// recipe and not in it, so choosing it does not make a copy of the place. Nothing saved is the stage's own words. The typed words
+// are kept while another choice shows. 80 letters: a pass at the sign's 10 columns a second is then about 50 seconds.
+export const SIGN_SHOWS = Object.freeze(['clock', 'weather', 'words']);
+export const SIGN_WORDS_MAX = 80;
+export function normalizeSigns(v) {
+  if (!v || typeof v !== 'object') return null;
+  const words = typeof v.words === 'string' ? v.words.replace(/\s+/g, ' ').trim().slice(0, SIGN_WORDS_MAX) : '';
+  const out = { ...(SIGN_SHOWS.includes(v.shows) ? { shows: v.shows } : {}), ...(words ? { words } : {}) };
+  return Object.keys(out).length ? out : null;
+}
 export function normalizeScene(scene) {
   if (!scene || typeof scene !== 'object') return null;
   if (scene.kind === 'room') {
     const s = { kind: 'room' };
     if (typeof scene.preset === 'string' && scene.preset) s.preset = scene.preset;
     if (scene.recipe && typeof scene.recipe === 'object') s.recipe = JSON.parse(JSON.stringify(scene.recipe));
+    const signs = normalizeSigns(scene.signs);
+    if (signs) s.signs = signs;
     return s;
   }
   // 2026-10-02: the 3D room (room3d.js), on the same terms as the room -- a preset or its own recipe --
