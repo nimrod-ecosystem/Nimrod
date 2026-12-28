@@ -1,0 +1,64 @@
+// instruments.js — PICK A SOUND AND HEAR IT: which sounds there are, what each plays to be heard, and three plain knobs (row 2.876).
+//
+// Mike, 2026-12-27: "the contact is the one I was thinking of where you can kind of pick the different synths and just like hear them
+// out more." The page is modules/instruments.js. The sounds are synth.js's own (READY), and the ones somebody saved on the Synth bench.
+// Pure: no page, no clock, no speaker.
+//
+// *** THE THREE KNOBS WORK ON ANY SOUND, whatever it is wired from. ***  "Darker / Brighter" turns every filter, "Quick / Slow start" and
+// "Short / Long end" turn every envelope, each by the same amount to the ear. FOR one knob picked for each sound, as Kontakt has: it can
+// be the best one for that sound. AGAINST: a sound somebody saved would have none. A knob with nothing to turn is not shown.
+
+import { READY, BLOCKS, cleanValue, heardBlocks, normalizePatch } from './synth.js';
+
+export const KINDS = Object.freeze([
+  { label: 'Keys', keys: ['keys', 'organ'] },
+  { label: 'Struck and plucked', keys: ['bell', 'musicbox', 'marimba', 'pluck'] },
+  { label: 'Bowed and blown', keys: ['strings', 'flute', 'brass'] },
+  { label: 'Low', keys: ['bass'] },
+  { label: 'Slow and strange', keys: ['pad', 'wind', 'space', 'robot'] },
+]);
+/** Every ready-made one, in the order of the page. `start` (One tone) is for wiring from, not for playing, so it is only on the bench. */
+export const INSTRUMENTS = Object.freeze(KINDS.flatMap((k) => k.keys));
+
+// What each plays when it is picked: [key, when, how long], in seconds. Short, because somebody going through them all hears every one.
+// A slow sound gets a chord it has time to grow into, and wind has no tune to it.
+const RUN = [[60, 0, 0.25], [64, 0.25, 0.25], [67, 0.5, 0.25], [72, 0.75, 0.8]];
+const PHRASES = { pad: [[55, 0, 2.2], [60, 0, 2.2], [64, 0, 2.2]], strings: [[55, 0, 1.6], [60, 0, 1.6], [64, 0, 1.6]], organ: [[55, 0, 1.4], [60, 0, 1.4], [64, 0, 1.4]], wind: [[60, 0, 2.4]] };
+export const phraseOf = (key) => (Object.hasOwn(PHRASES, key) ? PHRASES[key] : RUN);
+export const phraseSeconds = (phrase) => Math.max(...phrase.map(([, at, long]) => at + long));
+
+export const FEEL_MAX = 3;             // steps each way: far enough that the ends are plainly different, few enough to step back from
+// `by`: what one step multiplies by. Two thirds of an octave; three times as slow; twice as long. Guesses, for ears to settle.
+export const FEELS = Object.freeze({
+  bright: { label: 'Brightness', less: 'Darker', more: 'Brighter', type: 'filter', knobs: ['cutoff'], by: 2 ** (2 / 3) },
+  start: { label: 'Start', less: 'Quicker', more: 'Slower', type: 'envelope', knobs: ['attack'], by: 3 },
+  end: { label: 'End', less: 'Shorter', more: 'Longer', type: 'envelope', knobs: ['release', 'decay'], by: 2 },
+});
+/** The knobs that would do something to this sound. */
+export function feelsOf(patch) {
+  const heard = heardBlocks(patch);
+  return Object.keys(FEELS).filter((k) => patch.blocks.some((b) => b.type === FEELS[k].type && heard.has(b.id)));
+}
+/** Steps made safe: whole, within FEEL_MAX, and 0 for anything that is not a number. */
+export function cleanFeel(raw) {
+  return Object.fromEntries(Object.keys(FEELS).map((k) => { const n = Math.round(Number(raw?.[k])); return [k, Number.isFinite(n) ? Math.max(-FEEL_MAX, Math.min(FEEL_MAX, n)) : 0]; }));
+}
+/** The sound with the knobs turned. The one given is not touched, so 0 is always exactly the sound as it was made. */
+export function withFeel(patch, raw) {
+  const feel = cleanFeel(raw);
+  const next = normalizePatch(patch);
+  for (const [k, f] of Object.entries(FEELS)) {
+    if (!feel[k]) continue;
+    for (const b of next.blocks) if (b.type === f.type) for (const n of f.knobs) b.set[n] = cleanValue(b.type, n, b.set[n] * f.by ** feel[k]);
+  }
+  return next;
+}
+/** What to tell a playing instrument when one sound became another by its knobs: [['b3.cutoff', 900], ...]. */
+export function knobsMoved(was, now) {
+  return now.blocks.flatMap((b, i) => Object.keys(BLOCKS[b.type].knobs).filter((n) => was.blocks[i].set[n] !== b.set[n]).map((n) => [`${b.id}.${n}`, b.set[n]]));
+}
+/** "Brighter, 2 of 3", or "Brightness: as it was made". */
+export function sayFeel(key, step) {
+  return step ? `${FEELS[key][step > 0 ? 'more' : 'less']}, ${Math.abs(step)} of ${FEEL_MAX}` : `${FEELS[key].label}: as it was made`;
+}
+export const readyName = (key) => READY[key].name;

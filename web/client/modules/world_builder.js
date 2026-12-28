@@ -96,7 +96,7 @@ const pick = (act, looks, now) => looks.map((l) => `<button type="button" class=
 const UP_CLOSE = '<p><a class="n-btn" href="/materials.html" target="_blank" rel="noopener" data-walk-skip>See the materials up close ↗</a></p>';
 
 registerModule(
-  { type: TYPE, title: TITLE, core: 'new', dependsOn: 'local', importance: 'optional',
+  { type: TYPE, title: TITLE, core: 'new', dependsOn: 'local', importance: 'optional', fit: false,
     description: 'a small house made of Nimrod bricks that opens up: go in, walk through its doors from room to room, change the wallpaper, the floors, the doors, and the windows, '
       + 'and put furniture anywhere, from the site’s own things or from models built out of bricks',
     settings: SETTINGS },

@@ -36,6 +36,7 @@ import { createAim } from './aim.js';
 import { attachPointer } from './input_pointer.js';
 import { mountInputRuntime } from './input_runtime.js';
 import { DEFAULT_BINDINGS } from './input_keyboard.js';
+import { QUIET_GAMES } from './game_voice.js';
 
 // *** "EVERY MODULE SHOULD BE FULLY FUNCTIONAL THERE." *** Mike, 2026-09-13, direct
 // correction of an earlier decision recorded in this file: "That's the opposite of what I
@@ -165,6 +166,7 @@ export async function createTryHost({ seed = null, profileSeed = true } = {}) {
         makeEvents: (key, opts) => backend.makeEvents(key, opts, profileId),
         makePersonState: backend.makePersonState,
         output, audio, micOwner, cameraOwner, sources, rand,
+        gameVoice: QUIET_GAMES,      // a page for trying a module: nobody's settings to read, so games start quiet
         // The kiosk builds this from a live drive socket. There is none here, and a module
         // that says so on screen is more use than one reporting a failure it does not have.
         callTransport: null,
@@ -314,6 +316,7 @@ export async function createLiveHost({ user }) {
           ? createState({ url: profiles.personStateURL(pid, key), user, ...opts })
           : null),
         output, audio, micOwner, cameraOwner, sources, rand,
+        gameVoice: QUIET_GAMES,      // a page for trying a module: nobody's settings to read, so games start quiet
         callTransport: null,
         aim,
         ...extra,

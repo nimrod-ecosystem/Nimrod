@@ -24,7 +24,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const STYLE = `
 .hp-root{box-sizing:border-box;height:100%;width:100%;display:flex}
 .hp-btn{flex:1 1 auto;min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 10px;
-  border:2px solid var(--accent);border-radius:14px;background:var(--surface);color:var(--text-strong);font:inherit;font-weight:700;
+  border:2px solid var(--accent);border-radius:14px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text-strong);font:inherit;font-weight:700;
   font-size:1.05rem;cursor:pointer;text-align:left;overflow:hidden}
 .hp-btn img{flex:0 0 auto;width:min(2.6rem,40%);height:auto;max-height:100%;display:block}
 .hp-btn span{overflow-wrap:normal;line-height:1.15}

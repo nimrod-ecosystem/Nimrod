@@ -176,7 +176,7 @@ const STYLE = `
 .pf-kind{color:var(--text-muted);font-size:.9rem}
 .pf-btns{display:flex;flex-wrap:wrap;gap:8px}
 .pf-btn.is-warn{border:2px solid var(--scan-ring, var(--highlight))}
-.pf-btn[aria-pressed="true"]{background:var(--surface-alt);font-weight:700}
+.pf-btn[aria-pressed="true"]{background:var(--see-btn-on,var(--surface-alt));font-weight:700}
 .pf-list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
 .pf-list .pf-btn{width:100%;display:flex;align-items:center;gap:10px}
 .pf-list small{color:var(--text-muted)}

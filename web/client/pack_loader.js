@@ -36,16 +36,16 @@ function ensureStyle(documentRef) {
 .pack-loader{font-size:.92rem;color:var(--text,#222)}
 .pack-loader .pl-hint{margin:0 0 10px;color:var(--text-muted,#666);font-size:.88rem;line-height:1.5}
 .pack-loader .pl-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.pack-loader .pl-file{display:inline-block;padding:7px 12px;border:1px solid var(--border,#ccc);
-  border-radius:8px;cursor:pointer;background:var(--surface,#fff)}
+.pack-loader .pl-file{display:inline-block;padding:7px 12px;border:1px solid var(--see-line,var(--border,#ccc));
+  border-radius:8px;cursor:pointer;background:var(--see-btn,var(--surface,#fff));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none)}
 .pack-loader .pl-file input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 .pack-loader .pl-or{color:var(--text-muted,#888);font-size:.85rem}
 .pack-loader .pl-paste-toggle{background:none;border:none;color:var(--link,#105666);
   cursor:pointer;text-decoration:underline;font-size:.88rem;padding:0}
 .pack-loader .pl-paste{width:100%;margin-top:8px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;
   border:1px solid var(--border,#ccc);border-radius:8px;padding:8px}
-.pack-loader .pl-load{margin-top:6px;padding:6px 12px;border:1px solid var(--border,#ccc);
-  border-radius:8px;background:var(--surface,#fff);cursor:pointer}
+.pack-loader .pl-load{margin-top:6px;padding:6px 12px;border:1px solid var(--see-line,var(--border,#ccc));
+  border-radius:8px;background:var(--see-btn,var(--surface,#fff));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);cursor:pointer}
 .pack-loader .pl-msg{margin:8px 0 0;font-size:.88rem;min-height:1.2em}
 .pack-loader .pl-msg[data-tone="error"]{color:#a85f52}
 .pack-loader .pl-msg[data-tone="ok"]{color:var(--accent,#3a7a4a)}

@@ -171,14 +171,17 @@ section('small words on a clear panel');
   for (const id of Object.keys(THEMES)) {
     applyTheme(document.documentElement, id);
     const text = getComputedStyle(k.querySelector('[data-p="screen"]')).color;
+    const probe = k.querySelector('[data-p="screen"]').appendChild(document.createElement('i')); probe.style.color = 'var(--words-head)';
     for (const el of k.querySelectorAll(`[data-p="screen"] :is(${small})`)) {
       const s = getComputedStyle(el), where = `${id} ${el.className}`;
       // Computed: "rgb(r, g, b) x y blur, ..." The hard copies (blur 0) are the edge.
       const hard = [...s.textShadow.matchAll(/(rgba?\([^)]+\)) (-?[\d.]+)px (-?[\d.]+)px 0px/g)];
       const r = hard.length ? contrast(hex(parseColor(s.color)), hex(parseColor(hard[0][1]))) : 0;
       if (!(r >= 4.5 && hard.length >= 8)) low.push(`${where} ${r.toFixed(2)} on ${hard.length}`);
-      if (s.color !== text || s.opacity !== '1') odd.push(`${where} ${s.color} ${s.opacity}`);
+      const want = el.matches('.wx-temp') ? getComputedStyle(probe).color : text;      // a big one wears the theme's drawn lettering
+      if (s.color !== want || s.opacity !== '1') odd.push(`${where} ${s.color} ${s.opacity}`);
     }
+    probe.remove();
     for (const el of k.querySelectorAll(`[data-p="solid"] :is(${small})`)) if (getComputedStyle(el).textShadow !== 'none') touched.push(`${id} ${el.className}`);
   }
   check('*** small words on a clear panel have a solid edge, 4.5:1 from the letters, in every theme ***', !low.length, low.join(' | '));

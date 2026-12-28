@@ -155,7 +155,7 @@ const CSS = `
 .fm-empty[data-small]{font-size:clamp(14px,2.8cqmin,28px)}
 .fm-rows{min-height:0;overflow:auto;display:grid;align-content:space-evenly;gap:.8cqmin;padding:max(4px,.8cqmin)}
 .fm-row,.fm-kept{justify-content:center;padding:max(3px,.5cqmin);border-radius:2cqmin}
-.fm-key{min-width:44px;min-height:44px;padding:.1em .6em;border:max(2px,.4cqmin) solid var(--border);border-radius:.35em;background:var(--surface);
+.fm-key{min-width:44px;min-height:44px;padding:.1em .6em;border:max(2px,.4cqmin) solid var(--see-line,var(--border));border-radius:.35em;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:800 clamp(15px,4cqmin,44px)/1.1 var(--font);cursor:pointer;touch-action:manipulation}
 .fm-key[data-do]{border-color:var(--accent);font-size:clamp(14px,3.3cqmin,36px)}
 .fm-key[data-kept]{font-weight:600;font-size:clamp(14px,3cqmin,32px);text-align:start}

@@ -688,7 +688,7 @@ try {
 
   section('taken down: nothing left running');
   {
-    const real = { st: window.setTimeout, ct: window.clearTimeout, si: window.setInterval, ci: window.clearInterval };
+    const real = Object.fromEntries(Object.entries({ st: window.setTimeout, ct: window.clearTimeout, si: window.setInterval, ci: window.clearInterval }).map(([k, f]) => [k, f.bind(window)]));
     const live = new Set();
     let intervals = 0;
     window.setTimeout = (fn, ms, ...a) => { const id = real.st(() => { live.delete(id); fn(...a); }, ms); live.add(id); return id; };

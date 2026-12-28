@@ -186,9 +186,11 @@ def run_client_suites(names: list[str]) -> list[str]:
                 break
             except OSError:
                 time.sleep(0.5)
+        # 1200 seconds for one suite, as on GitHub (web.yml): idle_cost and talk_on_open open every module in turn, and with 148 of
+        # them that is over the 400 it had (3 seconds each to listen is 450 by itself). Only a page that is stuck ever waits this long.
         r = subprocess.run([sys.executable, str(ROOT / 'web' / 'tools' / 'run_suite.py'), *names], capture_output=True, text=True,
                            encoding='utf-8', errors='replace',
-                           env={**os.environ, 'SUITE_BASE': f'http://127.0.0.1:{port}', 'SUITE_WAIT': '400', 'NIMROD_SHIP': '1'})
+                           env={**os.environ, 'SUITE_BASE': f'http://127.0.0.1:{port}', 'SUITE_WAIT': '1200', 'NIMROD_SHIP': '1'})
         SAID[:] = [l[len('note    '):] for l in r.stdout.splitlines() if l.startswith('note    ')]
         if r.returncode == 0:
             return []

@@ -1542,7 +1542,7 @@ registerModule(
         root.className = 'm-call';
         const style = document.createElement('style');
         style.textContent =
-          '.m-call{position:absolute;inset:0;background:#05070f;color:#e8f0ea;'
+          '.m-call{position:absolute;inset:0;background:#05070f;color:#e8f0ea;text-shadow:none;'
           // *** `cqmin`, NOT `vmin`, AND THIS WAS A REAL BUG. ***
           //
           // Every size in this module was a viewport unit, so a call in a

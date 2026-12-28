@@ -31,8 +31,8 @@
 
 .sb-btns,.sb-edit,.sb-follow-row,.sb-add-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .sb-edit{padding-top:6px;border-top:1px dashed var(--border)}
-.sb-btn{min-height:44px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;
-  background:var(--surface-alt);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.sb-btn{min-height:44px;padding:8px 12px;border:1px solid var(--see-line,var(--border));border-radius:10px;
+  background:var(--see-btn-on,var(--surface-alt));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
 .sb-btn:hover{border-color:var(--accent)}
 /* THE SWITCH CURSOR — the same treatment the quizzes use: an outline AND a leading marker, so the
    lit button reads without colour. In the theme's --scan-ring (3:1 on every surface, every theme; theme.js),

@@ -75,7 +75,7 @@ registerModule(
   { type: GAME, title: TITLE, core: 'new',
     description: 'Cover a baseplate with brick pieces. Or play with a letter on every square: make words, find the listed words, '
       + 'or make every line a word. One switch can play.',
-    dependsOn: 'local', importance: 'optional', settings: SETTINGS },
+    dependsOn: 'local', importance: 'optional', fit: false, settings: SETTINGS },
   (ctx) => {
     const { mount, bus, state } = ctx;
     const rand = ctx.rand || Math.random;

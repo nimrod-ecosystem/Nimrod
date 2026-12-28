@@ -74,7 +74,7 @@ const CSS = `
 .em-wheels{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.2rem,1fr));gap:.35rem}
 .em-wheels :is(label,.em-pick){margin:0}
 .em-hold{margin:.5rem 0;padding:.5rem;border:1px solid var(--border);border-radius:8px}
-.em .n-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft,var(--surface-alt,var(--surface)));font-weight:700}
+.em .n-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft,var(--surface-alt,var(--surface)));text-shadow:none;font-weight:700}
 .em-say{margin:0;min-height:1.4em;font-weight:600}
 .em-play{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:.4rem;min-height:0}
 .em-line{text-align:center;font-size:clamp(15px,2.6cqmin,28px);min-height:2.6em}

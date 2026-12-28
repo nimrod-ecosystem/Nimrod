@@ -217,7 +217,10 @@ export const SYSTEM_ACTIONS = [
   // agree), so each is one press however it is reached. Save keeps the switches since the dashboard was saved, as the
   // bar's Save does; on Home, Home's own Save above is the one. Not on the remote-drive allowlist, for the reason the
   // rest of this list is not.
-  { id: 'shell/hush', label: 'Hush on or off (music and video pause; voices are still heard)', topic: 'shell/hush', group: 'System' },
+  { id: 'shell/hush', label: 'Mute everything, on or off (calls, the talk board, and alarms are still heard)', topic: 'shell/hush', group: 'System' },
+  { id: 'shell/mute-on', label: 'Mute everything', topic: 'shell/mute-on', group: 'System' },
+  { id: 'shell/mute-off', label: 'Bring the sound back', topic: 'shell/mute-off', group: 'System' },
+  { id: 'shell/sound', label: 'The bar: the sound of each panel', topic: 'shell/sound', group: 'System' },
   { id: 'shell/mirror', label: 'Mirror: the camera full screen, on or off', topic: 'shell/mirror', group: 'System' },
   { id: 'shell/save', label: 'Save this dashboard (keep the modules switched since it was saved)', topic: 'shell/save', group: 'System' },
 ];
@@ -946,6 +949,11 @@ export const MODULE_VERBS = {
   electronics:   { next: 'electronics/next', prev: 'electronics/prev', select: 'electronics/select',
                    left: 'electronics/left', right: 'electronics/right', up: 'electronics/up', down: 'electronics/down',
                    launch: 'electronics/here' },
+  // Row 2.873, the Synth bench: next / prev walk the sections and what is in them; launch plays the last note again (one switch is
+  // an instrument); play starts the tune, pause silences it.
+  synth:         { next: 'synth/next', prev: 'synth/prev', select: 'synth/select', launch: 'synth/note', play: 'synth/tune', pause: 'synth/stop' },
+  // Row 2.876, Instruments: next / prev walk the sections; launch plays the last note again; play plays a few notes of the sound.
+  instruments:   { next: 'instruments/next', prev: 'instruments/prev', select: 'instruments/select', launch: 'instruments/note', play: 'instruments/hear', pause: 'instruments/stop' },
   // The Pass (row 2.772): the light along the cooks, then along the choices.
   the_pass:      { next: 'the_pass/next', prev: 'the_pass/prev', select: 'the_pass/select' },
   // (row 2.772) Make a Card: the walk through its buttons; back leaves the big card.

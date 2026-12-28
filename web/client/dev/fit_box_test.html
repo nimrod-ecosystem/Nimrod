@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>a panel a little too tall shrinks a little to fit</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  /* A box the size of the screen being checked. The kiosk is normally fixed to the window; pinned to this box
+     instead (transport_test's way), so the numbers are about a 1280x720 or 1920x1080 screen whatever window
+     the suite runs in. */
+  /* Pinned to the page's top left (absolute, not in the flow), so the results growing above it never move it
+     between one measurement and the next. */
+  .box{position:absolute;left:0;top:0;overflow:hidden;border:0}
+  .box .kiosk{position:absolute}
+</style>
+</head>
+<body>
+<h1>a panel a little too tall shrinks a little to fit</h1>
+<p>Mike, 2026-12-27: <i>“if we could compress something a little to fit all on one screen without having to use that vertical scroll bar.”</i> fit_box.js, on made-up panels, then on a real kiosk at three sizes.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { createBus } from '../bus.js';
+import { createProfilesClient } from '../profile.js';
+import { createState } from '../state.js';
+import { mountKiosk } from '../kiosk.js';
+import { registerModule, mountModule } from '../module.js';
+import { fitNow, FIT_STEPS, LEAST_PX, LEAST_PRESS, FIT_KEY, FIT_FIELD } from '../fit_box.js';
+
+const USER = 'fit-box-' + Math.floor(Math.random() * 1e6);
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => { failed++; out.append(Object.assign(document.createElement('div'),
+  { className: 'fail', textContent: 'FAIL  uncaught: ' + (e.error?.stack || e.message) })); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 10000) => { const t = Date.now() + ms; while (Date.now() < t) { try { if (await fn()) return true; } catch { /* not yet */ } await sleep(50); } return false; };
+const J = (x) => JSON.stringify(x);
+const memStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
+const R = (el) => el.getBoundingClientRect();
+const near = (a, b, tol = 0.75) => Math.abs(a - b) <= tol;
+
+const profiles = createProfilesClient({ user: USER });
+async function writeRow(pid, key, patch) {
+  const h = createState({ url: profiles.stateURL(pid, key), user: USER });
+  try { await h.load().catch(() => {}); h.set(patch); await h.flush(); } finally { h.destroy(); }
+}
+
+
+async function quadScreen(name, types, extra = {}) {
+  const p = await profiles.create(name);
+  const ids = [];
+  for (const t of types) ids.push((await profiles.addModule(p.id, t)).id);
+  await writeRow(p.id, 'settings', { kiosk: { layout: { preset: 'quad', slots: ids } }, ...extra });
+  return { ...p, ids };
+}
+
+/** Mount a real kiosk for `pid` in a W x H box. `rows` collects the settings handles it makes for itself, so a
+ *  change can be made through the screen's own row, exactly where the ⚙ menu's row writes. */
+async function mountAt(pid, W, H, { dashboardDefault = false } = {}) {
+  const box = document.createElement('div');
+  box.className = 'box';
+  box.style.width = `${W}px`; box.style.height = `${H}px`;
+  document.body.append(box);
+  const rows = [];
+  const makeState = (key, opts = {}, forPid = pid) => {
+    const h = createState({ url: profiles.stateURL(forPid, key), user: USER, ...opts });
+    if (key === 'settings' && forPid === pid) rows.push(h);
+    return h;
+  };
+  const bus = createBus();
+  const kiosk = await mountKiosk(box, { user: USER, profileId: pid, profiles, bus, makeState,
+    storage: memStore(), session: memStore(), navigate: () => {}, reloadPage: () => {}, dashboardDefault });
+  const grid = () => box.querySelector('.k-stage.k-grid');
+  const cells = () => (grid() ? [...grid().children].filter((c) => c.classList.contains('k-cell')) : []);
+  await until(() => cells().length === 4 && cells().every((c) => !!c.querySelector('.k-mod')), 15000);
+  return { box, kiosk, bus, rows, grid, cells, kioskEl: box.querySelector('.kiosk'),
+    done() { try { kiosk.destroy(); } catch { /* gone */ } box.remove(); } };
+}
+
+
+try {
+  const line = (px, t = 'A line of words') => `<p style="margin:0;font-size:${px}px;line-height:1.5">${t}</p>`;
+  const lines = (n, px) => Array.from({ length: n }, () => line(px)).join('');
+  registerModule({ type: 'zz_fit', title: 'Fit', core: 'new', settings: [] }, (ctx) => ({ init() { ctx.mount.innerHTML = ctx.html; }, onResize() {}, destroy() {} }));
+  registerModule({ type: 'zz_nofit', title: 'No fit', core: 'new', fit: false, settings: [] }, (ctx) => ({ init() { ctx.mount.innerHTML = ctx.html; }, onResize() {}, destroy() {} }));
+  let n = 0;
+  function put(html, { type = 'zz_fit', w = 400, h = 300, off = false } = {}) {
+    const wrap = document.createElement('div'), el = document.createElement('div');
+    wrap.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${h}px`;
+    if (off) wrap.dataset.fitPanels = 'off';
+    el.style.cssText = 'width:100%;height:100%';
+    wrap.append(el); document.body.append(wrap);
+    const inst = mountModule(type, { mount: el, bus: createBus(), personId: null, state: { get: () => ({}), set() {}, subscribe() {} }, instanceId: `fit${++n}`, html });
+    inst.init();
+    return { wrap, el, done() { inst.destroy(); wrap.remove(); } };
+  }
+  const over = (el) => el.scrollHeight - el.clientHeight;
+  const size = (el) => { const r = document.createRange(); r.selectNodeContents(el.querySelector('p')); return r.getBoundingClientRect().height; };
+
+  section('*** made-up panels ***');
+  {
+    const a = put(lines(10, 21));          // 315 px of words in 300
+    check('*** a line too tall: smaller, and no scroll bar ***', await until(() => over(a.el) <= 1, 2000) && size(a.el) < 31, `${over(a.el)} ${size(a.el)}`);
+    a.el.innerHTML = lines(5, 21);
+    check('fewer words: full size again', await until(() => !a.wrap.querySelector('[data-fitted]'), 2000));
+    a.el.innerHTML = lines(10, 21);
+    check('...and more again: fitted again', await until(() => over(a.el) <= 1, 2000));
+    a.wrap.style.height = '600px';
+    check('a bigger box: full size', await until(() => !a.wrap.querySelector('[data-fitted]') && !a.el.hasAttribute('data-fitted'), 3000));
+    a.done();
+
+    const b = put(lines(40, 20));
+    await sleep(400);
+    check('*** a long list stays full size and scrolls ***', over(b.el) > 600 && !b.el.hasAttribute('data-fitted'), String(over(b.el)));
+    b.el.scrollTop = 500; fitNow(b.el);
+    check('...and is not moved from where somebody scrolled it to', b.el.scrollTop === 500, String(b.el.scrollTop));
+    b.done();
+
+    const c = put(lines(18, 12), {});      // 324 px, at the smallest size already
+    await sleep(400);
+    check(`*** words are not taken under ${LEAST_PX} px: it scrolls ***`, over(c.el) > 1 && !c.el.hasAttribute('data-fitted'), String(over(c.el)));
+    c.done();
+
+    const small = put(`<button style="display:block;width:100px;height:46px">Go</button>${lines(9, 21)}`), big = put(`<button style="display:block;width:100px;height:60px">Go</button>${lines(8, 21)}`);
+    await until(() => over(big.el) <= 1, 2000);
+    check(`*** a button is not taken under ${LEAST_PRESS} px; a bigger one may shrink ***`, small.el.querySelector('button').getBoundingClientRect().height >= 45
+      && over(big.el) <= 1 && big.el.querySelector('button').getBoundingClientRect().height >= LEAST_PRESS, `${over(small.el)} ${over(big.el)}`);
+    small.done(); big.done();
+
+    const d = put(`<div style="display:flex;flex-direction:column;height:100%"><div data-list style="flex:1;min-height:0;overflow:auto">${lines(8, 21)}</div><button style="height:60px">Go</button></div>`);
+    const list = d.el.querySelector('[data-list]');
+    check('*** a list inside a panel: the list shrinks, the button under it does not ***', await until(() => over(list) <= 1, 2000)
+      && Math.round(d.el.querySelector('button').getBoundingClientRect().height) === 60, String(over(list)));
+    d.done();
+
+    // Words sized from their box: shrinking the box would grow them back.
+    const e = put(`<div style="container-type:size;width:100%;height:100%"><div>${Array.from({ length: 5 }, () => '<p style="margin:0;font-size:14.5cqmin;line-height:1.5">Words</p>').join('')}</div></div>`);
+    check('*** letters sized from their box fit too ***', await until(() => over(e.el) <= 1 && !!e.el.querySelector('[data-fitted]'), 2000), String(over(e.el)));
+    e.done();
+
+    const f = put(lines(10, 21), { type: 'zz_nofit' }), g = put(lines(10, 21), { off: true }), h = put(lines(10, 21) + '<canvas width="10" height="1"></canvas>');
+    await sleep(400);
+    check('left alone: a module that says so, a screen that says so, and a panel with a drawn picture', [f, g, h].every((x) => over(x.el) > 1 && !x.el.querySelector('[data-fitted]') && !x.el.hasAttribute('data-fitted')));
+    for (const x of [f, g, h]) x.done();
+    check('the setting: on by default, with words', FIT_FIELD.key === FIT_KEY && FIT_FIELD.default === true && !!FIT_FIELD.offLabel && FIT_STEPS.every((z) => z < 1 && z >= 0.8));
+  }
+
+  // Several panels on one dashboard, at a TV's, a computer's and a phone's size.
+  const SETS = [['weather', 'didyouknow', 'clock', 'trivia'], ['history', 'wordforge', 'calculator', 'lessons']];
+  for (const [W, H] of [[1920, 1080], [1280, 800], [390, 844]]) for (const types of SETS) {
+    section(`*** ${W} × ${H}: ${types.join(', ')} ***`);
+    const p = await quadScreen(`fit-${W}-${types[0]}`, types);
+    const k = await mountAt(p.id, W, H);
+    await sleep(2500);        // the packs and the pictures
+    const small = () => k.cells().flatMap((c, i) => [...c.querySelectorAll('.mod-host, .mod-host *')].filter((el) => el.clientHeight > 0 && over(el) > 1
+      && /auto|scroll/.test(getComputedStyle(el).overflowY) && el.clientHeight / el.scrollHeight > 0.9)
+      .map((el) => `${types[i]} .${el.className || el.tagName} ${el.clientHeight}/${el.scrollHeight}`));
+    const fitted = k.cells().map((c, i) => (c.querySelector('[data-fitted]') ? `${types[i]} ${c.querySelector('[data-fitted]').style.getPropertyValue('--fitted')}` : '')).filter(Boolean);
+    check(`[${W}] *** no panel has a small scroll bar *** (made smaller: ${fitted.join(', ') || 'none'})`, await until(() => !small().length, 3000), small().join(' | '));
+    if (types === SETS[0]) {
+      for (const h of k.rows) h.set({ [FIT_KEY]: false });
+      check(`[${W}] turned off on the screen: every panel is full size, at once`, await until(() => k.kioskEl.dataset.fitPanels === 'off' && !k.box.querySelector('[data-fitted]'), 4000));
+    }
+    k.done();
+  }
+} catch (err) { failed++; out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (err.stack || err) })); }
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>
