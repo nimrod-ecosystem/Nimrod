@@ -82,6 +82,7 @@ PARTS = [
     ('Music under a game', 'background song soundtrack', 'game_music_host.js', 'gameMusicFields createGameMusicHost', 'The settings rows and the player.'),
     ('Which speaker sound comes out of', 'audio output volume', 'speakers.js', 'canChooseSpeaker', 'Play on: this device or another.'),
     ('Who may make sound now', 'duck mute audio volume overlap', 'audio_bus.js', 'createAudioBus', 'The arbiter: speech lowers music.'),
+    ('Whether games read aloud', 'speak voice quiet trivia questions person setting', 'game_voice.js', 'withGameVoice GAMES_ALOUD_FIELD', 'The person\'s one setting, off by default. Mark a game\'s own row `gameVoice: true` and it follows.'),
     ('Reading aloud', 'speak say voice text to speech tts', 'output.js', 'createOutputBus', 'A module calls ctx.output.say; voice.js is the only file that speaks.'),
     ('Spoken commands', 'listen microphone voice control speech recognition', 'input_speech.js', '', 'Voice as a device on the input bus; engines are speech_engines.js.'),
     ('Conversation mode', 'hands free keep talking no wake word phrase listen', 'input_speech.js', 'CONVERSATION_TOPIC', 'On screen: listening_cue.js. A panel that takes any sentence sets talks: true.'),

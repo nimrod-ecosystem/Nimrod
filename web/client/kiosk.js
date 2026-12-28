@@ -294,6 +294,7 @@ import { gameSettingsPage, GAME_SETTINGS_PAGE, createUnlockGate, moduleItem, loc
 // "Lesson topics" (quest / sandbox): a ⚙ menu page since 2026-10-03, moved from the Settings panel's own list.
 import { MODE_KEY, MODES, modeFrom } from './lessons.js';
 import { WORD_LEVEL_FIELD, PERSON_WORD_FIELDS } from './word_filter.js';
+import { createGameVoice, withGameVoice, GAMES_ALOUD_FIELD } from './game_voice.js';
 import { mountChoicePicker } from './choice_picker.js';
 import { controlPages, CONTROL_ITEMS } from './controls_view.js';
 import { connectionsPage, CONNECTION_ITEMS } from './connections.js';
@@ -1984,6 +1985,7 @@ export async function mountKiosk(root, {
   function applyPerson(row) {
     const r = row || {};
     personRow = r;
+    gameVoice.sync();
     try { myPlace.changed(); } catch (err) { console.error('kiosk: location', err); }
     // The person is a level of the chain (2026-10-02): a screen, dashboard and device that never picked
     // follow the person's colours and backgrounds.
@@ -2656,8 +2658,10 @@ export async function mountKiosk(root, {
     try { surface = shownPanelSurface(settings.get()); } catch { /* not yet */ }
     return { motion, sceneSettings, contrast, surface, flashLimit: flashLimitNow };
   } });
+  // DO GAMES READ ALOUD: the person's own setting, off until they turn it on (game_voice.js). An embed reads the main look's row.
+  const gameVoice = createGameVoice({ read: () => (embedded ? personLook?.get?.() : personRow) });
   const childCtx = (mod) => ({
-    bus, user, profileId,
+    bus, user, profileId, gameVoice,
     // Where this person's history is kept (above): plays.js `panelPlays` copies through it.
     history: historyHost,
     // *** THE SETTINGS PANEL (modules/settings.js) MOUNTS THIS SCREEN'S OWN MENU (2026-10-03). *** Mike: "The
@@ -3101,9 +3105,9 @@ export async function mountKiosk(root, {
     // nobody's name on it has none, and is as before.
     const sharedKeys = shareableKeys(getManifest(mod.type));
     const sharedRow = sharedKeys.size ? sharedModuleRow(mod.type) : null;
-    const state = automation.wrapState(mod.id, withMyTheme(withFixedLayer(withSharedLayer(withTypeLayer(stateFor(rowKey), mod.type), sharedRow,
+    const state = withGameVoice(automation.wrapState(mod.id, withMyTheme(withFixedLayer(withSharedLayer(withTypeLayer(stateFor(rowKey), mod.type), sharedRow,
       { keys: sharedKeys, dashboard: () => typeDefaults(mod.type), openSetup: (id) => sharedModuleRow(mod.type, id) }), mod.fixed), mod.type),
-      { manifest: getManifest(mod.type) });
+      { manifest: getManifest(mod.type) }), getManifest(mod.type), gameVoice);
     // The talk board's words go through the history host too (history_place.js `route`, kind `select` only): the
     // site's log as always unless the person chose another place for them.
     const events = mod.type === 'board'
@@ -3766,7 +3770,7 @@ export async function mountKiosk(root, {
   }
   await settings.load().catch(() => {});
   if (embedded && personLook) {
-    offPersonLook = personLook.subscribe?.(() => { if (torn) return; try { syncShownTheme(); } catch (err) { console.error('kiosk: the main look', err); } }) || null;
+    offPersonLook = personLook.subscribe?.(() => { if (torn) return; gameVoice.sync(); try { syncShownTheme(); } catch (err) { console.error('kiosk: the main look', err); } }) || null;
   }
   // (row 2.94) the settings somebody kept on this screen's menu after a search: shown at every level.
   const syncKept = (s) => { try { keepFields(Array.isArray(s?.menuKept) ? s.menuKept : []); } catch { /* none kept */ } };
@@ -5659,7 +5663,7 @@ export async function mountKiosk(root, {
     ],
     people: [
       { rank: 0.3, id: 'place-head', label: 'Your location', has: /^(set:myPlace$|place-)/ },
-      { rank: 0.5, has: /^(games-start-head|person:(start|kid|wordLevel))$/ },
+      { rank: 0.5, has: /^(games-start-head|person:(start|gamesReadAloud|kid|wordLevel))$/ },
       { rank: 0.7, id: 'history-head', label: 'Scores and history', has: /^history-place$/ },
     ],
   };
@@ -6923,7 +6927,7 @@ export async function mountKiosk(root, {
   // the People tab, under its own heading. Opened the first time the menu is built for this person.
   let usualStart = null;
   // "This is a kid", and the words the games may use for them (word_filter.js "AND PER PERSON"): on the person's own row.
-  const wordPersonRows = () => (!menuPerson()?.set ? [] : fieldItems(PERSON_WORD_FIELDS.map(normalizeField).filter(Boolean), {
+  const wordPersonRows = () => (!menuPerson()?.set ? [] : fieldItems([GAMES_ALOUD_FIELD, ...PERSON_WORD_FIELDS].map(normalizeField).filter(Boolean), {
     values: () => menuPerson()?.get?.() || {},
     level: complexity(),
     onStep: (key, value) => { try { menuPerson()?.set?.({ [key]: value || null }); } catch (err) { console.error('kiosk: words for a person', err); } },

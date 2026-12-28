@@ -49,7 +49,7 @@ const SETTINGS = [
   { key: 'luck', label: 'The die', kind: 'choice', default: DEFAULTS.luck, level: 'standard',
     options: [{ value: 'easy', label: 'Kind: 2 or more works' }, { value: 'usual', label: '3 or more works' }, { value: 'hard', label: 'Tough: 4 or more works' }],
     note: 'Each miss makes the next try easier, whichever this is. Used by the next new adventure.' },
-  { key: 'speak', label: 'Read the story aloud', default: DEFAULTS.speak, level: 'standard', onLabel: 'On', offLabel: 'Off' },
+  { key: 'speak', label: 'Read the story aloud', gameVoice: true, default: DEFAULTS.speak, level: 'standard', onLabel: 'On', offLabel: 'Off' },
   { key: 'light', label: 'The light, when you step through things', kind: 'choice', default: DEFAULTS.light, level: 'standard',
     options: [{ value: 'auto', label: 'Moves by itself. A press takes the lit one' }, { value: 'hand', label: 'Moves with next and previous, for two buttons' }] },
   { key: 'lightMs', label: 'The light stays on each one for', kind: 'number', default: DEFAULTS.lightMs, min: 1000, max: 15000, step: 500,

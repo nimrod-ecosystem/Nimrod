@@ -105,7 +105,7 @@ const MODEL_OPTIONS = [
 ];
 
 const SETTINGS = [
-  { key: 'readAloud', label: 'Read the story aloud', default: true, level: 'essential', onLabel: 'On', offLabel: 'Off' },
+  { key: 'readAloud', label: 'Read the story aloud', gameVoice: true, default: true, level: 'essential', onLabel: 'On', offLabel: 'Off' },
   { key: 'listen', label: 'Listen for a spoken choice', default: true, level: 'essential', onLabel: 'On', offLabel: 'Off',
     note: 'Uses the screen’s voice commands, when they are on (the settings menu’s Devices tab). Say the number or the words of a choice.' },
   { key: 'freeSpeech', label: 'Anything said goes into the story', default: true, level: 'standard',

@@ -122,6 +122,7 @@ import { mapLoader } from '../dashboard_map.js';
 import { DASHBOARD_GO_TOPIC, NEST_OPEN_TOPIC, nestMode, nestLiveDepthFrom, NEST_LIVE_DEPTH_KEY } from '../dashboard_nest.js';
 // 2026-10-02: a panel's own sound (its volume, its room, a TV's things), and where the bar sits in a room.
 import { watchPanelSound } from '../panel_sound.js';
+import { withGameVoice } from '../game_voice.js';
 import { watchPanelDrive } from '../panel_drive.js';
 import { barPlaceFrom, cabinetSlot, CABINET_STRIP_STYLE, fitBarInto, unfitBar } from '../room_bar.js';
 // 2026-10-02: which panel a dashboard opens with being edited (edit_mode.js `editPanel`).
@@ -318,6 +319,7 @@ function dashboardFactory(ctx) {
           console.error('view: wrapState', err); state = raw;
         }
       }
+      state = withGameVoice(state, getManifest(def.type), ctx.gameVoice);      // (game_voice.js) on a TV inside a dashboard too
       // (A talk board's words through the screen's history host -- NESTED HISTORY, above; kiosk.js does the same.)
       const rowKey = def.stateKey || def.id;
       const events = def.type === 'board' ? routeHistory('words', childEvents(rowKey), rowKey) : childEvents(rowKey);

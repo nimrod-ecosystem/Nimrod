@@ -143,7 +143,7 @@ const SETTINGS = [
     note: 'Starts with the next tray.' },
   { key: 'afterTray', label: 'After a tray is sorted', kind: 'choice', default: 'same', level: 'standard',
     options: [{ value: 'same', label: 'A new tray at the same level' }, { value: 'up', label: 'A new tray one level up' }] },
-  { key: 'speak', label: 'Say the brick\'s color aloud', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
+  { key: 'speak', label: 'Say the brick\'s color aloud', gameVoice: true, default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
   { key: 'sayChoice', label: 'Say each place as it lights', default: true, level: 'standard',
     onLabel: 'Yes ("Teal?")', offLabel: 'No', note: 'Somebody using a switch needs it.' },
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
