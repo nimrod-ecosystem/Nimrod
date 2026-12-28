@@ -48,9 +48,9 @@ const CSS = `
 .m-voice-review .vr-h{margin:0 0 6px;font-size:1.2em}
 .m-voice-review .vr-summary,.m-voice-review .vr-said{margin:4px 0;color:var(--text-soft,inherit)}
 .m-voice-review .vr-bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-.m-voice-review button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--border,#999);
-  background:var(--surface-alt,#eee);color:inherit;font:inherit;cursor:pointer}
-.m-voice-review button[aria-pressed="true"]{background:var(--accent,#246);color:var(--on-accent,#fff);border-color:var(--accent,#246)}
+.m-voice-review button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--see-line,var(--border,#999));
+  background:var(--see-btn-on,var(--surface-alt,#eee));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:inherit;font:inherit;cursor:pointer}
+.m-voice-review button[aria-pressed="true"]{background:var(--accent,#246);text-shadow:none;color:var(--on-accent,#fff);border-color:var(--accent,#246)}
 .m-voice-review .vr-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
 .m-voice-review .vr-row{border:1px solid var(--border,#ccc);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .m-voice-review .vr-meta{font-size:.85em;color:var(--text-soft,inherit)}

@@ -175,7 +175,7 @@ const CSS = `
 .lc-over .lc-skip{font-size:.85em;color:var(--text-soft);max-width:34em}
 .lc-body{padding:.3em .8em .5em}
 .lc-btns{display:flex;flex-wrap:wrap;gap:.4em;margin:.3em 0}
-.lc-btn{font:inherit;padding:.35em .9em;border-radius:.5em;border:2px solid var(--border);background:var(--surface,var(--bg));
+.lc-btn{font:inherit;padding:.35em .9em;border-radius:.5em;border:2px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface,var(--bg)));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);cursor:pointer}
 .lc-btn:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:2px}
 .lc-msg{margin:.3em 0;font-size:.92em}

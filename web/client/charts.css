@@ -53,7 +53,7 @@
 .pc-table td[colspan]{text-align:left;font-weight:600;color:var(--text-muted)}
 
 .pc-btns{display:flex;flex-wrap:wrap;gap:6px}
-.pc-btn{min-height:44px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt);
+.pc-btn{min-height:44px;padding:8px 12px;border:1px solid var(--see-line,var(--border));border-radius:10px;background:var(--see-btn-on,var(--surface-alt));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-weight:600;cursor:pointer}
 .pc-btn:hover{border-color:var(--accent)}
 /* THE SWITCH CURSOR: an outline AND a leading marker, so the lit button reads without colour (scoreboard.css's). */

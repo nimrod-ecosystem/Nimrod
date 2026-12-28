@@ -35,9 +35,9 @@
 .nt-who{margin:0;font-size:clamp(12px, 3.6cqmin, 32px);font-weight:600;opacity:.85}
 
 .nt-btns,.nt-choices{display:flex;flex-wrap:wrap;gap:clamp(4px, 1.4cqmin, 12px)}
-.nt-btn{min-height:44px;padding:0 clamp(10px, 2cqmin, 20px);border:2px solid var(--border);border-radius:12px;
-  background:var(--surface);color:var(--text);font:inherit;font-weight:700;font-size:clamp(14px, 3.4cqmin, 28px);cursor:pointer}
-.nt-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--surface-alt)}
+.nt-btn{min-height:44px;padding:0 clamp(10px, 2cqmin, 20px);border:2px solid var(--see-line,var(--border));border-radius:12px;
+  background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-weight:700;font-size:clamp(14px, 3.4cqmin, 28px);cursor:pointer}
+.nt-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--see-btn-on,var(--surface-alt))}
 .nt-btn[aria-pressed="true"]::after{content:"\00a0\2713"}
 .nt-btn[disabled]{opacity:.5;cursor:default}
 /* THE SWITCH CURSOR: an outline AND a marker, so the lit button reads without colour. The theme's --scan-ring
@@ -54,7 +54,7 @@
 .nt-err{color:var(--text-strong);font-weight:700}
 
 .nt-hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:clamp(6px, 1.6cqmin, 14px)}
-.nt-hist li{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+.nt-hist li{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--see-none,var(--border));border-radius:10px;background:var(--see-box,var(--surface))}
 .nt-hist .nt-htext{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(14px, 3.6cqmin, 28px)}
 /* A take-down in the history: said in words ("Taken down"), set apart without relying on colour. */
 .nt-hist li[data-down] .nt-htext{font-style:italic;color:var(--text-muted)}

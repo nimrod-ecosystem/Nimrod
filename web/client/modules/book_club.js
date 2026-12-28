@@ -27,7 +27,7 @@ const STYLE = `
 .bc{box-sizing:border-box;height:100%;overflow:auto;padding:14px 16px;color:var(--text);background:var(--surface);font:inherit;line-height:1.45}
 .bc h2{margin:0 0 4px;font-size:1.35em}.bc h3{margin:16px 0 6px;font-size:1.05em}.bc p{margin:4px 0}
 .bc ul{list-style:none;margin:0;padding:0}.bc li{margin:0 0 10px}
-.bc button{min-height:48px;padding:8px 16px;border-radius:12px;border:2px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.bc button{min-height:48px;padding:8px 16px;border-radius:12px;border:2px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;cursor:pointer}
 .bc .bc-book{display:block;width:100%;text-align:left}
 .bc input,.bc textarea{box-sizing:border-box;width:100%;min-height:48px;padding:8px 12px;border-radius:10px;border:2px solid var(--border);background:var(--bg);color:var(--text);font:inherit}
 .bc textarea{min-height:7em;resize:vertical}

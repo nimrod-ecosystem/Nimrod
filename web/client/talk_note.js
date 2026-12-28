@@ -102,7 +102,7 @@ const CSS = `
 .talk-note[data-open]{z-index:${zVar('menus')}}      /* the button under an open menu, its window over everything */
 .talk-note [hidden]{display:none!important}
 .tn-open{position:absolute;bottom:64px;pointer-events:auto;width:52px;height:52px;padding:0;border-radius:50%;border:2px solid var(--focus,currentColor);
-  background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;opacity:.85}
+  background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);display:grid;place-items:center;cursor:pointer;opacity:.85}
 .tn-open:is(:hover,:focus-visible){opacity:1}.tn-open:focus-visible{outline:3px solid var(--focus,currentColor);outline-offset:2px}
 .tn-open svg{width:26px;height:26px;pointer-events:none}
 .talk-note[data-side="left"] .tn-open{left:${SIDE}}.talk-note[data-side="right"] .tn-open{right:${SIDE}}

@@ -194,7 +194,7 @@ const CSS = `
 .tw-body{min-height:0;display:grid}
 .tw-map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:1.4cqh 1.2cqw;min-height:0}
 @container (max-aspect-ratio: 1/1){.tw-map{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.tw-btn,.tw-tile{font:inherit;color:var(--text-strong, var(--text));background:var(--surface);border:2px solid var(--border, #c9c3ad);
+.tw-btn,.tw-tile{font:inherit;color:var(--text-strong, var(--text));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);border:2px solid var(--see-line,var(--border, #c9c3ad));
   border-radius:12px;cursor:pointer;touch-action:manipulation}
 .tw-tile{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:2px;padding:0;overflow:hidden;min-height:0;text-align:left}
 .tw-tile svg{display:block;width:100%;height:100%;min-height:0}

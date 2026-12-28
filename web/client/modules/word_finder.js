@@ -60,7 +60,7 @@ export const orList = (words) => (words.length < 2 ? words.join('') : words.leng
 const STYLE = `
 .wf{box-sizing:border-box;height:100%;overflow:auto;padding:12px 14px;color:var(--text);background:var(--surface);font:inherit;font-family:var(--font);line-height:1.4;container-type:inline-size}
 .wf h2{margin:0 0 8px;font-size:1.3em}.wf h3{margin:18px 0 8px;font-size:1em}.wf p{margin:6px 0}
-.wf button{min-height:48px;padding:8px 14px;border-radius:12px;border:2px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.wf button{min-height:48px;padding:8px 14px;border-radius:12px;border:2px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;cursor:pointer}
 .wf button[aria-pressed="true"]{border-color:var(--accent);border-width:3px;font-weight:700}
 .wf input{box-sizing:border-box;width:100%;min-height:52px;padding:8px 12px;border-radius:12px;border:2px solid var(--border);background:var(--bg,var(--surface));color:var(--text);font:inherit;font-size:max(16px,1.05em)}
 .wf .wf-go{border-color:var(--accent);font-weight:700}

@@ -144,7 +144,7 @@
   .k-stage .k-mod:has(.aboard):not(:has(.k-mod)){--panel-veil:var(--board-veil,rgba(27,36,41,.72))}
   .kiosk[data-panel-surface="veil"] .k-stage .k-mod{background:var(--panel-veil)}
   .kiosk[data-panel-surface="clear"] .k-stage .k-mod{background:transparent;
-    text-shadow:var(--panel-halo,var(--board-halo,0 1px 2px rgba(0,0,0,.85),0 0 6px rgba(0,0,0,.6)))}
+    text-shadow:var(--words-edge-own,var(--panel-halo))}
   /* (row 2.832) OVER A PLACE THAT IS LIGHT WHERE THE THEME IS DARK, OR THE OTHER WAY ROUND (room_presets.js ROOM_PLACES `behind`), a
      clear panel's words would be the place's own shade, and a halo is not enough. There, clear becomes see-through: the theme's
      own surface at the veil's share (72). `light-dark()` reads the theme's color-scheme; a browser without it keeps clear.
@@ -174,7 +174,30 @@
   .kiosk .k-stage .k-mod[data-panel-surface="solid"]{background:var(--surface);text-shadow:none}
   .kiosk .k-stage .k-mod[data-panel-surface="veil"]{background:var(--panel-veil)}
   .kiosk .k-stage .k-mod[data-panel-surface="clear"]{background:transparent;
-    text-shadow:var(--panel-halo,var(--board-halo,0 1px 2px rgba(0,0,0,.85),0 0 6px rgba(0,0,0,.6)))}
+    text-shadow:var(--words-edge-own,var(--panel-halo))}
+  /* *** WHAT IS ON A SEE-THROUGH PANEL IS SEE-THROUGH TOO (Mike, 2026-12-27, the concert stage on a small screen: "I would like the
+     buttons to be at least, I mean, preferably transparent ... slightly translucent, and just so you can tell that it's a button, and
+     see a little bit of the outline, maybe a drop shadow"; and of the weather's days, "Those don't even need any border"). ***
+     ONE LOOK, HERE. A button's own rule asks for it, and says what it is on a solid panel after the comma:
+       a button              background:var(--see-btn,var(--surface));border-color:var(--see-line,var(--border));
+                             text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none)
+       ...pressed or under a pointer                 background:var(--see-btn-on,var(--surface-alt))
+       a box that only shows something               background:var(--see-box,var(--surface));border-color:var(--see-none,var(--border))
+       a row with its own buttons in it              the same background, and its border kept, so what goes together shows
+     (`.n-btn` has it already.) A color that means something (chosen, right, wrong, the one to press) stays solid, with
+     `text-shadow:none`; so do a game's pieces and a box somebody types in. On a solid panel none of these is set, so nothing changes.
+     ASKED FOR BY EACH RULE, not one rule for every `button`: that would have to outweigh every module's own, chosen and right and
+     wrong included. 30 and 60 in 100 are picked by eye: enough tint to see a button by, and the words do not depend on it (they
+     have their edge, words_over.js). No blur behind them: a small computer would draw the moving scene twice. */
+  .kiosk:is([data-panel-surface="veil"],[data-panel-surface="clear"]) .k-stage .k-mod,
+  .kiosk .k-stage .k-mod:is([data-panel-surface="veil"],[data-panel-surface="clear"]){
+    --see-btn:color-mix(in srgb,var(--surface) 30%,transparent);--see-btn-on:color-mix(in srgb,var(--surface-alt) 60%,transparent);
+    --see-line:color-mix(in srgb,var(--text) 55%,transparent);--see-words:var(--words-edge-own);--see-drop:0 2px 6px rgba(0,0,0,.35);
+    --see-box:transparent;--see-none:transparent}
+  /* A browser gives a button no shadow on its words, whatever its panel has. Weighs nothing, so any rule that says otherwise wins. */
+  :where(.k-mod button){text-shadow:inherit}
+  .kiosk .k-stage .k-mod[data-panel-surface="solid"],
+  .kiosk .k-placed-overlay > .k-pcell > .k-mod.k-mod.k-mod{--see-btn:initial;--see-btn-on:initial;--see-line:initial;--see-words:initial;--see-drop:initial;--see-box:initial;--see-none:initial}
   /* WHICH PANEL THE NEXT PRESS WILL ACT ON. Drawn on the CELL, outside the panel's own box, so
      it never covers the content — a ring over somebody's photograph would be the wrong trade.
      `outline` rather than `border` because a border would resize the cell and shift the grid

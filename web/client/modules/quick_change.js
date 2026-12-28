@@ -266,7 +266,7 @@ const CSS = `
 .qc-picks{display:flex;flex-wrap:wrap;gap:1.6cqmin;justify-content:center;max-width:100%}
 .qc:not([data-stage="ask"]) .qc-picks{visibility:hidden}
 .qc-pick{display:grid;justify-items:center;align-content:end;gap:.5cqmin;min-width:max(60px,13cqmin);min-height:44px;padding:1cqmin 1.2cqmin;
-  border-radius:2cqmin;border:max(2px,.5cqmin) solid var(--border);background:var(--surface);color:var(--text-strong, var(--text));
+  border-radius:2cqmin;border:max(2px,.5cqmin) solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text-strong, var(--text));
   font:800 clamp(13px,3.2cqmin,36px)/1.1 var(--font);cursor:pointer;touch-action:manipulation}
 .qc-pick .qc-fig{height:clamp(34px,10cqh,130px)}
 .qc-pick[data-on="1"],.qc-pick[data-offered="1"]{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.5cqmin)}

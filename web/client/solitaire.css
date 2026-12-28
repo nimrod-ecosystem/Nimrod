@@ -153,8 +153,8 @@ button.sol-card{cursor:pointer}
 .sol-say{margin:0;font-size:clamp(14px, 2.6cqmin, 30px);font-weight:700;color:var(--text-strong);flex:1 1 14em}
 .sol-stats{margin:0;font-size:clamp(12px, 2cqmin, 22px);color:var(--text-muted)}
 .sol-btns{display:flex;flex-wrap:wrap;gap:calc(var(--sol-gap) * .6)}
-.sol-btn{min-height:max(44px, calc(var(--sol-bar) * .7));padding:0 clamp(10px, 1.6cqw, 22px);border:2px solid var(--border);
-  border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-weight:700;
+.sol-btn{min-height:max(44px, calc(var(--sol-bar) * .7));padding:0 clamp(10px, 1.6cqw, 22px);border:2px solid var(--see-line,var(--border));
+  border-radius:12px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-weight:700;
   font-size:clamp(14px, 2.4cqmin, 28px);cursor:pointer}
 .sol-btn[data-on="1"]::before{content:"\25B8\00a0"}
 .sol-won{font-size:clamp(16px, 3.4cqmin, 40px)}

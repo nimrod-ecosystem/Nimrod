@@ -192,13 +192,13 @@ const STYLE = `
 .ng-say{margin:0;line-height:1.45}
 .ng-btns{display:flex;flex-wrap:wrap;gap:8px}
 .ng-btn.ng-choice{flex:1 1 100%}
-.ng-btn.ng-act{background:var(--surface-alt)}
-.ng-btn[aria-pressed="true"]{background:var(--surface-alt);font-weight:700}
+.ng-btn.ng-act{background:var(--see-btn-on,var(--surface-alt));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none)}
+.ng-btn[aria-pressed="true"]{background:var(--see-btn-on,var(--surface-alt));font-weight:700}
 .ng-key{font-weight:700;margin-right:6px}
 .ng-tree{margin:0;padding:8px 0 0;list-style:none;border-top:1px solid var(--border)}
 .ng-tree li button{background:none;border:0;color:var(--text);font:inherit;cursor:pointer;padding:3px 0;text-align:left;min-height:32px}
 .ng-tree li[aria-current="true"] button{font-weight:700;color:var(--text-strong)}
-.ng-info{margin-top:auto;padding:8px 10px;border-radius:10px;background:var(--surface-alt);color:var(--text);min-height:3em}
+.ng-info{margin-top:auto;padding:8px 10px;border-radius:10px;background:var(--see-box,var(--surface-alt));color:var(--text);min-height:3em}
 .ng-info b{margin-right:4px}
 .ng-card,.ng-help,.ng-pend,.ng-box{padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface)}
 .ng-status{margin:0;color:var(--text-muted)}

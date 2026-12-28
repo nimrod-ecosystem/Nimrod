@@ -75,7 +75,7 @@ const CSS = `
 .hw-fact small{display:block;font-size:.75em;color:var(--text-muted,var(--text))}
 .hw-fact[hidden]{display:none}
 .hw-acts{display:flex;flex-wrap:wrap;gap:8px}
-.hw-acts button{flex:1 1 7.5em;min-height:48px;padding:6px 10px;border-radius:10px;border:2px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.hw-acts button{flex:1 1 7.5em;min-height:48px;padding:6px 10px;border-radius:10px;border:2px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
 .hw-acts button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 -4px 0 var(--accent)}
 .hw-acts button:disabled{cursor:default;color:var(--text-muted);font-weight:400}
 .hw-acts button.is-scan,.hw-acts button:focus-visible{outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:2px}

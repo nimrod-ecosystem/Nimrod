@@ -21,6 +21,7 @@ import { mountEmbeddedKiosk } from '../module_try.js';
 import { CATALOG } from '../modules_catalog.js';
 import '../kiosk.js';
 import { getManifest } from '../module.js';
+import { contrast } from '../theme.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -57,6 +58,33 @@ function sheets(mod) {
   }
   return got;
 }
+// WHAT IS ON A SEE-THROUGH PANEL IS SEE-THROUGH, AND ITS WORDS READ (kiosk.css, "WHAT IS ON A SEE-THROUGH PANEL"; Mike, 2026-12-27).
+const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+function hexOf(c) { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return `#${[d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join('')}`; }
+const nameOf = (el) => `${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ').join('.')}`;
+// Pieces of a game or a drawing, looked at rather than pressed as a button.
+const PIECES = '.av-tile,.av-sw,.cs-slot,.tl-mark,.cw-sq,.sb-place,.el-board,.bb-board,.tp-cook,.du-item,.pp-tile,.sb-sw,.sol-card,.sol-stock,.wh-card,.ab-tile,[class*="aboard"] *';
+const EDGE_MIN = 3;           // under 3 to 1 the edge smudges the words instead
+function look(mod) {
+  const solid = new Set(), bare = new Set(), smudged = new Set();
+  const S = getComputedStyle(mod), surfaces = ['--surface', '--surface-alt'].map((k) => hexOf(S.getPropertyValue(k)));
+  for (const el of mod.querySelectorAll('button')) {
+    const c = getComputedStyle(el);
+    if (el.closest(PIECES) || !el.getClientRects().length || el.getAttribute('aria-pressed') === 'true') continue;
+    if (alphaOf(c.backgroundColor) >= .9 && surfaces.includes(hexOf(c.backgroundColor))) solid.add(nameOf(el));
+  }
+  for (const el of mod.querySelectorAll('*')) {
+    if (el.closest('svg,select,option,script,style') || !el.getClientRects().length || ![...el.childNodes].some((n) => n.nodeType === 3 && /[\p{L}\p{N}]/u.test(n.data))) continue;
+    const c = getComputedStyle(el);
+    if (c.visibility === 'hidden') continue;
+    let on = el; while (on && on !== mod && !(alphaOf(getComputedStyle(on).backgroundColor) >= .5 || getComputedStyle(on).backgroundImage !== 'none')) on = on.parentElement;
+    const hard = /(rgba?\([^)]+\)) -?[\d.]+px -?[\d.]+px 0px/.exec(c.textShadow);
+    const r = hard ? contrast(hexOf(c.color), hexOf(hard[1])) : 0;
+    if (on === mod && r < EDGE_MIN) bare.add(`${nameOf(el)} ${r.toFixed(1)}`);
+    if (on !== mod && hard && r < EDGE_MIN && contrast(hexOf(c.color), hexOf(getComputedStyle(on).backgroundColor)) >= EDGE_MIN) smudged.add(`${nameOf(el)} on ${nameOf(on)} ${r.toFixed(1)}`);
+  }
+  return { solid: [...solid], bare: [...bare], smudged: [...smudged] };
+}
 const only = new URLSearchParams(location.search).get('only');
 // PICTURES, NOT PANELS: the whole panel is the thing looked at (a drawn room; a drawn pattern), so it is meant to fill it.
 const PICTURES = ['room', 'shader'];
@@ -71,6 +99,10 @@ for (const type of types) {
     if (!mod) { check(`${type}: drawn`, false); continue; }
     const s = sheets(mod);
     check(`${type}: the panel's own background shows`, stage.querySelector('.kiosk').dataset.panelSurface === 'clear' && !s.length, s.join(' | '));
+    const l = look(mod);
+    check(`${type}: its buttons are see-through too`, !l.solid.length, l.solid.join(' | '));
+    check(`${type}: words with nothing behind them have an edge that contrasts them`, !l.bare.length, l.bare.join(' | '));
+    check(`${type}: no edge smudges words that are on a color of their own`, !l.smudged.length, l.smudged.join(' | '));
   } catch (err) { check(`${type}: mounts`, false, String(err)); }
   finally { try { e?.destroy(); } catch { /* gone */ } }
 }

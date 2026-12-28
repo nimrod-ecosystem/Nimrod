@@ -113,7 +113,7 @@ button.ba-fig{pointer-events:auto;cursor:pointer}
 .ba-peg{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:1;border:3px solid var(--text-strong,currentColor)}
 .ba-tag{position:absolute;left:50%;bottom:100%;translate:-50% 0;white-space:nowrap;padding:.1em .45em;border-radius:.4em;background:var(--surface);color:var(--text-strong,var(--text));
   border:1px solid var(--border);font-weight:700;font-size:clamp(11px,calc(var(--mm)*11),20px);line-height:1.25}
-.ba-fig:is(:hover,:focus-visible,[data-lit]) .ba-tag{background:var(--text-strong,#000);color:var(--surface,#fff)}
+.ba-fig:is(:hover,:focus-visible,[data-lit]) .ba-tag{background:var(--text-strong,#000);text-shadow:none;color:var(--surface,#fff)}
 .ba-fig:is(:hover,[data-lit]){z-index:3}
 .ba-side{flex:1;min-height:0;width:100%;overflow:hidden auto;display:flex;flex-direction:column;gap:.5rem;padding:.2rem .4rem}
 .ba-where{margin:0;font-size:clamp(13px,2.1cqmin,18px);padding-right:3.4rem}

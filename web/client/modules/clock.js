@@ -902,10 +902,10 @@ registerModule(
           @keyframes clockAlertPulse{0%,100%{opacity:1}50%{opacity:.3}}
           .clock .cd-controls{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
           .clock .cd-controls button{min-width:120px;min-height:64px;font-size:1.15rem;font-weight:700;
-            border-radius:var(--radius, 16px);border:2px solid var(--accent);background:var(--surface);
+            border-radius:var(--radius, 16px);border:2px solid var(--accent);background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
             color:var(--text-strong);cursor:pointer;padding:10px 20px}
           .clock .cd-controls button:disabled{opacity:.5;cursor:default}
-          .clock .cd-controls button[data-cd-toggle],.clock .cd-controls button[data-alarm-toggle]{background:var(--accent);color:var(--on-dark)}
+          .clock .cd-controls button[data-cd-toggle],.clock .cd-controls button[data-alarm-toggle]{background:var(--accent);text-shadow:none;color:var(--on-dark)}
           .clock[data-alerted="1"] .alarm .cd-value{color:var(--accent-warm-deep, #a85f52)}
           .clock .al-now{font-size:1rem;color:var(--text-soft)}
           .clock .world{width:100%;display:flex;justify-content:center}
