@@ -54,7 +54,7 @@ export function replyWordsPage({ ctx, onClose = () => {} }) {
   return {
     title: 'Things to say back',
     render(el) {
-      el.innerHTML = `<p class="st-hint" style="display:block;margin:0 0 10px">When somebody writes to you, a communication board can offer things to say back. Choose whose words it offers.</p>
+      el.innerHTML = `<p class="st-hint" style="display:block;margin:0 0 10px">When somebody writes to you, Messages and a communication board can offer things to say back. Choose whose words they offer.</p>
         <div data-rw-source></div><p role="status" data-rw-said style="min-height:1.4em;margin:8px 0"></p>
         <div data-rw-words><p class="st-hint" style="display:block;margin:0 0 10px">Your own words for each kind of message. Separate them with |. The first ones are offered first.</p>
         ${REPLY_PLACES.map(({ id, label }) => `<label style="display:block;margin:0 0 10px"><span style="display:block">${esc(label)}</span><input class="st-input" type="text" maxlength="${WORDS_MOST}" autocomplete="off" data-rw="${id}" style="width:100%;box-sizing:border-box" disabled></label>`).join('')}</div>`;
