@@ -44,6 +44,7 @@ import { withPlayed } from '../unlockables.js';
 import { FURNITURE } from '../room_parts.js';
 import { choicesIn, pressSpoken } from '../spoken_choices.js';
 import { applyTheme } from '../theme.js';
+import { mulberry32 } from '../rng.js';
 import { bagsIn } from '../inventory.js';
 import * as R from '../brick_adventure.js';
 import { GAME, DEFAULTS, STEP_MS } from '../modules/brick_adventure.js';
@@ -145,6 +146,25 @@ try {
   check('every board has a way in and a way on', Object.values(A.boards).every((b) => /[>]/.test(b.map) && b.spots.some((s) => s.choices.some((c) => c.go || c.end))));
 
   if (!QUEST) {
+  section('*** what has to be so, and what is said then, are the shared conversation system\'s ***');
+  {
+    // The reader this game had of its own, as it was: every line and choice of every story has to come out the same.
+    const was = (g, when = '') => when.split(/\s+/).filter(Boolean).every((w) => { const not = w[0] === '!', t = not ? w.slice(1) : w; return (t.startsWith('has:') ? g.bag.includes(t.slice(4)) : g.flags.includes(t)) !== not; });
+    const rnd = mulberry32(2899), off = []; let tried = 0;
+    for (const a of ADVENTURES) {
+      const spots = Object.values(a.boards).flatMap((b) => b.spots), whens = spots.flatMap((s) => [s.when, ...(Array.isArray(s.say) ? s.say.map(([w]) => w) : []), ...s.choices.map((c) => c.when)]);
+      const flags = [...new Set(whens.flatMap((w) => (w || '').split(/\s+/)).map((w) => w.replace('!', '')).filter((w) => w && !w.startsWith('has:')))], items = Object.keys(a.items);
+      for (let k = 0; k < 40; k++) {
+        const g = { flags: flags.filter(() => rnd() < k / 40), bag: items.filter(() => rnd() < 0.5) };
+        for (const w of whens) { tried += 1; if (was(g, w) !== R.holds(g, w)) off.push([a.id, w]); }
+      }
+    }
+    check(`every one reads as it did (${tried} tried)`, tried > 1000 && !off.length, J(off.slice(0, 4)));
+    const g = R.newGame(); g.flags = []; const line = (flags, bag) => { Object.assign(g, { flags, bag }); R.go(g, 'tendril'); return g.line; };
+    check('*** somebody met says what fits what you carry ***', line([], []).startsWith('Tendril puts down') && line([], ['bluebells', 'daisies', 'lavender']).startsWith('“You found all three!”'), g.line);
+    const spots = A.boards[A.start].spots, odd = { ...A, like: A.id, boards: { ...A.boards, [A.start]: { ...A.boards[A.start], spots: spots.map((s, i) => (i ? s : { ...s, when: '!seen:well' })) } } };
+    check('a word only a conversation with pages knows is found by the checker', R.problemsIn(odd).some((p) => p.includes('seen:')) && !R.problemsIn(A).length, J(R.problemsIn(odd)));
+  }
   section('*** played without fights ***');
   {
     const g = R.newGame();
