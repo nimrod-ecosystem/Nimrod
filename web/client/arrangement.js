@@ -51,6 +51,7 @@
 // of the room renderer (it is loaded only when a layout names a room), no change to any ring.
 
 import {
+  withSizes,
   normalizeLayout, isArranged, resolveLayout, gridStyle, slotStyle, placedGeometry, layoutChange, normalizePlacedEntry,
   isPagePreset, pageCellStyle, FULL_OVERLAY_TYPES, normalizeSigns, SIGN_WORDS_MAX,
 } from './layout.js';
@@ -79,6 +80,7 @@ import { QUICK_SWAP_TOPIC } from './actions.js';
 // on this dashboard, the ✎ corner beside ⤢, and the `shell/edit-panel` verb.
 import { createEditMode, EDIT_PANEL_TOPIC, editSettingsFrom, ensureEditCss } from './edit_mode.js';
 import { moveKeeping } from './dom_move.js';
+import { drawLines } from './panel_lines.js';   // the edges between the panels (row 2.878)
 import { cornerShowCss } from './panel_corners.js';   // corner on hover (2026-10-09): when the corner shows
 // Row 2.62 step 4: a room's own objects as things an automation can drive (room_drive.js argues the shape).
 import { ROOM_DRIVE_FIELDS, ROOM3D_DRIVE_FIELDS, roomTargetId, emptyHandle } from './room_drive.js';
@@ -519,7 +521,7 @@ export function createArrangement({
     // screen swap the empty-screen sentence below named the previous screen's failures as well.
     failedSlots.length = 0;
     stageEl.classList.add('k-grid');
-    stageEl.setAttribute('style', gridStyle(layout.preset));
+    stageEl.setAttribute('style', gridStyle(layout.preset, layout.sizes));
     // A PAGE THAT SCROLLS (row 2.127): parts stacked, each as tall as its own "Height on the page" (kiosk.js applies it
     // from the panel's row); an empty slot takes no room.
     const page = isPagePreset(layout.preset);
@@ -607,6 +609,7 @@ export function createArrangement({
     // Stage R: the modules placed freely are mounted HERE, before this check, so a screen whose panels
     // are all placed in the scene is not announced as empty -- and one whose placed modules all failed
     // names them, the same as failed slots.
+    if (canSize()) drawLines(stageEl, { layout: () => layout, show: showSizes, keep: keepSizes });
     await mountPlaced();
     showSpots();
     // The room's ✎ corner: a room with nothing in it yet has no panel whose corners would draw it.
@@ -659,6 +662,26 @@ export function createArrangement({
       paintFocus(first.id);
       renderMods();
     }
+  }
+
+  // ---- how wide and how tall (row 2.878; panel_lines.js) ----
+  // Only where a change can be kept: a dashboard inside a dashboard is pressed as one thing, and a preview is nobody's.
+  const canSize = () => corners && !embedded && !!layoutStore && !!layout && !isPagePreset(layout.preset);
+  function showSizes(sizes = null) {
+    const s = sizes ? withSizes(layout, sizes) : layout;
+    const [, cols, rows] = /columns:([^;]+);grid-template-rows:([^;]+);/.exec(gridStyle(s.preset, s.sizes)) || [];
+    if (!cols) return;
+    stageEl.style.gridTemplateColumns = cols;
+    stageEl.style.gridTemplateRows = rows;
+  }
+  /** The panels are this size from now on (null: the layout's own again): drawn in place, and saved where a swap is. */
+  function keepSizes(sizes = null) {
+    if (!canSize()) return false;
+    layout = withSizes(layout, sizes);
+    showSizes();
+    const base = savedBase();
+    if (base) saveLayout(withSizes(base, sizes), base);
+    return true;
   }
 
   // ---- the stage: one module at a time, mounted lazily --------------------
@@ -3336,6 +3359,8 @@ export function createArrangement({
     editRecs: () => editPanels(),
     // (row 2.145 step 4) A part of a page moved among the others, in place and saved (above). False on any other layout.
     movePagePart,
+    canSize,
+    keepSizes,
     // The room's slots (room_scene.js `slots()`), while the scene is a mounted room; an empty Map otherwise.
     roomSlots: () => { try { return roomScene?.slots?.() || new Map(); } catch { return new Map(); } },
     // The spots of the place behind this dashboard, each with its row, and putting a panel in one (SPOTS).

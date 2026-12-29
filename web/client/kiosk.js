@@ -57,7 +57,8 @@ import {
   createBarScan, barScanModeOf, BAR_SCAN_FIELD, BAR_SCAN_KEY,
 } from './transport_bar.js';
 // 2026-10-02: the bar's Pause / Play, a panel made bigger one level at a time, and a live call's controls.
-import { PRESETS as LAYOUT_PRESETS, withPreset, HUD_TYPES, addAsOverlay, isPagePreset, PAGE_HEIGHT_FIELD, PAGE_HEIGHT_KEY, pageHeightOf } from './layout.js';
+import { linesOf, movedSizes, lineWords, LINE_STEP } from './panel_lines.js';
+import { PRESETS as LAYOUT_PRESETS, gridSizes, withPreset, HUD_TYPES, addAsOverlay, isPagePreset, PAGE_HEIGHT_FIELD, PAGE_HEIGHT_KEY, pageHeightOf } from './layout.js';
 import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
@@ -6197,7 +6198,29 @@ export async function mountKiosk(root, {
       ...LAYOUT_PRESETS.map((p) => ({ kind: 'item', id: `layout:${p.id}`, label: p.label, ...t,
         hint: `${p.slots} panel${p.slots === 1 ? '' : 's'}${cur && cur.id === p.id ? ' · now' : ''}`,
         run: () => { applyLayoutPreset(p.id).catch((err) => console.error('kiosk: layout', err)); } })),
+      ...sizeRows(t),
     ];
+  }
+  // (row 2.878) THE EDGES BETWEEN THE PANELS, for one switch and for a finger: the same change a mouse makes by dragging one.
+  function sizeRows(t) {
+    if (!arr.canSize?.()) return [];
+    const seen = new Set();
+    const rows = [];
+    for (const { axis, at } of linesOf(arr.layout().preset)) {
+      if (seen.has(`${axis}${at}`)) continue;        // one edge drawn in two pieces is one edge
+      seen.add(`${axis}${at}`);
+      const words = () => lineWords(axis, at, gridSizes(arr.layout())[axis === 'col' ? 'cols' : 'rows']);
+      for (const way of [1, -1]) {
+        const id = `size:${axis}${at}:${way}`;
+        rows.push({ kind: 'item', id, ...t, hint: words(),
+          label: `Move ${axis === 'col' ? 'the upright' : 'the level'} edge${at > 1 ? ` ${at}` : ''} ${axis === 'col' ? (way > 0 ? 'right' : 'left') : (way > 0 ? 'down' : 'up')}`,
+          run: () => { arr.keepSizes(movedSizes(arr.layout(), axis, at, way * LINE_STEP)); const v = menuView(); v.refresh(); v.focusRow(id); } });
+      }
+    }
+    if (!rows.length) return [];
+    return [{ kind: 'heading', id: 'size-head', label: 'How big the panels are', ...t }, ...rows,
+      ...(arr.layout().sizes ? [{ kind: 'item', id: 'size-back', label: 'Put the sizes back', hint: 'as this layout comes', ...t,
+        run: () => { arr.keepSizes(null); const v = menuView(); v.refresh(); v.focusRow('layout-keep'); } }] : [])];
   }
   async function applyLayoutPreset(id) {
     if (!canChangeLayout()) return false;

@@ -72,6 +72,46 @@ export function preset(id) {
 
 export function slotCount(id) { return preset(id).slots; }
 
+// *** HOW BIG EACH COLUMN AND ROW IS (row 2.878, 2026-12-29). *** `layout.sizes`: { <preset>: { cols: [75, 25], rows: [...] } }, in percent. One set
+// for each layout, so trying another and coming back finds the sizes as they were left. Absent: the layout's own, as it always was.
+// THE LEAST A PANEL IS SQUEEZED TO, in percent: about 150 pixels of a tablet, where a button and a few words still fit.
+export const LEAST_SHARE = 12;
+/** '2fr 1fr' as percents. PURE. */
+export function tracksOf(css) {
+  const n = String(css || '').trim().split(/\s+/).map((t) => parseFloat(t) || 1);
+  const all = n.reduce((a, b) => a + b, 0);
+  return n.map((v) => Math.round((v / all) * 1000) / 10);
+}
+const goodShares = (l, n) => Array.isArray(l) && l.length === n && l.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 1 && v <= 100);
+/** The sizes a layout is drawn at: its own, or what somebody chose: { cols, rows } in percent. PURE. */
+export function gridSizes(layout) {
+  const p = preset(layout && layout.preset);
+  const own = { cols: tracksOf(p.cols), rows: tracksOf(p.rows) };
+  const s = layout && layout.sizes && typeof layout.sizes === 'object' ? layout.sizes[p.id] : null;
+  return { cols: goodShares(s?.cols, own.cols.length) ? s.cols.slice() : own.cols, rows: goodShares(s?.rows, own.rows.length) ? s.rows.slice() : own.rows };
+}
+const asPreset = (p, s) => JSON.stringify(s) === JSON.stringify({ cols: tracksOf(p.cols), rows: tracksOf(p.rows) });
+/** Every saved set of sizes that fits its layout and differs from the layout's own, or null. PURE. */
+export function normalizeSizes(sizes) {
+  const out = {};
+  for (const p of PRESETS) {
+    if (p.page || !sizes || typeof sizes !== 'object' || !sizes[p.id]) continue;
+    const s = gridSizes({ preset: p.id, sizes });
+    if (!asPreset(p, s)) out[p.id] = s;
+  }
+  return Object.keys(out).length ? out : null;
+}
+/** A layout with new sizes for the layout it is in (null: the layout's own again). Anything else on it is kept. PURE. */
+export function withSizes(layout, sizes) {
+  const next = { ...(layout || {}) };
+  const all = { ...(next.sizes && typeof next.sizes === 'object' ? next.sizes : {}) };
+  const id = preset(next.preset).id;
+  if (sizes) all[id] = sizes; else delete all[id];
+  const clean = normalizeSizes(all);
+  if (clean) next.sizes = clean; else delete next.sizes;
+  return next;
+}
+
 // Bring any stored layout into a shape the renderer can trust:
 //   * an unknown preset falls back to the default rather than blanking the screen;
 //   * the slot list is padded/truncated to the preset's slot count;
@@ -104,6 +144,8 @@ export function normalizeLayout(layout, validIds = []) {
   if (placed.length) out.placed = placed;
   const scene = normalizeScene(layout && layout.scene);
   if (scene) out.scene = scene;
+  const sizes = normalizeSizes(layout && layout.sizes);
+  if (sizes) out.sizes = sizes;
   return out;
 }
 
@@ -383,11 +425,14 @@ export function layoutChange(before, after) {
 
 // The CSS a renderer needs for the container and each slot. Kept here so the composer's
 // little preview and the real kiosk cannot drift apart.
-export function gridStyle(presetId) {
+export function gridStyle(presetId, sizes = null) {
   const p = preset(presetId);
   // A page: one column of parts as tall as each says (the cells carry their heights), and the stage scrolls.
   if (p.page) return 'display:grid;grid-template-columns:1fr;grid-auto-rows:auto;align-content:start;overflow-y:auto;overflow-x:hidden;';
-  return `display:grid;grid-template-columns:${p.cols};grid-template-rows:${p.rows};`;
+  // `sizes`: the layout's own `sizes`. Written as the preset's words when nobody has chosen, so an untouched screen is what it always was.
+  const s = normalizeSizes(sizes)?.[p.id] || null;
+  const fr = (l) => l.map((v) => `${v}fr`).join(' ');
+  return `display:grid;grid-template-columns:${s ? fr(s.cols) : p.cols};grid-template-rows:${s ? fr(s.rows) : p.rows};`;
 }
 
 export function slotStyle(presetId, i) {

@@ -116,7 +116,7 @@ export function mountComposer(root, {
         ${PRESETS.map((p) =>
           `<button class="c-chip${p.id === layout.preset ? ' on' : ''}" data-preset="${esc(p.id)}">${esc(p.label)}</button>`).join('')}
       </div>
-      <div class="c-grid" style="${gridStyle(layout.preset)}">
+      <div class="c-grid" style="${gridStyle(layout.preset, layout.sizes)}">
         ${layout.slots.map((id, i) => slotCell(id, i)).join('')}
       </div>
       <p class="c-note">${unplaced.length

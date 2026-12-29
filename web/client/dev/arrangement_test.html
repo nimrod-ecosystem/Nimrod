@@ -309,6 +309,47 @@ try {
     check('...and falls back to the first slot when focus names nothing on screen', t.arr.focusedRec()?.id === 'p1');
   }
 
+  // Row 2.878 (Mike, 2026-12-29: layouts like Premiere, Unity, and Ableton): the edges between the panels are what you drag.
+  section('*** how big each panel is: the edges between them, dragged, kept, and put back ***');
+  {
+    const L = await import('../layout.js'), P = await import('../panel_lines.js');
+    check('side by side has one edge, four up has two, one panel has none', P.linesOf('side').length === 1 && P.linesOf('quad').length === 2 && P.linesOf('full').length === 0 && P.linesOf('page').length === 0);
+    check('an edge stops where a wide panel crosses it (the big one of a strip)', J(P.linesOf('strip')) === J([{ axis: 'col', at: 1, from: 1, to: 4 },
+      { axis: 'row', at: 1, from: 2, to: 3 }, { axis: 'row', at: 2, from: 2, to: 3 }]), J(P.linesOf('strip')));
+    check('two over one: the upright edge is only between the two', J(P.linesOf('twoone')[0]) === J({ axis: 'col', at: 1, from: 1, to: 2 }), J(P.linesOf('twoone')));
+    check('moving an edge changes the two beside it, and no other', J(P.movedShares([30, 30, 40], 1, 10)) === J([40, 20, 40]));
+    check('neither side goes under the least', J(P.movedShares([50, 50], 1, 90)) === J([100 - L.LEAST_SHARE, L.LEAST_SHARE]) && J(P.movedShares([50, 50], 1, -90)) === J([L.LEAST_SHARE, 100 - L.LEAST_SHARE]));
+    check('*** nobody has chosen: the grid is written as it always was ***', L.gridStyle('main') === L.gridStyle('main', {}) && /2fr 1fr/.test(L.gridStyle('main', { side: { cols: [70, 30], rows: [100] } })));
+    check('a saved layout nobody resized carries nothing new', !('sizes' in L.normalizeLayout({ preset: 'side', slots: ['a'], sizes: { side: { cols: [50, 50], rows: [100] } } }, ['a'])));
+    check('rubbish is the layout\'s own sizes', J(L.gridSizes({ preset: 'side', sizes: { side: { cols: [1, 'x'], rows: 4 } } })) === J({ cols: [50, 50], rows: [100] }));
+    const two = L.withSizes({ preset: 'side', slots: ['a', 'b'] }, { cols: [70, 30], rows: [100] });
+    check('each layout keeps its own sizes while another is tried', J(L.withPreset(two, 'quad', []).sizes) === J(two.sizes) && J(L.gridSizes(L.withPreset(two, 'quad', []))) === J({ cols: [50, 50], rows: [50, 50] }));
+
+    let saved = { preset: 'side', slots: ['p1', 't1'] };
+    const t = make({ modules: [M.p1, M.t1], layoutStore: { get: () => saved, save: (next) => { saved = next; } } });
+    t.stageEl.style.width = '1000px'; t.stageEl.style.height = '400px';
+    t.arr.resolve(saved); t.arr.partition();
+    await t.arr.mountLayout();
+    const line = t.stageEl.querySelector('.pl');
+    const press = (type, x) => line.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, clientX: x, clientY: 50 }));
+    const across = t.stageEl.getBoundingClientRect().width;
+    const mounts = t.log.mounts.length;
+    press('pointerdown', 500); press('pointermove', 500 + across * 0.2);
+    check('it follows the pointer, and nothing is saved yet', /^70fr 30fr$/.test(t.stageEl.style.gridTemplateColumns) && !saved.sizes, t.stageEl.style.gridTemplateColumns);
+    press('pointerup', 500 + across * 0.2);
+    check('*** let go: saved with the layout, and no panel was started again ***', J(saved.sizes) === J({ side: { cols: [70, 30], rows: [100] } }) && t.log.mounts.length === mounts && t.log.destroyed.length === 0, J(saved));
+    line.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+    check('an arrow key moves it a step', J(saved.sizes?.side?.cols) === J([65, 35]), J(saved.sizes));
+    line.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+    check('two quick presses put it back, and nothing is left on the layout', !('sizes' in saved) && J(saved.slots) === J(['p1', 't1']), J(saved));
+    t.arr.destroy();
+    const plain = make({ modules: [M.p1, M.t1] });
+    plain.arr.resolve({ preset: 'side', slots: ['p1', 't1'] }); plain.arr.partition();
+    await plain.arr.mountLayout();
+    check('where a change could not be kept there is no edge to drag', !plain.stageEl.querySelector('.pl') && !plain.arr.canSize());
+    plain.arr.destroy();
+  }
+
   // Row 2.127 (Mike, 2026-10-25: "A page is really just a dashboard with a scroll bar"): step 1, the layout.
   section('*** a page that scrolls: parts stacked, each its own height, empty slots taking no room ***');
   {
