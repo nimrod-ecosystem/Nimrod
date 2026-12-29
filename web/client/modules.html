@@ -926,6 +926,8 @@ import { readTrialRecord, syncTrial, previewScopeFor, browserNotesSource, startT
 import { localScopeRows, clearLocalScope, createLocalBackend } from './local_store.js';
 import * as HD from './home_dashboard.js';
 import { createSaved } from './save_as.js';
+import { SPEECH_PASS_FIELDS } from './speech_engines.js';
+import { fieldsFor } from './settings_fields.js';
 // 2026-10-02: your Home is your profile -- started from an example (dashboards.js), edited with Design's
 // edit bar over the real dashboard (home_profile.js).
 import * as HP from './home_profile.js';
@@ -3404,7 +3406,13 @@ async function writeHistory(pid, key, change) {
 // (row 2.878, beta) A press of Save also puts a file in the Nimrod folder (home_dashboard.js saveFile). Not waited for: the save is done, and a folder on a drive
 // that is asleep must not hold the page. A save the page makes by itself puts none there.
 let saveFiles = null;
-function fileToo(pid, key, doc) { HD.saveFile(saveFiles ||= createSaved({ kind: 'dashboard', ask: false }), { pid, key, doc }); }
+function fileToo(pid, key, doc) {
+  // The save is done by now: nothing here may make the page say it was not.
+  try {
+    const secret = HD.secretNames([...listManifests().flatMap((m) => fieldsFor(m)), ...SPEECH_PASS_FIELDS]);
+    HD.saveFile(saveFiles ||= createSaved({ kind: 'dashboard', ask: false }), { pid, key, doc, secret });
+  } catch (err) { console.error('home: the file of a save', err); }
+}
 
 async function commitSave(name, { asHome = null } = {}) {
   const t = HOME.target;

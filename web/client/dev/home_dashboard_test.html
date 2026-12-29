@@ -23,10 +23,11 @@ Pure — no server. The page itself is <code>home_page_test.html</code>.</p>
 import {
   HOME_DEFAULTS, HOME_SETTINGS, KEEP_CHOICES, PROFILE_SUBJECT, readHomeSettings, cycleHomeSetting,
   homeSettingLabel, chromeSurfaceFor, homeLanding, emptyHistory, readHistory, wouldOverwrite,
-  saveFile, fileIdOf, saveDecision, commitVersion, versionSnapshot, suggestNames, settingKeysFor, isScreenSetting,
+  saveFile, fileIdOf, withoutKeys, plainAddress, secretNames, saveDecision, commitVersion, versionSnapshot, suggestNames, settingKeysFor, isScreenSetting,
   createDraft, remapSnapshot, INSTANCE_SURFACE_KEY, cleanName,
   homeBarItems, homeShellLabel, homeMenuModel, homeStatusText, BAR_HIDE_CHOICES, homeShows,
 } from '../home_dashboard.js';
+import { SPEECH_PASS_FIELDS } from '../speech_engines.js';
 import { FULLSCREEN_BAR_HIDE_CHOICES_MS, FULLSCREEN_BAR_HIDE_DEFAULT_MS } from '../shell_verbs.js';
 
 const out = document.getElementById('results');
@@ -192,6 +193,22 @@ try {
     const said = await saveFile(fake('ready'), { pid: 'p-1', key: 'history', doc });
     check('*** a folder: the newest save goes in, under its name and the dashboard\'s id ***', said === 'saved' && calls.length === 1 && calls[0][0] === 'p-1' && calls[0][1] === 'My room' && calls[0][2].settings.n === 2, J(calls));
     check('*** a key or a token typed into a setting is not in the file, and the rest is ***', J(calls[0][2]['x--youtube']) === J({ apiKeyFor: 'account', rows: [{ word: 'hi' }] }) && doc.versions[0].snapshot['x--youtube'].apiKey === 'abc', J(calls[0][2]));
+    const music = { bassPhrase: 'C E G', beatPhrase: 'x..x', bellsPhrase: 'G', callPhrase: 'E', chordsPhrase: 'Am F', keysPhrase: 'A', notesKey: 'D minor', pauseKey: 'p' };
+    check('*** music and a keyboard key are not secrets: all of it stays ***', J(withoutKeys(music)) === J(music), J(withoutKeys(music)));
+    const speech = secretNames(SPEECH_PASS_FIELDS), hidden = { ckKey: 'a', speechRemote1Key: 'b', speechRemote2Key: 'c', passPhrase: 'd', wifiPassword: 'e' };
+    check('*** the pass phrases there are now are left out, by what the field says and by name ***', speech.has('speechRemote1Key') && speech.has('speechRemote2Key') && !speech.has('speechRemote1Url') && J(withoutKeys(hidden)) === '{}', J(withoutKeys(hidden)));
+    check('*** a field that says it is secret is left out whatever its name ***', J(withoutKeys({ a: [{ frog: 'x', b: 1 }] }, secretNames([{ key: 'frog', secret: true }, { key: 'b' }]))) === J({ a: [{ b: 1 }] }));
+    for (const [what, from, to] of [
+      ['the speech program', { speechLocalUrl: 'ws://me:pw@127.0.0.1:8797/speech' }, { speechLocalUrl: 'ws://127.0.0.1:8797/speech' }],
+      ['another computer', { speechRemote1Url: 'wss://me:p@ss@desk.example.net/speech' }, { speechRemote1Url: 'wss://desk.example.net/speech' }],
+      ['what every screen hears with', { ckUrl: 'wss://me:pw@desk.example.net/speech' }, { ckUrl: 'wss://desk.example.net/speech' }],
+      ['a camera in a list', { cams: [{ url: 'rtsp://admin:pa/s#s@10.0.0.5:554/live' }] }, { cams: [{ url: 'rtsp://10.0.0.5:554/live' }] }],
+      ['one with its password after a question mark', { cam: 'http://10.0.0.5/snap.cgi?user=me&pwd=abc&size=2' }, { cam: 'http://10.0.0.5/snap.cgi?user=me&pwd=&size=2' }],
+      ['one typed with no http://', { cam: 'admin:pw@10.0.0.5/live' }, { cam: '10.0.0.5/live' }],
+      ['one inside some words', { note: 'It is at http://me:pw@cam.local/a now' }, { note: 'It is at http://cam.local/a now' }],
+    ]) check(`*** a password in an address is taken out: ${what} ***`, J(withoutKeys(from)) === J(to), J(withoutKeys(from)));
+    const plain = ['http://host:8080/@page', '10.0.0.5:8080/@page', 'https://a.example/x?size=2&page=3', 'me@example.com', 'mailto:me@example.com', 'Dinner at 5:30, see you @ home', 'ws://127.0.0.1:8797/speech'];
+    check('...and an address or words with none are as they were', plain.every((s) => plainAddress(s) === s), J(plain.map(plainAddress)));
     check('a module\'s own saves go by its panel', fileIdOf('p-1', 'history-i-9') === 'i-9' && fileIdOf('p-1', 'history') === 'p-1');
     const err = console.error; console.error = () => {}; const bad = await saveFile(fake('ready', { save: async () => { throw new Error('full'); } }), { pid: 'p-1', key: 'history', doc }); console.error = err;
     check('one that cannot be written does not undo the save', bad === 'failed');

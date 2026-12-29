@@ -480,23 +480,35 @@ export function versionSnapshot(doc, i) {
 //   A key or a password typed into a setting is left out: a file gets copied and handed on. (Its own box stays empty if the file is opened somewhere else.)
 //   A file is not opened from here yet. History is still the way back.
 // ---------------------------------------------------------------------------------------------------
-// By the end of the name, so every `secret: true` box there is now is covered (apiKey, ckKey, speechRemote1Key), and one in a row whose manifest is not here. It
-// also leaves out pauseKey, a keyboard key: losing that from a file is the smaller harm.
-export const PRIVATE_KEY = /(key|token|secret|password|passcode|phrase)$/i;
-/** The same settings with keys and passwords left out. PURE. */
-export function withoutKeys(v) {
-  if (Array.isArray(v)) return v.map(withoutKeys);
+// WHICH ONES: a field that says `secret: true` (`secretNames`), and these names as well, for a row whose fields are not loaded here. Not "ends in key" or "in
+// phrase": notesKey and bassPhrase are somebody's music.
+export const PRIVATE_KEY = /(api_?key|ck_?key|remote\d*_?key|(access|auth|private|secret)_?key|token|secret|password|passcode|pass_?phrase)$/i;
+/** The names of the fields that say they are secret. PURE. */
+export const secretNames = (fields) => new Set((fields || []).filter((f) => f?.secret === true).map((f) => f.key));
+/** Words with any password in a web address taken out: name:password@, the same with no http:// in front, and one after a question mark (?pwd=). The rest of
+ *  the address stays. Wherever an address is, not only in the boxes known to take one. PURE. */
+export function plainAddress(s) {
+  return s.replace(/^(?!mailto:|tel:)[^\s/:@]+:(?!\d{1,5}(?:[/?#]|$))[^\s/@][^\s@]*@(?=[^\s@]+$)/i, '')
+    .replace(/([a-z][a-z0-9+.-]*:\/\/)[^/\s?#"<>]*@/gi, '$1')
+    // A password with / ? or # in it as it is. Not a port, as in http://host:8080/@page.
+    .replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/:@"<>]+:(?!\d{1,5}(?:[/?#]|$))[^\s"<>]*@/gi, '$1')
+    .replace(/([?&](?:password|passwd|pwd|pass|passcode|access_token|auth_token|token|api_?key|key|secret|auth|sig|signature)=)[^&#\s"<>]*/gi, '$1');
+}
+/** The same settings with keys and passwords left out. `secret`: names to leave out besides. PURE. */
+export function withoutKeys(v, secret = new Set()) {
+  if (typeof v === 'string') return plainAddress(v);
+  if (Array.isArray(v)) return v.map((x) => withoutKeys(x, secret));
   if (!v || typeof v !== 'object') return v;
-  return Object.fromEntries(Object.entries(v).filter(([k]) => !PRIVATE_KEY.test(k)).map(([k, x]) => [k, withoutKeys(x)]));
+  return Object.fromEntries(Object.entries(v).filter(([k]) => !secret.has(k) && !PRIVATE_KEY.test(k)).map(([k, x]) => [k, withoutKeys(x, secret)]));
 }
 /** Which files are this dashboard's, or this module's: the dashboard's id, or the panel's. PURE. */
 export const fileIdOf = (pid, key) => String(key === PROFILE_HISTORY_KEY ? pid : String(key).replace(HISTORY_PREFIX, '')).replace(/[^\w-]/g, '').slice(-60);
 /** The newest save in `doc`, into the folder. 'none' (no folder), or what the folder said: 'saved', 'not-allowed', 'failed'. Does not throw: the save itself is done. */
-export async function saveFile(saved, { pid, key, doc } = {}) {
+export async function saveFile(saved, { pid, key, doc, secret } = {}) {
   try {
     const v = readHistory(doc).versions[0], id = fileIdOf(pid, key);
     if (!v || !id || (await saved.list(id)).folder === 'none') return 'none';
-    return (await saved.save(id, v.name, withoutKeys(v.snapshot))).folder;
+    return (await saved.save(id, v.name, withoutKeys(v.snapshot, secret))).folder;
   } catch (err) { console.error('home: the file of a save', err); return 'failed'; }
 }
 
