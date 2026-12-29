@@ -20,7 +20,7 @@ const NUMBER_OF = new Map(BAR_BUTTON_ACTIONS.map((a) => [a.id, a.payload.n]));
 export const barNumbersBound = (bindings) => Math.max(0, ...(bindings || []).map((b) => NUMBER_OF.get(b?.actionId) || 0));
 
 /**
- *   `barRoot()`  the bar that is up now    `showing()`  it can be seen    `reveal()`  bring it up
+ *   `barRoot()`  the bar that is up now    `showing()`  it can be seen    `reveal()`  bring THAT bar up, not the plain one over it
  *   `bindings()` the screen's bindings     `game()`     kiosk.js gameBarState: { id, items } or null
  *   `press(id, key)`  a press on one of the game's buttons, as the bar itself says it
  */
@@ -39,7 +39,11 @@ export function createBarNumbers({ barRoot, showing, reveal, bindings, game, pre
   }
   function sync() {
     const bar = barRoot(), n = barNumbersBound(bindings());
-    if (bar !== watched || !n) { watch?.disconnect(); watch = null; watched = null; }
+    if (bar !== watched || !n) {
+      watch?.disconnect(); watch = null;
+      if (watched && bar !== watched) for (const b of watched.querySelectorAll('[data-bar-no]')) delete b.dataset.barNo;     // another bar is up: none left on this one
+      watched = null;
+    }
     if (!bar) return;
     const id = game()?.id || null;
     if (id !== whose) { whose = id; start = 0; }

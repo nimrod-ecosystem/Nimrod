@@ -220,6 +220,7 @@ try {
     check('*** two buttons bound: 1 and 2 are drawn on the first two ***', nos().join() === `1:${labels[0]},2:${labels[1]}`, nos().join());
     n.bus.publish('shell/bar-turn', {});
     check('*** change what the bar shows: 1 and 2 are the next two ***', nos()[0] === `1:${labels[2]}`, `${nos().join()} of ${labels.join()}`);
+    check('...on the same bar: no second one comes up over it', n.box.querySelector('[data-plain-bar]')?.dataset.plainBar === 'off', n.box.querySelector('[data-plain-bar]')?.dataset.plainBar);
     for (let i = 0; i < 20 && n.bar().dataset.game !== 'open'; i++) n.bus.publish('shell/bar-turn', {});
     await sleep(60);
     check('*** ...past the last, the rest of the bar, and the game’s are not counted there ***', n.bar().dataset.game === 'open' && nos().length > 0 && !n.box.querySelector('.tb-game [data-bar-no]'), nos().join());

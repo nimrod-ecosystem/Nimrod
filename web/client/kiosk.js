@@ -11652,6 +11652,7 @@ export async function mountKiosk(root, {
     plainBarState = auto ? 'auto' : plainSummoned ? 'summoned' : 'off';
     controlsEl.classList.toggle('k-plain-off', plainBarState === 'off');
     kioskEl.dataset.plainBar = plainBarState;
+    if (!torn) barNumbers?.sync();           // the numbers go with whichever bar is up
   }
   function summonPlainBar() {
     if (!useDashboard || torn) return;
@@ -11897,7 +11898,8 @@ export async function mountKiosk(root, {
     idleMs: () => { try { return editIdleMsFrom(settings.get() || {}); } catch { return 0; } },
   });
   offsScreen.push(() => barScan.destroy());
-  barNumbers = createBarNumbers({ barRoot: theBar, showing: barShowing, reveal: revealBar, bindings: toggleBindings, game: gameBarState,
+  barNumbers = createBarNumbers({ barRoot: theBar, showing: barShowing, bindings: toggleBindings, game: gameBarState,
+    reveal: () => { if (plainBarState === 'summoned') summonPlainBar(); else showBarByKey(); },       // the bar that is there: a summoned one stays up a while longer
     press: (id, key) => bus.publish(SHELL_GAME_BAR_PRESS, { id, key, from: 'bar-number' }) });
   offsScreen.push(bus.subscribe(BAR_BUTTON_TOPIC, (p) => { claimed(p); barNumbers.pressNumber(p?.n); }));
   offsScreen.push(bus.subscribe(BAR_TURN_TOPIC, (p) => { claimed(p); barNumbers.turn(); }));
